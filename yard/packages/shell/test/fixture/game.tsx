@@ -1,7 +1,7 @@
 // The fixture game's client (game.ts `GameClient`): its views drawn from the shell's parts, its slice (a card picked
 // up), its cue table, stage table, skin, glyphs, art, facts and frames. What the shell's tests render and drive.
 
-import type { ActionKey, Beat, CardFace, GameClient, IntentChip, Legal, PlateModel, Skin, StageScene, ViewProps } from "../../src/game.ts";
+import type { ActionKey, Beat, CardFace, Form, GameClient, IntentChip, Legal, PlateModel, Skin, StageScene, ViewProps } from "../../src/game.ts";
 import { defineGame, isBlock, namespaceOf } from "../../src/game.ts";
 import { ActionButton } from "../../src/ui/Button.tsx";
 import { Card } from "../../src/ui/card/Card.tsx";
@@ -9,6 +9,7 @@ import { IntentRow } from "../../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../src/ui/plate/Plate.tsx";
 import { valueField } from "../../src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../src/ui/RunBar.tsx";
+import { PHONE } from "../../src/theme/css.ts";
 import type { TinyEvent, TinyModel, TinyObs, TinyShape, TinyState } from "./engine.ts";
 import { engine, legal, newRun, observe, step } from "./engine.ts";
 
@@ -36,25 +37,33 @@ export const plates = (o: TinyObs): { readonly hero: PlateModel; readonly foe: P
       : { figure: "foe", hp: o.foe.hp, maxHp: o.foe.maxHp, block: o.foe.block, owner: "enemy", statuses: [], intent: { chips: [{ glyph: "hit", n: o.foe.hits, times: o.foe.times, tip: "It hits you." } satisfies IntentChip], unread: false } },
 });
 
+/**
+ * The fight's sizes by the box's form (game.ts `DesignBox.form`; the game lists both in `forms`): on a phone, the run
+ * bar at PHONE.bar, the plates at PHONE.u and hand cards that still give their rules text 12 px (theme/css.ts PHONE).
+ */
+const TABLE = { desk: { bar: 36, u: 1, card: { w: 120, h: 170 } }, phone: { bar: PHONE.bar, u: PHONE.u, card: { w: 96, h: 134 } } } as const;
+
 function Fight(props: Props) {
   const m = props.model;
   const o = m.shown ?? m.obs;
   if (o === null) return null;
   const p = plates(o);
+  const t = TABLE[props.box.form ?? "desk"];
+  const u = t.u === 1 ? {} : { u: t.u };
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <RunBar left={<BarItem glyph="hp" n={o.hp} label={`Health ${o.hp}`} tip={{ title: "Health", line: "At 0 the run ends." }} valueOf={valueField.hp("hero")} />} style={{ height: 36 }} />
-      <Plate plate={p.hero} name="You" />
+      <RunBar left={<BarItem glyph="hp" n={o.hp} label={`Health ${o.hp}`} tip={{ title: "Health", line: "At 0 the run ends." }} valueOf={valueField.hp("hero")} />} style={{ height: t.bar }} />
+      <Plate plate={p.hero} name="You" {...u} />
       {p.foe !== null && (
         <div data-drop="foe">
-          <IntentRow figure="foe" intent={p.foe.intent} u={1} />
-          <Plate plate={p.foe} name="The foe" />
+          <IntentRow figure="foe" intent={p.foe.intent} u={t.u} />
+          <Plate plate={p.foe} name="The foe" {...u} />
         </div>
       )}
       <div data-zone="hand" className="row">
         {o.hand.map((h) => (
           <ActionButton key={h.uid} actionKey={keyOf(m.legal, `play:${h.uid}`)}>
-            <Card face={faceOf(h.uid, h.card)} w={120} h={170} zone="hand" selected={m.picked === h.uid} />
+            <Card face={faceOf(h.uid, h.card)} w={t.card.w} h={t.card.h} zone="hand" selected={m.picked === h.uid} />
           </ActionButton>
         ))}
       </div>
@@ -70,11 +79,12 @@ function Fight(props: Props) {
 
 function Reward(props: Props) {
   const legal = props.model.legal;
+  const card = TABLE[props.box.form ?? "desk"].card;
   return (
     <div data-region="reward" className="row">
       {(["hit", "guard"] as const).map((c, i) => (
         <ActionButton key={c} actionKey={keyOf(legal, `take:${c}`)}>
-          <Card face={faceOf(900 + i, c)} w={120} h={170} zone="reward" />
+          <Card face={faceOf(900 + i, c)} w={card.w} h={card.h} zone="reward" />
         </ActionButton>
       ))}
       <ActionButton actionKey={keyOf(legal, "skip")} moveOn="skip">
@@ -130,19 +140,24 @@ export const tinySkin: Skin = {
   game: { "felt": HEX.sea },
 };
 
-const scene = (m: TinyModel, box: { readonly size: { readonly w: number; readonly h: number } }): StageScene | null =>
-  m.obs?.page !== "fight"
+/** The stage by the box's form: on a phone, under the taller bar, its figures sized to the short box. */
+const STAGE = { desk: { top: 40, hero: 220, foe: 240 }, phone: { top: PHONE.bar, hero: 120, foe: 130 } } as const;
+
+const scene = (m: TinyModel, box: { readonly size: { readonly w: number; readonly h: number }; readonly form?: Form | undefined }): StageScene | null => {
+  const s = STAGE[box.form ?? "desk"];
+  return m.obs?.page !== "fight"
     ? null
     : {
-        rect: { x: 0, y: 40, w: box.size.w, h: box.size.h * 0.55 },
+        rect: { x: 0, y: s.top, w: box.size.w, h: box.size.h * 0.55 },
         backdrop: "field",
         figures: [
-          { id: "hero", art: "hero", faces: "right", feet: { x: box.size.w * 0.25, y: box.size.h * 0.5 }, height: 220, weight: "medium", kind: "fighter", dark: false },
-          ...(m.obs.foe === null ? [] : [{ id: "foe", art: "foe", faces: "left" as const, feet: { x: box.size.w * 0.7, y: box.size.h * 0.5 }, height: 240, weight: "heavy" as const, kind: "fighter" as const, dark: false }]),
+          { id: "hero", art: "hero", faces: "right", feet: { x: box.size.w * 0.25, y: box.size.h * 0.5 }, height: s.hero, weight: "medium", kind: "fighter", dark: false },
+          ...(m.obs.foe === null ? [] : [{ id: "foe", art: "foe", faces: "left" as const, feet: { x: box.size.w * 0.7, y: box.size.h * 0.5 }, height: s.foe, weight: "heavy" as const, kind: "fighter" as const, dark: false }]),
         ],
         acting: null,
         bandTop: box.size.h * 0.7,
       };
+};
 
 function beatsOf(e: TinyEvent): readonly Beat[] {
   switch (e.e) {
@@ -200,6 +215,8 @@ export const tiny: GameClient<TinyShape> = defineGame<TinyShape>({
   id: "tiny",
   ns: namespaceOf("tiny"),
   words: { title: "Tiny", hook: "A fixture game.", drawers: { deck: "Deck" }, keywords: { Block: "Taken off a hit before health." } },
+  // Drawn on a desk and on a phone held landscape: each page reads `box.form` (TABLE, STAGE above).
+  forms: ["desk", "phone"],
   engine,
   skin: { skins: [tinySkin], pick: () => tinySkin },
   art: { picture: () => null, figure: () => null, standIn: (key) => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><title>${key}</title></svg>` },

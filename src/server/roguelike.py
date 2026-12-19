@@ -26,6 +26,8 @@ serving files, with two exceptions:
   returned. With the service down the answer is 503, so the browser keeps the
   chunk and sends it later. Nothing of the request is logged. Any id is taken,
   so a tab opened before a game moved still records.
+- Its ask. ``POST /roguelike/<id>/ask`` answers a question about the game from
+  the game's ``wiki/ask.json`` (ask.py), and only for a game the list names.
 
 Pages and JSON are revalidated on every load and the hashed ``assets/`` kept
 for a year (cache_headers.py), so a redeploy never leaves a visitor on a page
@@ -50,6 +52,7 @@ from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from .ask import AskSettings, mount_ask
 from .cache_headers import FOREVER, NO_CACHE, REVALIDATE
 
 log = logging.getLogger(__name__)
@@ -168,11 +171,11 @@ def _redirect(old: str, new: str, app: FastAPI) -> None:
     app.add_api_route(f"/roguelike/{old}/{{rest:path}}", moved, methods=["GET", "HEAD"], include_in_schema=False)
 
 
-def mount_roguelikes(app: FastAPI, root: Path, art_root: Path | None = None, runlog_service: str | None = None) -> list[str]:
-    """Serve the games ``root/games.json`` lists at /roguelike/<id>/, the list, and the run log route. Returns the ids served.
+def mount_roguelikes(app: FastAPI, root: Path, art_root: Path | None = None, runlog_service: str | None = None, ask: AskSettings | None = None) -> list[str]:
+    """Serve the games ``root/games.json`` lists at /roguelike/<id>/, the list, and the run log and ask routes. Returns the ids served.
 
     ``art_root`` is the host's ``art-runs`` folder, which each game's art folder is read from; ``runlog_service``
-    is the run log service's base URL.
+    is the run log service's base URL; ``ask`` the ask's settings (none: no key, so it answers 503).
     """
     games = read_games(root)
 
@@ -180,7 +183,9 @@ def mount_roguelikes(app: FastAPI, root: Path, art_root: Path | None = None, run
         return JSONResponse({"games": games}, headers=NO_CACHE)
 
     app.add_api_route("/roguelike/games.json", listed, methods=["GET", "HEAD"], include_in_schema=False)
+    # Both before the games' mounts below: a mount on /roguelike/<id> takes every path under it, and answers a POST 405.
     mount_runlog(app, runlog_service)
+    mount_ask(app, root, games, ask)
     served = []
     for g in games:
         game = root / g["id"]

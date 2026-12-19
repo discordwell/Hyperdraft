@@ -2478,6 +2478,356 @@ Said in answer to the two questions of the Beast's first stop.
   names in words. It does not reach copying another maker's pictures or
   designs, which earlier rows and the maintainer's own limit still cover.)
 
+### 5.49 Work moves to Boat while the owner travels (2026-12-18)
+
+> All right I'm about to go on a car trip and then a plane trip. I want
+> you to start moving work to boat. And putting a coordinator on boat as
+> well
+
+> okay this is good. Yeah you can go ahead and top it up for safety; I
+> like to have boat available I also need to continue to use
+> long-running agents
+
+> okay very nice, thank you kindly. I've added boat credtis and am about
+> to get on a plane so go ahead and complete wave 6 on boat machines.
+
+Rows LN454 and LN455. Three messages to the session on his Mac, before a
+car trip and a flight, while the Mac was to sleep for the trip. "Boat" is
+the rented machines the runs can work on. The third message's "wave 6" is
+the card games' work, which is not YARD's and has no row here.
+
+- **The games' work moves to Boat machines, with a coordinator there**
+  (LN454). The runs carry on while he travels and his Mac is off; the
+  coordinator there decides what it can undo, writes down what it chose
+  and why, and leaves him what only he can answer.
+- **Boat is kept available** (LN455). He allowed the session he spoke to
+  to top its credit up for safety; he wants Boat there and long-running
+  agents to go on. (The maintainer's reading: this allowed that top-up. It
+  does not let a run spend money by itself.)
+
+### 5.50 Block world played on Hard: light, a word with two meanings, late offers, Cracks (2026-12-18)
+
+> some thoughts on the reworked block world: it's tricky to get started
+> (in hard mode) but very easy once you get a run rolling. Perhaps this
+> is simply me being greedy; I'll try another run where I really
+> conserve because in general in these games I tend to play greedy.
+>
+> it's rarely worth taking upgradeable cards later on because they all
+> start at tier 1 and if you've done a good job of keeping up most of
+> your deck is going to be at the current tier. maybe make half of them
+> the current tier and half a tier below, so like your available
+> selections for Act 3 are either T3 or T4.
+>
+> some of the new cards, e.g. rain of stones, are incredibly powerful.
+> some others don't seem to work properly. the light the way IDK what
+> it's called but it's the rare light card is supposed to bump the level
+> of everything with a light but 1) because it moves to the side it only
+> activates once per battle and 2) it should, itself, count as a light
+> source. Maybe it's something that's absurdly powerful if you go
+> through the effort to set up up properly, which is fine, but stuff
+> like the reminder text being off makes me wonder about how well it's
+> coded.
+>
+> we should probably have a single system for light, if cards are
+> starting to reference light sources. So, like, how many lights do you
+> have going at any given turn.
+
+> show this on the left
+
+> I think it should create a persistent light if it's going to "move to
+> the side"
+
+> also the whole "worked edge" I don't understand and the implementation
+> seems jank. or at least it isn't showing up in the damage preview,
+> which I really expect to be as accurate as actual combat
+> implementations. Things that promise firing twice should, if the first
+> fire would mine the ore out, fire after that as well
+
+> yeah that was my confusion. We are overloading the word "work"
+
+> I thought it was an upgraded card
+
+> how do I give a foe cracks? not seeing a lot of cards that do it
+
+Rows LN438 to LN453. Said while he played The King Below on Hard, on the
+build of the acts stage (A4) as its first round left it. The first four
+paragraphs are one message; the rest came one at a time. "show this on the
+left" is of the count of lights. "yeah that was my confusion" answers the
+session's account of the worked edge (a mark with four sources that four
+of the smith's cards read) and its proposal to drop the word; "I thought
+it was an upgraded card" is what he had taken the word to mean. Earlier
+the same day, before playing, of the reference player's 16 wins in 100 on
+Hard, he had said "we'll see if 16/100 is comparable to my human prowess",
+and after playing, "okay that is genuinely impressive". His examples are
+examples; the principles are his.
+
+- **A damage preview is exactly as accurate as the fight** (LN446, every
+  game). For every card, trophy and status that changes a hit, the number
+  previewed equals the number dealt. Held by a gate the harness writes;
+  the preview and the fight are one function.
+- **A second firing is never lost** (LN447, every game). An effect that
+  promises to fire more than once fires every time: when an earlier firing
+  removes what it was aimed at, the later one lands on what stands next.
+- **One word, one meaning** (LN450, every game). A rule term's root is
+  used for one thing in a game's words, and a mark a card counts is
+  something the screen shows. Held by a census of the class.
+- **"Worked" goes from block world** (LN449, with LN445). No card, rule,
+  tooltip, glyph title or wiki page says "worked edge", no edge carries a
+  mark the player cannot see, and "Work" means only the Work, the turn's
+  act. What the smith's cards count instead is the maintainer's, on
+  measurement.
+- **The rare light card leaves a light** (LN442). If it moves to the side,
+  it leaves a light that stays lit for the fight and counts as one, and
+  its reminder words say so.
+- **One count for light, shown on the left** (LN444): the lights lit this
+  turn. Every card that makes or reads a light uses it.
+- **Words against effect, the whole pool** (LN443). His doubt is the code
+  behind the new cards: every card's and trophy's reminder words are read
+  against what the engine does, and each mismatch is mended at its cause
+  with a test.
+- **A card offered late can be worth taking** (LN439). Upgradeable cards
+  offered late arrive near the tier the deck has reached. His example
+  (LN440, loose): half at the current tier and half one below.
+- **More cards start Cracks** (LN452): at more than one rarity and on more
+  than the front foe, so that a player offered a card that reads Cracks
+  can expect to find a starter.
+- **Hard once a run is rolling** (LN438, loose; he may have played greedy
+  and will try a careful run). The later acts are measured against the
+  build that leaves Act 1 strong; the tricky opening stays, as he has
+  asked before.
+- **Rain of Stones stands** (LN441, loose). A stronger card is no fault
+  (5.46); it is checked only for whether it wins a run by itself.
+
+Each fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): the acts stage mends
+what is built in one round, and the tuning stages take the rest.
+
+### 5.51 Four asks before bad internet: phones, the wiki in the game, Pelagic, The King Below (2026-12-19)
+
+> Alright I want one more. Four asks this time, so build in parallel.
+>
+> 1) deploy the latest so I can see it. Also, I'd like you to use parallel
+> agents to make this actually work on mobile. We don't need a native app
+> but I'm growing rather fond of my roguelikes and I want to play them on
+> my phone.
+>
+> 2) I would like the wiki integrated with the game. I should be able to
+> ask it to explain how a particular mechanic works and get a clean
+> answer; this means that mechanics should be keyworded and if I hover
+> over them it pulls up a popout and if I click on the keyword it opens up
+> the wiki page for that mechanic. Maybe even like a lil tutorial that
+> uses haiku calls when it's hosted on my website.
+>
+> 3) New game: Pelagic. It's a game about fighting through teh deep sea
+> but it plays like MTG. You get a starter deck and can pull in basic mana
+> (there is an autobalance mana button, this will needs some research as
+> magic is one of the best understood and written about games on earth).
+> Card rewards are biased towards the mana colors you have already.
+>
+> 4) A couple of tweaks to The King Below
+>
+> we have a few strats. cairns, lights, cracks, and walls. we should offer
+> cairns without drive home because cairns are often pretty good. Crack
+> needs more common cards that add some crack, because of how many cards
+> there are devoted to adding crack where crack exists but so few that
+> create crack, so we need a common that does damage and cracks. Artifact
+> that makes everything cracked doesn't fire on new entrants.
+>
+> it's also good to have like 1-3 cards or some artifacts that are
+> intentionally synergistic with the main strategy lines, because
+> otherwise it's too incentivized to go mono-strat. Something like, lamp
+> niche makes it that adjacent walls gain a persistent light (instead of
+> staying).
+>
+> events kinda suck, there should be a random pool, each with like 2-3
+> options. guaranteed getting a card really loses its luster in the end.
+>
+> if there are 4 items on the deep king's assistants, we shouldn't have a
+> counter; we should simply show the items when they're acquired as you
+> can only practically get one or two per run.
+>
+> the graphics need to be more minecraft-like; these aren't really voxel
+> they look too similar to the other Astra slop. Spin up an astra agent
+> for this.
+
+> okay and these all should be on boat because I *will* have lousy
+> internet.
+
+> I will tell you when the internet is good
+
+Rows LN464 to LN475. Three messages to the session on his Mac, while
+travelling. The King Below is block world's name as it is played. His
+examples are examples; the principles are his. All of it is built on Boat
+machines (5.49), in parallel: the session on his Mac deployed The King
+Below with his yes; one coordinator builds the phone layout and the wiki
+inside the game on the branch `yard-kit`; one builds Pelagic on the branch
+`pelagic-trunk`; the trunk's coordinator takes The King Below.
+
+- **The games play on a phone** (LN472, every game). No native app: the
+  game in a phone's browser, laid out for it.
+- **The wiki is inside the game** (LN473, every game). A mechanic is a
+  keyword wherever the game's words say it: hovering it opens a popout
+  that explains it cleanly, and clicking it opens that mechanic's wiki
+  page. His example (LN474, loose): a small tutorial that asks a small
+  model when the game is hosted on his site.
+- **A new game, Pelagic** (LN475). Fighting through the deep sea, played
+  like a trading card game with mana: a starter deck, basic mana pulled
+  in, a button that balances the mana (researched first, since that game
+  is among the best understood there are), and card rewards that lean to
+  the colours the deck already has.
+- **Cairns are offered without Drive Home** (LN464). A card that is good
+  by itself is offered by itself; no road's cards wait on its scaler.
+- **Commons that start Cracks, one that hits and cracks** (LN465, with
+  LN452). Many cards read Cracks and few start it.
+- **A fight-opening effect reaches a foe that enters later** (LN466). The
+  trophy that cracks every foe missed new arrivals; every "as each fight
+  opens, every foe" effect is read for the same fault.
+- **Bridges between the roads** (LN467, loose count of one to three). A
+  card or trophy made to join two of the main lines (Cairns, lights,
+  Cracks, walls), so that one road alone is not the only good build. His
+  example (LN468, loose): Lamp Niche gives the walls beside it a light
+  that stays, in place of standing itself.
+- **Events are choices with a price** (LN469). A random pool, each event
+  with two or three choices; none simply hands over a card.
+- **The assistants' items are shown, not counted** (LN470). With four
+  items and one or two gained a run, each is shown as it is gained.
+- **Real voxels** (LN471). The pictures are not voxel and look like the
+  other games'. The room, the blocks, the tools, Wren and every foe are
+  built from cubes with low-resolution pixel textures, drawn in code by an
+  Astra agent; "minecraft-like" names the kind of look, and nothing of
+  that game's textures, models or names is copied.
+
+The fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): one fix round, then
+carried.
+
+### 5.52 The site opens on the roguelikes (2026-12-19)
+
+> okay well when I go to hyperdraft.discordwell.com let's have it show the
+> roguelikes first and foremost because they're new, and then at the end
+> there's a link to the traditional deckbuilders!
+>
+> oh and what has happened to 40K skate?
+
+The site's first page lists the roguelikes, largest and first, read from
+the shelf's list, and ends with one link to the card games (Draft). Every
+old address still lands. Built on the branch `site-home` by the kit's
+coordinator and deployed from his Mac the same day. "40K skate" is his
+name for Only Skating, which then waited at its first stop; 5.53 is his
+answer to it.
+
+### 5.53 Only Skating played: Codex's graphics, plain words, the Ultimate, continue or drop (2026-12-19)
+
+> All right some thoughts. We have stable internet back so you can use the
+> local machine. You don't need to use that if it's under load. Use Boat
+> and go ahead and keep the things on Boat but we can start new builds on
+> the local machine.
+>
+> so some thoughts on Only Skating: 1) You're going to want to send it to
+> codex to do the graphics.
+>
+> 2) a lot of the text is claudeslop. I'll give you an example when I see
+> it but stuff like "the undecided men live there, and no one has seen
+> them return, and a seeing is not a knowing." would be an example. You
+> don't need to explain a mechanic on a card but, like every other game,
+> hovering over something should bring up a tooltip and clicking should
+> bring up the wiki.
+>
+> 3) I like the tricks but I think that, with multiple types of trick,
+> hitting a 4-of-anything (maybe needs an upgrade?) should be considered
+> enough to satisfy a debt to the dark gods.
+>
+> 4) given that you can see damage previews, bailing becomes less of a
+> thing--there's no reason other than poor play that you'll end up
+> bailing; if you can see that you'd bail you just land what you have. If
+> you're going to lose all your tricks there's no real reason to keep
+> riding. Like you should keep your tricks you just take damage so it
+> becomes a continue-or-drop mechanic.
+
+> also I can't seem to play pressure flip!
+
+> and 540 is really good
+
+> so 4 of any trick is an Ultimate, and that pays a debt. You should also
+> get bonuses for comboing tricks; you are incentivized to splash a bit
+> but focus on one
+
+> 540 is really, really, really good that card is going to carry me solo
+> because there aren't a lot of trick benefits I'm seeing otherwise
+
+Rows LN492 to LN515. Five messages within the hour, after playing the
+slice of 2026-12-16. The game went back from its first stop to its story,
+mechanic, mechanic in text, probes and slice (T2, T3, T4, T5, T7) on these
+words; the style, the research and what he did not fault stand, and the
+build he played stays served meanwhile (5.47).
+
+- **New builds may start on the Mac again** (LN492), when it is not under
+  load. What is on Boat stays on Boat.
+- **Codex makes Only Skating's graphics** (LN493; 5.44 for every game).
+- **The text reads as machine-written** (LN494, every game). Lines that
+  stack clauses with "and" and end on a made-up saying are rewritten as
+  plain things a person would say, or cut. His quoted line shows the
+  manner; it is not in the game word for word.
+- **A card need not explain its mechanic** (LN495, loose). The card says
+  what it does; the explanation is in the tooltip and the wiki.
+- **Hover is a tooltip, a click is the wiki** (LN496, every game).
+- **He likes the tricks** (LN497).
+- **Four tricks of one kind is an Ultimate, and an Ultimate pays a debt**
+  (LN498, LN509). His first, hedged thought that it might need an upgrade
+  (LN499) is the designer's to settle on measurement.
+- **A ride is continue or drop** (LN500, LN501). The bail as built is no
+  decision: the hits are shown before the turn ends, so a careful player
+  never bails. Riding on keeps the tricks and takes the damage.
+- **A previewed risk is a priced choice** (LN502, every game). Where the
+  screen shows the outcome, a push-your-luck mechanic is a cost a strong
+  player still pays, never a penalty that can be stepped around.
+- **Pressure Flip could not be played** (LN503). A card that takes a foe
+  is played by the gesture a person tries, and the screen shows where it
+  can go. A regression test holds the fix.
+- **Tricks combine for a bonus: splash a little, focus on one** (LN510;
+  LN511 for every game with several lines, as 5.51's bridges).
+- **The 540 carries a run alone** (LN504, LN512), because the other kinds
+  of trick pay too little that a player can see (LN513). No one card wins
+  a run by itself; every kind of trick pays a benefit worth building on.
+
+The session's own limit of 5.39 stands: the game takes none of Warhammer
+40,000's names, characters, designs, art, text or look.
+
+### 5.54 Only Skating: grimdark by Codex, and a god trick for every kind (2026-12-19)
+
+> haiku is fine; we have a haiku api key check my other projects. You can
+> drive a codex 6.3 agent. Tell it to make the graphics grimdark; pass on
+> that it should be evoke 40k more directly (the necrons look like they're
+> weilding fucking plungers FFS). Other tricks should have similar
+> mechanics to spins; this is a fault of agents hewing too closely to my
+> description I meant 720 as an example of a god trick not the
+> end-all-be-all.
+
+Rows LN516 to LN527. Said an hour after 5.53, while the game's story
+stage ran again.
+
+- **The hosted ask runs on Haiku** (LN516), with an Anthropic key taken
+  from his other projects and kept only in the host's environment.
+- **The session drives a Codex 6.3 agent itself** (LN517). It does not
+  wait for his own Codex.
+- **The graphics are grimdark** (LN518). This answers the stop's open
+  question of which finish the game keeps: not the bright 1980s ink. The
+  style stage runs again, and the look is drawn in code, in three
+  dimensions, by Codex (LN526, LN527, the session's rows).
+- **Evoke the setting more directly** (LN519). His words are passed on to
+  Codex as he asked. The session's limit of 5.39 stands beside them: each
+  party is known at a glance as its trope, with that setting's weight and
+  menace, in designs that are the game's own; no name, insignia or model
+  of Games Workshop's is copied.
+- **A weapon reads as a weapon** (LN520, every game). The skeletal
+  machines' weapons read as plungers. What a figure holds reads at a
+  glance as what it is.
+- **Every kind of trick has spin's depth** (LN521) **and its own god
+  trick** (LN522). The 720 was his example of a god trick.
+- **An example names a class; build the class** (LN523, every game). The
+  fault is the agents': they built the example alone. It is 5.5's rule
+  on examples ("I was simply spitballing") seen from the other side.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

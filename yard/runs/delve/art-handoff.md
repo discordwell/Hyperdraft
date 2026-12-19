@@ -1,6 +1,6 @@
 # The King Below: the art handoff
 
-Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-19 at commit `a064b6187`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-delve/raw/voxel/` as `<file>.png` on the canvas below; `pnpm art:finals --game delve` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/delve/art/tables.ts (art). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-17 (`../../yard-trunk/yard/runs/delve/art-handoff.json`, commit `deec99cd6`)
+## What changed since the handoff of 2026-12-18 (`yard/runs/delve/art-handoff.json`, commit `ad37afecc`)
 
-- Added: `relic.delve_frostwedge`
+- Added: `card.delve_drillline`, `card.delve_freezethaw`, `card.delve_scoring`
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -22,19 +22,40 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 
 | What | Keys | Final | Raw | Stand-in | Nothing |
 |---|---|---|---|---|---|
-| card | 107 | 5 | 0 | 0 | 102 |
+| card | 110 | 5 | 0 | 0 | 105 |
 | relic | 48 | 0 | 0 | 0 | 48 |
-| pose | 100 | 100 | 0 | 0 | 0 |
-| face | 3 | 3 | 0 | 0 | 0 |
-| place | 25 | 5 | 0 | 0 | 20 |
+| pose | 165 | 100 | 0 | 0 | 65 |
+| face | 7 | 3 | 0 | 0 | 4 |
+| place | 52 | 5 | 0 | 0 | 47 |
 | panel | 6 | 6 | 0 | 0 | 0 |
 
-170 keys the art checks ask a picture of have no final yet.
+269 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
 | File | What | Name | Canvas | Words |
 |---|---|---|---|---|
+| `bg.case.delve_a1_diggers` | a fight's place, checked | The Burrow's End | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_diggings` | a fight's place, checked | Marl's Old Diggings | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_down` | a fight's place, checked | Straight Down | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_late` | a fight's place, checked | The Bottom of the Hole | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_mule` | a fight's place, checked | Tansy's Mule | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_open_floor` | a fight's place, checked | Under the Floor | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_open_rocks` | a fight's place, checked | Walking Rocks | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_orchard` | a fight's place, checked | The Orchard | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_ring` | a fight's place, checked | The Stone Ring | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_rock` | a fight's place, checked | The Lone Rock | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_rocks` | a fight's place, checked | More Rocks | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_tinker` | a fight's place, checked | Caught Out | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a1_vein` | a fight's place, checked | Bluesilver | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_foreman` | a fight's place, checked | The Foreman | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_horn` | a fight's place, checked | The Horn-blower | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_iron` | a fight's place, checked | Lake-iron | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_lake` | a fight's place, checked | The Still Lake | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_lamp` | a fight's place, checked | Marl's Lamp | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_moss` | a fight's place, checked | Glow Moss | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_ravine` | a fight's place, checked | The Ravine | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_a2_scaffold` | a fight's place, checked | The Scaffold | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_1` | a fight's place, checked | Wolves at the Door | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_10` | a fight's place, checked | Crawlers | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_11` | a fight's place, checked | Watch on the Shelf | 1672x941 | none yet: no scene in the art tables (places) |
@@ -46,15 +67,25 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 | `bg.case.delve_fight_17` | a fight's place, checked | Lamp-eaters | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_18` | a fight's place, checked | The Menders' Yard | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_19` | a fight's place, checked | The Shield-bearer | 1672x941 | none yet: no scene in the art tables (places) |
-| `bg.case.delve_fight_2` | a fight's place, checked | Walking Rocks | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_2` | a fight's place, checked | An Old Tunnel | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_20` | a fight's place, checked | The King | 1672x941 | none yet: no scene in the art tables (places) |
-| `bg.case.delve_fight_3` | a fight's place, checked | Under the Floor | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_3` | a fight's place, checked | The Burrow | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_301` | a fight's place, checked | The Keystone | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_302` | a fight's place, checked | The Horn Hall | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_303` | a fight's place, checked | A Dry Fountain | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_304` | a fight's place, checked | Stone Hounds | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_305` | a fight's place, checked | The King's Gate | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.delve_fight_306` | a fight's place, checked | The Lamp-thief | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_4` | a fight's place, checked | Bear in the Hill | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_5` | a fight's place, checked | Three Wolves | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_6` | a fight's place, checked | The Ice Cave | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_7` | a fight's place, checked | The Great Tor | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_8` | a fight's place, checked | Out of the Lake | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.delve_fight_9` | a fight's place, checked | The Shell-Beast | 1672x941 | none yet: no scene in the art tables (places) |
+| `bust.delve_flock` | a person's face, checked | The wild sheep | 1024x1024, clear ground | none yet: no person delve_flock in the art tables (people) |
+| `bust.delve_mule` | a person's face, checked | Tansy's mule | 1024x1024, clear ground | none yet: no person delve_mule in the art tables (people) |
+| `bust.delve_surveyor` | a person's face, checked | Marl | 1024x1024, clear ground | none yet: no person delve_surveyor in the art tables (people) |
+| `bust.delve_tinker` | a person's face, checked | The tinker | 1024x1024, clear ground | none yet: no person delve_tinker in the art tables (people) |
 | `card.delve_adze` | a card, checked | Adze | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_ambush` | a card, checked | Ambush | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_anvil` | a card, checked | Anvil | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -87,6 +118,7 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 | `card.delve_dowsing` | a card, checked | Dowsing | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drawedge` | a card, checked | Draw the Edge | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drill` | a card, checked | Plug Drill | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_drillline` | a card, checked | Drill the Line | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drive` | a card, checked | Drive Home | 1536x512 | A pick driven deep into the last block of a row of cut blocks, every block before it cracked by the blows that came first. |
 | `card.delve_echo` | a card, checked | Deep Echo | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_edgeonedge` | a card, checked | Edge on Edge | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -97,6 +129,7 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 | `card.delve_fold` | a card, checked | Raise the Fold | 1536x512 | A low wall of blocks raised round a fold of sheep on the meadow, the wall's top course set with sharp stones. |
 | `card.delve_follow` | a card, checked | Follow the Vein | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_foot` | a card, checked | Set the Foot | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_freezethaw` | a card, checked | Freeze and Thaw | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gad` | a card, checked | Hammer and Gad | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gap` | a card, checked | Leave a Gap | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gatepost` | a card, checked | Gatepost | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -140,6 +173,7 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 | `card.delve_runcrack` | a card, checked | Run the Crack | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_salt` | a card, checked | Sand the Blocks | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_sap` | a card, checked | Sap | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_scoring` | a card, checked | Scoring Iron | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shake` | a card, checked | Shake Loose | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shatter` | a card, checked | Shatter | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shim` | a card, checked | Shim | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -157,6 +191,71 @@ Written 2026-12-17 at commit `deec99cd6`, from the game's content and its art ta
 | `card.delve_weakspot` | a card, checked | Every Weak Spot | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_wedge` | a card, checked | Wedge | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_wind` | a card, checked | Second Wind | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `char.delve_bearer.attack` | a foe's pose (attack), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
+| `char.delve_bearer.defeat` | a foe's pose (defeat), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
+| `char.delve_bearer.hit` | a foe's pose (hit), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
+| `char.delve_bearer.idle` | a foe's pose (idle), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
+| `char.delve_bearer.recover` | a foe's pose (recover), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
+| `char.delve_climber.attack` | a foe's pose (attack), checked | Ravine Climber | 1024x1536, clear ground | none yet: no figure for delve_climber in the art tables (cast) |
+| `char.delve_climber.defeat` | a foe's pose (defeat), checked | Ravine Climber | 1024x1536, clear ground | none yet: no figure for delve_climber in the art tables (cast) |
+| `char.delve_climber.hit` | a foe's pose (hit), checked | Ravine Climber | 1024x1536, clear ground | none yet: no figure for delve_climber in the art tables (cast) |
+| `char.delve_climber.idle` | a foe's pose (idle), checked | Ravine Climber | 1024x1536, clear ground | none yet: no figure for delve_climber in the art tables (cast) |
+| `char.delve_climber.recover` | a foe's pose (recover), checked | Ravine Climber | 1024x1536, clear ground | none yet: no figure for delve_climber in the art tables (cast) |
+| `char.delve_dam.attack` | a foe's pose (attack), checked | Den Mother | 1024x1536, clear ground | none yet: no figure for delve_dam in the art tables (cast) |
+| `char.delve_dam.defeat` | a foe's pose (defeat), checked | Den Mother | 1024x1536, clear ground | none yet: no figure for delve_dam in the art tables (cast) |
+| `char.delve_dam.hit` | a foe's pose (hit), checked | Den Mother | 1024x1536, clear ground | none yet: no figure for delve_dam in the art tables (cast) |
+| `char.delve_dam.idle` | a foe's pose (idle), checked | Den Mother | 1024x1536, clear ground | none yet: no figure for delve_dam in the art tables (cast) |
+| `char.delve_dam.recover` | a foe's pose (recover), checked | Den Mother | 1024x1536, clear ground | none yet: no figure for delve_dam in the art tables (cast) |
+| `char.delve_delver.attack` | a foe's pose (attack), checked | Great Digger | 1024x1536, clear ground | none yet: no figure for delve_delver in the art tables (cast) |
+| `char.delve_delver.defeat` | a foe's pose (defeat), checked | Great Digger | 1024x1536, clear ground | none yet: no figure for delve_delver in the art tables (cast) |
+| `char.delve_delver.hit` | a foe's pose (hit), checked | Great Digger | 1024x1536, clear ground | none yet: no figure for delve_delver in the art tables (cast) |
+| `char.delve_delver.idle` | a foe's pose (idle), checked | Great Digger | 1024x1536, clear ground | none yet: no figure for delve_delver in the art tables (cast) |
+| `char.delve_delver.recover` | a foe's pose (recover), checked | Great Digger | 1024x1536, clear ground | none yet: no figure for delve_delver in the art tables (cast) |
+| `char.delve_foreman.attack` | a foe's pose (attack), checked | Foreman | 1024x1536, clear ground | none yet: no figure for delve_foreman in the art tables (cast) |
+| `char.delve_foreman.defeat` | a foe's pose (defeat), checked | Foreman | 1024x1536, clear ground | none yet: no figure for delve_foreman in the art tables (cast) |
+| `char.delve_foreman.hit` | a foe's pose (hit), checked | Foreman | 1024x1536, clear ground | none yet: no figure for delve_foreman in the art tables (cast) |
+| `char.delve_foreman.idle` | a foe's pose (idle), checked | Foreman | 1024x1536, clear ground | none yet: no figure for delve_foreman in the art tables (cast) |
+| `char.delve_foreman.recover` | a foe's pose (recover), checked | Foreman | 1024x1536, clear ground | none yet: no figure for delve_foreman in the art tables (cast) |
+| `char.delve_gnawer.attack` | a foe's pose (attack), checked | Root Gnawer | 1024x1536, clear ground | none yet: no figure for delve_gnawer in the art tables (cast) |
+| `char.delve_gnawer.defeat` | a foe's pose (defeat), checked | Root Gnawer | 1024x1536, clear ground | none yet: no figure for delve_gnawer in the art tables (cast) |
+| `char.delve_gnawer.hit` | a foe's pose (hit), checked | Root Gnawer | 1024x1536, clear ground | none yet: no figure for delve_gnawer in the art tables (cast) |
+| `char.delve_gnawer.idle` | a foe's pose (idle), checked | Root Gnawer | 1024x1536, clear ground | none yet: no figure for delve_gnawer in the art tables (cast) |
+| `char.delve_gnawer.recover` | a foe's pose (recover), checked | Root Gnawer | 1024x1536, clear ground | none yet: no figure for delve_gnawer in the art tables (cast) |
+| `char.delve_hallminer.attack` | a foe's pose (attack), checked | Hall Miner | 1024x1536, clear ground | none yet: no figure for delve_hallminer in the art tables (cast) |
+| `char.delve_hallminer.defeat` | a foe's pose (defeat), checked | Hall Miner | 1024x1536, clear ground | none yet: no figure for delve_hallminer in the art tables (cast) |
+| `char.delve_hallminer.hit` | a foe's pose (hit), checked | Hall Miner | 1024x1536, clear ground | none yet: no figure for delve_hallminer in the art tables (cast) |
+| `char.delve_hallminer.idle` | a foe's pose (idle), checked | Hall Miner | 1024x1536, clear ground | none yet: no figure for delve_hallminer in the art tables (cast) |
+| `char.delve_hallminer.recover` | a foe's pose (recover), checked | Hall Miner | 1024x1536, clear ground | none yet: no figure for delve_hallminer in the art tables (cast) |
+| `char.delve_hod.attack` | a foe's pose (attack), checked | Hod-carrier | 1024x1536, clear ground | none yet: no figure for delve_hod in the art tables (cast) |
+| `char.delve_hod.defeat` | a foe's pose (defeat), checked | Hod-carrier | 1024x1536, clear ground | none yet: no figure for delve_hod in the art tables (cast) |
+| `char.delve_hod.hit` | a foe's pose (hit), checked | Hod-carrier | 1024x1536, clear ground | none yet: no figure for delve_hod in the art tables (cast) |
+| `char.delve_hod.idle` | a foe's pose (idle), checked | Hod-carrier | 1024x1536, clear ground | none yet: no figure for delve_hod in the art tables (cast) |
+| `char.delve_hod.recover` | a foe's pose (recover), checked | Hod-carrier | 1024x1536, clear ground | none yet: no figure for delve_hod in the art tables (cast) |
+| `char.delve_hornblower.attack` | a foe's pose (attack), checked | Horn-blower | 1024x1536, clear ground | none yet: no figure for delve_hornblower in the art tables (cast) |
+| `char.delve_hornblower.defeat` | a foe's pose (defeat), checked | Horn-blower | 1024x1536, clear ground | none yet: no figure for delve_hornblower in the art tables (cast) |
+| `char.delve_hornblower.hit` | a foe's pose (hit), checked | Horn-blower | 1024x1536, clear ground | none yet: no figure for delve_hornblower in the art tables (cast) |
+| `char.delve_hornblower.idle` | a foe's pose (idle), checked | Horn-blower | 1024x1536, clear ground | none yet: no figure for delve_hornblower in the art tables (cast) |
+| `char.delve_hornblower.recover` | a foe's pose (recover), checked | Horn-blower | 1024x1536, clear ground | none yet: no figure for delve_hornblower in the art tables (cast) |
+| `char.delve_hound.attack` | a foe's pose (attack), checked | Stone Hound | 1024x1536, clear ground | none yet: no figure for delve_hound in the art tables (cast) |
+| `char.delve_hound.defeat` | a foe's pose (defeat), checked | Stone Hound | 1024x1536, clear ground | none yet: no figure for delve_hound in the art tables (cast) |
+| `char.delve_hound.hit` | a foe's pose (hit), checked | Stone Hound | 1024x1536, clear ground | none yet: no figure for delve_hound in the art tables (cast) |
+| `char.delve_hound.idle` | a foe's pose (idle), checked | Stone Hound | 1024x1536, clear ground | none yet: no figure for delve_hound in the art tables (cast) |
+| `char.delve_hound.recover` | a foe's pose (recover), checked | Stone Hound | 1024x1536, clear ground | none yet: no figure for delve_hound in the art tables (cast) |
+| `char.delve_pebble.attack` | a foe's pose (attack), checked | Fieldstone | 1024x1536, clear ground | none yet: no figure for delve_pebble in the art tables (cast) |
+| `char.delve_pebble.defeat` | a foe's pose (defeat), checked | Fieldstone | 1024x1536, clear ground | none yet: no figure for delve_pebble in the art tables (cast) |
+| `char.delve_pebble.hit` | a foe's pose (hit), checked | Fieldstone | 1024x1536, clear ground | none yet: no figure for delve_pebble in the art tables (cast) |
+| `char.delve_pebble.idle` | a foe's pose (idle), checked | Fieldstone | 1024x1536, clear ground | none yet: no figure for delve_pebble in the art tables (cast) |
+| `char.delve_pebble.recover` | a foe's pose (recover), checked | Fieldstone | 1024x1536, clear ground | none yet: no figure for delve_pebble in the art tables (cast) |
+| `char.delve_ringstone.attack` | a foe's pose (attack), checked | Standing Stone | 1024x1536, clear ground | none yet: no figure for delve_ringstone in the art tables (cast) |
+| `char.delve_ringstone.defeat` | a foe's pose (defeat), checked | Standing Stone | 1024x1536, clear ground | none yet: no figure for delve_ringstone in the art tables (cast) |
+| `char.delve_ringstone.hit` | a foe's pose (hit), checked | Standing Stone | 1024x1536, clear ground | none yet: no figure for delve_ringstone in the art tables (cast) |
+| `char.delve_ringstone.idle` | a foe's pose (idle), checked | Standing Stone | 1024x1536, clear ground | none yet: no figure for delve_ringstone in the art tables (cast) |
+| `char.delve_ringstone.recover` | a foe's pose (recover), checked | Standing Stone | 1024x1536, clear ground | none yet: no figure for delve_ringstone in the art tables (cast) |
+| `char.delve_thief.attack` | a foe's pose (attack), checked | Lamp-thief | 1024x1536, clear ground | none yet: no figure for delve_thief in the art tables (cast) |
+| `char.delve_thief.defeat` | a foe's pose (defeat), checked | Lamp-thief | 1024x1536, clear ground | none yet: no figure for delve_thief in the art tables (cast) |
+| `char.delve_thief.hit` | a foe's pose (hit), checked | Lamp-thief | 1024x1536, clear ground | none yet: no figure for delve_thief in the art tables (cast) |
+| `char.delve_thief.idle` | a foe's pose (idle), checked | Lamp-thief | 1024x1536, clear ground | none yet: no figure for delve_thief in the art tables (cast) |
+| `char.delve_thief.recover` | a foe's pose (recover), checked | Lamp-thief | 1024x1536, clear ground | none yet: no figure for delve_thief in the art tables (cast) |
 | `relic.delve_annex` | a keepsake, checked | Stone Annex | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.delve_apron` | a keepsake, checked | Leather Apron | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.delve_bargain` | a keepsake, checked | Night's Bargain | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |

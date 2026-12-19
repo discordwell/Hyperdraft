@@ -32,8 +32,8 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import type { DeckName } from "./decks.ts";
 import { Careless, PLAIN_DECKS, deckFor, pairOf } from "./decks.ts";
 import * as M from "./measures.ts";
-import type { ActRecord, DeckEntry, FightRecord } from "./record.ts";
-import { fightStart, playFight } from "./record.ts";
+import type { ActRecord, DeckEntry, FightMeta, FightRecord, Seat } from "./record.ts";
+import { fightStart, lostAtStart, playFight } from "./record.ts";
 import type { BossSizes } from "./sizes.ts";
 import { sized } from "./sizes.ts";
 import { Slow } from "./slow.ts";
@@ -268,15 +268,29 @@ export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
     const caseId = (unit.caseId ?? fail("a fight unit names its case")) as CaseId;
     return playFight(seat, fightStart(game, { caseId, deck, hp: maxHp, maxHp, mech: null, seed: fightSeed(unit, caseId) }), meta).record;
   }
-  // The act in order: health carried with no heal between fights but a rest before the boss, as the content's Rest
-  // heals (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed).
+  return playAct(seat, deck, meta, (caseId) => fightSeed(unit, caseId));
+}
+
+/**
+ * An act in order: health carried with no heal between fights but a rest before the boss, as the content's Rest heals
+ * (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed). A forfeit owed from the fight
+ * before lands as the next one starts and can take his last health there: that fight is lost before its first turn.
+ */
+export function playAct(seat: Seat, deck: readonly DeckEntry[], meta: FightMeta, seedOf: (caseId: CaseId) => number): ActRecord {
+  const { game } = seat;
+  const maxHp = maxHpOf(game);
   const fights: FightRecord[] = [];
   let hp = maxHp;
   let mech: RunState["mech"] | null = null;
   for (const key of ACT_ORDER) {
     const caseId = fightId(key);
     if (key === "boss") hp = Math.min(maxHp, hp + Math.floor((maxHp * game.content.economy.restHeal) / 10_000));
-    const { record, end } = playFight(seat, fightStart(game, { caseId, deck, hp, maxHp, mech, seed: fightSeed(unit, caseId) }), meta);
+    const start = fightStart(game, { caseId, deck, hp, maxHp, mech, seed: seedOf(caseId) });
+    if (start.screen.screen === "over") {
+      fights.push(lostAtStart(game, caseId, meta, hp));
+      return { ...meta, cleared: false, hpEnd: 0, fights };
+    }
+    const { record, end } = playFight(seat, start, meta);
     fights.push(record);
     if (!record.won) return { ...meta, cleared: false, hpEnd: 0, fights };
     hp = record.hpEnd;

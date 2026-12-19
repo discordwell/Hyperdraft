@@ -40,7 +40,7 @@ import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
-import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, heldClient, keptFaults, matchesAny, readGameLanes, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
@@ -964,7 +964,11 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     const reading = await benchBefore(c, lanes);
     const base = c.clientBudget ?? LIMITS["loop.game"].value;
     const limit = L.scaledBudget(base, reading.scale);
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
+    // A stage whose paths hold the client (guard.ts `heldClient`: the pool's, where the client is the game's own) mends
+    // its own red there: only a stage that cannot write the client carries it on.
+    const manifest = join(wt, L.gameDir(a.game), "game.json");
+    const writes = lanes.includes("graphics") || heldClient(a.stage, a.game, lanes, existsSync(manifest) ? readFileSync(manifest, "utf8") : null) !== null || runs === null;
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
@@ -1377,6 +1381,29 @@ export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "m
 /** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
 export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));
 
+/**
+ * Whether a stage end said no only because the stage's diff leaves its declared paths (guard.ts `path.outside`): a grant
+ * of those paths is missing, not the work. Its checks passed or were carried, since only such a reading reaches the end.
+ * `advance` opens no round for it (OUTSIDE_HOLD says why and what it does instead).
+ */
+export const outsideOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => f.code === "path.outside");
+
+/**
+ * Of `paths`, those the stage's declared paths would still leave out once its lane takes the trunk as it stands now:
+ * read as the end's guard reads them then, the game's lanes and check files at the trunk's head (a grant committed
+ * there, or the harness's own, as graph.ts `clientDraws`) and, inside the game's folder, at the stage's head. Empty
+ * once every path is granted.
+ */
+export function ungranted(a: StageArgs, paths: readonly string[]): readonly string[] {
+  const { c, lanes } = checked(a);
+  const held = heldBy(a, lanes);
+  const trunk = L.sha(a.repo, c.trunk);
+  const head = L.sha(a.repo, `refs/heads/${held.branch}`);
+  if (trunk === null || head === null) return paths;
+  const declared = declaredPaths(a.repo, trunk, a.stage, a.game, lanes, readGameLanes(a.repo, head, a.game));
+  return paths.filter((p) => !matchesAny(p, declared));
+}
+
 /** Whether a stage end said no for the machine alone: every fault is one of MACHINE_FAULTS. */
 export const machineOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state !== "merged" && e.faults.length > 0 && e.faults.every((f) => MACHINE_FAULTS.has(f.code));
 
@@ -1410,4 +1437,18 @@ export function withStageEnd(file: VerdictFile | null, e: EndOut): VerdictFile |
     evidence: `stage end ${e.state}: ${e.faults.map((f) => f.code).join(", ")}`,
   };
   return { ...file, verdicts: [...file.verdicts, v], classes: { ...file.classes, [STAGE_END_CHECK]: "gate" }, holds: { ...file.holds, [STAGE_END_CHECK]: true }, blocking: [...file.blocking, STAGE_END_CHECK] };
+}
+
+/**
+ * Whether a gate's verdict file holds its stage end's refusal (`withStageEnd`): the end was read, so its checks let it
+ * end. The file is the stage's last written, not a round's: which round wrote it is the journal's to say (advance.ts
+ * `regate`).
+ */
+export const endRefusedIn = (file: VerdictFile): boolean => file.verdicts.some((v) => v.check === STAGE_END_CHECK);
+
+/** The gate's verdict file as its checks left it, `withStageEnd` taken back, so its end can be read again on it. */
+export function withoutStageEnd(file: VerdictFile): VerdictFile {
+  const { [STAGE_END_CHECK]: _class, ...classes } = file.classes;
+  const { [STAGE_END_CHECK]: _holds, ...holds } = file.holds ?? {};
+  return { ...file, verdicts: file.verdicts.filter((v) => v.check !== STAGE_END_CHECK), classes, ...(file.holds === undefined ? {} : { holds }), blocking: file.blocking.filter((b) => b !== STAGE_END_CHECK) };
 }

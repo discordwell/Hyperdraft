@@ -31,9 +31,10 @@ import { type ExtraCheck, scriptedHarness } from "./registry.ts";
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
  * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
  * `writes`: files it writes there, by path from that folder, each with the round after its text, standing for a record
- * the gate makes in a tracked path (a game's composed screens, run/records.ts).
+ * the gate makes in a tracked path (a game's composed screens, run/records.ts). `exit`: the check's process exits with
+ * that code before it gives a verdict, as a `yard check` killed by a signal or that could not run (2) writes no file.
  */
-export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; /** Variables the check's process must have, at these values, or it fails. */ readonly env?: Readonly<Record<string, string>>; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>> };
+export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; /** Variables the check's process must have, at these values, or it fails. */ readonly env?: Readonly<Record<string, string>>; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>>; readonly exit?: number };
 
 /** What one part of one round returns, and how long it takes on the clock. */
 export type WorkSpec = {

@@ -183,6 +183,14 @@ export const CLEARED_MOST = 3;
 /** One rule a module states, with its text (A.3). */
 export type MechRule = { readonly id: string; readonly text: string };
 
+/**
+ * Where a card's `mech` operation is worded for a run (Mechanic.cardOp's `text`): the game, and the relics the run holds,
+ * as `cardText` is given them. A relic may set a number the clause says for the whole run (the third game's dare stakes
+ * under Stunt Mat, Prize Budget and Double or Nothing; beast A3 r2 referee, G1). Absent, the clause is said at the
+ * module's own numbers, as its rules say them.
+ */
+export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
+
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
 
@@ -282,7 +290,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly cardOp?: {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }) => void;
-    readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string) => string;
+    readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -445,7 +453,8 @@ export type ModulePay = { readonly what: string; readonly n: number; readonly wo
 
 /**
  * What a count moves in a fight, in the engine's own terms: what changes when it is taken away (set to 0) on a copy of
- * the fight and the same plays go on to the next turn's start (sim counts.ts). Each is said from the count's side:
+ * the fight and the same plays go on to the next turn's start, or as many turns past it as the count's work takes to land
+ * (`CountDef.lands`; sim counts.ts). Each is said from the count's side:
  * - "out": it takes a foe out of the fight (killed, fled or caged); taken away, the foe stays;
  * - "keeps": it keeps a foe in; taken away, the foe leaves;
  * - "stops": it stops a foe's move; taken away, the foe makes a move it did not;
@@ -516,6 +525,14 @@ export type CountDef<S extends Json = Json> = {
    * raised by nothing or showing nothing (ask last-train T4-counts-reading). Absent: it can stand in any fight.
    */
   readonly standsIn?: readonly string[];
+  /**
+   * The turns past the next turn's start its work may take to show, a whole number from 1 (ask delve A3-counts-later:
+   * the noise passes a mark as a turn ends, tells what it woke as the next turn starts, and the arrival comes in a turn
+   * or two after and hits a turn after that). The reading follows the fight it was taken away on along the plays as
+   * made, through the rest of that turn and `lands` turns more, and reads every later step for what it moved. Absent:
+   * its work is read on the step it is taken away on alone.
+   */
+  readonly lands?: number;
 };
 
 /** A game's modules: one defining, at most one risk. */
@@ -836,9 +853,9 @@ export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly e
   guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
 }
 
-/** The module's words for a card's `mech` operation, a clause, its amount said by `said`. */
-export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string): string {
-  return cardOpOf(game, op.id).op.text(op.ev, op.n, said);
+/** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */
+export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string, held?: readonly string[]): string {
+  return cardOpOf(game, op.id).op.text(op.ev, op.n, said, { game, held: held ?? [] });
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

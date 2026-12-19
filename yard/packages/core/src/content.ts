@@ -1043,6 +1043,11 @@ export type FirstChoice = {
    * scalers, so every road's scaler can open a run). Absent: every card listed.
    */
   readonly draw?: number;
+  /**
+   * Relics offered of `relics`, drawn by the run's key in their listed order, as `draw` draws the cards (ask beast
+   * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.
+   */
+  readonly drawRelics?: number;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

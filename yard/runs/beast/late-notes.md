@@ -1051,3 +1051,87 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: screen.installed-card-seen still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
 - placed: G4
+
+## LN432
+
+- at: 2026-12-18T11:00:30.071Z
+- by: maintainer
+- rule: A3's one fix round (r2): what holds the gate is fights.every-fight-ends on one position (The Counting Man, seed 1000080, the first-time player's run, hero at 36 of 70 health after his first turn: lost in 9 turns from there, won in 10 from the fight's start). The reading itself counts 0 fights that cannot end. Test with a cheap probe whether this is a lost fight that ends (block world's A3 r2 fixer found exactly that of its two faults); if so say it in the report, file the ask to the harness, and do not resize the boss for it (A4 sizes the bosses). The fire census of this gate was made before the trunk's census fix reached the lane: since the merge 000dfe21d packages/sim/bin/coverage.ts drafts its T2 runs by games/beast/players/run-policy.json by itself (ask A3-fire-drafter), so read the 27 never-played cards again on that before changing any card for it. bold.routes and bold.spike-proved fail only because runs/beast/lab/routes.json was never finished: run pnpm discover:routes --game beast once, niced, at most 2 workers. Spend the round on what a player meets: the Dread and the Crowd clearing no act, Going Live paying nothing, the opening's same three trophies, Starstruck and On Camera showing nothing. Whatever is still open after this round is carried to the stage that owns it (LN385).
+- placed: A3
+
+## LN434
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: bold.routes still failed at A3's gate after its fix round (round 2, a band): no scaling measure for beast. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN435
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: bold.spike-proved still failed at A3's gate after its fix round (round 2, a band): no scaling measure for beast. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN436
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: content.core-share still failed at A3's gate after its fix round (round 2, a band): used up: 1 trophies act on it (beast_must_go), 1 of them making or spending it; at least 3, one making or spending it. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN437
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: content.counts-explained still failed at A3's gate after its fix round (round 2, a band): big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber and Feedback Loop carry over." it says the turn raises it, and no turn did in 46 f. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN483
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T1. The Crowd clears 0 of 10 at Act 2's size after B16, B20 and B21, in five decks; LN256 is contradicted for the Crowd. Where it dies moved from the Eyes to the guards. Theory: the guards' cut takes the bars a many-head door needs and the deck holds no answer to a cut. Test: the same 10 seeds with Gaffer Tape held, and with Steel Bars beside Peer Pressure.
+- placed: A6
+
+## LN484
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T2. Thumbnail Face makes and reads its own count at common: On Camera gives 1 Hype a card that reaches the thing for each stack, every card of Loud 1 or more reaches it (the starter's too), and each copy adds a stack and reads the Hype. Theory: alone at three copies on a boss it reads near or past routes.line. Read it in the routes measure's first phase; if it starts itself, its count becomes the On Camera other makers put on (G3's second mend).
+- placed: A6
+
+## LN485
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T3. Going Live's draw and Crowd Pleaser's 2 to 5 Hype a dare were added for the deck-blind drafter (A3-deck-worth), not for the card (LN90). When the ask lands, read each at its round-1 number.
+- placed: A6
+
+## LN486
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T4. Peer Pressure now reads heads in the cage, a count every deck fills as it cages (round 1's T2, LN297). Read it in a deck that is not the Crowd's, at a boss.
+- placed: A6
+
+## LN487
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T5. The Dread's 3 of 10 is on 10 dev seeds only; read it on confirm seeds. Lights Flicker now runs the room in and covers it in one play (LN141): read it as a scaler, height kept.
+- placed: A6
+
+## LN488
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 2, a advisory): 123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN489
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 2, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6

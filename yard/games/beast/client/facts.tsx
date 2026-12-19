@@ -34,7 +34,7 @@ import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
 import { COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { hypeDrawn, statusesShown } from "./cage.tsx";
@@ -702,7 +702,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       try {
         const { played, boss } = planRun(seedN);
         atBoss = boss;
-        if (last || want.every((id) => played.has(id))) return;
+        if (last || (boss !== null && want.every((id) => played.has(id)))) return;
       } catch (e) {
         if (last || !(e instanceof Missed)) throw e;
       }
@@ -1061,14 +1061,16 @@ export function script(variant: string | null = null): { readonly frames: readon
   });
 
   // The cage's marks and Starstruck (8.5; ask T4-cage-marks): the coat rack's chair hiding among the coats, a thing
-  // Spooked by Creepy Mask, one holding A Prize Nobody Asked For, one Starstruck by Selfie.
+  // Spooked by Creepy Mask, one holding Prize Nobody Asked For, one Starstruck by Selfie. Each card by its name as the
+  // pool gives it (ask A3-card-renames: A Prize Nobody Asked For is Prize Nobody Asked For since A3 r1).
   moment("the marks", () => {
     const deck: KindKey[] = ["creepy_mask", "prize", "selfie", "duck", "put_up_bars", "surprise"];
-    let s = enterHolding(fight("coat_rack"), { variant, deck }, ["Creepy Mask", "A Prize Nobody Asked For", "Selfie"]);
+    const [mask, prize, selfie] = (["creepy_mask", "prize", "selfie"] as const).map((k) => KINDS[k].name);
+    let s = enterHolding(fight("coat_rack"), { variant, deck }, [mask!, prize!, selfie!]);
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
     if (a === undefined) throw new Missed("every thing of the coat rack hides");
-    s = play(play(play(s, "Creepy Mask", a), "A Prize Nobody Asked For", b!), "Selfie", c!);
+    s = play(play(play(s, mask!, a), prize!, b!), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));
     if (!["spooked", "prize", "hiding"].every((m) => marks.has(m as "spooked"))) throw new Missed(`the marks shown are ${[...marks].join(", ")}`);
     push("marks", s);

@@ -70,6 +70,29 @@ describe("the checks of counts on the watch fixture", () => {
     const v = await share.run(m.game, m.ctx);
     expect(codes(v)).toEqual(["content.share-thin"]);
     expect(v.faults![0]!.message).toMatch(/heat: 1 of \d+ card kinds make or pay it .*under 5 cards and 6\.7%/);
+    expect(v.faults![0]!.message).not.toMatch(/unread/);
+  }, 120_000);
+
+  // The second game's Cairns stood on none of the share probe's turn starts, and their count's `set` only throws Cairns
+  // down, so no probe could pay them: the cairn read 5 of 106 makers and 0 payers, and its readers (Drive Home, Behind
+  // the Stones, Landslide...) paid it once a Cairn stood (the review of ask delve A3-share-laid). The share is still
+  // failed, and says its payers are unread. Here ember stands on no probe and its `set` only lowers it; glow stands on
+  // none either, but its `set` raises it, so its payers are read (none pays it).
+  it("content.core-share says a count's payers are unread where it stood on no probe and its set builds none", async () => {
+    const ember = watchCount("ember", "Embers are banked; a card reads them.", { raisedBy: ["card"], loweredBy: [], does: [] }, "ember");
+    const banked = { ...ember, set: ((es, s, n) => ember.set(es, s, Math.min(n, Number(ember.read(es, s))))) as typeof ember.set };
+    const glow = watchCount("glow", "Glow is kept; a card reads it.", { raisedBy: ["card"], loweredBy: [], does: [] }, "glow");
+    const g = withWatch(scaffold as unknown as Game, [HEAT, banked, glow], ["heat"], stokers("heat"));
+    // Their trophy floor is not set apart: the fixture has none, so each fails it, and only ember's trophies are unread.
+    const v = await share.run(g, ctx);
+    expect(codes(v)).toEqual(["content.share-relics", "content.share-thin"]);
+    const of = (code: string, m: string) => v.faults!.find((f) => f.code === code && f.path === `mechanic ${m}`)!.message;
+    for (const code of ["content.share-thin", "content.share-relics"]) {
+      expect(of(code, "ember")).toMatch(/Its payers are unread, not none: watch\.ember stood on no card's or trophy's probe \(none held it and its count's set builds none\)/);
+      expect(of(code, "glow")).not.toMatch(/unread/);
+    }
+    expect(v.evidence).toMatch(/ember \(watch\.ember\): [^;]*; wide [^;]*; trophies [^;]*; its payers unread: watch\.ember stood on no card's/);
+    expect(v.evidence).not.toMatch(/glow \(watch\.glow\): [^;]*; wide [^;]*; trophies [^;]*; its payers unread/);
   }, 120_000);
 
   it("holds a count's sentence against play: a source or a move it claims that play never shows contradicts it", () => {

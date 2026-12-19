@@ -363,4 +363,21 @@ describe("a gate whose checks read a long measure", () => {
     expect(run.journal().some((r) => r.key === "round|T1|r2")).toBe(false);
     expect(halted.lines.join("\n")).toContain("pnpm yard advance --game probe --regate T1");
   });
+
+  it("with --to-end waits through a stuck chunk's notice to the job's exit, says the notice as it comes and names the chunk again at the end", async () => {
+    const run = new DryRun({ name: "a gate's measure stuck, waited to its end", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    plantMeasures(run, "stuck");
+    await drive(run, () => undefined, () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|")));
+    const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+    const said: string[] = [];
+    const waited = await waitForJob({ dir: run.dir, game: "probe", poll: 200, toEnd: true, say: (l) => said.push(l) });
+    // The wait returned for the process's exit, not for the notice: the stand-in names its chunk stuck 3.5 s before it stops.
+    expect(jobAlive(plan)).toBe(false);
+    expect(waited.code).not.toBe(3);
+    expect(said.join("\n")).toContain("the job runs on and this wait with it");
+    expect(said.join("\n")).toContain(`STUCK: chunk growth:a:30-39 (with Temper, seeds 30 to 39) running`);
+    expect(waited.lines.join("\n")).toContain("has exited");
+    expect(waited.lines.join("\n")).toContain("named stuck while this waited: growth:a:30-39");
+  });
 });

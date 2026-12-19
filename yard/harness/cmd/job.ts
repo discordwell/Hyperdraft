@@ -45,7 +45,7 @@ import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
 import { type Progress, chunksOfOut, jobProgressOf, progressOf, writeProgress } from "../run/progress.ts";
 import { type Machine, machinesOf } from "../run/machines.ts";
-import { type JobPlace, estimateChunks, placeJob, speedFactor } from "../jobs/estimate.ts";
+import { type JobPlace, estimateChunks, placeJob, speedFactor, stoppedFile } from "../jobs/estimate.ts";
 import { holdPlace, runningAt } from "../run/jobs-at.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
@@ -468,6 +468,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       if (stopReason !== null) break;
       if (r.res.hung) {
         rmSync(tmp, { force: true });
+        // The next start prices this chunk from the time it ran here, so its budget grows (estimate.ts `stoppedChunk`).
+        writeAtomic(stoppedFile(o.chunks, c.id), { id: c.id, ms: r.ms, slots: r.slots, at: new Date().toISOString() });
         print(`job ${o.stage}: chunk ${c.id} ran past the wall budget of ${hours(spec.wallBudget)} h and was stopped; ${count} of ${n} chunks done; start it again to continue`);
         return { code: 3, done: count, of: n };
       }
@@ -485,6 +487,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
         return { code: 1, done: count, of: n };
       }
       rmSync(tmp, { force: true });
+      rmSync(stoppedFile(o.chunks, c.id), { force: true });
       writeAtomic(file, signedResult(key, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), cmd: argv, ...(away === null ? {} : { machine: away.machine.name }), result } satisfies ChunkFile));
       count++;
       current = null;

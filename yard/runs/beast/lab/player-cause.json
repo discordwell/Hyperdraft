@@ -49,99 +49,35 @@
   "every": 1
  },
  "turns": {
-  "read": 2995,
-  "beaten": 15,
-  "share": 0.005008347245409015,
-  "meanGain": 68.61,
-  "chance": 736,
+  "read": 240,
+  "beaten": 2,
+  "share": 0.008333333333333333,
+  "meanGain": 83.95,
+  "chance": 164,
   "worst": [
    {
-    "seed": 1000780,
-    "fight": 8,
+    "seed": 1000024,
+    "fight": 12,
     "turn": 1,
-    "gain": 994,
-    "made": "Duck, then Lean on It, then End turn",
-    "wider": "Lean on It, then Jump Scare, then Surprise!, then Surprise!, then Duck, then End turn"
+    "gain": 166.1,
+    "made": "Boo!, then Put Up Bars, then The Unboxing, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Put Up Bars, then Empty the Warehouse, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1000913,
-    "fight": 6,
+    "seed": 1000024,
+    "fight": 14,
     "turn": 1,
-    "gain": 6.7,
-    "made": "Found You!, then Put Up Bars, then Jump Scare, then Duck, then End turn",
-    "wider": "Jump Scare, then Put Up Bars, then Surprise!, then Found You!, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000423,
-    "fight": 4,
-    "turn": 1,
-    "gain": 4.8,
-    "made": "Duck, then Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1001256,
-    "fight": 7,
-    "turn": 1,
-    "gain": 3.4,
-    "made": "Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1001249,
-    "fight": 2,
-    "turn": 1,
-    "gain": 3.1,
-    "made": "Selfie, then Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then Selfie, then End turn"
-   },
-   {
-    "seed": 1000003,
-    "fight": 8,
-    "turn": 2,
-    "gain": 2.9,
-    "made": "Duck, then Creepy Mask, then Surprise!, then Surprise!, then Surprise!, then End turn",
-    "wider": "Creepy Mask, then Surprise!, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1001263,
-    "fight": 6,
-    "turn": 1,
-    "gain": 2.1,
-    "made": "Surprise!, then Selfie, then Put Up Bars, then Surprise!, then Duck, then End turn",
-    "wider": "Surprise!, then Put Up Bars, then Surprise!, then Duck, then Selfie, then End turn"
-   },
-   {
-    "seed": 1000556,
-    "fight": 6,
-    "turn": 1,
-    "gain": 2,
-    "made": "Duck, then Jump Scare, then Put Up Bars, then Surprise!, then End turn",
-    "wider": "Put Up Bars, then Jump Scare, then Duck, then End turn"
-   },
-   {
-    "seed": 1000962,
-    "fight": 5,
-    "turn": 2,
-    "gain": 2,
-    "made": "Surprise!, then Surprise!, then Found You!, then End turn: hold the door",
-    "wider": "Surprise!, then Found You!, then Surprise!, then End turn: hold the door"
-   },
-   {
-    "seed": 1001333,
-    "fight": 6,
-    "turn": 2,
-    "gain": 2,
-    "made": "Surprise!, then The Unboxing, then Surprise!, then End turn: hold the door",
-    "wider": "The Unboxing, then Surprise!, then Hello, Everybody!, then End turn: hold the door"
+    "gain": 1.8,
+    "made": "Everybody Back In, then Duck, then Under the Bed, then The Unboxing, then Ghost Story, then Empty the Warehouse, then End turn",
+    "wider": "Everybody Back In, then The Unboxing, then Surprise!, then Ghost Story, then Empty the Warehouse, then Duck, then End turn"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0.94,
-  "wider": 0.94,
+  "n": 10,
+  "base": 0.1,
+  "wider": 0.1,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -152,39 +88,42 @@
    "wider": 0
   }
  },
- "verdict": "trusted",
- "reasons": [],
+ "verdict": "open",
+ "reasons": [
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs"
+ ],
  "sample": {
   "base": {
-   "runs": 200,
+   "runs": 10,
    "of": 200,
-   "full": true,
-   "settled": "below"
+   "full": false,
+   "settled": "open"
   },
   "wider": {
-   "runs": 200,
+   "runs": 10,
    "of": 200,
-   "full": true,
+   "full": false,
    "settled": "open"
   }
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.196,
+  "spent": 1.115,
   "before": 0,
-  "passes": 6,
-  "ended": "full",
+  "passes": 1,
+  "ended": "budget",
   "first": 10,
   "full": 200,
   "open": [
+   "cause:base",
    "cause:wider"
   ]
  },
  "spent": {
-  "runs": 400,
-  "threadHours": 0.196
+  "runs": 20,
+  "threadHours": 1.115
  },
- "contentHash": "626606ad0ea005d8",
+ "contentHash": "bdbcd09a654523ca",
  "making": {
   "version": 1,
   "mode": "full",
@@ -203,8 +142,8 @@
   ]
  },
  "code": {
-  "engineHash": "63b6c2d2c6b3b08a",
-  "playerHash": "093a7c6af7178b59",
+  "engineHash": "b0d23f5e9d918f87",
+  "playerHash": "d1d44bfbc53882da",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

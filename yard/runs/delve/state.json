@@ -762,16 +762,16 @@
     },
     "A4": {
       "status": "running",
-      "round": 1,
+      "round": 3,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "again",
+      "why": "the owner sent the run back here (LN464, LN465, LN466, LN467, LN468, LN469, LN470): The owner's asks of 2026-12-19 (5.51, ask 4, items 1 to 6) are mechanic and content work of this stage; one measure then reads both rounds.",
       "work": [
         "author"
       ],
-      "run": "wf_9c9e5cb6-c19",
-      "started": "2026-12-18T08:38:26.600Z",
-      "progress": "2026-12-18T08:38:26.600Z",
+      "run": "wf_ccc8486c-8e7",
+      "started": "2026-12-19T08:05:34.755Z",
+      "progress": "2026-12-19T08:05:34.755Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -789,14 +789,16 @@
         "flat": 0,
         "gap": null,
         "since": null,
-        "cost": null
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "A5": {
       "status": "pending",
@@ -1588,5 +1590,17 @@
   ],
   "outbox": [],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "A4",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "running",
+      "keys": [
+        "back|A4|keep:|LN464,LN465,LN466,LN467,LN468,LN469,LN470"
+      ]
+    }
+  ]
 }

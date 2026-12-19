@@ -129,12 +129,15 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // F7 (model-b [1:140]): Cool Down says "spend all your Hype: gain 3 Block for each Hype spent"; under Confetti Cannon
   // it spent 5 of 11 and gave 33, Block for the Hype kept as well as the Hype spent (rules.ts `spendHype` reads all).
   it("F7: Cool Down under Confetti Cannon gives its Block for each Hype it spends, as it says", () => {
-    const per = (KINDS.cool_down.base.ops as readonly { readonly cage?: string; readonly n?: number }[]).find((o) => o.cage === "cooldown")!.n!;
+    const ops = KINDS.cool_down.base.ops as readonly { readonly cage?: string; readonly n?: number; readonly block?: number }[];
+    const per = ops.find((o) => o.cage === "cooldown")!.n!;
+    // A3 r1 (the fixer's F2): its floor of Block first, then Block for each Hype it spends.
+    const floor = ops.reduce((n, o) => n + (o.block ?? 0), 0);
     const room = fakeRoom([{ nerve: 8, push: 4 }], { s: { hype: 11 }, ctx: ctxOf({}, ["confetti"]) });
     playKind(room, "cool_down");
     const spent = 11 - room.s.hype;
     expect(spent).toBeGreaterThan(0);
-    expect(room.hero.block).toBe(per * spent);
+    expect(room.hero.block).toBe(floor + per * spent);
   });
 
   // F8 (gate band content.counts-explained: "Hype stood in 137 fights ... and showed what it does in 0"; first-timer-a
