@@ -18,6 +18,12 @@ the panels' plum; the stage edges every figure in pale steel; and each fight's c
 the act's trouble, not its first frame (section 9). The style stage's own copy, `docs/yard/last-train/style/`, is its
 record and is not read by the tools.
 
+Amended by the cast stage's last art round (G1 r3, 2026-12-20), in words only, for the pictures that kept failing: a
+car's paint is a band, never its whole machine; a car carries one paint; and a machine rests on its flatcar's deck,
+whose top plank carries the paint, with no rail above it (section 3). The art tables' words for 27 cars, 54 pictures,
+change with it, and `pnpm art:handoff` hands them to Codex. Buck and Clinker, who speak at the act seams, are given
+words for their busts, which the coverage check asks for and which had none (section 2).
+
 ## On one page
 
 - **The look.** A richly painted storybook finish with one even plum line: solid, glossy forms, no hatching, no grain.
@@ -94,7 +100,8 @@ One face, one person: every pose is painted from the figure's own sheet or idle,
 | The Devil | `villain` | a very tall narrow gentleman, a flat wide hat with two horns through it | idle |
 | The Devil riding | `devil` (the boss), `devil_rider` (the style's sample) | the same man in a new black coat on a huge lean horse at a gallop, the tallest figure of a fight | idle, attack, hit; the boss's contact |
 | The Hangman Express, the Hook Car, the Company Town | `hangman`, `hook_car`, `company_town` | a Gothic rival engine with its driver in the cab; a crane car with a hook, never a noose; three sheds on great wheels | idle, attack, hit, contact; painted as vehicles |
-| Clinker | `stoker` | a knee-high round imp leaning on a shovel taller than he is | idle |
+| Clinker | `stoker` | a knee-high round imp leaning on a shovel taller than he is | idle; a bust, painted from the idle |
+| Buck | `ox` | an old ox with long horns and a broken half of a wooden yoke on his neck, as the act-close panels draw him | a bust |
 | The herd aboard | `herd` | three cows in a row, ears blown back | idle |
 | A brand hand (Act 1) | `brand_hand` | a tall stooped imp in a long ragged coat and wide hat, with a long iron | idle, attack, hit |
 | Model One (Act 2) | `model_one` | a fat riveted boiler on four rail wheels with two long crane arms | idle, attack, hit |
@@ -193,9 +200,20 @@ By its own outline and by one paint.
 - A free carriage is a bare flatcar.
 - A car that sits out a pass (the Drag, a boarder on it) is darkened on its own picture, never under a box over its
   ground: a box darkened the canyon rim with it and the car lost its edge (G1 r2).
-- The coal car, the boiler and the bellows, painted wholly lemon, read chroma 29 to 43 where the cast's mean is 20.
-  Their words in the art tables ask them painted again with the lemon on a band and the rail, the rest slate, steel or
-  plum (G1 r2).
+- **A car's paint is a band, never its whole machine.** The card's paint is the top plank of the flatcar's low sides
+  and one broad band round the machine. The machine itself is slate iron, pale steel or plum, lit lemon-white where it
+  burns. A bone car may stay wholly bone, which is pale. Painted whole in lemon, azure, jade or ash, the 22 cars of a
+  strong paint read chroma 24.8 on average over their 44 pictures, and they carried the cast to 20.0, over the
+  references' band (G1 r1). The three lemon cars alone, painted again, leave the cast at 19.1 to 19.2 (G1 r3), so
+  every car of a strong paint is painted again with its paint on a band.
+- **One car, one paint.** A boss, a grip, a base or a seal is pale steel, slate or plum. Asked in lemon, those small
+  solid parts came out gold, which the core block forbids, and they put Heat's paint on cars that strike, bring cards
+  or burn Cinders (G1 r3). Lemon-white light, a lamp, a flame's heart or a flash, is light, not paint.
+- **The machine rests on its deck.** The bare flatcar has no rail along its sides: its top plank lies flush on the
+  deck's edge, and that plank carries the paint. Asked for "the rail along the top of the flatcar's sides", Codex's
+  first pass painted a bar floating over the deck on every one of its 22 cars on the bare flatcar. Each of their 44
+  pictures has a slit of background about 3 px tall under it, 412 to 2,532 clear pixels. On Over the Moon's pale rim
+  that slit cost Headbutt's car its outline (G1 r2, r3).
 - A number under each car gives its place in the firing order, 1 nearest the locomotive. Over each car a chip says
   what it will do when its turn comes, a glyph and a number. The next to fire is ringed in lemon.
 - A car at work is its own picture: the hammer down, the coal blazing, the shed's door flung open, the windows bright.
@@ -355,6 +373,23 @@ Read by the cast stage's band round (G1 r2, 2026-12-20), on the screens composed
 | Low Country's figure band at 1280 by 720 | 12.6%: 6.0 points where the figures stand, 5.3 in the hand's band (a 1280 by 768 box: the band is 27.9% of the height) | at most 11.4% |
 | The weakest figure's outline | 3 out: the hound alongside at 1024 by 768, its head under the aboard foe's plate; Headbutt's car at 1024 and 2560, a clear slit in its picture between its rail and its deck | median 21.5, 11.9% under 10 |
 
+Read by the cast stage's last art round (G1 r3, 2026-12-20), picture by picture, on the same 130 figures, before the
+54 pictures this packet's section 3 rewords are painted again:
+
+| Reading | Measured | The line |
+|---|---|---|
+| Chroma, the 22 cars of a strong paint (44 pictures) | 24.8 on average; Runaway Boiler's car 42.8, the lowest Mail Car's 18.0 | |
+| Chroma, the bone and bare cars (18 pictures) | 12.8 on average | |
+| Chroma, the foes, people, engines and bosses (68 pictures) | 18.8 on average; the Company Town 26 to 28 | |
+| The cast, if only the three lemon cars are painted again, at 15 to 18 | 19.1 to 19.2 | 6.0 to 19.1 |
+| The cast, if every car of a strong paint is painted again and reads as the kept style's cast did (17.9) | 17.7 | 6.0 to 19.1 |
+| The cast, if every such car reads at the band's top (19.1) | 18.1 | 6.0 to 19.1 |
+| A slit of background under the deck's painted bar, each picture of a car on the bare flatcar | 44 of 44, 412 to 2,532 clear pixels, about 3 px tall; the bare flatcar itself has none | none |
+
+The banded cars carry less of their paint onto a fight's screen, where the paints add hues to the night's one. Each
+act's chosen fight held 4.10 to 4.40 hues against the line of 3.83 (G1 r1). When the cars come back, the screens are
+composed again and their hues read before anything else.
+
 ## 10. The tools (P13)
 
 Only the yard's own, in `yard/tools/art`. No new pipeline.
@@ -482,6 +517,7 @@ The picture fills the whole frame edge to edge: no border, no frame, no panel li
 - **The Devil riding**: His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His new long frock coat is a deep charcoal slate, so dark it reads as black but never pure black, worn open over a white shirt. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.
 - **Clinker**: His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood.
 - **The herd aboard**: One is black and white, one a pale dun, one a soft grey.
+- **Buck**: His coat is a deep cool cocoa brown, like strong coffee, never reddish, gold or orange, going grey round his muzzle and eyes. His long curved horns are pale bone, his eyes dark, and the broken half of a plain wooden yoke on his neck is weathered silver-grey.
 - **The brand hand**: His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.
 - **Model One**: Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of deep raspberry pink, a cool bluish pink and never scarlet, is painted round the middle of its boiler; the seams of its boiler glow lemon-white hot. Its front end is plain slate iron.
 - **The hound**: Its short coat is a pale ash grey, a neutral grey with no violet in it, shading to a darker charcoal grey along its back, its muzzle and paws charcoal, its eyes glowing lime green. Its broad collar is deep raspberry pink, a cool bluish pink and never scarlet, with a small pale steel tag.

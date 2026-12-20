@@ -3,7 +3,7 @@
 // every figure's measured size; the three logos; a stand-in of every kind in the packet's palette; the glyphs; the
 // skin's colours by role (nothing near black, nothing orange, raspberry the Devil's alone, rarity in no paint) and its
 // contrast; no colour literal outside the skin; the title page; the sizes and screens tools; the packet's mends
-// (LN279). Run from yard/:
+// (LN279); a car's words and the seams' busts as the painter gets them (G1 r3). Run from yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/art.test.tsx --maxWorkers 2
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -21,6 +21,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
+import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardData } from "../../mechanics/types.ts";
@@ -589,5 +590,52 @@ describe("a car with no picture of its own (verifier r2 finding 8)", () => {
     }
     // A car of a card the game does not know is no figure at all.
     expect(figureUrl("car_nothing", "idle")).toBeNull();
+  });
+});
+
+describe("the seams' people, as the painter gets them (G1 r3)", () => {
+  // G1 r3 (2026-12-20): the art tables had no words for Buck and Clinker, so `bust.ox` and `bust.stoker` waited for words
+  // in every handoff and the art check's coverage failed on both each round.
+  it("gives every person of the pack a bust to paint, and paints Clinker's from his figure", async () => {
+    const style = MANIFEST.art!.style!;
+    const { cat } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const people = Object.keys(game.content.people);
+    expect(people.length).toBeGreaterThan(0);
+    for (const id of people) expect(cat.jobs.some((j) => j.file === `bust.${id}.png`), id).toBe(true);
+    expect(cat.jobs.find((j) => j.file === "bust.stoker.png")?.refs?.some((r) => r.endsWith("char.stoker.idle.png"))).toBe(true);
+  });
+});
+
+describe("a car's words, as the painter gets them (G1 r3)", () => {
+  // G1 r3 (2026-12-20): the words of every car on the bare flatcar asked for "the rail along the top of the flatcar's
+  // sides", a rail the flatcar does not have, and all 44 of Codex's pictures of them came with a bar floating over the
+  // deck and a slit of background under it (Headbutt's car lost its outline on Over the Moon's pale rim). The cars
+  // painted whole in a strong paint carried the cast's chroma over the references' band.
+  const jobs = async (): Promise<readonly { readonly file: string; readonly prompt: string; readonly refs?: readonly string[] }[]> => {
+    const style = MANIFEST.art!.style!;
+    return catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style)).cat.jobs;
+  };
+  const carOf = (file: string): string | null => /^char\.car_(\w+)\.(?:idle|attack)\.\w+$/.exec(file)?.[1] ?? null;
+
+  it("asks every car painted from the bare flatcar to rest on its deck, and names no rail the flatcar lacks", async () => {
+    const onFlatcar = (await jobs()).filter((j) => carOf(j.file) !== null && (j.refs ?? []).some((r) => r.endsWith("char.car_empty.idle.png")));
+    expect(onFlatcar.length).toBeGreaterThan(20);
+    // A junk card's dead car carries a load and no machine.
+    const junk = (file: string): boolean => (game.content.cards as Readonly<Record<string, { readonly type: string }>>)[carOf(file)!]?.type === "junk";
+    for (const j of onFlatcar) {
+      expect(j.prompt, j.file).not.toMatch(/rail along the top/);
+      if (!junk(j.file)) expect(j.prompt, j.file).toContain("The machine rests on the flatcar's deck, its foot flat on the planks with no gap under it");
+    }
+  });
+
+  it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
+    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
+    const strong = (await jobs()).flatMap((j) => {
+      const card = carOf(j.file);
+      const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
+      return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
+    });
+    expect(strong.length).toBeGreaterThan(40);
+    for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });
