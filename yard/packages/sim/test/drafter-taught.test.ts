@@ -212,6 +212,8 @@ describe("Drunk costs what the deck's drinks build", () => {
     const coffee = (read: PlayRates) => dot(W, cardFeatures(noir, "black_coffee", false, read, EVEN));
     expect(coffee(readOf(DRINKS))).toBeGreaterThan(coffee(starter));
     expect(coffee(readOf(DRINKS, ["gin_mill"]))).toBeGreaterThan(coffee(readOf(DRINKS)));
+    // Setting Drunk is no hook: a deck that holds Black Coffee fires none.
+    expect(Object.keys(readOf(["black_coffee"]).hooks).filter((k) => k.startsWith("drunkSet."))).toEqual([]);
   });
 
   it("on a face alone Drunk is read as the table's drink weight, as the face tables were fitted", () => {

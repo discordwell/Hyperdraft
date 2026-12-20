@@ -814,8 +814,8 @@ function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], reli
   }
   if (drinkScries > 0) fires["scried"] = (fires["scried"] ?? 0) + (fires["drinkPlayed"] ?? 0) * Math.min(1, drinkScries);
   const hooks: Record<string, number> = { ...rates.hooks };
-  // Hooks only: a count a card adds to, a pair it makes and the optional step it fills are no hook's fires.
-  for (const [k, n] of Object.entries(fires)) if (!k.startsWith("count.") && k !== "paired" && k !== "optionalFilled" && n > (hookRate(rates, k) ?? 0)) hooks[k] = n;
+  // Hooks only: a count a card adds to, a pair it makes, the optional step it fills and the Drunk it sets are no hook's fires.
+  for (const [k, n] of Object.entries(fires)) if (!k.startsWith("count.") && !k.startsWith("drunkSet.") && k !== "paired" && k !== "optionalFilled" && n > (hookRate(rates, k) ?? 0)) hooks[k] = n;
   // A count at a play: half of what the deck builds over its span (an encounter, or a turn for the window and the
   // drinks this turn), and of a turn's scry about half is kept to be read (the rest discarded, rule 86).
   const counts: Record<string, number> = { ...rates.counts };
