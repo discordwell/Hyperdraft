@@ -319,6 +319,11 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.undo() ? null : "nothing to undo";
       case "cancel":
         this.cancel();

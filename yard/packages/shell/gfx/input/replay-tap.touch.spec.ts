@@ -3,7 +3,8 @@
 // deck during the foe's turn); a tap on END TURN during the foe's turn ends the replay and no turn that has not begun.
 // By mouse, as pinned on the desk (store.test.ts, §6.10): a press only skips, and the still moment after the replay
 // holds every control that commits, so END TURN pressed again ends no new turn. On a fight of the game served, the clock
-// held so the replay plays until the page ends it, in both browsers.
+// held so the replay plays until the page ends it, in both browsers. During the player's own play (§6.10: its controls
+// stay live), UNDO takes the play back at the first tap or click.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -94,5 +95,78 @@ test.describe("by mouse, as on the desk", () => {
     await click(t.deck!);
     await page.waitForTimeout(400);
     expect(await deckOpen(page), "the click skipped and opened nothing").toBe(false);
+  });
+});
+
+/**
+ * A fight at rest with its clock held, and a play there UNDO can take back, made: its replay plays until the page ends
+ * it. `undo` is UNDO's centre, `played` the revision the play made.
+ */
+async function ownPlay(page: Page): Promise<{ readonly undo: Point; readonly played: number }> {
+  await opened(page, "hooks=1&motion=light&frozen=1");
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
+  for (const save of saves) {
+    const load = async () => {
+      await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
+      await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+    };
+    await load();
+    if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
+    // The plays: what is legal, less what moves the turn on.
+    const keys = await page.evaluate(() => {
+      const on = new Set([...document.querySelectorAll("[data-move-on][data-action-key]")].map((b) => b.getAttribute("data-action-key")));
+      return (window as unknown as Win).__yard.legal().map((l) => l.key).filter((k) => !on.has(k));
+    });
+    for (const key of keys.slice(0, 6)) {
+      if (!(await page.evaluate((k) => (window as unknown as Win).__yard.press(k), key)).ok) continue;
+      await page.evaluate(() => (window as unknown as Win).__yard.settle());
+      const undoable = await page.evaluate(() => {
+        const u = document.querySelector('[data-control="undo"]');
+        return u instanceof HTMLButtonElement && !u.disabled;
+      });
+      await load();
+      if (!undoable) continue;
+      expect((await page.evaluate((k) => (window as unknown as Win).__yard.press(k), key)).ok).toBe(true);
+      await expect.poll(() => busy(page), { message: "the play's replay plays" }).toBe(true);
+      const undo = await page.evaluate(() => {
+        const u = document.querySelector('[data-control="undo"]');
+        if (u === null) return null;
+        const r = u.getBoundingClientRect();
+        const p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        return document.elementFromPoint(p.x, p.y)?.closest("button") === u ? p : null;
+      });
+      if (undo === null) {
+        await load();
+        continue;
+      }
+      return { undo, played: await revision(page) };
+    }
+  }
+  test.skip(true, "no fight's play can be taken back by UNDO");
+  throw new Error("test.skip throws");
+}
+
+// Regression (shell-mend verify, round 1; three games' touch players, 2026-12-19 and 20: "UNDO straight after a play
+// ... need a second tap", in WebKit a third): UNDO was disabled while the play's own replay played, so the tap found it
+// disabled at its press and live at its release, and the browser gave it no click.
+test.describe("UNDO during the player's own play", () => {
+  test("by finger: the first tap takes the play back", async ({ page, browserName }) => {
+    const f = await finger(page, browserName);
+    const p = await ownPlay(page);
+    await f.down(p.undo);
+    await f.up();
+    await expect.poll(() => revision(page), { message: "one tap on UNDO took the play back" }).toBe(p.played + 1);
+    expect(await busy(page)).toBe(false);
+  });
+
+  test.describe("by mouse", () => {
+    test.use({ hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
+    test("the first click takes the play back", async ({ page }) => {
+      const p = await ownPlay(page);
+      await page.mouse.click(p.undo.x, p.undo.y);
+      await expect.poll(() => revision(page), { message: "one click on UNDO took the play back" }).toBe(p.played + 1);
+      expect(await busy(page)).toBe(false);
+    });
   });
 });
