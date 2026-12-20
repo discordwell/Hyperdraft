@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1559,
+  "kept": 1633,
   "rewritten": 743,
   "cut": 65,
   "added": 7,
-  "before": 12234,
-  "after": 11246
+  "before": 12390,
+  "after": 11402
  },
  "entries": [
   {

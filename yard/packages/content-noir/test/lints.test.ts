@@ -739,14 +739,14 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
       return { id: cardId(`f5_${name.toLowerCase().replace(/[^a-z]+/g, "_")}`), name, rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"], base: f, upgraded: f };
     };
     const planted = [
-      habit("Short Fuse", [{ op: "gainGrit", n: 2 }], [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: { sel: "allEnemies" } }] }]),
+      habit("Hothead", [{ op: "gainGrit", n: 2 }], [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: { sel: "allEnemies" } }] }]),
       habit("Keep an Eye Out+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
       habit("Block and Draw", [{ op: "block", amount: 3 }], [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }]),
     ];
     // Only the planted Habits: the pool's own are read by the test above, and the doubled pool's (Keep an Eye Out's upgrade
     // among them) would be caught here too, as they should be with the flag off.
     const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: Object.fromEntries(planted.map((d) => [d.id, d])) };
-    expect(lostStarts(off)).toEqual(["Short Fuse", "Keep an Eye Out+"]);
+    expect(lostStarts(off)).toEqual(["Hothead", "Keep an Eye Out+"]);
   });
 });
 
