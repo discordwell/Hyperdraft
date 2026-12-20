@@ -13,6 +13,7 @@ import type { FrameFacts as FrameFactsV1 } from "../../../packages/client/src/sh
 import type { ClientPart } from "../../../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { FrameFacts as FrameFactsV2 } from "../../../packages/shell/gfx/facts.ts";
+import type { PhoneIndex } from "../../../packages/shell/gfx/phone.ts";
 import { MOMENT_TAG } from "../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../targets.ts";
 import type { Ctx, Fault, RowId, Verdict } from "../types.ts";
@@ -38,6 +39,11 @@ export type FactsIndex = {
    * written before they were recorded.
    */
   readonly names?: FactsIndex["frames"];
+  /**
+   * A shell game's phone pass (loops/phone-facts.ts): the form its page draws on a phone, and for a game drawn in the
+   * phone form its pages at every phone size, read by the phone checks alone (phone.ts `openPhone`).
+   */
+  readonly phone?: PhoneIndex;
 };
 
 /** One page: a frame at a size, with the file it came from. */

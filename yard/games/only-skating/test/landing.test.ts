@@ -267,7 +267,7 @@ describe("the landing", () => {
     expect(lineIn(fixture, s).grabbedBy).toBeNull();
   });
 
-  it("empties the line and clears the closing in on every foe, and keeps every foe it reached for the Owing's push", () => {
+  it("empties the line and clears the closing in on every foe, and keeps every foe it reached for the Bought's push", () => {
     const s0 = fightOf(fixture, FX.carry, STARTER);
     const [plain, guard] = foesOn(fixture, s0);
     let s = plantLine(fixture, s0, [{ adds: 30 }], { ridden: 2, half: 1, windUps: 1, hold: 1 });

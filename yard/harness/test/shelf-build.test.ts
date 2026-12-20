@@ -48,6 +48,9 @@ describe("shelf-build", () => {
         expect(format).toMatchObject({ key: e.saveKey, storage: e.storage, v: 2, game: e.id, contentHash: e.contentHash });
       }
       expect(new Set(entries.map((e) => e.storage)).size).toBe(2);
+      // The smallest window each fits (the YARD kit, DESIGN 1.1): the stub is drawn at the desk alone, the bench on a
+      // phone too, whose box is drawn smaller (packages/shell/src/layout/screens.ts smallestFor).
+      expect(entries.map((e) => e.screen)).toEqual([{ width: 615, height: 461 }, { width: 606, height: 255 }]);
       // The wiki's words beside the page (packages/wiki/src/ask.ts): the stub names its terms, the bench names none.
       expect([existsSync(join(out, "stub", "wiki", "ask.json")), existsSync(join(out, "bench", "wiki", "ask.json"))]).toEqual([true, false]);
     } finally {
