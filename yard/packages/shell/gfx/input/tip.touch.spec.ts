@@ -2,9 +2,10 @@
 // 1, 2 and 4). On a fight of the game served, at a tablet's size with a touch screen: a tap opens the words of an anchor that
 // only explains, and they stay, a finger can touch them, close them by a mark a finger wide, and they stand whole on
 // the screen; the tap that closes them presses nothing under it. A hold opens a control's words and its tap stays its
-// own. The innermost anchor under the finger takes the press. A disabled control's words open by a tap. During a replay
-// the player did not start (the foe's turn), a hold reads the words under it and skips nothing, and a tap skips. The
-// store's rules are test/tip-touch.test.ts; the mouse's are tip.spec.ts and tip-press.spec.ts.
+// own. The innermost anchor under the finger takes the press; inside a card or a control, its tap is the outer's. A
+// disabled control's words open by a tap. During a replay the player did not start (the foe's turn), a hold reads the
+// words under it and skips nothing, and a tap skips. The store's rules are test/tip-touch.test.ts; the mouse's are
+// tip.spec.ts and tip-press.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -14,7 +15,7 @@ import { ACT_MS, fightWhere, finger, hold, opened, openTip, revision, tap } from
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
 type At = Point & { readonly title: string };
-type Anchors = { readonly explains: At; readonly inner: At | null; readonly outer: string | null; readonly moveOn: At; readonly disabled: At | null };
+type Anchors = { readonly explains: At; readonly inner: At | null; readonly outer: string | null; readonly innerActs: boolean; readonly moveOn: At; readonly disabled: At | null };
 
 /** A place on the table with nothing under it: no anchor, no control, no card, no target, and not the open words. */
 const emptyPoint = (): Point | null => {
@@ -44,7 +45,8 @@ const anchors = (): Anchors | null => {
   const moveOn = all.find((el) => el.matches("button[data-move-on][data-action-key]:not(:disabled)"));
   const disabled = all.find((el) => el.matches("button:disabled"));
   if (explains === undefined || moveOn === undefined) return null;
-  return { explains: at(explains), inner: inner === undefined ? null : at(inner), outer: inner?.parentElement?.closest("[data-tip]")?.getAttribute("data-tip") ?? null, moveOn: at(moveOn), disabled: disabled === undefined ? null : at(disabled) };
+  const innerActs = inner?.parentElement?.closest(`[data-card], ${ACTING}`) != null;
+  return { explains: at(explains), inner: inner === undefined ? null : at(inner), outer: inner?.parentElement?.closest("[data-tip]")?.getAttribute("data-tip") ?? null, innerActs, moveOn: at(moveOn), disabled: disabled === undefined ? null : at(disabled) };
 };
 
 /** The open words' box and their close mark's, on the window. */
@@ -135,6 +137,18 @@ test("the innermost anchor under the finger takes the press", async ({ page, bro
   expect(await openTip(page)).toBe(a.inner!.title);
   await settle(page);
   expect(await revision(page), "the hold pressed nothing").toBe(before);
+});
+
+// Regression (the kit's shell-things census, 2026-12-20; its GRAMMAR.md rule 6): on the stub a tap on "Block" in a hand
+// card opened Block's words and took the tap from the card. Inside a card or a control, a tap on an anchor is the
+// outer's; only a hold opens the inner one's words (the test above).
+test("a tap on an anchor inside a card or a control opens no words: the tap is the card's or the control's", async ({ page, browserName }) => {
+  const a = await ready(page);
+  test.skip(a.inner === null || !a.innerActs, "no anchor inside a card or a control on this game's fights");
+  const f = await finger(page, browserName);
+  await tap(f, a.inner!);
+  await settle(page);
+  expect(await openTip(page), `${a.inner!.title}'s tap opened words`).toBeNull();
 });
 
 test("a disabled control's words open by a tap", async ({ page, browserName }) => {
