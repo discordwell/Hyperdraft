@@ -44,6 +44,7 @@ import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneE
 import type { TabCard } from "./phone/band.tsx";
 import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
+import { pressed } from "./phone/rect.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
@@ -317,6 +318,18 @@ export function CantMark(props: { readonly w: number }) {
  * Yard Bull's bar, 4 levels apart from frame 8 to rest).
  */
 export const PLATE_LAYER = { willChange: "opacity" } as const;
+
+/**
+ * On a phone, a foe's plate a picked-up card can be played at: ringed round the box it stands in, however tall its
+ * statuses make it, and played by a tap anywhere on it. The explainers inside it (its Strength, its block, its health)
+ * let the tap through to the plate's play while the card is held, and explain again once it is put down. Regression
+ * (last-train-phone verify r1, plate3.mjs): with a card held for a foe aboard a flatcar, the sheet stood over most of
+ * its ring, and a tap on the plate's lower half met its Strength chip and opened it; the card was not played (a ring
+ * drawn from the plate's layout box fell short of the box its statuses wrap to: 64 px tall in Chromium, 50 in WebKit).
+ */
+export const HELD_AT = "data-held-at";
+export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
+const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, outline: "2px dashed var(--game-ring)", outlineOffset: 2 };
 
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
 const PEEK_LIFT = 44;
@@ -699,9 +712,9 @@ export function Fight(props: Props) {
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
         const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook);
         return (
-          <div key={f.uid}>
+          <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})}>
             <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
             {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
@@ -714,7 +727,8 @@ export function Fight(props: Props) {
         const over = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
         return (
           <div key={f.flatcar}>
-            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={spot.drop} lit={pointed.has(f.flatcar)} />}
+            {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
+            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} lit={pointed.has(f.flatcar)} />}
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} />}
@@ -728,21 +742,13 @@ export function Fight(props: Props) {
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
-      {/* A picked card's foes, each a press that plays it there; on a phone its plate too, whole, over the chips on it. */}
+      {/* A picked card's foes, each a press that plays it there (on a phone its plate too: HELD_AT_RULE). */}
       {aim !== null &&
         drops.flatMap((d) => {
           const p = aimPlays.find((x) => x.target !== null && DROP.foe(x.target) === d.name);
-          if (p === undefined) return [];
-          const foe = foes.get(p.target!)?.name ?? "the foe";
-          const plate = phone === null ? undefined : l.foes.find((f) => f.uid === p.target)?.plate;
-          return [
-            <AimAt key={d.name} card={aimedName} foe={foe} actionKey={p.key} rect={d.rect} over={phone !== null} />,
-            // Regression (last-train-phone verify r1, plate3.mjs in WebKit): with a card held for a foe aboard a flatcar,
-            // the sheet stood over most of its ring, and a tap on its plate's middle met the plate's Strength chip and
-            // opened it; the card was not played.
-            ...(plate === undefined ? [] : [<AimAt key={`${d.name}:plate`} card={aimedName} foe={foe} actionKey={p.key} rect={plate} over />]),
-          ];
+          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} over={phone !== null} />];
         })}
+      {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
       {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (
         <PhoneParts
@@ -860,7 +866,8 @@ const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHON
 /**
  * The fight's band and hand on a phone (phone/band.tsx), in the phone layout's rects: the hand's tabs, HIGHBALL (or a
  * choice's prompt) and END TURN (or DONE) in the band, the tabs on into HIGHBALL's place where it stands empty; the
- * gauge, the piles and the Cinders on the ground's left corner; the card picked up or shown in its sheet over the bar; every place a slid card can go ringed.
+ * gauge (in the band where a crowded room leaves it no place there), the piles and the Cinders on the ground's left
+ * corner; the card picked up or shown in its sheet over the bar; every place a slid card can go ringed.
  */
 function PhoneParts(props: {
   readonly l: PhoneTrainLayout;

@@ -19,6 +19,7 @@ import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, TEXT_LEAST } from "../phone/rect.tsx";
 import { phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
 import { pageObs } from "../shape.tsx";
 
@@ -382,23 +383,53 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
       }
   });
 
-  // Regression (last-train-phone verify r1, plate3.mjs in WebKit): with a card held for a foe aboard a flatcar, the
-  // sheet covers most of its ring, and a tap on the middle of its plate met the plate's Strength chip and opened it.
+  // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
+  // flatcar, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
+  // opened it; the card was not played. A ring drawn from the plate's layout box fell short of the box its statuses wrap
+  // to (64 px tall in Chromium, 50 in WebKit), so the plate itself is ringed and its explainers let the tap through.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
-    const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [l.action.action] : []));
+    const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
     expect(plays.length).toBeGreaterThan(0);
     const card = plays[0]!.card as unknown as number;
+    const aim = (s: Parameters<NonNullable<Parameters<typeof drawnAt>[4]>>[0]) => s.send({ kind: "local", msg: { t: "aim", card } });
     for (const size of PHONES) {
-      const { markup } = onPhone("fight-aboard", size, "touch", (s) => s.send({ kind: "local", msg: { t: "aim", card } }));
-      const rings = tagsWith(markup, { "data-control": "aim-at" }).map(boxOf);
+      const { markup } = onPhone("fight-aboard", size, "touch", aim);
+      const where = `${size.w}x${size.h}`;
+      expect(markup, where).toContain(`<style>${HELD_AT_RULE}</style>`);
       for (const p of plays.filter((x) => (x.card as unknown as number) === card)) {
-        const plate = tagsWith(markup, { "data-plate-of": `e${String(p.target)}` });
-        expect(plate.length, `${size.w}x${size.h}`).toBe(1);
-        // A plate stands as tall as its min-height (the shell's Plate on a phone).
-        const r = { ...boxOf(plate[0]!), h: Number(styleOf(plate[0]!, "min-height")?.replace("px", "")) };
-        expect(rings.some((q) => q.x <= r.x + 0.5 && q.y <= r.y + 0.5 && q.x + q.w >= r.x + r.w - 0.5 && q.y + q.h >= r.y + r.h - 0.5), `${size.w}x${size.h}: e${String(p.target)}`).toBe(true);
+        const at = markup.indexOf(`data-plate-of="e${String(p.target)}"`);
+        expect(at, where).toBeGreaterThan(0);
+        // The plate stands in its foe's box marked as held at, with nothing of another foe between.
+        const held = markup.lastIndexOf(`${HELD_AT}=""`, at);
+        expect(held, where).toBeGreaterThan(0);
+        expect(markup.slice(held, at).includes("data-plate-of="), where).toBe(false);
+        // Ringed round its own box, however tall its statuses make it.
+        const tag = markup.slice(markup.lastIndexOf("<div", at), markup.indexOf(">", at) + 1);
+        expect(styleOf(tag, "outline"), where).toBe("2px dashed var(--game-ring)");
+        // Inside it, the play itself and the explainers the rule lets a tap through (its Strength among them).
+        const end = markup.indexOf("data-plate-of=", at + 1);
+        const inside = markup.slice(at, end < 0 ? undefined : end);
+        expect(inside, where).toContain(`data-action-key="${p.key}"`);
+        const explainers = [...inside.matchAll(/<[a-z]+ [^>]*data-tip="([^"]*)"[^>]*>/g)].filter((m) => !m[0].includes("data-action-key")).map((m) => m[1]);
+        expect(explainers, where).toContain("Strength");
       }
+      // Put down, the plate explains again: no rule, no mark.
+      const rest = onPhone("fight-aboard", size, "touch").markup;
+      expect(rest.includes(HELD_AT_RULE) || rest.includes(`${HELD_AT}=`), where).toBe(false);
+    }
+    // The desk's plates are as they were.
+    const desk = drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk", "mouse", aim).markup;
+    expect(desk.includes(HELD_AT_RULE) || desk.includes(`${HELD_AT}=`)).toBe(false);
+  });
+
+  // Regression (last-train-phone verify r1, frames.mjs): with ten flatcars a free flatcar's explainer stood 43.5 wide at
+  // 750 by 340 and 43 tall at 712 by 300, under a finger's size.
+  it("stands every free flatcar's explainer a finger's size, ten flatcars at the smallest phone", () => {
+    for (const size of PHONES) {
+      const free = tagsWith(onPhone("fight-ten-flatcars", size, "touch").markup, { "data-free-flatcar": null }).map(boxOf);
+      expect(free.length, `${size.w}x${size.h}`).toBeGreaterThan(2);
+      for (const r of free) expect(Math.min(r.w, r.h), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
     }
   });
 
