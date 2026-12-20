@@ -1057,15 +1057,15 @@
       "work": [
         "author"
       ],
-      "run": "wf_3628242f-96e",
+      "run": null,
       "started": "2026-12-19T22:03:40.535Z",
-      "progress": "2026-12-20T08:14:33.107Z",
+      "progress": "2026-12-20T15:00:26.857Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": "a grant: its checks passed and its end was refused only for paths its lanes do not hold",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1119,10 +1119,38 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 12,
+                "stood": 0,
+                "why": "the engine changed (b0d23f5e9d918f87 to ec31718c2d0a331b)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": []
     },
     "A5": {
       "status": "pending",
