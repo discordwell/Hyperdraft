@@ -9,6 +9,7 @@ import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts"
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
+import { TAKES_THING } from "./shape.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
@@ -61,7 +62,10 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
   {
     id: "frighten",
     says: (s) => by(s, { touch: "Tap a card, then tap a thing to frighten it.", mouse: "Click a card, then click a thing to frighten it.", keys: "Pick a card, then a thing to frighten it." }),
-    at: '[data-card-zone="hand"]',
+    // A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
+    // opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand
+    // with no such card shows no ring, and its first play ends the step.
+    at: `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`,
     done: (s) => s.step?.action.t === "play",
   },
   {

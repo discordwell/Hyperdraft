@@ -24,6 +24,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
+import { TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import { bossThing } from "../grid.tsx";
 import { cardFace, foePage, tutorial, upgradesOf } from "../wiki.tsx";
@@ -177,6 +178,31 @@ describe("the first fight's guide", () => {
       const markup = page(s, size, form);
       expect(markup, `${size.w}x${size.h} hand`).toContain('data-card-zone="hand"');
       expect(markup, `${size.w}x${size.h} end turn`).toContain('data-control="end-turn"');
+    }
+  });
+
+  // Regression (beast-wiki verify r1, 2026-12-20): the first step rang the first card in the hand while it said "tap a
+  // card, then tap a thing to frighten it"; in 26 of 40 first fights that card was Put Up Bars, Duck or Hello,
+  // Everybody!, which take no thing, and doing as it said did nothing.
+  it("rings a card that takes a thing, never a card first in the hand that takes none", () => {
+    const s = moths();
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const hand = s.screen.enc.piles.hand;
+    const deck = s.run.deck;
+    const aims = (h: { readonly uid: keyof typeof deck }) => deck[h.uid]?.card === kindId("surprise");
+    // The hand as most first fights deal it: a card that takes no thing first.
+    hand.sort((a, b) => Number(aims(a)) - Number(aims(b)));
+    expect(aims(hand[0]!)).toBe(false);
+    expect(hand.some(aims)).toBe(true);
+    expect(tutorial[0]!.at).toContain(TAKES_THING);
+    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"], [{ w: 932, h: 430 }, "phone"], [{ w: 800, h: 360 }, "phone"]] as const) {
+      const markup = page(s, size, form);
+      expect([...markup.matchAll(new RegExp(TAKES_THING, "g"))].length, `${size.w}x${size.h}`).toBe(hand.filter(aims).length);
+      if (form === "phone") {
+        const tabs = [...markup.matchAll(/<button[^>]*data-card-zone="hand"[^>]*>/g)].map((m) => m[0]);
+        expect(tabs[0], `${size.w}x${size.h} first tab`).not.toContain(TAKES_THING);
+        for (const t of tabs.filter((x) => x.includes(TAKES_THING))) expect(t).toContain('aria-label="Surprise!"');
+      }
     }
   });
 });
