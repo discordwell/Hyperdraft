@@ -2,7 +2,7 @@
 // centred by auto margins so a finger scrolls to the first of lines too long for it, what goes on from them (CONTINUE)
 // outside that column, and the picture at the first share of the window (`PHONE_SCENE_SHARES`) that leaves the words
 // whole, the widest `PHONE_PICTURE`.
-// Regression (shell-mend, 2026-12-20; Last Train's phone unit): the lines stood centred in a window that hides what
+// Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
 // spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
 
 import { createElement } from "react";

@@ -138,7 +138,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
  * that leaves the words whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
  * centred by auto margins so a finger scrolls to the first of lines too long for it, and what goes on from them
  * (`children`) under that column, never over a line.
- * Regression (shell-mend, 2026-12-20; Last Train's phone unit): the lines stood centred in a window that hides what
+ * Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
  * spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
  */
 function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {

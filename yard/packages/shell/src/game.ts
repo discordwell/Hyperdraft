@@ -889,7 +889,7 @@ export type Intro = {
   readonly doing: string;
   /**
    * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
-   * point of a run, as Last Train's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
+   * point of a run, as one game's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
    * Absent: none, the introduction from the box's top.
    */
   readonly phoneBar?: number;

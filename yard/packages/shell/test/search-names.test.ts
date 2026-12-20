@@ -2,15 +2,24 @@
 // whole name wins, as the wiki's matcher rules for marking (packages/wiki/src/match.ts `findHits`).
 // Regression (shell-mend, 2026-12-20): "what does Break Guard do" was answered with the term Guard, "Behind the Wall"
 // with Wall, and bench-wiki's planted "Scaffold Guard" with its Guard term, since a term's hit scored 10000 and a whole
-// title 1000.
+// title 1000. The shell's tests import no game: that game's terms are written here as it plants them.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { AskPage } from "../../wiki/src/registry.ts";
+import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
-import { terms as benchWikiTerms } from "../../../games/bench-wiki/wiki/terms.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
 import { answerLocal, rankPages, termPages } from "../src/wiki/search.ts";
+
+/** A Block keyword, a Guard that stands only inside a thing's name, and the things' names, read before any term. */
+const benchWikiTerms: GameTerms = {
+  game: "bench-wiki",
+  names: ["Scaffold Guard", "Scaffold Strike", "Scaffold Dummy"],
+  terms: [
+    { id: "block", name: "Block", kind: "keyword", short: "Taken off a hit before health.", page: [], rules: [], makes: [], reads: [] },
+    { id: "guard", name: "Guard", kind: "keyword", short: "A word no card says alone: it stands only in a card's name, which is never marked.", page: ["Scaffold Guard is a card's name: the word Guard in it is no term."], rules: [], makes: [], reads: [] },
+  ],
+};
 
 const delve = parseAskFile(JSON.parse(readFileSync(new URL("./fixture/delve-ask.json", import.meta.url), "utf8")))!;
 const first = (q: string) => rankPages(q, delve.pages, null)[0]?.id;

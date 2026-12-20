@@ -43,7 +43,7 @@ async function foesTurn(page: Page, press: (p: Point) => Promise<void>): Promise
 }
 
 test.describe("by finger", () => {
-  // Regression (Everybody Back In's touch player, 2026-12-20): a tap during the foe's turn ended the NEXT turn.
+  // Regression (a game's touch player, 2026-12-20): a tap during the foe's turn ended the NEXT turn.
   test("a tap on END TURN during the foe's turn ends the replay and no turn not yet begun", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
     const tapAt = async (p: Point) => {

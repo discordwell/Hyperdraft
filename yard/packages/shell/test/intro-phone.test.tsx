@@ -1,7 +1,7 @@
 // The run's introduction on a phone (app/Intro.tsx `PhoneScreen`): under a bar the game draws over it (`Intro.phoneBar`),
 // its lines in a column that scrolls, centred by auto margins so a finger scrolls to the first of lines too long for it,
 // and the picture at the first share of the width (`PHONE_PICTURE_SHARES`) that leaves the lines whole.
-// Regression (shell-mend, 2026-12-20; Last Train's phone unit): a game whose run bar stands over the introduction got its
+// Regression (shell-mend, 2026-12-20; a game's phone unit): a game whose run bar stands over the introduction got its
 // first lines and the picture's top under the bar, and lines too long for the column ran out of reach above it.
 
 import { createElement } from "react";

@@ -178,7 +178,7 @@ const PHONE_CONTROLS = PHONE.tap + PHONE.gap;
  * picture at the left, as large as the height leaves and at most its share of the width (`PHONE_PICTURE_SHARES`, the
  * first that leaves every line whole beside it), its lines at its right, centred while they fit and scrolled from
  * their first where they do not, SKIP, the dots and CONTINUE along the foot.
- * Regression (shell-mend, 2026-12-20; Last Train's phone unit): a game whose run bar stands over the introduction got
+ * Regression (shell-mend, 2026-12-20; a game's phone unit): a game whose run bar stands over the introduction got
  * its first lines and the picture's top under the bar, and lines too long for the column ran out of reach above it.
  */
 function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly controls: ReactNode }) {
