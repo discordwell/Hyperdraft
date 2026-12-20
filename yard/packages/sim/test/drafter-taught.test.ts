@@ -256,4 +256,17 @@ describe("every hook and count the pool and the doubled pool's forms read has a 
     for (const s of ["boot", "lens", "lips", "key", "book", "drink"]) expect(rates.cond[`spent.${s}`], s).toBeGreaterThan(0);
     for (const k of ["block", "windowSize", "heldAtTurnEnd"]) expect(rates.counts[k], k).toBeGreaterThan(0);
   });
+
+  // The U4 verifier (2026-12-20): status rates taken raw from a census of 18.1 plays an encounter sat beside hooks of
+  // 13.8, pricing status payoffs a third above what they are weighed against. They are put in one census's units
+  // (run-policy.json's about.census2), each unit still the sum of its statuses as the census counts them.
+  it("the status rates are in one census's units: each unit the sum of its statuses, as the census counts them", () => {
+    const h = rates.hooks;
+    const sum = (unit: string, of: string[]) => of.reduce((a, s) => a + h[`${unit}.${s}`]!, 0);
+    expect(h["statusApplied.enemy"]).toBeCloseTo(sum("statusApplied.enemy", ["exposed", "shaken", "bleeding"]), 2);
+    expect(h["statusApplied.player.byEnemy"]).toBeCloseTo(sum("statusApplied.player", ["exposed", "shaken", "bleeding"]), 2);
+    expect(h["statusApplied.player"]).toBeCloseTo(h["statusApplied.player.grit"]! + h["statusApplied.player.byEnemy"]!, 2);
+    // The player's statuses on enemies, a play: no more than half again the 2026-12-07 census's 4.94 (Grit included) over its plays.
+    expect(h["statusApplied.enemy"]! / rates.plays).toBeLessThan((1.5 * 4.94) / 13.838);
+  });
 });
