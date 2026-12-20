@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -18,9 +18,13 @@ import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { ACTING, tips as tipStore, useTip } from "../Tip.tsx";
-import { TermWord } from "../Words.tsx";
+import type { Hover, TipWords } from "../Tip.tsx";
+import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
+import { InWord, TermWord, wordOnPage } from "../Words.tsx";
+import { EXPLANATION, ExplainContext } from "../explain.ts";
+import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
+import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
@@ -65,6 +69,12 @@ export type CardProps = {
   /** The press that picks it up or drags it (ui/drag.ts). */
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly onClick?: (() => void) | undefined;
+  /**
+   * Whether it is a card offered or chosen (a reward, a ware, a card to change or take out): marked `data-pick`, where
+   * the kit's GRAMMAR.md rule 7 is checked. Absent: a card in a control or with a click of its own, out of the hand and
+   * not dragged.
+   */
+  readonly pick?: boolean | undefined;
 };
 
 /**
@@ -96,11 +106,26 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
   return <LegacyKeyword {...props} />;
 }
 
-/** A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn. */
+/**
+ * A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn, but that inside a card or
+ * a control it takes no press, as a term does (ui/Words.tsx `wordOnPage`): a finger's tap and hold and a right click are
+ * the card's or the control's (the kit's GRAMMAR.md rule 6; LN528). Regression (the kit's shell-things census,
+ * 2026-12-20): on the stub a tap on "Block" in a hand card opened Block's words and took the tap from the card. Inside a
+ * held explanation it goes on in, as a term does (`InWord`); it has no wiki page.
+ */
 function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  const at = useContext(ExplainContext);
   const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
+  if (at !== null)
+    return at.held ? (
+      <InWord text={props.text} words={{ title: props.keyword.name, line: props.keyword.meaning }} page={null} depth={at.depth} keyword={props.keyword.name} />
+    ) : (
+      <span className="kw" data-keyword={props.keyword.name}>
+        {props.text}
+      </span>
+    );
   return (
-    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? tip : {})}>
+    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? wordOnPage(tip) : {})}>
       {props.text}
     </span>
   );
@@ -338,44 +363,88 @@ export const NARROW_UNDER = 136;
 const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
 /**
- * A finger's hold on a card whose words hold the game's terms (ui/Words.tsx: a term inside a card claims no press): the
- * card's name and sentence open pinned, and the popout lists its terms, each a way to its page (Tip.tsx `TipLayer`). A
- * card that acts (it is in a zone, or it or what holds it is a control) keeps its tap; one shown apart opens its words
- * on a tap too. Where an anchor outside the card has words of its own for it (a game's hand card), that anchor reads
- * them and its popout lists the same terms. Null for a game without terms, or a face too small to read.
+ * The card as a thing (the kit's GRAMMAR.md): its explanation is its name and its words and, held, its upgrades (rule 7;
+ * ui/Tip.tsx `CardSection`), and its page is its card page (wiki/pages.ts `cardPage`). Resting the mouse on it shows
+ * that, a right click holds it, and a finger's hold (a tap, for a card that does nothing else) opens it held. A card
+ * inside an anchor with words of its own (a game's hand card in its play control, an offered card in its take control)
+ * leaves all of that to the anchor, whose held explanation draws the card's part: one explanation a card. A card drawn
+ * inside an explanation (an upgrade's face) is no thing there: its words go on in, and nothing else answers.
  */
-function useCardHold(f: CardFace, props: CardProps) {
-  const terms = useTerms();
+function useCardThing(f: CardFace, props: CardProps) {
   const store = useStore();
+  const inside = useContext(ExplainContext) !== null;
   const id = useRef(0);
   if (id.current === 0) id.current = tipStore.id();
   // A press that opened the words is no tap: its click goes nowhere (as Tip.tsx `useTip`'s).
   const took = useRef(false);
+  const by = useRef("");
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => () => tipStore.gone(id.current), []);
-  if (terms === null || props.tips !== true) return null;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    // Its face, for the explanation of the anchor round it and for its page (ui/card/faces.ts).
+    setCardFace(el, inside ? null : f);
+    const pick = props.pick ?? (!inside && props.zone !== "hand" && props.onPointerDown === undefined && (props.onClick !== undefined || el.parentElement?.closest(ACTING) != null));
+    if (pick) el.setAttribute("data-pick", "");
+    else el.removeAttribute("data-pick");
+  });
+  const words = (): TipWords => ({ title: `${f.title}${f.upgraded ? "+" : ""}`, line: saidText(f.text, store.game.glyphs) });
+  if (inside || props.faceDown === true) return { ref, on: null };
+  const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
+  const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
+  const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
-    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      const el = e.currentTarget;
-      if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && el.querySelector("[data-term]") !== null) {
-        const acts = props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
-        took.current = false;
-        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true) }, at(e), e.nativeEvent);
-      }
-      props.onPointerDown?.(e);
-    },
-    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType !== "mouse") tipStore.touchMove(at(e));
-    },
-    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType !== "mouse") tipStore.touchUp(at(e));
-    },
-    onPointerCancel: (e: PointerEvent<HTMLDivElement>) => tipStore.touchCancel(at(e)),
-    onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
-      if (!took.current) return;
-      took.current = false;
-      e.stopPropagation();
-      e.preventDefault();
+    ref,
+    on: {
+      onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "mouse" && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+      },
+      onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "mouse") tipStore.unhover(id.current);
+      },
+      onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== "mouse") return tipStore.touchMove(at(e));
+        // The innermost thing under the mouse only: a word or a corner inside the card hears the move first.
+        const el = e.currentTarget;
+        if (!outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
+      },
+      onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        by.current = e.pointerType;
+        if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
+          took.current = false;
+          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true) }, at(e), e.nativeEvent);
+        }
+        props.onPointerDown?.(e);
+      },
+      onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== "mouse") tipStore.touchUp(at(e));
+      },
+      onPointerCancel: (e: PointerEvent<HTMLDivElement>) => tipStore.touchCancel(at(e)),
+      onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        if (took.current) {
+          took.current = false;
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        // A mouse's click on a card that does nothing else (a face shown apart) opens its page (rule 6), where the build
+        // holds one; on a part of it with words of its own, that part's.
+        if (by.current !== "mouse" || acts(el) || outer(el) || (e.target as Element).closest("[data-tip], [data-card]") !== el) return;
+        if (tipStore.wiki(cardPage(f))) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      onContextMenu: (e: MouseEvent<HTMLDivElement>) => {
+        // Inside an anchor with words of its own, the anchor holds its explanation, the card's part in it.
+        if (outer(e.currentTarget)) return;
+        const el = e.currentTarget;
+        holdOnRightClick(e, () => ({ id: id.current, words: words(), el, from: el, page: cardPage(f) }));
+      },
     },
   };
 }
@@ -413,7 +482,7 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
-  const hold = useCardHold(f, props);
+  const thing = useCardThing(f, props);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
@@ -468,11 +537,16 @@ export function Card(props: CardProps) {
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
-      onPointerDown={hold === null ? props.onPointerDown : hold.onPointerDown}
-      onPointerMove={hold?.onPointerMove}
-      onPointerUp={hold?.onPointerUp}
-      onPointerCancel={hold?.onPointerCancel}
-      onClickCapture={hold?.onClickCapture}
+      ref={thing.ref}
+      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
+      onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
+      onPointerEnter={thing.on?.onPointerEnter}
+      onPointerLeave={thing.on?.onPointerLeave}
+      onPointerMove={thing.on?.onPointerMove}
+      onPointerUp={thing.on?.onPointerUp}
+      onPointerCancel={thing.on?.onPointerCancel}
+      onClickCapture={thing.on?.onClickCapture}
+      onContextMenu={thing.on?.onContextMenu}
       onClick={props.onClick}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

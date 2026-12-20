@@ -8728,5 +8728,53 @@
       "told": "The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays."
     },
     "proposed": []
+  },
+  {
+    "id": "LN670",
+    "date": "2026-12-20",
+    "quote": "I would like to rename King Below to DELVE!",
+    "rule": "Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN671",
+    "date": "2026-12-20",
+    "quote": "The mountain can be named \"Slop Mountain\"",
+    "rule": "Wherever block world names its mountain to the player, the mountain is Slop Mountain.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's place name.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Wherever block world names its mountain to the player, the mountain is Slop Mountain."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN672",
+    "date": "2026-12-20",
+    "quote": "Let's compromise and make the title \"Delve!\" I will probably change it a couple more times :-/",
+    "rule": "Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again."
+    },
+    "proposed": []
   }
 ]

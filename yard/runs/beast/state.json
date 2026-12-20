@@ -1546,7 +1546,7 @@
       }
     },
     "W1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1555,9 +1555,9 @@
         "solo",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_73794f0f-5ff",
+      "started": "2026-12-20T18:12:01.102Z",
+      "progress": "2026-12-20T18:12:01.102Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
