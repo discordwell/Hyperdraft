@@ -4,6 +4,9 @@
 //
 // It builds the game's wiki and its client, copies the client's build to <dir>, its cover beside it, and writes
 // <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
+// A game's static wiki is hosted beside its page, in wiki/: the first game's client copies it into its own build
+// (packages/client/vite.config.ts), and a game the shell draws has it built here for it alone and put there after the
+// shell's build (`wikiInto`).
 // The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
 // game's that names its terms, and a game whose wiki is its own static site (the first game's) gets its here, from its
 // glossary and rules. A game with neither has none, as before.
@@ -14,7 +17,8 @@
 // VITE_YARD_RUNLOG; packages/client/vite.config.ts and main.tsx, packages/shell/vite.config.ts and main.tsx).
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../packages/core/src/index.ts";
@@ -96,15 +100,32 @@ function run(cmd: string, args: readonly string[], cwd: string): void {
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed (${r.status ?? r.signal})`);
 }
 
+/**
+ * Builds game `id`'s static wiki into a folder of this build's own and copies it into `dir` (a shell game's build's
+ * wiki/): its pages, assets/ and the pictures it carries (art/), with the words the shell's build wrote there
+ * (wiki/ask.json) kept. Never another game's wiki left in packages/wiki/dist, and never its report of its checks, which
+ * the wiki build writes beside the folder.
+ */
+function wikiInto(id: string, yard: string, dir: string): void {
+  const own = mkdtempSync(join(tmpdir(), "yard-shelf-wiki-"));
+  try {
+    run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki")], yard);
+    cpSync(join(own, "wiki"), dir, { recursive: true });
+  } finally {
+    rmSync(own, { recursive: true, force: true });
+  }
+}
+
 /** Builds game `id` into `out` (replacing it) and returns its entry. */
 export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   const m = readManifest(id);
   needPart(m, "client", "the site's shelf");
   const c = clientOf(m)!;
   const yard = join(m.root, "yard");
-  if (m.wiki !== undefined) run("pnpm", ["-s", "wiki:build", "--game", id], yard);
+  if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id], yard);
   await buildClient(m);
   const dist = join(m.root, c.dist);
+  if (m.wiki !== undefined && c.kind === "shell") wikiInto(id, yard, join(dist, "wiki"));
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);
