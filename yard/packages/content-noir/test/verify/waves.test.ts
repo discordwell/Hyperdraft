@@ -4,8 +4,8 @@
 // enemies show up.").
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EnemySlot, Op } from "@yard/core";
-import { endTurnPlan, observe, progressSteps, spendAction, spendPayload } from "@yard/core";
+import type { CaseDef, EnemySlot, Op, RelicDef } from "@yard/core";
+import { endTurnPlan, observe, progressSteps, relicId, spendAction, spendPayload } from "@yard/core";
 import { BITER, DUMMY, POST, act, attackCard, caseOf, end, enc, flatEvents, gameWith, play, start, sym, symbolsGoal } from "./helpers.ts";
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -54,8 +54,12 @@ const cases: CaseDef[] = [
   // A Biter as the last wave, brought early by a cleared room (rule 180), in an ordinary case and in a boss's, where it comes again (rule 182).
   caseOf("w_clear_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: [4, 5] }] }),
   { ...caseOf("w_boss_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: null }] }), tier: "boss" },
+  // One lips step, and a Post that comes in when the Dummy's room is cleared.
+  caseOf("w_fill_on_kill", { enemies: [DUMMY], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }], waves: [{ enemies: [slot(POST)], turn: 9 }] }),
 ];
-const g = gameWith({ cases, cards: [kill, lips, none] });
+/** Gold Tooth's trigger: "Whenever an enemy is defeated or flees on your turn, Fill 1." */
+const FILL_ON_KILL: RelicDef = { id: relicId("w_fill_on_kill"), name: "w_fill_on_kill", rarity: "rare", passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] } };
+const g = gameWith({ cases, cards: [kill, lips, none], relics: [FILL_ON_KILL] });
 
 type Loose = { e: string; [k: string]: unknown };
 const waveIns = (events: readonly Loose[]) => events.flatMap((e) => (e.e === "waveIn" ? [`${String(e["wave"])}:${String(e["why"])}`] : []));
@@ -123,6 +127,27 @@ describe("rule 182: a boss's last wave comes when his room is cleared, and again
     expect(waveIns(events)).toEqual(["0:cleared", "0:again", "0:again"]);
     expect(enc(s).enemies.map((e) => [e.uid, e.enemy])).toEqual([[4, DUMMY]]);
     expect(enc(s).outcome).toBe(null);
+  });
+});
+
+// Regression (2026-12-20): the room's preview took every enemy off and read the case, and never ran the kill's own
+// triggers, so beside Gold Tooth the Usher alone showed "2 Faceless Guests come in" where the kill's Fill brought 10
+// and Ashworth again (protocol truth/clear).
+describe("rules 180 to 182, the preview: what a clear brings counts what the kill's triggers do", () => {
+  it("a relic's Fill on the last kill fills the step, so the screen says the case is cracked, and the kill cracks it", () => {
+    const s = start(g, { case: "w_fill_on_kill", deck: Array<string>(10).fill("v_kill"), relics: ["w_fill_on_kill"] });
+    const v = observe(g, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "cracked", text: "the case is cracked" });
+    const r = act(g, s, { t: "play", card: 1 as never, target: 1 as never });
+    expect(r.state.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked", turns: 1 });
+  });
+
+  it("without the relic the Post comes in, and the screen said so", () => {
+    const s = start(g, { case: "w_fill_on_kill", deck: Array<string>(10).fill("v_kill") });
+    const v = observe(g, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "next", text: "1 Post comes in" });
+    const after = play(g, s, 1, 1);
+    expect(enc(after).enemies.map((e) => e.enemy)).toEqual([POST]);
   });
 });
 
