@@ -1385,6 +1385,7 @@ in `test/`, and a part that waits on an ask is a named todo there.
 - A fight's close answers every offer she passed since her last fight, so an offer she moved on from is counted as one
   she walked on from (LN322, LN594).
 - The board says a fight's coin as its range, "10 to 20 coin", never its middle alone.
+- Up the Sleeve's cheaper first card goes through a cost member core gained in this lane (`T4-cost-less`).
 
 **Waits on asks.**
 
@@ -1394,4 +1395,3 @@ in `test/`, and a part that waits on an ask is a named todo there.
 - Which arm a check reads (`T3-arm-read`). Until then the checks read the session arm.
 - The Lantern Men and two more hard fights (`T3-page-adds`), cans (`T3-cans`), and each fight's optional trick
   (`T3-line-goal`, LN548).
-- Up the Sleeve's cheaper card, since core has no cost hook (`T4-cost-less`).
