@@ -34,6 +34,12 @@ import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/p
 import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
+import { choiceLine } from "../views.tsx";
+import { keepersHeld } from "../stats.tsx";
+import { act3FightId } from "../../content/act3/fights.ts";
+import { KIT, KIT_DOES } from "../../content/kit.ts";
+
+const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
 
 /** The first fight the fight page's tests are written on (test/rendered.test.tsx). */
 const firstFight = (): DelveState => startFight(2734, "regular");
@@ -366,5 +372,78 @@ describe("the words for the hand that plays", () => {
     expect(touch).toContain('data-hint="lay"');
     expect(touch).toContain(LAY_HINT_TOUCH);
     expect(mouse).toContain(HINTS.lay.words);
+  });
+});
+
+// delve-merge (2026-12-20): what the lane added while the phone form was built (the event page, the keepers' things on
+// the bar and on a reward), each given its phone arrangement: a finger's size, the text floors, nothing on hover alone.
+describe("the lane's new parts on a phone (delve-merge)", () => {
+  it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
+    const s = frame(FRAME.bench);
+    const ev = client.engine.observe(s).event;
+    if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
+    for (const size of PHONES) {
+      const { markup } = onPhone(s, size);
+      expect(tagsWith(markup, { "data-region": "event", "data-form-page": "phone" }).length, at(size)).toBe(1);
+      expect(tagsWith(markup, { "data-event-art": ev.id }).length, at(size)).toBe(1);
+      const choices = tagsWith(markup, { "data-choice": null });
+      expect(choices.length, at(size)).toBe(ev.choices.length);
+      for (const t of choices) expect(Number(/min-height:([\d.]+)px/.exec(t)?.[1] ?? 0), `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
+      for (const c of ev.choices) {
+        expect(markup, c.label).toContain(html(c.label));
+        if (!c.walk) expect(markup, c.label).toContain(html(choiceLine(c)));
+        // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
+        if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
+      }
+      if (ev.host !== null) {
+        const host = tagsWith(markup, { "data-host": ev.host });
+        expect(host.length, at(size)).toBe(1);
+        expect(Math.min(boxOf(host[0]!).w, boxOf(host[0]!).h), at(size)).toBeGreaterThanOrEqual(TAP);
+      }
+    }
+  });
+
+  it("says what came of an event's choice on a phone, and Go on a finger's size", () => {
+    const after = frame(FRAME.cache);
+    const done = client.engine.observe(after).event;
+    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    for (const size of TWO) {
+      const { markup } = onPhone(after, size);
+      expect(markup, at(size)).toContain(html(done.said));
+      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(1);
+      const go = tagsWith(markup, { "data-move-on": "leave" });
+      expect(go.length, at(size)).toBeGreaterThan(0);
+      for (const t of go) expect(boxOf(t).h, `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
+    }
+  });
+
+  it("folds the keepers' things on the bar into one chip a finger's size, which lists each with what it does", () => {
+    const s = frame(FRAME.barKit);
+    const held = keepersHeld(client.engine.observe(s));
+    expect(held.length).toBeGreaterThan(0);
+    for (const size of TWO) {
+      const { markup } = onPhone(s, size);
+      // Each thing's own 24 px picture, under a finger's size, is the desk's; the phone draws one chip.
+      expect(tagsWith(markup, { "data-kit": null }), at(size)).toEqual([]);
+      expect(tagsWith(markup, { "data-kit-folded": String(held.length) }).length, at(size)).toBe(1);
+    }
+    expect(PHONE_BAR_CSS).toMatch(/\[data-kit-folded\][^{]*\{ min-height: 44px; min-width: 44px;/);
+  });
+
+  it("shows the keeper's thing a fight gave on the phone's reward, a finger's size, its words on a tap", () => {
+    const s = frame("reward");
+    const inner = structuredClone(s.inner);
+    inner.run.lastEncounter = { case: act3FightId(18), result: "victory", way: null, turns: 3 };
+    inner.run.flags = [...inner.run.flags, KIT.dew];
+    const won: DelveState = { ...s, inner };
+    for (const size of PHONES) {
+      const { markup } = onPhone(won, size);
+      const tags = tagsWith(markup, { "data-kit-taken": KIT.dew });
+      expect(tags.length, at(size)).toBe(1);
+      expect(tags[0]).toContain(html("You took the menders' bucket."));
+      expect(tags[0]).toContain(html(KIT_DOES.dew));
+      expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
+    }
+    expect(PHONE_BAR_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
   });
 });

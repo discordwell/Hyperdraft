@@ -8,7 +8,7 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW } from "./rect.tsx";
+import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
@@ -341,6 +341,75 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     }
   }
   return { size, parts, face, cardsScroll, relicsScroll, forgeScrolls };
+}
+
+// ---- an event ---------------------------------------------------------------------------------------------------------
+
+/** What an event's page holds: its keeper, its choices' words (a label, and what it costs and gives), or what came of one. */
+export type EventNeeds = {
+  readonly host: boolean;
+  /** Each choice drawn: its label, and its line of what it costs and gives (null for Walk on). */
+  readonly choices: readonly { readonly label: string; readonly line: string | null }[];
+  /** A choice taken: the page says what came of it, and Go on. */
+  readonly chose: boolean;
+  /** The words under the picture: its way in, or what came of the choice. */
+  readonly text: string;
+  readonly leftover: number;
+};
+
+/** The event's picture at most: the voxel vignettes' own shape, two wide to one high (views.tsx `EVENT_ART`). */
+export const EVENT_ART_MOST = { w: 312, h: 156 } as const;
+/** A choice's words: its label at 14 px, what it costs and gives at 12 (rules words), in its padding. */
+export const CHOICE = { label: 14, line: 12, padX: 10, padY: 6 } as const;
+/** Go on, once a choice is taken. */
+export const GO_ON_W = 160;
+
+/** A choice's height for its words in a `w` wide button: a finger's height at least. */
+export function choiceH(c: { readonly label: string; readonly line: string | null }, w: number): number {
+  const inner = w - 2 * CHOICE.padX;
+  const label = wrap(c.label, CHOICE.label, inner).lines * lineH(CHOICE.label);
+  const line = c.line === null ? 0 : wrap(c.line, CHOICE.line, inner).lines * lineH(CHOICE.line);
+  return Math.max(TAP, 2 * CHOICE.padY + label + line);
+}
+
+/**
+ * An event (the lane's A4 r3 page, views.tsx `EventPage`) on a phone: at the left its keeper and its name over its
+ * picture, and under the picture its way in (or what came of the choice taken), scrolling where it runs long; at the
+ * right its choices, each a button holding its label and what it costs and gives, or Go on once one is taken; the
+ * leftover actions at the right's foot. Choices the room cannot hold scroll in it (`choicesScroll`).
+ */
+export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonly choicesScroll: boolean; readonly textScrolls: boolean } {
+  const c = content(size, false);
+  const leftW = Math.min(EVENT_ART_MOST.w, Math.floor((c.w - GAP) * 0.42));
+  const right: Rect = { x: c.x + leftW + GAP, y: c.y, w: c.w - leftW - GAP, h: c.h };
+  const ways = wayParts(right, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
+  const parts: Part[] = [...ways.parts];
+  const hostW = need.host ? TAP + GAP : 0;
+  if (need.host) parts.push(part("host", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
+  parts.push(part("heading", "words", { x: c.x + hostW, y: c.y, w: leftW - hostW, h: TAP }, { px: 18 }));
+  const pic: Rect = { x: c.x, y: c.y + TAP + GAP, w: leftW, h: Math.round(leftW / 2) };
+  parts.push(part("picture", "picture", pic));
+  const textTop = pic.y + pic.h + GAP;
+  const text: Rect = { x: c.x, y: textTop, w: leftW, h: c.y + c.h - textTop };
+  parts.push(part("text", "words", text, { px: 13 }));
+  const textScrolls = wrap(need.text, 13, text.w).lines * lineH(13) > text.h + 0.5;
+  const room = over(right, ways);
+  let choicesScroll = false;
+  if (need.chose) parts.push(part("go on", "control", { x: right.x, y: right.y, w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
+  else {
+    parts.push(part("choices", "area", room));
+    let y = room.y;
+    for (let i = 0; i < need.choices.length; i++) {
+      const h = choiceH(need.choices[i]!, room.w);
+      if (y + h > room.y + room.h + 0.5) {
+        choicesScroll = true;
+        break;
+      }
+      parts.push(part(`choice ${i + 1}`, "control", { x: room.x, y, w: room.w, h }, { in: "choices", px: CHOICE.line }));
+      y += h + GAP;
+    }
+  }
+  return { size, parts, choicesScroll, textScrolls };
 }
 
 // ---- the trader -----------------------------------------------------------------------------------------------------

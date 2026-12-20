@@ -16,7 +16,8 @@ import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
-import { DRAWER_TAB, MAP_STOP, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { EVENTS } from "../../content/events.ts";
+import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -357,6 +358,23 @@ describe("the pages on a phone", () => {
           expect(inside(p.box, s), `${at(s)} ${h}`).toBe(true);
           expect(meets(p.box, anchor) && h < s.h / 2 - 60, `${at(s)} the popout over its anchor`).toBe(false);
           expect(least(p.close)).toBeGreaterThanOrEqual(TAP);
+        }
+  });
+});
+
+// delve-merge (2026-12-20): the lane's event page (views.tsx `EventPage`, A4 r3) laid out for a phone.
+describe("an event on a phone (delve-merge)", () => {
+  // The longest line a choice says at rest: a gamble's price and both its ways, and why it cannot be taken now.
+  const LONG = "Pay 80 gold for a gamble: 1 in 3 you win 240 gold, 2 in 3 you win nothing. You have 30 gold.";
+  it("stands every event's keeper, name, picture, words and choices inside the box, each choice a finger tall, at every size", () => {
+    for (const s of SIZES)
+      for (const ev of EVENTS)
+        for (const chose of [false, true]) {
+          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, text: ev.opening.text, leftover: 1 });
+          keep(page, `${ev.id}${chose ? ", chosen" : ""}`);
+          const shown = page.parts.filter((p) => p.name.startsWith("choice ")).length;
+          if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
+          else expect(page.parts.some((p) => p.name === "go on")).toBe(true);
         }
   });
 });
