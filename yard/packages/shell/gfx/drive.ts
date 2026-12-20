@@ -7,6 +7,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Gesture, ShellHooks } from "../src/page.ts";
+import { clicksOf, firstControl } from "../src/page.ts";
 import type { Finger } from "./input/finger.ts";
 import { ACT_MS, tap } from "./input/finger.ts";
 
@@ -73,20 +74,24 @@ export async function perform(page: Page, key: string, by: By = DESK): Promise<G
   // A touch's click comes when the browser has read the gesture, after the finger lifts: the action is made when the
   // game's revision moves, and a touch that never moves it did not make the play.
   const was = by.kind === "touch" ? await page.evaluate(() => (window as unknown as Win).__yard.revision()) : 0;
-  // Every legal action has its control on the page drawn now.
-  const control = g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+  // Every legal action has its control on the page drawn now: its own, or the first a click is reached through (`via`).
+  const own = g.kind === "click" ? (await page.locator(g.at).count()) > 0 : false;
+  const control = firstControl(g, () => own);
   if (control !== null && (await page.locator(control).count()) === 0) {
     const kind = await page.evaluate(() => document.body.getAttribute("data-page-kind"));
     throw new Error(`${key} is legal and its control ${control} is not on the ${kind} page`);
   }
   if (g.kind === "click") {
-    // Pressed where it is seen: its middle, or the part a fan leaves in sight.
-    const control = page.locator(g.at).first();
-    await control.scrollIntoViewIfNeeded();
-    const p = await seenPoint(page, g.at);
-    if (p === null) throw new Error(`${key}: its control ${g.at} is drawn where no point of it can be pressed`);
-    if (by.kind === "touch") await tap(by.finger, p);
-    else await control.click({ position: { x: p.dx, y: p.dy } });
+    // Each pressed where it is seen: its middle, or the part a fan leaves in sight; one a `via` opens is waited for.
+    for (const at of clicksOf(g, () => own)) {
+      const control = page.locator(at).first();
+      await control.waitFor({ state: "visible" });
+      await control.scrollIntoViewIfNeeded();
+      const p = await seenPoint(page, at);
+      if (p === null) throw new Error(`${key}: its control ${at} is drawn where no point of it can be pressed`);
+      if (by.kind === "touch") await tap(by.finger, p);
+      else await control.click({ position: { x: p.dx, y: p.dy } });
+    }
   } else if (g.kind === "drag") {
     // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
     const a = await seenPoint(page, g.from);

@@ -747,9 +747,10 @@ export type Intent = {
 /**
  * A status under a figure: its glyph, its count and its tooltip. `shown`: how its count is drawn, "none" for a state on
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
- * its count.
+ * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
+ * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name.
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds" };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
@@ -1093,6 +1094,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
   at?(obs: ObsOf<G>): BedAt;
   /** The bed under a page; null for none. */
   bed(page: PageKind, at: BedAt): string | null;
+  /**
+   * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
+   * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
+   * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
+   * played; a bed iOS refuses outside a press starts on the next press.
+   */
+  readonly loads?: "unlock" | "wanted";
 };
 
 /** Whether a client's table is one the shell can play (a `GameAudio`), not the first shape. */

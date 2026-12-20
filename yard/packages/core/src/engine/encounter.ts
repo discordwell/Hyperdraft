@@ -17,7 +17,7 @@ import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts"
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand } from "./zones.ts";
-import { runEffect, drive } from "./interpreter.ts";
+import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
@@ -361,11 +361,25 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
     defeatEnemy(es, dead.uid, "killed");
     gone.push(dead.uid);
   }
+  if (gone.length > 0) gone.push(...fleeWithBoss(es));
   es.game.rules.goals.settle(es);
   checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
   // Pushed in reverse, so the first defeated enemy's triggers run first.
   for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });
+}
+
+/**
+ * Content `bossFallEnds`: in a boss's case, once a boss has fallen and none stands, every foe left flees (a boss at 0 a
+ * module keeps on the board counts as fallen). Returns the uids that fled.
+ */
+function fleeWithBoss(es: EncSim): EnemyUid[] {
+  if (es.game.content.bossFallEnds !== true || caseDef(es.game.content, es.enc.caseId).tier !== "boss") return [];
+  const boss = (id: EnemyId): boolean => enemyDef(es.game.content, id).role === "boss";
+  if (!es.enc.defeated.some((d) => boss(d.enemy)) || es.enc.enemies.some((e) => boss(e.enemy) && e.hp > 0)) return [];
+  const left = es.enc.enemies.map((e) => e.uid);
+  for (const uid of left) defeatEnemy(es, uid, "fled");
+  return left;
 }
 
 /**
@@ -434,16 +448,22 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
  * Rule 54: joins the right end of the row with full HP (run/difficulty.ts
  * enemyMaxHp). During the player's turn it is just in and shows at once the
  * intent of the enemy turn after the coming one; during the enemy turn it
- * waits for rule 53. Returns its uid.
+ * waits for rule 53. What the relics give an arrival (`enemyArrived`) it gets
+ * as it comes in, before it shows an intent. Returns its uid.
  */
 export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid {
   const added = newEnemy(es, enemy, arrival);
+  // 2026-12-19 (LN466, the owner: "Artifact that makes everything cracked doesn't fire on new entrants"): a relic that
+  // gives every enemy something as the encounter starts gives it to each later arrival here, now, in the middle of
+  // whatever brought it in (a wave, a summon, a module's arrival), so the enemy turn's rule 53 sees it.
+  runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: added.uid }));
   // Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
   // not attack right away."): an arrival during your turn is just in. It sits out the enemy turn that follows and shows
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
     added.justIn = true;
-    showEnemyIntent(es, added.uid, es.enc.turn + 1);
+    // An arrival its own gift felled has no intent to show.
+    if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
   }
   return added.uid;
 }
