@@ -96,8 +96,11 @@ export type PlayPreview = {
   readonly push: number;
   readonly door: DoorForecast;
   readonly block: number;
+  /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
   readonly hype: number | null;
   readonly noise: number | null;
+  /** The Stick of Chalk's Fright still waiting for his next card after the play (`CageTurn.chalk`). */
+  readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
   readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean }>>;

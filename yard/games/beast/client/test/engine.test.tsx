@@ -295,8 +295,10 @@ function afterPlay(a: Act) {
     push: view.push,
     door: view.door,
     block: a.after.screen.block,
-    hype: view.hype,
+    // His Hype as the cage holds it, read by a card of the deck or not (LN675).
+    hype: a.after.hype ?? null,
     noise: view.noise,
+    chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
     things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage }])),
   };
