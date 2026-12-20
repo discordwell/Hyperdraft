@@ -1,14 +1,14 @@
-# last-train: waiting
+# last-train: launches printed
 
 Play now: `pnpm yard play --game last-train` serves the copy T5's end built at 04f9db8390b5, of 2026-12-17, 3 days old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-23T01:27:12.133Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 45.9 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, T1 2.9 of 8.9, G1 2.4 of 8.9, T4 2.3 of 8.9
+Bill: 46.5 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, G1 3 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 67 rows; 59 taken, 8 placed, 0 open, 0 red.
+Late notes: 67 rows; 60 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -22,14 +22,14 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | running | 1 | first | 3.9 h (over 3 h) |  |  | - Report written: run/results/A1/r1/p0/unit-8-rules.md. Late notes at last read: 64 rows (LN414 the  |
+| A1 | running | 1 | first | 4.5 h (over 3 h) |  |  | - Report written: run/results/A1/r1/p0/unit-8-rules.md. Late notes at last read: 64 rows (LN414 the  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | running | 3 | amend-packet |  |  | carried art.outline to G3, art.screens to G3, art.vibrancy-and-busyness to G3 | - Late notes re-read before finishing: 64 rows, unchanged (LN414 the newest). Report updated: run/re |
+| G1 | ready | 4 | amend-packet |  |  | carried art.outline to G3, art.screens to G3, art.vibrancy-and-busyness to G3 | - Report written: run/results/G1/r3/p0/amend-packet.md. Late notes re-read before finishing: 67 rows |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -60,7 +60,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 - G1 carried art.screens (band, round 2) to G3 as late note LN685: figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide: 6.0 points where the figures stand (rows 430 to 699), 6.7 under their feet (rows 699 to 
 - G1 carried art.vibrancy-and-busyness (band, round 2) to G3 as late note LN686: mean chroma 20.0 is outside the references' 6.0 to 19.1
 
-## Open asks: 34 to the harness, 0 a stage must close, 4 with no stage named, 0 to the owner
+## Open asks: 35 to the harness, 0 a stage must close, 4 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
@@ -97,6 +97,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G1-google-route (to harness, about yard/tools/art/codex_image.py): The owner said, with this stage's run: 'well I have a Google Ultra AI plan'. The only image route of the art tools is yard/tools/art/
 - A1-stop-act (to harness, about yard/harness/checks/mechanic/contract.check.ts): Core grew a module's act at a stop of the map and in a row scene (last-train A1, unit core-stops): content StopDoes { do
 - A1-row-scene-art (to harness, about yard/tools/art/handoff.ts): pnpm art:handoff reads the pictures of an act's opening, closing and ending (tools/art/handoff.ts, the loop over content acts) but not t
+- G1-end-trunk-base (to harness, about yard/harness/run/stage.ts): A stage's end reads its diff from the merge base with the local trunk alone (yard/harness/run/stage.ts, refusals: guard base mergeBase(
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga

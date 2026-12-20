@@ -21,3 +21,5 @@
 - Final loop at 0354f7853: pnpm game ok in 2529.9 s (load 45-77); failed steps were timeouts under load, each passed run again alone (fast tests 7 files, harness 3, screen, story, art check, art tool, client sweep-sample).
 - Gate's fights.every-fight-ends (sim:ends, 200 Hard runs, 6 workers) still running at 54 min.
 - Late notes re-read: 64 rows, unchanged.
+- Gate: sim:ends still running at 1 h 40 min (6 workers, 390-590% CPU); the six fast gates pass. Late notes: 64, unchanged.
+- page.says-true pass (19,343) and page.every-card-renders pass (9,647), each run alone by --check at 0354f7853. Late notes: 67 (LN684-686 added, placed G3).
