@@ -1,17 +1,19 @@
-// A hand-made page for the specs of a click behind a click (page.ts `Gesture.behind`; the owner, LN539, on a shop's card
-// removal: "should only show your deck when you click and should allow you to back out"): a shop whose removal is one
-// control, REMOVE A CARD, that opens the deck as a list of cards, each a removal, with a way back marked
-// `data-control="back"`. Its hooks are the shell's, as far as the drive and the play specs' proof read them (legal,
-// gesture, revision, here, idle, ready, frames, loadSave). `Breaks` plants one fault each, as a game might make it;
-// `toggle`, `hiddenList`, `second: "good"` and `twoOpeners: "good"` draw forms that are no fault. A control the page
-// keeps stays one element across draws, as React keeps it. Served at an address (`openShop`), so the page loads again as
-// a game's does.
+// Hand-made pages for the specs of a click behind a click (page.ts `Gesture`'s `via`; the owner, LN539, on a shop's
+// card removal: "should only show your deck when you click and should allow you to back out"). `behindPage`: a shop
+// whose removal is one control, REMOVE A CARD, that opens the deck as a list of cards, each a removal, with a way back
+// marked `data-control="back"` (a `via` of one). `chainPage`: a shop whose removal is two or three presses away,
+// SERVICES, (CARDS,) then REMOVE A CARD, each turning into its own way back where it stands. Their hooks are the
+// shell's, as far as the drive and the play specs' proof read them (legal, gesture, revision, here, idle, ready, frames,
+// loadSave). `Breaks` and `ChainBreaks` plant one fault each, as a game might make it; `toggle`, `hiddenList`,
+// `second: "good"`, `twoOpeners: "good"` and `backAll` draw forms that are no fault. A control the page keeps stays one
+// element across draws, as React keeps it. Served at an address (`openShop`, `openChain`), so the page loads again as a
+// game's does.
 
 import type { Page } from "@playwright/test";
 
 /** One fault planted in the page, or a form that is none. */
 export type Breaks = {
-  /** The gesture's `behind` names nothing on the page. */
+  /** The gesture's `via` names nothing on the page. */
   readonly noOpener?: boolean;
   /** The opener opens nothing: the removals never come. */
   readonly bringsNothing?: boolean;
@@ -184,8 +186,8 @@ export function behindPage(breaks: Breaks = {}): string {
   const gesture = (key) => {
     if (!legal().includes(key)) return null;
     const at = '[data-action-key="' + key + '"]';
-    if (key.startsWith("removeCard:")) return { kind: "click", at, behind: '[data-control="remove-card"]' };
-    if (key.startsWith("upgradeCard:")) return { kind: "click", at, behind: '[data-control="upgrade-card"]' };
+    if (key.startsWith("removeCard:")) return { kind: "click", at, via: ['[data-control="remove-card"]'] };
+    if (key.startsWith("upgradeCard:")) return { kind: "click", at, via: ['[data-control="upgrade-card"]'] };
     return { kind: "click", at };
   };
   window.__yard = {
@@ -212,5 +214,120 @@ export const SHOP_URL = "http://shop.test/";
 export async function openShop(page: Page, breaks: Breaks = {}): Promise<void> {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.route(SHOP_URL, (r) => r.fulfill({ contentType: "text/html", body: behindPage(breaks) }));
+  await page.goto(SHOP_URL);
+}
+
+/** One fault planted in the shop whose removal is more than one press away, or a form that is none. */
+export type ChainBreaks = {
+  /** How many presses away the deck is: 2 (SERVICES, then REMOVE A CARD) or 3 (SERVICES, CARDS, then REMOVE A CARD). */
+  readonly chain?: 2 | 3;
+  /** The `n`th control of the way (from 0) opens what it opens with no way back: it stays as it is, and a press on it again does nothing. */
+  readonly noBackAt?: number;
+  /** The `n`th control of the way stays drawn once open, its way back beside it, and pressed again then it spends gold. */
+  readonly actsTwiceAt?: number;
+  /** SERVICES is in the page, folded away (a height of 0 in a box that hides what spills): no one can press it. */
+  readonly foldedFirst?: boolean;
+  /** No fault: the deck's way back closes the whole way at once, back to SERVICES. */
+  readonly backAll?: boolean;
+};
+
+export const SERVICES = '[data-control="services"]';
+export const CARDS = '[data-control="cards"]';
+
+/**
+ * The shop whose removal is two or three presses away: SERVICES opens a row holding the next control of the way (CARDS,
+ * then REMOVE A CARD), and REMOVE A CARD opens the deck, each card a removal. Each control of the way turns into its
+ * own way back where it stands (BACK, `data-control="back"`), a step back. Frame `shop` opens with nothing open, frame
+ * `shop-open` with SERVICES open (so the way starts at the next control).
+ */
+export function chainPage(breaks: ChainBreaks = {}): string {
+  return `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+  body { margin: 0; font: 16px sans-serif } button { width: 180px; min-height: 44px; margin: 4px; font: inherit; vertical-align: top }
+  [data-region=fence] { position: absolute; inset: 0; overflow-y: auto; padding: 12px } .fold { max-height: 0; overflow: hidden }
+</style></head><body data-page-kind="service">
+<div data-region="fence"></div>
+<script>
+(() => {
+  const breaks = ${JSON.stringify(breaks)};
+  const WAY = ${JSON.stringify((breaks.chain ?? 2) === 3 ? [["services", "SERVICES"], ["cards", "CARDS"], ["remove-card", "REMOVE A CARD"]] : [["services", "SERVICES"], ["remove-card", "REMOVE A CARD"]])};
+  const k = WAY.length;
+  const fresh = (open) => ({ revision: 0, deck: [1, 2, 3], removed: null, gold: 100, open });
+  let state = fresh(0);
+  const fence = document.querySelector("[data-region=fence]");
+  const act = (key) => {
+    state.revision++;
+    const [t, u] = key.split(":");
+    if (t === "removeCard") { state.removed = Number(u); state.deck = state.deck.filter((x) => x !== state.removed); state.gold -= 50; state.open = 0; }
+    draw();
+  };
+  const button = (words, attrs, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = words;
+    for (const [key, v] of Object.entries(attrs)) b.setAttribute(key, v);
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  // The \`i\`th control of the way pressed: with nothing past it open, it opens the next part; with that open, it is its way back.
+  const press = (i) => {
+    if (state.open > i) {
+      if (breaks.actsTwiceAt === i) { state.revision++; state.gold -= 10; }
+      else if (breaks.noBackAt !== i) state.open = breaks.backAll && i === k - 1 ? 0 : i;
+    } else state.open = i + 1;
+    draw();
+  };
+  // One element for each control of the way, kept across draws as React keeps it.
+  const kept = WAY.map((_, i) => button("", {}, () => press(i)));
+  function draw() {
+    fence.replaceChildren(button("LEAVE", { "data-action-key": "leave", "data-move-on": "leave" }, () => act("leave")));
+    if (state.removed !== null) return;
+    for (let i = 0; i < k && i <= state.open; i++) {
+      const [name, words] = WAY[i];
+      const open = state.open > i;
+      const turns = open && breaks.noBackAt !== i && breaks.actsTwiceAt !== i;
+      kept[i].textContent = turns ? "BACK" : words;
+      kept[i].setAttribute("data-control", turns ? "back" : name);
+      const row = document.createElement("div");
+      if (i === 0 && breaks.foldedFirst) row.className = "fold";
+      row.append(kept[i]);
+      // An opener that stays drawn once open: its way back beside it.
+      if (open && breaks.actsTwiceAt === i) row.append(button("BACK", { "data-control": "back" }, () => { state.open = i; draw(); }));
+      fence.append(row);
+    }
+    if (state.open === k) {
+      const deck = document.createElement("div");
+      deck.setAttribute("data-region", "remove");
+      deck.append(...state.deck.map((uid) => button("Card " + uid, { "data-action-key": "removeCard:" + uid }, () => act("removeCard:" + uid))));
+      fence.append(deck);
+    }
+  }
+  const legal = () => [...(state.removed === null ? state.deck.map((u) => "removeCard:" + u) : []), "leave"];
+  const gesture = (key) => {
+    if (!legal().includes(key)) return null;
+    const at = '[data-action-key="' + key + '"]';
+    if (key.startsWith("removeCard:")) return { kind: "click", at, via: WAY.map(([name]) => '[data-control="' + name + '"]') };
+    return { kind: "click", at };
+  };
+  window.__yard = {
+    legal: () => legal().map((key) => ({ key, name: key })),
+    gesture,
+    revision: () => state.revision,
+    here: () => JSON.stringify({ deck: state.deck, gold: state.gold }),
+    idle: () => true,
+    ready: () => Promise.resolve(),
+    frames: () => [{ id: "shop", tags: ["page:service"], save: { open: 0 } }, { id: "shop-open", tags: ["page:service"], save: { open: 1 } }],
+    loadSave: (save) => { state = fresh(save?.open ?? 0); draw(); return Promise.resolve(); },
+    place: () => Promise.resolve(),
+    settled: () => Promise.resolve(),
+  };
+  draw();
+})();
+</script></body>`;
+}
+
+/** Opens the hand-made shop whose removal is more than one press away, with `breaks`, in `page`, served at SHOP_URL. */
+export async function openChain(page: Page, breaks: ChainBreaks = {}): Promise<void> {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.route(SHOP_URL, (r) => r.fulfill({ contentType: "text/html", body: chainPage(breaks) }));
   await page.goto(SHOP_URL);
 }

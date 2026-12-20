@@ -167,25 +167,53 @@ export const sel = {
 
 /**
  * How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. A click's
- * `behind`: the control on the page drawn now that opens what holds `at`, where `at` is drawn only once it is pressed
- * (gfx/drive.ts presses it first); what it opens has a way back, a control marked `data-control="back"` that closes it
- * and takes no action.
+ * `via` (delve's ADDENDUM-12, 2026-12-19; LN539: the trader's deck opens for her removal only on a press of her offer):
+ * the game's own controls pressed first, in order, while the page does not draw the click's control, each opening the
+ * way to the next; the first is the one the page draws until then (`firstControl`).
  */
 export type Gesture =
-  // The owner, 2026-12-19 (ledger row LN539), on a shop's card removal: "should only show your deck when you click and
-  // should allow you to back out". So an action's control may stand behind a click, and the harness holds the way back.
-  | { readonly kind: "click"; readonly at: string; readonly behind?: string }
+  | { readonly kind: "click"; readonly at: string; readonly via?: readonly string[] }
   | { readonly kind: "drag"; readonly from: string; readonly to: string }
   | { readonly kind: "key"; readonly key: string };
 
-/** The `data-control` name of the way back from what a click's `behind` opens (`sel.control(WAY_BACK)`). */
-export const WAY_BACK = "back";
+/**
+ * The control a player presses first to make `g` on the page as it is drawn now (`drawn`: whether the page holds an
+ * element a selector names): a click's own while the page draws it, else the first of its `via`; a drag's card; none for
+ * a key. The frames runner holds the page to draw it (gfx/run.ts `controlsMissing`, which runs this rule in the page).
+ */
+export function firstControl(g: Gesture, drawn: (at: string) => boolean): string | null {
+  if (g.kind === "drag") return g.from;
+  if (g.kind === "key") return null;
+  return g.via === undefined || g.via.length === 0 || drawn(g.at) ? g.at : g.via[0]!;
+}
+
+/** The clicks that make a click's gesture on the page as it is drawn now, in order: its `via` while its own is not drawn, then its own. */
+export function clicksOf(g: Extract<Gesture, { readonly kind: "click" }>, drawn: (at: string) => boolean): readonly string[] {
+  return g.via === undefined || drawn(g.at) ? [g.at] : [...g.via, g.at];
+}
 
 /**
  * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads
  * it; a null save is the page as it opens, before any run (the title), which its tags may move (`page:newRun`).
  */
 export type FrameRecord = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
+
+/**
+ * The way back out of what a control of a click's `via` opens (`Gesture` above): a control marked
+ * `data-control="back"` (`sel.control(WAY_BACK)`). What the harness holds a `via` to, a control at a time, as a player
+ * meets it (gfx/controls.ts, gfx/drive.ts):
+ * - The page draws the click's own control, or a control of its `via`: in the page, with a box, shown, and not cut away
+ *   or put out of reach. The last of `via` it draws is where the way starts now, so a page with a part of it open goes
+ *   on from there.
+ * - Each is pressed in turn and the next waited for. A press of one takes no action, then or within 1.5 s, and puts
+ *   nothing that acts where it was pressed, from the press for 500 ms (a double click's time) or once the page is still.
+ * - What each opens has a way back of its own, one its press draws, shows or marks so, and pressing it takes no action
+ *   and closes what that press opened (a step back, or more). The proof backs out of each in turn: a list two presses
+ *   away has two ways back.
+ */
+// The owner, 2026-12-19 (ledger row LN539), on a shop's card removal: "should only show your deck when you click and
+// should allow you to back out". So an action's control may stand behind a click, and the harness holds the way back.
+export const WAY_BACK = "back";
 
 /**
  * The tag a frame of an encounter carries: `case:<id>`, the encounter's id in the game's content (the first game's frame

@@ -1,9 +1,11 @@
-// A legal action whose control stands behind a click, made by a finger (page.ts `Gesture.behind`; gfx/drive.ts
+// A legal action whose control stands behind a click, made by a finger (page.ts `Gesture`'s `via`; gfx/drive.ts
 // `perform`, `backOut`, `pressAgain`; input/behind-proof.ts), at the first phone size held on its side: the hand-made
 // shop of input/behind-page.ts, its removal behind REMOVE A CARD (the owner, 2026-12-19, LN539: "should only show your
 // deck when you click and should allow you to back out"). The opener tapped, then the card; the way back tapped,
 // nothing changed; two taps where the opener was take nothing; a list with no way back, a deck drawn where the opener
-// stood, and a way back whose action lands a moment late named. The mouse's, with every break: input/behind.spec.ts.
+// stood, and a way back whose action lands a moment late named; a removal two and three presses away tapped through,
+// each part backed out of by its own way back, each control tapped twice. The mouse's, with every break:
+// input/behind.spec.ts.
 // Run in the phone run (loops/client.ts `phoneRun`).
 
 import type { Page } from "@playwright/test";
@@ -13,7 +15,7 @@ import type { ShellHooks } from "../../src/page.ts";
 import { backOut, perform, pressAgain } from "../drive.ts";
 import { proveBehind } from "./behind-proof.ts";
 import type { Breaks } from "./behind-page.ts";
-import { OPENER, openShop, removal } from "./behind-page.ts";
+import { CARDS, OPENER, SERVICES, openChain, openShop, removal } from "./behind-page.ts";
 import { finger } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -58,4 +60,33 @@ test("by a finger: what opens with no way back, a deck drawn where the opener st
     await shop(page, { backActsLate });
     await expect(backOut(page, "removeCard:1", by), String(backActsLate)).rejects.toThrow('removeCard:1: its way back [data-control="back"] took an action (the game moved from revision 0 to 1)');
   }
+});
+
+// A removal two or three presses away (input/behind-page.ts `chainPage`; page.ts `WAY_BACK`'s rules).
+test("by a finger: a removal two and three taps away, tapped through, each part backed out of by its own way back, each control tapped twice", async ({ page, browserName }) => {
+  test.setTimeout(420_000);
+  const f = await finger(page, browserName);
+  const by = { kind: "touch", finger: f } as const;
+  const BACK = '[data-control="back"]';
+  await openChain(page);
+  expect(await backOut(page, "removeCard:2", by)).toBe(`removeCard:2: ${SERVICES} opened ${OPENER}, and ${BACK} closed it with nothing changed; ${OPENER} opened ${removal(2)}, and ${BACK} closed it with nothing changed`);
+  expect(await perform(page, "removeCard:2", by)).toBe("click");
+  expect(await revision(page)).toBe(1);
+  await openChain(page, { chain: 3 });
+  expect(await proveBehind(page, by)).toEqual([
+    expect.stringMatching(/^service \(frame shop\): removeCard:1: (.* closed it with nothing changed; ){2}.* closed it with nothing changed(; removeCard:1: a second press where .* met control back "BACK" and took nothing){3}; opened again, removeCard:1 taken$/),
+    expect.stringMatching(/^service \(frame shop-open\): removeCard:1: \[data-control="cards"\] opened .*; opened again, removeCard:1 taken$/),
+  ]);
+});
+
+test("by a finger: a part of the way with no way back, and a second control of the way that acts when tapped twice, named", async ({ page, browserName }) => {
+  test.setTimeout(180_000);
+  const f = await finger(page, browserName);
+  const by = { kind: "touch", finger: f } as const;
+  await openChain(page, { chain: 3, noBackAt: 1 });
+  await expect(backOut(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back`);
+  await openChain(page, { actsTwiceAt: 1 });
+  await expect(pressAgain(page, "removeCard:1", by, 0, 1)).rejects.toThrow(`removeCard:1: a second press where ${OPENER} was pressed, once it had opened ${removal(1)}, met control remove-card "REMOVE A CARD" and took an action`);
+  await openChain(page, { foldedFirst: true });
+  await expect(perform(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1 is legal and neither its control ${removal(1)} nor any of ${SERVICES}, then ${OPENER}, which open the way to it, is drawn`);
 });

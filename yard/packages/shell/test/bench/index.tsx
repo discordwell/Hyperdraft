@@ -48,7 +48,7 @@ export default defineGame<Shape>({
     const a = l.action;
     if (a.t === "place") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="slot:${Math.min(a.slot, SLOTS - 1)}"]` };
     if (a.t === "fire") return { kind: "click", at: '[data-control="end-turn"]' };
-    if (a.t === "inner" && a.action.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, behind: REMOVE_OPENER };
+    if (a.t === "inner" && a.action.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [REMOVE_OPENER] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

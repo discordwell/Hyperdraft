@@ -264,7 +264,7 @@ test("a step aside from the map to a page between fights comes back where the ru
   expect({ mouse: inputs.mouse, pen: inputs.pen, keys: inputs.keys }, "a finger alone").toEqual({ mouse: 0, pen: 0, keys: 0 });
 });
 
-// An action whose control stands behind a click (page.ts `Gesture.behind`; LN539), by a finger: on the game's frames,
+// An action whose control stands behind a click (page.ts `Gesture`'s `via`; LN539), by a finger: on the game's frames,
 // once per page kind that has one, opened, backed out of with nothing changed, opened again and taken
 // (input/behind-proof.ts), and no press but a touch's.
 test("an action behind a click, by touch: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page, browserName }) => {

@@ -15,7 +15,7 @@ const buy = { key: "buyCard:strike", action: { t: "inner", action: { t: "buyCard
 
 describe("the bench's shop removal", () => {
   it("is clicked in the deck REMOVE A CARD opens; buying is clicked where it is", () => {
-    expect(client.gestures(removal)).toEqual({ kind: "click", at: '[data-action-key="removeCard:5"]', behind: REMOVE_OPENER });
+    expect(client.gestures(removal)).toEqual({ kind: "click", at: '[data-action-key="removeCard:5"]', via: [REMOVE_OPENER] });
     expect(client.gestures(buy)).toEqual({ kind: "click", at: '[data-action-key="buyCard:strike"]' });
   });
 

@@ -1,11 +1,13 @@
-// A legal action whose control stands behind a click, made by the mouse (page.ts `Gesture.behind`; gfx/drive.ts
+// A legal action whose control stands behind a click, made by the mouse (page.ts `Gesture`'s `via`; gfx/drive.ts
 // `perform`, `backOut`, `pressAgain`; the play specs' proof, input/behind-proof.ts; the frames pass's read,
 // gfx/controls.ts). The owner, 2026-12-19 (LN539), on a shop's card removal: "should only show your deck when you click
 // and should allow you to back out". Before, every legal action's control had to be on the page drawn now, so a game
 // that obeyed failed its frames and its runs (delve's phone run, at its shop: "removeCard:4 is legal and its control
 // [data-action-key="removeCard:4"] is not on the service page"). On a hand-made shop (input/behind-page.ts): the opener
 // pressed, then the removal; the way back holds nothing changed; a second press where the opener was takes nothing; and
-// each way a game can break it fails, named, never by a hang. The same by a finger: input/phone-behind.touch.spec.ts.
+// each way a game can break it fails, named, never by a hang. A removal two and three presses away (input/behind-page.ts
+// `chainPage`): pressed through from where the way starts, each part backed out of by its own way back, each control
+// of the way pressed twice. The same by a finger: input/phone-behind.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -13,8 +15,8 @@ import type { ShellHooks } from "../../src/page.ts";
 import { DESK, backOut, behindNow, perform, pressAgain } from "../drive.ts";
 import { controlsMissing, controlsRead } from "../controls.ts";
 import { proveBehind } from "./behind-proof.ts";
-import type { Breaks } from "./behind-page.ts";
-import { OPENER, UPGRADER, openShop, removal } from "./behind-page.ts";
+import type { Breaks, ChainBreaks } from "./behind-page.ts";
+import { CARDS, OPENER, SERVICES, UPGRADER, openChain, openShop, removal } from "./behind-page.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -23,6 +25,8 @@ const revision = (page: Page) => page.evaluate(() => (window as unknown as Win).
 const here = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.here());
 const missing = async (page: Page) => controlsMissing(await page.evaluate(controlsRead));
 const BACK = '[data-control="back"]';
+/** A string as a regular expression that matches it alone. */
+const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 test("a removal behind its opener is made by pressing the opener, then the card", async ({ page }) => {
   await shop(page);
@@ -34,7 +38,7 @@ test("a removal behind its opener is made by pressing the opener, then the card"
 
 test("the way back closes what the opener opened and changes nothing; opened again, the card is removed", async ({ page }) => {
   await shop(page);
-  expect(await behindNow(page)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), behind: OPENER, openers: 1 })));
+  expect(await behindNow(page)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), via: [OPENER], openers: 1 })));
   expect(await backOut(page, "removeCard:3")).toBe(`removeCard:3: ${OPENER} opened ${removal(3)}, and ${BACK} closed it with nothing changed`);
   await expect(page.locator(OPENER)).toHaveCount(1);
   expect(await revision(page)).toBe(0);
@@ -195,3 +199,100 @@ test.describe("each way a game breaks it fails, named", () => {
     }
   });
 });
+
+// A removal two or three presses away (page.ts `WAY_BACK`'s rules for a `via` of more than one control): SERVICES,
+// (CARDS,) then REMOVE A CARD, each turning into its own way back where it stands (input/behind-page.ts `chainPage`).
+test.describe("a removal more than one press away", () => {
+  const chain = (page: Page, breaks: ChainBreaks = {}) => openChain(page, breaks);
+  const wayOf = (n: 2 | 3) => (n === 3 ? [SERVICES, CARDS, OPENER] : [SERVICES, OPENER]);
+  /** backOut's line for a good way: each part opened and backed out of by its own way back, in turn. */
+  const backedOut = (key: string, way: readonly string[], at: string) => `${key}: ${way.map((c, i) => `${c} opened ${way[i + 1] ?? at}, and ${BACK} closed it with nothing changed`).join("; ")}`;
+
+  test("is pressed through from its first control, each part backed out of by its own way back, and taken", async ({ page }) => {
+    test.setTimeout(240_000);
+    for (const n of [2, 3] as const) {
+      await chain(page, { chain: n });
+      expect(await missing(page), String(n)).toEqual([]);
+      expect(await behindNow(page), String(n)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), via: wayOf(n), openers: 1 })));
+      expect(await backOut(page, "removeCard:2"), String(n)).toBe(backedOut("removeCard:2", wayOf(n), removal(2)));
+      expect(await revision(page), String(n)).toBe(0);
+      expect(await perform(page, "removeCard:2"), String(n)).toBe("click");
+      expect(await revision(page), String(n)).toBe(1);
+      expect(await here(page), String(n)).toBe(JSON.stringify({ deck: [1, 3], gold: 50 }));
+    }
+  });
+
+  test("a second press where each control of the way was pressed meets its way back and takes nothing", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const depth of [0, 1, 2]) {
+      await chain(page, { chain: 3 });
+      expect(await pressAgain(page, "removeCard:1", DESK, 0, depth), String(depth)).toBe(`removeCard:1: a second press where ${wayOf(3)[depth]} was pressed met control back "BACK" and took nothing`);
+    }
+    await chain(page, { chain: 3 });
+    await expect(pressAgain(page, "removeCard:1", DESK, 0, 3)).rejects.toThrow("removeCard:1: the way to its control has 3 controls to press, and no 4th");
+  });
+
+  // A page drawn with the first part of the way open (its frame): SERVICES has turned into BACK, so the way starts at
+  // REMOVE A CARD, as a player goes on from there.
+  test("a page with the first part open goes on from the next control: its frame passes, and the removal is taken from there", async ({ page }) => {
+    test.setTimeout(60_000);
+    await chain(page);
+    await page.evaluate(() => (window as unknown as Win).__yard.loadSave({ open: 1 }));
+    await expect(page.locator(SERVICES)).toHaveCount(0);
+    expect(await missing(page)).toEqual([]);
+    expect(await behindNow(page)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), via: [OPENER], openers: 1 })));
+    expect(await backOut(page, "removeCard:3")).toBe(backedOut("removeCard:3", [OPENER], removal(3)));
+    await perform(page, "removeCard:3");
+    expect(await revision(page)).toBe(1);
+  });
+
+  test("the play specs' proof: each way, from each frame's way in, backed out of, pressed twice at each control, and taken", async ({ page }) => {
+    test.setTimeout(300_000);
+    await chain(page, { chain: 3 });
+    expect(await proveBehind(page, DESK)).toEqual([
+      expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(3), removal(1)))}(; removeCard:1: a second press where \\[data-control="(services|cards|remove-card)"\\] was pressed met control back "BACK" and took nothing){3}; opened again, removeCard:1 taken$`)),
+      expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [CARDS, OPENER], removal(1)))}(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$`)),
+    ]);
+  });
+
+  test("a deck whose way back closes the whole way at once is backed out of", async ({ page }) => {
+    test.setTimeout(60_000);
+    await chain(page, { backAll: true });
+    expect(await backOut(page, "removeCard:1")).toBe(backedOut("removeCard:1", wayOf(2), removal(1)));
+    await expect(page.locator(SERVICES)).toHaveCount(1);
+  });
+
+  test.describe("each way a game breaks it fails, named", () => {
+    test("a part of the way that opens with no way back, first or in the middle", async ({ page }) => {
+      test.setTimeout(180_000);
+      await chain(page, { noBackAt: 0 });
+      await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: what pressing ${SERVICES} opened has no way back: mark the control that closes it ${BACK}`);
+      await chain(page, { chain: 3, noBackAt: 1 });
+      await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
+      await chain(page, { chain: 3, noBackAt: 1 });
+      await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back`);
+    });
+
+    test("a second control of the way that takes an action when pressed twice", async ({ page }) => {
+      test.setTimeout(180_000);
+      await chain(page, { actsTwiceAt: 1 });
+      expect(await backOut(page, "removeCard:1")).toBe(backedOut("removeCard:1", wayOf(2), removal(1)));
+      await chain(page, { actsTwiceAt: 1 });
+      expect(await pressAgain(page, "removeCard:1")).toBe(`removeCard:1: a second press where ${SERVICES} was pressed met control back "BACK" and took nothing`);
+      await chain(page, { actsTwiceAt: 1 });
+      await expect(pressAgain(page, "removeCard:1", DESK, 0, 1)).rejects.toThrow(`removeCard:1: a second press where ${OPENER} was pressed, once it had opened ${removal(1)}, met control remove-card "REMOVE A CARD" and took an action (the game moved from revision 0 to 1)`);
+      await chain(page, { actsTwiceAt: 1 });
+      await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: a second press where ${OPENER} was pressed, once it had opened ${removal(1)}, met control remove-card "REMOVE A CARD" and took an action`);
+    });
+
+    test("a first control in the page but folded away, with nothing past it drawn", async ({ page }) => {
+      await chain(page, { foldedFirst: true });
+      const named = `removeCard:1 is legal and neither its control ${removal(1)} nor any of ${SERVICES}, then ${OPENER}, which open the way to it, is drawn on the service page (in it, with a box, and not hidden)`;
+      expect(await missing(page)).toContain(named);
+      expect(await behindNow(page)).toEqual([]);
+      await expect(perform(page, "removeCard:1")).rejects.toThrow(named);
+      await expect(backOut(page, "removeCard:1")).rejects.toThrow(named);
+    });
+  });
+});
+

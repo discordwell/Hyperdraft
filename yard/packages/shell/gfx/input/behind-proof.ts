@@ -1,15 +1,18 @@
-// A control behind a click proved on the game's own frames (page.ts `Gesture.behind`; the owner, LN539, on a shop's card
-// removal: "should only show your deck when you click and should allow you to back out"), by the mouse in the desk's
-// play spec and by a finger in the phone's. On the first frame of each page kind where a control that opens one stands,
-// for each such control (each opener: a shop may open its removals and its upgrades), each element of it drawn opened
-// and backed out of by its marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where each was
-// pressed, while it opens and once open, takes nothing (`pressAgain`: a double click, two quick taps; the page loaded
-// afresh after each); then an action behind it opened again and taken (`perform`), the game moved by it.
+// A control behind a click proved on the game's own frames (page.ts `Gesture`'s `via`; the owner, LN539, on a shop's
+// card removal: "should only show your deck when you click and should allow you to back out"), by the mouse in the
+// desk's play spec and by a finger in the phone's. On the first frame of each page kind where a way to one starts, for
+// each such way (each opener: a shop may open its removals and its upgrades; a way of more than one control, from the
+// last of them drawn), each element of its way in drawn: the way opened a control at a time and each part backed out
+// of by its own marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where each control of the
+// way was pressed, while it opens and once open, takes nothing (`pressAgain`: a double click, two quick taps; every
+// element of the way in, the first drawn past it; the page loaded afresh after each); then an action behind it opened
+// again and taken (`perform`), the game moved by it.
 
 import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
 import type { By } from "../drive.ts";
 import { backOut, behindNow, perform, pressAgain, still } from "../drive.ts";
+import { wayWords } from "../controls.ts";
 import { ACT_MS } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -42,26 +45,28 @@ export async function proveBehind(page: Page, by: By, fresh: (page: Page) => Pro
     // A page under a panel (a scene the run plays) is not one a player acts on until they go on from it.
     const [kind, over] = await page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over")]);
     if (kind === null || over !== null) continue;
-    // Each opener on the page once, by the first action behind it.
-    const openers = new Map<string, { readonly key: string; readonly n: number }>();
-    for (const b of await behindNow(page)) if (!openers.has(b.behind)) openers.set(b.behind, { key: b.key, n: b.openers });
-    for (const [behind, { key, n }] of openers) {
-      const id = `${kind} ${behind}`;
+    // Each way on the page once (its controls from the one drawn now), by the first action behind it.
+    const openers = new Map<string, { readonly key: string; readonly n: number; readonly depth: number }>();
+    for (const b of await behindNow(page)) if (!openers.has(wayWords(b.via))) openers.set(wayWords(b.via), { key: b.key, n: b.openers, depth: b.via.length });
+    for (const [way, { key, n, depth }] of openers) {
+      const id = `${kind} ${way}`;
       if (proved.has(id)) continue;
       const said: string[] = [];
-      // Every element the opener names that is drawn opens what holds the action, and backs out of it; and pressed twice
-      // takes nothing (the kit verifier, round 2, 2026-12-20: only the first was pressed twice, so a deck drawn where the
-      // second stood passed). A second press may leave what it opened open: the page is loaded afresh after each.
+      // Every element the way in names that is drawn opens what holds the action, and backs out of it; and each control
+      // of the way pressed twice takes nothing (the kit verifier, round 2, 2026-12-20: only the first was pressed twice,
+      // so a deck drawn where the second stood passed). A second press may leave what it opened open: the page is loaded
+      // afresh after each.
       for (let nth = 0; nth < n; nth++) said.push(await backOut(page, key, by, nth));
-      for (let nth = 0; nth < n; nth++) {
-        said.push(await pressAgain(page, key, by, nth));
-        await fresh(page);
-        await load(f.save);
-      }
+      for (let d = 0; d < depth; d++)
+        for (let nth = 0; nth < (d === 0 ? n : 1); nth++) {
+          said.push(await pressAgain(page, key, by, nth, d));
+          await fresh(page);
+          await load(f.save);
+        }
       const was = await page.evaluate(() => (window as unknown as Win).__yard.revision());
       await perform(page, key, by);
       await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {
-        throw new Error(`${f.id}: ${key} opened again by ${behind} and pressed, and the game did not move in ${ACT_MS / 1000} s`);
+        throw new Error(`${f.id}: ${key} opened again by ${way} and pressed, and the game did not move in ${ACT_MS / 1000} s`);
       });
       await still(page);
       proved.set(id, `${kind} (frame ${f.id}): ${said.join("; ")}; opened again, ${key} taken`);

@@ -1,24 +1,24 @@
 // Each legal action's control as the page drawn now holds it, read in the page: the frames pass (gfx/run.ts) holds
 // every legal action to a control on the page, and the drive (gfx/drive.ts) opens a control that stands behind a click
-// (page.ts `Gesture.behind`; the owner, LN539: a shop's removal "should only show your deck when you click and should
+// (page.ts `Gesture`'s `via`; the owner, LN539: a shop's removal "should only show your deck when you click and should
 // allow you to back out") and finds the way back out of it by the same read, so they never disagree on what is drawn.
 
 import type { ShellHooks } from "../src/page.ts";
 
 /**
  * Each legal action's control: the selector of the control it is made on and whether it is on the page, and for a
- * click behind a click (`Gesture.behind`), its opener's selector and which of the elements it names are drawn (their
- * places among all it names, as a locator's `nth` counts them). The shell's own title and new-run pages, before a run,
- * are not the game's. `back`: what a `WaysBack` ask found (-1 when none was asked).
+ * click reached through other controls (`Gesture`'s `via`), each of them in order, its selector and which of the
+ * elements it names are drawn (their places among all it names, as a locator's `nth` counts them). The shell's own
+ * title and new-run pages, before a run, are not the game's. `back`: what a `WaysBack` ask found (-1 when none was asked).
  *
- * A control behind a click, and its openers, are on the page when drawn, as a player sees one: in the page, with a box,
- * shown (not hidden, not clear: `visibility`, `opacity`, `content-visibility`, here or round it), and not cut away by a
- * box that clips it or put past where the page reaches. A box that clips what spills (overflow hidden or clip) shows
- * only its view; one a finger scrolls shows all it scrolls through; one with no room shows nothing; past the window's
- * side or top, nothing is reached. A list mounted hidden until its opener is pressed is not yet on the page, however it
- * hides (the kit verifier, round 1, 2026-12-20: by display none; round 2: faded out, folded to no height, moved far off
- * the side), and a hidden opener opens nothing for a player. Every other control is on the page when it is in it, as it
- * always was.
+ * A control behind a click, and each control of its `via` (its openers), are on the page when drawn, as a player sees
+ * one: in the page, with a box, shown (not hidden, not clear: `visibility`, `opacity`, `content-visibility`, here or
+ * round it), and not cut away by a box that clips it or put past where the page reaches. A box that clips what spills
+ * (overflow hidden or clip) shows only its view; one a finger scrolls shows all it scrolls through; one with no room
+ * shows nothing; past the window's side or top, nothing is reached. A list mounted hidden until its opener is pressed
+ * is not yet on the page, however it hides (the kit verifier, round 1, 2026-12-20: by display none; round 2: faded out,
+ * folded to no height, moved far off the side), and a hidden opener opens nothing for a player. Every other control is
+ * on the page when it is in it, as it always was.
  */
 export type ControlsRead = {
   readonly kind: string | null;
@@ -26,7 +26,7 @@ export type ControlsRead = {
     readonly key: string;
     readonly at: string;
     readonly on: boolean;
-    readonly behind: { readonly sel: string; readonly drawn: readonly number[] } | null;
+    readonly via: readonly { readonly sel: string; readonly drawn: readonly number[] }[] | null;
   }[];
   readonly back: number;
 };
@@ -34,8 +34,10 @@ export type ControlsRead = {
 /**
  * The ways back (`sel`, the elements marked as one) drawn now: `keep` keeps them in the page; `new` finds the place,
  * among all `sel` names, of the first drawn that was not kept (-1 for none): the one a press drew, showed or marked.
+ * `layer` (0 when absent) keeps them apart for each control of a `via` pressed in turn: the ways back kept before the
+ * `layer`th press, so each layer's own is told from the ones the layers under it drew.
  */
-export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new" };
+export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number };
 
 /** Run in the page (`page.evaluate(controlsRead)`, or `page.evaluate(controlsRead, ways)`): self-contained. */
 export function controlsRead(ways: WaysBack | void): ControlsRead {
@@ -127,10 +129,12 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
   };
   let back = -1;
   if (ways) {
-    const w = window as unknown as { __yardBack?: WeakSet<Element> };
+    const w = window as unknown as { __yardBack?: WeakSet<Element>[] };
     const all = [...document.querySelectorAll(ways.sel)];
-    if (ways.mode === "keep") w.__yardBack = new WeakSet(all.filter(drawn));
-    else back = all.findIndex((el) => drawn(el) && w.__yardBack?.has(el) !== true);
+    const layer = ways.layer ?? 0;
+    const kept = (w.__yardBack ??= []);
+    if (ways.mode === "keep") kept[layer] = new WeakSet(all.filter(drawn));
+    else back = all.findIndex((el) => drawn(el) && kept[layer]?.has(el) !== true);
   }
   if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return { kind, controls: [], back };
   return {
@@ -139,12 +143,13 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
       const g = y.gesture!(l.key);
       const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
       if (at === null) return [];
-      if (g !== null && g.kind === "click" && g.behind !== undefined) {
+      // A `via` of none is no `via` (page.ts `firstControl`).
+      if (g !== null && g.kind === "click" && g.via !== undefined && g.via.length > 0) {
         const first = document.querySelector(at);
-        const openers = [...document.querySelectorAll(g.behind)].flatMap((el, i) => (drawn(el) ? [i] : []));
-        return [{ key: l.key, at, on: first !== null && drawn(first), behind: { sel: g.behind, drawn: openers } }];
+        const via = g.via.map((s) => ({ sel: s, drawn: [...document.querySelectorAll(s)].flatMap((el, i) => (drawn(el) ? [i] : [])) }));
+        return [{ key: l.key, at, on: first !== null && drawn(first), via }];
       }
-      return [{ key: l.key, at, on: document.querySelector(at) !== null, behind: null }];
+      return [{ key: l.key, at, on: document.querySelector(at) !== null, via: null }];
     }),
     back,
   };
@@ -153,16 +158,27 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
 /**
  * Every legal action has its control on the game's page drawn now, where its gesture says: a page that leaves one out
  * leaves the player with no way to take it. A control behind a click (LN539: a shop's removal shows the deck only once
- * a control is pressed) is not missing while a control that opens it is drawn; with neither drawn, it is.
+ * a control is pressed) is not missing while a control of its `via` is drawn, the first or one a part of the way
+ * already opened drew (`wayIn`); with none drawn, it is.
  */
 export function controlsMissing(r: Pick<ControlsRead, "kind" | "controls">): string[] {
   return r.controls.flatMap((c) => {
     if (c.on) return [];
-    if (c.behind === null) return [`${c.key} is legal and its control ${c.at} is not on the ${r.kind} page`];
-    if (c.behind.drawn.length > 0) return [];
-    return [neitherDrawn(c.key, c.at, c.behind.sel, r.kind)];
+    if (c.via === null) return [`${c.key} is legal and its control ${c.at} is not on the ${r.kind} page`];
+    if (wayIn(c.via) >= 0) return [];
+    return [neitherDrawn(c.key, c.at, c.via.map((v) => v.sel), r.kind)];
   });
 }
 
-/** The fault of a legal action behind a click with neither its control nor a control that opens it drawn. */
-export const neitherDrawn = (key: string, at: string, behind: string, kind: string | null): string => `${key} is legal and neither its control ${at} nor ${behind}, which opens it, is drawn on the ${kind} page (in it, with a box, and not hidden)`;
+/**
+ * Where the way to a control behind a click starts on the page drawn now: the last control of its `via` drawn (a page
+ * with a part of the way open goes on from there, as a player does), or -1 where none is.
+ */
+export const wayIn = (via: NonNullable<ControlsRead["controls"][number]["via"]>): number => via.findLastIndex((v) => v.drawn.length > 0);
+
+/** The controls of a `via` in words: one by its selector, more in the order they are pressed. */
+export const wayWords = (via: readonly string[]): string => via.join(", then ");
+
+/** The fault of a legal action behind a click with neither its control nor any control of its `via` drawn. */
+export const neitherDrawn = (key: string, at: string, via: readonly string[], kind: string | null): string =>
+  `${key} is legal and neither its control ${at} nor ${via.length === 1 ? `${via[0]}, which opens it,` : `any of ${wayWords(via)}, which open the way to it,`} is drawn on the ${kind} page (in it, with a box, and not hidden)`;

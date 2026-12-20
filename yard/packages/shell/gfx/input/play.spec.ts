@@ -327,7 +327,7 @@ test("runs played from the title by the page's own controls: drag, undo, motion 
   for (const k of KINDS) expect([...shown.seen], `no run reached a ${k} page, in ${bound}`).toContain(k);
 });
 
-// An action whose control stands behind a click (page.ts `Gesture.behind`; the owner, LN539: a shop's removal "should
+// An action whose control stands behind a click (page.ts `Gesture`'s `via`; the owner, LN539: a shop's removal "should
 // only show your deck when you click and should allow you to back out"): on the game's frames, once per page kind that
 // has one, opened, backed out of with nothing changed, opened again and taken, by the mouse (input/behind-proof.ts).
 test("an action behind a click: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page }) => {

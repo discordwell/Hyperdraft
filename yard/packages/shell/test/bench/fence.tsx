@@ -17,7 +17,7 @@ import type { Shape } from "../../../../harness/scaffold/client/engine.tsx";
 import { Actions as DeskActions, Bar as DeskBar, Body as DeskBody, Offered as DeskOffered, Price as DeskPrice, removalEnds } from "../../../../harness/scaffold/client/views.tsx";
 import { Actions, Bar, Body, Offered, SMALL } from "./phone/pages.tsx";
 
-/** The control that opens the deck to take a card out: each removal's gesture stands behind it (index.tsx). */
+/** The control that opens the deck to take a card out: each removal's gesture is reached through it (its `via`, index.tsx). */
 export const REMOVE_OPENER = '[data-control="remove-card"]';
 
 /** REMOVE A CARD's width, which BACK keeps when the button turns into it. */
