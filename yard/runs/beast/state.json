@@ -1049,7 +1049,7 @@
       ]
     },
     "A4": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "band",
@@ -1057,11 +1057,11 @@
       "work": [
         "author"
       ],
-      "run": "wf_3628242f-96e",
+      "run": null,
       "started": "2026-12-19T22:03:40.535Z",
-      "progress": "2026-12-19T22:03:40.535Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-20T15:04:53.042Z",
+      "merged": "2fed09d51d70387861ebcadc80741caba1d46bf4",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1077,7 +1077,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-19T04:27:43.098Z",
-        "cost": null,
+        "cost": "due",
         "read": 1
       },
       "listed": {
@@ -1119,13 +1119,58 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 12,
+                "stood": 0,
+                "why": "the engine changed (b0d23f5e9d918f87 to ec31718c2d0a331b)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "story.seams",
+          "cls": "advisory",
+          "round": 2,
+          "what": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 2, found 6\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\ncontent: read as beast's content",
+          "to": "A6",
+          "note": "LN659"
+        },
+        {
+          "check": "words.cold-read-list",
+          "cls": "advisory",
+          "round": 2,
+          "what": "nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loops/.cache/beast/facts/index.json)",
+          "to": "A6",
+          "note": "LN660"
+        }
+      ]
     },
     "A5": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1142,7 +1187,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1180,7 +1225,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5, A4",
+      "hold": "needs A5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1385,7 +1430,7 @@
       ]
     },
     "G3": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1401,7 +1446,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1501,7 +1546,7 @@
       }
     },
     "W1": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1518,7 +1563,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

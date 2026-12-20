@@ -37,7 +37,7 @@ import { art, look } from "./art.tsx";
 import { behindTip } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
-import { ACTS_FIXTURE, gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import { MARKS, bossPage, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
@@ -422,7 +422,7 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
           ))}
         </div>
       )}
-      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={videoGame(v)} />}
+      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} />}
       <Caught video={v} g={g} />
     </div>
   );
@@ -452,18 +452,12 @@ export function Videos(props: ViewProps<Shape>) {
 
 // ---- the Site's book --------------------------------------------------------------------------------------------------------
 
-/** The game the book reads its pages from: the pack, and the three acts' things where the frames' fixture caged them. */
-const bookGame = (): Game => gameAt({ run: { flags: [ACTS_FIXTURE] } });
-
 /**
- * The game a video's plans are drawn in: the fixture's acts where the video reached past the pack's, else the pack.
- * Regression (G2 r1 integrator, 2026-12-17): drawn on the pack, the three-act video's Act 1 sheet read "SHEET 1 OF 1",
- * and its Act 3 sheet named no place and drew the stair where the front gate stands.
+ * The game the book reads its pages from, and a video's plans are drawn in: the pack, whose three acts name every sheet.
+ * Regression (G2 r1 integrator, 2026-12-17): drawn on a game of one act, the three-act video's Act 1 sheet read "SHEET 1
+ * OF 1", and its Act 3 sheet named no place and drew the stair where the front gate stands.
  */
-export const videoGame = (v: Pick<PastVideo, "plans">): Game => {
-  const pack = gameAt(null);
-  return v.plans.some((p) => p.act > pack.content.acts.length) ? bookGame() : pack;
-};
+const bookGame = (): Game => gameAt(null);
 
 /** A thing of `g` by its content id, or undefined for an id it has none of (a kind kept by an older build). */
 const enemyIn = (g: Game, id: string): EnemyDef | undefined => (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
