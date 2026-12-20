@@ -198,7 +198,7 @@ describe("P-rules: the rules say what the Work does (L52)", () => {
   // the fight (LN167 R1, R2), so the page said a rule the Work does not play.
   it("course.stands names exactly the things that leave their block after their Work", () => {
     const [, leave = ""] = course.rules.find((r) => r.id === "course.stands")!.text.split("at every Work. ");
-    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(a )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
+    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(an? )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
   });
 
   it("course.temper-row and course.fold-strike say whether two copies add, as the tuning has it (caps 4 and 5)", () => {
