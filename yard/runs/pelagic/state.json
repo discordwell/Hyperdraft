@@ -262,7 +262,7 @@
     "T5": {
       "status": "ready",
       "round": 1,
-      "part": 1,
+      "part": 0,
       "role": "first",
       "why": "its first round",
       "work": [
