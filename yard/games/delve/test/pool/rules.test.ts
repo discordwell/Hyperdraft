@@ -147,10 +147,12 @@ describe("P-rules: a foe's hit on the walls (S16, S19)", () => {
     return edit(
       s,
       (es, c) => {
-        // The wall stands on block 2 with 5 health, and Wren has no Guard.
+        // The wall stands on block 2 with 5 health, and Wren has no Guard. What the hit did is told once it has landed.
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 5, flat: false, n: 0 });
         es.enc.player.block = 0;
-        course.beforeBlock!(es, c as never, { amount, attack: true, flags, source: { src: "enemy", enemy: foeAt(s, 0, g) } });
+        const hit = { amount, attack: true, flags, source: { src: "enemy" as const, enemy: foeAt(s, 0, g) } };
+        course.beforeBlock!(es, c as never, hit);
+        course.afterHit!(es, c as never, hit);
       },
       g,
     );

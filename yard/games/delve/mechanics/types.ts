@@ -482,6 +482,28 @@ export type CourseState = {
   extra?: number;
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
   kept?: { [uid: string]: number };
+  /**
+   * ADDENDUM-13 item 2 (2026-12-20, LN523): what the foe's hit under way did to the course, told once the hit has landed
+   * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
+   */
+  due?: CourseDue;
+};
+
+/** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
+export type CourseDue = { readonly rimed: readonly number[]; readonly walls: readonly WallStruck[] };
+
+/**
+ * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
+ * (`bites`, Gate Hurdle's and Shale Wall's), and what it did at no health ("broke": to the discard pile).
+ */
+export type WallStruck = {
+  readonly uid: number;
+  readonly at: number;
+  readonly took: number;
+  readonly times: number;
+  readonly by: FoeRef;
+  readonly bites: { readonly status: StatusWord; readonly n: number } | null;
+  readonly fell: "flat" | "broke" | null;
 };
 
 /**
