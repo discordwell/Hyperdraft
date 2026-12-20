@@ -21,13 +21,14 @@ import type { CardFace, DesignBox, Intent, IntentChip, PlateModel, Rect, StageFi
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
-import { FOES, STATUS } from "../content/keys.ts";
-import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { FOES } from "../content/keys.ts";
+import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
-import type { FaceOf, FightLayout, FightMech, GlyphName, LayoutOf, Owed, PartyId, SceneOf, TrickKind } from "./shape.tsx";
-import { ART, FIG, giftGlyph, pageObs } from "./shape.tsx";
+import { debtMeans, godName } from "./offer.tsx";
+import type { FaceOf, FightLayout, FightMech, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized } from "./shape.tsx";
+import { ART, FIG, godGlyph, kindGlyph, pageObs } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
 import { SPANS } from "./spans.ts";
@@ -59,8 +60,8 @@ const GAP = 12;
 const HERO_PLATE_W = 220;
 const PLATE_W = 200;
 const PLATE_H = 64;
-/** The line under the plates: its chips and counts in one row. */
-const LINE_H = 44;
+/** The line under the plates: its chips and counts in one row, and the counter's words under it (line.tsx `LINE_ROW_H`). */
+const LINE_H = 60;
 /** The gaps under the feet: to the plates, to the line, and from the line to the band. */
 const UNDER = { plate: 8, line: 8, band: 8 } as const;
 
@@ -71,7 +72,11 @@ export function partyOf(enemy: string): PartyId | null {
   return (FOES as Readonly<Record<string, { readonly party: PartyId }>>)[enemy]?.party ?? null;
 }
 
-const kindOfFoe = (enemy: string): string | null => (FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null;
+/** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
+const kindOfFoe = (enemy: string): string | null => {
+  const role = (game.content.enemies as Readonly<Record<string, { readonly role?: string }>>)[enemy]?.role;
+  return role === "boss" ? "boss" : ((FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null);
+};
 
 /**
  * Each party's height, in Scuffs (the packet's section 3 and its party table): the Levy a head over her, the Unbending,
@@ -312,31 +317,41 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   return { hand, draw: v.unseen.length, discard: v.discard.length };
 }
 
-/** A trick's kind as its glyph: a flip the stairs, a grind the rail, a grab Hold, a spin the spin; a plain trick the line. */
-export const KIND_GLYPH: Readonly<Record<TrickKind, GlyphName>> = { flip: "stairs", grind: "rail", grab: "hold", spin: "spin" };
-export const kindGlyph = (k: TrickKind | null): GlyphName => (k === null ? "line" : KIND_GLYPH[k]);
+/** A card's line data, or null where it has none or the line cannot read it yet. */
+function lineOf(def: Parameters<typeof cardLineOf>[1]): ReturnType<typeof cardLineOf> {
+  try {
+    return cardLineOf(game, def);
+  } catch {
+    return null;
+  }
+}
 
 /**
- * A card's glyph on its face: a trick's kind; a card that is no trick by what it does: the guard where it gives Block,
- * else its act (Wind Up spins, Scout the Spot looks, a card that opens a debt the gods' crack); Junk its own. T7 r2
- * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, Wind Up, Ask Them, Scout the Spot
- * and Sign Here among them, so Sign Here, which leaves the deck once played, looked like Brace, which stays.
+ * A card's glyph on its face (LN617: a kind has one symbol everywhere): a trick's kind, the kind its card is filed under;
+ * a card of no kind by what it does: the guard where it gives Block, a draw where it draws, the gods' crack where it opens
+ * a debt (the codex arm's Call cards, the Oathless's Sign Here), else the plain card's mark; Junk its own. T7 r2
+ * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, so Sign Here, which leaves the
+ * deck once played, looked like Brace, which stays.
  */
 export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
   if (c.type === "junk") return "junk";
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return "guard";
-  const line = cardLineOf(game, def);
-  if (line?.trick === true) return kindGlyph(line.kind);
+  const line = lineOf(def);
+  if (line !== null && line.kind !== null) return kindGlyph(line.kind);
   const ops = [...def.base.effect, ...def.upgraded.effect];
-  const acts = line?.acts ?? [];
-  // Bail Out takes half the line out as Block.
-  if (ops.some((o) => o.op === "block") || acts.includes("bailOut")) return "guard";
-  if (acts.includes("windUp")) return "spin";
-  if (acts.includes("scout")) return "scout";
-  if (acts.includes("owe") || ops.some((o) => o.op === "mech" && (o as { readonly id?: string }).id === DEBT)) return "debt";
+  if (ops.some((o) => o.op === "mech" && (o as { readonly id?: string }).id === DEBT)) return "debt";
+  if (ops.some((o) => o.op === "block")) return "guard";
   if (ops.some((o) => o.op === "draw")) return "draw";
-  return "guard";
+  return "plain";
+}
+
+/** A card's kind tag on its face: `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
+export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
+  if (c.type === "junk") return c.type;
+  const def = game.content.cards[c.card as keyof typeof game.content.cards];
+  const line = def === undefined ? null : lineOf(def);
+  return line === null ? c.type : line.kind !== null ? "trick" : "plain";
 }
 
 /**
@@ -350,7 +365,7 @@ export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
-    kind: c.type,
+    kind: faceKind(c),
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
@@ -386,64 +401,60 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4). */
-export function debtChip(owed: Owed): StatusChip | null {
-  const n = owed.owed.length;
+/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means in the arm. */
+export function debtChip(gods: Gods): StatusChip | null {
+  const n = gods.owed.length;
   if (n === 0) return null;
   // The cold read (T7 r1 fixer, 2026-12-15): said as a person says it, each part of it one plain step.
-  // The first-timer (T7 r1 p1, found 6): the chip said nothing of the card a hit costs while she owes.
-  const breath = debtTuning(game).breath === "winded" ? " While you owe, a turn of theirs that takes your health costs you a card the turn after." : "";
-  return { glyph: "debt", n, tip: `You owe the dark gods for ${n === 1 ? "one gift" : `${n} gifts`}.${breath} Each time you bail, a Bailiff comes for the oldest; at the boss, one comes for each. Landing a 720 clears the oldest.` };
+  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${debtMeans(gods.arm)}` };
 }
 
-/** Her marks as chips under her plate: Grabbed, Roped, Whistled (the line's), Winded (the debt's). */
-export function markChips(mech: FightMech | null): StatusChip[] {
+/** A foe's name as the fight shows it, by uid. */
+const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
+
+/** Her marks as chips under her plate (the line's `marks`): Grabbed, Roped, Whistled, and the Bought's mark on her next landing. */
+export function markChips(mech: FightMech | null, enc: EncounterView): StatusChip[] {
   if (mech === null) return [];
-  const { line, debt } = mech;
+  const m = mech.line.marks;
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(line.grabbedBy === null ? [] : [on("grabbed", `${line.grabbedBy} has you. You can't ride, and you can land only on him.`)]),
-    ...(line.roped ? [on("roped", "You can't play grinds this turn.")] : []),
-    ...(line.whistled ? [on("whistled", "You can't ride this turn.")] : []),
-    ...(debt.winded ? [on("winded", "You draw one card fewer this turn.")] : []),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You can't ride, and you can land only on him.`)]),
+    ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
+    ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
+    ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
   ];
 }
 
 /** Her plate: health, Block, the game's statuses, her marks and the debts she owes. */
-export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, owed: Owed): PlateModel {
+export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods): PlateModel {
   const p = v?.encounter ?? null;
-  const debt = debtChip(owed);
+  const debt = debtChip(gods);
   return {
     figure: FIG.hero,
     hp: v?.hp ?? o.run.hp,
     maxHp: o.run.maxHp,
     block: p?.block ?? enc.block,
     owner: "hero",
-    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech), ...(debt === null ? [] : [debt])],
+    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(debt === null ? [] : [debt])],
     intent: null,
     tip: `Health ${v?.hp ?? o.run.hp} of ${o.run.maxHp}. At 0 the run is over.`,
   };
 }
 
-/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, and a Bailiff's gift. */
-function holdsChips(e: EnemyView, mech: FightMech | null): StatusChip[] {
-  if (mech === null) return [];
-  const name = mech.line.foes[String(e.uid)];
-  const seized = name === undefined ? [] : mech.line.seized.filter((x) => x.by === name);
-  const owed = mech.debt.owed.find((d) => d.foe === (e.uid as number)) ?? null;
+/** The god a Bailiff collects for, by his content (`mech.debt.god`, content/gods.ts), or null for a foe who is none. */
+export function bailiffGod(enemy: string): Kind | null {
+  const def = game.content.enemies[enemy as keyof typeof game.content.enemies] as { readonly mech?: { readonly debt?: { readonly god?: Kind } } } | undefined;
+  return def?.mech?.debt?.god ?? null;
+}
+
+/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, and a Bailiff's god's mark. */
+function holdsChips(e: EnemyView, seized: readonly Seized[]): StatusChip[] {
+  const held = seized.filter((x) => x.by === (e.uid as number));
+  const god = bailiffGod(e.enemy as string);
   return [
-    ...(seized.length === 0 ? [] : [{ glyph: "seized", n: seized.length, tip: `Has taken ${seized.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${seized.length === 1 ? "that card" : "them"} back.` }]),
-    ...(owed === null
-      ? []
-      : [
-          {
-            glyph: owed.gift === null ? "debt" : giftGlyph(owed.gift),
-            n: 1,
-            shown: "none" as const,
-            tip: owed.gift === null ? "He has come to collect a debt. Beat him to pay it off, or land a 720 to send him away." : `While he stands, this gift of yours is switched off. Beat him and you lose it; land a 720 and he leaves, and you keep it.`,
-          },
-        ]),
+    ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
+    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: `He collects for ${godName(god)}.` }]),
   ];
 }
 
@@ -489,11 +500,19 @@ const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "mark", "
 export function byThenWords(p: Extract<PartView, { readonly part: "hit" }>): string | null {
   const parts = p.byThen.flatMap((b) => {
     if (b.on !== "it" || b.stacks <= 0) return [];
-    if ((b.status as string) === STATUS.closing) return [`${b.stacks} of it because your line is riding`];
     const name = (game.statuses ?? []).find((d) => d.id === b.status)?.name ?? String(b.status);
     return [`counting the ${b.stacks} ${name} it will have by then`];
   });
   return parts.length === 0 ? null : parts.join(", ");
+}
+
+/** A hit word's words, the line's or the debt's (a Bailiff's manner: the Carver's and the Scab's are the debt's), or null. */
+function hitWordsOf(flag: string): string | null {
+  try {
+    return lineHitWords(game, flag) ?? debtHitWords(game, flag);
+  } catch {
+    return null;
+  }
 }
 
 /** A hit's own words: its damage, and each word on it the line reads ("takes as much of your coin as gets past your Block"). */
@@ -501,7 +520,7 @@ function hitLine(p: Extract<PartView, { readonly part: "hit" }>): string {
   const base = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
   const by = byThenWords(p);
   const dmg = by === null ? base : `${base}, ${by}`;
-  const words = (p.flags ?? []).flatMap((f) => lineHitWords(game, f) ?? []);
+  const words = (p.flags ?? []).flatMap((f) => hitWordsOf(f) ?? []);
   return words.length === 0 ? dmg : `${dmg}; ${words.join("; ")}`;
 }
 
@@ -575,7 +594,7 @@ export const JUST_IN = "Just in: it waits out their next turn. Then:";
 export const WAITS_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
-export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null): PlateModel {
+export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = []): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc);
@@ -588,7 +607,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: [...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, mech)],
+    statuses: [...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized)],
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${next}${traits === "" ? "" : ` ${traits}`}`,
   };

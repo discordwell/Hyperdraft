@@ -8599,5 +8599,182 @@
       "told": "What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts."
     },
     "proposed": []
+  },
+  {
+    "id": "LN659",
+    "date": "2026-12-20",
+    "quote": "Oh not reaching the secret ending is completely fine. You kind of have to know about the secret ending. I gave it very very specific criteria. There's no way that it would know unless it builds specifically for it.",
+    "rule": "A player who does not know of the secret ending is not expected to reach it, so a measure in which no whole-run player reaches it is no fault, and the secret ending is measured with a player who builds for it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own ending",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A5's seat, A6's mid-check and F3's mid-check read their stage's result against it, row by row",
+      "told": "A player who does not know of the secret ending is not expected to reach it, so a measure in which no whole-run player reaches it is no fault, and the secret ending is measured with a player who builds for it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN660",
+    "date": "2026-12-20",
+    "quote": "In order to make the secret ending viable, we're going to need a lot more cards that give you tricks.",
+    "rule": "The pool holds a lot more cards that give tricks, enough that a deck built for the secret ending can meet its conditions.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own pool",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "The pool holds a lot more cards that give tricks, enough that a deck built for the secret ending can meet its conditions."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN661",
+    "date": "2026-12-20",
+    "quote": "I actually think that, of the starter cards, we should have one that gives you each kind of trick. We could pull out two, maybe we pull out two blocks and two attacks (ollies), and we replace them with an ollie that flips and an ollie that spins (or the basic flip and spin cards). Then we pull out two defends and we replace them with the grind one and the hands one. / Or maybe it's a 3-attack, 1-defend. IDK.",
+    "rule": "The starter deck holds one card that gives each kind of trick, a flip, a spin, a grind and a Hands card, put in place of four of its plain attacks and blocks.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own starter deck",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers and A3's fixer read their stage's result against it, row by row",
+      "told": "The starter deck holds one card that gives each kind of trick, a flip, a spin, a grind and a Hands card, put in place of four of its plain attacks and blocks."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN662",
+    "date": "2026-12-20",
+    "quote": "My point is that only skating also needs more powerful artifacts in general so it needs artifacts and cards that are synergistic for the different types of tricks as well.",
+    "rule": "Artifacts are more powerful in general, and for each kind of trick there are artifacts and cards that work together with it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own pool",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Artifacts are more powerful in general, and for each kind of trick there are artifacts and cards that work together with it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN663",
+    "date": "2026-12-20",
+    "quote": "So you know how there's one that gives you an extra spin when you already play one spin? That one could just be, say, give you a second trick, give you a third copy of a trick when you play two in a turn (which would actually be very powerful when you are specifically going for that secret ending).",
+    "rule": "A piece gives a third copy of a trick when two of that trick are played in one turn, for any kind of trick, where today one piece adds a spin to a spin.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own pool",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN664",
+    "date": "2026-12-20",
+    "quote": "The thing with the secret ending is that it basically requires a very specific playstyle and we should build it like you're going to have to get lucky to get that secret ending successfully.",
+    "rule": "The secret ending asks for one specific way of playing and for luck besides, and is built to be reached rarely even by a player who goes for it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own ending",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A5's seat, A6's mid-check and F3's mid-check read their stage's result against it, row by row",
+      "told": "The secret ending asks for one specific way of playing and for luck besides, and is built to be reached rarely even by a player who goes for it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN665",
+    "date": "2026-12-20",
+    "quote": "This is kind of a design decision as well. In terms of multiplier what I want to do is that you add 0.25 for each baseline trick and then you actually add a 0.5: / - If you have two tricks you add 0.5. / - If you have three tricks you add 1. / - If you have all four tricks you add 2. / You're actually able to get some fairly hefty multipliers that way.",
+    "rule": "The line's multiplier adds 0.25 for each trick in it and, on top, 0.5 when the line holds two kinds of trick, 1 when it holds three kinds and 2 when it holds all four.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "The line's multiplier adds 0.25 for each trick in it and, on top, 0.5 when the line holds two kinds of trick, 1 when it holds three kinds and 2 when it holds all four."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN666",
+    "date": "2026-12-20",
+    "quote": "This is on top of the trick multipliers themselves.",
+    "rule": "The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN670",
+    "date": "2026-12-20",
+    "quote": "I would like to rename King Below to DELVE!",
+    "rule": "Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN671",
+    "date": "2026-12-20",
+    "quote": "The mountain can be named \"Slop Mountain\"",
+    "rule": "Wherever block world names its mountain to the player, the mountain is Slop Mountain.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's place name.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Wherever block world names its mountain to the player, the mountain is Slop Mountain."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN672",
+    "date": "2026-12-20",
+    "quote": "Let's compromise and make the title \"Delve!\" I will probably change it a couple more times :-/",
+    "rule": "Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again."
+    },
+    "proposed": []
   }
 ]

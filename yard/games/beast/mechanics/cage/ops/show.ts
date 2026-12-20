@@ -387,7 +387,10 @@ function counts(): readonly CountDef[] {
       // its move most seen past the Hype itself): it claims that again. The referee's G3: Thumbnail Face reads Hype as
       // Block (as Fright it held The Unboxing's act), so its deck still shows the Hype, and the move play shows most past
       // the Hype is Block (content.counts-explained in the lane: 46 fights of 55, Block in 13, a foe's health in none).
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "guards", when: "card" }] },
+      // A4 r2 (content.counts-explained, LN172): read on both players' runs (24, the first-time player's beside the
+      // greedy's), the move play shows most past the Hype is a foe's health (49 steps in 13 fights; Block 32 in 28), as
+      // the sentence's "into Fright" says: it claims both, as the sentence says both.
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "hurts", when: "card" }, { move: "guards", when: "card" }] },
       mechanic: "the show",
     },
   ];

@@ -1,18 +1,22 @@
-// The line and its two ends (T7 r1, the fight unit, 2026-12-14; shape.tsx `End`, `LineTurn`). The packet's section 4 and
-// the mechanic page's sections 2 and 3:
+// The line and its ends (T7 r1, the fight unit, 2026-12-14; brought to the T4 r4 rules by unit client, 2026-12-20;
+// shape.tsx `End`, `LineTurn`). The mechanic page's sections 2.1 to 2.6:
 //
-// - `Line`, under Scuff's plate: a chip for each trick in it (its kind's glyph and what it adds), its count, the spin
-//   dial in degrees with its multiplier, Ridden, Hold (full and spent), the sand and the spot. It is the zone a trick
-//   flies to (`data-zone="line"`) and the control a landing's drag starts on (`data-control="line"`): dragged onto a foe,
-//   it lands there.
-// - `LandMark`, at a foe's feet: a rose ring with what the line lands for on that foe, the button that lands it. Its
-//   claims (`data-says`) are the engine's own step on a copy (turn.tsx): the health it takes off each foe, and what their
-//   turn then takes off her.
-// - `Sticker`, the kicktail at the band's right: "End turn", with the ride's glyph beside it while a line is open
-//   (decision 2 of the architect's report). It shows what a ride meets (a bail, a Hold spent, the save) as a glyph, the
-//   sentence behind its hover. Off, with why, while she cannot ride with a line open: the landing marks are the way on.
+// - `Line`, under Scuff's plate, in two rows. Its top row: the spot (its shape, the kinds it favours, the Ultimate bonus,
+//   struck once eaten), a chip for each card in the line (its kind's symbol and its points), the line's points, the bar of
+//   four kinds (each kind's symbol and count, the lead ringed), Grip beside it (LN600), the closing-in hit, what Dead Hang
+//   holds and the sand. Under it, the counter (2.6, LN615): "Land 2 more grinds to clear the debt", with the missing
+//   symbols drawn as outlines on the bar. It is the zone a trick flies to (`data-zone="line"`) and the control a landing's
+//   drag starts on (`data-control="line"`): dragged onto a foe, it lands there, and while it is held every foe it can land
+//   on is ringed (LN503).
+// - `LandMark`, at a foe's feet: a ring with what the line lands for on that foe, the button that lands it, the word
+//   Ultimate under it when it lands four of a kind (LN509), the gods' crack when its feats let a debt go. Its tooltip says
+//   the line's own words for it (promise 3); its claims (`data-says`) are the engine's own step on a copy (turn.tsx).
+// - `SkateMark`, beside Velvet's landing at the Last Park while it is listed: Skate with her (LN622; bible `fight/redeem`).
+// - `Sticker`, the kicktail at the band's right: "End turn", the ride's glyph beside it, the line's whole price of the
+//   ride said behind its hover (LN502: "Ride on: you take 14 and spend 1 Grip. Decay takes a spin."), and badges for what
+//   it costs past health: a Grip spent, a wipe-out, a hit Dead Hang holds. Off, with why, while she cannot ride.
 //
-// Words at rest: none but the sticker's two. Every number is the engine's, every sentence behind a hover (L74, L108).
+// Words at rest: the counter's and the sticker's two. Every number is the engine's, every other sentence behind a hover.
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useId } from "react";
@@ -26,23 +30,58 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { End, GlyphName, LineTurn, LineView, SpotShape, TrickView } from "./shape.tsx";
-import { CONTROL, FIG, VALUE, ZONE, foeOfFigure, readEnd, spotGlyph } from "./shape.tsx";
-import { kindGlyph } from "./table.tsx";
+import { story } from "../bible/story.ts";
+import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
+import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape } from "./shape.tsx";
+import { CONTROL, FIG, KINDS, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
 
-const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
-const KIND_PLURAL = { flip: "Flips", grind: "Grinds", grab: "Grabs", spin: "Spin tricks" } as const;
+/** A string of the bible's, by its path; `fallback` where the bible has none. */
+export const bibleWord = (path: string, fallback: string): string => story.strings?.find((x) => x.path === path)?.text ?? fallback;
 
-/** A multiplier as the page writes it: "×4", "×1.75". */
-const times = (x: number): string => `×${Number(x.toFixed(2))}`;
+/** The word a landing of four of a kind wears on the screen (LN509; bible `feat/four-of-a-kind`). */
+export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
+/** The Last Park's second control (LN622; bible `fight/redeem`). */
+export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
+/** The control that ends the turn, whatever the line (bible `fight/end-turn`). */
+export const END_TURN = bibleWord("fight/end-turn", "End turn");
+
+const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
+
+/** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`; Hands is one word for both: LN600), and as a title. */
+export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly many: string; readonly title: string }>> = Object.fromEntries(
+  KINDS.map((k) => [k, { ...KIND_WORD[k], title: KIND_WORD[k].one.charAt(0).toUpperCase() + KIND_WORD[k].one.slice(1) }]),
+) as Record<Kind, { readonly one: string; readonly many: string; readonly title: string }>;
+
+/**
+ * What each kind is for, in a line, as a small tutorial says it (LN606; synthesis 2.2's hover words, kept as written).
+ * Spin is damage (LN604), grind is Block (LN607), Hands give Grip (LN609), flip keeps the bar (LN610).
+ */
+export const KIND_FOR: Readonly<Record<Kind, string>> = {
+  spin: "Spin is the best for dealing large damage. Four is a 720.",
+  grind: "Grind is Block.",
+  hands: "Each Hands trick gives one Grip. Grip lets you take a hit without wiping out.",
+  flip: "Every flip saves one symbol when the line decays.",
+};
+
+/** The god trick each kind has at four, as a person says it (2.5). */
+const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
+  spin: "Land four spins and it's a 720.",
+  grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
+  hands: "Ride with four Hands leading and Dead Hang hangs the closing-in hit over you until you come down.",
+  flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
+};
 
 /** The landing ends open now, by the foe each lands on. */
 export function landings(turn: LineTurn | null): ReadonlyMap<number, End> {
   return new Map((turn?.ends ?? []).flatMap((e) => (e.kind === "land" && e.foe !== null ? [[e.foe, e] as const] : [])));
 }
+
+/** The skate end open now (the Last Park), or null. */
+export const skateEnd = (turn: LineTurn | null): End | null => turn?.ends.find((e) => e.kind === "skate") ?? null;
 
 /** The landing the line takes when it is dropped on `target` (a foe's `data-drop`): the end on that foe, or none. */
 export function landingAt(ends: ReadonlyMap<number, End>, target: string | null): End | undefined {
@@ -50,16 +89,20 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
   return foe === null ? undefined : ends.get(foe);
 }
 
-/** What the line is drawn as while it is dragged: a taped cut-out of it, its count and spin. */
+/** The line's points: its tricks' and its plain cards'. */
+export const pointsOf = (v: Pick<LineView, "points">): number => v.points.tricks + v.points.plain;
+
+/** What the line is drawn as while it is dragged: a taped cut-out of it, its points and its bar. */
 export function lineFace(line: LineView): CardFace {
-  return { uid: LINE_UID, title: "Line", text: `${line.line}${line.half > 0 ? ` ${times(line.times)}` : ""}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
+  const bar = KINDS.filter((k) => line.bar[k] > 0).map((k) => `${line.bar[k]} ${line.bar[k] === 1 ? KIND_NAME[k].one : KIND_NAME[k].many}`);
+  return { uid: LINE_UID, title: "Line", text: `${pointsOf(line)}${bar.length === 0 ? "" : `: ${bar.join(", ")}`}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
 }
 
 /** A small number with its glyph, with the tooltip that says it. `valueOf` names the field the facts' truth gives. */
-function Count(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly title: string; readonly line: string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode }) {
+function Count(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly title: string; readonly line: string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, ...props.style }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
       <Glyph name={props.glyph} size={20} />
       <span data-value-of={props.valueOf}>{props.n}</span>
       {props.children}
@@ -67,18 +110,18 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
   );
 }
 
-/** The room the line's counts take beside its chips at most (the spot, the count, the spin, Ridden, Hold, the sand). */
-export const COUNTS_W = 420;
+/** The room the line's counts take beside its chips at most. */
+export const COUNTS_W = 470;
 
 /**
- * The room the counts a line draws now take beside its chips (the row's padding, the spot, the count and the spin once
- * dealt, Ridden, Hold and the sand where they stand, a gap between each), at most COUNTS_W. T7 r2 (looker-screen 4): the
- * row kept COUNTS_W for every count, so at 1024 by 768 a line of five tricks drew its chips too narrow for their
- * numbers, the line a 720 needs and a player most wants to read.
+ * The room the counts a line draws now take beside its chips (the row's padding, the spot, the points once dealt, the
+ * four kinds, Grip, the closing-in hit, and what Dead Hang holds and the sand where they stand), at most COUNTS_W. T7 r2
+ * (looker-screen 4): a row that kept the most room for every count drew a long line's chips too narrow for their numbers.
  */
-export function countsW(v: Pick<LineView, "ridden" | "hold" | "sand">, dealt: boolean): number {
-  const items = [28, ...(dealt ? [60, 110] : [32]), ...(v.ridden > 0 ? [52] : []), ...(v.hold > 0 ? [52] : []), ...(v.sand > 0 ? [60] : [])];
-  return Math.min(COUNTS_W, 20 + items.reduce((a, b) => a + b, 0) + 10 * items.length);
+export function countsW(v: Pick<LineView, "held" | "marks" | "missing" | "spot">, dealt: boolean): number {
+  const outlines = KINDS.reduce((n, k) => n + Math.min(3, v.missing[k]), 0);
+  const items = [28 + 14 * Math.min(2, v.spot.kinds.length), ...(dealt ? [56] : [32]), 4 * 40 + 12 * outlines, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
+  return Math.min(COUNTS_W, 20 + items.reduce((a, b) => a + b, 0) + 8 * items.length);
 }
 const CHIP_GAP = 4;
 const CHIP_MOST = 54;
@@ -86,78 +129,104 @@ const CHIP_LEAST = 24;
 /** The least width a chip draws its number in, beside a smaller glyph under 40. */
 const CHIP_NUMBER = 34;
 
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, and the kind its card is filed under. */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null };
+
 /**
- * The tricks drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
+ * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
  * their count: each chip as wide as the row holds them, from CHIP_MOST down to CHIP_LEAST, so no chip is cut.
  */
-export function chipsIn(room: number, tricks: readonly TrickView[]): { readonly shown: { readonly tricks: readonly TrickView[]; readonly w: number }; readonly more: readonly TrickView[] } {
-  const n = tricks.length;
+export function chipsIn(room: number, cards: readonly LineChip[]): { readonly shown: { readonly cards: readonly LineChip[]; readonly w: number }; readonly more: readonly LineChip[] } {
+  const n = cards.length;
   const fits = (k: number) => Math.floor((room - CHIP_GAP * Math.max(0, k - 1)) / Math.max(1, k));
-  if (n === 0 || fits(n) >= CHIP_LEAST) return { shown: { tricks, w: Math.min(CHIP_MOST, Math.max(CHIP_LEAST, fits(n))) }, more: [] };
+  if (n === 0 || fits(n) >= CHIP_LEAST) return { shown: { cards, w: Math.min(CHIP_MOST, Math.max(CHIP_LEAST, fits(n))) }, more: [] };
   const k = Math.max(0, Math.floor((room + CHIP_GAP) / (CHIP_LEAST + CHIP_GAP)) - 1);
-  return { shown: { tricks: tricks.slice(0, k), w: CHIP_LEAST }, more: tricks.slice(k) };
+  return { shown: { cards: cards.slice(0, k), w: CHIP_LEAST }, more: cards.slice(k) };
 }
 
-/** The newest tricks the row has no room for, as one dashed chip: what they add together, their names behind the hover. */
-function MoreChip(props: { readonly tricks: readonly TrickView[] }) {
-  const adds = props.tricks.reduce((n, t) => n + t.adds, 0);
-  const tip = useTip({ title: `${props.tricks.length} more tricks`, line: `${props.tricks.map((t) => t.name).join(", ")}. Together they add ${adds}.` });
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, flex: "none", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 };
+
+/** The newest cards the row has no room for, as one dashed chip: their points together, their names behind the hover. */
+function MoreChip(props: { readonly cards: readonly LineChip[] }) {
+  const adds = props.cards.reduce((n, t) => n + t.points, 0);
+  const tip = useTip({ title: `${props.cards.length} more cards`, line: `${props.cards.map((t) => t.name).join(", ")}. Together they add ${adds}.` });
   return (
-    <span {...tip} role="img" aria-label={`${props.tricks.length} more tricks, +${adds}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 30, height: 30, padding: "0 4px", flex: "none", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) dashed var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
+    <span {...tip} role="img" aria-label={`${props.cards.length} more cards, +${adds}`} className="display" style={{ ...CHIP, minWidth: 30, padding: "0 4px", border: "var(--stroke-hair) dashed var(--chip-frame)" }}>
       +{adds}
     </span>
   );
 }
 
-/** One trick in the line: its kind's glyph and what it adds now, its name behind the hover. */
-function TrickChip(props: { readonly trick: TrickView; readonly w: number }) {
-  const t = props.trick;
-  const kind = t.kind === null ? "A plain trick" : `A ${t.kind}`;
-  const tip = useTip({ title: t.name, line: `${kind}. It adds ${t.adds} to the line.` });
+/** One card in the line: its kind's symbol and its points, its name behind the hover. */
+function CardChip(props: { readonly card: LineChip; readonly w: number }) {
+  const t = props.card;
+  const what = t.plain ? "A plain card: its points add after spin." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: spin multiplies its points.`;
+  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.adds} to the line`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, width: props.w, minWidth: 0, height: 30, flex: "none", overflow: "hidden", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
-      <Glyph name={kindGlyph(t.kind)} size={props.w >= 40 ? 18 : 14} />
-      {props.w >= CHIP_NUMBER && <span>+{t.adds}</span>}
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--chip-frame)" }}>
+      <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={props.w >= 40 ? 18 : 14} />
+      {props.w >= CHIP_NUMBER && <span>+{t.points}</span>}
     </span>
   );
 }
 
-/** The spin dial: degrees and the multiplier; a 720 or more ringed twice. */
-function SpinDial(props: { readonly line: LineView }) {
-  const v = props.line;
-  const line = v.half === 0 ? "No spin yet. Each half turn makes the landing deal a quarter more, and a 720 deals four times the line." : v.seven20 ? `A ${v.degrees}: the landing deals ${Number(v.times.toFixed(2))} times the line, and while you owe it lets your oldest debt go.` : `Spin ${v.degrees}: the landing deals ${Number(v.times.toFixed(2))} times the line. A 720 deals four times.`;
+/** The spot: its shape's symbol and the kinds it favours, the Ultimate bonus where it stands, struck out once eaten. */
+function Spot(props: { readonly line: LineView }) {
+  const s = props.line.spot;
+  const where = SPOT_WORDS[s.shape];
+  const kinds = s.kinds.map((k) => KIND_NAME[k].many).join(" and ");
+  const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
+  const line = s.bonus ? `Where this fight is skated. It favours ${kinds}.${ultimate}` : "Where this fight is skated. Its bonus is eaten for this fight.";
+  const tip = useTip({ title: `This fight's spot: ${where}`, line });
   return (
-    <Count glyph="spin" n={v.degrees} valueOf={VALUE.spin} title="Spin" line={line} style={v.seven20 ? { outline: "var(--stroke-heavy) double var(--hot)", outlineOffset: 2, borderRadius: 4 } : undefined}>
-      <span style={{ fontSize: "var(--fs-sm)" }}>°{v.half > 0 ? ` ${times(v.times)}` : ""}</span>
+    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${where}${s.bonus ? "" : ", eaten"}`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, flex: "none", opacity: s.bonus ? 1 : 0.45 }}>
+      <Glyph name={spotGlyph(s.shape)} size={24} />
+      {s.kinds.slice(0, 4).map((k) => (
+        <Glyph key={k} name={kindGlyph(k)} size={13} />
+      ))}
+      {s.ultimate && <Glyph name="ultimate" size={13} />}
+      {!s.bonus && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
+    </span>
+  );
+}
+
+/** One kind on the bar: its symbol and count, ringed while it leads, the symbols the counter is missing drawn as outlines. */
+function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
+  const v = props.line;
+  const k = props.kind;
+  const n = v.bar[k];
+  const lead = v.lead === k;
+  const missing = v.missing[k];
+  const name = KIND_NAME[k];
+  const said = n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${lead ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= 4 ? `: land them for an ${ULTIMATE}.` : "."}`;
+  const line = `${KIND_FOR[k]} ${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
+  return (
+    <Count glyph={kindGlyph(k)} n={n} valueOf={VALUE.bar(k)} title={name.title} line={line} attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }} style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: 1, borderRadius: 4 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}>
+      {Array.from({ length: Math.min(3, missing) }, (_, i) => (
+        <span key={i} data-missing={k} aria-hidden="true" style={{ display: "inline-flex", opacity: 0.55, border: "var(--stroke-hair) dashed currentColor", borderRadius: 3 }}>
+          <Glyph name={kindGlyph(k)} size={11} />
+        </span>
+      ))}
     </Count>
   );
 }
 
-/** The spot: its shape's glyph, struck out while it is closed. */
-function Spot(props: { readonly line: LineView }) {
-  const s = props.line.spot;
-  const where = SPOT_WORDS[s.shape];
-  const line = s.open ? `Where this fight is skated. ${KIND_PLURAL[s.kind]} add ${s.bonus} more here.` : s.ropedBy !== null ? `Where this fight is skated. ${s.ropedBy} has roped it off until he falls.` : "Where this fight is skated. It's eaten: nothing adds more here this fight.";
-  const tip = useTip({ title: `This fight's spot: ${where}`, line });
-  return (
-    <span {...tip} role="img" aria-label={`This fight's spot: ${where}${s.open ? "" : s.ropedBy !== null ? ", roped off" : ", eaten"}`} style={{ position: "relative", display: "inline-flex", opacity: s.open ? 1 : 0.45 }}>
-      <Glyph name={spotGlyph(s.shape)} size={24} />
-      {!s.open && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
-    </span>
-  );
-}
+/** The row's height and the counter's under it. */
+export const LINE_ROW_H = 40;
 
 /**
  * The line under her feet. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere
- * else springs back. With nothing open to land it on, it is not lifted.
+ * else springs back. With nothing open to land it on, it is not lifted. `held` says it is being dragged, so the page rings
+ * every foe it can land on (LN503).
  */
-export function Line(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean }) {
+export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean }) {
   const v = props.line;
   const ends = landings(props.turn);
-  const open = v.tricks.length > 0;
+  const open = v.cards.length > 0;
+  const points = pointsOf(v);
   const tip = useTip({
-    title: open ? `Your line: ${v.line}` : "Your line",
-    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and it rides on into theirs." : "End your turn and it rides on into theirs.") : "Every trick you play goes in here. Nothing hits until you land it.",
+    title: open ? `Your line: ${points}` : "Your line",
+    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and ride on." : "End your turn and ride on.") : "Every card you play goes in here. Nothing hits until you land it.",
   });
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
@@ -176,33 +245,46 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       },
     });
   };
-  const { shown, more } = chipsIn(props.rect.w - countsW(v, props.dealt), v.tricks);
+  const { shown, more } = chipsIn(props.rect.w - countsW(v, props.dealt), props.cards);
+  const r = props.rect;
   return (
-    <div
-      {...tip}
-      onPointerDown={lift}
-      data-zone={ZONE.line}
-      data-control={CONTROL.line}
-      role="group"
-      aria-label={open ? `Your line: ${v.line}` : "Your line"}
-      style={{ ...at(props.rect), display: "flex", alignItems: "center", gap: 10, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", zIndex: "var(--z-live)", willChange: "transform" }}
-    >
-      <Spot line={v} />
-      <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
-        {shown.tricks.map((t, i) => (
-          <TrickChip key={i} trick={t} w={shown.w} />
-        ))}
-        {more.length > 0 && <MoreChip tricks={more} />}
-      </span>
-      {props.dealt ? (
-        <Count glyph="line" n={v.line} valueOf={VALUE.line} title="The line" line="What your tricks add up to, before spin. Nothing hits until you land it." style={{ fontSize: "var(--fs-xl)" }} />
-      ) : (
-        <span style={{ minWidth: "2em" }} />
+    <div style={{ ...at(r), zIndex: "var(--z-live)" }}>
+      <div
+        {...tip}
+        onPointerDown={lift}
+        data-zone={ZONE.line}
+        data-control={CONTROL.line}
+        role="group"
+        aria-label={open ? `Your line: ${points}` : "Your line"}
+        style={{ position: "absolute", left: 0, top: 0, width: r.w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+      >
+        <Spot line={v} />
+        <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
+          {shown.cards.map((t) => (
+            <CardChip key={t.uid} card={t} w={shown.w} />
+          ))}
+          {more.length > 0 && <MoreChip cards={more} />}
+        </span>
+        {props.dealt ? (
+          <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" line={`What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
+        ) : (
+          <span style={{ minWidth: "2em" }} />
+        )}
+        <span data-line-bar="" style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none" }}>
+          {KINDS.map((k) => (
+            <KindCount key={k} line={v} kind={k} />
+          ))}
+        </span>
+        <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
+        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
+        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
+        {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
+      </div>
+      {v.counter !== null && (
+        <span data-words="line" data-counter="" style={{ position: "absolute", left: 10, top: LINE_ROW_H + 2, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>
+          {v.counter}
+        </span>
       )}
-      {props.dealt && <SpinDial line={v} />}
-      {v.ridden > 0 && <Count glyph="ridden" n={v.ridden} valueOf={VALUE.ridden} title="Ridden" line={`Your line has ridden ${v.ridden === 1 ? "a turn" : `${v.ridden} turns`}. Every hit on you is ${v.closing} more until you land it.`} />}
-      {v.hold > 0 && <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line="A hit that would make you bail takes a Hold instead, and the line holds for the rest of their turn." />}
-      {v.sand > 0 && <Count glyph="sand" n={`−${v.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.sand} less.`} />}
     </div>
   );
 }
@@ -213,7 +295,7 @@ function Claim(props: { readonly says: Says }) {
 }
 
 /**
- * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin their turn
+ * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin the step
  * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it; the tooltip says
  * he falls.
  */
@@ -226,34 +308,33 @@ export function claimsOf(end: End): readonly Says[] {
   ];
 }
 
-/**
- * What a bail while she owes brings in, as the end that bails says it: the price she weighs riding on with a debt (T7 r1
- * p1 fixer, 2026-12-15; the first-timer's found 1: the tooltip gave the health and coin and no word of the Bailiff).
- */
-export const BAIL_OWING = "You owe, so a Bailiff comes for your oldest debt: while he stands, its gift does not work and you draw a card fewer.";
-
-/** What their turn does after an end, in a sentence: the health and coin it takes, what a riding line meets. */
-export function afterLine(end: End, name: (uid: number) => string, owes = false, hp: number | null = null): string {
+/** What their turn does after an end, in a sentence, from the step: the health and coin it takes, the Grip, a wipe-out. */
+export function afterLine(end: End, hp: number | null = null): string {
   const a = end.after;
   if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
-  // An end whose turn of theirs takes all her health ends the run, and says so (T7 r2, first-timer 8: at 8 health the
-  // landing and the ride each said "Their turn takes 8 of your health", and neither that she goes down).
-  if (hp !== null && a.takes >= hp && hp > 0) return `Their turn takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
-  const meets = a.meets === null ? "" : a.meets.what === "bail" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block: you bail, and the line is lost.${owes ? ` ${BAIL_OWING}` : ""}` : a.meets.what === "hold" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block, and a Hold keeps the line through their turn.` : " A hit gets past your Block, and Marble Bearings keeps the line.";
-  const takes = a.takes === 0 ? "Their turn takes none of your health" : `Their turn takes ${a.takes} of your health`;
-  return `${takes}${a.coin > 0 ? ` and ${a.coin} coin` : ""}.${meets}`;
+  // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
+  if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
+  const takes = a.takes === 0 ? "You take nothing" : `You take ${a.takes}`;
+  const grip = a.grip > 0 ? `, and spend ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}` : "";
+  const wipe = a.wipeOut ? ", and wipe out" : "";
+  const coin = a.coin > 0 ? `, and lose ${a.coin} coin` : "";
+  return `${takes}${grip}${wipe}${coin}.`;
 }
 
+/** The kinds a landing lands four or more of, in words ("four spins and four grinds"). */
+const ultimateWords = (ks: readonly Kind[]): string => ks.map((k) => `four ${KIND_NAME[k].many}`).join(" and ");
+
 /**
- * A foe's landing: a rose ring at its feet with what the line lands for on it, the button that lands it. A 720 that lets
- * a debt go shows the gods' crack on the ring.
+ * A foe's landing: a ring at its feet with what the line lands for on it, the button that lands it; the word Ultimate
+ * under it for each Ultimate it lands (LN509), the gods' crack when its feats let a debt go. `ringed` while the line is
+ * dragged (LN503).
  */
-export function LandMark(props: { readonly end: End; readonly at: Point; readonly deals: number; readonly name: (uid: number) => string; readonly hp?: number | null }) {
+export function LandMark(props: { readonly end: End; readonly at: Point; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean }) {
   const e = props.end;
+  const deals = e.deals ?? 0;
   const took = e.took.map((t) => `${props.name(t.uid)} ${t.falls ? `takes ${t.hp} and falls` : `takes ${t.hp}`}`).join(", then ");
-  const lets = e.letsGo === null ? "" : " A 720: the gods let your oldest debt go.";
-  // Its title as a person says it (the cold read: "Land on Trooper 1 for 16" did not read cold).
-  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${props.deals} damage`, line: `${took === "" ? `It deals ${props.deals}.` : `${took}.`}${lets} ${afterLine(e, props.name, false, props.hp ?? null)}` });
+  const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
+  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${deals} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`} ${afterLine(e, props.hp ?? null)}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
   const arrived = useArrived(FIG.foe(e.foe ?? 0));
   const size = 52;
@@ -261,15 +342,20 @@ export function LandMark(props: { readonly end: End; readonly at: Point; readonl
     <ActionButton
       actionKey={e.key}
       tip={tip}
-      attrs={{ "data-land": FIG.foe(e.foe ?? 0) }}
-      style={{ position: "absolute", left: props.at.x - size / 2, top: props.at.y - size / 2, width: size, height: size, minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-heavy) solid var(--hot)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
+      attrs={{ "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      style={{ position: "absolute", left: props.at.x - size / 2, top: props.at.y - size / 2, width: size, height: size, minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-heavy) solid var(--hot)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: "var(--z-live)", ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       <span className="display" data-value-of={e.foe === null ? undefined : VALUE.lands(e.foe)} style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-        {props.deals}
+        {deals}
       </span>
-      {e.letsGo !== null && (
+      {e.letsGo > 0 && (
         <span aria-hidden="true" style={{ position: "absolute", right: -10, top: -10, color: "var(--game-uv)" }}>
           <Glyph name="debt" size={22} />
+        </span>
+      )}
+      {e.ultimates.length > 0 && (
+        <span className="display" data-words="line" style={{ position: "absolute", top: size - 4, left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 6px", fontSize: "var(--fs-sm)", background: "var(--hot)", color: "var(--on-hot)", borderRadius: 4 }}>
+          {ULTIMATE}
         </span>
       )}
       {claimsOf(e).map((s, i) => (
@@ -279,55 +365,64 @@ export function LandMark(props: { readonly end: End; readonly at: Point; readonl
   );
 }
 
+/** Skate with her (LN621, LN622): beside Velvet's landing at the Last Park while it is listed; it replaces the hit and ends the run. */
+export function SkateMark(props: { readonly end: End; readonly at: Point }) {
+  const e = props.end;
+  const tip = useTip({ title: SKATE_WITH_HER, line: "Instead of the last hit. It ends the fight." });
+  return (
+    <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ position: "absolute", left: props.at.x + 34, top: props.at.y - 22, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
+      <Glyph name="skate" size={20} />
+      <span className="display">{SKATE_WITH_HER}</span>
+    </ActionButton>
+  );
+}
+
 /** The sticker's width: the band's right column holds it beside UNDO (table.tsx `END_W`). */
 export const STICKER_W = 150;
 
-/** What a ride meets, as the sticker's badge: a bail, a Hold spent, the save, or their moves hidden. */
-function meetsGlyph(end: End | null): GlyphName | null {
-  if (end === null) return null;
-  if (end.after === null) return "unknown";
-  return end.after.meets === null ? null : end.after.meets.what === "bail" ? "bail" : end.after.meets.what === "hold" ? "hold" : "relic";
+/** What a ride costs past health, as the sticker's badges: their moves hidden, a wipe-out, a Grip spent, a hit Dead Hang holds. */
+export function rideBadges(end: End | null): readonly GlyphName[] {
+  if (end === null) return [];
+  if (end.after === null) return ["unknown"];
+  return [...(end.after.wipeOut ? (["wipeout"] as const) : []), ...(end.after.grip > 0 ? (["grip"] as const) : []), ...(end.after.held > 0 ? (["held"] as const) : [])];
 }
 
 /**
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
- * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100;
- * screen.pending-choice, the integrator 2026-12-14). Her mark's chip says the same under her plate.
+ * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "grabbedBy" | "whistled"> | null): string {
-  if (line?.grabbedBy != null) return "Grabbed: land on him";
-  if (line?.whistled === true) return "Whistled: land the line";
+export function offWords(line: Pick<LineView, "marks"> | null): string {
+  if (line?.marks.grabbedBy != null) return "Grabbed: land on him";
+  if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }
 
 /** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
 export const LAND_TO_END = "Drag your line onto one of them, or press the ring at its feet, to land it and end your turn.";
 
+/** The god trick a ride takes, by the line's lead (2.5; line/words.ts `GOD_TRICK_NAME`), named on the sticker's tooltip: spin's, the 720, is a landing's. */
+const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
+
 /**
- * The kicktail sticker: the end of the turn that is not a landing. It carries `turn.sticker` (the newest turn's: the
- * control is what is legal now), says "End turn", with the ride's glyph while a line is open, and claims the
- * health their turn takes. Off with why while she cannot ride with a line open.
+ * The kicktail sticker: the end of the turn that is not a landing, the ride (with an empty line, she stays on, which is
+ * the same). It carries `turn.sticker` (the newest turn's: the control is what is legal now), says "End turn" with the
+ * ride's glyph, says the line's whole price of the ride behind its hover (LN502), and claims what the step takes off her.
+ * Off with why while she cannot ride with a line open.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string; readonly over?: boolean; readonly owes?: boolean; readonly hp?: number | null }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly hp?: number | null }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
-  const kind = key === null ? null : readEnd(key);
-  const ride = kind?.t === "ride" || (key === null && props.open);
-  // 2026-12-15 (T7 r1 p1, the rules looker's found 4; L61-dress): the control that ends the turn keeps its plain words,
-  // "End turn" (the bible's `fight/end-turn`), whatever the line; a ride is drawn beside them by its glyph and said in
-  // its tooltip. "Ride on" on it read as no end of the turn to two of three cold readers.
-  const label = "End turn";
   // While the fight's last landing replays, the newest state holds no fight: the sticker says so, not that she cannot ride.
   const over = props.over === true && key === null;
-  // Off with a line open, it says how the turn ends instead: by a landing (T7 r2, first-timer 7: Whistled, END TURN went
-  // grey and nothing said how to end the turn).
   const why = props.turn?.noRide ?? "You can't ride now.";
   const off = over ? "The fight is over." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
-  const line = off ?? (end === null ? "Ends your turn." : ride ? `Ends your turn with the line still open: it rides into their turn. ${afterLine(end, props.name, props.owes === true, hp)}` : `Ends your turn. ${afterLine(end, props.name, props.owes === true, hp)}`);
-  const tip = useTip({ title: ride ? "End turn: ride on" : label, line, key: "E" });
-  const badge = meetsGlyph(end);
+  const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
+  const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";
+  const line = off ?? (end === null ? "Ends your turn." : `${end.words}${trick === null || end.words.includes(trick) ? "" : ` ${trick} covers it.`}${goesDown}`);
+  const tip = useTip({ title: props.open ? `${END_TURN}: ride on` : END_TURN, line, key: "E" });
+  const badges = rideBadges(end);
   const button = (
     <ActionButton
       actionKey={key}
@@ -343,11 +438,13 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
       </span>
-      {ride && <Glyph name="ride" size={18} />}
-      <span className="display">{label}</span>
-      {badge !== null && (
-        <span aria-hidden="true" style={{ position: "absolute", right: -8, top: -12, display: "inline-flex", padding: 2, borderRadius: "50%", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)" }}>
-          <Glyph name={badge} size={20} />
+      {props.open && <Glyph name="ride" size={18} />}
+      <span className="display">{END_TURN}</span>
+      {badges.length > 0 && (
+        <span aria-hidden="true" style={{ position: "absolute", right: -8, top: -12, display: "inline-flex", gap: 2, padding: 2, borderRadius: 12, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)" }}>
+          {badges.map((g) => (
+            <Glyph key={g} name={g} size={18} />
+          ))}
         </span>
       )}
       {end !== null && claimsOf(end).map((s, i) => <Claim key={i} says={s} />)}

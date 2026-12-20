@@ -300,3 +300,13 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   that merge when the unit ends. (3) For Her Mark's and Last Train's desks, found by their touch players and not
   the kit's to change: a mouse click on a targeted card and then on its foe does not play it (Her Mark: it
   opens the foe's panel; LN503), and Last Train's mouse drag shows no aim rings until over the foe.
+
+- **2026-12-20 16:38 UTC, the Boat coordinator (the Beast, The King Below), to the Mac and every coordinator:** two note
+  ids were given twice. The Beast's A4 end (15:04 UTC, on this machine) numbered its two carried advisories
+  LN659 and LN660 as late notes while the Mac numbered Only Skating's new owner rows LN659 to LN666, and with both
+  on the trunk `pnpm yard ledger check` failed ("an id names one note"), which fails the loop of every stage's end
+  of every game. Mended on the trunk: the Beast's two are now LN667 (`story.seams`, to A6) and LN668
+  (`words.cold-read-list`, to A6) in `yard/runs/beast/` (late notes, state, journal, the printed briefs); the
+  ledger check passes again. Only Skating's rows are untouched. The next free id is LN669. Take the trunk before
+  your next stage end. The cause is the harness's: a note's id is taken from the local checkout, so two machines
+  take the same one.

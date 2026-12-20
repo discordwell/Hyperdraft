@@ -1853,3 +1853,82 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T3's referee (round 5) found, for this stage: T-19. Three loose rows left thin: no part softens a debt's cost (B1.4-risk-relics); no card applies or reads a status (L27); no rule makes a second deck manipulation better than the first (L26).
 - placed: A3
+
+## LN659
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: A player who does not know of the secret ending is not expected to reach it, so a measure in which no whole-run player reaches it is no fault, and the secret ending is measured with a player who builds for it.
+- quote: Oh not reaching the secret ending is completely fine. You kind of have to know about the secret ending. I gave it very very specific criteria. There's no way that it would know unless it builds specifically for it.
+- mark: instruction, kept
+- placed: T5
+
+## LN660
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The pool holds a lot more cards that give tricks, enough that a deck built for the secret ending can meet its conditions.
+- quote: In order to make the secret ending viable, we're going to need a lot more cards that give you tricks.
+- mark: instruction, kept
+- placed: T3
+
+## LN661
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The starter deck holds one card that gives each kind of trick, a flip, a spin, a grind and a Hands card, put in place of four of its plain attacks and blocks.
+- quote: I actually think that, of the starter cards, we should have one that gives you each kind of trick. We could pull out two, maybe we pull out two blocks and two attacks (ollies), and we replace them with an ollie that flips and an ollie that spins (or the basic flip and spin cards). Then we pull out two defends and we replace them with the grind one and the hands one. / Or maybe it's a 3-attack, 1-defend. IDK.
+- mark: instruction, kept
+- placed: T3
+
+## LN662
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: Artifacts are more powerful in general, and for each kind of trick there are artifacts and cards that work together with it.
+- quote: My point is that only skating also needs more powerful artifacts in general so it needs artifacts and cards that are synergistic for the different types of tricks as well.
+- mark: instruction, kept
+- placed: T3
+
+## LN663
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: A piece gives a third copy of a trick when two of that trick are played in one turn, for any kind of trick, where today one piece adds a spin to a spin.
+- quote: So you know how there's one that gives you an extra spin when you already play one spin? That one could just be, say, give you a second trick, give you a third copy of a trick when you play two in a turn (which would actually be very powerful when you are specifically going for that secret ending).
+- mark: example, loose
+- placed: T3
+
+## LN664
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The secret ending asks for one specific way of playing and for luck besides, and is built to be reached rarely even by a player who goes for it.
+- quote: The thing with the secret ending is that it basically requires a very specific playstyle and we should build it like you're going to have to get lucky to get that secret ending successfully.
+- mark: instruction, kept
+- placed: T3
+
+## LN665
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The line's multiplier adds 0.25 for each trick in it and, on top, 0.5 when the line holds two kinds of trick, 1 when it holds three kinds and 2 when it holds all four.
+- quote: This is kind of a design decision as well. In terms of multiplier what I want to do is that you add 0.25 for each baseline trick and then you actually add a 0.5: / - If you have two tricks you add 0.5. / - If you have three tricks you add 1. / - If you have all four tricks you add 2. / You're actually able to get some fairly hefty multipliers that way.
+- mark: instruction, kept
+- placed: T3
+
+## LN666
+
+- at: 2026-12-20T16:28:02.708Z
+- by: owner
+- rule: The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays.
+- quote: This is on top of the trick multipliers themselves.
+- mark: instruction, kept
+- placed: T3
+
+## LN669
+
+- at: 2026-12-20T17:25:42.742Z
+- by: maintainer
+- rule: The starter deck with a card of each kind of trick (LN661) and the multiplier's additions for each trick and for the kinds in a line, on top of each trick's own (LN665, LN666), are built in this stage's first fix round and measured from then on, and the mechanic page's sections on the starter and the multiplier are amended to say them.
+- placed: T5

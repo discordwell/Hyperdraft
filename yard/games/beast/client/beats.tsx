@@ -36,7 +36,7 @@ import { CORNERED, COUNTED, trophyId } from "../content/keys.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 
@@ -113,7 +113,7 @@ function earlier(cue: EventCue): readonly BeastEvent[] {
 // ---- who the things are ------------------------------------------------------------------------------------------
 
 const ROLE_WEIGHT: Readonly<Record<string, Weight>> = { boss: "boss", elite: "heavy" };
-/** A thing's definition in the game the run plays (fixtures.ts `gameAt`: the fixture's Director and SCP-3125 among them). */
+/** A thing's definition in the game the run plays (acts.ts `gameAt`). */
 const defById = (id: string, o: BeastObs | null | undefined): EnemyDef | undefined => (gameAt(o ?? null).content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
 
 /** The encounter's things as an observation shows them, or none off a fight. */
@@ -523,6 +523,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // Each of these names the trophy or card behind a number another event shows (the card's Loud as it lands, the card
   // drawn, the Fright on its thing, the door's price, the fight's pay), or says why a card's word did nothing: the page
   // shows the number where it changes, so they hold nothing of their own.
+  // A room's bonus paid (A4 r1, the fixer, 2026-12-19): a moment for the crowd; its health or prize money shows where it lands.
+  step: (_e, _cue, at) => [hold(HOLD.power, at)],
   confetti: () => [],
   bullhorn: () => [],
   indoor: () => [],
