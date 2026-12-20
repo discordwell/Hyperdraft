@@ -34,6 +34,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
@@ -1177,7 +1178,8 @@ export const HOSTS = {
   trader: { name: "Tansy", line: "She sells cards and keepsakes for gold at your door, and for gold she takes a card out of your deck." },
   // A4 r3 (2026-12-19; LN469): her bench is an event now, and what she makes there costs.
   smith: { name: "Keld", line: "She makes things from stone and metal, and what she makes costs." },
-  surveyor: { name: "Marl", line: "He maps the ground under the hill, and leaves his marks for whoever comes after." },
+  // ADDENDUM-18 (2026-12-20; LN671): the mountain by its name (bible/story.ts `MOUNTAIN`); a tooltip stands alone.
+  surveyor: { name: "Marl", line: `He maps the ground under ${MOUNTAIN}, and leaves his marks for whoever comes after.` },
 } as const;
 export type Host = keyof typeof HOSTS;
 
