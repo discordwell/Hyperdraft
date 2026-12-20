@@ -917,7 +917,7 @@
       ]
     },
     "A5": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -926,9 +926,9 @@
         "job",
         "solo"
       ],
-      "run": null,
+      "run": "wf_63aade45-ec7",
       "started": "2026-12-20T21:37:53.133Z",
-      "progress": "2026-12-20T23:06:54.072Z",
+      "progress": "2026-12-20T23:07:15.906Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

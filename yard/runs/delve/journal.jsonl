@@ -2161,3 +2161,4 @@
 {"at":"2026-12-20T23:06:54.072Z","key":"result|A5|r1|p0","event":"result","stage":"A5","round":1,"part":0,"work":"job","result":"results/A5/r1/p0.json"}
 {"at":"2026-12-20T23:06:54.072Z","key":"hours|A5|r1|p0","event":"agent-hours","stage":"A5","round":1,"hours":0,"from":"no agents"}
 {"at":"2026-12-20T23:06:54.072Z","key":"ready|A5|r1|p1","event":"ready","stage":"A5","round":1,"part":1,"work":"solo","role":"first"}
+{"at":"2026-12-20T23:07:15.906Z","key":"started|A5|r1|p1|wf_63aade45-ec7","event":"started","stage":"A5","round":1,"part":1,"work":"solo","run":"wf_63aade45-ec7"}
