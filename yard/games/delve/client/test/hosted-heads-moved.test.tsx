@@ -5,7 +5,7 @@
 // folder whose hashes RELEASED does not list fails here: its saves open as another build's.
 
 import { describe, expect, it, vi } from "vitest";
-import { openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -77,7 +77,7 @@ for (const h of HOSTED) {
         env.contentHash = unlisted;
         env.state.inner.contentHash = unlisted;
         if (env.undo !== null) env.undo.base.inner.contentHash = unlisted;
-        expect(pageHolding(JSON.stringify(env)).store.getSnapshot().shell.save, f).toEqual({ kind: "stale", why: "the save is of another build's content" });
+        expect(pageHolding(JSON.stringify(env)).store.getSnapshot().shell.save, f).toEqual({ kind: "stale", why: "the save is of another build's content", said: SAVE_REFUSED.version });
         expect(savedIn(h, f).contentHash, f).not.toBe(unlisted);
       }
     });

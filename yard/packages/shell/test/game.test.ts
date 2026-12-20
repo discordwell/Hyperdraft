@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Block, Cue, GameEvent, GameShape } from "../src/game.ts";
-import { ENVELOPE_VERSION, KEY, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey, storagePrefix } from "../src/game.ts";
+import { ENVELOPE_VERSION, KEY, SAVE_REFUSED, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey, storagePrefix } from "../src/game.ts";
 import { ATTR, attrIs, isPageKind, sel } from "../src/page.ts";
 
 const ns = namespaceOf("toy");
@@ -46,7 +46,7 @@ describe("openEnvelope", () => {
   });
 
   it("refuses another game's save on the same site, keeping its profile for the reader", () => {
-    expect(openEnvelope<GameShape>(save({ game: "other" }), expect_)).toEqual({ kind: "stale", why: "the save is another game's (other)", profile: { runs: 2 } });
+    expect(openEnvelope<GameShape>(save({ game: "other" }), expect_)).toEqual({ kind: "stale", why: "the save is another game's (other)", said: SAVE_REFUSED.game, profile: { runs: 2 } });
   });
 
   it("refuses an older format, another schema, another build's content and a variant this build lacks", () => {
