@@ -412,6 +412,12 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
 22. **Standing constraint:** no card or relic gives you anything that outlasts the encounter (healing, gold, cards, relics) without limit by the turn, the kill, a drink, a status or a spend, so lingering earns nothing that leaves the fight and no rule has to end a stall; growth that ends with the encounter (Grit, statuses, energy, the spend limit) has no limit, and lint 12 and rule 160 bound what one turn can do **[maintainer, ruling 13, 2026-12-04; narrowed 2026-12-06 by BRIEF 5.10, the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like you're breaking the game a little bit"]**.
 
+**The doubled pool's lints (2026-12-19).** The build also fails a pool that breaks these.
+- **T1.** No two or more relic or Habit triggers on statuses set each other off in a ring; one that sets off itself is V28's.
+- **T2.** Every card face that changes an intent to Hesitate has Exhaust, no Spent: text changes an intent, and a relic or Habit changes one only on turn 1, so no Hesitate comes twice in a fight.
+- **T3.** A spend that lasts past the turn (a spend limit raised for the encounter or always, or a raise or a Both at the start of every turn) comes only from the seven items `content-plan.test.ts` names, each rare or a boss relic but Index Box.
+- **T5.** Lint 12 counts each scry of a play, so a play that scries twice sets off "whenever you scry" twice.
+
 Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today four rats stand from 0.48.
 
 ## 6. Content samples
