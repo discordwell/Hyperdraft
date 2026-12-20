@@ -27,8 +27,13 @@ export const GANG_DRAWER = "gang";
 
 /** The words the gang's controls say at rest and in their tooltips. */
 export const GANG_WORDS = {
+  // One word on its face: the intro under the run page holds 40 words at most. What it balances is said in its tip.
+  // The cold read lost "BALANCE" alone, three readers of three, as a tool of the workshop; the owner's word for it
+  // (LN2006, "an autobalance mana button") wrapped the strip's row at 1101 wide and the resize sweep failed the rest
+  // page on a 320 px jump (the slice's fixer, 2026-12-20). A longer face waits for a strip that does not wrap.
   balance: "BALANCE",
-  balanceTitle: "Balance the mana",
+  balanceTitle: "Balance the sources",
+  balanced: "Your sources already match the button's answer.",
   add: "+",
   remove: "−",
   none: (colour: string) => `No ${colour} source to take out.`,
@@ -95,7 +100,7 @@ export function GangStrip(props: { readonly gang: GangView; readonly send: Send<
           {s.name}
         </ActionButton>
       ))}
-      {props.gang.button !== null && <Balance key="button" line={props.gang.button.gives ?? props.gang.button.name} k={props.gang.button.key} side={side} phone={phone} />}
+      <Balance key="button" answer={props.gang.answer} sources={props.gang.answerSources} line={props.gang.button?.gives ?? null} k={props.gang.button?.key ?? null} side={side} phone={phone} />
     </div>
   );
 }
@@ -104,11 +109,14 @@ export function GangStrip(props: { readonly gang: GangView; readonly send: Send<
 function BasicsOf(props: { readonly b: Basics; readonly side: number }) {
   const { b, side } = props;
   const word = COLOUR_WORD[b.colour];
-  const tip = useTip({ title: `${word} sources`, line: b.now === null ? "" : `The gang holds ${b.now}.` });
+  // What the count is, past its name (the first-timer read "Glow sources: the gang holds 3 Glow Sources" as circular).
+  const tip = useTip({ title: `${word} sources`, line: `Basic sources in your deck, each laid gives one ${word} mana a turn. Add or take out as many as you like between fights.${b.now === null ? "" : ` Now ${b.now}.`}` });
   return (
     <span data-basics={b.colour} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
       <SettingButton s={b.remove} glyph={GANG_WORDS.remove} side={side} reason={GANG_WORDS.none(word)} />
-      <span {...tip} role="img" aria-label={b.now ?? word} data-thing={THING.term(TERM[b.colour])} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: side, minHeight: side, justifyContent: "center", fontSize: "var(--fs-lg)" }}>
+      {/* A group, not a picture: it stands in a page that scrolls, and a picture below the fold read as cut (the slice's
+          fixer, 2026-12-20: screen.phone-fits on the reward, the shop and the rest). */}
+      <span {...tip} role="group" aria-label={b.now ?? word} data-thing={THING.term(TERM[b.colour])} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: side, minHeight: side, justifyContent: "center", fontSize: "var(--fs-lg)" }}>
         <Glyph name={b.colour} size={20} />
         <span>{b.n ?? b.now ?? ""}</span>
       </span>
@@ -128,16 +136,28 @@ function SettingButton(props: { readonly s: SettingView | null; readonly glyph: 
   );
 }
 
-/** The button: the module's act that sets the basics to its answer, its line beside it (under it on a phone). */
-function Balance(props: { readonly k: string; readonly line: string; readonly side: number; readonly phone: boolean }) {
-  const tip = useTip({ title: GANG_WORDS.balanceTitle, line: props.line });
+/**
+ * The button: the module's act that sets the basics to its answer, and its answer beside it (under it on a phone), the
+ * same line before the press and after it. Once the deck holds the answer the module offers no press, and the button
+ * stands with why in its words, so the strip neither loses its line nor moves under the pointer (the slice's p1
+ * lookers, 2026-12-20: pressed, the button and its line went, the strip re-centred and Drift's + came under the pointer).
+ */
+function Balance(props: { readonly k: string | null; readonly answer: string; readonly sources: GangView["answerSources"]; readonly line: string | null; readonly side: number; readonly phone: boolean }) {
+  // The answer in words is the button's tip, pressed or not; at rest it is each colour's mark and count (LN2030).
+  const said = props.line === null ? `${GANG_WORDS.balanced} ${props.answer}` : `${props.line} ${props.answer}`;
+  const tip = useTip({ title: GANG_WORDS.balanceTitle, line: said });
   return (
     <span className="row" data-thing={THING.term(TERM.button)} style={{ gap: 8, alignItems: "center", flexWrap: props.phone ? "wrap" : "nowrap", justifyContent: "center" }}>
-      <ActionButton actionKey={props.k} control={CONTROL.button} tip={tip} style={{ minHeight: props.side }}>
+      <ActionButton actionKey={props.k} control={props.k === null ? undefined : CONTROL.button} tip={tip} reason={props.k === null ? said : undefined} style={{ minHeight: props.side }}>
         <Glyph name="source" size={18} /> {GANG_WORDS.balance}
       </ActionButton>
-      <span data-button-line="" style={{ fontSize: "var(--fs-sm)" }}>
-        {props.line}
+      <span data-button-line="" className="row display" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-lg)" }}>
+        {props.sources.map((x) => (
+          <span key={x.colour} data-answer-colour={x.colour} className="row" style={{ gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
+            <Glyph name={x.colour} size={18} />
+            <span>{x.n}</span>
+          </span>
+        ))}
       </span>
     </span>
   );

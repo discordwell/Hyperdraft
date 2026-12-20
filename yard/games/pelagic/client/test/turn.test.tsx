@@ -104,6 +104,35 @@ describe("the outcome before END TURN", () => {
     expect(n).toBeGreaterThan(100);
     expect(hit).toBeGreaterThan(10);
   });
+
+  it("names what the hunt's turn after it does too, as END TURN's step does it: each follower that dies, Bold's rise and what the hunt eats", () => {
+    // Regression (the slice's p1 lookers, 2026-12-20): the outcome read only Maren's end of the turn, so a guard the
+    // hunt's strike killed, Bold rising there and the kin eating from the fall were never said before END TURN.
+    const blocks = (log: Log<GameEvent>, names: readonly string[]): GameEvent[] => {
+      const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
+      return (log as readonly LogEntry[]).flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
+    };
+    let n = 0;
+    let lateDeaths = 0;
+    let eats = 0;
+    for (const s of turns) {
+      const t = engine.observe(s).turn!;
+      if (t.end.key === KEY.spendOpen || t.outcome === null || t.outcome.maren.unknown) continue;
+      const r = go(s, t.end.key);
+      const fall = blocks(r.log, ["endTurn", "enemyTurn"]).flatMap((e) => asMech(e) ?? []).filter((e) => e.by === FALL);
+      const of = (ev: string) => fall.filter((e) => e.ev === ev);
+      expect([...t.outcome.dies.followers].sort()).toEqual(of(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])).sort());
+      expect(t.outcome.bold).toBe(of(FALL_EV.bold).reduce((m, e) => m + e.n, 0));
+      expect(t.outcome.huntEats).toBe(of(FALL_EV.huntEats).reduce((m, e) => m + e.n, 0));
+      n++;
+      const early = t.outcome.events.filter((e) => e.by === FALL && e.ev === FALL_EV.sink && e.about?.block !== undefined).length;
+      if (t.outcome.dies.followers.length > early) lateDeaths++;
+      if (t.outcome.huntEats > 0) eats++;
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(lateDeaths, "a follower the hunt's turn kills").toBeGreaterThan(0);
+    expect(eats, "a turn the hunt eats").toBeGreaterThan(0);
+  });
 });
 
 describe("a follower's orders", () => {

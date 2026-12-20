@@ -21,7 +21,7 @@ import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
-import { ENDING_PICTURE, SERVICE, route, viewsOf } from "../views.tsx";
+import { ENDING_PICTURE, ENDING_SAID, SERVICE, route, viewsOf } from "../views.tsx";
 
 const box = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);
@@ -237,6 +237,18 @@ describe("the ending", () => {
       expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
     }
     expect(ENDING_PICTURE.won).not.toBe(ENDING_PICTURE.lost);
+  });
+
+  it("says in words how the run ended, either way (the lost page said nothing of the loss; only TITLE's tooltip did)", () => {
+    for (const [m, said] of [
+      [won, ENDING_SAID.won],
+      [lost, ENDING_SAID.lost],
+    ] as const) {
+      const html = drawn(DESK, createElement(views.ending, { model: m, box: DESK, send }));
+      const words = [...html.matchAll(/<p[^>]*data-words="result"[^>]*>([^<]*)<\/p>/g)].map((x) => x[1]!.replace(/&#x27;|&#39;/g, "'"));
+      expect(words).toEqual([said]);
+    }
+    expect(ENDING_SAID.lost).toMatch(/health ran out/);
   });
 
   it("plays the won run's ending pictures over its page first, where the content gives them", () => {

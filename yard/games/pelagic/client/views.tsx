@@ -252,7 +252,13 @@ function Pictures(props: Dressed) {
 export const ENDING_PICTURE = { won: ART.backdrop("bottom", "nursery"), lost: ART.backdrop("bottom", "ribs") } as const;
 
 /** The ending's summary row (at its least: it wraps where the keepsakes are many) and its button, under its picture. */
-const ENDING_ROWS = { summary: 52, button: 52, gap: 14 } as const;
+const ENDING_ROWS = { said: 34, summary: 52, button: 52, gap: 14 } as const;
+
+/**
+ * What the ending says in words, over its summary: how the run ended (the slice's fixer, 2026-12-20: the lost page said
+ * nothing of the loss, only TITLE's tooltip did).
+ */
+export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
 
 /**
  * The ending, either way: one picture, the run's summary under it (how deep she got, her health, the catch, the
@@ -266,12 +272,15 @@ function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const pad = phone ? PHONE.edge : 24;
   const win = windowOf(props.dress, props.box) ?? { x: pad, y: pad, w: props.box.size.w - 2 * pad, h: props.box.size.h - 2 * pad };
-  const pictureH = Math.max(0, win.h - ENDING_ROWS.summary - ENDING_ROWS.button - 2 * ENDING_ROWS.gap);
+  const pictureH = Math.max(0, win.h - ENDING_ROWS.said - ENDING_ROWS.summary - ENDING_ROWS.button - 3 * ENDING_ROWS.gap);
   return (
     <div data-region="ending" data-result={o.screen.result} className="col" style={{ ...at(win), gap: ENDING_ROWS.gap, alignItems: "center" }}>
       <div data-region="ending-picture" style={{ width: win.w, flex: "1 1 0", minHeight: 0, borderRadius: "var(--radius)", overflow: "hidden" }}>
         <Art artKey={won ? ENDING_PICTURE.won : ENDING_PICTURE.lost} w={win.w} h={pictureH} />
       </div>
+      <p data-words="result" className="display" style={{ margin: 0, minHeight: ENDING_ROWS.said, flex: "none", display: "flex", alignItems: "center", fontSize: phone ? 18 : "var(--fs-lg)", textAlign: "center" }}>
+        {won ? ENDING_SAID.won : ENDING_SAID.lost}
+      </p>
       <div data-region="summary" className="row ink display" style={{ minHeight: ENDING_ROWS.summary, maxWidth: win.w, flex: "none", columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: "4px 16px", borderRadius: "var(--radius)" }}>
         <DepthItem act={o.run.act} />
         <Health hp={healthOf(props.model, o)} max={o.run.maxHp} />

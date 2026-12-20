@@ -7,7 +7,7 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/fight.test.tsx
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -24,14 +24,17 @@ import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../content/terms.ts";
+import { fitRow } from "../../skin/theatre.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, playsOf, scryRect } from "../fight.tsx";
+import { frames } from "../facts.tsx";
+import { Fight, SCRY, aims, bodyOf, dropCard, dropOrder, freePlay, intentRows, outcomeLine, outcomeMarks, pressCard, playsOf, scryRect } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Model, PgObs, Shape } from "../shape.tsx";
-import { FIG, KEY, VALUE, mechOf, readKey } from "../shape.tsx";
-import { layoutFor, sceneOf, sizesOf, slotsOf } from "../table.tsx";
+import type { FallView, Model, PgObs, Shape } from "../shape.tsx";
+import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
+import { KIN_PLATE_NEED, foeIntent, isHunter, foePlace, foesInOrder, layoutFor, layoutOf, sceneOf, sizesOf, slotsOf } from "../table.tsx";
+import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
 
@@ -410,7 +413,8 @@ describe("the fight page", () => {
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     for (const h of hand) expect(html, h.name).toContain(`data-action-key="${KEY.spend(h.uid as number)}"`);
     expect(html).toContain(`data-action-key="${KEY.spendBack}"`);
-    expect(html).toMatch(/data-control="end-turn"[^>]*>DONE</);
+    // Its words on the band of END TURN's shell (L61).
+    expect(html).toMatch(/data-control="end-turn"[^>]*>(?:(?!<\/button>)[\s\S])*data-words="end-turn"[^>]*>DONE</);
   });
 
   it("lets a tap and the keys reach a hand card no play takes: its control is marked aria-disabled, never disabled", () => {
@@ -433,8 +437,13 @@ describe("the fight page", () => {
   });
 
   it("gives no control a right click or a hold (LN2064a: those show a card's upgrades, the shell's own)", () => {
-    for (const file of ["fight.tsx", "table.tsx", "gestures.tsx", "cards.tsx"]) {
-      const src = readFileSync(join(import.meta.dirname, "..", file), "utf8");
+    // Every file of the client and of the skin, where cards are offered (stops.tsx, shop.tsx) and the stage is drawn: the
+    // verifier's break ctx-on-offered put a right click on an offered card, in a file this test did not read.
+    const dirs = [join(import.meta.dirname, ".."), join(import.meta.dirname, "..", "..", "skin")];
+    const files = dirs.flatMap((d) => readdirSync(d).filter((f) => /\.tsx?$/.test(f)).map((f) => join(d, f)));
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
       expect(/onContextMenu|contextmenu/i.test(src.replace(/\/\/.*$/gm, "")), file).toBe(false);
     }
   });
@@ -464,5 +473,520 @@ describe("the fight page", () => {
       expect(html, `${c.key}`).toContain(`data-action-key="${esc(c.key as string)}"`);
     }
     expect(html).toContain(`data-action-key="${KEY.ringOff}"`);
+  });
+});
+
+describe("the fight's plates, its intents and its presses (the slice's fixer, 2026-12-20)", () => {
+  type R = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  const overlap = (a: R, b: R): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** A fall with `n` followers on a floor of six, two rows of three. */
+  const floorOf = (n: number) => ({ followers: Array.from({ length: n }, (_, i) => ({ id: 100 + i, row: Math.floor(i / 3), place: i % 3 })), floor: 6 }) as unknown as FallView;
+  /** The hunter and six kin, the crowd the verifier met (L74). */
+  const crowd = [1, 2, 3, 4, 5, 6, 7];
+
+  it("stands every plate apart on one line, at every size of both forms, however crowded the fight (L74)", () => {
+    // Regression: with the hunter and six kin, a kin's plate stood over the hunter's health, and the near row's over the far's.
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes)
+        for (const n of [0, 3, 6]) {
+          const box = boxOf(w, h, form);
+          const l = layoutOf(box, floorOf(n), crowd);
+          const plates: (readonly [string, R])[] = [["Maren", l.plates.hero], ["the hunter", l.plates.hunter], ...l.plates.kin.map((r, i) => [`kin ${i + 1}`, r] as const), ...Object.entries(l.plates.floor).map(([id, r]) => [`follower ${id}`, r] as const)];
+          const at = `${form} ${w}x${h}, ${n} followers`;
+          expect(plates, at).toHaveLength(2 + 6 + n);
+          for (const [what, r] of plates) {
+            expect(r.x, `${at}: ${what}`).toBeGreaterThanOrEqual(l.stage.x);
+            expect(r.x + r.w, `${at}: ${what}`).toBeLessThanOrEqual(l.stage.x + l.stage.w);
+            expect(r.y + r.h, `${at}: ${what}`).toBeLessThanOrEqual(l.bandTop);
+          }
+          for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) expect(overlap(plates[i]![1], plates[j]![1]), `${at}: ${plates[i]![0]} and ${plates[j]![0]}`).toBe(false);
+          // Where the plates' least fits beside the fall (up to three followers and the crowd on every phone), a plate a
+          // finger presses is a tap wide.
+          if (form === "phone" && n <= 3) for (const [what, r] of plates) expect(r.w, `${at}: ${what}`).toBeGreaterThanOrEqual(PHONE.tap);
+        }
+  });
+
+  it("stands the tallest figure past half the figure band as the stage fits it, in every scripted fight at every size of both forms (screen.figure-size)", () => {
+    // Regression: the stage draws a figure no taller than the room the stage's edge and its neighbours on its ground leave
+    // it (the skin's fitRow), and cinema draws it a little under that again (the gate read 133 px drawn of 154 fitted,
+    // 0.864, the least of its pages). Laid with Maren's slot shrunk to make room for her followers, she fitted 152 px at
+    // 1024x768 and drew 140, 18.2% of the screen, in seven fights and composed screens (the slice's fixer, 2026-12-20).
+    const DRAWN = 0.86;
+    let read = 0;
+    for (const f of frames.scripted()) {
+      const s = f.save as State;
+      if (f.save === null || engine.observe(s).screen.view !== "encounter") continue;
+      const m = storeOf(s).getSnapshot().model;
+      for (const { form, sizes } of FORMS)
+        for (const [w, h] of sizes) {
+          const box = boxOf(w, h, form);
+          const scene = sceneOf(m, box);
+          if (scene === null) throw new Error(`${f.id} ${form} ${w}x${h}: no scene`);
+          const top = fitRow(scene).figures.reduce((a, x) => (x.height > a.height ? x : a));
+          expect((top.height * DRAWN) / box.size.h, `${f.id} ${form} ${w}x${h}: the tallest figure, ${top.id}`).toBeGreaterThanOrEqual(FIGURE_LEAST);
+          read++;
+        }
+    }
+    expect(read).toBeGreaterThan(0);
+  });
+
+  it("moves no one already standing when a follower joins a fight with room for it, and never sends Maren outward for one (rest.spec)", () => {
+    // Regression: Maren's kept place was more than her place at its most, so a follower joining at 1024x768 sent her
+    // 11 px outward and the fall and the kin over, and at the page's next rest their plates and intents stood at
+    // opacity 0 (rest.spec, three of three; the slice's fixer, 2026-12-20). Past the plates' least (more figures than
+    // the stage holds at their least, where every place shrinks alike) the fall moves to the side with room, and so may
+    // she.
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes)
+        for (const kin of [0, 1, 2, 3, 4, 5, 6]) {
+          const box = boxOf(w, h, form);
+          const foes = Array.from({ length: kin + 1 }, (_, i) => i + 1);
+          for (let n = 0; n < 6; n++) {
+            const was = layoutOf(box, floorOf(n), foes);
+            const now = layoutOf(box, floorOf(n + 1), foes);
+            const fits = (l: typeof now) => [l.plates.hero, l.plates.hunter, ...l.plates.kin, ...Object.values(l.plates.floor)].every((r) => r.w >= sizesOf(box).plate.least);
+            if (!fits(was) || !fits(now)) continue;
+            const at = `${form} ${w}x${h}, ${kin} kin, follower ${n + 1}`;
+            expect(now.hero.feet.x, `${at}: Maren`).toBeLessThanOrEqual(was.hero.feet.x);
+            if (n > 0 || kin > 3) continue;
+            expect(now.hero.feet.x, `${at}: Maren`).toBe(was.hero.feet.x);
+            expect(now.hunter.feet.x, `${at}: the hunter`).toBe(was.hunter.feet.x);
+            now.kin.forEach((k, i) => expect(k.feet.x, `${at}: kin ${i + 1}`).toBe(was.kin[i]!.feet.x));
+          }
+        }
+  });
+
+  it("stands every foe where it ends while the others arrive: its place is laid for every foe of the page, shown yet or not (start.spec, nothing pops in)", () => {
+    // Regression: the places were laid for the foes the replay showed, so at a fight's start the hunter moved 9 px as
+    // its kin came in, and its plate stood ahead of it.
+    const m = storeOf(firstFight()).getSnapshot().model;
+    const full = layoutFor(m, boxOf(1440, 900, "desk"))!;
+    expect(full.placed.length, "a fight with kin").toBeGreaterThan(1);
+    const hunter = full.placed[0]!;
+    const v = m.view!.encounter!;
+    const onlyHunter = { ...m, view: { ...m.view!, encounter: { ...v, enemies: v.enemies.filter((e) => e.uid === hunter.uid) } } } as Model;
+    for (const [w, h, form] of [[1440, 900, "desk"], [1024, 768, "desk"], [844, 390, "phone"]] as const) {
+      const box = boxOf(w, h, form);
+      const all = layoutFor(m, box)!;
+      const first = layoutFor(onlyHunter, box)!;
+      expect(first.foes.map((e) => e.uid), "the replay shows the hunter alone").toEqual([hunter.uid]);
+      for (const e of all.placed) expect(foePlace(first.l, first.placed, e.uid as number), `${e.name} at ${w}x${h}`).toEqual(foePlace(all.l, all.placed, e.uid as number));
+    }
+  });
+
+  it("rests the glowing count under a follower's open ring on a phone, inert, and gives it back to a finger once the ring shuts", () => {
+    // Regression (screen.phone-press-size, fight-ring at 750 by 340): the ring's Wait stood over 8 px of the count, so
+    // a finger had 36 of its 44.
+    const glowing = (s: State): State => {
+      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { glowing: boolean } } } } };
+      inner.screen.enc.mech.fall.glowing = true;
+      return { ...s, inner: inner as unknown as State["inner"] };
+    };
+    const { joined, ring } = withFollower(firstFight());
+    expect(ring, "a ring opens").not.toBeNull();
+    const countAt = (s: State, w: number, h: number, form: "desk" | "phone"): string => {
+      const { html } = drawn(glowing(s), boxOf(w, h, form));
+      const m = /<span([^>]*)><span[^>]*aria-label="The floor glows"/.exec(html);
+      expect(m, `the count at ${form} ${w}x${h}`).not.toBeNull();
+      return m![1]!;
+    };
+    for (const [w, h] of PHONE_GRID) {
+      expect(countAt(ring!, w, h, "phone"), `ring open, ${w}x${h}`).toContain('inert=""');
+      expect(countAt(joined, w, h, "phone"), `ring shut, ${w}x${h}`).not.toContain("inert");
+    }
+    expect(countAt(ring!, 1440, 900, "desk"), "a desk keeps it beside the ring").not.toContain("inert");
+  });
+
+  it("keeps each foe's intent row, with its guard chip, off every other's in the crowd", () => {
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const l = layoutOf(box, floorOf(3), crowd);
+        const chipW = form === "phone" ? 56 : 54;
+        const rowH = form === "phone" ? PHONE.tap : 34;
+        const heads = crowd.map((uid, i) => {
+          const p = i === 0 ? l.hunter : l.kin[i - 1]!;
+          return { uid, head: { x: p.feet.x, y: p.feet.y - p.height - 6 }, chips: 2, guard: i < 3 ? (form === "phone" ? PHONE.tap : 40) : 0 };
+        });
+        const rows = intentRows(l.stage, heads, chipW, rowH);
+        const rects = heads.map((x) => {
+          const r = rows.get(x.uid)!;
+          const gw = x.guard > 0 ? x.guard + 4 : 0;
+          return { x: r.cx - (x.chips * chipW) / 2 - gw, y: r.bottom - rowH, w: x.chips * chipW + gw, h: rowH };
+        });
+        for (let i = 0; i < rects.length; i++)
+          for (let j = i + 1; j < rects.length; j++) {
+            // Pushed up past the stage's top, a row stands where it can: the test holds those that stay inside.
+            if (rects[i]!.y <= l.stage.y + 2 || rects[j]!.y <= l.stage.y + 2) continue;
+            expect(overlap(rects[i]!, rects[j]!), `${form} ${w}x${h}: the rows of ${heads[i]!.uid} and ${heads[j]!.uid}`).toBe(false);
+          }
+      }
+  });
+
+  it("picks up every card a play takes by a press, and then has a press that plays it: on each of its foes, or on the stage (LN2061c, LN503)", () => {
+    // Regression (the verifier's break aim-pick-dead and LN503): the aim test sent the pick-up itself, and a press on a
+    // card with no foe did nothing at all.
+    const start = firstFight();
+    const obs = engine.observe(start);
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    let free = 0;
+    let aimed = 0;
+    for (const c of hand) {
+      const uid = c.uid as number;
+      const plays = playsOf(engine.legal(obs), uid);
+      const msg = pressCard(plays, null, uid);
+      if (plays.length === 0) {
+        expect(msg, c.name).toBeNull();
+        continue;
+      }
+      expect(msg, c.name).toEqual({ t: "aim", card: uid });
+      expect(pressCard(plays, uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
+      const store = storeOf(start);
+      store.send({ kind: "local", msg: msg! });
+      const m = store.getSnapshot().model;
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
+      const one = freePlay(plays);
+      if (plays.every((p) => p.target !== null)) {
+        aimed++;
+        for (const p of plays) expect(tagsAt(html, `[data-action-key="${p.key}"]`).some((t) => t.includes('data-control="aim-at"')), `${c.name} on ${p.target}`).toBe(true);
+      } else {
+        free++;
+        expect(tagsAt(html, `[data-action-key="${one}"]`).some((t) => t.includes('data-control="aim-stage"')), `${c.name}: the stage plays it`).toBe(true);
+      }
+    }
+    expect(free, "a card with no foe in the first hand").toBeGreaterThan(0);
+    expect(aimed + free).toBeGreaterThan(0);
+  });
+
+  it("plays a card let go on each of its foes or on the stage, and a follower let go on the fall eats or on a chip guards (the verifier's drag-drop-ignored, eat-drag-waits)", () => {
+    // Regression: a card let go on its foe was read as let go on the stage, and a follower let go on the fall waited;
+    // the tests held the gesture table and `playAt`, and not what a drop sends.
+    const start = firstFight();
+    // The first hand, and a card that goes at a foe (the first of the pool whose every play has one) in its first place.
+    const aimedAt = Object.keys(game.content.cards).map((id) => holding(start, id)).find((h) => aims(playsOf(engine.legal(engine.observe(h.s)), h.uid)));
+    expect(aimedAt, "a card of the pool goes at a foe").toBeDefined();
+    let foes = 0;
+    let free = 0;
+    for (const s of [start, aimedAt!.s]) {
+      const obs = engine.observe(s);
+      const { html } = drawn(s, boxOf(1440, 900, "desk"));
+      for (const c of obs.screen.view === "encounter" ? obs.screen.hand : []) {
+        const uid = c.uid as number;
+        const plays = playsOf(engine.legal(obs), uid);
+        expect(dropCard(plays, uid, null), `${c.name} let go off every place`).toBeNull();
+        for (const p of plays) {
+          const on = p.target === null ? DROP.stage : DROP.foe(p.target);
+          expect(tagsAt(html, `[data-drop="${on}"]`).length, `${c.name}: ${on} is a place to let it go`).toBeGreaterThan(0);
+          expect(dropCard(plays, uid, on), `${c.name} let go on ${on}`).toEqual({ kind: "act", key: p.key });
+          if (p.target === null) free++;
+          else foes++;
+        }
+        if (plays.length > 1 && aims(plays)) expect(dropCard(plays, uid, DROP.stage), `${c.name} on the open stage`).toEqual({ kind: "local", msg: { t: "aim", card: uid } });
+      }
+    }
+    expect(foes, "a play on a foe").toBeGreaterThan(0);
+    expect(free, "a play with no foe").toBeGreaterThan(0);
+
+    const s = fed(withFollower(start).joined);
+    const legal = engine.legal(engine.observe(s)).map((l) => l.key as string);
+    const orders = legal.flatMap((k) => { const r = readKey(k); return r?.t === "order" ? [{ key: k, follower: (r as { follower: number }).follower, order: r.order }] : []; });
+    const eats = orders.filter((o) => o.order.kind === "e");
+    expect(eats.length, "an Eat is legal").toBeGreaterThan(0);
+    for (const e of eats) expect(KEY.order(e.follower, dropOrder(DROP.fall)!), "let go on the fall").toBe(e.key);
+    for (const g of orders.filter((o) => o.order.kind === "g" && o.order.guards !== undefined)) expect(KEY.order(g.follower, dropOrder(DROP.guard(g.order.guards!))!), `let go on ${DROP.guard(g.order.guards!)}`).toBe(g.key);
+    expect(dropOrder(DROP.guard("h"))).toEqual({ kind: "g", guards: "h" });
+    expect(dropOrder(DROP.guard(2))).toEqual({ kind: "g", guards: 2 });
+    expect(dropOrder(DROP.stage)).toBeNull();
+    expect(dropOrder(null)).toBeNull();
+  });
+
+  it("rests every hand card on a phone as its spine, its rules left to the peek, at every phone size (LN4011, screen.phone-fits)", () => {
+    // Regression: the phone's hand faces were whole faces at 80 by 92, and could not hold their names or their words.
+    const start = firstFight();
+    for (const [w, h] of PHONE_GRID) {
+      const { html, obs } = drawn(start, boxOf(w, h, "phone"));
+      const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+      expect(hand.length).toBeGreaterThan(0);
+      for (const c of hand) {
+        const at = html.indexOf(`data-card-uid="${c.uid as number}"`);
+        expect(at, `${c.name} at ${w}x${h}`).toBeGreaterThan(-1);
+        const next = html.indexOf("data-card-uid=", at + 1);
+        const card = html.slice(at, next < 0 ? html.length : next);
+        expect(card, `${c.name} at ${w}x${h}: a spine`).toContain("data-card-spine");
+        const rules = /class="card-text"[^>]*style="([^"]*)"/.exec(card)?.[1] ?? "";
+        expect(rules, `${c.name} at ${w}x${h}: its rules at rest`).toContain("visibility:hidden");
+      }
+    }
+  });
+
+  it("marks every foe with what it is, and each pile with its own mark (LN2064a, LN617, LN2088)", () => {
+    const start = firstFight();
+    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
+    const enc = m.obs !== null && m.obs.screen.view === "encounter" ? m.obs.screen : null;
+    expect(enc).not.toBeNull();
+    for (const e of foesInOrder(enc!.enemies)) expect(html, e.name).toContain(`data-thing="${THING.foe(e.enemy as string)}"`);
+    const markIn = (zone: string): string | null => {
+      const at = html.indexOf(`data-zone="${zone}"`);
+      if (at < 0) return null;
+      return /data-pile-mark="([a-z]+)"/.exec(html.slice(at, at + 1200))?.[1] ?? null;
+    };
+    expect(markIn(ZONE.draw)).toBe("unseen");
+    expect(markIn(ZONE.discard)).toBe("spent");
+  });
+
+  it("says a follower's mark and each pile's count once, as a person says them, in both forms (the cold read)", () => {
+    // Regression: a follower's mark's tip began with its name, which its chip says first ("New. New: it joined this
+    // turn"), and a pile said its title and then its number ("Still to draw 7").
+    const { joined } = withFollower(firstFight());
+    for (const { form, sizes } of FORMS) {
+      const [w, h] = sizes[0]!;
+      const { html } = drawn(joined, boxOf(w, h, form));
+      expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
+      expect(html, form).toMatch(/It joined this turn, so it may only guard or wait/);
+      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw"/);
+      expect(html, form).toMatch(/aria-label="\d+ cards? in the spent pile"/);
+    }
+  });
+
+  it("says the cards laid this fight are on the floor, never out of the fight (LN2003)", () => {
+    // Regression (looker-rules, looker-first-timer): the pile of the followers standing and the sources laid was named
+    // "Out of the fight", which a Magic player reads as exile.
+    const { joined } = withFollower(firstFight());
+    for (const { form, sizes } of FORMS) {
+      const { html } = drawn(joined, boxOf(sizes[0]![0], sizes[0]![1], form));
+      expect(html, form).toMatch(/aria-label="\d+ cards? on the floor"/);
+      expect(html.toLowerCase(), form).not.toContain("out of the fight");
+    }
+  });
+
+  it("draws END TURN as the whorled shell with its words on a band, and the mana as a cup with its number (L61)", () => {
+    const start = firstFight();
+    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
+    const end = tagsAt(html, `[data-control="${CONTROL.endTurn}"]`)[0];
+    expect(end).toBeDefined();
+    const after = html.slice(html.indexOf(end!));
+    expect(after.slice(0, after.indexOf("</button>"))).toMatch(/<svg[^>]*viewBox="-58 -58 116 116"[\s\S]*data-words="end-turn"[^>]*>END TURN</);
+    const fall = mechOf(m.obs!)!.fall;
+    const cup = html.slice(html.indexOf('data-region="mana"'));
+    expect(cup).toContain(`data-value-of="${VALUE.manaNow}">${fall.manaNow}<`);
+  });
+});
+
+describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
+  type R = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  const overlap = (a: R, b: R): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** A tag's inline style as numbers in px, by property (renderToStaticMarkup writes `left:12px;top:40px`). */
+  type Px = { readonly left?: number; readonly top?: number; readonly bottom?: number; readonly width?: number; readonly height?: number; readonly "min-width"?: number; readonly "min-height"?: number };
+  const px = (tag: string): Px => {
+    const style = /style="([^"]*)"/.exec(tag)?.[1] ?? "";
+    return Object.fromEntries(style.split(";").flatMap((d) => {
+      const [k, v] = d.split(":");
+      const n = v === undefined ? NaN : Number.parseFloat(v);
+      return k === undefined || Number.isNaN(n) ? [] : [[k.trim(), n]];
+    }));
+  };
+  const floorOf = (n: number) => ({ followers: Array.from({ length: n }, (_, i) => ({ id: 100 + i, row: Math.floor(i / 3), place: i % 3 })), floor: 6 }) as unknown as FallView;
+  const crowd = [1, 2, 3, 4, 5, 6, 7];
+
+  it("draws the undo clear of the piles' column and inside the stage, at every size of both forms (L140)", () => {
+    // Regression (looker-screen, looker-first-timer): on a desk the undo stood at the band's foot under the piles'
+    // column, and once a card was out of the fight a press on its middle hit the hand limit's box.
+    const start = firstFight();
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const { html, m } = drawn(start, box);
+        const l = layoutFor(m, box)!.l;
+        const u = px(tagsAt(html, '[data-control="undo"]')[0]!);
+        const undo: R = { x: u.left!, y: u.top ?? box.size.h - u.bottom! - u["min-height"]!, w: u["min-width"]!, h: u["min-height"]! };
+        const at = `${form} ${w}x${h}`;
+        expect(undo.y + undo.h, at).toBeLessThanOrEqual(l.bandTop);
+        expect(undo.y, at).toBeGreaterThanOrEqual(l.stage.y);
+        const pilesTag = tagsAt(html, '[data-region="piles"]')[0];
+        if (form === "desk") {
+          const p = px(pilesTag!);
+          expect(overlap(undo, { x: p.left!, y: p.top!, w: p.width!, h: p.height! }), at).toBe(false);
+        }
+        for (const r of [l.plates.hero, l.plates.hunter, ...l.plates.kin]) expect(overlap(undo, r), `${at}: a plate`).toBe(false);
+      }
+  });
+
+  it("stands the spend step's prompt over the stage's top, clear of every plate, at every size of both forms (L100)", () => {
+    // Regression (looker-screen): the prompt stood just over the hand's band, under Maren's plate ("SP", "RDS").
+    const spending = stepped(overLimit(firstFight()), KEY.spendOpen);
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const { html, m } = drawn(spending, box);
+        const l = layoutFor(m, box)!.l;
+        const top = px(tagsAt(html, '[data-region="spend"]')[0]!).top!;
+        const at = `${form} ${w}x${h}`;
+        expect(top, at).toBeGreaterThanOrEqual(l.stage.y);
+        for (const r of [l.plates.hero, l.plates.hunter, ...l.plates.kin]) expect(top + PHONE.tap + 8, at).toBeLessThanOrEqual(r.y);
+      }
+  });
+
+  it("marks and says before END TURN the Bite's price, the ink's bill, each follower that dies, Bold's rise and the hunt's meal (synthesis 3.2 step 5)", () => {
+    // Regression (looker-rules, looker-first-timer): the strip said what the hunter loses and what reaches Maren, and
+    // nothing else; guards died, Bold rose and the kin grew with no word.
+    const { joined } = withFollower(firstFight());
+    const o = engine.observe(joined);
+    const t = o.turn!;
+    const f = mechOf(o)!.fall.followers[0]!;
+    const ink = { ...mechOf(o)!.ink, next: { draw: true, health: 2 } };
+    const quiet = { ...t, bite: { ...t.bite, on: false }, ink: { ...t.ink, on: false }, outcome: { ...t.outcome!, dies: { followers: [], foes: [] }, bold: 0, huntEats: 0 } };
+    expect(outcomeMarks(quiet, ink)).toEqual([]);
+    const loud = { ...t, bite: { ...t.bite, on: true, price: 3 }, ink: { ...t.ink, on: true }, outcome: { ...t.outcome!, dies: { followers: [f.id], foes: [] }, bold: 1, huntEats: 2 } };
+    expect(outcomeMarks(loud, ink).map((x) => [x.part, x.glyph, x.n])).toEqual([["bite", "bite", 3], ["bill", "ink", 2], ["dies", "dies", 1], ["bold", "bold", 1], ["eats", "eat", 2]]);
+    const line = outcomeLine(loud, ink, (id) => (id === f.id ? f.name : "?"));
+    expect(line).toContain(`${f.name} dies.`);
+    expect(line).toContain("The Bite costs you 3 health.");
+    expect(line).toContain("2 health, and you draw no card");
+    expect(line).toContain("Bold rises by 1");
+    expect(line).toContain("eats 2 from the fall");
+  });
+
+  it("credits the ink's cloud, not the guards, with what it stops on an inked turn (looker-first-timer 5)", () => {
+    // Regression: an inked turn with no guard said "your guards stop the rest".
+    const { joined } = withFollower(firstFight());
+    const o = engine.observe(joined);
+    const t = o.turn!;
+    const halved = { ...t.outcome!, maren: { total: 6, afterBlock: 3, unknown: false } };
+    const f = mechOf(o)!.fall.followers[0]!;
+    const inkedAlone = { ...t, draft: { ...t.draft, orders: [] }, ink: { ...t.ink, on: true }, outcome: halved };
+    expect(outcomeLine(inkedAlone, null, () => "?")).toContain("3 of the hunt's 6 reaches you; the ink's cloud halves it.");
+    const inkedGuarded = { ...inkedAlone, draft: { ...t.draft, orders: [{ follower: f.id, kind: "g" as const, guards: "h" as const }] } };
+    expect(outcomeLine(inkedGuarded, null, () => "?")).toContain("your guards and the ink's cloud stop the rest");
+    const guarded = { ...inkedGuarded, ink: { ...t.ink, on: false } };
+    expect(outcomeLine(guarded, null, () => "?")).toContain("your guards stop the rest");
+  });
+
+  it("says each mark over a foe in its term's own words, and draws a kin's Guard as the block's bar, never a follower's guard shield (LN2087, LN2088)", () => {
+    // Regression (looker-rules): Through said "It passes every guard" and Beckon "your biggest follower", against the
+    // terms; a kin's Guard wore the guard shield of a follower's order.
+    const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
+    const foe = {
+      uid: 9, enemy: kin, intentHidden: false,
+      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "guard", n: 0, text: "steps in front" }] },
+    } as unknown as EnemyView;
+    const chips = foeIntent(foe)!.chips;
+    const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
+    for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"], ["at-glow", "at-glow"], ["twice", "twice"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
+    expect(chips.find((c) => c.tip === short("guard-intent"))?.glyph).toBe("block");
+    expect(chips.some((c) => c.glyph === "guard")).toBe(false);
+  });
+
+  it("gives every kin's plate on a desk the room its health row needs, however crowded the fight, at every desk size", () => {
+    // Regression (looker-screen, compose-fight-blue at 1024x768): seven foes' plates shrank under the shell's health
+    // row, so each bar ran over the next plate's numbers and the last past the window.
+    // Up to three followers: past that, beside six kin, every plate of both sides shrinks alike (`placesAlong`'s last
+    // rule), and the plates test above holds them apart.
+    for (const [w, h] of SIZE_GRID)
+      for (const n of [0, 1, 2, 3]) {
+        const box = boxOf(w, h, "desk");
+        const l = layoutOf(box, floorOf(n), crowd);
+        for (const [i, r] of l.plates.kin.entries()) expect(r.w, `${w}x${h}, ${n} followers, kin ${i + 1}`).toBeGreaterThanOrEqual(KIN_PLATE_NEED);
+      }
+  });
+
+  it("holds a desk scry's prompt, its card and its answers inside its panel at every desk size", () => {
+    // Regression (looker-screen, fight-scry at 1280x720 and 1440x900): a 170 px card in a 260 px panel left the prompt on
+    // the panel's top edge and the answers across its foot.
+    const scry = (() => {
+      const start = firstFight();
+      for (const id of Object.keys(game.content.cards)) {
+        const inner = structuredClone(start.inner) as unknown as { run: { deck: Record<string, { card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number }[] }; mech: { fall: { mana: Record<string, number> } } } } };
+        const uid = inner.screen.enc.piles.hand[0]!.uid;
+        inner.run.deck[String(uid)]!.card = id;
+        inner.run.deck[String(uid)]!.tier = 0;
+        inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
+        const s = { ...start, inner: inner as unknown as State["inner"] };
+        const r = engine.step(s, `play:${uid}` as ActionKey);
+        if (!r.ok) continue;
+        const o = engine.observe(r.state);
+        if (o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace") return r.state;
+      }
+      return null;
+    })();
+    expect(scry).not.toBeNull();
+    for (const [w, h] of SIZE_GRID) {
+      const box = boxOf(w, h, "desk");
+      const { html } = drawn(scry!, box);
+      const panel = px(tagsAt(html, '[data-region="choice"]')[0]!);
+      const card = [...html.matchAll(/<[a-z]+\s[^>]*data-card-zone="scry"[^>]*>/g)].map((x) => px(x[0]))[0] ?? px(/<div[^>]*data-zone="scry"[^>]*>/.exec(html)?.[0] ?? "");
+      const cardH = card.height ?? panel.height!;
+      const chrome = Math.ceil(SCRY.prompt * 1.2 * SCRY.promptLines) + SCRY.answers + 2 * SCRY.gap + 2 * SCRY.pad;
+      expect(cardH + chrome, `${w}x${h}`).toBeLessThanOrEqual(panel.height!);
+      // Each answer says, in its own words, where the card goes: to the bottom of the pile, never "discard".
+      expect(html, `${w}x${h}`).toMatch(/data-tip-line="Put [^"]+ at the bottom of your pile\."/);
+      // The words the page gives a player (its tooltips and its text); the shell's spoken name for the action, in its
+      // aria-label, is the protocol's (ask T7-spoken-names).
+      const said = [...html.matchAll(/data-tip(?:-line)?="([^"]*)"/g)].map((x) => x[1]!).concat(html.replace(/<[^>]*>/g, " "));
+      expect(said.filter((x) => /discard/i.test(x)), `${w}x${h}: a word of the scry's`).toEqual([]);
+    }
+  });
+
+  it("keeps each foe's intent row off every other foe's figure in a crowd, where the stage has room, at every desk size", () => {
+    // Regression (looker-screen, fight-statuses and compose-fight-blue): moved off each other, a row landed on another
+    // foe's body (the bottom-middle squid's intent on the top-left squid).
+    let held = 0;
+    for (const [w, h] of SIZE_GRID)
+      for (const n of [0, 2]) {
+        const box = boxOf(w, h, "desk");
+        const l = layoutOf(box, floorOf(n), crowd);
+        const heads = crowd.map((uid, i) => {
+          const p = i === 0 ? l.hunter : l.kin[i - 1]!;
+          return { uid, head: { x: p.feet.x, y: p.feet.y - p.height - 6 }, chips: 2, guard: i < 3 ? 40 : 0, body: bodyOf(p) };
+        });
+        const rows = intentRows(l.stage, heads, 54, 34);
+        for (const x of heads) {
+          const r = rows.get(x.uid)!;
+          const gw = x.guard > 0 ? x.guard + 4 : 0;
+          const rect = { x: r.cx - (x.chips * 54) / 2 - gw, y: r.bottom - 34, w: x.chips * 54 + gw, h: 34 };
+          if (rect.y <= l.stage.y + 2) continue;
+          for (const o of heads) if (o.uid !== x.uid) expect(overlap(rect, o.body), `${w}x${h}, ${n} followers: ${x.uid}'s row on ${o.uid}'s figure`).toBe(false);
+          held++;
+        }
+      }
+    expect(held).toBeGreaterThan(0);
+  });
+
+  it("lets a press on the fall's box reach the stage under it while a card with no foe is held (LN503)", () => {
+    // Regression (looker-screen, a phone at 750x340): a tap on the stage's middle opened the fall's words and laid nothing.
+    const start = firstFight();
+    const obs = engine.observe(start);
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    const free = hand.find((c) => { const p = playsOf(engine.legal(obs), c.uid as number); return p.length > 0 && freePlay(p) !== null && !aims(p); });
+    expect(free, "a card with no foe in the opening hand").toBeDefined();
+    for (const box of [boxOf(1440, 900, "desk"), boxOf(750, 340, "phone")]) {
+      const store = storeOf(start);
+      store.send({ kind: "local", msg: { t: "aim", card: free!.uid as number } });
+      store.settleNow();
+      const m = store.getSnapshot().model;
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box })));
+      expect(tagsAt(html, '[data-control="aim-stage"]').length, box.form).toBe(1);
+      expect(tagsAt(html, `[data-zone="${ZONE.fall}"]`)[0], box.form).toMatch(/pointer-events:none/);
+    }
+  });
+
+  it("draws an eater's order as a dotted line to the fall and a guard's as a solid line to its strike (synthesis 3.1)", () => {
+    // Regression (looker-rules): a guard's line was dashed, and an eater or a tender drew no line at all.
+    const s = fed(withFollower(firstFight()).joined);
+    const legal = engine.legal(engine.observe(s)).map((l) => l.key as string);
+    const orderOf = (kind: string) => legal.find((k) => { const r = readKey(k); return r?.t === "order" && (r.order as { kind: string; guards?: unknown }).kind === kind && (kind !== "g" || (r.order as { guards?: unknown }).guards !== undefined); });
+    const eat = orderOf("e");
+    const guard = orderOf("g");
+    expect(eat, "an Eat is legal").toBeDefined();
+    expect(guard, "a guard on a strike is legal").toBeDefined();
+    for (const box of [boxOf(1440, 900, "desk"), boxOf(750, 340, "phone")]) {
+      const eating = drawn(stepped(s, eat!), box).html;
+      const fall = tagsAt(eating, '[data-line="fall"]');
+      expect(fall.length, `${box.form}: the eater's line`).toBe(1);
+      expect(fall[0], box.form).toMatch(/stroke-dasharray:1 7/);
+      const guarding = drawn(stepped(s, guard!), box).html;
+      const line = tagsAt(guarding, '[data-line="guard"]');
+      expect(line.length, `${box.form}: the guard's line`).toBe(1);
+      expect(line[0], box.form).not.toMatch(/stroke-dasharray/);
+    }
   });
 });

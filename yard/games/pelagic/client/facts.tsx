@@ -37,8 +37,11 @@ export const FIELD = { deck: "deck", draw: "draw", discard: "discard", choiceLef
 /** A flag of a strike (core AttackOp `flags`, `through`, `atGlow:…`) as the glyph that marks it (shape.tsx GLYPHS). */
 const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", beckon: "beckon", gape: "gape", atGlow: "at-glow" };
 
-/** The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, guard: { glyph: "guard", counted: false } };
+/**
+ * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
+ * Guard is the block's bar, never a follower's guard shield (LN2088; the slice's p1 fixer, 2026-12-20).
+ */
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, guard: { glyph: "block", counted: false } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
@@ -328,6 +331,49 @@ function fightUntil(variant: string | null, c: CaseDef, wanted: (o: PgObs) => bo
 /** How many followers stand on Maren's floor. */
 const standing = (o: PgObs): number => mechOf(o)?.fall.followers.length ?? 0;
 
+/** Whether a map's stop kind is a harder fight (content map kinds: a fight of the elite tier). */
+const harderKind = (kind: string): boolean => {
+  const d = game.content.map?.kinds[kind]?.does;
+  return d?.does === "fight" && d.tier === "elite";
+};
+
+/** Whether a board offers a harder fight among its ways on beside a plain one: the choice `screen.harder-way` reads. */
+export function offersHarder(o: Observation): boolean {
+  const map = o.run.map;
+  if (o.screen.view !== "board" || map === undefined || map.next.length < 2) return false;
+  const kinds = map.next.map((id) => map.stops.find((x) => x.id === id)?.kind ?? "");
+  return kinds.some(harderKind) && kinds.some((k) => !harderKind(k));
+}
+
+/** The seeds a walk tries for a board that offers a harder fight beside a plain one. */
+const HARDER_SEEDS = 12;
+
+/**
+ * The first board of a walk that offers a harder fight beside a plain one, from seed 1 up, Maren tough and drawn at her
+ * own health; null when no walk meets one. The slice's fixer, 2026-12-20: the walk of seed 1 recorded each act's first
+ * board alone, none offered a hard fight, and `screen.harder-way` read no harder way on any recorded page.
+ */
+export function harderBoard(variant: string | null): PgState | null {
+  for (let n = 1; n <= HARDER_SEEDS; n++) {
+    const start = firstInner(variant, n);
+    const maxHp = start.run.maxHp;
+    let s = enter(withHealth(start, TOUGH, TOUGH));
+    const met = new Set<string>();
+    for (let i = 0; i < WALK && s.inner.screen.screen !== "over"; i++) {
+      const o = engine.observe(s);
+      if (offersHarder(o)) return own(s, maxHp);
+      const key = policyKey(s, met);
+      const taken = engine.legal(o).find((x) => x.key === key);
+      const kind = taken === undefined ? null : kindOf(o, taken);
+      if (kind !== null) met.add(`kind:${kind}`);
+      const next = go(s, key);
+      if (next === null) break;
+      s = next;
+    }
+  }
+  return null;
+}
+
 /** The motion levels a blow is staged at. */
 const LEVELS = ["light", "off", "lively"] as const;
 
@@ -372,7 +418,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const cached = made.get(variant);
   if (cached !== undefined) return cached;
   const out: FrameRecord[] = [
-    { id: "title", tags: [composeTag("home")], save: null },
+    { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
@@ -389,7 +435,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   // The run's introduction over its first page, as a new run opens it: one frame of each of its screens, in order (page.ts
   // INTRO_TAG and INTRO_SCREEN_TAG; the intro question reads the last).
   const first = enter(firstInner(variant));
-  introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, first, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
+  // The composed home is the first of them, the gang on its ledge at the shelf's edge: the title draws no picture, so a
+  // home composed from it read one hue (the slice's fixer, 2026-12-20; the verifier's finding 8).
+  introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, first, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`, ...(i === 0 ? [composeTag("home")] : [])]));
 
   // ---- the walk: the whole descent, Maren tough
   const maxHp = first.inner.run.maxHp;
@@ -490,6 +538,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     lost = next;
   }
   if (lost.inner.screen.screen === "over") push(`ending-${lost.inner.screen.result}`, lost);
+
+  // ---- a board that offers a harder fight beside a plain one (`screen.harder-way`): the walk's own when it meets one
+  push("run-harder", harderBoard(variant));
 
   // ---- what the walk may not meet, built on its first fight
   const fight = out.find((f) => f.id === "fight")?.save as PgState | undefined;

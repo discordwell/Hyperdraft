@@ -187,9 +187,9 @@ describe("a foe's intent read as chips", () => {
     ]);
   });
 
-  it("is an Eat with its number, a guard with none, and a Call with how many come", () => {
+  it("is an Eat with its number, a kin's Guard as the block's bar with none, and a Call with how many come", () => {
     expect(heldChips({ part: "mech", by: "fall", ev: "eat", n: 2, text: "" } as unknown as PartView)).toEqual([{ glyph: "eat", n: 2, times: 1 }]);
-    expect(heldChips({ part: "mech", by: "fall", ev: "guard", n: 0, text: "" } as unknown as PartView)).toEqual([{ glyph: "guard", n: null, times: 1 }]);
+    expect(heldChips({ part: "mech", by: "fall", ev: "guard", n: 0, text: "" } as unknown as PartView)).toEqual([{ glyph: "block", n: null, times: 1 }]);
     expect(heldChips({ part: "arrives", arrivals: [{ enemy: "kin_squid", name: "Squid", count: 2 }] } as unknown as PartView)).toEqual([{ glyph: "call", n: 2, times: 1 }]);
   });
 });

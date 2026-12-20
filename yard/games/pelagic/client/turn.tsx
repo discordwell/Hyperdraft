@@ -17,13 +17,14 @@ import { createLog, encSim, forecastTurn, gameForRun, payloadsOf, planOf } from 
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
+import { answerSentence, buttonAnswer, buttonLine, heldAsAnswered } from "../mechanics/fall/button.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
 import { bitePrice, byJoined, keywordN } from "../mechanics/fall/round.ts";
 import { inkGiven } from "../mechanics/ink/bill.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, Order, StrikeRef } from "../mechanics/types.ts";
-import { FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
+import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
 import type { FallPayload, GangView, OrderChoice, Outcome, PgState, RingChoice, TurnView } from "./shape.tsx";
 import { KEY, draftOf } from "./shape.tsx";
 
@@ -187,27 +188,33 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
   if (problemIn(es, draft) !== null) return null;
   const hunter = theHunter(es);
   const events: MechEvent[] = [];
+  // The fall's events of the hunt's turn on the copy: what dies there, Bold, and what the hunt eats (the preview names
+  // each before END TURN, synthesis 3.2 step 5; the slice's p1 fixer, 2026-12-20). Not claims: `events` is the turn's end.
+  const later: MechEvent[] = [];
   let lost = 0;
   const fc = forecastTurn(es, {
     payload: payloadText(draft),
     listen(e, enemyTurn) {
-      if (enemyTurn) return;
-      if (e.e === "mech") events.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
-      else if (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === hunter && e.delta < 0) lost -= e.delta;
+      if (e.e === "mech") {
+        const ev: MechEvent = e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about };
+        (enemyTurn ? later : events).push(ev);
+      } else if (!enemyTurn && e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === hunter && e.delta < 0) lost -= e.delta;
     },
   });
   const fall = events.filter((e) => e.by === FALL);
   const of = (ev: string) => fall.filter((e) => e.ev === ev);
+  const both = (ev: string) => [...events, ...later].filter((e) => e.by === FALL && e.ev === ev);
   return {
     events,
     eats: fall.filter((e) => (e.ev === FALL_EV.eat || e.ev === FALL_EV.gulp) && e.about?.block !== undefined).map((e) => ({ follower: e.about!.block!, bites: e.n })),
     blocks: of(FALL_EV.block).flatMap((e) => (e.about?.foe === undefined ? [] : [{ kin: e.about.foe as number, striker: e.n }])),
     hunter: lost,
     dies: {
-      followers: of(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])),
-      foes: of(FALL_EV.sink).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
+      followers: both(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])),
+      foes: both(FALL_EV.sink).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
     },
-    bold: of(FALL_EV.bold).reduce((n, e) => n + e.n, 0),
+    bold: both(FALL_EV.bold).reduce((n, e) => n + e.n, 0),
+    huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: planOf(es, fc).unknown.length > 0 },
   };
 }
@@ -219,10 +226,19 @@ export const BUTTON_KEY = `mech:${FALL}:button`;
  * The basic sources and the button on a page between fights (the board, a reward, the shop): every setting the
  * observation lists with its `now`, and the button's act with its one line. Null where neither is.
  */
-export function gangOf(o: Observation): GangView | null {
+export function gangOf(o: Observation, g: Game = game): GangView | null {
   const s = o.screen;
   if (s.view !== "board" && s.view !== "reward" && s.view !== "fence") return null;
   const settings = s.settings ?? [];
   const button = s.hub?.find((h) => (h.key as string) === BUTTON_KEY) ?? null;
-  return settings.length === 0 && button === null ? null : { settings, button };
+  if (settings.length === 0 && button === null) return null;
+  // The module's answer for the deck: its whole line once the deck holds it (with the colour it leaves short), else
+  // its sentence, which the button would set.
+  const deck = o.run.deck.map((c) => ({ card: c.card, tier: c.tier }));
+  const a = buttonAnswer(g, deck);
+  // Its colours in the sentence's order: most first, then the colours' own order.
+  const answerSources = COLOURS.filter((c) => a.sources[c] > 0)
+    .sort((x, y) => a.sources[y] - a.sources[x] || COLOURS.indexOf(x) - COLOURS.indexOf(y))
+    .map((colour) => ({ colour, n: a.sources[colour] }));
+  return { settings, button, answer: heldAsAnswered(g, deck, a) ? buttonLine(g, deck) : `${answerSentence(a)}.`, answerSources };
 }

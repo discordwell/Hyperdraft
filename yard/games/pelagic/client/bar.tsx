@@ -35,10 +35,17 @@ const BAR_REST = { phone: 500, desk: 600, kit: { phone: PHONE.tap + 14, desk: 46
 /** A keepsake's room on the bar: its picture, or a tap's room round it on a phone, and the gap after it. */
 const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
 
+/**
+ * The room a phone's fight gives its piles and the hand's limit in the bar's middle (fight.tsx; the slice's fixer,
+ * 2026-12-20: in the rail each was under a tap): four marks of a tap each, their gaps, and the middle's own gaps.
+ */
+export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28;
+
 /** How many keepsakes the bar draws as themselves on this box beside the rest of it; the rest are in their drawer. */
 export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
   const form = box.form === "phone" ? "phone" : "desk";
-  const rest = BAR_REST[form] + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
+  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM : 0;
+  const rest = BAR_REST[form] + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
   return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM[form]));
 }
 
@@ -90,9 +97,12 @@ function Thing(props: { readonly page: string; readonly children: ReactNode }) {
  * first `upTo` of them where room is short (the rest are in the keepsakes' drawer).
  */
 export function Keepsakes(props: { readonly o: Observation; readonly size?: number; readonly upTo?: number }) {
+  // On a phone each is tapped in a tap's room round its picture, so the gap keeps those rooms apart (at 4 px a finger
+  // found 28 px of each, LN4011; the slice's fixer, 2026-12-20).
+  const phone = useForm() === "phone";
   if (props.o.run.relics.length === 0) return null;
   return (
-    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+    <span data-region="relics" className="row" style={{ gap: phone ? Math.max(4, PHONE.tap - (props.size ?? 24)) : 4, alignItems: "center", flexWrap: "nowrap" }}>
       {props.o.run.relics.slice(0, props.upTo).map((r) => (
         <Thing key={r.relic} page={THING.relic(r.relic)}>
           <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
@@ -156,7 +166,8 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
   const o = pageObs(props.model);
   if (o === null) return null;
   return (
-    <div data-region="keepsakes" className="col" style={{ gap: 12 }}>
+    // Its edge keeps a phone's tap room round each picture inside the drawer, which cuts what passes it (38 of 44 px).
+    <div data-region="keepsakes" className="col" style={{ gap: 12, padding: 6 }}>
       {o.run.relics.map((r) => (
         <div key={r.relic} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
           <Thing page={THING.relic(r.relic)}>
@@ -178,7 +189,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode }) {
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;
@@ -190,6 +201,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
     <ShellBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.box, o, dress) }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+      {...(props.middle === undefined ? {} : { middle: props.middle })}
       left={
         <>
           <Health hp={hp} max={o.run.maxHp} />

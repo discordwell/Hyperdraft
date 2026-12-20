@@ -126,7 +126,9 @@ function Stock(props: Page) {
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
   const phone = props.box.form === "phone";
-  const size: Size = phone ? l.small : l.card;
+  // Every card offered whole at the stop's card size (the slice's fixer, 2026-12-20: at 96 by 134 names and words were
+  // cut on a phone and on the clean-out); the body scrolls where a row runs past it.
+  const size: Size = l.card;
   const foot = leave === null && others.length === 0 ? null : (
     <Foot box={props.box} others={others}>
       {leave !== null && <Leave k={leave} box={props.box} />}
@@ -193,11 +195,13 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
             <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.1 }}>
               {props.name}
             </span>
+            {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
             <Price n={props.price} on={props.k === null ? [] : [props.k]} sold={props.sold} />
           </span>
-        </span>
+        </span>{" "}
         <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-          <RulesText text={props.text} size={phone ? PHONE.rules : 13} tips={true} />
+          {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
+          <RulesText text={props.text} size={phone ? PHONE.rules : 13} tips={!phone} />
         </span>
       </ActionButton>
     </span>
@@ -251,7 +255,7 @@ function CleanOut(props: Page) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.endsAll} kept={f.kept ?? []} box={props.box} />}>
-      <Offered zone="remove" size={l.small} gap={l.gap} cards={cards} />
+      <Offered zone="remove" size={l.card} gap={l.gap} cards={cards} />
     </StopPage>
   );
 }

@@ -34,7 +34,8 @@ export const marks = {
   drift: ground + drift,
   heat: ground + heat,
   generic: pearl,
-  rarity: fill(bead(12, 12, 10) + bead(9, 8, 2.7)),
+  // A card's rarity is a star, never the cost's pearl (LN2088: one mark a thing; the slice's p1 fixer, 2026-12-20).
+  rarity: fill('M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'),
   source: line('M3 7Q12 11 21 7L19 19Q12 23 5 19Z') + fill(bead(12, 4, 2.5)),
   health: fill('M12 22C-9 7 6 -2 12 6C18 -2 33 7 12 22'),
   catch: fish,
@@ -48,12 +49,16 @@ export const marks = {
   eat: fill('M1 16Q3 3 22 3L16 8L8 12L18 17L23 15Q20 24 3 20Z' +
     bead(7,9,1.5) + bead(19,11,2.6)),
   tend: line('M2 16Q12 25 22 16M12 3V13M7 8H17', 3.4),
-  wait: line('M7 5V19M17 5V19', 4.5),
+  // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
+  wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
   fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),
   ink: cloud,
   bite: fill('M2 3Q16 1 22 12L12 9L9 13L6 8ZM3 12L9 16L18 15Q14 24 2 21Z'),
   bold: fill('M2 21V7L8 12L12 2L16 12L22 7V21Z'),
-  block: line('M4 5L20 19M4 19L20 5', 4) + line('M3 3L2 8M21 3L22 8'),
+  // A kin's block is a bar, never a follower's guard shield (synthesis 3.1, LN2088; the slice's p1 fixer, 2026-12-20).
+  block: line('M3 12H21', 5) + line('M4 5V19M20 5V19', 2.8),
+  // A follower that dies if the turn ends now: it sinks to the floor (the preview, synthesis 3.2 step 5).
+  dies: line('M12 2V14M6 9L12 15L18 9M3 20Q7 17 12 20T21 20', 2.8),
   call: fill('M2 2L8 7Q17 6 17 15Q9 17 6 10L1 11L4 7Z' + bead(20,20,3)) +
     line('M14 3L19 7',2.5),
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),

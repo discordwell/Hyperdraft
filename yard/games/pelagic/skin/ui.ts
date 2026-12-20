@@ -98,16 +98,19 @@ export function block(x: number, y: number, endX: number, endY: number) {
     group(mx, my - 17, dot(0, 0, 15, p.ink) + dot(0, 0, 13, p.paper) + mark('guard', 0, 0, p.ink, .7))
 }
 
-export function endTurn(x: number, y: number, k = 1) {
+/** End turn's whorled shell roundel round (0, 0), radius 57, with no band and no words: the page writes its own. */
+export function endTurnShell() {
   let whorl = ''
   for (let i = 0; i <= 100; i++) {
     const a = i * .15, r = 45 * Math.exp((i - 100) * .029)
     whorl += (i ? 'L' : 'M') + r * Math.cos(a) + ' ' + r * Math.sin(a)
   }
-  const shell = dot(0, 0, 57, p.ink) + dot(0, 0, 54, p.paper) +
+  return dot(0, 0, 57, p.ink) + dot(0, 0, 54, p.paper) +
     dot(0, 0, 50, p.ink) + dot(0, 0, 48, p.leaf) +
     shape(whorl, 'none', p.paper, 10) + shape(whorl, 'none', p.ink, 3.5)
-  return group(x, y, shell + box(-59, 10, 118, 33, 15, p.ink) +
+}
+export function endTurn(x: number, y: number, k = 1) {
+  return group(x, y, endTurnShell() + box(-59, 10, 118, 33, 15, p.ink) +
     text('End turn', 0, 33, 19, p.paper, 760), k)
 }
 
@@ -116,9 +119,13 @@ export function button(label: string, x: number, y: number, k = 1, bright = true
   return group(x, y, shape('M-86 0Q-74 -29 -44 -29H44Q74 -29 86 0Q74 29 44 29H-44Q-74 29 -86 0', col, p.ink, 3) +
     shape('M-74 0Q-68 -13 -56 -17M74 0Q68 13 56 17', 'none', p.ink, 1.65) + dot(-67, 5, 2, p.ink) + dot(67, -5, 2, p.ink) + text(label, 0, 7, 20, p.ink, 760), k)
 }
+/** The mana's shell cup round (0, 0), from -76 to 76 across and -54 to 53 down, with no beads and no words. */
+export function cup() {
+  return shape('M-73 5Q-76 -38 -43 -32Q-25 -53 0 -39Q25 -53 43 -32Q76 -38 73 5Q68 48 0 51Q-68 48 -73 5Z', '#699378', p.ink, 3) +
+    shape('M-68 5Q-68 -28 -38 -26Q-25 -42 0 -34Q25 -42 38 -26Q68 -28 68 5Q60 35 0 36Q-60 35 -68 5Z', p.ink, p.glow, 1.5)
+}
 export function bank(x: number, y: number, k = 1, available: Mana[] = ['Glow', 'Glow', 'Drift', 'Heat']) {
-  let a = shape('M-73 5Q-76 -38 -43 -32Q-25 -53 0 -39Q25 -53 43 -32Q76 -38 73 5Q68 48 0 51Q-68 48 -73 5Z', '#699378', p.ink, 3)
-  a += shape('M-68 5Q-68 -28 -38 -26Q-25 -42 0 -34Q25 -42 38 -26Q68 -28 68 5Q60 35 0 36Q-60 35 -68 5Z', p.ink, p.glow, 1.5)
+  let a = cup()
   a += text('Mana', -15, -6, 16, p.paper, 650) + text(String(available.length), 26, -4, 30, p.leaf, 800)
   available.forEach((s, i) => {
     const x = (i - (available.length - 1) / 2) * Math.min(28, 116 / available.length)

@@ -124,10 +124,15 @@ export type Outcome = {
   readonly blocks: readonly { readonly kin: number; readonly striker: number }[];
   /** What the hunter loses in her turn: strikes that reach it and the Bite (`strike`, `bite`). */
   readonly hunter: number;
-  /** What dies and sinks (`sink`): followers by id, foes by uid. */
+  /**
+   * What dies and sinks (`sink`): followers by id, foes by uid, at the turn's end and in the hunt's turn after it (a guard
+   * a strike kills dies there; the slice's p1 fixer, 2026-12-20: guards died with no word before END TURN).
+   */
   readonly dies: { readonly followers: readonly number[]; readonly foes: readonly number[] };
-  /** Bold's rise (`bold`), or 0. */
+  /** Bold's rise (`bold`) at the turn's end and in the hunt's turn, or 0. */
   readonly bold: number;
+  /** What the hunt eats from the fall in its turn (`hunt-eats`), in bites, or 0: each bite a kin's +1/+1. */
+  readonly huntEats: number;
   /** What reaches Maren in the hunt's turn (the plan's `total`, `afterBlock`, `unknown`): halved when inked. */
   readonly maren: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
 };
@@ -162,6 +167,18 @@ export type TurnView = {
 export type GangView = {
   readonly settings: readonly SettingView[];
   readonly button: HubView | null;
+  /**
+   * The button's answer for the deck as it stands, in the module's words (mechanics/fall/button.ts `answerSentence`: "5
+   * sources: 3 Glow, 2 Drift, for a curve of 2.4"), before the press and after it, when the button is no longer offered
+   * (LN2030; the slice's p1 lookers, 2026-12-20: the strip said only totals, and nothing once pressed).
+   */
+  readonly answer: string;
+  /**
+   * The answer's sources by colour, most first, as the strip draws them at rest: a colour's mark and its count, the
+   * sentence behind the button's tip. The sentence at rest put the intro's and the Unknown's pages over their word
+   * budget (pnpm gfx, the slice's p1 fixer, 2026-12-20).
+   */
+  readonly answerSources: readonly { readonly colour: Colour; readonly n: number }[];
 };
 
 /**
@@ -390,7 +407,7 @@ export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "bite", "bold", "block",
+  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "bite", "bold", "block", "dies",
   // the hunt's intents and marks (3.2 step 3)
   "call", "grow", "through", "beckon", "gape", "twice", "at-glow", "hidden",
   // statuses (8.4)
@@ -426,6 +443,12 @@ export type FightLayout = {
   /** The hunt's side: the hunter, then each kin by its order. */
   readonly hunter: { readonly feet: Point; readonly height: number };
   readonly kin: readonly { readonly feet: Point; readonly height: number }[];
+  /**
+   * Each figure's plate, on one line along the foot of the stage, each under its figure and none over another, however
+   * crowded the floor (the slice's fixer, 2026-12-20, L74: with six kin a kin's plate covered the hunter's health, and the
+   * near row's chips sat over the far row's plates). `floor` by follower id.
+   */
+  readonly plates: { readonly hero: Rect; readonly hunter: Rect; readonly kin: readonly Rect[]; readonly floor: Readonly<Record<number, Rect>> };
   readonly fall: Rect;
   readonly sources: Rect;
   readonly hand: Rect;
@@ -443,7 +466,7 @@ export type FightLayout = {
 //   pack's keys into the client's, a pack `endTurn:<p>` into itself; `enter` = `{ inner, draft: proposal, ring: null,
 //   spending: false }`); `redraft(prev: FallPayload | null, inner: GameState): FallPayload | null`.
 // turn.tsx (engine): `turnOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnView | null`;
-//   `outcomeOf(inner: GameState, draft: FallPayload): Outcome | null`; `gangOf(o: Observation): GangView | null`.
+//   `outcomeOf(inner: GameState, draft: FallPayload): Outcome | null`; `gangOf(o: Observation, g?: Game): GangView | null`.
 // slice.tsx (engine): `slice: Slice<Shape>`; `cancel(l: Local): Local | null`.
 // table.tsx (fight): `layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]): FightLayout`;
 //   `sceneOf(m: Model, box: DesignBox): StageScene | null`.

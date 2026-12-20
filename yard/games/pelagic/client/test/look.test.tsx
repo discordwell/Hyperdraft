@@ -1,5 +1,6 @@
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/actors.ts";
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
@@ -233,5 +234,29 @@ describe("art made in Node", () => {
     for (const card of cards) if (cardOf(game, card.id)?.kind === "follower") actor("follower", card.id);
     actor("follower", "fry");
     for (const id of Object.keys(game.content.enemies)) actor("foe", id);
+  });
+});
+
+describe("the 3D stage where WebGL2 makes no context (the slice's p1 fixer, 2026-12-20)", () => {
+  it("throws in render, so the shell's fallback draws the flat stage, and draws as before where a context is made (LN2038)", async () => {
+    // Regression (looker-rules): with WebGL switched off in the browser, WebGL2RenderingContext still exists, the 3D
+    // stage failed outside React's render, and the fight showed no figure while the page threw on every frame.
+    const { Theatre: stage, forgetWebgl2 } = await import("../../skin/theatre.ts");
+    const Theatre = stage as (props: StageProps) => unknown;
+    const scene = { rect: { x: 0, y: 0, w: 800, h: 400 }, backdrop: ART.backdrop("blue", "fight"), figures: [], acting: null, bandTop: 400 };
+    const props = { scene } as unknown as StageProps;
+    const was = (globalThis as { document?: unknown }).document;
+    const withContext = (gl: unknown) => ({ createElement: () => ({ getContext: () => gl }) });
+    try {
+      (globalThis as { document?: unknown }).document = withContext(null);
+      forgetWebgl2();
+      expect(() => Theatre(props)).toThrow(/WebGL2/);
+      (globalThis as { document?: unknown }).document = withContext({ getExtension: () => null });
+      forgetWebgl2();
+      expect(Theatre(props)).not.toBeNull();
+    } finally {
+      (globalThis as { document?: unknown }).document = was;
+      forgetWebgl2();
+    }
   });
 });

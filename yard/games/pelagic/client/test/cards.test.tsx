@@ -15,6 +15,7 @@ import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
 import { costOf } from "../../mechanics/fall/mana.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, upgradesOf } from "../cards.tsx";
+import { marks } from "../../skin/marks.ts";
 import { GLYPHS } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 
@@ -107,5 +108,15 @@ describe("every card of the pool, at both tiers", () => {
       expect(headOfFace(up[0]!)?.cost ?? null, def.id).toEqual(headOf(def.id, 1)!.cost);
       expect(upgradesOf(def.id, true), def.id).toEqual([]);
     }
+  });
+});
+
+describe("the skin's marks", () => {
+  it("draws each thing with a picture of its own: no two marks are one picture (LN2088)", () => {
+    // Regression (looker-rules, 2026-12-20): a card's rarity pearls were the cost's generic pearl, and a kin's Guard
+    // wore the follower's guard shield.
+    const by = new Map<string, string[]>();
+    for (const [name, svg] of Object.entries(marks)) by.set(svg, [...(by.get(svg) ?? []), name]);
+    expect([...by.values()].filter((names) => names.length > 1)).toEqual([]);
   });
 });

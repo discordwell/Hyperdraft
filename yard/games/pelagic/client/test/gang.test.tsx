@@ -20,7 +20,7 @@ import { COLOURS } from "../../mechanics/types.ts";
 import { GANG_DRAWER, basicsOf, countOf, otherSettings, settingKey } from "../gang.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
-import { CONTROL } from "../shape.tsx";
+import { CONTROL, THING } from "../shape.tsx";
 import { sizesOf } from "../table.tsx";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
@@ -72,6 +72,15 @@ const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("
 /** Each opening tag that carries `name="value"`. */
 const tagsWith = (markup: string, name: string, value: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => unescape(m[0])).filter((t) => t.includes(` ${name}="${value}"`));
 
+/** The count a colour's basics draw: the text of the number beside its mark, as the page draws it. */
+function drawnCount(markup: string, colour: string): string | null {
+  const at = markup.indexOf(`data-basics="${colour}"`);
+  if (at < 0) return null;
+  const label = markup.indexOf(`data-thing="${THING.term(colour)}"`, at);
+  if (label < 0) return null;
+  return /<span>([^<]*)<\/span>/.exec(markup.slice(label, label + 2000))?.[1] ?? null;
+}
+
 describe("the gang strip between fights", () => {
   for (const [kind, page] of [
     [STOP.shop, "the cleaners"],
@@ -90,7 +99,9 @@ describe("the gang strip between fights", () => {
         expect(tags[0]).toContain(`data-action-key="${s.key}"`);
       }
       // What each colour stands at, in the module's words, is drawn beside its controls.
-      for (const b of basicsOf(gang!)) if (b.now !== null) expect(markup).toContain(`aria-label="${b.now}"`);
+      // Its count drawn, not only said to a reader (the verifier's break gang-now-hidden: the drawn number was dropped and
+      // the aria-label alone still passed).
+      for (const b of basicsOf(gang!)) if (b.now !== null) expect(drawnCount(markup, b.colour), b.colour).toBe(String(b.n ?? b.now));
       // The button, while the deck's basics differ from its answer, with its one line.
       if (gang!.button !== null) {
         expect(tagsWith(markup, "data-control", CONTROL.button)[0]).toContain(`data-action-key="${gang!.button.key}"`);
@@ -109,6 +120,34 @@ describe("the gang strip between fights", () => {
     const after = basicsOf(obsOf(store).gang!).find((b) => b.colour === "glow")!;
     expect(after.n).toBe((glow.n ?? 0) + 1);
     expect(draw(store, [1440, 900])).toContain(`aria-label="${after.now}"`);
+    expect(drawnCount(draw(store, [1440, 900]), "glow")).toBe(String(after.n));
+  });
+
+  it("says the button's answer in its colours and its curve, before the press and after it, the button standing where it stood (LN2030)", () => {
+    // Regression (the slice's p1 lookers, 2026-12-20): the line said only totals ("You hold 6 sources; the button says
+    // 5."), and once pressed the button and its line were gone and the strip moved under the pointer. The answer stands
+    // at rest as each colour's mark and count, and in words behind the button's tip, pressed or not.
+    const store = storeAt(atStop(STOP.shop));
+    const add = settingKey("add", "glow");
+    expect(store.send({ kind: "act", key: add as ActionKey })).toBeNull();
+    store.settleNow();
+    const sentence = /\d+ sources: \d+ (Glow|Drift|Heat)[^.]*, for a curve of [\d.]+\./;
+    const marks = (markup: string): string[] => [...markup.matchAll(/data-answer-colour="([a-z]+)"[^>]*>.*?<span>(\d+)<\/span>/g)].map((m) => `${m[1]} ${m[2]}`);
+    const before = draw(store, [1440, 900]);
+    const button = obsOf(store).gang!.button;
+    expect(button, "the button is offered once the deck differs from its answer").not.toBeNull();
+    const answer = obsOf(store).gang!.answerSources.map((x) => `${x.colour} ${x.n}`);
+    expect(answer.length, "the answer names a colour").toBeGreaterThan(0);
+    expect(marks(before), "before the press, at rest").toEqual(answer);
+    expect(unescape(before), "before the press, behind the tip").toMatch(sentence);
+    expect(store.send({ kind: "act", key: button!.key as unknown as ActionKey })).toBeNull();
+    store.settleNow();
+    const after = draw(store, [1440, 900]);
+    expect(obsOf(store).gang!.button, "no press offered once the deck holds the answer").toBeNull();
+    expect(marks(after), "after the press, at rest").toEqual(obsOf(store).gang!.answerSources.map((x) => `${x.colour} ${x.n}`));
+    expect(unescape(after), "after the press, behind the tip").toMatch(sentence);
+    expect(after, "the button stands, with why it takes no press").toMatch(/BALANCE/);
+    expect(unescape(after)).toContain("Your sources already match the button's answer.");
   });
 
   it("draws no strip of a page's own while the gang's drawer is open over it, so each setting has one control", () => {

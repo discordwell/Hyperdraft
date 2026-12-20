@@ -196,7 +196,7 @@ const handName = (o: Observation, uid: number): string => (o.screen.view === "en
 function clientName(o: PgObs, k: ClientKey): string {
   switch (k.t) {
     case "ring":
-      return k.follower === null ? "Close the orders" : `${followerName(o, k.follower)}'s orders`;
+      return k.follower === null ? "Close the orders" : `Give ${followerName(o, k.follower)} an order`;
     case "order":
       return `${followerName(o, k.follower)} ${VERB[k.order.kind]}${k.order.kind === "g" && k.order.guards !== undefined ? ` ${strikeName(o, k.order.guards)}` : ""}`;
     case "ink":
@@ -352,7 +352,7 @@ export const engine: Engine<Shape> = {
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const o = observe(played(s.inner), s.inner);
-    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o), scry: scryOf(s.inner, o) };
+    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o, played(s.inner)), scry: scryOf(s.inner, o) };
   },
   legal: legalOf,
   step: stepOf,

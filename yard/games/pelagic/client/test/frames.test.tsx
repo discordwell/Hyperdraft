@@ -12,7 +12,7 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } fr
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { frames } from "../facts.tsx";
+import { frames, offersHarder } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { PgState } from "../shape.tsx";
 import { COMPOSED, DEPTH_OF_ACT, composeTag, mechOf } from "../shape.tsx";
@@ -49,6 +49,13 @@ describe("Pelagic's scripted frames", () => {
       const foes = o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.name.toLowerCase()) : [];
       expect(foes.some((n) => n.endsWith(name.slice("boss-".length))), `${name}: ${foes.join(", ")}`).toBe(true);
     }
+  });
+
+  it("composes home from a page that draws the game's picture, never the shell's bare title (the verifier's finding 8)", () => {
+    const home = tagged(composeTag("home"));
+    expect(home.map((f) => f.id)).toHaveLength(1);
+    expect(home[0]!.save, "a page of the run, not the title").not.toBeNull();
+    expect(home[0]!.tags, "the introduction's first pictured screen").toContain(`${INTRO_SCREEN_TAG}:1`);
   });
 
   it("draws a fight of every case of the pack", () => {
@@ -105,6 +112,13 @@ describe("Pelagic's scripted frames", () => {
       const s = save(byId(`ending-${result}`)).inner.screen;
       expect(s.screen === "over" ? s.result : null).toBe(result);
     }
+  });
+
+  // Regression (the slice's fixer, 2026-12-20; `screen.harder-way`, B5.24-harder-shown): the walk recorded each act's first
+  // board alone, and none of the 45 recorded run pages offered a hard fight among its ways.
+  it("records a board that offers a harder fight beside a plain one", () => {
+    const boards = all.filter((f) => f.tags.includes("page:board") && f.save !== null && offersHarder(engine.observe(save(f))));
+    expect(boards.map((f) => f.id)).toContain("run-harder");
   });
 
   it("places a card picked up, the shop's clean-out open and the scenes gone on from as the page's own messages", () => {

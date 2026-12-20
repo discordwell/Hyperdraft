@@ -16,6 +16,7 @@ import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observat
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -253,11 +254,14 @@ export function Offered(props: { readonly cards: readonly Offer[]; readonly zone
 function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
   const c = props.c;
   const tip = useTip(c.tip ?? { title: c.face.name, line: "" });
+  // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
+  // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
+  const tips = useForm() !== "phone";
   return (
     <span className="col" data-thing={THING.card(c.face.card)} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
       </ActionButton>
       {c.under}
     </span>
@@ -449,7 +453,9 @@ function Practise(props: Props) {
     <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
       <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
         {pairs.map((p) => (
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={l.small} />
+          // Each pair at the printed size, the page scrolling past the box: a practised card's longer name and words
+          // were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
+          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={CARD} />
         ))}
       </div>
     </StopPage>
@@ -459,14 +465,15 @@ function Practise(props: Props) {
 /** A card beside what practice makes it, the pair the button that improves it. */
 function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
   const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text });
+  const tips = useForm() !== "phone";
   return (
     <span data-thing={THING.card(props.was.card)} style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips kindWord={false} />
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">
           →
         </span>
-        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips kindWord={false} />
+        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
   );
@@ -578,7 +585,7 @@ export function Unknown(props: Props) {
           </div>
         </div>
       )}
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={l.small} gap={l.gap} /> : <Offered zone="unknown" size={now.cards.length > 4 ? l.small : l.card} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={l.card} gap={l.gap} /> : <Offered zone="unknown" size={l.card} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );
 }
@@ -592,6 +599,7 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
       </span>
+      {/* A space, drawn as nothing in the flex box, so the way's name and its price read apart ("Lead them a while50 catch"). */}{" "}
       <span style={{ fontSize: "var(--fs-sm)" }}>
         <span data-way="price">{w.price}</span>
         {w.gives !== undefined && w.gives !== "" && (
@@ -624,14 +632,15 @@ function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: 
 
 function PracticePair(props: { readonly was: CardView; readonly up: ReturnType<typeof upgradesOf>[number]; readonly k: ActionKey; readonly name: string; readonly size: Size }) {
   const tip = useTip({ title: props.name, line: props.up.text });
+  const tips = useForm() !== "phone";
   return (
     <span data-thing={THING.card(props.was.card)} style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips kindWord={false} />
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">
           →
         </span>
-        <Card face={props.up} w={props.size.w} h={props.size.h} tips kindWord={false} />
+        <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
   );
