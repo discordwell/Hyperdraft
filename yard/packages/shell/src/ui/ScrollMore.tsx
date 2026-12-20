@@ -17,12 +17,19 @@ function moreBelow(el: HTMLElement): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight > 4;
 }
 
-/** The strip's height. */
+/** The strip's height on the desk. */
 const STRIP = 44;
+/**
+ * The strip's height on a phone: its button's (a tap's) and its hairline, with room to spare, so the button stands
+ * whole inside the strip and the window. Regression (shell-mend, 2026-12-20; the phone verifiers): a 44 px button in a
+ * 44 px strip with a hairline on top reached a pixel below the window at every phone size (WebKit's settings and deck
+ * drawers, 603,387 64x44 at 932x430; 800x360 in Chromium).
+ */
+export const PHONE_STRIP = PHONE.tap + 4;
 
-/** Whether `el` overflows the room it has without the strip (`strip`: the strip is under it now). */
-function overflows(el: HTMLElement, strip: boolean): boolean {
-  return el.scrollHeight - el.clientHeight - (strip ? STRIP : 0) > 4;
+/** Whether `el` overflows the room it has without the strip (`strip`: the strip, `h` tall, is under it now). */
+function overflows(el: HTMLElement, strip: boolean, h: number): boolean {
+  return el.scrollHeight - el.clientHeight - (strip ? h : 0) > 4;
 }
 
 /** The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. */
@@ -32,19 +39,20 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   const tip = useTip({ title: "More below", line: "Scroll, or press here." });
   // On a phone the press is a tap's size: the strip's whole height.
   const phone = useForm() === "phone";
+  const h = phone ? PHONE_STRIP : STRIP;
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   useLayoutEffect(() => {
     const el = props.list.current;
     if (el === null) return;
     setMore(moreBelow(el));
-    setStrip((s) => overflows(el, s));
+    setStrip((s) => overflows(el, s, h));
   });
   useEffect(() => {
     const el = props.list.current;
     if (el === null) return;
     const read = () => {
       setMore(moreBelow(el));
-      setStrip((s) => overflows(el, s));
+      setStrip((s) => overflows(el, s, h));
     };
     el.addEventListener("scroll", read, { passive: true });
     const ro = new ResizeObserver(read);
@@ -53,11 +61,11 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
       el.removeEventListener("scroll", read);
       ro.disconnect();
     };
-  }, [props.list]);
+  }, [props.list, h]);
   if (!strip) return null;
-  if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: STRIP }} />;
+  if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: h }} />;
   return (
-    <div data-scroll-more={props.name} style={{ flex: "none", height: STRIP, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }}>
+    <div data-scroll-more={props.name} style={{ flex: "none", height: h, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }}>
       <button
         type="button"
         {...tip}
