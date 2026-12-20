@@ -183,9 +183,13 @@ export type Outcome = {
   /**
    * Wren as the Work leaves her, and how many times a foe snaps back at her in it (0 for none); and what the foes' shown
    * hits take from her health in the foes' turn after it, past her Guard and her walls (core `endTurnPlan` afterBlock:
-   * a hidden move counts for nothing, so this is what is known; 0 when the Work ends the fight).
+   * a hidden move counts for nothing, so this is what is known; 0 when the Work ends the fight). `hits`: those hits
+   * before her Guard and walls (core `total`). `next`: her health as her next turn starts, the number her tag draws
+   * (ADDENDUM-13 item 1, 2026-12-20; LN446: the tag drew `hp`, her health before the foes act, and a tester read →70 as
+   * the turn's end and ended it at 69): `hp`, less `struck`, less what her next turn's start takes (core `bleedNext`),
+   * never below 0; `hp` when the Work ends the fight. With a foe in the dark acting it is the most she can have.
    */
-  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number };
+  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and

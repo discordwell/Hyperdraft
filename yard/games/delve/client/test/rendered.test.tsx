@@ -32,7 +32,7 @@ import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout,
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreWords } from "../bar.tsx";
-import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
@@ -665,11 +665,14 @@ describe("words a newcomer has been shown", () => {
     for (const l of engine.observe(s).legal.filter((x) => x.action.t === "lay")) {
       const r = engine.step(s, l.key);
       if (!r.ok) continue;
-      const t = engine.observe(r.state).turn!;
+      const o = engine.observe(r.state);
+      const t = o.turn!;
       if (t.after.hero.snapped === 0) continue;
-      expect(render(r.state)).toContain(`aria-label="Once the course fires: ${t.after.hero.hp} health. `);
-      const line = afterLine(HERO, { hp: t.after.hero.hp, block: t.after.hero.block, down: false, lost: false, hit: null }, t.after.hero.snapped);
+      // Wren's tag is her health as her next turn starts (ADDENDUM-13 item 1), and still says the snaps.
+      const dark = t.after.hero.next > 0 ? darkActing((o.inner.screen as EncounterView).enemies, t.after) : 0;
+      const line = nextLine(t.after.hero, dark, t.after.won);
       expect(line).toMatch(/snaps? back at you/);
+      expect(render(r.state)).toContain(`aria-label="${NEXT_TITLE}: ${dark > 0 ? "at most " : ""}${t.after.hero.next} health. ${html(line)}"`);
       return;
     }
     throw new Error("no lay of the first hand draws a snap");
@@ -1301,7 +1304,7 @@ describe("a wave that waits for the cleared room", () => {
         if (a.won || !a.foes.every((f) => f.down)) continue;
         expect(clearsRoom(a)).toBe(true);
         const last = a.foes.at(-1)!;
-        expect(afterLine(foeFigure(last.uid), last, 0, a.won, clearsRoom(a))).toBe("It falls, and more come in.");
+        expect(afterLine(last, a.won, clearsRoom(a))).toBe("It falls, and more come in.");
         expect(render(r.state)).toContain(html("This Work fells every foe in the room, so it comes in then."));
         return;
       }
@@ -1612,7 +1615,7 @@ describe("a foe just in", () => {
     expect(hits, "a card laid hits it and leaves it standing").toBeDefined();
     const laid = hits!;
     const after = engine.observe(laid).turn!.after.foes.find((f) => f.uid === uid)!;
-    const tag = afterLine(foeFigure(uid), after, 0, false, false, true);
+    const tag = afterLine(after, false, false, true);
     expect(tag).toContain(JUST_IN_LINE);
     expect(tag).not.toContain("The foes act after that");
     const p2 = render(laid);
@@ -1637,13 +1640,15 @@ describe("a Work that leaves Wren to the foes' hits", () => {
     const tag = tagsWith(page, { "data-after-falls": HERO });
     expect(tag).toHaveLength(1);
     expect(page).toContain(`data-value-of="${VALUE.afterHit(HERO)}">${maul}<`);
-    expect(page).toContain(html(`Then the foes act, and their hits take ${maul}, so you fall.`));
+    expect(page).toContain(html(`You fall before your next turn.`));
+    expect(page).toContain(html(`Then the foes' hits take ${maul}, more than you have.`));
+    expect(page).toContain(`data-value-of="${VALUE.afterHp(HERO)}">0<`);
     // A Drystone Wall laid takes the Maul's first 10: the rest reaches her, and no tag says she falls.
     const walled = layByName(s, [["Drystone Wall", 0]]);
     expect(engine.observe(walled).turn!.after.hero.struck).toBeLessThan(maul - 1);
     const p2 = render(walled);
     expect(tagsWith(p2, { "data-after-falls": HERO })).toHaveLength(0);
-    expect(p2).not.toContain("so you fall");
+    expect(p2).not.toContain("You fall before your next turn");
     // At full health nothing says she falls.
     expect(tagsWith(render(bear), { "data-after-falls": HERO })).toHaveLength(0);
   });
@@ -2143,8 +2148,9 @@ describe("Wren's tag while a foe in the dark acts (looker-first-timer F1)", () =
     const lit: DelveState = s.inner.screen.screen === "encounter" ? { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...s.inner.screen.enc, enemies: s.inner.screen.enc.enemies.slice(0, 1) } } } } : s;
     const o1 = engine.observe(lit);
     expect(darkActing((o1.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden !== true), o1.turn!.after)).toBe(0);
-    expect(afterLine(HERO, { hp: 6, block: 0, down: false, lost: false, hit: null }, 0)).not.toMatch(/dark/);
-    expect(afterLine(HERO, { hp: 6, block: 0, down: false, lost: false, hit: null, dark: 1 }, 0)).toContain(darkWords(1));
+    const h = { hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6 };
+    expect(nextLine(h, 0, false)).not.toMatch(/dark/);
+    expect(nextLine(h, 1, false)).toContain(darkWords(1));
   });
 });
 
@@ -2182,9 +2188,9 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
 
 describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
-    const line = afterLine(HERO, { hp: 68, block: 6, down: false, lost: false, hit: null }, 0);
+    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68 }, 0, false);
     expect(line).not.toMatch(/Guard left/);
-    expect(line).toContain("68 health left, and 6 Guard.");
+    expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
     const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
     expect(brace, "a card that gives Guard").toBeDefined();
