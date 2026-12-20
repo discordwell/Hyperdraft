@@ -74,4 +74,8 @@ export const tuning: Tuning = {
   // health each time; a fill puts it back as it first came. The fixed reference meets it nowhere (the house and the
   // Mirrors +0.0 HP on their boards); a player who farms the returns meets it within a few.
   lastWaveGrows: { grit: 2, healthBps: 15000 },
+  // Rule 70's re-aim. 2026-12-18, the owner (LN447, every game): "Things that promise firing twice should, if the first
+  // fire would mine the ore out, fire after that as well". A repeat's later hits, and a later damage part of the same
+  // card, land on the leftmost enemy standing once the chosen one is down.
+  repeatHitsRetarget: true,
 };

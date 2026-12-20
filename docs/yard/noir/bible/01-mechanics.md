@@ -128,7 +128,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 67. Damage that hits several times works out each hit separately, and damage aimed at several enemies hits each of them, left to right, before its next hit.
 68. **(order)** An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.
 69. **(order)** After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).
-70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.
+70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and "the target" still means the enemy that died.
 71. A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.
 72. **Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).
 73. **Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.
@@ -953,3 +953,7 @@ Measured on Hard against the reference as it now plays (the sim's expert, a boss
 - **A trigger that watches for a defeat says a flee counts:** "Whenever an enemy is defeated or flees on your turn" (Back Alley Rules, Lead Pipe, Prize Belt). Rule 58 already made a flee a defeat; the words now say it.
 - **A spend that closes the case says what the optional step would have taken:** the symbols lost, and that the optional step takes symbols only when it goes first (rule 42). The FIRST toggle is ringed while the staged spend holds a symbol the optional step takes.
 - **The reference plays a boss's fight by encounter search** (4 candidate plans, 6 rollouts each, 4 turns on), every other fight by the turn search. A one-turn search sees one enemy turn, and Mayor Hale's threat is his second: the expert spent its answer on turn 1. Hale's numbers stay; against the stronger line they still cost a deck 3.5 HP a fight more than his old ones.
+
+### 11.31 The doubled pool, form F0: a card's later hits (2026-12-19)
+
+- **Rule 70: the rest of a card's damage moves on.** Once the enemy a card targeted is down, its later hits, and a later damage part of the same card, hit the leftmost enemy instead (the owner, LN447: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well"). A status or an intent change aimed at the dead enemy still does nothing, and a count or condition on the target still reads it: "If this defeats the target" holds, and "if the target has Exposed" reads the enemy that died. Damage on all enemies, and a relic's or a Habit's at the enemy it names, still skips one that has died.

@@ -888,7 +888,7 @@
     {
       "n": 70,
       "section": "2.6",
-      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.",
+      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and \"the target\" still means the enemy that died.",
       "order": false,
       "terms": [],
       "cites": []

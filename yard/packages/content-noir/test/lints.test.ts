@@ -13,7 +13,7 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
+import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
 import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
@@ -673,6 +673,25 @@ describe("lint 3: no card has Drink above 2", () => {
       if (c.type === "junk") continue;
       for (const f of [c.base, c.upgraded]) for (const op of opsIn(f.effect)) if (op.op === "drink") expect(op.n, c.name).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe("rule 70 (LN447): a card's later hits at its target are never lost", () => {
+  // 2026-12-18, the owner (LN447): "Things that promise firing twice should, if the first fire would mine the ore out,
+  // fire after that as well". A card whose face promises damage at its target more than once (a repeat, or a later damage
+  // part) needs the game to re-aim it (Tuning.repeatHitsRetarget), or its later hits are lost on a kill.
+  const repeatsAtTheTarget = (f: CardFace) => {
+    const parts = opsIn(f.effect).filter((op) => op.op === "damage" && op.target.sel === "chosen");
+    return parts.length > 1 || parts.some((op) => op.op === "damage" && (typeof op.times !== "number" || op.times > 1));
+  };
+  const lostRepeats = (c: Content): string[] =>
+    c.tuning.repeatHitsRetarget === true ? [] : Object.values(c.cards).flatMap((card) => (card.type !== "junk" && [card.base, card.upgraded].some(repeatsAtTheTarget) ? [card.name] : []));
+  it("Her Mark re-aims them, so none is lost", () => {
+    expect(lostRepeats(content)).toEqual([]);
+  });
+  it("catches the cards of a game that does not re-aim", () => {
+    const planted: Content = { ...content, tuning: { ...content.tuning, repeatHitsRetarget: false } };
+    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Telegraphed", "Double Cross", "Sucker Punch"]));
   });
 });
 

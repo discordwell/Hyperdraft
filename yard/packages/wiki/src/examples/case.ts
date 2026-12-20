@@ -221,6 +221,30 @@ export const partsInOrder: RunExample = {
   ],
 };
 
+/**
+ * The rest of a card's damage moves on once the enemy it targeted is down (2026-12-18, the owner, LN447: a repeat's later
+ * firings are never lost): two Jabs leave the Pickpocket at 6, Flurry's first two hits put him down, and its last two
+ * hit the Mugger.
+ */
+export const hitsMoveOn: RunExample = {
+  kind: "run",
+  id: "hits-move-on",
+  title: "Hits that move on to the next enemy",
+  teaches: [70],
+  setup: inCase("ninth_street_shakedown", {
+    deck: [card("JabA", "jab"), card("JabB", "jab"), card("Flurry", "flurry"), card("Duck", "duck"), card("Snoop", "snoop")],
+    shuffles: [["JabA", "JabB", "Flurry", "Duck", "Snoop"]],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  }),
+  script: [
+    play("JabA", "Pickpocket"),
+    play("JabB", "Pickpocket"),
+    expect({ check: "enemyHp", enemy: "Pickpocket", is: 6 }, { check: "enemyHp", enemy: "Mugger", is: 32 }),
+    play("Flurry", "Pickpocket"),
+    expect({ check: "enemies", are: ["Mugger"] }, { check: "enemyHp", enemy: "Mugger", is: 26 }),
+  ],
+};
+
 /** An intent that adds Junk: the Ragpicker's Rags. */
 export const rags: RunExample = {
   kind: "run",
@@ -437,4 +461,4 @@ export const hardLargestStep: RunExample = {
   script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 4]] })],
 };
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];
