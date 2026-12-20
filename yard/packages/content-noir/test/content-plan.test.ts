@@ -88,7 +88,7 @@ type CardFile = {
 };
 const CARD_FILES: readonly CardFile[] = [
   { file: "cards/bruiser.ts", archetype: "bruiser", cards: bruiserCards, rarity: [4, 7, 2], symbols: 19, wild: 1, pocket: 0 },
-  { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards, rarity: [4, 7, 2], symbols: 19, wild: 2, pocket: 0 },
+  { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards, rarity: [8, 14, 4], symbols: 39, wild: 5, pocket: 0 },
   { file: "cards/grifter.ts", archetype: "grifter", cards: grifterCards, rarity: [4, 7, 2], symbols: 19, wild: 2, pocket: 0 },
   { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [4, 7, 2], symbols: 20, wild: 2, pocket: 3 },
   { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [4, 7, 2], symbols: 23, wild: 3, pocket: 0 },

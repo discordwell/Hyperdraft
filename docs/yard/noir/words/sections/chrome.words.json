@@ -6264,6 +6264,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[keep_an_eye_out].name",
+  "old": "Keep an Eye Out",
+  "new": "Keep an Eye Out",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[police_whistle].name",
+  "old": "Police Whistle",
+  "new": "Police Whistle",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[plant_a_tail].name",
+  "old": "Plant a Tail",
+  "new": "Plant a Tail",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[tail_him].name",
+  "old": "Tail Him",
+  "new": "Tail Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[casing_the_joint].name",
+  "old": "Casing the Joint",
+  "new": "Casing the Joint",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[every_move_he_makes].name",
+  "old": "Every Move He Makes",
+  "new": "Every Move He Makes",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[legman].name",
+  "old": "Legman",
+  "new": "Legman",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[sweat_him].name",
+  "old": "Sweat Him",
+  "new": "Sweat Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[second_look].name",
+  "old": "Second Look",
+  "new": "Second Look",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[throw_out_the_duds].name",
+  "old": "Throw Out the Duds",
+  "new": "Throw Out the Duds",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[read_his_moves].name",
+  "old": "Read His Moves",
+  "new": "Read His Moves",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[caught_red_handed].name",
+  "old": "Caught Red-Handed",
+  "new": "Caught Red-Handed",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[same_time_tomorrow].name",
+  "old": "Same Time Tomorrow",
+  "new": "Same Time Tomorrow",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[mark].name",
   "old": "Size Him Up",
   "new": "Size Him Up",
