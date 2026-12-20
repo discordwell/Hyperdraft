@@ -260,7 +260,7 @@
       "follow": null
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -269,9 +269,9 @@
         "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "job",
+      "started": "2026-12-20T02:00:22.754Z",
+      "progress": "2026-12-20T02:00:22.754Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -300,7 +300,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -309,9 +309,9 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_5d2f0f12-2d6",
+      "started": "2026-12-20T02:00:20.154Z",
+      "progress": "2026-12-20T02:00:20.154Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
