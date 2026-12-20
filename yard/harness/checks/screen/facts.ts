@@ -14,6 +14,7 @@ import type { ClientPart } from "../../../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { FrameFacts as FrameFactsV2 } from "../../../packages/shell/gfx/facts.ts";
 import type { PhoneIndex } from "../../../packages/shell/gfx/phone.ts";
+import type { ExplainIndex } from "../../../packages/shell/gfx/marks.ts";
 import { MOMENT_TAG } from "../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../targets.ts";
 import type { Ctx, Fault, RowId, Verdict } from "../types.ts";
@@ -44,6 +45,11 @@ export type FactsIndex = {
    * phone form its pages at every phone size, read by the phone checks alone (phone.ts `openPhone`).
    */
   readonly phone?: PhoneIndex;
+  /**
+   * A shell game's explanation pass (loops/explain-facts.ts): every frame's marks and the walks of its frames at rest by
+   * the mouse and by a finger, read by the explanation checks alone (explain.ts `openExplain`).
+   */
+  readonly explain?: ExplainIndex;
 };
 
 /** One page: a frame at a size, with the file it came from. */

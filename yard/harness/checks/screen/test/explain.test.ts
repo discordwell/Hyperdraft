@@ -1,0 +1,214 @@
+// The explanation checks (the kit's GRAMMAR.md; LN473, LN496, LN528, LN536, LN537, LN617): the clean explanation read
+// passes all six; each plant fails its own check on its own code; a game with no registry says so once; a read with no
+// explanation pass is not trusted; a way that could not walk fails; and each check's edges: a game that marks nothing,
+// no word inside an explanation, no symbol, no offer, a page of faces with no pick, a click that does not pick.
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { symbolClashes, symbolMeaning } from "../../../../packages/shell/gfx/marks.ts";
+import type { Check, Plant } from "../../types.ts";
+import { PACK_GAME, plantExplainRoot } from "../../../plants/screen/explain-base.ts";
+import keywordMarked from "../keyword-marked.check.ts";
+import hoverWiki from "../hover-tooltip-click-wiki.check.ts";
+import holds from "../right-click-holds-the-explanation.check.ts";
+import nested from "../nested-explanations-click-to-wiki.check.ts";
+import upgrades from "../right-click-shows-upgrades.check.ts";
+import symbols from "../one-symbol-a-kind-everywhere.check.ts";
+import { codeOf } from "../explain.ts";
+import keywordPlain from "../../../plants/screen/keyword-plain.plant.ts";
+import popoutOff from "../../../plants/screen/popout-off.plant.ts";
+import clickNothing from "../../../plants/screen/click-opens-nothing.plant.ts";
+import chipUnmarked from "../../../plants/screen/chip-unmarked.plant.ts";
+import holdLetsGo from "../../../plants/screen/hold-lets-go.plant.ts";
+import closePlays from "../../../plants/screen/close-plays.plant.ts";
+import nestedFourth from "../../../plants/screen/nested-fourth.plant.ts";
+import innerDead from "../../../plants/screen/inner-word-dead.plant.ts";
+import innerNowhere from "../../../plants/screen/inner-click-nowhere.plant.ts";
+import offerNothing from "../../../plants/screen/offer-shows-nothing.plant.ts";
+import faceDiffers from "../../../plants/screen/upgrade-face-differs.plant.ts";
+import holdPicks from "../../../plants/screen/hold-picks-card.plant.ts";
+import twoGlyphs from "../../../plants/screen/term-two-glyphs.plant.ts";
+import oneGlyph from "../../../plants/screen/glyph-two-meanings.plant.ts";
+import type { TestRoot } from "./ctx.ts";
+import { NO_GAME, faultsOf, testRoot } from "./ctx.ts";
+
+let t: TestRoot;
+beforeEach(() => {
+  t = testRoot("stub");
+});
+afterEach(() => t.remove());
+
+const CHECKS: readonly Check[] = [keywordMarked, hoverWiki, holds, nested, upgrades, symbols];
+const codes = (faults: readonly { readonly code: string }[] | undefined): string[] => [...new Set((faults ?? []).map((f) => f.code))].sort();
+
+describe("the clean explanation read", () => {
+  it("passes every explanation check with no finding", async () => {
+    const ctx = plantExplainRoot(t.ctx, "clean");
+    for (const c of CHECKS) {
+      const v = await c.run(PACK_GAME, ctx);
+      expect(faultsOf(v), c.id).toEqual([]);
+      expect(v.state, c.id).toBe("pass");
+    }
+  });
+
+  it("reads a term inside its own page and a thing's name holding a term's word as no unmarked use", async () => {
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "own-page"));
+    expect(v.evidence).toMatch(/2 uses of a term/);
+    expect(v.state).toBe("pass");
+  });
+
+  it("holds the upgrades to the pack: the clean read's faces are the scaffold's", async () => {
+    const v = await upgrades.run(PACK_GAME, plantExplainRoot(t.ctx, "pack"));
+    expect(v.evidence).toMatch(/3 cards held to the pack's faces/);
+  });
+});
+
+describe("each plant", () => {
+  const cases: readonly [Check, Plant, string][] = [
+    [keywordMarked, keywordPlain, "screen.keyword-unmarked"],
+    [hoverWiki, popoutOff, "screen.tip-unshown"],
+    [hoverWiki, clickNothing, "screen.click-no-wiki"],
+    [hoverWiki, chipUnmarked, "screen.thing-unmarked"],
+    [holds, holdLetsGo, "screen.hold-lost-away"],
+    [holds, closePlays, "screen.close-acted"],
+    [nested, nestedFourth, "screen.nested-fourth"],
+    [nested, innerDead, "screen.nested-unopened"],
+    [nested, innerNowhere, "screen.nested-no-wiki"],
+    [upgrades, offerNothing, "screen.upgrades-unheld"],
+    [upgrades, faceDiffers, "screen.upgrades-differ"],
+    [upgrades, holdPicks, "screen.upgrades-hold-picks"],
+    [symbols, twoGlyphs, "screen.symbol-two-drawings"],
+    [symbols, oneGlyph, "screen.symbol-two-meanings"],
+  ];
+  for (const [check, plant, code] of cases)
+    it(`${plant.id} fails ${check.id} on ${code}`, async () => {
+      expect(check.plants).toContain(plant.id);
+      const made = await plant.make(NO_GAME, t.ctx);
+      const v = await check.run(made.game, made.ctx);
+      expect(v.state).toBe("fail");
+      expect(codes(v.faults)).toEqual([code]);
+    });
+
+  it("each fails only its own check", async () => {
+    for (const plant of [keywordPlain, chipUnmarked, holdLetsGo, nestedFourth, faceDiffers, twoGlyphs]) {
+      const made = await plant.make(NO_GAME, t.ctx);
+      const failing: string[] = [];
+      for (const c of CHECKS) if ((await c.run(PACK_GAME, made.ctx)).state === "fail") failing.push(c.id);
+      expect(failing, plant.id).toHaveLength(1);
+    }
+  });
+});
+
+describe("a game with no registry", () => {
+  it("says so once on the words, and the things are read as any game's", async () => {
+    const ctx = plantExplainRoot(t.ctx, "no-registry", () => {}, null);
+    const k = await keywordMarked.run(NO_GAME, ctx);
+    expect(k.state).toBe("pass");
+    expect(faultsOf(k)).toEqual([expect.stringMatching(/^wiki\.no-registry /)]);
+    const h = await hoverWiki.run(NO_GAME, ctx);
+    expect(h.state).toBe("pass");
+    expect(codes(h.faults)).toEqual(["wiki.no-registry"]);
+    expect(h.evidence).toMatch(/no registry/);
+    const chip = plantExplainRoot(t.ctx, "no-registry-chip", (x) => void x.frames[0]!.marks.unmarked.push({ what: "card", name: "Scaffold Strike", region: "hand" }), null);
+    const v = await hoverWiki.run(NO_GAME, chip);
+    expect(v.state).toBe("fail");
+    expect(codes(v.faults)).toEqual(["screen.thing-unmarked", "wiki.no-registry"]);
+  });
+});
+
+describe("the edges", () => {
+  it("does not trust facts with no explanation read", async () => {
+    const ctx = plantExplainRoot(t.ctx, "none");
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const file = join(ctx.root, "loops", ".cache", "stub", "facts", "index.json");
+    const index = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    delete index["explain"];
+    writeFileSync(file, JSON.stringify(index));
+    for (const c of CHECKS) expect((await c.run(PACK_GAME, ctx)).state, c.id).toBe("untrusted");
+  });
+
+  it("fails the walks' checks where a way could not walk, and not the reads'", async () => {
+    const ctx = plantExplainRoot(t.ctx, "blind", (x) => void (x.ways[2]!.blind = "WebKit would not start"));
+    for (const c of [hoverWiki, holds, nested, upgrades]) expect(codes((await c.run(PACK_GAME, ctx)).faults), c.id).toContain("screen.explain-way-blind");
+    for (const c of [keywordMarked, symbols]) expect((await c.run(PACK_GAME, ctx)).state, c.id).toBe("pass");
+  });
+
+  it("fails a game that marks nothing", async () => {
+    const ctx = plantExplainRoot(t.ctx, "nothing", (x) => {
+      for (const f of x.frames) f.marks.spots = [];
+      for (const w of x.ways) w.spots = [];
+    });
+    expect(codes((await hoverWiki.run(PACK_GAME, ctx)).faults)).toContain("screen.nothing-marked");
+    expect(codes((await holds.run(PACK_GAME, ctx)).faults)).toContain("screen.hold-unread");
+    expect(codes((await nested.run(PACK_GAME, ctx)).faults)).toContain("screen.nested-unread");
+  });
+
+  it("passes a game whose explanations hold no word inside, with a plain finding", async () => {
+    const ctx = plantExplainRoot(t.ctx, "no-inner", (x) => {
+      for (const w of x.ways) for (const s of w.spots) if (s.walk === "nested") s.inner = 0;
+    });
+    const v = await nested.run(PACK_GAME, ctx);
+    expect(v.state).toBe("pass");
+    expect(codes(v.faults)).toEqual(["screen.no-inner-words"]);
+  });
+
+  it("passes a game that draws no symbol with a meaning, with a plain finding", async () => {
+    const v = await symbols.run(PACK_GAME, plantExplainRoot(t.ctx, "no-symbols", (x) => x.frames.forEach((f) => void (f.marks.symbols = []))));
+    expect(v.state).toBe("pass");
+    expect(codes(v.faults)).toEqual(["screen.no-symbols"]);
+    expect(v.evidence).toMatch(/not read: what a canvas draws \(1 frame draws one\)/);
+  });
+
+  it("passes a run that offers no card with a plain finding; fails a page of faces with no pick and a click that does not pick", async () => {
+    const none = plantExplainRoot(t.ctx, "no-offer", (x) => {
+      for (const w of x.ways) w.spots = w.spots.filter((s) => s.walk !== "upgrades");
+      x.frames[1]!.marks.cards = { faces: 0, picks: 0 };
+    });
+    const v = await upgrades.run(PACK_GAME, none);
+    expect(v.state).toBe("pass");
+    expect(codes(v.faults)).toEqual(["screen.no-offer"]);
+    const unpicked = await upgrades.run(PACK_GAME, plantExplainRoot(t.ctx, "unpicked", (x) => void (x.frames[1]!.marks.cards = { faces: 4, picks: 0 })));
+    expect(codes(unpicked.faults)).toEqual(["screen.pick-unmarked"]);
+    const dead = await upgrades.run(PACK_GAME, plantExplainRoot(t.ctx, "dead-pick", (x) => void (x.ways[1]!.picks[0]!.picked = false)));
+    expect(codes(dead.faults)).toEqual(["screen.pick-does-nothing"]);
+  });
+
+  it("reads a card's upgrades said none, where the pack has one, as differing", async () => {
+    const v = await upgrades.run(
+      PACK_GAME,
+      plantExplainRoot(t.ctx, "said-none", (x) => {
+        const s = x.ways[0]!.spots.find((s) => s.walk === "upgrades")!;
+        s.upgrades = { ...s.upgrades!, faces: [], none: true };
+      }),
+    );
+    expect(codes(v.faults)).toEqual(["screen.upgrades-differ"]);
+    expect(v.faults![0]!.message).toMatch(/no further upgrade, and the pack has 1/);
+  });
+});
+
+describe("the parts", () => {
+  it("files the mouse's faults by what they say, and a finger's by their own code", () => {
+    expect(codeOf("hold", { rule: 2, at: "x", what: "its held explanation closed as the mouse came into it" })).toBe("screen.hold-lost-in");
+    expect(codeOf("nested", { rule: 4, at: "x", what: 'a click on "Block", which has no page, opened the wiki' })).toBe("screen.nested-wiki-unasked");
+    expect(codeOf("show", { rule: 6, at: "x", what: "a click on a thing with no page opened the wiki" })).toBe("screen.click-wiki-unasked");
+    expect(codeOf("show", { rule: 1, at: "x", what: "a tap showed no explanation", code: "screen.tip-untapped" } as never)).toBe("screen.tip-untapped");
+    expect(codeOf("upgrades", { rule: 7, at: "x", what: "something new" })).toBe("screen.rule-7");
+  });
+
+  it("reads a symbol's meaning from its anchor: an intent or a kind naming a term is the term, else its word", () => {
+    const named = (s: string) => (s.toLowerCase().startsWith("block") ? "block" : null);
+    expect(symbolMeaning({ by: "intent", title: "Block 5" }, named)).toEqual({ meaning: "t:block", strong: true });
+    expect(symbolMeaning({ by: "intent", title: "Attack 6" }, named)).toEqual({ meaning: "word:attack", strong: true });
+    expect(symbolMeaning({ by: "card", kind: "attack" }, named)).toEqual({ meaning: "word:attack", strong: true });
+    expect(symbolMeaning({ by: "tip", title: "Gold 99" }, named)).toEqual({ meaning: "word:gold", strong: false });
+    expect(symbolMeaning({ by: "none" }, named)).toBeNull();
+  });
+
+  it("counts a weak meaning toward one drawing a meaning, never as a second meaning", () => {
+    const coin = { drawing: "svg:coin", how: "svg" as const, name: "coin" };
+    const c = symbolClashes([{ frame: "a", symbols: [{ ...coin, anchor: { by: "tip", title: "Gold 99" } }, { ...coin, anchor: { by: "tip", title: "Costs 50 gold" } }, { ...coin, anchor: { by: "thing", page: "u:gold" } }] }], () => null);
+    expect(c.drawings).toEqual([]);
+    const d = symbolClashes([{ frame: "a", symbols: [{ ...coin, anchor: { by: "tip", title: "Gold 1" } }] }, { frame: "b", symbols: [{ drawing: "svg:purse", how: "svg", name: "purse", anchor: { by: "tip", title: "Gold 7" } }] }], () => null);
+    expect(d.meanings.map((m) => m.meaning)).toEqual(["word:gold"]);
+  });
+});
