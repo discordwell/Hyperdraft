@@ -170,25 +170,25 @@
       "carried": []
     },
     "T3": {
-      "status": "gating",
-      "round": 5,
+      "status": "ready",
+      "round": 6,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (76.7 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL games/only-skating/client tests (82.4 s): Test Files 1 failed | 21 passed (22); Tests 2 failed | 255 passed (257); FAIL games/only-skating/client tests: test/vigil.test.tsx failed under load and is not the stage's, run again alone (4.9 s): Test Files 1 failed (1); Tests 2 failed | 47 passed (49) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log))",
       "work": [
         "several"
       ],
-      "run": "wf_5bc57f58-d83",
-      "started": "2026-12-20T10:30:40.497Z",
-      "progress": "2026-12-20T12:42:55.537Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T12:43:42.275Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -197,9 +197,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T10:30:40.497Z",
         "cost": null,
-        "read": null
+        "read": 5
       },
       "listed": {
         "bands": [],
