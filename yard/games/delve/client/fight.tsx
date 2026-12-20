@@ -89,8 +89,10 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
   // (verify-r1: at Wren's foot it covered her lights' chip; in a foe's line it wrapped under the plate, out of reach).
   const phone = useForm() === "phone";
   const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : { position: "absolute", left: props.r.x + props.r.w - 4, top: phone ? props.r.y - AFTER_OVER : props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) };
+  // Taking no press there, it is hidden from a finger's reading too: its column says it.
+  const quiet = phone && props.r !== undefined;
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} className="display" style={{ ...where, display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u, ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} aria-hidden={quiet || undefined} className="display" style={{ ...where, display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u, ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>
       {block > 0 && (
@@ -298,7 +300,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
     // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
     // The line takes no pointer itself, only its chips do: over the plate's lower half it stood between the pointer and
     // the plate, so wherever no chip stood a hover there showed nothing (T7 r5 fixer, 2026-12-09, looker-screen 1).
-    <div data-marks-of={props.figure} style={{ ...at(over ?? line), ...ON_PLATE, display: "flex", flexWrap: over === null ? "wrap" : "wrap-reverse", alignContent: over === null ? "flex-start" : "flex-end", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...(over === null ? {} : { background: "var(--plate)", borderRadius: 5 }), ...arrivedStyle(arrived) }}>
+    <div data-marks-of={props.figure} aria-hidden={phone || undefined} style={{ ...at(over ?? line), ...ON_PLATE, display: "flex", flexWrap: over === null ? "wrap" : "wrap-reverse", alignContent: over === null ? "flex-start" : "flex-end", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...(over === null ? {} : { background: "var(--plate)", borderRadius: 5 }), ...arrivedStyle(arrived) }}>
       <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
         {props.statuses.map((c) => (
           <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
@@ -321,7 +323,7 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   const arrived = useArrived(props.figure);
   if (!arrived) return null;
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
-  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**
@@ -384,7 +386,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
   const arrived = useArrived(t.id);
   const names = useSnap().shell.settings.labels;
   return (
-    <div data-waiting={t.id} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-waiting={t.id} aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
       <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
     </div>
   );
@@ -439,7 +441,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
         );
       })}
       {wakes !== null && noise !== null && (
-        <div data-region="rim" style={{ position: "absolute", left: l.rim.x + l.rim.w / 2, top: l.rim.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        <div data-region="rim" aria-hidden={phone || undefined} style={{ position: "absolute", left: l.rim.x + l.rim.w / 2, top: l.rim.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <Chip glyph="noise" lead={<Glyph name="arrive" size={16} />} n={wakes.hp} dashed tip={wakeWords(wakes)} u={0.85} {...(names ? { style: NAMED_ON_STAGE } : {})} />
         </div>
       )}
@@ -816,6 +818,22 @@ export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => 
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
+ * On a phone a card's sheet stands over the bar and the stage, the course and the hand left live under it: what it covers
+ * is inert while it is open, so no finger and no key reaches it (delve-merge, 2026-12-20: the phone checks found the bar's
+ * controls and the figures' columns under the sheet, each a press no finger could reach). The desk draws its parts as
+ * they were.
+ */
+export function UnderSheet(props: { readonly phone: boolean; readonly open: boolean; readonly children: ReactNode }): ReactNode {
+  return props.phone ? (
+    <div data-under-sheet="" inert={props.open} style={{ display: "contents" }}>
+      {props.children}
+    </div>
+  ) : (
+    props.children
+  );
+}
+
+/**
  * The ground's cut face under the stage, from the stage's foot to the page's, in the place's strata (packet sections 3
  * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
  * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
@@ -927,6 +945,7 @@ export function Fight(props: Props) {
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
     <div data-region="fight" style={FIGHT}>
+      <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={place} l={l} />
       {bar}
       {phone !== null ? (
@@ -978,6 +997,7 @@ export function Fight(props: Props) {
       {/* On a phone the line waits while the opening stands: the stage is too short for both (verify-r1: the boss's
           opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (phone === null || m.opening === null || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
+      </UnderSheet>
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (

@@ -66,6 +66,22 @@ const PRESS_SLOP = 8;
 /** The design box the page is drawn in (packages/shell/src/app/App.tsx `App`): a peek is drawn over it, in its px. */
 const APP = '[data-region="app"]';
 
+/** The layers of the app's box a sheet over all of it leaves live: the words a hold opens, and what is read aloud. */
+export const KEPT_LIVE = "[role=tooltip], [aria-live], [role=status], [role=log]";
+
+/** What `inertBeside` reads and writes of a layer. */
+export type Layer = { hasAttribute(k: string): boolean; setAttribute(k: string, v: string): void; removeAttribute(k: string): void; matches(sel: string): boolean };
+
+/**
+ * Makes inert every layer of the app's box beside a sheet over all of it but those kept live (`KEPT_LIVE`) and those
+ * inert already; what it gives back makes them live again, and only them.
+ */
+export function inertBeside(layers: readonly Layer[], sheet: Layer): () => void {
+  const made = layers.filter((el) => el !== sheet && !el.hasAttribute("inert") && !el.matches(KEPT_LIVE));
+  for (const el of made) el.setAttribute("inert", "");
+  return () => made.forEach((el) => el.removeAttribute("inert"));
+}
+
 /** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
 type At = { readonly x: number; readonly y: number; readonly side: PeekSide; readonly host: HTMLElement; readonly rel: Rel };
 
@@ -328,6 +344,21 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host, rel: { dx: p.x - card.x, dy: p.y - card.y } });
   });
 
+  // On a phone the held thing's own words open with its sheet, pinned beside it and clear of its face (Tip.tsx `takePress`
+  // keep): what a hold on a ware, a laid card or a reward's card does is read by no other way there (delve-merge,
+  // 2026-12-20: the phone checks' finger held each and no words opened).
+  useEffect(() => {
+    if (phone && open && pressed.current) tips.takePress({ keep: true });
+  }, [phone, open, at]);
+  // A sheet over the whole box (any page but the fight's, whose room leaves the course and the hand live) is the one live
+  // part of the box while it is open: every layer under it is inert, so no finger and no key reaches what it covers. The
+  // words a hold opens and the lines read aloud stay as they are.
+  useEffect(() => {
+    const sheet = peek.current;
+    if (!phone || !open || room !== null || at === null || sheet === null) return undefined;
+    return inertBeside(Array.from(at.host.children), sheet);
+  }, [phone, open, room, at]);
+
   const onContextMenu = (e: MouseEvent<HTMLElement>): void => {
     e.preventDefault();
     e.stopPropagation();
@@ -343,9 +374,12 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     timer.current = setTimeout(() => {
       timer.current = null;
       pressed.current = true;
-      // The card's own tooltip, timed by the same press, gives way to the peek (Tip.tsx `takePress`).
-      tips.clear();
-      tips.takePress();
+      // The card's own tooltip, timed by the same press, gives way to the peek (Tip.tsx `takePress`). On a phone it opens
+      // with the sheet instead (`keep`, below).
+      if (!phone) {
+        tips.clear();
+        tips.takePress();
+      }
       sendRef.current(props.uid);
     }, TIP_PRESS_MS);
   };

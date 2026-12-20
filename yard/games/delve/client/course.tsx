@@ -132,22 +132,31 @@ function Block(props: {
   const phone = isPhone(l);
   const rows: readonly Listed[] = !phone ? NONE : [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
   const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, rows), { focusable: false });
+  // Under a laid card on a phone the block is no anchor of its own: the card covers it whole, so no finger reached it, and
+  // the card's words list what the block's would (Course `coveredListed`; delve-merge, 2026-12-20, the phone checks).
+  const under = phone && props.covered;
   // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
   // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
   const shows = b.face || s !== null || b.rime || props.noise !== null;
   return (
-    <div {...tip} {...listsAttrs(rows)} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. */}
-      {phone && held === null && (!props.covered || rows.length > 0) && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
+      {phone && held === null && !props.covered && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
       <Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
       {s !== null && built !== null && <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />}
-      {b.rime && <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, ...(phone ? { pointerEvents: "none" } : {}) }} />}
+      {b.rime && (phone ? (
+        <span aria-hidden="true" style={{ display: "contents" }}>
+          <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, pointerEvents: "none" }} />
+        </span>
+      ) : (
+        <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4 }} />
+      ))}
       {seamHere !== null && (
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player).
-        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        <div data-seam-row={b.at} aria-hidden={phone || undefined} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
         </div>
       )}
@@ -334,7 +343,7 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
   return (
     <>
       <Drawing drawn={look.built(props.look, props.pl)} r={props.r} />
-      <div className="row" style={{ position: "absolute", left: 2, top: 2, gap: 3, ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+      <div className="row" aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: 2, top: 2, gap: 3, ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
         {said.health !== null && <Chip glyph="wall" n={said.health.n} field={VALUE.wall(props.at)} tip={said.health} />}
         {after(said.after)}
         {said.flat !== null && <Chip glyph="wall" tip={said.flat} dashed />}
@@ -398,7 +407,7 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
-function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout }) {
+function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[] }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
@@ -409,9 +418,10 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const names = useSnap().shell.settings.labels;
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
-  const tip = useSaid(laidWords(o, laid.uid, faced?.said ?? null));
+  // On a phone, under its words, the list of the blocks it covers (Course `coveredListed`); none on the desk.
+  const tip = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null), props.listed));
   if (faced === null || c === undefined) return null;
-  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} />;
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} />;
   const box = laidBox(r, props.l.card);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
@@ -606,7 +616,7 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   const quiet = isPhone(props.l);
   const anchor = quiet ? marksAnchor(props.at, props.len) : { justifyContent: "center", transformOrigin: "center center" };
   return (
-    <div data-marks-at={props.at} data-marks-scale={props.scale} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-marks-at={props.at} data-marks-scale={props.scale} aria-hidden={quiet || undefined} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );
@@ -662,7 +672,7 @@ function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly
   const { b, r } = props;
   const tip = useTip(props.words, { focusable: false });
   return (
-    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {b.n !== null && <Badge glyph={null} n={b.n} field={VALUE.besideN(b.uid)} />}
       {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
@@ -850,6 +860,14 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       ...(face?.at === at ? faceMarkListed(course, dig, wakes, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
     ];
   };
+  // On a phone a laid card covers its blocks whole, and no finger reaches them: what each would list (its frost, what
+  // stands on it, the marks over it) is listed in the card's words instead, block by block.
+  const won = fired === 0 && shownTurn?.after.won === true;
+  const coveredListed = (x: { readonly at: number; readonly uid: number }): readonly Listed[] => {
+    if (!phone) return NONE;
+    const width = turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1;
+    return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won)), ...marksListed(b.at)]);
+  };
   // The card laid over a block, by name: a covered block's list is titled with it.
   const coverName = (at: number): string | null => {
     const x = row.laid.find((y) => y.at <= at && at < y.at + (turn?.widths[y.uid] ?? o.turn?.widths[y.uid] ?? 1));
@@ -890,7 +908,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         <BuiltNow key={`built-${x.uid}`} laid={x} o={o} l={l} pl={course.place} />
       ))}
       {row.laid.map((x) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} />
+        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={coveredListed(x)} />
       ))}
       {/* While a card is held, a laid card's blocks say why they refuse it, as a free block does: a press there lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full block with a card picked lifted the card laid there and let go of the one held). */}
       {fired === 0 &&

@@ -17,16 +17,18 @@ import { cardFrame } from "../skin.tsx";
 import type { FightLayout } from "../table.tsx";
 import { playedGame, windowGlyph } from "../table.tsx";
 import { isPhone } from "./fight.tsx";
+import type { Listed } from "./hand.tsx";
+import { listsAttrs } from "./hand.tsx";
 
 /** A card laid on the course on a phone: its glyph in its metal's frame, the whole of its cells. */
-export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip> }) {
+export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[] }) {
   const { r } = props;
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(r.h, r.w) * 0.62);
   return (
     <ActionButton actionKey={KEY.lift(props.uid)} tip={props.tip} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2 }}>
       <Peekable card={props.card} uid={props.uid} o={props.o} w={r.w} h={r.h} frame={false}>
-        <span data-laid-tile={props.uid} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ display: "grid", placeItems: "center", width: r.w, height: r.h, boxSizing: "border-box", borderRadius: 6, background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
+        <span data-laid-tile={props.uid} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ display: "grid", placeItems: "center", width: r.w, height: r.h, boxSizing: "border-box", borderRadius: 6, background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
           <Glyph name={glyph} size={g} />
         </span>
       </Peekable>

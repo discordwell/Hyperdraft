@@ -289,23 +289,31 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     }
   });
 
-  it("lists a block's marks and chips under the block, which reaches over its marks' row; no mark takes a press", () => {
+  // delve-merge (2026-12-20, the phone checks): a block under a laid card reaches over nothing and lists nothing; the card
+  // over it lists its marks, as a finger reaches the card and not the block.
+  it("lists a block's marks and chips under the block, which reaches over its marks' row, or under the card laid over it; no mark takes a press", () => {
     let rows = 0;
+    let covered = 0;
     let wall = false;
-    for (const id of ["fight", "fell-told", "beside", "salt-row", "hall-8-row", "tor"])
+    for (const id of ["fight", "fell-told", "beside", "salt-row", "hall-8-row", "tor", "fell-row", "two-folds"])
       for (const s of TWO) {
         const { markup } = onPhone(frame(id), s);
+        const blockAt = (k: string): Rect => boxOf(tagsWith(markup, { "data-block": k })[0]!);
+        const cards = tagsWith(markup, { "data-laid-tile": null }).map((t) => ({ tag: t, x: blockAt(/data-card-zone="block:(\d+)"/.exec(t)![1]!).x, w: boxOf(t).w }));
         for (const t of tagsWith(markup, { "data-marks-at": null })) {
           const k = /data-marks-at="(\d+)"/.exec(t)![1]!;
           expect(quiet(t), `${id} ${at(s)} marks ${k}`).toBe(true);
-          expect(tagsWith(markup, { "data-block-reach": k }).length, `${id} ${at(s)} reach ${k}`).toBe(1);
-          expect(listsOf(tagsWith(markup, { "data-block": k })[0]!).length, `${id} ${at(s)} block ${k}`).toBeGreaterThan(0);
+          const card = cards.find((c) => blockAt(k).x >= c.x && blockAt(k).x < c.x + c.w);
+          expect(tagsWith(markup, { "data-block-reach": k }).length, `${id} ${at(s)} reach ${k}`).toBe(card === undefined ? 1 : 0);
+          expect(listsOf(card?.tag ?? tagsWith(markup, { "data-block": k })[0]!).length, `${id} ${at(s)} block ${k}`).toBeGreaterThan(0);
+          if (card !== undefined) covered++;
           rows++;
         }
         expect(tagsWith(markup, { "data-seam-row": null }).every(quiet), `${id} ${at(s)} seam`).toBe(true);
         wall ||= tagsWith(markup, { "data-block": null }).some((t) => listsOf(t).some((x) => / health$/.test(x)));
       }
     expect(rows).toBeGreaterThan(0);
+    expect(covered).toBeGreaterThan(0);
     // A wall's chip lay half under its after tag in the Fell (fault 2): its words are the block's now.
     expect(wall).toBe(true);
   });

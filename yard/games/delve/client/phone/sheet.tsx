@@ -77,7 +77,8 @@ export function PhoneSheet(props: SheetProps) {
       onContextMenu={(e) => e.preventDefault()}
       style={{ position: "absolute", left: s.box.x, top: s.box.y, width: s.box.w, height: s.box.h, zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 90%, transparent)", touchAction: "manipulation" }}
     >
-      <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
+      {/* The words a hold opens with the sheet stand clear of its face (peek.tsx: `takePress` keep). */}
+      <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
         <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
       {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} style={rel(s.note)} />}
