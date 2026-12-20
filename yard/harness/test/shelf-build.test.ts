@@ -58,6 +58,25 @@ describe("shelf-build", () => {
     }
   });
 
+  // Ask W1-shelf-wiki, 2026-12-20: a game the shell draws whose manifest names its wiki had its wiki built, but nothing
+  // put it in the client's build, so the shelf build threw "the client's build has no wiki/index.html". Its wiki, built
+  // for it alone, is hosted beside its page under wiki/, and the words the shell's build writes there stay.
+  it("builds a game the shell draws that names its wiki with that wiki beside the page, its words kept", { timeout: 300_000 }, async () => {
+    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    try {
+      expect(readManifest("bench-wiki").wiki).toBe("yard/games/bench-wiki/wiki/index.ts");
+      await shelfBuild("bench-wiki", join(out, "bench-wiki"));
+      const wiki = join(out, "bench-wiki", "wiki");
+      expect(readFileSync(join(wiki, "index.html"), "utf8")).toContain("<title>Bench Words</title>");
+      expect(existsSync(join(wiki, "assets", "site.css"))).toBe(true);
+      expect((JSON.parse(readFileSync(join(wiki, "ask.json"), "utf8")) as { readonly game: string }).game).toBe("bench-wiki");
+      // The wiki build's report of its checks is written beside the wiki it builds, and is no page of the site.
+      expect(existsSync(join(out, "bench-wiki", "report"))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a game with no client before it builds anything", async () => {
     const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
     try {
