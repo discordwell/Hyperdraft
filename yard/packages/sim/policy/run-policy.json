@@ -49,7 +49,7 @@
    }
   },
   "taught": "2026-12-19, the doubled pool's U4 (readsDeck): each card and relic is priced in the deck it would join (policy.ts deckRates): what the deck's relics and Habits pay for each hook a card sets off, hook rates raised to the deck's own makers, spent shares from the deck's symbols, the counts the deck builds and what one more of each is worth to its readers. scry and drink fitted again, each held at 0: the worth fit (bin/fit-worth.ts) on the branch's strength measure (content 20155c758bc85603, 108 cards in the starter's slot, Hard, the lab's T2) read scry at -15.3 a card scried, 90% [-28.2, -2.6], past its sign; drink at -32.2 [-85.6, +16.6], and with energy freed +2.6 [-50.0, +57.1] (energy -15.7): drink and energy ride the same cards, so neither instrument separates a drink's cost, and the label fit of 2026-12-07 had pushed it past its sign the other way. A scry is worth what the deck's scry triggers and window readers do with it, a drink what its drinking relics do.",
-  "census2": "2026-12-19 (U4): block, differentSymbols.window, heldAtTurnEnd, pairedHeldAtTurnEnd, spent.book, spent.boot, spent.drink, spent.key, spent.lens, spent.lips, statusApplied.enemy, statusApplied.enemy.bleeding, statusApplied.enemy.exposed, statusApplied.enemy.grit, statusApplied.enemy.shaken, statusApplied.player, statusApplied.player.bleeding, statusApplied.player.byEnemy, statusApplied.player.exposed, statusApplied.player.grit, statusApplied.player.shaken, windowSize from 40 runs of dev[7000..7040) by t2 on Hard (sim:fit --census-only, every other job following each elite, at b3a7b84de with the deck reading on); statusApplied.player.byEnemy is every status on the player but Grit. Every other rate is the 2026-12-07 census's: that census is stale against today's three acts (18.1 plays an encounter against 13.8, Drunk 1.6 where a card is played against 0.43), and a refit, not this unit, moves the rates the weights were fitted with."
+  "census2": "2026-12-19 (U4): block, differentSymbols.window, heldAtTurnEnd, pairedHeldAtTurnEnd, spent.book, spent.boot, spent.drink, spent.key, spent.lens, spent.lips, statusApplied.enemy, statusApplied.enemy.bleeding, statusApplied.enemy.exposed, statusApplied.enemy.grit, statusApplied.enemy.shaken, statusApplied.player, statusApplied.player.bleeding, statusApplied.player.byEnemy, statusApplied.player.exposed, statusApplied.player.grit, statusApplied.player.shaken, windowSize from 40 runs of dev[7000..7040) by t2 on Hard (sim:fit --census-only, every other job following each elite, at b3a7b84de with the deck reading on); statusApplied.enemy is every status put on an enemy but Grit (an enemy's own: a player's trigger reads only its own statuses on enemies) and statusApplied.player.byEnemy every status on the player but Grit; the census was read before the census counted them so and they are worked out from its rates by status. Every other rate is the 2026-12-07 census's: that census is stale against today's three acts (18.1 plays an encounter against 13.8, Drunk 1.6 where a card is played against 0.43), and a refit, not this unit, moves the rates the weights were fitted with."
  },
  "weights": {
   "dmg": 8.2526,
@@ -116,7 +116,7 @@
    "cardDrawn": 28.93,
    "cardDrawnPaired": 8.039,
    "cardSpent": 6.472,
-   "statusApplied.enemy": 10.141,
+   "statusApplied.enemy": 8.193,
    "statusApplied.player": 2.936,
    "hunch": 0.327,
    "floor": 0.489,

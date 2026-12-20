@@ -166,6 +166,12 @@ const SELF = new Set(["player", "self"]);
 
 /** Each card a topdeck puts back is a card of next turn's hand chosen, not drawn: a guess at half a draw. */
 const TOPDECK_SHARE = 0.5;
+/**
+ * A card kept in hand past the turn's end is the card the turn left: a guess at a quarter of a fresh draw. Priced as a
+ * whole draw, Desk Drawer (keep every card, draw one fewer) became a boss relic taken at every offer, over the energy
+ * relics Her Mark 5 measured, and the reference won 15 points fewer runs (the doubled pool's U4 anchor, 2026-12-19).
+ */
+const KEPT_SHARE = 0.25;
 
 /** The rates with a count's mean moved to `mean` (a card's own scry opens its own window, effectFeatures). */
 function withCount(rates: PlayRates, key: string, mean: number): PlayRates {
@@ -184,6 +190,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
   const taught = rates.pays !== undefined;
   const base = rates.counts["windowSize"] ?? 0;
   let own = 0;
+  // Cards this effect put on the draw pile that none of its later draws takes back: next turn's hand (TOPDECK_SHARE).
+  let putBack = 0;
   let r = rates;
   const opened = (delta: number) => {
     if (!taught) return;
@@ -206,6 +214,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         const n = amountOf(op.n, r);
         add(x, "draw", n * mult);
         if (own > 0) opened(-n);
+        putBack = Math.max(0, putBack - n);
         break;
       }
       case "scry": {
@@ -252,7 +261,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, taught ? "spend" : "misc", mult);
         break;
       case "topdeck":
-        if (taught) add(x, "draw", op.n * TOPDECK_SHARE * DELAY_SHARE * mult);
+        if (taught) putBack += op.n;
         else add(x, "misc", mult);
         opened(op.n);
         break;
@@ -282,6 +291,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
     }
     if (rates.pays !== undefined && op.op !== "if" && op.op !== "delay") paysOf([op], mult, r, x);
   }
+  // Crime Scene puts 5 back and draws 5: none is left for next turn. Stack the Deck's one is.
+  if (putBack > 0) add(x, "draw", putBack * TOPDECK_SHARE * DELAY_SHARE * mult);
 }
 
 /**
@@ -422,7 +433,7 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // next turn's hand beyond its draw; put on the draw pile, a card of it chosen, not drawn (TOPDECK_SHARE).
       const held = rates.counts["heldAtTurnEnd"] ?? 1.5;
       const kept = s.which === "all" ? held : s.which === "paired" ? (rates.counts["pairedHeldAtTurnEnd"] ?? 0.5) : Math.min(1, held);
-      return add(x, "draw", kept * (s.to === "hand" ? 1 : TOPDECK_SHARE) * DELAY_SHARE * perTurn);
+      return add(x, "draw", kept * (s.to === "hand" ? KEPT_SHARE : KEPT_SHARE * TOPDECK_SHARE) * DELAY_SHARE * perTurn);
     }
     case "hideIntents":
       return add(x, "misc", -2 * perTurn);

@@ -125,6 +125,17 @@ describe("a card's own text, read in order", () => {
     expect(inDeck(noir, "stack_the_deck")["draw"]).toBeGreaterThan(0);
     expect(inDeck(noir, "the_fix_is_in")["draw"]).toBeGreaterThan(0);
   });
+
+  // The U4 anchor's first read (2026-12-19): a kept card priced as a whole draw made Desk Drawer (keep every card, draw
+  // one fewer) a boss relic taken at every offer over the energy relics, and Crime Scene's five cards put back counted
+  // as next turn's though its own Draw 5 takes them back; the reference won 15 points fewer runs on the confirm seeds.
+  it("a kept card is worth a fraction of a draw: Desk Drawer below nothing, below Gin Mill; a card drawn back is no card of next turn's", () => {
+    const read = deckRates(noir, rates, deck("bad_temper", "the_long_con", "haymaker", "flurry", "bluff", "index_cards"), []);
+    const worth = (id: string) => dot(W, relicFeatures(noir.content.relics[id as never]!, 16, read, 0, noir));
+    expect(worth("desk_drawer")).toBeLessThan(0);
+    expect(worth("gin_mill")).toBeGreaterThan(worth("sleeve_holdout"));
+    expect(inDeck(noir, "crime_scene")["draw"]).toBe(5);
+  });
 });
 
 describe("a table reads as it was fitted", () => {
@@ -145,11 +156,11 @@ describe("the census reads what the taught drafter prices", () => {
   it("counts each status put on a unit by its status as well as by its unit", async () => {
     const { censusRuns } = await import("../src/index.ts");
     const sums = censusRuns(noir, { game: { module: "@yard/content-noir", export: "noir" }, difficulty: "regular", spec: { bot: "greedy" }, seeds: seedsOf("dev", 1, 4500) });
-    for (const unit of ["statusApplied.enemy", "statusApplied.player"]) {
-      const split = Object.entries(sums.hooks).filter(([k]) => k.startsWith(`${unit}.`) && !k.endsWith(".byEnemy")).reduce((a, [, v]) => a + v, 0);
-      expect(split, unit).toBe(sums.hooks[unit] ?? 0);
-    }
-    // An enemy's statuses on the player: every status on the player but the Grit the player's own cards give.
+    const split = (unit: string, but: string[]) => Object.entries(sums.hooks).filter(([k]) => k.startsWith(`${unit}.`) && !but.some((b) => k === `${unit}.${b}`)).reduce((a, [, v]) => a + v, 0);
+    // The player's statuses on enemies: every status but Grit, an enemy's own (core triggers.ts: not an enemy buffing itself).
+    expect(split("statusApplied.enemy", ["grit"])).toBe(sums.hooks["statusApplied.enemy"] ?? 0);
+    // Statuses on the player, from anyone (rule 156), and an enemy's among them: every status but the Grit the player gains.
+    expect(split("statusApplied.player", ["byEnemy"])).toBe(sums.hooks["statusApplied.player"] ?? 0);
     expect(sums.hooks["statusApplied.player.byEnemy"] ?? 0).toBe((sums.hooks["statusApplied.player"] ?? 0) - (sums.hooks["statusApplied.player.grit"] ?? 0));
     expect(sums.hooks["statusApplied.enemy"]).toBeGreaterThan(0);
     expect(sums.counts["heldAtTurnEnd"]?.[1]).toBeGreaterThan(0);

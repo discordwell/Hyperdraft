@@ -581,12 +581,15 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
           case "status":
             if (e.delta > 0) {
               // By unit, and by unit and status (policy.ts hookKey: a trigger that names its status, form F4's "Whenever you gain Grit").
-              const unit = e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player";
-              bump(sums.hooks, unit);
+              // The event names no source. The player's own cards put only Grit on the player and never Grit on an
+              // enemy, and an enemy's own statuses are Grit: so a player's trigger on an enemy's statuses ("whenever you
+              // apply a status to an enemy", core triggers.ts matches) reads every status but Grit, one on the player's
+              // statuses reads every status (rule 156), and one that names an enemy (`by: "enemy"`) every status but Grit.
+              const enemy = e.unit.unit === "enemy";
+              const unit = enemy ? "statusApplied.enemy" : "statusApplied.player";
+              if (!enemy || e.status !== "grit") bump(sums.hooks, unit);
               bump(sums.hooks, `${unit}.${e.status}`);
-              // A trigger that counts only an enemy's statuses on you (`by: "enemy"`): the event names no source, and
-              // the player's own cards put only Grit on the player, so every other status on the player is an enemy's.
-              if (e.unit.unit === "player" && e.status !== "grit") bump(sums.hooks, "statusApplied.player.byEnemy");
+              if (!enemy && e.status !== "grit") bump(sums.hooks, "statusApplied.player.byEnemy");
             }
             break;
           case "hunch":
