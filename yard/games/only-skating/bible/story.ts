@@ -1,41 +1,57 @@
-// The story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 2, written from
+// The story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 4, written from
 // `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
 // (harness/checks/story/). Section numbers are synthesis.md's.
 //
-// Round 2 (2026-12-19) keeps round 1's frame, cast, parties, places and scene order, and every key, since the pack and
-// the client read the bible by key. It writes every line again (LN494, LN505, LN506): the owner read the build's lines
-// as machine-written, clauses stacked on "and" with a made-up saying to close on.
-//
-// Round 3 (2026-12-19) changes no line. It adds `tips` at the foot of this file: the hard fights each tip may point at.
+// Round 4 (2026-12-19) is the owner's send-back (LN577, LN578, LN613, LN614, LN620 to LN622, LN624, LN629). He liked the
+// intro and the story of the three acts, so they stand, and every key of theirs stands, since the pack and the client
+// read the bible by key. What changed:
+// - Scuff is a grown woman in her twenties, small and slight, and Velvet is a woman (LN629): nobody says "kid".
+// - The story hangs together (LN578; synthesis 1): Velvet sells to whoever is in Scuff's way and says so, the rule that
+//   put every debt let go on Velvet is gone, every fight opens on words, and the lord's purchase comes due.
+// - Four dark gods, one a kind of trick (LN624), in `gods` at the foot of this file, keyed by kind. Their lines are in
+//   `strings`: an offer and its refusal by act, since each act has its god, and a blessing taken by its god's kind.
+// - Act 4, *Private Collection* (LN613, LN614, LN620, LN621): a Rest, the Last Park, Velvet, and the thing in her.
+// - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
 //
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
-// are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`), facts are the part they play
-// (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, and parties are their tropes
-// (`conscripts`, `brutes`, `keepers`). `test/story.test.ts` reads the title from the manifest and fails on any key
-// that carries one of its words or a word of a cast member's name.
+// are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
+// they play (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, parties are their tropes
+// (`conscripts`, `brutes`, `keepers`), and the gods are their kinds of trick (`spin`, `grind`, `flip`, `hands`).
+// `test/story.test.ts` reads the title from the manifest and fails on any key that carries one of its words or a word
+// of a cast member's name.
 //
 // Every line is held to docs/yard/harness/WORDS.md and to the game's voice page (docs/yard/only-skating/words/VOICE.md):
 // what its speaker would say to the person in front of them, one thing a sentence, no saying, and no line written so
 // that a fact is in it. A scene's `states` is what its picture or its talk makes plain. A way in or out with no words is
 // one its picture carries: its `when` says what the picture shows, and is a note for whoever draws it, never text on a
-// screen. Most ways out are pictures, so nobody has the last word after every fight. A way in by the narrator is a note
-// in the zine, in an old skater's hand; five spots keep one, where it warns her or dares her.
+// screen. Most ways out are pictures, so nobody has the last word after every fight. Every way in is words, since the
+// pack places one line a fight (LN548): a spoken line, or a note in the zine in an old skater's hand.
 //
 // A scene's `day` is its row on the zine's page (6.3): 0 where the act opens, 1 the first fight, 1.5 home, 6 and 10
-// the two rows every road crosses, 11 the Rest stops, 12 the boss. A pool scene's row is the lowest it can stand on,
-// and none stands past row 9. Every pool scene is a fight at a spot: what it is on the page, whose fight it is and the
-// spot's shape are in `page` at the foot of this file.
+// the two rows every road crosses, 11 the Rest stops, 12 the boss, 13 the closing. A pool scene's row is the lowest it
+// can stand on, and none stands past row 9. Every pool scene is a fight at a spot: what it is on the page, whose fight
+// it is and the spot's shape are in `page` at the foot of this file. Act 4 has no page and no pool: its rows are 0 the
+// opening, 1 the pump room, 2 the Last Park and 3 the ending.
 //
 // 2026-12-19, LN535, the owner's words, exactly: "In the grim darkness of the far future, there is only skating". It is
 // the game's description: `hook` in game.json, with no full stop, since he wrote none. It is listed in
 // `bible/owner-words.json`. No line of the story says it.
 //
 // 2026-12-13, LN264, the owner's example, loose, built first exactly as given, to the letter and in his lower case:
-// "yeah, consequences are for other people." The dark gods say it when a landed Ultimate lets her off a debt, in a
-// fight: the 720 is spin's Ultimate, and every kind of trick has its own (LN498, LN509, LN522, LN533; which line of
-// tricks is one, and whether it needs an upgrade, is T3's). It is in `strings` (`gods/let-off`) and in
-// `bible/owner-words.json`. Every line of the gods is in lower case, so his reads as their voice. The ending never says
-// it and never lands a trick for the player: its last picture but one reads what the run did (`a3-other`).
+// "yeah, consequences are for other people." The dark gods say it when a landed feat lets her off a debt, in a fight.
+// It is in `strings` (`gods/let-off`) and in `bible/owner-words.json`. Every line of the gods is in lower case, so his
+// reads as their voice. No ending says it, and no ending lands a trick for the player.
+//
+// 2026-12-19, LN611 and LN621, the owner's names for the feats, kept as he gave them: Hat Trick, 4x4, Emperor's Own
+// Groove, 8x4. They are the screen's words (`feat/...` in `strings`); no line of the story says one.
+//
+// 2026-12-19, LN612, the owner's number, kept: a run takes up to eight blessings, two an act across four acts. The last
+// two are offered at the pump room (`a4-rest`, `gods/offer/act-4`), and Scuff says the eight in `a4-free`.
+//
+// 2026-12-19, LN580, the owner's example, loose, built first as given: the skater who can never touch the ground does
+// tricks all the same and never lands one (`a4-free`, its second picture).
+// 2026-12-19, LN622, the owner's instruction, kept: Velvet is redeemed in place of the last hit, the two kiss, and she
+// is last seen in a naval officer's coat flying a drop ship that carries the armoured knights to battle (`a4-free`).
 //
 // 2026-12-13, LN259, the owner's word, kept: "booty". The Levy say it in earnest and mean her loot (`a1-call`).
 // 2026-12-13, LN262, the owner's words, kept: "never ends well". Wheels says them in the intro's third picture.
@@ -71,10 +87,11 @@ const after = (first: string, s: Scene): Scene => ({ ...s, slot: "follow-up", fo
 // ---- 4. The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
+  // LN629: a grown woman in her twenties, small and slight. Nobody calls her a kid.
   { id: "player", name: "Scuff", role: "detective", want: "to skate the Deep End", fear: "being stopped: in a line, in a pen, in a pot", voice: ["I'm going to skate it."] },
   { id: "mentor", name: "Wheels", role: "ally", want: "to see somebody skate the Deep End", fear: "Scuff taking what she took", voice: ["It never ends well."] },
-  // The dark gods' salesman. He sells to everybody and sets nobody on her; he is never fought.
-  { id: "villain", name: "Velvet", role: "villain", want: "to sell, to anybody who will buy", fear: "the dark gods losing interest in him", voice: ["I can make it so you never fall again, if you want."] },
+  // The dark gods' saleswoman (LN629: a woman). She sells to whoever is in Scuff's way, and is fought in Act 4.
+  { id: "villain", name: "Velvet", role: "villain", want: "to come down and land, once", fear: "the dark gods losing interest in her", voice: ["I can make it so you never fall again, if you want."] },
   { id: "tagalong", name: "Nibs", role: "ally", want: "a go on a board", fear: "the Cook's pot", voice: ["I'm not going to eat you."] },
   // The Levy's sergeant. He never jokes and never catches her.
   { id: "chaser", name: "Sergeant Tolley", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["And I have an order for your booty, miss."] },
@@ -84,8 +101,11 @@ const cast: Bible["cast"] = [
   { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Then you'll do for a starter."] },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["Off my floor, please."] },
-  // Several, rival, never named, numbered or coloured. They sell, and never chase. Their lines are in lower case.
+  // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
+  // and never chase. Their lines are in lower case.
   { id: "sellers", name: "the dark gods", role: "recurring", want: "a buyer, and something they have not seen", fear: "being bored for ever" },
+  // What the gods keep in Velvet (LN620): it holds her up, and it is Act 4's true last boss. It speaks as they do.
+  { id: "holder", name: "the Receiver", role: "boss", want: "Velvet back, and a skater to put in her place" },
   { id: "sweeper", name: "an Attendant", role: "recurring", want: "every surface left as it was found" },
   // The voices of one scene or a few, each met in the scene it speaks in.
   { id: "ranker", name: "a trooper", role: "minor" },
@@ -114,7 +134,8 @@ const facts: Bible["facts"] = [
   { id: "want.loot", says: "The Levy, the city's unpaid conscripts, want her loot, and they call it booty." },
   { id: "want.ground", says: "Lord Alabaster lifts every great skating ground out of the world to keep it untouched, and wants her off all of it." },
   { id: "want.meal", says: "The Greedyguts, the green brutes of No Man's Land, want to eat her." },
-  { id: "price.later", says: "The dark gods give their power first and always collect later, unless she shows them a trick worth watching: an Ultimate, the top of one kind of trick, as the 720 is spin's." },
+  // LN611: the feat that lets a debt go grows by act (6.5). The first home states Act 1's, before she can owe.
+  { id: "price.later", says: "The dark gods give their power first and always collect later, unless she shows them a trick worth watching. In Act 1 that is an Ultimate, the top of one kind of trick as the 720 is spin's, or a Hat Trick of three kinds; each act after asks for more." },
   { id: "boss-1.harm", says: "By Colonel Grimshaw's order the Levy took Wheels's shop as the regiment's back pay.", harm: { by: "boss-1", to: "mentor" } },
   { id: "boss-1.why", says: "The Colonel has told his unpaid men that her loot is their back pay, and has parked the Pay Wagon in the only gate out of the city." },
   { id: "boss-1.tie", says: "The Pay Wagon runs on the gods' power, which Velvet sold the Colonel.", tie: { from: "boss-1", to: "villain", how: "staked by" } },
@@ -123,7 +144,10 @@ const facts: Bible["facts"] = [
   { id: "boss-2.tie", says: "Velvet sold the Cook his glowing cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
   { id: "boss-3.harm", says: "Lord Alabaster will have the Deep End filled with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
   { id: "boss-3.tie", says: "At the pool's edge the lord buys the gods' power from Velvet to keep her off his floor.", tie: { from: "boss-3", to: "villain", how: "staked by" } },
-  { id: "turn.cost", says: "Velvet asked the dark gods never to let him fall, and the price is that he never lands: his wheels have not touched the ground since." },
+  { id: "turn.cost", says: "Velvet asked the dark gods never to let her fall, and the price is that she never lands: her wheels have not touched the ground since." },
+  { id: "boss-3.price", says: "The gods take the one park Lord Alabaster never showed anybody, as the price of what he bought." },
+  { id: "boss-4.harm", says: "Velvet sells the gods' power to everybody who stands in Scuff's way.", harm: { by: "villain", to: "player" } },
+  { id: "boss-4.why", says: "The gods have told Velvet they will let her come down if she brings them Scuff, and she has brought her." },
   { id: "end.ridden", says: "Scuff skates the Deep End, and her line stays in it." },
 ];
 
@@ -131,16 +155,17 @@ const facts: Bible["facts"] = [
 
 const act1: Scene[] = [
   // 8.1: three pictures, one or two lines each. Wheels says the owner's "never ends well" (LN262, 2026-12-13). The
-  // armoured knights stand in the first, which every run sees (LN281).
+  // armoured knights stand in the first, which every run sees (LN281). The third gives each god's name beside its kind's
+  // sign, in the zine's margin, so every run sees which god is whose kind (LN624; the names are `gods`, at the foot).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Zine", fight: false,
     meets: meet(["player", "narrator"], ["mentor", "player"], ["sellers", "mentor"]),
     objects: ["obj.hook"], states: ["hook.goal"],
     lines: [
-      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, and high above them all one small figure on a handrail" }),
+      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
       say("mentor", "That's the Deep End, the oldest pool there is. It's on the far side of the war.", { when: "the second picture: her shop, boards on every wall, the zine held open on a hand-drawn pool with 720 painted up its far wall" }),
       say("player", "I'm going to skate it."),
-      say("mentor", "If something in the dark offers to help you, say no. It never ends well.", { when: "the third picture: the whole road as a page of the zine, with blots of black ink in its margins and DON'T written over each" }),
+      say("mentor", "If something in the dark offers to help you, say no. It never ends well.", { when: "the third picture: the whole road as a page of the zine, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
     ],
   },
   // LN259 (2026-12-13): the owner's word, in a sergeant's mouth, in earnest. Nobody on screen laughs.
@@ -174,10 +199,10 @@ const act1: Scene[] = [
     key: "a1-home", act: 1, day: 1.5, slot: "office", title: "The Stash", fight: false,
     meets: meet(["villain", "mentor"]), states: ["price.later"],
     lines: [
-      say("villain", "Nice line down the steps, kid.", { when: "a tall man in a long black velvet coat, sitting on the oldest rail in the city with his board across his knees" }),
-      say("mentor", "That's Velvet. He sells for the dark gods. Don't buy anything off him."),
-      say("villain", "They always collect, kid. They only let you off if you show them something good, like a seven-twenty."),
-      say("player", "How are you doing that?", { when: "his wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),
+      say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on the oldest rail in the city with her board across her knees; her shadow on the wall behind her is bigger than she is" }),
+      say("mentor", "That's Velvet. She sells for the dark gods. Don't buy anything off her."),
+      say("villain", "They always collect. They only let you off if you show them something good, like a seven-twenty."),
+      say("player", "How are you doing that?", { when: "her wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),
       say("villain", "Practice."),
     ],
   },
@@ -201,7 +226,7 @@ const act1: Scene[] = [
     opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate" }),
     lines: [
       say("ranker", "He said that last year."),
-      say("player", "Why is his wagon glowing?", { when: "a crack of dark light runs along its armour, and a man in a velvet coat is skating away from it without a sound" }),
+      say("player", "Why is his wagon glowing?", { when: "a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and a woman in a velvet coat is skating away from it without a sound" }),
       say("mentor", "Velvet's sold him something."),
     ],
     close: shown("The Colonel climbs down into the wagon's hatch, and its cannon swings round to face the street."),
@@ -235,7 +260,7 @@ const act1: Scene[] = [
     shown("The sacks are still empty."),
     { meets: meet(["ranker", "ranker"]) }),
   fight("a1-pilgrims", 1, 2, "The Holy Stair",
-    shown("Pilgrims climb the longest stair in the city on their knees, with a Sister of the Stair at every landing."),
+    note("This is the longest stair in the city. Don't stop on the way down."),
     shown("One Sister is left at the top, ringing her hand bell for the others."),
     { optional: trick("Clear the whole stair in one", "card") }),
   after("a1-pilgrims", fight("a1-knees", 1, 3, "Sisters on the Stair",
@@ -247,7 +272,7 @@ const act1: Scene[] = [
     shown("A hall of wheels hung like bells, every one of them ringing."),
     { optional: trick("Grind the shrine's rail from end to end", "gold") }),
   fight("a1-rite", 1, 4, "Wrights",
-    say("priest", "Give us those wheels, child. We'll bless them."),
+    say("priest", "Give us those wheels. We'll bless them."),
     say("player", "Get your own!", { when: "already gone" }),
     { meets: meet(["priest", "priest"]) }),
   // "Booty" in print, once, because the call said it first.
@@ -255,8 +280,8 @@ const act1: Scene[] = [
     say("deputy", "That's her off the poster! Stop, in the Colonel's name!", { when: "under a poster on every pillar: a bad drawing of her, and REWARD: HER BOOTY" }),
     shown("One poster has a moustache drawn on it, and a whistle lies on the ground."),
     { meets: meet(["deputy", "deputy"]), optional: trick("Ride the wall over every poster", "card") }),
-  // The owner's tip (B5.14-optional-list): the Unbending hear the bells, and their hard fight pays more taken next.
-  // Where they stand on no later row of her page, the tip pays a little coin.
+  // The owner's tip (B5.14-optional-list): the Unbending hear the bells, and their hard fight pays more if she takes it.
+  // Where she can no longer reach them, the tip pays a little coin (LN549).
   fight("a1-bells", 1, 4, "The Bell Tower",
     note("There's a ramp of old bells at the top of this tower. Ring them all on your way down."),
     shown("One bell is still swinging."),
@@ -266,11 +291,11 @@ const act1: Scene[] = [
     shown("The troopers on the bridge are very quiet."),
     { meets: meet(["marshal", "marshal"]) }),
   hard("a1-walker", 1, 5, "The Walking Cathedral",
-    shown("A cathedral gets up on its legs, and its organ pipes curve down its side like a quarter pipe."),
+    note("This one gets up and walks. Its organ pipes make a quarter pipe."),
     shown("The cathedral sits back down."),
     { optional: trick("Hit every pipe", "card") }),
   hard("a1-orders", 1, 5, "The Unbending",
-    say("plated", "Nothing in this city moves without orders. Stand still."),
+    say("plated", "Halt. You have no orders to be on this stair."),
     shown("The knight is still turning round."),
     { meets: meet(["plated", "plated"]) }),
   after("a1-sacks", fight("a1-again", 1, 7, "Pressed Men Again",
@@ -298,7 +323,7 @@ const act2: Scene[] = [
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "The Dinner Pot", fight: false,
     meets: meet(["tagalong", "tagalong"], ["boss-2", "tagalong"]), states: ["want.meal"],
     lines: [
-      say("tagalong", "I'm Nibs. I'm not going to eat you. Can I have a go on your board?", { when: "a young brute, twice her size, climbing out of a trench; far off a pot as big as a house is being banged like a gong, and a whole crater hangs in the sky on chains" }),
+      say("tagalong", "I'm Nibs. I'm not going to eat you. Can I have a go on your board?", { when: "a young brute, twice her size, climbing out of a trench; far off a pot as big as a house is being banged like a gong, a whole crater hangs in the sky on chains, and drop ships go over in the flare light" }),
       say("player", "Who's banging that pot?"),
       say("tagalong", "That's Suet the Cook. He's told the whole camp you're dinner."),
     ],
@@ -319,23 +344,24 @@ const act2: Scene[] = [
       say("mentor", "I'll make you one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
       say("tagalong", "What happened to your legs?"),
       say("mentor", "I asked the dark gods to make me fast. They took my legs for it."),
-      say("tagalong", "A man in a long coat went past last night. He didn't leave any tracks in the mud.", { hint: { cover: "Wheels: \"That'll be Velvet. He keeps to the duckboards.\"" } }),
-      say("mentor", "That'll be Velvet. He keeps to the duckboards."),
+      say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Wheels: \"That'll be Velvet. She keeps to the duckboards.\"" } }),
+      say("mentor", "That'll be Velvet. She keeps to the duckboards."),
     ],
   },
-  // The salesman sells to the boss in front of her, and then offers her what he took himself. The third hint, with its
-  // cover.
+  // The saleswoman sells to the boss in front of her, says why she sells (the story's largest "why?", synthesis 1), and
+  // then offers her what she took herself. She knows Scuff's name, which nobody has told her. The third hint, with its
+  // cover. Her shadow has horns in the firelight: the second picture of the thread that ends in the Last Park.
   {
     key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "The Cook's Fire", fight: false,
-    names: { people: ["boss-2", "villain"] }, states: ["boss-2.tie"],
-    opening: shown("From the lip of a trench she watches Velvet hand the Cook a cleaver that glows with dark light. He sees her, waves, and drifts up beside her."),
+    names: { people: ["boss-2", "villain"] }, states: ["boss-2.tie", "boss-4.harm"],
+    opening: shown("From the lip of a trench she watches Velvet hand the Cook a cleaver that glows with dark light; in the firelight Velvet's shadow on the trench wall has horns. Velvet sees her, waves, and drifts up beside her."),
     lines: [
       say("player", "You sold him that."),
-      say("villain", "I sell to everybody, kid."),
+      say("villain", "I sell to everybody in your way, Scuff. You'll come round."),
       say("player", "Do you ever actually skate?", { hint: { cover: "Velvet: \"I've done plenty of skating.\"" } }),
       say("villain", "I've done plenty of skating. I can make it so you never fall again, if you want."),
     ],
-    close: shown("He drifts off along the trench without a sound, and leaves no tracks in the mud."),
+    close: shown("She drifts off along the trench without a sound, and leaves no tracks in the mud."),
   },
   // The harm, before the fight: the Cook takes Nibs, and she offers herself.
   {
@@ -384,15 +410,16 @@ const act2: Scene[] = [
     say("sweeper", "This crater has been acquired, miss. We're lifting it today."),
     shown("The bowl goes up on its chains, with the Attendants still polishing her line off it."),
     { optional: trick("Carve the whole rim", "card") }),
-  // What the gods' price looks like when it lands, on a skater. He warns her first.
+  // What the gods' price looks like when it lands, on a skater. He warns her first. The Bought wear the gods' changes
+  // before she does (3.3).
   fight("a2-air", 2, 3, "The Floating Man",
-    say("floater", "I asked them for more air. Don't ask them for anything.", { when: "hanging in the air over a crater with his board under his feet, a crack of dark light in it" }),
+    say("floater", "I asked them for more air. Don't ask them for anything.", { when: "hanging in the air over a crater with his board under his feet, his fingers a joint too long, a crack of dark light in his board" }),
     shown("He is still up there, waving."),
     { meets: meet(["floater", "floater"]), optional: trick("Get high enough to hand him a can", "heal") }),
   // The owner's line from the other side: the gods do not mind who pays, so the Bought try to hand a debt on. It is
   // what their foe does in the fight (the push), and the picture shows his price whether or not the run owes.
   after("a2-air", fight("a2-debt", 2, 4, "The Bought",
-    say("restless", "Take one of my debts. They don't mind who pays.", { when: "a skater who cannot stop moving, circling her" }),
+    say("restless", "Take one of my debts. They don't mind who pays.", { when: "a skater who cannot stop moving, circling her, his eyes catching the dark light" }),
     shown("He goes off round the crater, still circling, and cannot stop."),
     { meets: meet(["restless", "restless"]) })),
   fight("a2-larder", 2, 4, "The Larder",
@@ -400,24 +427,24 @@ const act2: Scene[] = [
     say("player", "Go and eat something else!"),
     { meets: meet(["scout", "scout"]) }),
   hard("a2-hunt", 2, 5, "The Huntsman",
-    say("hunter", "You're fast. You'll look good on my belt."),
-    shown("The Huntsman walks off with his net, looking for something slower."),
+    say("hunter", "You're fast. Your wheels will look good on my string.", { when: "a string of skate wheels rattling at his belt" }),
+    shown("The Huntsman walks off with his string of wheels, looking for something slower."),
     { meets: meet(["hunter", "hunter"]) }),
-  // The owner's tip again. It points at a hard fight on a later row of her page: the Huntsman, who hears the pots go
-  // over, or the Teeming, Grown, which the spilled pots draw. With neither ahead of her it pays a little coin. The
-  // Kitchen stands from row 7 and the Huntsman from row 5, so a tip at him alone could point behind her (the T2
-  // referee's tuning 4 of round 2; mended in round 3).
+  // The owner's tip again. It points at a hard fight she can still reach (LN549): the Huntsman, who hears the pots go
+  // over, or the Teeming, Grown, which the spilled pots draw. With neither in reach it pays a little coin. The Kitchen
+  // stands from row 7 and the Huntsman from row 5, so a tip at him alone could point behind her (the T2 referee's
+  // tuning 4 of round 2; mended in round 3).
   fight("a2-pots", 2, 7, "The Field Kitchen",
-    shown("The Greedyguts' field kitchen: pots as big as houses, and cooks stirring them with long spits."),
+    say("scout", "Get the fire going, lads! Dinner's here!", { when: "stirring a pot as big as a house with a spit as long as a spear" }),
     shown("One pot is rolling away down the trench."),
-    { optional: trick("Knock every pot over", "tip") }),
+    { meets: meet(["scout", "scout"]), optional: trick("Knock every pot over", "tip") }),
   // The sergeant has followed her through the gate. He never jokes. His question holds whatever she did to get past.
   fight("a2-gap", 2, 8, "The Flyover",
     say("chaser", "The order still stands, miss.", { when: "his section drawn up across the old flyover, which ends in mid-air behind them" }),
     say("chaser", "Is that hard, miss?", { when: "watching her go" }),
     { optional: trick("Jump the gap", "gold") }),
   hard("a2-road", 2, 9, "The Teeming, Grown",
-    shown("The swarm has eaten the road down to a strip one board wide."),
+    note("Something's eaten this road down to one board wide. Don't stop."),
     shown("Her wheel marks run down the strip.")),
 ];
 
@@ -429,7 +456,7 @@ const act3: Scene[] = [
     key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "Please Keep Off", fight: false,
     names: { people: ["boss-3"] },
     lines: [
-      say("boss-3", "You again, young lady. Off my floor, please.", { when: "the dome's door, a hundred feet high; inside, under a painted blue noon, pools and plazas and stair sets stand on plinths behind ropes; his voice comes from everywhere at once" }),
+      say("boss-3", "You again, miss. Off my floor, please.", { when: "the dome's door, a hundred feet high; inside, under a painted blue noon, pools and plazas and stair sets stand on plinths behind ropes; his voice comes from everywhere at once" }),
     ],
   },
   { key: "a3-first-brooms", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "Attendants", fight: true,
@@ -440,38 +467,39 @@ const act3: Scene[] = [
     opening: say("clown", "We're doing a play about you. You fall off at the end.", { when: "from a cart stage" }),
     lines: [say("player", "No I don't.")],
     close: shown("The Mummers bow to an empty hall.") },
-  // Home. Where Wheels's own bargain came due, and the fourth hint, with its cover.
+  // Home. Where Wheels's own bargain came due, and the fourth hint, with its cover. Beside the top name somebody has
+  // scratched the four kinds' signs twice over: the 8x4, for whoever looks, and no line points at it.
   {
     key: "a3-home", act: 3, day: 1.5, slot: "office", title: "The Wall", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("mentor", "That's mine. I got this far once.", { when: "running her hand along a wall inside the door, where every skater who got this far scratched a name" }),
+      say("mentor", "That's mine. I got this far once.", { when: "running her hand along a wall inside the door, where every skater who got this far scratched a name; beside the top name, the four kinds' signs are scratched twice over, in two rows" }),
       say("tagalong", "Did you skate it?"),
       say("mentor", "No. This is where they came for my legs."),
-      say("player", "Velvet's name is at the very top.", { hint: { cover: "Wheels: \"He was the best skater I ever saw.\"" } }),
-      say("mentor", "He was the best skater I ever saw."),
+      say("player", "Velvet's name is at the very top.", { hint: { cover: "Wheels: \"She was the best skater I ever saw.\"" } }),
+      say("mentor", "She was the best skater I ever saw."),
     ],
   },
   // The fifth hint, drawn, with its cover in the Attendant's mouth.
   {
     key: "a3-mid", act: 3, day: 6, slot: "midpoint", title: "The Exhibits", fight: false,
     names: { people: ["villain"] },
-    opening: shown("Every famous spot she has ever heard of stands on a plinth behind a rope, kept like new."),
-    drawn: [{ what: "Two Attendants polish her wheel marks off an old stair set behind her with the light of their blades. Velvet has drifted down the same stairs, and there is nothing behind him to polish.", hint: { cover: "An Attendant: \"Mr Velvet never leaves any marks, miss.\"" } }],
-    lines: [say("sweeper", "Mr Velvet never leaves any marks, miss. Please try to be more like him.")],
+    opening: shown("Every famous spot she has ever heard of stands on a plinth behind a rope, kept like new. At the far end of the dome something as big as a cathedral stands under a dust sheet, with no rope round it."),
+    drawn: [{ what: "Two Attendants polish her wheel marks off an old stair set behind her with the light of their blades. Velvet has drifted down the same stairs, and there is nothing behind her to polish; her shadow on the plinths reaches the ribs of the dome.", hint: { cover: "An Attendant: \"Madam Velvet never leaves any marks, miss.\"" } }],
+    lines: [say("sweeper", "Madam Velvet never leaves any marks, miss. Please try to be more like her.")],
     close: shown("Behind her the stairs are clean again."),
   },
-  // The turn (7.4): the first thing nothing explains away. He cannot come down. The lord's threat has a condition and
+  // The turn (7.5): the first thing nothing explains away. She cannot come down. The lord's threat has a condition and
   // no time in it (L75): the carts wait, and the Rest row reads after it.
   {
     key: "a3-late", act: 3, day: 10, slot: "late", title: "The Deep End", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.harm", "turn.cost"],
     opening: say("boss-3", "If you put one wheel in my pool, I'll have it filled. I'd hate to do that.", { when: "on the coping of a drained pool, deep and wide and pale, with a faded 720 painted on its far wall; Attendants stand at the edge with carts of sand" }),
     lines: [
-      say("villain", "He means it, kid. I can help, if you want.", { when: "on the coping, his wheels a finger's width above it" }),
+      say("villain", "He means it. I can help, if you want.", { when: "on the coping, her wheels a finger's width above it" }),
       say("player", "You got here once. Come down and skate it with me."),
-      say("villain", "I can't, kid.", { hint: { cover: null } }),
-      say("mentor", "He asked them never to let him fall. He hasn't touched the ground since."),
+      say("villain", "I can't. That's where I fell.", { when: "looking at the faded 720 on the far wall", hint: { cover: null } }),
+      say("mentor", "She asked them never to let her fall again. She hasn't touched the ground since."),
     ],
     close: shown("The carts wait at the edge. The lord waits on the coping. Nobody moves."),
   },
@@ -483,45 +511,21 @@ const act3: Scene[] = [
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.tie"],
     opening: say("boss-3", "Fill it in.", { when: "to his Attendants, as Scuff tips over the coping and drops into the Deep End, and the first cart goes over the edge after her" }),
     lines: [
-      say("boss-3", "You, sir. I'm told you sell things.", { when: "to Velvet, across the pool" }),
+      say("boss-3", "You, madam. I'm told you sell things.", { when: "to Velvet, across the pool" }),
       say("villain", "Anything you like. You pay later."),
-      say("boss-3", "Off the floor, please.", { when: "as the pool's floor cracks with dark light and heaves under her" }),
+      say("boss-3", "Off the floor, please.", { when: "as the pool's floor cracks with dark light, in the shape of the sign the zine draws for grind, and heaves under her" }),
     ],
     close: shown("Lord Alabaster sits on the coping with the carts on their sides behind him, holding up a white glove with a black scuff on it."),
   },
-  // 8.4: the ending. No trick is landed for the player, and the owner's line is not said here.
+  // 8.4: the closing (round 3's ending, its first three pictures). The hook's promise is kept here, on every run that
+  // beats the lord: she skates the Deep End. No trick is landed for the player.
   {
-    key: "a3-end", act: 3, day: 13, slot: "ending", title: "One Session", fight: false,
+    key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
     names: { people: ["boss-3"] }, states: ["end.ridden"],
     lines: [
       say("mentor", "Somebody finally skated it.", { when: "the first picture: Scuff carving the Deep End under the painted noon, round a drift of sand in the shallow end, with Wheels and Nibs at the coping" }),
       say("chaser", "Put her booty down as lost, lads.", { when: "the second picture: at the dome's door, his section sitting down on the plinths to watch, their sacks still empty" }),
       say("boss-3", "Leave it. This one stays.", { when: "the third picture: he stops an Attendant's blade over her line in the pool, and hangs a rope round it himself" }),
-    ],
-  },
-  // The fourth picture reads what the run did. A run the gods let off a debt, by an Ultimate of any kind, sees who paid.
-  {
-    key: "a3-other-falls", act: 3, day: 13.3, slot: "ending", group: "a3-other", title: "Other People", fight: false,
-    names: { people: ["villain"] },
-    lines: [
-      say("sellers", "we let you off, so we took it out of him.", { when: "Velvet's board is cracked with dark light from end to end, a crack for every debt she was let off; his wheels touch the coping with a small sound, the first they have made, and he falls flat on his back" }),
-      say("villain", "Can you give me a hand?", { when: "lying on the concrete" }),
-    ],
-  },
-  // A run that was let off nothing: he goes on selling.
-  {
-    key: "a3-other-goes", act: 3, day: 13.3, slot: "ending", group: "a3-other", title: "Still Skating", fight: false,
-    names: { people: ["villain"] },
-    lines: [
-      say("villain", "Nice line, kid.", { when: "at the coping, his wheels a finger's width above it" }),
-      say("player", "Your go."),
-      say("villain", "Not me.", { when: "drifting out through the dome's door without a sound, past the wall with his name on it" }),
-    ],
-  },
-  {
-    key: "a3-page", act: 3, day: 13.6, slot: "ending", title: "The Last Page", fight: false,
-    lines: [
-      say("player", "Your go, Nibs.", { when: "the zine's last page: the Deep End as she drew it, her line round the pool, her name, and room left under it; Nibs at the coping with his door" }),
     ],
   },
 
@@ -538,7 +542,7 @@ const act3: Scene[] = [
     shown("Her wheel marks run straight across the spot."),
     { meets: meet(["seer", "seer"]) }),
   fight("a3-ditch", 3, 3, "The Ditch",
-    shown("A long concrete ditch of a lost age on its plinth, roped off on brass posts."),
+    say("sweeper", "This ditch is very old, miss. Please don't ride it.", { when: "beside a long concrete ditch of a lost age on its plinth, roped off on brass posts" }),
     shown("An Attendant is already polishing her marks off the ditch."),
     { optional: trick("Ride it to the end", "heal") }),
   hard("a3-oath", 3, 4, "The Oathless",
@@ -564,6 +568,93 @@ const act3: Scene[] = [
     { optional: trick("Go down them in one", "card") }),
 ];
 
+// ---- 7.4 Act 4, Private Collection (LN613, LN614, LN620 to LN622) ---------------------------------------------------
+
+// No pool and no page: the owner's act is one Rest and one park, so the spine is the whole act (WORDS rule 8: a page
+// with nothing to choose is not drawn). The Rest stands between Act 3's boss and Velvet, so no fight follows a boss.
+const act4: Scene[] = [
+  // 8.4: the opening. What the lord bought in the pool comes due: the gods take the one thing he hid. Velvet asks Scuff
+  // in with the words Scuff said to her at the pool.
+  {
+    key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
+    names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
+    lines: [
+      say("boss-3", "No. Not that one.", { when: "standing up from the coping, very quietly; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it" }),
+      say("villain", "He bought from me. They've come for it.", { when: "drifting down beside Scuff, a finger's width above the tiles" }),
+      say("player", "What is it?"),
+      say("villain", "The one park he never showed anybody. Come and skate it with me."),
+    ],
+  },
+  // Home, and the act's one Rest (LN613: the owner's fire; LN614: the last two blessings are offered here). The bed
+  // shows what the curse costs her before the fight. The worn-out board on the wall is hers, and comes back in the
+  // plain ending. Then the Rest: rest, or fix the board, and the gods' last offer (`gods/offer/act-4`). Its blot is
+  // every Rest's: the act's god's sign, its name and DON'T (6.1).
+  {
+    key: "a4-rest", act: 4, day: 1, slot: "office", title: "The Pump Room", fight: false,
+    names: { people: ["villain"] },
+    lines: [
+      say("tagalong", "Whose bed is that?", { when: "the Deep End's old pump room, on the way to the sheet, where skaters who got this far have slept: pipes and valves, a fire in an iron stove, a sleeping bag on a hook that has never been unrolled, an old board on the wall with its tail worn through, and above the stove a blot of ink in the shape of Hands' sign, with the Catch written beside it and DON'T over it" }),
+      say("mentor", "Velvet's. She sleeps standing up.", { hint: { cover: null } }),
+      say("mentor", "Whatever they offer you down here, say no."),
+    ],
+  },
+  // The last fight, in three parts of one fight (LN614, LN620, LN621; the rules are T3's). Velvet has so little health
+  // that she falls in a turn. Beaten, she stands at 1 health, because she cannot fall. Hit again, the thing that holds
+  // her up comes out, and it is the true last boss. Scuff says for Velvet what she said for Nibs, in new words (a refrain
+  // is said once a speaker), so the last fight is a rescue. The Bailiffs sit along the rails on every run, on Velvet's account, whatever Scuff owes.
+  {
+    key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
+    meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
+    opening: say("villain", "They said they'd let me come down if I brought them you. I'm sorry, love.", { when: "the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; Velvet waits in the middle, a finger's width above the floor" }),
+    drawn: [{ what: "Hit again, Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other.", hint: { cover: null } }],
+    lines: [
+      say("villain", "I can't fall. I asked them.", { when: "beaten once: she hangs in the air with her head down, at 1 health, and nothing holds her up", hint: { cover: null } }),
+      say("holder", "she's done selling. we'll take her back now.", { when: "hit again: the Receiver, with Velvet hanging from its hand" }),
+      say("player", "Put her down. It's me you want."),
+    ],
+    close: shown("The Receiver comes apart into the dark."),
+  },
+  // 8.5: the endings. A run sees one. No trick is landed for the player in either, and the owner's line is in neither.
+  // The plain ending has its price: she gets the ground, and her years come back with it.
+  {
+    key: "a4-down", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Down at Last", fight: false,
+    names: { people: ["villain"] },
+    lines: [
+      say("villain", "Can you give me a hand?", { when: "the first picture: Velvet on her back on the white concrete, her board beside her with its wheels on the floor, the first sound they have made; her hair has gone white", hint: { cover: null } }),
+      say("villain", "I'd forgotten how loud it is.", { when: "the second picture: an old woman rolling slowly across the park on the worn-out board from the pump room, wobbling, with Scuff beside her and Wheels watching from the stairs" }),
+    ],
+  },
+  // The secret ending (LN621, LN622), for a run that chose Skate with her (`fight/redeem`) in place of the last hit.
+  // Her changed body is her argument: eight blessings did that to her, and Velvet got one. 2026-12-19, LN612, the owner's
+  // number, kept: eight blessings a run, two an act across four acts, and the eight is hers here. 2026-12-19, LN580, the
+  // owner's example, built first as given: in the second picture Velvet does tricks and never lands one. 2026-12-19,
+  // LN622: the kiss, the naval officer's coat, the drop ship and the knights. Velvet's shadow, which stands up as the
+  // Receiver on the plain run, ends here at her own size as the signs go out (7.5).
+  {
+    key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
+    names: { people: ["villain"] },
+    lines: [
+      say("player", "Look what eight of them did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
+      say("villain", "They only gave me one."),
+      say("player", "You got off easy, Velvet. You can't fall."),
+      say("villain", "I can't land.", { hint: { cover: null } }),
+      say("player", "So don't land."),
+      say("sellers", "fine. keep her."),
+      shown("The second picture: Velvet skates the air over the park, a flip, a spin, a grab and a grind along nothing at all, and never touches down. Scuff skates under her."),
+      shown("The third picture: at the top of the ramp Velvet floats down to Scuff's height, and they kiss."),
+      say("villain", "Hold on to something, lads. I don't do landings.", { when: "the fourth picture: over the front at dawn, Velvet in a naval officer's long coat at the controls of a drop ship, with a row of the Unbending behind her, as still as pillars" }),
+      shown("The fifth picture: the ship hangs a finger's width above the mud, and the knights step off it one by one."),
+    ],
+  },
+  // The zine's one blank page, drawn at last. On a run that ended free and clear there are two lines on it.
+  {
+    key: "a4-page", act: 4, day: 3.5, slot: "ending", title: "The Last Page", fight: false,
+    lines: [
+      say("player", "Your go, Nibs.", { when: "the zine's last page, blank until now: the Last Park in her pen, her line round it, her name, and room left under it; on a run that ended free and clear, a second line beside hers that never touches the paper; Nibs at the edge with his door" }),
+    ],
+  },
+];
+
 /** She carries the hook's object in her bag in every scene, and it is the page the run is planned on (default 11: its word names only it). */
 const withHookObject = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "obj.hook"])] } });
 
@@ -575,16 +666,18 @@ export const story: Bible = {
       { act: 1, boss: "boss-1", scene: "a1-boss", why: ["boss-1.harm", "boss-1.why", "boss-1.tie"] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.why", "boss-2.harm", "boss-2.tie"] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
+      // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
+      { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },
     ],
-    must: ["hook.goal", "want.loot", "want.ground", "want.meal", "price.later", "turn.cost", "end.ridden"],
-    // 7.4: one turn, of tone. For two acts the salesman who never falls is the coolest skater alive. At the pool he
-    // could not land in, it turns out he cannot come down. It is teased once in Act 1, twice in Act 2 and twice more
-    // in Act 3, each time with its plain reading in the scene.
+    must: ["hook.goal", "want.loot", "want.ground", "want.meal", "price.later", "turn.cost", "end.ridden", "boss-3.price"],
+    // 7.5: one turn, of tone. For two acts the saleswoman who never falls is the coolest skater alive. At the pool she
+    // fell in, it turns out she cannot come down. It is teased once in Act 1, twice in Act 2 and twice more in Act 3,
+    // each time with its plain reading in the scene. Act 4 shows what it costs her and what holds her up.
     turn: { fact: "turn.cost", scene: "a3-late" },
   },
   cast,
   facts,
-  scenes: [...act1, ...act2, ...act3].map(withHookObject),
+  scenes: [...act1, ...act2, ...act3, ...act4].map(withHookObject),
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
   // 8: the order between acts, as the shell plays it. The heal's share is A6's; the story asks for full on Regular and
@@ -592,12 +685,14 @@ export const story: Bible = {
   seams: [
     { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: No Man's Land" }, { kind: "opening", scene: "a2-open" }, { kind: "safe", place: "the zine, open on the act's page" }, { kind: "case", scene: "a2-first-scouts" }] },
     { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Three: The Deep End" }, { kind: "opening", scene: "a3-open" }, { kind: "safe", place: "the zine, open on the act's page" }, { kind: "case", scene: "a3-first-brooms" }] },
+    // Act 4 has no page: the Rest is the safe place, and it stands between Act 3's boss and the last fight.
+    { from: 3, to: 4, steps: [{ kind: "boss-close", scene: "a3-boss" }, { kind: "rewards" }, { kind: "closing", scene: "a3-close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Four: Private Collection" }, { kind: "opening", scene: "a4-open" }, { kind: "safe", place: "the pump room, a Rest" }, { kind: "case", scene: "a4-boss" }] },
   ],
-  // 1 and 8: the zine carries the hook from the intro's second picture to the last page, where her own line is drawn.
+  // 1 and 8: the zine carries the hook from the intro's second picture to its one blank page, which she draws herself.
   objects: [
-    { id: "obj.hook", name: "the zine", hook: ["zine"], held: { "1-2": "Scuff, in her bag", "2-3": "Scuff, in her bag", end: "Scuff, open on its last page, with her line drawn in it and room left under her name" } },
+    { id: "obj.hook", name: "the zine", hook: ["zine"], held: { "1-2": "Scuff, in her bag", "2-3": "Scuff, in her bag", "3-4": "Scuff, in her bag, with one page still blank", end: "Scuff, open on its last page, with the Last Park and her line drawn in it and room left under her name" } },
   ],
-  // 7.5: no kit. The board in her pictures already shows what a run found (its parts) and what it took (its cracks).
+  // 7.6: no kit. The board in her pictures already shows what a run found (its parts) and what she owes (its cracks).
   collectible: null,
   // No line gives a year, an age or a span, so the story keeps no chronology.
   chronology: null,
@@ -607,7 +702,7 @@ export const story: Bible = {
     "3": { taken: true },
     "4": { taken: true },
     "5": { taken: true },
-    "6": { taken: false, because: "her board already shows what a run found, part by part, and what it took from the gods, crack by crack, in every picture (7.5); a kit spent at one boss would be a second count for the same job" },
+    "6": { taken: false, because: "her board already shows what a run found, part by part, and what she owes the gods, crack by crack, in every picture (7.6); a kit spent at one boss would be a second count for the same job" },
     "7": { taken: true },
     "8": { taken: true },
     "10": { taken: true },
@@ -616,22 +711,38 @@ export const story: Bible = {
   },
   strings: [
     // LN264 (2026-12-13): the owner's line, built first exactly as given, to the letter and in his lower case. The dark
-    // gods say it, at speaking volume, each time a landed Ultimate lets her off a debt (the 720 is spin's; LN498, LN509,
-    // LN533). No other screen says it.
+    // gods say it, at speaking volume, each time a landed feat lets her off a debt. No other screen says it.
     { path: "gods/let-off", text: "yeah, consequences are for other people.", story: true },
-    // 6.5: the dark gods' offer, one line an act, with what they say when a gift is taken and when the offer is left.
-    // They make it at the stash and wherever she rests. All in lower case, as the owner's line is.
-    { path: "gods/offer/act-1", text: "you're good. we can make you better, and you can pay us later.", story: true },
-    { path: "gods/taken/act-1", text: "good. we'll be in touch.", story: true },
-    { path: "gods/refused/act-1", text: "suit yourself.", story: true },
-    { path: "gods/offer/act-2", text: "we can give you a little more. we'll take it out of you later.", story: true },
-    { path: "gods/taken/act-2", text: "lovely. we'll see you later.", story: true },
-    { path: "gods/refused/act-2", text: "all right. we'll ask again.", story: true },
-    { path: "gods/offer/act-3", text: "nobody's ever beaten him on their own. let us help you.", story: true },
-    { path: "gods/taken/act-3", text: "there. now show us something we haven't seen.", story: true },
+    // LN611: the feat that lets a debt go grows by act, and no line says the rule. When she lands one the act no
+    // longer counts, they say this, if the debt's rules can tell (T3's).
+    { path: "gods/seen", text: "we've seen that.", story: true },
+    // 6.5 (LN577, LN624): each act has its god, the one its boss bought from, and that god makes the offers of its act
+    // and answers an offer left: the Carver in Act 1, the Kick in Act 2, the Scab in Act 3 and the Catch in Act 4, at
+    // Velvet's door. A blessing taken is answered by its own god, by kind. On the screen all of them are the dark gods.
+    // None names a price or a blessing. All in lower case, as the owner's line is.
+    { path: "gods/offer/act-1", text: "they hurt you. wouldn't you like to hurt them back?", story: true },
+    { path: "gods/refused/act-1", text: "suit yourself. we'll be there when you fall.", story: true },
+    { path: "gods/offer/act-2", text: "doesn't it feel good up there? it could feel like that all the time.", story: true },
+    { path: "gods/refused/act-2", text: "your friend with the wheels said no to us once.", story: true },
+    { path: "gods/offer/act-3", text: "you're coming apart, scuff. let us hold you together.", story: true },
     { path: "gods/refused/act-3", text: "good for you. we haven't seen that in a while.", story: true },
-    // 8.5: the loss. One picture an act; Act 3's has an Attendant's line. Then Wheels picking up the zine, with no words.
+    // Act 4's one Rest, the pump room (LN614), where the last two blessings are offered.
+    { path: "gods/offer/act-4", text: "everybody who got this far said yes.", story: true },
+    { path: "gods/refused/act-4", text: "velvet said no the first time, too.", story: true },
+    { path: "gods/taken/spin", text: "good. now go and hurt something.", story: true },
+    { path: "gods/taken/grind", text: "there. you won't feel the next one.", story: true },
+    { path: "gods/taken/flip", text: "oh, you felt that, didn't you?", story: true },
+    { path: "gods/taken/hands", text: "we've got you now. we won't let go.", story: true },
+    // 8.6: the loss. One picture an act. Act 3's has an Attendant's line and Act 4's the gods'. Then Wheels picking up
+    // the zine, with no words.
     { path: "loss/act-3", text: "There. Good as new.", story: true },
+    { path: "loss/act-4", text: "now you'll never fall.", story: true },
+    // 2026-12-19, LN611 and LN621: the owner's names for the feats, kept as he gave them. The screen's words, T3's rules.
+    { path: "feat/four-of-a-kind", text: "Ultimate", story: false },
+    { path: "feat/three-kinds", text: "Hat Trick", story: false },
+    { path: "feat/four-then-each", text: "4x4", story: false },
+    { path: "feat/four-of-each", text: "Emperor's Own Groove", story: false },
+    { path: "feat/eight-of-each", text: "8x4", story: false },
     // 6.1: the page's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "page/key/fight", text: "Fight", story: false },
     { path: "page/key/hard-fight", text: "Hard fight", story: false },
@@ -640,6 +751,9 @@ export const story: Bible = {
     { path: "page/key/shop", text: "Shop", story: false },
     { path: "page/key/boss", text: "Boss", story: false },
     { path: "fight/end-turn", text: "End turn", story: false },
+    // The secret ending's control (LN622), beside the landing, only when its condition holds. A skating verb. Its path
+    // names its role, redeeming Velvet in place of the last hit, so its words, still open (synthesis 15), change here.
+    { path: "fight/redeem", text: "Skate with her", story: false },
   ],
 };
 
@@ -663,10 +777,11 @@ export const parties = {
   conscripts: { name: "the Levy", trope: "the empire's conscript infantry", acts: [1, 2, 3], want: "her loot, which they call booty: it is their back pay", glance: "mismatched helmets, long mud-heavy greatcoats, long guns with bayonets fixed, empty sacks; they come in ranks" },
   officers: { name: "the Provosts", trope: "the political officers", acts: [1], want: "to make an example of her, so that no trooper thinks of skating off", glance: "peaked caps, long black leather coats, a whistle and a heavy pistol, always drawn" },
   nuns: { name: "the Sisters of the Stair", trope: "the warrior nuns", acts: [1], want: "her back up the holy stair on her knees", glance: "armoured nuns in tall starched white headdresses over black plate, with door-shaped shields and long swords, a hand bell at the belt" },
-  priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "hooded robes over iron bodies, brass hands, cutters and clamps on long jointed arms, smoking censers on chains" },
+  priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "hooded robes of soot grey over iron bodies, brass hands, heavy long-handled cutters, and smoking censers swung on chains" },
   // The glance is the trope's free parts (research grimdark.md, the armoured knights' row: a giant in plate with the face
-  // hidden, a squad that moves as one) and none of LN281's cues (the T2 referee's finding 4).
-  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants in scarred plate as tall and narrow as a cathedral's pillars, under smooth bell helms that hide their faces, with bell-headed war hammers as long as a man; they move as one and turn slowly" },
+  // hidden, a squad that moves as one) and none of LN281's cues (the T2 referee's finding 4). Broad, for the trope's
+  // weight (LN519, LN553). They fight in Act 1 only, and ride in Velvet's drop ship in the secret ending.
+  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants as broad as a church door in scarred plate, under smooth bell helms that hide their faces, with bell-headed war hammers as long as a man; they move as one and turn slowly" },
   // LN520: a long staff that ends in a blade with a lit core. The blade's light polishes a mark off stone, or a skater off
   // a floor, so the joke of their polish stays and what they hold is a weapon. Stoppers and rope are what they fit to a
   // spot, never what they fight with. The core is lit cold white, never green: the research's row xenos-29 gives green-lit
@@ -674,16 +789,46 @@ export const parties = {
   keepers: { name: "the Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "tall skeletons of dark, ancient metal in long museum guards' coats, each with a long staff that ends in a blade with a core lit cold white" },
   brutes: { name: "the Greedyguts", trope: "the green brutes", acts: [2], want: "to eat her", glance: "huge, green and wide-jawed, in scrap armour and bibs, with cleavers, meat hooks and spits as long as spears" },
   swarm: { name: "the Teeming", trope: "the devouring swarm", acts: [2], want: "the ground she is standing on, and her with it", glance: "pale grey crawling things in their thousands, chewing the concrete" },
-  debtors: { name: "the Bought", trope: "the mutants: what the gods' price looks like when it lands", acts: [2], want: "to hand her one of their debts, since the gods do not mind who pays", glance: "skaters changed by what they bought: one floats, one cannot stop" },
+  debtors: { name: "the Bought", trope: "the mutants: what the gods' price looks like when it lands", acts: [2], want: "to hand her one of their debts, since the gods do not mind who pays", glance: "skaters changed by what they bought: one floats, with fingers a joint too long, and one cannot stop, with eyes that catch the dark light" },
   privateers: { name: "the Licensed", trope: "the licensed privateers", acts: [2], want: "her loot, with a licence", glance: "long coats, a stamped paper waved in one hand and a cutlass or a heavy pistol in the other" },
-  hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the fastest thing left on the world, for his belt", glance: "a tall masked hunter with a long gun, a weighted net and a belt of trophies" },
+  // LN553: no mask, net or belt of trophies (the research's row xenos-89). He takes wheels.
+  hunter: { name: "the Huntsman", trope: "the trophy hunter", acts: [2], want: "the wheels of the fastest thing left on the world, for his string", glance: "a tall hunter in a hood, with a long gun and a string of skate wheels rattling at his belt" },
   troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
-  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things" },
+  // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails on every run (7.4).
+  collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 
 export type PartyId = keyof typeof parties;
+
+// ---- 3.2 The four dark gods (LN624) ------------------------------------------------------------------------------------
+
+/** A kind of trick, which is also the key of its god (LN600: grab is Hands). */
+export type Kind = "spin" | "grind" | "flip" | "hands";
+
+/** A dark god: its kind of trick is its id, so its name changes in one place. */
+export type God = {
+  /** The name old skaters gave it, in a word every skater uses. */
+  readonly name: string;
+  /** What it is: the owner's domain for its kind (LN624), under no name of the theme's setting. */
+  readonly is: string;
+  /** Its shape in the dark at an offer. Its sign is its kind's symbol, which T6 draws (LN617): it has no other. */
+  readonly shape: string;
+  /** What a blessing of its does to her body for as long as she holds it, small and never gory (LN577). */
+  readonly change: string;
+  /** Who bought from it through the villain, by role, and what. */
+  readonly bought: { readonly by: string; readonly what: string };
+};
+
+// LN624 (2026-12-19): the owner's pairing of kinds and domains, kept; the four he named stay out of the game (LN266,
+// LN274). No god has a colour, a number, a star or a mark on a body: the research keeps those for the theme's four.
+export const gods = {
+  spin: { name: "the Carver", is: "the god of slaughter, who likes things cut", shape: "a long, thin shape with too many edges, like knives hung on a rack", change: "a thin cut along her forearm that never closes and never bleeds, with dark light in it", bought: { by: "boss-1", what: "the Pay Wagon's cannon" } },
+  grind: { name: "the Scab", is: "the god of rot, who outlasts everything", shape: "a heavy, slow shape crusted like old plaster, that never moves", change: "a grey crust over one elbow and one knee, as hard as plate", bought: { by: "boss-3", what: "the heave in the Deep End's floor" } },
+  flip: { name: "the Kick", is: "the god of excess, who never has enough", shape: "a shape that never keeps still, all bright eyes", change: "her eyes catch the dark light, and she cannot keep her feet still", bought: { by: "boss-2", what: "the glowing cleaver" } },
+  hands: { name: "the Catch", is: "the god of schemes, who deals", shape: "many long hands reaching out of the dark, each holding something out", change: "her fingers grow a joint too long, and her grip will not let go", bought: { by: "villain", what: "never to fall, long ago; it keeps the Receiver in her" } },
+} as const satisfies Readonly<Record<Kind, God>>;
 
 // ---- 6.1 What each fight is on the zine's page -----------------------------------------------------------------------
 
@@ -741,10 +886,10 @@ export const page: Readonly<Record<string, PageStop>> = {
 
 /**
  * The hard fights a spot's tip may point at (B5.14-optional-list), in the order it takes them: it points at the first
- * that stands on a later row of her page. With none ahead of her it pays a little coin, as it does if the engine cannot
- * mark a fight (ask T2-tip). Each spot names a hard fight whose own row is later than its own, so its tip is not spent
- * on a fight that can only be behind her (the T2 referee's tuning 4 of round 2, mended in round 3: the Field Kitchen
- * stands from row 7 and pointed only at the Huntsman, who stands from row 5).
+ * she can still reach from where she stands (LN549: by reach, never by row alone). With none in reach it pays a little
+ * coin, as it does if the engine cannot mark a fight (ask T2-tip). Each spot names a hard fight whose own row is later
+ * than its own, so its tip is not spent on a fight that can only be behind her (the T2 referee's tuning 4 of round 2,
+ * mended in round 3: the Field Kitchen stands from row 7 and pointed only at the Huntsman, who stands from row 5).
  */
 export const tips: Readonly<Record<string, readonly string[]>> = {
   "a1-bells": ["a1-orders"],

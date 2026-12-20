@@ -359,15 +359,20 @@ describe("the pages between fights", () => {
     expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 
-  // Rules 9: the gods' answers were written and never shown.
-  it("say the gods' answer to a gift taken while their offer still stands", () => {
+  // Rules 9: the gods' answers were written and never shown. T2 round 4 (LN624) keys the answer to a gift taken by its
+  // god's kind of trick (`gods/taken/<kind>`), which the client does not read yet (ask T2-gods-answer), so this holds
+  // the answer the client can show: the act's refusal, and the act's answer to a gift only where the bible keeps one.
+  it("say the gods' answer to their offer while it still stands", () => {
     // The stash: since T5 (finding 15) the first fight's card screen holds no offer.
     const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
-    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${m.obs!.run.act}`)!.text;
-    expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
-    expect(words(view(store, client.views.reward, m))).not.toContain(taken);
+    const act = m.obs!.run.act;
+    const refused = story.strings!.find((x) => x.path === `gods/refused/act-${act}`)!.text;
+    expect(words(view(store, client.views.reward, { ...m, answer: "refused" }))).toContain(refused);
+    expect(words(view(store, client.views.reward, m))).not.toContain(refused);
+    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${act}`)?.text;
+    if (taken !== undefined) expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
     expect(answerOf({ t: "mech", id: "debt", payload: "take:speed" } as never, HUB.take("speed"))).toBe("taken");
     expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toBe("refused");
     expect(answerOf({ t: "endTurn", payload: "" } as never, "endTurn:")).toBeNull();

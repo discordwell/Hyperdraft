@@ -126,7 +126,12 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 
 /** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
-const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
+/**
+ * The acts this pack builds. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home
+ * is its Rest; core's `ActNo` holds three acts, so its scenes wait for T4 to build the act.
+ */
+const BUILT_ACTS: readonly number[] = [1, 2, 3];
+const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
 export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
