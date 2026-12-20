@@ -3420,3 +3420,23 @@ ending. Rows LN659 to LN666.
   (LN663).
 - **Every game's newest build goes on the site.** The standing yes of
   5.61 is said again and wider: he wants to play what changed, hosted.
+
+### 5.63 Her Mark is renamed Harrow, 1931; its ten-year gap confuses (2026-12-20)
+
+> Can you give me some renaming suggestions for Her Mark? I don't think
+> it's a bad title but it doesn't quite land right IMO
+
+> Honestly, let's do: Harrow, 1931
+> we should also make the time consistent. IMO a random ten year timeskip
+> is confusing. We could also make it Harrow, 1921--which era suits a
+> noir detective story better?
+
+Said about 16:45 and 16:55 UTC. The second answers a list of suggested
+titles.
+
+- **The title is "Harrow, 1931".** The id, the address and the saves stay.
+  The shelf description no longer opens on the town and year.
+- **The time is made consistent.** The story's backstory is ten years
+  before the play (the note of October 1921, the play in 1931), and he
+  finds the gap confusing. The session answered that 1931 suits the
+  story better than 1921; how the gap is told is still to settle with him.
