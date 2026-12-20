@@ -324,6 +324,8 @@ export type Shape = {
 export const HERO: FigureId = "hero";
 export const thingFigure = (uid: number): FigureId => `e${uid}`;
 export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
+/** The case's Scene that acts, standing in the picture: the front gate's Porter (table.tsx `sceneFigureOf`). */
+export const SCENE_FIGURE: FigureId = "scene";
 
 /** Card zones (`data-zone`): a card drawn flies from its pile, a card played to `played`, the rest to the discard. */
 export const ZONE = {

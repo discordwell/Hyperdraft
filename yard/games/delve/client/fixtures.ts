@@ -69,7 +69,7 @@ const withKeepsakes = (pack: Game): Game => ({ ...pack, content: { ...pack.conte
 // ---- the piece -------------------------------------------------------------------------------------------------------
 
 /**
- * The pool piece the event screen's frame shows (`FRAME.piece`): Bear in the Hill under its opening line. A4 (the acts,
+ * The pool piece the event screen's frame shows (`FRAME.piece`): Bear in Slop Mountain under its opening line. A4 (the acts,
  * 2026-12-18) wrote every piece's line into the pack, narrated (core `Line.narrated`), so the frame plays the pack's own
  * fight and no fixture stands in for it.
  */
