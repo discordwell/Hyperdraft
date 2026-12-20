@@ -1298,3 +1298,5 @@
 {"at":"2026-12-20T17:06:51.768Z","key":"ready|T5|r7|p0","event":"ready","stage":"T5","round":7,"part":0,"work":"job","role":"again"}
 {"at":"2026-12-20T17:06:51.768Z","key":"ready|T7|r5|p0","event":"ready","stage":"T7","round":5,"part":0,"work":"build","role":"again"}
 {"at":"2026-12-20T17:25:37.862Z","key":"started|T7|r5|p0|wf_9c31b2d9-570","event":"started","stage":"T7","round":5,"part":0,"work":"build","run":"wf_9c31b2d9-570"}
+{"at":"2026-12-20T17:25:42.742Z","key":"note|LN669","event":"note","row":"LN669","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-20T17:25:47.076Z","key":"started|T5|r7|p0|job","event":"started","stage":"T5","round":7,"part":0,"work":"job","run":"job"}

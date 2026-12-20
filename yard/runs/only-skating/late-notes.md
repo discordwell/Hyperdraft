@@ -1925,3 +1925,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: This is on top of the trick multipliers themselves.
 - mark: instruction, kept
 - placed: T3
+
+## LN669
+
+- at: 2026-12-20T17:25:42.742Z
+- by: maintainer
+- rule: The starter deck with a card of each kind of trick (LN661) and the multiplier's additions for each trick and for the kinds in a line, on top of each trick's own (LN665, LN666), are built in this stage's first fix round and measured from then on, and the mechanic page's sections on the starter and the multiplier are amended to say them.
+- placed: T5
