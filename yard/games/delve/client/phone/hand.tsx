@@ -31,7 +31,7 @@ export type HandItem = { readonly uid: number; readonly tier: number; readonly w
 export const TAB_GHOST = { w: 88, h: 123 } as const;
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
-function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
+function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true });
   const { item, r } = props;
   const pips = Array.from({ length: Math.max(1, item.width) }, (_, i) => i);
@@ -77,7 +77,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
           <span key={i} style={{ width: TAB_PIP.w, height: TAB_PIP.h, borderRadius: 1, background: "currentColor", opacity: 0.85 }} />
         ))}
       </span>
-      <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>
+      <span className="display" style={{ fontSize: props.px, lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>
         {item.faced.face.title}
       </span>
     </div>
@@ -91,7 +91,7 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     <div data-zone={ZONE.hand} style={{ ...at(props.l.hand), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", zIndex: "var(--z-live)" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {props.hand.map((h, i) => (
-          <Tab key={h.uid} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} aimed={props.aim === h.uid} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
+          <Tab key={h.uid} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} aimed={props.aim === h.uid} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
         ))}
       </div>
     </div>

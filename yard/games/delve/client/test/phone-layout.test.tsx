@@ -18,7 +18,7 @@ import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.t
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_H, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -133,6 +133,10 @@ describe("the fight on a phone", () => {
               // Each foe's plate holds "999/999" and its Guard; the figures stand under the bar; told arrivals in the rim.
               for (const f of l.figures.slice(1)) expect(f.plate.w, `${at(s)} ${k} foes`).toBeGreaterThanOrEqual(FOE_PLATE_LEAST);
               for (const f of [...l.figures, ...l.told]) expect(f.feet.y - f.height, `${at(s)} ${f.id}'s head`).toBeGreaterThanOrEqual(BAR_H);
+              // A foe's intent over its head stands under the bar too; with Names on its chip is a finger tall, its name in
+              // it (the shell's `chipRoom`). Regression (delve-merge, 2026-12-20): with Names on the chips stood 14 px into
+              // the bar at 750 by 340, a foe's "Hidden" over the deck's button.
+              for (const f of l.figures.slice(1)) expect(f.intent.y - (names ? TAP : INTENT_H), `${at(s)} ${f.id}'s intent, Names ${names}`).toBeGreaterThanOrEqual(BAR_H);
               for (const f of l.told) expect(f.feet.x >= l.rim.x && f.feet.x <= l.rim.x + l.rim.w, `${at(s)} ${f.id} in the rim`).toBe(true);
               // Wren stands where her hit pose has room behind her.
               const hero = l.figures[0]!;
@@ -242,7 +246,9 @@ describe("the hand on a phone", () => {
       expect(words.fits && words.lines <= tabs.lines, `${at(s)} ${n} cards: "${hand[i]}" whole in ${r.w} px`).toBe(true);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });
-    expect(tabs.lines).toBeLessThanOrEqual(tabLines(l.hand.h, tabs.px));
+    // Its lines at the height they are drawn at stand inside the tab's padding and border (delve-merge: three of 12 px at
+    // 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
+    expect(tabs.lines * tabs.lh).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD + TAB_BORDER));
     expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
     return tabs;
   };
@@ -257,9 +263,14 @@ describe("the hand on a phone", () => {
     for (const s of SIZES) {
       const five = check(s, 5);
       expect(five.scrolls, `${at(s)} five`).toBe(false);
-      expect(five.px, `${at(s)} five`).toBe(TAB_NAME_PX);
-      if (s.w >= 746) expect(check(s, 6).scrolls, `${at(s)} six`).toBe(false);
-      if (s.w >= 844) expect(check(s, 7).scrolls, `${at(s)} seven`).toBe(false);
+      // delve-merge (2026-12-20): five of the lane's longest names (Stand Behind the Stones, Prospector's Lamp, Keld's
+      // Commission) need 575 px at 12 px; the shell's smallest box (712 by 300) has 544, so they stand at 11 there, the
+      // text floor. Every phone of the kit's grid (746 wide and up) keeps them at 12.
+      if (s.w >= 746) expect(five.px, `${at(s)} five`).toBe(TAB_NAME_PX);
+      // Six from 746 px wide and seven from 844 on a phone 340 tall and more, whose tab holds three tight lines; a tab 44
+      // tall (300) holds two, and as many of the lane's longest names scroll there (delve-merge, 2026-12-20).
+      if (s.w >= 746 && s.h >= 340) expect(check(s, 6).scrolls, `${at(s)} six`).toBe(false);
+      if (s.w >= 844 && s.h >= 340) expect(check(s, 7).scrolls, `${at(s)} seven`).toBe(false);
     }
   });
 
