@@ -32,6 +32,7 @@ import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
 import { STAGE, markLift, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
+import { phoneEncounterLayout } from "./encounter-phone.ts";
 
 export { STAGE } from "./stand.ts";
 
@@ -58,11 +59,18 @@ export type EncounterCounts = {
    * lower than the screen thought). The stage reports it (stage/fit.ts); 1 until it has.
    */
   readonly rowK?: number;
+  /**
+   * The run carries the last act's kit (rule 189): the phone's fight bar draws its four slots beside the relics, and
+   * takes that much more of the top strip from the case band (encounter-phone.ts).
+   */
+  readonly kit?: boolean;
 };
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
   readonly u: number;
+  /** Laid out for the phone form (encounter-phone.ts): the hand is a row of tabs, the strip holds the band and the bar. */
+  readonly phone?: true;
   readonly runBar: Rect;
   /** The strip under the run bar that the case band's panel and its on-fill tabs stand in: no head rises into it. */
   readonly caseBand: Rect;
@@ -196,13 +204,13 @@ export function slotShare(n: number, clear = 0): number {
 }
 
 /** The room left between Augie's reach and the first enemy's, at u = 1, so the two read as two figures squaring up. */
-const ROW_CLEAR = 20;
+export const ROW_CLEAR = 20;
 
 /** The furthest right a row's first enemy is moved to keep clear of Augie: past it the row would crowd the right edge. */
 const ROW_FROM_MAX = 0.64;
 
 /** How far Augie's idle reaches left and right of his feet, as shares of the width (style B's idle at 1440: 59 and 80 px). */
-const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
+export const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
 
 /**
  * How far each pose reaches ahead of his feet, toward the enemies, as a share of the width at the ruling's height:
@@ -219,7 +227,7 @@ export const AUGIE_AHEAD: Readonly<Record<AugiePose, number>> = { idle: 0.056, b
  * a Pickpocket's watch held out (0.26) to the Mugger's 0.29 and the Jungle Buzzard's crouch (0.26 of a man); a rat's long
  * body runs 1.14 of its own height ahead, about 0.29 of a man's.
  */
-const ENEMY_AHEAD = 0.3;
+export const ENEMY_AHEAD = 0.3;
 
 /**
  * An enemy's head as shares of its drawn height, with room to spare: how far it reaches ahead of its feet (every enemy
@@ -230,13 +238,13 @@ const ENEMY_AHEAD = 0.3;
 export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 
 /** In a fight with a big enemy every figure is drawn at most this much of the ruling's height (an eighth shorter). */
-const BIG_SHRINK = 0.875;
+export const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
 export const MAX_TOP_CUT = 0.12;
 
 /** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
-const SCENE_MIN = 120;
+export const SCENE_MIN = 120;
 
 /** The room between two chip stretches, and between a stretch and a head in the lane. */
 const BUBBLE_GAP = 4;
@@ -284,7 +292,7 @@ type Span = { from: number; to: number };
  * give way to each other between their enemies; a stretch of lane too crowded for that is shared out evenly, in
  * order. No stretch crosses a head, another stretch, `from` or `to`.
  */
-function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
+export function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
   // The heads in the lane, with room round them, merged where they touch; the stretches of lane between them.
   const blocks: Span[] = [];
   for (const h of figures.flatMap((f) => (f.head === null ? [] : [f.head])).sort((a, b) => a.from - b.from)) {
@@ -419,8 +427,8 @@ const HAND_GAP = 12;
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
  * four statuses, the Drunk chip and the next turn's marks on one line).
  */
-const ENEMY_PLATE_MAX = 176;
-const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
+export const ENEMY_PLATE_MAX = 176;
+export const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
 /** The least gap between Augie's plate, his heart tag at its end, and the first enemy's plate, at u = 1. */
 export const PLATE_GAP = 30;
 /**
@@ -445,7 +453,12 @@ export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly 
   return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + (i % perRow) * (slot.w + CLIP_PAD), clip.y + CLIP_PAD + Math.floor(i / perRow) * (slot.h + CLIP_PAD), slot.w, slot.h));
 }
 
+/** The encounter's rectangles for a frame: the phone form's own (encounter-phone.ts), else the desk's tables. */
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
+  return f.form === "phone" ? phoneEncounterLayout(f, c) : deskEncounterLayout(f, c);
+}
+
+function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
   const y = (n: number, w: number) => lerp(n, w, f.fy);
   const u = symbolScale(f);

@@ -12,7 +12,8 @@ import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
-import { RarityCorner, rarityCornerRoom, rarityFrame } from "../shared/ui/card/rarity.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame, raritySaid } from "../shared/ui/card/rarity.tsx";
+import { PHONE, useForm } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { MAX_AT_REST } from "../shared/hooks/words.ts";
@@ -39,6 +40,7 @@ export function railShown(habits: readonly string[], hand: readonly string[], st
 export function InPlayRail(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const snap = useSnap();
+  const phone = useForm() === "phone";
   const { pv, layout, faceOf, enc } = props.m;
   if (pv.habits.length === 0) return <div data-region="in-play" style={at({ ...layout.inPlay, h: 1 }, { pointerEvents: "none" })} />;
   const name = (uid: number): string => {
@@ -46,7 +48,10 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
     return f === null ? "" : `${f.name}${f.upgraded ? "+" : ""}`;
   };
   const open = enc.beats.find((b) => b.state === "open");
-  const shown = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
+  const named = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
+  // On a phone each row is a tap tall: as many as the rail's height holds under IN PLAY, MORE's row kept when any fold.
+  const rows = Math.floor((layout.inPlay.h - RAIL_HEAD) / (PHONE.tap + 4));
+  const shown = !phone ? named : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
   return (
     <div data-region="in-play" style={at(layout.inPlay, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h, overflow: "hidden" })}>
       <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", padding: "0 4px", boxShadow: "none" }}>
@@ -56,13 +61,16 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > shown && (
-        <button type="button" onClick={() => store.openDrawer("deck")} aria-label={`${pv.habits.length - shown} more in play: ${pv.habits.slice(shown).map(name).join(", ")}`} title={pv.habits.slice(shown).map(name).join(", ")} style={{ minHeight: 28 }}>
+        <button type="button" onClick={() => store.openDrawer("deck")} aria-label={`${pv.habits.length - shown} more in play: ${pv.habits.slice(shown).map(name).join(", ")}`} title={pv.habits.slice(shown).map(name).join(", ")} style={{ minHeight: phone ? PHONE.tap : 28 }}>
           +{pv.habits.length - shown} MORE
         </button>
       )}
     </div>
   );
 }
+
+/** The rail's IN PLAY line and the gap under it, on a phone. */
+const RAIL_HEAD = 22;
 
 /** A rare's corner on a plaque, a line high (an uncommon's in proportion). */
 const PLAQUE_CORNER = 20;
@@ -76,11 +84,16 @@ const PLAQUE_CORNER = 20;
 function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
   const f = props.face;
   const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
-  const tip = useTip({ title: name, line: f?.text ?? "" });
+  // On a phone the plaque is a tap tall, and its printed corner takes no tap of its own (under a finger it would take
+  // a third of the plaque): the plaque's words say the rarity instead (unit hermark-phone, verify r1: the corner was
+  // pressed in 16 by 16 and the plaque in 26).
+  const phone = useForm() === "phone";
+  const rarity = f === null ? "special" : f.rarity;
+  const said = phone ? raritySaid(rarity) : "";
+  const tip = useTip({ title: name, line: `${f?.text ?? ""}${said === "" ? "" : ` ${said}`}` });
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
   // too (peek look, defect 4: a Habit's long-press opened only its tooltip).
   const peek = usePeek(f);
-  const rarity = f === null ? "special" : f.rarity;
   const frame = rarityFrame(rarity);
   return (
     <div
@@ -102,9 +115,10 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
         fontSize: "var(--fs-sm)",
         lineHeight: 1.2,
         boxShadow: "var(--shadow-hard)",
+        ...(phone ? { minHeight: PHONE.tap, display: "flex", alignItems: "center", flex: "none" } : {}),
       }}
     >
-      <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} />
+      <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
       {name}
     </div>
   );
