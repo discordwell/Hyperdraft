@@ -175,6 +175,11 @@ describe("a spend limit held at 1 brings the Floor for one spent card", () => {
     expect(inDeck(three, "night_shift")["fill"]).toBeUndefined();
     expect(inDeck(three, "g4_held")["draw"]).toBeCloseTo(inDeck(three, "g4_free")["draw"]!);
   });
+
+  it("Desk Job's base face is worth something beyond its cost in the starter", () => {
+    expect(does(inDeck(noir, "desk_job"))).toBeGreaterThan(0);
+    expect(does(inDeck(noir, "desk_job", [], [], true))).toBeGreaterThan(does(inDeck(noir, "desk_job")));
+  });
 });
 
 // The U4 verifier's reading (2026-12-20): the drink weight held at 0 and nothing priced what Drunk takes, so Hip Flask,

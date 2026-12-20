@@ -30134,6 +30134,42 @@
    "act": null
   },
   {
+   "key": "content.cards[desk_job].name",
+   "text": "Desk Job",
+   "words": 2,
+   "kind": "card name",
+   "screen": "a card, its name",
+   "who": null,
+   "when": "when the card is in the deck or offered",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "content.cards[desk_job]#text",
+   "text": "Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards.",
+   "words": 18,
+   "kind": "rules",
+   "screen": "a card, its text",
+   "who": null,
+   "when": "when the card is in the deck or offered",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
+   "key": "content.cards[desk_job]#upgraded",
+   "text": "Draw 1 card. Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards and gain 1 energy.",
+   "words": 25,
+   "kind": "rules",
+   "screen": "a card, upgraded",
+   "who": null,
+   "when": "when the card is upgraded or shown upgraded",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
    "key": "content.cards[bruise].name",
    "text": "Bruise",
    "words": 1,

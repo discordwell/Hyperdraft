@@ -1,7 +1,7 @@
-// Bible part 4 section 7: the 49 neutral reward cards, the 16 drinks among
+// Bible part 4 section 7: the 50 neutral reward cards, the 16 drinks among
 // them, in the section's table order. Bourbon, Bathtub Gin and Smoking Gun are
-// part 1's samples. The last 24 are the doubled pool's (2026-12-19): its 8
-// drinks, then 16 of its 17 others (Desk Job waits for the drafter to read it).
+// part 1's samples. The last 25 are the doubled pool's (2026-12-19): its 8
+// drinks, then its 17 others.
 //
 // Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
@@ -41,6 +41,11 @@ const yourBlock: Amount = per({ count: "block" });
 const habitWith = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
 const ricochet = (...effect: Op[]): Passives => ({ triggers: [{ on: "cardMissed", when: null, effect }], statics: [] });
 const upInSmoke: Passives = { triggers: [{ on: "turnStart", when: null, effect: [damage(per(exhausted, 2), { target: allEnemies })] }], statics: [] };
+// Its price is its engine: at a spend limit of 1 the Floor's wild comes for one spent card that fits no step (rule 29).
+const deskJob = (...next: Op[]): Passives => ({
+  triggers: [{ on: "floor", when: null, effect: [delay(...next)] }],
+  statics: [{ mod: "spendLimitAlways", delta: -1 }],
+});
 
 export const neutralCards: readonly CardDef[] = [
   {
@@ -241,8 +246,7 @@ export const neutralCards: readonly CardDef[] = [
     base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
     upgraded: face(0, [gainEnergy(per(drunk)), draw(2), drink()], ["exhaust"]),
   },
-  // The doubled pool's others (U12): 16 of the 17. Desk Job waits until the drafter reads the Floor that a spend limit
-  // of 1 brings (drafter-taught.test.ts prices its base face below its cost).
+  // The doubled pool's 17 others (U12).
   {
     id: cardId("roundhouse"), name: "Roundhouse", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
     base: spentFace(1, [damage(6, { target: allEnemies })], [block(4)]),
@@ -330,5 +334,12 @@ export const neutralCards: readonly CardDef[] = [
     id: cardId("big_score"), name: "Big Score", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["key", "wild"],
     base: face(2, [{ op: "spendLimit", delta: 1, lasts: "encounter" }], ["exhaust"]),
     upgraded: face(2, [{ op: "spendLimit", delta: 1, lasts: "encounter" }, draw(2)], ["exhaust"]),
+  },
+  {
+    // The upgrade's "Draw 1 card." is not the plan's: with the energy on the Floor's draw alone, lint 13 found no
+    // reachable state that tells the faces apart (no Floor comes between the Habit landing and the turn's end).
+    id: cardId("desk_job"), name: "Desk Job", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book"],
+    base: habitWith(1, deskJob(draw(3))),
+    upgraded: habitWith(1, deskJob(draw(3), gainEnergy(1)), [draw(1)]),
   },
 ];

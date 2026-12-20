@@ -51,6 +51,8 @@ const game = gameWith({
     caseOf("n_chalk", { enemies: [CHALK], steps: [oneOf("a", "lips")] }),
     caseOf("n_posts", { enemies: [POST, POST], steps: [big] }),
     caseOf("n_biter", { enemies: [BITER], steps: [big] }),
+    // Only books are asked for, so a spent lips card places nothing and the Floor gives its wild (rule 29).
+    caseOf("n_books", { enemies: [POST], steps: [{ key: "books", goals: [symbolsGoal(40, "book")] as never }] }),
   ],
 });
 
@@ -164,23 +166,28 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
       "Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter.",
     ],
     ["Big Score", "Your spend limit is 1 higher this encounter. Exhaust.", "Your spend limit is 1 higher this encounter. Draw 2 cards. Exhaust."],
+    [
+      "Desk Job",
+      "Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards.",
+      "Draw 1 card. Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards and gain 1 energy.",
+    ],
   ])("%s", (name, text, upgraded) => {
     const def = byName(name);
     expect(cardText(tc, def, false)).toBe(text);
     expect(upgradeText(tc, def)).toBe(upgraded);
   });
 
-  it("the section's 49 with its three samples: 18 common, 23 uncommon, 8 rare, 16 drinks, 58 symbols, 16 wild", () => {
+  it("the section's 50 with its three samples: 18 common, 23 uncommon, 9 rare, 16 drinks, 59 symbols, 16 wild", () => {
     const all = neutralCards;
-    expect(neutralCards).toHaveLength(49);
+    expect(neutralCards).toHaveLength(50);
     const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
-    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([18, 23, 8]);
+    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([18, 23, 9]);
     expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual([
       "Absinthe", "Applejack", "Bathtub Gin", "Bender", "Bourbon", "Chaser", "Coffee Royale", "Firewater",
       "Gin Rickey", "Hot Toddy", "Last Call", "Moonshine", "Needle Beer", "Red Eye", "Rotgut", "Sacramental Wine",
     ]);
     const symbols = all.flatMap((c) => (c.type === "junk" ? [] : c.symbols));
-    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([58, 16]);
+    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([59, 16]);
   });
 
   it("lint 3 over each of the doubled pool's drinks: one Drink on every face, of 1 or 2, and each is a drink card", () => {
@@ -845,4 +852,19 @@ describe("the doubled pool's other neutral cards", () => {
     expect([spendLimit(u), handSize(u), e(u).piles.exhausted]).toEqual([3, 4 + 2, [1]]);
   });
 
+  it("Desk Job lowers your spend limit to 1, so one spent card that places nothing brings the Floor's wild, and 3 more cards next turn", () => {
+    let s = play(game, begin("n_books", ["desk_job", "n_lips"]), 1);
+    expect([e(s).piles.habits, spendLimit(s), widestSpend(s), handSize(s)]).toEqual([[1], 1, 1, 4]);
+    s = end(game, s, [2]);
+    expect([caseShape(s), handSize(s), me(s).energy]).toEqual([["1/40"], 5 + 3, 3]);
+    // Without it one spent card is no Floor (rule 29).
+    expect(caseShape(end(game, begin("n_books", ["n_lips"]), [1]))).toEqual(["0/40"]);
+  });
+
+  it("Desk Job upgraded draws 1 as it lands, and the Floor's next turn gains 1 energy with the 3 cards", () => {
+    let u = play(game, begin("n_books", [up("desk_job"), "n_lips"]), 1);
+    expect([spendLimit(u), handSize(u), me(u).energy]).toEqual([1, 4 + 1, 2]);
+    u = end(game, u, [2]);
+    expect([caseShape(u), handSize(u), me(u).energy]).toEqual([["1/40"], 5 + 3, 3 + 1]);
+  });
 });

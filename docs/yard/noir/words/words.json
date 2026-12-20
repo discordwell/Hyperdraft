@@ -14997,6 +14997,13 @@
    "section": "chrome"
   },
   {
+   "key": "content.cards[desk_job].name",
+   "old": "Desk Job",
+   "new": "Desk Job",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
    "key": "content.cards[bruise].name",
    "old": "Bruise",
    "new": "Bruise",
