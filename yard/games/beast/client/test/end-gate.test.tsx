@@ -77,4 +77,23 @@ describe("END TURN pressed twice", () => {
     expect(endKeyStale(9_950)).toBe(true);
     expect(endKeyStale(10_050)).toBe(false);
   });
+
+  // Regression (the phone unit's second player, 2026-12-19): a tap that landed during the foe's replay skipped the replay,
+  // and its click, arriving after the replay was done, ended the turn that had just begun.
+  it("drops a tap whose press began during the foe's replay, though its click comes on his turn, and takes one begun on it", () => {
+    let live = false;
+    const gate = endGate(() => 0, () => live);
+    const click = (timeStamp: number): boolean => {
+      let dropped = false;
+      gate.onClickCapture({ timeStamp, preventDefault: () => void (dropped = true), stopPropagation: () => undefined });
+      return dropped;
+    };
+    gate.onPointerDownCapture({ timeStamp: 1e12 });
+    live = true;
+    expect(click(1e12 + 80)).toBe(true);
+    gate.onPointerDownCapture({ timeStamp: 1e12 + 500 });
+    expect(click(1e12 + 580)).toBe(false);
+    // A click with no press before it (the keys, a screen reader) is taken.
+    expect(click(1e12 + 900)).toBe(false);
+  });
 });

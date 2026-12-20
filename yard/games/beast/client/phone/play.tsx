@@ -28,11 +28,15 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
+import { terms } from "../../wiki/terms.ts";
+
+/** What a dare is, as the dare term's popout says it. */
+const DARE_LINE = terms.terms.find((t) => t.id === "dare")?.short ?? "";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
-import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, endGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME } from "../cage.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
@@ -477,7 +481,9 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     cols.push({ id: t.figure, r: col, words: { title: name, line: moves === null ? line : `${line} ${moves}` }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)) });
   }
-  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: "" }, key: null, drop: null, why: null });
+  // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
+  // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
+  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: null, drop: null, why: null });
   return (
     <>
       {cols.map((c) => (
@@ -750,11 +756,12 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
 function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly l: PhoneFightLayout }) {
   const press = props.ends.find((x) => x.payload === "press") ?? null;
   const hold = props.ends.find((x) => x.payload === "hold") ?? null;
+  const gate = useEndGate();
   if (press === null && hold === null) return null;
   const { top, bottom } = props.l.phone.split;
   const whole = props.l.ends;
   return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" {...endGate()} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
       {hold !== null && <EndButton o={hold} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
       {press !== null && <EndButton o={press} r={hold === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
     </div>

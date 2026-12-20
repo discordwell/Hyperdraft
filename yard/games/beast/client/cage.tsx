@@ -21,6 +21,7 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useMemo } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -607,13 +608,29 @@ const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", jus
 let endTaken = Number.NEGATIVE_INFINITY;
 
 /** The handlers round the ends' controls that drop a press made while the turn was ending (`endTaken`). */
-export type EndGate = { readonly onClickCapture: (e: { readonly timeStamp: number; preventDefault(): void; stopPropagation(): void }) => void; readonly onClick: (e: { readonly target: EventTarget | null }) => void };
+export type EndGate = {
+  readonly onPointerDownCapture: (e: { readonly timeStamp: number }) => void;
+  readonly onClickCapture: (e: { readonly timeStamp: number; preventDefault(): void; stopPropagation(): void }) => void;
+  readonly onClick: (e: { readonly target: EventTarget | null }) => void;
+};
 
-/** The ends' gate (`endTaken`): a press stamped before the last end was taken goes nowhere; a press taken stamps it. */
-export function endGate(now: () => number = () => performance.now()): EndGate {
+/**
+ * The ends' gate (`endTaken`): a press stamped before the last end was taken goes nowhere; a press taken stamps it. And a
+ * press begun while the turn was not his (`live` false: the foe's replay playing) goes nowhere either, though its click
+ * comes once the turn is his. Regression (the phone unit's second player, 2026-12-19): a tap during the foe's replay
+ * skipped it, and its click ended the turn just begun.
+ */
+export function endGate(now: () => number = () => performance.now(), live: () => boolean = () => true): EndGate {
+  // Whether the press the next click ends began on his turn; null for a click with no press (the keys).
+  let pressLive: boolean | null = null;
   return {
+    onPointerDownCapture: () => {
+      pressLive = live();
+    },
     onClickCapture: (e) => {
-      if (e.timeStamp >= endTaken) return;
+      const began = pressLive;
+      pressLive = null;
+      if (e.timeStamp >= endTaken && began !== false) return;
       e.preventDefault();
       e.stopPropagation();
     },
@@ -623,6 +640,12 @@ export function endGate(now: () => number = () => performance.now()): EndGate {
       if (t !== null && typeof t.closest === "function" && t.closest("[data-action-key]") !== null) endTaken = now();
     },
   };
+}
+
+/** The ends' gate for a page's END TURN and HOLD DOOR, kept across its renders: a press begun while the foe's replay plays is not his. */
+export function useEndGate(): EndGate {
+  const store = useStore();
+  return useMemo(() => endGate(undefined, () => store.getSnapshot().shell.replayKind !== "other"), [store]);
 }
 
 /** Whether a key's press was made while the turn was ending (`endTaken`), and marks one taken (the fight's E and H). */
@@ -639,6 +662,7 @@ export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
+  const gate = useEndGate();
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true };
   // A short cage's hold not offered because it would end the run: the play disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
@@ -648,7 +672,7 @@ export function Ends(props: EndsProps) {
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" {...endGate()} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <PlayDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
