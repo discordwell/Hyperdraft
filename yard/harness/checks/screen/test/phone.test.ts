@@ -233,11 +233,18 @@ describe("screen.phone-fits", () => {
   // The kit verifier's probe (round 3, 2026-12-19): on the bench's shop, a list laid out to scroll down, the price (a
   // picture with words: role img and a tip) stood 2 px above the list's fold at rest. A finger scrolls to it, and the
   // phone walker reads it so; the desk's verdict tried pictures before its scroller rule and failed it as cut by a frame.
-  it("lets a picture in a list stand across the list's fold, where a finger scrolls to it; the desk's verdict on it is as it was", () => {
+  // The kit verifier, round 1 of the mend (2026-12-20): the mend let any picture with a scrolling box round it pass, so a
+  // price cut to 2 px by a plain frame inside the shop's list passed too. Only one the walker found below the fold does.
+  it("lets a picture in a list stand across the list's fold, where the phone walker scrolls to it; one a plain frame in the list cuts fails; the desk's verdict is as it was", () => {
     const p = at844();
     const c = p.facts.controls[0]!;
-    const picture = (seen: number, scroller: boolean) => ({ ...c, i: 9, id: "label:Remove a card for 75 gold", tag: "span", role: "img", kind: "focusable" as const, text: "75", aria: "Remove a card for 75 gold", attrs: { tip: "Remove a card: 75 gold" }, moveOn: null, box: { x: 300, y: 600, w: 80, h: 44 }, seen: { x: 300, y: 600, w: 80, h: seen }, clip: "ancestor" as const, scroller });
+    const box = { x: 300, y: 600, w: 80, h: 44 };
+    const picture = (seen: number, scroller: boolean) => ({ ...c, i: 9, id: "label:Remove a card for 75 gold", tag: "span", role: "img", kind: "focusable" as const, text: "75", aria: "Remove a card for 75 gold", attrs: { tip: "Remove a card: 75 gold" }, moveOn: null, box, seen: { x: 300, y: 600, w: 80, h: seen }, clip: "ancestor" as const, scroller });
+    // The walker's press of it: below the fold (`scrolls`, read where a finger scrolls the list to it), or in view.
+    const press = (scrolls: boolean) => ({ id: "tip:Remove a card: 75 gold", tag: "span", acts: false, tip: "Remove a card: 75 gold", within: null, box, hit: { w: 80, h: 44, x: 340, y: 300 }, scrolls, disabled: false, under: null });
     const slot = p.facts.controls.length;
+    const at = p.facts.phone.presses.length;
+    p.facts.phone.presses.push(press(true));
     for (const seen of [2, 30]) {
       p.facts.controls[slot] = picture(seen, true);
       expect(codes(fitProblems(p)), `${seen} px above the fold`).toEqual([]);
@@ -245,7 +252,10 @@ describe("screen.phone-fits", () => {
     // The desk's verdict, on the same facts: a picture under 24 px left in view still fails there.
     p.facts.controls[slot] = picture(2, true);
     expect(clipping(p.facts).faults.map((f) => f.message)).toEqual(['the picture "75" is cut by a frame around it (300,600 to 380,644, seen 300,600 to 380,602), and less than 24 by 24 px of it is left to point at']);
-    // A picture a frame that is no scroller cuts is cut on a phone too.
+    // A plain frame inside the list cuts it: the walker found it in view, cut by no box that scrolls.
+    p.facts.phone.presses[at] = press(false);
+    expect(codes(fitProblems(p)), "a plain frame in the list").toEqual(["screen.phone-clipped"]);
+    // A picture a frame that is no scroller cuts, with no list round it, is cut on a phone too.
     p.facts.controls[slot] = picture(2, false);
     expect(codes(fitProblems(p))).toEqual(["screen.phone-clipped"]);
   });
