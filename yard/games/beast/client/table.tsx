@@ -947,7 +947,10 @@ export function statusLine(id: string): string {
   if (def === undefined) return id;
   const note = def.note ?? def.name;
   const cut = note.startsWith(`${def.name}: `) ? note.slice(def.name.length + 2) : note;
-  return `${cut.charAt(0).toUpperCase()}${cut.slice(1)}.`;
+  // One stop at its end: a note that ends on its own (Starstruck's, Counted's) took a second (the phone unit's second
+  // player, 2026-12-19: "..").
+  const said = `${cut.charAt(0).toUpperCase()}${cut.slice(1)}`;
+  return /[.!?]$/.test(said) ? said : `${said}.`;
 }
 
 /** A status's name, for a tooltip's title. */

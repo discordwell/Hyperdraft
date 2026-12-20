@@ -115,7 +115,9 @@ export function phoneDress(dress: Dress, o: Observation, folded: boolean): { rea
   const face = d.face === undefined ? {} : { face: d.face };
   if (!folded || d.items.length === 0) return { ...face, items: d.items };
   const first = d.items[0]!;
-  const line = d.items.map((x) => `${x.n} ${x.tip?.title.toLowerCase() ?? x.word}.`).join(" ");
+  // Each count by its name, its number and what it means, so the three stay a hold away where the row folds (the
+  // phone unit's second player, 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
+  const line = d.items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
   return { ...face, items: [{ ...first, tip: { title: "Your channel", line } }] };
 }
 

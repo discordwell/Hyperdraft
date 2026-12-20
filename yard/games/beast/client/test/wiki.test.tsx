@@ -1,0 +1,136 @@
+// What the beast gives the shell's in-game wiki (wiki.tsx, ../wiki/terms.ts): its terms marked where its pages draw
+// them, never inside a thing's name; its cards' faces and their upgrades from the pack; the first fight's guide, each
+// step done by the player's own act and aimed at a control both forms draw; a status's tooltip ending on one stop.
+// From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wiki.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import { fightId } from "../../content/keys.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { terms } from "../../wiki/terms.ts";
+import client from "../index.tsx";
+import type { BeastState, Shape } from "../shape.tsx";
+import { statusLine } from "../table.tsx";
+import { cardFace, tutorial, upgradesOf } from "../wiki.tsx";
+
+const compiled = compileTerms(terms, client.words.title);
+
+/** The moths' room with a starter-like hand, his health full. */
+function moths(): GameState {
+  const deck = ["surprise", "surprise", "surprise", "put_up_bars", "duck", "hello", "surprise", "put_up_bars", "duck", "surprise"].map((k) => ({ card: kindId(k as never), upgraded: false }));
+  return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+}
+
+function page(state: GameState, size: { readonly w: number; readonly h: number }, form?: "phone"): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+  const b = form === undefined ? boxFor(size) : boxFor(size, form);
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+}
+
+const termsIn = (markup: string): Set<string> => new Set([...markup.matchAll(/data-term="([^"]+)"/g)].map((m) => m[1]!));
+
+describe("the beast's terms where its pages draw them", () => {
+  it("the client hands the shell the game's terms", () => {
+    expect(client.words.terms).toBe(terms);
+  });
+
+  // The desk's hand shows each card's words; a phone's hand shows names, and its read band draws the same words through
+  // the same RulesText (phone/play.tsx `ReadBand`).
+  it("marks terms on the fight page", () => {
+    const s = moths();
+    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined]] as const) {
+      const marked = termsIn(page(s, size, form));
+      expect(marked.size, `${size.w}x${size.h}`).toBeGreaterThan(0);
+      for (const id of marked) expect(terms.terms.some((t) => t.id === id), id).toBe(true);
+    }
+  });
+
+  it("finds every term in some sentence the game says (a card at a tier, a trophy, a status), or in another term's page", () => {
+    const tc = { game, combat: null };
+    const said = [
+      ...Object.values(game.content.cards).flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, t) => cardTextAt(tc, d, t))),
+      ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
+      ...(game.statuses ?? []).map((d) => d.note ?? ""),
+      ...terms.terms.flatMap((t) => t.page),
+    ];
+    const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
+    expect(terms.terms.map((t) => t.id).filter((id) => !found.has(id))).toEqual([]);
+  });
+
+  it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
+    const names = [...Object.values(game.content.cards), ...Object.values(game.content.relics), ...Object.values(game.content.enemies)].map((d) => d.name);
+    expect(names.filter((n) => findTerms(compiled, n).length > 0)).toEqual([]);
+    // Inside a sentence too: Lose Count is a card, never the Counted thing's count.
+    expect(findTerms(compiled, "Play Lose Count on it.").map((h) => h.term.id)).toEqual([]);
+  });
+});
+
+describe("the beast's cards in the wiki", () => {
+  it("draws a card's face as the game's offers draw it, and none for an id the pack lacks", () => {
+    const f = cardFace("beast_surprise");
+    expect(f?.title).toBe("Surprise!");
+    expect(f?.text).toBe(cardTextAt({ game, combat: null }, game.content.cards["beast_surprise" as keyof typeof game.content.cards]!, 0));
+    expect(cardFace("beast_nothing")).toBeNull();
+  });
+
+  it("gives each card's upgrades as the cards they become, from the pack (LN528)", () => {
+    const def = game.content.cards["beast_surprise" as keyof typeof game.content.cards]!;
+    const up = upgradesOf("beast_surprise", false);
+    expect(up.length).toBe(topTier(game));
+    expect(up[0]!.text).toBe(cardTextAt({ game, combat: null }, def, 1));
+    expect(up[0]!.upgraded).toBe(true);
+    expect(upgradesOf("beast_surprise", topTier(game))).toEqual([]);
+  });
+});
+
+describe("the first fight's guide", () => {
+  const seen = (input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input });
+
+  it("is done by the player's own acts, a card played and then the turn ended, never by a Next", () => {
+    const [frighten, door] = tutorial;
+    expect(frighten!.done(seen("touch", null))).toBe(false);
+    expect(frighten!.done(seen("touch", "play"))).toBe(true);
+    expect(door!.done(seen("mouse", "play"))).toBe(false);
+    expect(door!.done(seen("mouse", "endTurn"))).toBe(true);
+  });
+
+  it("says each step by the input in use", () => {
+    for (const step of tutorial) {
+      const said = (["touch", "mouse", "keys"] as const).map((i) => step.says(seen(i, null)));
+      expect(said[0]).toMatch(/[Tt]ap/);
+      expect(said[1]).not.toMatch(/[Tt]ap/);
+      expect(new Set(said).size).toBe(3);
+    }
+  });
+
+  it("aims at what both forms draw on the first fight: a hand card and END TURN", () => {
+    const s = moths();
+    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"], [{ w: 932, h: 430 }, "phone"], [{ w: 800, h: 360 }, "phone"]] as const) {
+      const markup = page(s, size, form);
+      expect(markup, `${size.w}x${size.h} hand`).toContain('data-card-zone="hand"');
+      expect(markup, `${size.w}x${size.h} end turn`).toContain('data-control="end-turn"');
+    }
+  });
+});
+
+describe("a status's tooltip", () => {
+  // Regression (the phone unit's second player, 2026-12-19): Starstruck's and Counted's words ended "..".
+  it("ends on one stop", () => {
+    for (const d of game.statuses ?? []) expect(statusLine(d.id), d.id).not.toMatch(/\.\.$/);
+  });
+});
