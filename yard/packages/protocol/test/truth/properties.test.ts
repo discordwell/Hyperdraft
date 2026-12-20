@@ -79,7 +79,8 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
-  if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
+  // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
+  if ((m = /^Gain (\d+) (Grit|Exposed|Shaken|Bleeding)\.$/.exec(s))) return [{ kind: "status", status: STATUS[m[2]!]!, n: Number(m[1]), on: "you" }];
   if ((m = /^Draw (\d+) cards?\.$/.exec(s))) return [{ kind: "draw", n: Number(m[1]) }];
   if ((m = /^Scry (\d+)\.$/.exec(s))) return [{ kind: "scry", n: Number(m[1]) }];
   if ((m = /^Fill (\d+)\.$/.exec(s))) return [{ kind: "fill", n: Number(m[1]) }];

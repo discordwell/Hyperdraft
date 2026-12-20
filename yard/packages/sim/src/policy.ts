@@ -664,7 +664,7 @@ export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates,
 
 /**
  * Form F5 (Tuning.habitInPlayFirst): a Habit is in play before its own text happens, so each hook its text sets off
- * fires its own triggers on that hook once more (Short Fuse's own Grit deals its damage).
+ * fires its own triggers on that hook once more (Hothead's own Grit deals its damage).
  */
 function ownTextFires(face: CardFace & { readonly passives: Passives }, rates: PlayRates, x: Features): void {
   const fires: Record<string, number> = {};

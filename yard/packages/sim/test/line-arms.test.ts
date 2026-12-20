@@ -111,7 +111,11 @@ function draftOf(spec: { readonly line?: string }, seeds: readonly number[]): { 
 // 20. Measure (c) would have read the base drafter against itself.
 describe("each arm at its own weights drafts apart from the base, over whole runs", () => {
   it("focus takes its line's card first where one is offered and leans the deck on it; even spreads the deck over the lines", () => {
-    const seeds = seedsOf("dev", 3, 4900);
+    // Twelve runs an arm (2026-12-20): `top` is a mean of each run's share, and a run lost in Act 1 holds 3 to 5 line
+    // cards, where 2 of 4 reads 0.5. On the first three seeds the base drafter read below the even arm with the
+    // Legwork's and the Fixer's new cards (-0.012) and with all four decks' (-0.008), from one such run, while on
+    // twelve it read above it by 0.067 and 0.111 (and by 0.072 and 0.092 on dev[6100..6112)).
+    const seeds = seedsOf("dev", 12, 4900);
     const base = draftOf({}, seeds);
     const focus = draftOf({ line: "bruiser" }, seeds);
     const even = draftOf({ line: EVEN_LINE }, seeds);
@@ -134,7 +138,8 @@ describe("each arm at its own weights drafts apart from the base, over whole run
     expect(top(focus, "bruiser") - top(base, "bruiser")).toBeGreaterThan(0.3);
     expect(top(base) - top(even)).toBeGreaterThan(0.05);
     expect([sameAsBase(focus), sameAsBase(even)]).toEqual([0, 0]);
-  }, 120_000);
+    // 36 greedy runs: about 60 s on an idle machine.
+  }, 600_000);
 });
 
 describe("each arm's deck at each boss", () => {

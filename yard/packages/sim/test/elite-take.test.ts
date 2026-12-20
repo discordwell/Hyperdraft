@@ -80,7 +80,7 @@ describe("the elite's take", () => {
       expect(powers.has(got[1]!.cards[0]!)).toBe(true);
       expect(got[1]!.rarities[1]).toBe("rare");
       expect(got[1]!.take).toMatch(/'s take$|: the take$/);
-      expect(powers.size).toBe(5);
+      expect(powers.size).toBe(7);
     });
   }
 

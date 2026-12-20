@@ -1,4 +1,4 @@
-# The text digest (packages/sim/src/text-digest.ts), written by bin/text-digest.ts at 241a0c2e-dirty (defaults).
-run greedy regular 1063010: text 91ba8d54ef71a0d95c94d93b chars 487009 | run greedy regular 1063010: lost act 1 day 12 actions 130 c85b34b3d69f08dddf1312a6
-run greedy hard 1063052: text f60a22692750b0a92263a564 chars 283600 | run greedy hard 1063052: lost act 1 day 8 actions 81 7e4b75a0c584ee46937a415e
-encounter greedy 7300005: text 6afa2bdcdd1ef319eaf90c4a chars 49460 | encounter greedy 7300005: victory actions 13 5918d62d22d21130e32f1099
+# The text digest (packages/sim/src/text-digest.ts), written by bin/text-digest.ts at 5422e27f-dirty (defaults).
+run greedy regular 1063010: text fa2039be588794c2065eb917 chars 350129 | run greedy regular 1063010: lost act 1 day 10 actions 98 43335f59f137b641390a92ab
+run greedy hard 1063052: text 08fa410723fd48f80ee994d1 chars 266875 | run greedy hard 1063052: lost act 1 day 8 actions 75 5f0c28d9cac8112c9f8e039f
+encounter greedy 7300005: text 83ff96be342278b00569e652 chars 43067 | encounter greedy 7300005: victory actions 9 43afbac1ff6662af1a57542d

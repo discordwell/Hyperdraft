@@ -6222,6 +6222,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[kidney_punch].name",
+  "old": "Kidney Punch",
+  "new": "Kidney Punch",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[stare_down].name",
+  "old": "Stare Down",
+  "new": "Stare Down",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lead_with_your_chin].name",
+  "old": "Lead With Your Chin",
+  "new": "Lead With Your Chin",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[stiff_arm].name",
+  "old": "Stiff-Arm",
+  "new": "Stiff-Arm",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[short_fuse].name",
+  "old": "Hothead",
+  "new": "Hothead",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[working_stiff].name",
+  "old": "Working Stiff",
+  "new": "Working Stiff",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[make_an_example].name",
+  "old": "Make an Example",
+  "new": "Make an Example",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[rope_a_dope].name",
+  "old": "Play Possum",
+  "new": "Play Possum",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[pile_on].name",
+  "old": "Pile On",
+  "new": "Pile On",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[mop_the_floor].name",
+  "old": "Mop the Floor",
+  "new": "Mop the Floor",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[one_for_the_road].name",
+  "old": "One for the Road",
+  "new": "One for the Road",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[last_man_standing].name",
+  "old": "Last Man Standing",
+  "new": "Last Man Standing",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hard_boiled].name",
+  "old": "Hard-Boiled",
+  "new": "Hard-Boiled",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[canvass].name",
   "old": "Canvass",
   "new": "Canvass",
@@ -6285,6 +6363,84 @@
   "key": "content.cards[loose_lips].name",
   "old": "Loose Lips",
   "new": "Loose Lips",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[kick_him_when_down].name",
+  "old": "Kick Him When He's Down",
+  "new": "Kick Him When He's Down",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bad_alibi].name",
+  "old": "Bad Alibi",
+  "new": "Bad Alibi",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[spill_it].name",
+  "old": "Spill It",
+  "new": "Spill It",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[a_little_pressure].name",
+  "old": "A Little Pressure",
+  "new": "A Little Pressure",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[word_gets_around].name",
+  "old": "Word Gets Around",
+  "new": "Word Gets Around",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lose_his_nerve].name",
+  "old": "Lose His Nerve",
+  "new": "Lose His Nerve",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bleed_him_dry].name",
+  "old": "Bleed Him Dry",
+  "new": "Bleed Him Dry",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[buy_him_a_drink].name",
+  "old": "Buy Him a Drink",
+  "new": "Buy Him a Drink",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lean_on_him].name",
+  "old": "Put the Screws On",
+  "new": "Put the Screws On",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[the_dirt_on_him].name",
+  "old": "The Dirt on Him",
+  "new": "The Dirt on Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[fast_talk].name",
+  "old": "Fast Talk",
+  "new": "Fast Talk",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[long_memory].name",
+  "old": "Long Memory",
+  "new": "Long Memory",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[curtains].name",
+  "old": "Curtains",
+  "new": "Curtains",
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
