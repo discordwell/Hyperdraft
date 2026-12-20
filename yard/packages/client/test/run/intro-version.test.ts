@@ -188,6 +188,12 @@ describe("every run's opening tells the hook", () => {
     expect(line.match(/[.!?](\s|$)/g)).toHaveLength(1);
     expect(line.split(/\s+/).length).toBeLessThanOrEqual(RUN_TARGETS.prologue);
   });
+
+  it("says how long ago, who took Dot and why, how old she was, and that Augie signed", () => {
+    const line = noirStory.opening.line;
+    expect(noirStory.opening.by).toBe("bust/augie");
+    for (const fact of [/\bten years\b/i, /\bRagman\b/, /\bDot\b/, /\bdebt\b/, /\bnine\b/, /\bwitness\b/]) expect(line).toMatch(fact);
+  });
 });
 
 // The words build's cold look (2026-12-09): every panel held 3 s on its timer, Ida's 27-word line among them, and the
