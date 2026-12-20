@@ -12,7 +12,7 @@ import type { DesignBox, Intro, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
 import { TipButton } from "../ui/Button.tsx";
-import { RulesControl } from "../ui/RunBar.tsx";
+import { PageRules, RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -83,7 +83,10 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         <TipButton buttonRef={go} focusOpens={false} words={INTRO_GO_LAST} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
           CONTINUE
         </TipButton>
-        <RulesControl stop />
+        {/* Its Rules control at its top right, out of the centred column (RunBar.tsx `PageRules`). Regression (shell-mend
+            verify, round 1): in the column, drawn at the bar's full height, it stood as a bar from under CONTINUE to
+            the window's foot and pushed the lines to the top. */}
+        <PageRules stop />
       </div>
     );
   const at = Math.max(0, Math.min(screens.length - 1, props.at));
