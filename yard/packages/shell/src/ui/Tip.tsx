@@ -1163,6 +1163,10 @@ export function TipLayer() {
   useEffect(() => setGameTerms(store?.game.words.terms, store?.game.words.title), [store]);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
+  // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
+  const [, resized] = useState(0);
+  const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
+  useEffect(() => () => watched.current?.ro.disconnect(), []);
   // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
   // the grid scrolled). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
@@ -1219,6 +1223,20 @@ export function TipLayer() {
     }
     const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);
     if (moved) setAt(out.map((p) => ({ id: p.id, x: p.x, y: p.y })));
+    if (typeof ResizeObserver === "function") {
+      watched.current ??= { ro: new ResizeObserver(() => resized((n) => n + 1)), els: new Set() };
+      const w = watched.current;
+      for (const el of boxes.current.slice(0, shown.length))
+        if (el != null && !w.els.has(el)) {
+          w.els.add(el);
+          w.ro.observe(el);
+        }
+      for (const el of [...w.els])
+        if (!el.isConnected) {
+          w.els.delete(el);
+          w.ro.unobserve(el);
+        }
+    }
   });
   if (chain.length === 0) return null;
   return (
