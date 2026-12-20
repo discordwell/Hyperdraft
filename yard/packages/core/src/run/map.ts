@@ -469,10 +469,12 @@ export function travelActions(game: Game, state: GameState): Action[] {
 
 /**
  * Whether a stop that is the one way on waits for the player's press (content `MapRules.waits`): the act's last fight,
- * or a rest that would mend nothing, where the game says so. Every other one-way stop is taken as the row comes.
+ * a rest that would mend nothing, or any stop after the act's first, where the game says so. Every other one-way stop
+ * is taken as the row comes.
  */
 export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
   const waits = mapRulesOf(game)?.waits ?? [];
+  if (waits.includes("rooms") && (run.map?.at ?? null) !== null) return true;
   if (stop.kind === LAST_STOP) return waits.includes("last");
   return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
 }
