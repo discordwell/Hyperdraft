@@ -10,7 +10,8 @@
 //   screen.nested-explanations-click-to-wiki    `fingerNested` (rules 3 and 4)
 //   screen.right-click-shows-upgrades           `fingerUpgrades` (rule 7), `upgradesDrawn`, `pickTry`
 
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+import { webkit } from "@playwright/test";
 import type { ExplainFault, ExplainSpot, Kind, Point, Spot } from "./explain.ts";
 import { chain, emptyPoint, label, pointOf, spotKey, spotsOf, wikiOpen } from "./explain.ts";
 import type { Finger } from "./input/finger.ts";
@@ -393,5 +394,8 @@ export async function innerWords(page: Page, s: Spot): Promise<number> {
   await shut(page);
   return n;
 }
+
+/** WebKit, for a finger's walk in the second engine (the touch projects' other browser). */
+export const launchWebkit = (): Promise<Browser> => webkit.launch();
 
 export { spotKey };
