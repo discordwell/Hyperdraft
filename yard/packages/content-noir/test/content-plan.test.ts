@@ -90,7 +90,7 @@ const CARD_FILES: readonly CardFile[] = [
   { file: "cards/bruiser.ts", archetype: "bruiser", cards: bruiserCards, rarity: [4, 7, 2], symbols: 19, wild: 1, pocket: 0 },
   { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards, rarity: [8, 14, 4], symbols: 39, wild: 5, pocket: 0 },
   { file: "cards/grifter.ts", archetype: "grifter", cards: grifterCards, rarity: [4, 7, 2], symbols: 19, wild: 2, pocket: 0 },
-  { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [4, 7, 2], symbols: 20, wild: 2, pocket: 3 },
+  { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [8, 14, 4], symbols: 42, wild: 4, pocket: 4 },
   { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [4, 7, 2], symbols: 23, wild: 3, pocket: 0 },
   { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [0, 10, 0], symbols: 20, wild: 0, pocket: 0 },
   { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [5, 3, 0], symbols: 9, wild: 2, pocket: 0 },
@@ -194,7 +194,7 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
     index_box: { rarity: "uncommon" },
     desk_sergeants_ledger: { rarity: "boss" },
     blank_check: { rarity: "boss" },
-    two_timer: { rarity: "rare", built: false },
+    two_timer: { rarity: "rare" },
     big_score: { rarity: "rare", built: false },
   };
   const raises = (op: Op) => (op.op === "spendLimit" && op.delta > 0) || op.op === "giveBoth";

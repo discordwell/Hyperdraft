@@ -6390,6 +6390,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[palm_a_card].name",
+  "old": "Palm a Card",
+  "new": "Palm a Card",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[pass_the_hat].name",
+  "old": "Pass the Hat",
+  "new": "Pass the Hat",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[two_fingers].name",
+  "old": "Two Fingers",
+  "new": "Two Fingers",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[blackjack].name",
+  "old": "Blackjack",
+  "new": "Blackjack",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[connections].name",
+  "old": "Connections",
+  "new": "Connections",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[kickback].name",
+  "old": "Kickback",
+  "new": "Kickback",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[cut_me_in].name",
+  "old": "Cut Me In",
+  "new": "Cut Me In",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hush_money].name",
+  "old": "Hush Money",
+  "new": "Hush Money",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[spare_no_expense].name",
+  "old": "Spare No Expense",
+  "new": "Spare No Expense",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[dot_the_is].name",
+  "old": "Dot the I's",
+  "new": "Dot the I's",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[payday].name",
+  "old": "Payday",
+  "new": "Payday",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[friends_in_low_places].name",
+  "old": "Friends in Low Places",
+  "new": "Friends in Low Places",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[two_timer].name",
+  "old": "Two-Timer",
+  "new": "Two-Timer",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[index_cards].name",
   "old": "Index Cards",
   "new": "Index Cards",
