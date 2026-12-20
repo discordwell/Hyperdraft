@@ -254,6 +254,11 @@ export type PoolOp =
   | { readonly op: "spread"; readonly at: "next" }
   /** S39: every foe's next move shows this turn (Night Eyes; core `Mechanic.intentHidden`). */
   | { readonly op: "reveal" }
+  /**
+   * A4 r3 (2026-12-19, LN468): each wall on a block beside this card holds a light while it stands, for the rest of the
+   * fight (`Built.lamp`), a wall laid to its right in the same Work as it is built (Lamp Niche).
+   */
+  | { readonly op: "lampWalls" }
   // ---- the seam (family `dig`, part P-lode: S25 to S29) ----
   /** S25: the card there digs as if it were on the face (Follow the Vein). */
   | { readonly op: "faceAt"; readonly at: "next" }
@@ -437,6 +442,12 @@ export type Built = {
    * anything else.
    */
   n: number;
+  /**
+   * A4 r3 (2026-12-19, LN468): a wall that holds a light a Lamp Niche gave it. While it stands (on its block, not flat)
+   * it is one of the lights lit (ops/counts.ts `lightsLit`), and the course's view shows the light on it (LN450: a mark
+   * a card counts is one the screen shows). Absent: none.
+   */
+  lamp?: true;
 };
 
 /** `enc.mech.course`: the course in one fight. */
@@ -479,8 +490,25 @@ export type CourseState = {
  */
 export type OreByMetal = { readonly [metal: string]: number };
 
-/** `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2). */
-export type CourseRun = { readonly ore: OreByMetal };
+/**
+ * An event the run has come to (A4 r3, 2026-12-19; LN469, LN480; course/events.ts): the act and the map's stop it stood
+ * at, which event of the pool (content/events.ts), the choice taken (its place in the event's list, from 0; absent for a
+ * bench an older save had already been given), the outcome a gamble fell on (from 0), and `on` once the run has gone on.
+ */
+export type EventMet = {
+  readonly act: number;
+  readonly stop: string;
+  readonly event: string;
+  readonly choice?: number;
+  readonly fell?: number;
+  readonly on?: true;
+};
+
+/**
+ * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
+ * run has come to, in order (absent: none).
+ */
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[] };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -693,6 +721,7 @@ export const COURSE_EVENTS = {
   spent: "ore was spent from the pack (n: the ore)",
   healed: "Wren mended (n: the health)",
   revealed: "every foe's next move shows this turn (n: the foes)",
+  lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
 } as const;

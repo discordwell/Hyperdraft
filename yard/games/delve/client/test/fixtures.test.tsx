@@ -38,12 +38,13 @@ const tough = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, run: 
 const kindOf = (inner: GameState, stop: string): StopKind => inner.run.map?.stops.find((x) => x.id === stop)?.kind ?? "";
 const tierOf = (inner: GameState) => (inner.run.lastEncounter === null ? null : (game.content.cases[inner.run.lastEncounter.case]?.tier ?? null));
 
-/** The reward pages of Act 1 a walk meets: the first fight's, a harder fight's, the bench's and the boss's, and a run page. */
+/** The pages of Act 1 a walk meets: the first fight's reward, a harder fight's, the boss's, an event's page and a run page. */
 type Pages = { fight?: DelveState; elite?: DelveState; bench?: DelveState; boss?: DelveState; board?: DelveState };
 
 /**
- * Act 1 walked on the client's engine: each fight by the sim's player with Wren's health raised, the harder way, then the
- * bench, then any fight taken where the map offers them (never the trader), each reward's card left.
+ * Act 1 walked on the client's engine: each fight by the sim's player with Wren's health raised, the harder way, then an
+ * event (the map's `bench` stop, walked on), then any fight taken where the map offers them (never the trader), each
+ * reward's card left.
  */
 function walk(seed: number): Pages {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
@@ -63,13 +64,10 @@ function walk(seed: number): Pages {
         s = press(s, keyOf(s, "takeRelic"));
         continue;
       }
-      if (at === "bench") got.bench ??= s;
-      else {
-        const tier = tierOf(s.inner);
-        if (tier === "normal") got.fight ??= s;
-        if (tier === "elite") got.elite ??= s;
-        if (tier === "boss") got.boss ??= s;
-      }
+      const tier = tierOf(s.inner);
+      if (tier === "normal") got.fight ??= s;
+      if (tier === "elite") got.elite ??= s;
+      if (tier === "boss") got.boss ??= s;
       if (got.boss === undefined) s = press(s, keyOf(s, "skipCard"));
       continue;
     }
@@ -78,6 +76,14 @@ function walk(seed: number): Pages {
       continue;
     }
     if (screen !== "board") throw new Error(`the walk came to ${screen}`);
+    // A4 r3 (2026-12-19; LN469): an event stands on the board till its choice is made: walked on, then Go on.
+    const ev = engine.observe(s).event;
+    if (ev !== undefined) {
+      if (at === "bench") got.bench ??= s;
+      const payload = ev.chose === null ? ev.choices.find((c) => c.walk)!.payload : "event:on";
+      s = press(s, engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload === payload)!.key);
+      continue;
+    }
     got.board ??= s;
     const ways = engine.observe(s).legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, kind: kindOf(s.inner, l.action.action.stop) }] : []));
     const want = (k: StopKind) => ways.find((w) => w.kind === k);
@@ -175,22 +181,11 @@ describe("the keepsakes on the run's own pages", () => {
     expect(press(s, keyOf(s, "takeRelic", first)).inner.run.relics).toEqual([...ACT1.boss!.inner.run.relics, first]);
   });
 
-  it("a find at a stop is taken or left, and the stop's own choice comes after it", () => {
-    const s = offerKeepsakes(ACT1.bench!, "prizeRelic", 1);
-    expect(answers(s)).toEqual(["takeRelic", "leaveRelic"]);
-    const left = press(s, keyOf(s, "leaveRelic"));
-    expect(left.inner.run.relics).toEqual(ACT1.bench!.inner.run.relics);
-    expect(left.fixture).toBe("keepsakes");
-    expect(JSON.stringify(left.inner.screen)).toBe(JSON.stringify(ACT1.bench!.inner.screen));
-    const relic = s.inner.screen.screen === "reward" && s.inner.screen.queue[0]!.choice !== "card" ? s.inner.screen.queue[0]!.options[0]! : null;
-    expect(press(s, keyOf(s, "takeRelic")).inner.run.relics).toEqual([...ACT1.bench!.inner.run.relics, relic]);
-  });
-
   it("is refused where the core would not offer it, and where the page would hold one choice", () => {
     expect(() => offerKeepsakes(ACT1.fight!, "eliteRelic", 2)).toThrow(/after elite/);
     expect(() => offerKeepsakes(ACT1.elite!, "bossRelic", 3)).toThrow(/after boss/);
-    expect(() => offerKeepsakes(ACT1.boss!, "prizeRelic", 1)).toThrow(/after prize/);
-    expect(() => offerKeepsakes(ACT1.board!, "prizeRelic", 1)).toThrow(/not on board/);
+    expect(() => offerKeepsakes(ACT1.board!, "eliteRelic", 2)).toThrow(/not on board/);
+    expect(() => offerKeepsakes(ACT1.bench!, "eliteRelic", 2)).toThrow(/not on board/);
     expect(() => offerKeepsakes(start(2), "eliteRelic", 2)).toThrow(/not on opening/);
     // A boss's or a harder fight's has no leave in the core (ask G2-keepsake-leave): one keepsake alone is no choice.
     expect(() => offerKeepsakes(ACT1.elite!, "eliteRelic", 1)).toThrow(/one choice/);

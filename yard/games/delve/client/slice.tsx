@@ -10,6 +10,7 @@ import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
+import { lineKeyOf } from "./table.tsx";
 import type { DelveEvent, Gained, HintId, Local, Opening, Shape } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 
@@ -159,6 +160,7 @@ export const slice: Slice<Shape> = {
     aim: i.local.aim,
     raised: i.local.raised,
     opening: i.local.opening,
+    linePassed: i.local.linePassed ?? null,
     healed: i.local.healed ?? 0,
     gained: i.local.gained ?? null,
     rested: i.local.rested,
@@ -219,6 +221,9 @@ export const slice: Slice<Shape> = {
       aim: null,
       raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
+      // A4 carry (2026-12-19; ADDENDUM 10 item 6a): a line the stage held as the player acted is passed, a lay among the
+      // acts, so it goes at the first action and stays gone (fight.tsx `StageLine` lets it go after a few seconds too).
+      linePassed: lineKeyOf(step.before) ?? local.linePassed ?? null,
       healed: healedOf(step, local),
       gained: gainedOf(step, local),
       rested: restedOf(step),

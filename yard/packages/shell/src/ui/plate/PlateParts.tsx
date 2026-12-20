@@ -138,7 +138,8 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
 /** One status chip under its owner: its glyph and its count, its words a tooltip. */
 export function StatusChip(props: { readonly figure: FigureId; readonly chip: StatusChipModel; readonly u: number }) {
   const c = props.chip;
-  const title = useGlyphTitle(c.glyph);
+  const glyphTitle = useGlyphTitle(c.glyph);
+  const title = c.title ?? glyphTitle;
   const tip = useTip({ title, line: c.tip });
   // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).

@@ -108,11 +108,14 @@ export function withFixture(s: DelveState, id: FixtureId): DelveState {
 
 // ---- the keepsakes' pages ----------------------------------------------------------------------------------------------
 
-/** How a keepsake is offered (core `RewardView.choice`): beside a harder fight's card, a boss's one of three, a find. */
-export type KeepsakeOffer = "eliteRelic" | "bossRelic" | "prizeRelic";
+/**
+ * How a keepsake is offered (core `RewardView.choice`): beside a harder fight's card, or a boss's one of three. A find at
+ * a prize stop went with Keld's bench, an event now (A4 r3, 2026-12-19; LN469).
+ */
+export type KeepsakeOffer = "eliteRelic" | "bossRelic";
 
 /** The keepsakes each offer draws from, by rarity, as the core's pools do (run/rewards.ts `relicPool`, `rollChoice`). */
-const POOL: Readonly<Record<KeepsakeOffer, readonly RelicRarity[]>> = { eliteRelic: ["common", "uncommon", "rare"], bossRelic: ["boss"], prizeRelic: ["common", "uncommon", "rare"] };
+const POOL: Readonly<Record<KeepsakeOffer, readonly RelicRarity[]>> = { eliteRelic: ["common", "uncommon", "rare"], bossRelic: ["boss"] };
 
 /** The first `n` keepsakes an offer draws from that the run does not hold. */
 function offered(inner: GameState, offer: KeepsakeOffer, n: number): RelicId[] {
@@ -121,29 +124,23 @@ function offered(inner: GameState, offer: KeepsakeOffer, n: number): RelicId[] {
   return pool.slice(0, n);
 }
 
-/**
- * What a reward page follows, as the core's own pages are: the run's first choice, the choice of a prize stop stood on
- * (on its own row's day: core run/rewards.ts `openPrize`), or a fight's reward, by the fight's tier.
- */
-function rewardOf(inner: GameState): "opening" | "prize" | "normal" | "elite" | "boss" | null {
+/** What a reward page follows, as the core's own pages are: the run's first choice, or a fight's reward, by the fight's tier. */
+function rewardOf(inner: GameState): "opening" | "normal" | "elite" | "boss" | null {
   const screen = inner.screen;
   if (screen.screen !== "reward") return null;
   if (screen.opening === true) return "opening";
-  const map = inner.run.map;
-  const here = map?.stops.find((x) => x.id === map.at);
-  if (here !== undefined && game.content.map?.kinds[here.kind]?.does.does === "prize" && inner.run.day === here.row + 1) return "prize";
   const last = inner.run.lastEncounter;
   return last === null ? null : (game.content.cases[last.case]?.tier ?? null);
 }
 
-/** Where each offer stands: after a harder fight, after a boss, at a prize stop (a find in the ground). */
-const STANDS: Readonly<Record<KeepsakeOffer, ReturnType<typeof rewardOf>>> = { eliteRelic: "elite", bossRelic: "boss", prizeRelic: "prize" };
+/** Where each offer stands: after a harder fight, after a boss. */
+const STANDS: Readonly<Record<KeepsakeOffer, ReturnType<typeof rewardOf>>> = { eliteRelic: "elite", bossRelic: "boss" };
 
 /**
- * `s` (a reward page: a harder fight's, a boss's, or a prize stop's for a find) as the page that offers `n` of the
- * fixture's keepsakes the way `offer` says, on fixture `keepsakes`. The choice opens before the page's own (the core's
- * order: a relic before the card, run/rewards.ts `closeCase` and `openPrize`), and each keepsake is taken by its own
- * legal action; a find is left by the core's `leaveRelic`. The core gives a boss's and a harder fight's relic choice no
+ * `s` (a reward page: a harder fight's or a boss's) as the page that offers `n` of the fixture's keepsakes the way
+ * `offer` says, on fixture `keepsakes`. The choice opens before the page's own (the core's order: a relic before the
+ * card, run/rewards.ts `closeCase`), and each keepsake is taken by its own legal action. The core gives a boss's and a
+ * harder fight's relic choice no
  * leave (ask G2-keepsake-leave), so a page that would offer one keepsake and no leave is refused: a page with one
  * choice is no page (WORDS.md rule 8). A harder fight's is a choice of two meanwhile (core rule 100, ruling 23).
  */

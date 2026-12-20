@@ -13,7 +13,8 @@
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
-import { courseOf, rowView } from "./data.ts";
+import { courseOf, dataFn, rowView } from "./data.ts";
+import { lightsLit } from "./ops/counts.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 
@@ -31,14 +32,38 @@ export type Fire = { readonly at: number; readonly uid: number; readonly tier: n
  */
 export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number };
 
-/** A hit as a card's face reads it (`Dealt` without whom it was dealt by and to). */
-export type Struck = Pick<Dealt, "amount" | "fire">;
+/**
+ * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
+ * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
+ */
+export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
+
+/**
+ * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
+ * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
+ * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
+ * Dowsing, Hammer and Gad or Follow the Vein changed it.
+ */
+export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
 
 /**
  * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
- * its card, the events said (empty when not asked for), and the fight after it, before the foes' turn.
+ * its card, the seam's ore each fire digs, the events said (empty when not asked for), and the fight after it, before the
+ * foes' turn.
  */
-export type Preview = { readonly fires: readonly Fire[]; readonly dealt: readonly Dealt[]; readonly events: readonly EventBlock[]; readonly after: GameState };
+export type Preview = {
+  readonly fires: readonly Fire[];
+  readonly dealt: readonly Dealt[];
+  readonly dug: readonly Dug[];
+  /**
+   * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
+   * index. A4 r3 fixer (2026-12-19; LN444, LN468): the page asked whether a card with the op `light` had fired, so a
+   * Lamp Niche's lit walls left the foes drawn dark through the Work, and a dark foe's mark said nothing of the light.
+   */
+  readonly lit: readonly number[];
+  readonly events: readonly EventBlock[];
+  readonly after: GameState;
+};
 
 /**
  * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses
@@ -64,9 +89,25 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   };
   const run = encSim({ game: es.game, state: es.state, log: seen });
+  // The seam's ore dug as each fire starts (the course's own state, which the Work changes in place): what it rose by
+  // until the next fire starts, or the turn's end, is the fire's.
+  const c = courseOf(es);
+  const dug: Dug[] = [];
+  let mark = c.dug;
+  const lit: number[] = [];
+  const data = dataFn(es.game);
+  const settle = (): void => {
+    const fire = fires.length - 1;
+    if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
+    if (fire >= 0) lit[fire] = lightsLit(c, data);
+    mark = c.dug;
+  };
   watchingWork(
     {
-      fired: (at, uid, tier, times) => void fires.push({ at, uid, tier, times }),
+      fired: (at, uid, tier, times) => {
+        settle();
+        fires.push({ at, uid, tier, times });
+      },
       hitting: (card, foe, deal) => {
         const fire = fires.length - 1;
         striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
@@ -83,7 +124,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
       seen.close();
     },
   );
-  return { fires, dealt, events: seen.take(), after: es.state };
+  settle();
+  return { fires, dealt, dug, lit, events: seen.take(), after: es.state };
 }
 
 /**

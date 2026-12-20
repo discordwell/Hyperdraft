@@ -26,6 +26,11 @@ function key(s: string): RngKey {
 }
 
 export const rngKeys = {
+  /**
+   * A game's event at a map stop (content `StopDoes` event; delve's events, A4 r3): `what` names the roll ("pick", the
+   * event drawn there; "bet", a choice's gamble), so the draw and the gamble fall apart.
+   */
+  event: (act: ActNo, stop: string, what: string) => key(`event/a${act}/${stop}/${what}`),
   /** The n-th shuffle of the encounter, 1 for the shuffle that forms the first draw pile (rule 95). */
   shuffle: (enc: EncounterKey, n: number) => key(`shuffle/${enc}/${n}`),
   /**
@@ -65,7 +70,7 @@ export const rngKeys = {
   /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */
   map: (act: ActNo, attempt: number) => key(attempt === 0 ? `map/a${act}` : `map/a${act}/try${attempt}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
-  prize: (act: ActNo, stop: string, what: "relics" | "card") => key(`prize/a${act}/${stop}/${what}`),
+  prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards") => key(`prize/a${act}/${stop}/${what}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */

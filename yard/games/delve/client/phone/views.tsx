@@ -190,7 +190,7 @@ export function PhoneReward(props: Props) {
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
   const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, next: next !== null, skip: ways !== null, tiles: tiles.length, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length });
-  const heading = rewardHeading(kind, o.inner, relics.length > 0 && cards.length === 0);
+  const heading = rewardHeading(kind, o.inner);
   const head = rectOf(l, "heading")!;
   const offer = rectOf(l, "offer");
   return (

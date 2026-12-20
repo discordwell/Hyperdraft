@@ -80,6 +80,8 @@ export const POOL = {
   cairn: { name: "Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", for: ["cairn"], decided: "tier(right, 1) as built; feeds cairn; the bench makes it." },
   waymark: { name: "Waymark", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], feeds: "cairn", for: ["cairn", "lamplight"], decided: "light: a Cairn that lights every foe and counts as a light (S10); feeds cairn." },
   standing: { name: "Standing Stone", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["guard"], feeds: "cairn", for: ["cairn"], decided: "guard(M) at every Work; feeds cairn." },
+  // A4 r3 (2026-12-19; LN467, LN479): a bridge of the Cairns and the Cracks.
+  wedgecairn: { name: "Wedge Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["status"], feeds: "cairn", for: ["cairn", "quarry"], decided: "A4 r3 (LN467): status(front, cracks, M) at every Work; feeds cairn: a Cairn that cracks the front foe, Standing Stone's shape with Cracks in place of Guard." },
   heaped: { name: "Heaped Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", fields: ["feedsAs"], for: ["cairn"], decided: "tier(next, 1); counts as two Cairns (feedsAs 2, S10)." },
   guide: { name: "Guide Stone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["twice"], feeds: "cairn", for: ["cairn"], decided: "twice(next); feeds cairn." },
   foot: { name: "Set the Foot", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: [], fields: ["footing"], for: ["cairn"], decided: "a footing: counts as a Cairn for the Work it is laid in (S14); no op of its own." },
@@ -115,7 +117,8 @@ export const POOL = {
   lightroom: { name: "Light the Room", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["light", "tierPer"], beside: "may", spike: "counts", seed: true, for: ["lamplight"], decided: "B3 (LN167 R2): stands on its block; light, tierPer(right, light, rise, from 2): every card to its right fires rise(L - 1) tiers higher, L the other lights set this fight; rings at every Work; grows by nothing. If its best deck does not win within the interval, the referee's other way (beside the course after its Work, a count that needs no block): beside \"may\". The A3 r1 fixer (2026-12-12; bold.spike-proved): no light itself, so its copies are not its partners; tierPer(right, light, rise, from 2) over the lights the deck sets. A4 r2 (2026-12-18, the owner's LN442): a light again, lit beside the course for the rest of the fight, counted in the lights lit with its copies; light, tierPer(right, light, rise, from 2)." },
   glowworm: { name: "Glowworm Jar", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work; draws a card next turn as it is built (onBuild drawNext(1), S34)." },
   moonstone: { name: "Moonstone", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["light", "status"], feeds: "light", fields: ["feedsAs"], for: ["lamplight"], decided: "light, status(front, blinded, 1) at every Work. A3 r2 (bold R10): it counts as two lights (feedsAs 2)." },
-  niche: { name: "Lamp Niche", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light", "tier"], for: ["lamplight"], decided: "light, tier(next, 1)." },
+  // A4 r3 (2026-12-19, LN468, the owner's example as given; LN479): a bridge of the lights and the walls.
+  niche: { name: "Lamp Niche", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["lampWalls", "tier"], for: ["lamplight", "mason"], decided: "lampWalls: the walls beside it hold a light for as long as they stand, in place of standing itself (LN468); tier(next, 1)." },
   mirror: { name: "Mirror Stone", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["countDouble"], for: ["lamplight"], decided: "countDouble(light): every light counts twice; not a light. Say whether a second Mirror doubles again (the referee's finding 9)." },
   dazzle: { name: "Dazzle", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hit"], for: ["lamplight"], decided: "as built: hit(lit, M+1)." },
   ineyes: { name: "Lamp in the Eyes", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer"], for: ["lamplight"], decided: "hitPer(front, light, M) (B5)." },
@@ -153,6 +156,8 @@ export const POOL = {
   scoring: { name: "Scoring Iron", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], for: ["quarry", "edge"], decided: "A4 r2 (LN452): hit(farthest, M), status(farthest, cracks, M): an edge that cracks the farthest foe." },
   drillline: { name: "Drill the Line", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): status(every, cracks, M): every foe gains Cracks." },
   freezethaw: { name: "Freeze and Thaw", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): stands; status(every, cracks, M) at every Work: every foe gains Cracks, Work after Work." },
+  // A4 r3 (2026-12-19; the owner's LN465, LN478): the common that hits and cracks in one card.
+  spalling: { name: "Spalling Hammer", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], for: ["quarry", "edge"], decided: "A4 r3 (LN465): hit(front, M), status(front, cracks, M): an edge that hits the front foe and cracks it." },
   swing: { name: "Swing Through", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["twice"], for: ["any"], decided: "as built: twice(next)." },
   grain: { name: "Read the Grain", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "as built: tier(right, 1)." },
   shim: { name: "Shim", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "tier(next, 2)." },
@@ -229,7 +234,7 @@ export const KEEPSAKE_POOL = {
   vest: { name: "Sheepskin Vest", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", decided: "Guard 10 as each fight opens" },
   hardhat: { name: "Hard Hat", part: "P-keepsakes", rarity: "common", hook: "course@foeHit", decided: "on the meadow an unlit foe's hits meet Guard" },
   saltpouch: { name: "Salt Pouch", part: "P-keepsakes", rarity: "common", hook: "course@rime", decided: "rime freezes one block fewer" },
-  wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens" },
+  wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   gloves: { name: "Heavy Gloves", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "rise", decided: "Wren gains Rise 2 as each fight opens" },
   strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "each dig on the face also shakes 1 ore loose" },
   oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more" },
@@ -238,14 +243,14 @@ export const KEEPSAKE_POOL = {
   apron: { name: "Leather Apron", part: "P-keepsakes", rarity: "common", hook: "course@snap", decided: "a snap deals half" },
   stick: { name: "Notched Stick", part: "P-keepsakes", rarity: "common", hook: "run@actOpen", waits: ["A1-bread"], decided: "one bread more as each act opens" },
   pocketmirror: { name: "Pocket Mirror", part: "P-keepsakes", rarity: "common", hook: "course@reveal", decided: "the first foe each fight whose move is hidden shows it (a cost softened once a fight, B13)" },
-  coldchisel: { name: "Cold Chisel", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "undermined", decided: "every foe is Undermined 1 as each fight opens" },
+  coldchisel: { name: "Cold Chisel", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "undermined", decided: "every foe is Undermined 1 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   hobnails: { name: "Hobnail Boots", part: "P-keepsakes", rarity: "common", hook: "course@firstHand", decided: "one card more on each fight's first turn" },
   luckystone: { name: "Lucky Stone", part: "P-keepsakes", rarity: "common", hook: "run@offer", waits: ["A3-run-keepsakes"], decided: "the first card offer after a harder fight holds a rare" },
   ropebell: { name: "Rope and Bell", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "1 ore of the place's metal for each arrival felled" },
   cloth: { name: "Sacking Cloth", part: "P-noise", rarity: "uncommon", hook: "noise@actCount", risk: true, decided: "a spike's ring is not carried to the act's count" },
   loudhammer: { name: "Loud Hammer", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, decided: "Guard 10 each time the dark hears you" },
   crackedbell: { name: "Cracked Bell", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, pushes: "cracks", decided: "every foe gains Cracks 5 each time the dark hears you" },
-  glowglass: { name: "Glass of Glowworms", part: "P-keepsakes", rarity: "uncommon", hook: "core:encounterStart", pushes: "blinded", decided: "every foe is Blinded 1 as each fight opens" },
+  glowglass: { name: "Glass of Glowworms", part: "P-keepsakes", rarity: "uncommon", hook: "core:encounterStart", pushes: "blinded", decided: "every foe is Blinded 1 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   colours: { name: "Every Colour of Stone", part: "P-keepsakes", rarity: "uncommon", hook: "course@status", variety: true, decided: "a foe holding Cracks and Blinded is Undermined too" },
   saddle: { name: "Pack Saddle", part: "P-keepsakes", rarity: "uncommon", hook: "core:economy", decided: "an offer shows one card more (offerSize +1)" },
   ledger: { name: "Tansy's Ledger", part: "P-keepsakes", rarity: "uncommon", hook: "run@door", waits: ["A3-run-keepsakes"], decided: "one removal an act costs nothing" },
@@ -271,7 +276,7 @@ export const KEEPSAKE_POOL = {
   masonplumb: { name: "Mason's Plumb", part: "P-keepsakes", rarity: "boss", hook: "course@count", road: "mason", decided: "Raise the Fold counts from the first wall; each Fold rings twice (B11)" },
   bottomless: { name: "Bottomless Sack", part: "P-keepsakes", rarity: "boss", hook: "course@seam", road: "lode", decided: "every seam holds twice its ore; every fight opens a noise level higher (B11; the noise's side: P-noise reads it by id)" },
   bargain: { name: "Night's Bargain", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "every card fires a tier higher; every arrival comes two levels higher (the noise's side: P-noise reads it by id)" },
-  sunstone: { name: "Sun-Stone", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "every foe is lit in every fight; every foe starts each fight with Rise 1" },
+  sunstone: { name: "Sun-Stone", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "every foe is lit in every fight; every foe starts each fight with Rise 1. A4 r3 (LN466, LN476): the Rise reaches each foe that comes in later too, as it comes in (core enemyArrived); the light is the fight's, so a later foe is lit." },
   annex: { name: "Stone Annex", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "the course is two blocks longer in every fight; each Work that builds a new thing rings once" },
   bellows: { name: "Bellows Chain", part: "P-keepsakes", rarity: "boss", hook: "course@temper", decided: "each Work a Temper lifts a worked edge, that edge fires again; each repeat rings. A4 r2 (LN456: it follows Temper): each edge a Temper lifts fires once more, and rings each time." },
   doublehook: { name: "Double Hook", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "block 1 fires twice; every Work makes 1 noise" },
@@ -316,8 +321,9 @@ export const STATUS_POOL = {
   },
   cracks: {
     id: "cracks", name: "Cracks", behaviour: "overTime", ticks: "never", on: "foes",
-    // A4 r2 (LN452): Scoring Iron, Drill the Line and Freeze and Thaw start Cracks too.
-    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
+    // A4 r2 (LN452): Scoring Iron, Drill the Line and Freeze and Thaw start Cracks too. A4 r3 (LN465): Spalling Hammer;
+    // (LN467) Wedge Cairn, the bridge of the Cairns and the Cracks.
+    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
     readBy: ["featherplug", "split", "shatter", "runcrack", "holdsplit", "weakspot", "splitting", "colours"],
     decided: "its owner loses its Cracks in health as its turn starts; Guard does not stop it; it never falls by itself (L122: a damage-over-time status that carries a build). Priced at the leaf by family status, since the classic price stops at the foe's life",
   },
@@ -342,7 +348,8 @@ export const STATUS_POOL = {
 export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own">; readonly partners: readonly PoolKey[] };
 
 export const ROAD_POOL = {
-  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "heaped", "guide", "foot"] },
+  // A4 r3 (LN467): Wedge Cairn, a Cairn that cracks, is a partner of Drive Home and of Feather and Plug.
+  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "guide", "foot"] },
   mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
   // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
   edge: { scaler: "temper", count: "edges", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
@@ -350,8 +357,8 @@ export const ROAD_POOL = {
   // LN167 R5: the ore dug beyond the seam's own, so the starter's Picks on the face feed none of it. A3 r2 fixer (F11):
   // Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
   lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "dowsing", "shake", "lode", "motherlode"] },
-  // A4 r2 (LN452): the new starters of Cracks are Feather and Plug's partners too.
-  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "bar", "brittle"] },
+  // A4 r2 (LN452): the new starters of Cracks are Feather and Plug's partners too, and A4 r3's Spalling Hammer (LN465).
+  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle"] },
 } as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
 
 /**

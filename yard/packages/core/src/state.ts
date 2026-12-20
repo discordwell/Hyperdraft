@@ -584,8 +584,12 @@ export type RewardRoll =
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
-  /** A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them: no roll. */
-  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[] }
+  /**
+   * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the
+   * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll
+   * saved before it has none, and its cards arrive at the found tier.
+   */
+  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 

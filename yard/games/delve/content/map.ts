@@ -10,7 +10,7 @@
 
 import type { MapRules } from "../../../packages/core/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { EVENT_SAYS } from "./events.ts";
 import { CASE_ROWS, COLD_OPENS, MIDDLES } from "./fights.ts";
 
 const ROW = { call: 0, middle: 3, late: 5 } as const;
@@ -21,6 +21,8 @@ const ROW = { call: 0, middle: 3, late: 5 } as const;
  * Keld's bench: the three things she makes from stone (12.1; story 6.2). A3 r1 (the synthesis 6 and its decision 10): a
  * Cairn, a Drystone Wall or a Lampstone, the three standing kinds a road counts. The wall and the Lampstone are starter
  * kinds, which no reward offers (LN77), so the bench is where a deck finds a second of either; Hone is a reward's now.
+ * A4 r3 (2026-12-19; LN469, LN480): the bench is an event of the pool now, and these are the cards the events make, each
+ * for a price or on a gamble (content/events.ts: Keld's Bench makes the Cairn and the wall, A Lampstone Seam the Lampstone).
  */
 export const BENCH: readonly KindKey[] = ["cairn", "wall", "lamp"];
 
@@ -37,8 +39,10 @@ export const MAP: MapRules = {
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
     // Up to the house. The bunk: a rest, which mends health. The run carries no food (A4: ask A4-bread, the owner's).
     bunk: { does: { does: "rest" }, word: "Rest", weight: 1 },
-    // Keld's bench: one card made from stone, the player's choice, or none (12.1; core prize `cards`).
-    bench: { does: { does: "prize", cards: BENCH.map(kindId) }, word: "Bench", weight: 1 },
+    // An event (A4 r3, 2026-12-19; LN469, LN480): one drawn at random from the act's pool as the run comes to it
+    // (content/events.ts), two or three choices, each with a price or a gamble. Keld's bench, which stood here and gave a
+    // card for nothing, is one of the pool. The kind keeps its id and weight, so every seed's map and every save's stands.
+    bench: { does: { does: "event", says: EVENT_SAYS }, word: "Event", weight: 1 },
     // Tansy at the door: trade, and a card removed, which is what gold buys (LN28: gold had no use).
     door: { does: { does: "fence" }, word: "Trader", weight: 1 },
     // The spine's fights, each a row of one every path runs through: the act's cold open and its middle fight.
@@ -62,4 +66,10 @@ export const MAP: MapRules = {
   // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
   // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
   caseRows: CASE_ROWS,
+  // ADDENDUM 10 item 7 (2026-12-19): a stop with one way on passed by itself, so leaving the Trader walked through a full
+  // health bunk into the boss with no map shown, which reads as a skipped choice. No owner's word asked for that (the
+  // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
+  // before the boss, the boss its one stop, and a bunk at full health is a stop the player passes by choice. The cold
+  // open, the middle fight and a bunk that mends are still gone to at once, as before.
+  waits: ["last", "idle"],
 };

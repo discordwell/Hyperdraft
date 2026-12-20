@@ -28,10 +28,10 @@ import { engine } from "./engine.tsx";
 import type { KeepsakeOffer } from "./fixtures.ts";
 import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
 import { runCounts } from "./stats.tsx";
-import { COURSE_SPAN, figuresOf } from "./table.tsx";
-import { rewardKind } from "./views.tsx";
+import { COURSE_SPAN, figuresOf, wavesCameIn } from "./table.tsx";
+import { GO_ON } from "../mechanics/course/events.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { COUNTS, DRAWER, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
@@ -62,8 +62,9 @@ export const facts: FactsTable<Shape> = {
   // notice about recording. The title's budget is 30 since 2026-12-10 (T6 r4): the story's third round set the title and
   // a hook of 22 words in game.json, so the page holds 28 or 29 words where the old hook made 24 enough, and the graphics
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
-  // the run page with its heal said, the trader's says what she does in a line over her cards.
-  budgets: { title: 30, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
+  // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
+  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -78,7 +79,7 @@ export const facts: FactsTable<Shape> = {
     const map = run.map;
     Object.assign(t, { [VALUE.act]: run.act, [VALUE.row]: map === undefined || map.at === null ? 0 : (map.stops.find((x) => x.id === map.at)?.row ?? -1) + 1 });
     const counts = runCounts(o);
-    for (const k of COUNTS) {
+    for (const k of [...COUNTS, ...PANEL_COUNTS]) {
       const n = counts[k];
       if (n !== null) t[VALUE.count(k)] = n;
     }
@@ -108,6 +109,8 @@ export const facts: FactsTable<Shape> = {
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
+    // Each wave foe the Work as laid brings in and strikes, on its waiting figure (A4 carry, ADDENDUM 10 item 4).
+    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
@@ -360,8 +363,8 @@ function fight(n: number): CaseDef {
 
 const kinds = (...k: readonly KindKey[]): CardId[] => k.map(kindId);
 
-/** What a stop of the map does (content/map.ts `MAP.kinds`): a fight (plain or harder), a rest, a prize, the trade. */
-type StopDoes = "fight" | "harder" | "rest" | "prize" | "fence" | "boss";
+/** What a stop of the map does (content/map.ts `MAP.kinds`): a fight (plain or harder), a rest, an event, the trade. */
+type StopDoes = "fight" | "harder" | "rest" | "event" | "fence" | "boss";
 
 /** The map's stops open now (`travel`), each with what it does. */
 function stopsOn(s: S): readonly { readonly key: ActionKey; readonly does: StopDoes }[] {
@@ -372,20 +375,28 @@ function stopsOn(s: S): readonly { readonly key: ActionKey; readonly does: StopD
     const stop = l.action.action.stop;
     const kind = o.inner.run.map?.stops.find((x) => x.id === stop)?.kind ?? "";
     const d = kinds[kind]?.does;
-    const does: StopDoes = d === undefined ? "boss" : d.does === "fight" ? (d.tier === "elite" ? "harder" : "fight") : d.does === "rest" ? "rest" : d.does === "prize" ? "prize" : d.does === "fence" ? "fence" : "fight";
+    const does: StopDoes = d === undefined ? "boss" : d.does === "fight" ? (d.tier === "elite" ? "harder" : "fight") : d.does === "rest" ? "rest" : d.does === "event" ? "event" : d.does === "fence" ? "fence" : "fight";
     return [{ key: l.key, does }];
   });
 }
 
-/** A stop of the map that is no fight, passed through as a player who wants on would: the bench's card left, the trader left. */
+/** A stop of the map that is no fight, passed through as a player who wants on would: an event walked on, the trader left. */
 function passStop(s: S): S {
-  if (s.inner.screen.screen === "reward" && rewardIsStop(s)) return press(s, innerKey(s, "skipCard"));
+  const ev = engine.observe(s).event;
+  if (ev !== undefined) return press(s, eventKey(s, ev.chose === null ? ev.choices.find((c) => c.walk)!.payload : GO_ON));
   if (s.inner.screen.screen === "fence") return press(s, innerKey(s, "leaveFence"));
   return s;
 }
 
-/** Whether a reward page is a stop's own (the bench's), not a fight's or the run's first choice (views.tsx `rewardKind`). */
-const rewardIsStop = (s: S): boolean => s.inner.screen.screen === "reward" && rewardKind(engine.observe(s).inner) === "prize";
+/** Whether the run stands on the board at a stop that is no fight's: an event waiting on its choice or its Go on. */
+const atStop = (s: S): boolean => s.inner.screen.screen !== "board" || engine.observe(s).event !== undefined;
+
+/** The legal key of an event's act by its payload (mechanics/course/events.ts), or a miss. */
+function eventKey(s: S, payload: string): ActionKey {
+  const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === "mech" && x.action.action.payload === payload);
+  if (l === undefined) throw new Missed(`the event offers no ${payload} here`);
+  return l.key;
+}
 
 /** The forge's raises taken while the ore lasts, cheapest first as the module lists them: a reward with nothing left to raise. */
 function raiseAll(s: S): S {
@@ -403,7 +414,8 @@ function pageTag(s: S): string {
     case "encounter":
       return "page:fight";
     case "board":
-      return "page:run";
+      // An event the run stands at is a service's page (views.tsx `route`; A4 r3).
+      return engine.observe(s).event !== undefined ? "page:service" : "page:run";
     case "reward":
       return "page:reward";
     case "over":
@@ -572,7 +584,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 
   // The act's map with the harder way on offer beside plain ones (screen.harder-way: "record a frame of the run page
   // with the harder way on offer"), composed as the place it is (B5.27-run-page); and the map's stops that are no fight,
-  // each the page it opens: the bench's choice, the trader, the run page after a rest. From the first run page the run
+  // each the page it opens: an event's choices, the trader, the run page after a rest. From the first run page the run
   // goes on by plain fights, each fought out with Wren's health raised (`fill` is no player) and its card left; each
   // frame is drawn with the health she had.
   moment("the harder way, and the stops that are no fight", () => {
@@ -590,7 +602,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         s = skipReward(s);
         continue;
       }
-      if (s.inner.screen.screen !== "board") {
+      if (atStop(s)) {
         s = passStop(s);
         continue;
       }
@@ -601,7 +613,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       }
       // Each stop that is no fight, once: the page it opens (a rest mends and goes on: its frame is the page it came to).
       for (const x of stops) {
-        const id = x.does === "prize" ? FRAME.bench : x.does === "fence" ? FRAME.trader : x.does === "rest" ? FRAME.rest : null;
+        const id = x.does === "event" ? FRAME.bench : x.does === "fence" ? FRAME.trader : x.does === "rest" ? FRAME.rest : null;
         if (id === null || got.has(id)) continue;
         // A rest is taken with health to mend, so the page it comes to has a heal to say.
         const from = id === FRAME.rest ? withHealth(s, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp }) : withHealth(s, own);
@@ -615,9 +627,16 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
         // removal and her cheapest card: her page is the one the removal stays on.
         if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
-        // G2 (2026-12-12): a find in the ground at a stop (screens.json Treasure: a keepsake or gold, taken or left), on
-        // fixture `keepsakes` until A3's pool holds the keepsakes (ask G2-keepsakes): the bench's stop offering one.
-        if (id === FRAME.bench) pushOffer(FRAME.cache, at, "prizeRelic", 1);
+        // A4 r3 (2026-12-19; LN469, LN480): an event once its choice is taken (screens.json Treasure: what was found, or
+        // what it cost), the first it lists that is not Walk on, then Go on. The bench's prize stop and its keepsakes
+        // fixture are gone with it.
+        if (id === FRAME.bench)
+          moment("an event once its choice is taken", () => {
+            const ev = engine.observe(at).event;
+            const c = ev?.choices.find((x) => !x.walk && x.short === null);
+            if (c === undefined) throw new Missed("the event offers no choice to take");
+            push(FRAME.cache, press(at, eventKey(at, c.payload)));
+          });
         got.add(id);
       }
       const on = stops.find((x) => x.does === "fight") ?? stops.find((x) => x.does !== "harder") ?? stops[0];
@@ -640,21 +659,22 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
-  // row before the boss stand alone, so the run goes straight on from the reward before each (core run/days.ts
+  // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
   // fought with Wren's health raised, as `fill` is no Hard player; each page is drawn with her own.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
-  // after a harder fight, which says what it paid; the reward before the act's last fight; and the reward of that
-  // fight, at the act's end. A1 r2 (2026-12-12): the harder way is taken on each row that offers it until one has paid,
-  // then plain ways, and a reward is a frame for each of these it shows; the run goes on into the next act when the
-  // first has not shown them all.
+  // after a harder fight, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
+  // (2026-12-12): the harder way is taken on each row that offers it until one has paid, then plain ways, and a reward
+  // is a frame for each of these it shows; the run goes on into the next act when the first has not shown them all.
+  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), so the run page
+  // before it is a frame in place of the reward whose choice went straight into it.
   moment("a row with one way on, on Hard, and the act's rewards after it", () => {
     const start = firstFight("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const shown = (x: S): S => withHealth(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.bossWay, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = withHealth(start, TOUGH);
     let harder = false;
@@ -664,7 +684,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         s = fightOut(withHealth(s, TOUGH), 30);
         continue;
       }
-      if (s.inner.screen.screen === "reward" && !rewardIsStop(s)) {
+      if (s.inner.screen.screen === "reward") {
         // A keepsake choice first (A3 r1): the frames are of the reward's card choice, where it names what comes next.
         const kept = takeKeepsake(s);
         if (kept !== null) {
@@ -675,7 +695,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         const o = engine.observe(s);
         const next = o.next ?? null;
         // A reward is a frame for each thing it shows: what a harder fight paid, and the fight its choice opens.
-        const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : next.boss ? FRAME.rewardBoss : FRAME.rewardOneWay])];
+        const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
         for (const id of ids) {
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
@@ -692,11 +712,15 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         s = withHealth(skipReward(s), TOUGH);
         continue;
       }
-      if (s.inner.screen.screen !== "board") {
+      if (atStop(s)) {
         s = passStop(s);
         continue;
       }
       const stops = stopsOn(s);
+      if (stops.length === 1 && stops[0]!.does === "boss" && !got.has(FRAME.bossWay)) {
+        push(FRAME.bossWay, shown(s));
+        got.add(FRAME.bossWay);
+      }
       const pick = !got.has(FRAME.rewardPaid) ? (stops.find((x) => x.does === "harder") ?? stops.find((x) => x.does === "fight")) : stops.find((x) => x.does === "fight");
       const on = pick ?? stops.find((x) => x.does !== "rest") ?? stops[0];
       if (on === undefined) throw new Missed("the run page offers no stop");
@@ -733,12 +757,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         s = fightOut(withHealth(s, TOUGH), 40);
         continue;
       }
-      if (s.inner.screen.screen === "reward" && !rewardIsStop(s)) {
+      if (s.inner.screen.screen === "reward") {
         // A keepsake choice first (A3 r1: a harder fight's and a boss's, with no skip), then the raises and the card left.
         s = takeKeepsake(s) ?? withHealth(skipReward(raiseAll(s)), TOUGH);
         continue;
       }
-      if (s.inner.screen.screen !== "board") {
+      if (atStop(s)) {
         s = passStop(s);
         continue;
       }

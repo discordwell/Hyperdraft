@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
 import { LAST_STOP } from "../../src/content.ts";
-import { dealOnEntry, mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf } from "../../src/run/map.ts";
+import { dealOnEntry, mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf, waitsAt } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { seed } from "../../src/ids.ts";
 import { mkCase, world } from "./world.ts";
@@ -253,5 +253,27 @@ describe("each promise's check fails a map planted to break it", () => {
     const faults = mapFaults(game, planted);
     expect(faults.some((f) => f.includes("in the first row"))).toBe(true);
     expect(faults.some((f) => f.includes("before the last fight"))).toBe(true);
+  });
+});
+
+// delve ADDENDUM 10 item 7 (2026-12-19): a stop that is the one way on waits for the player's press where the game says
+// so (`MapRules.waits`): the act's last fight, and a rest that would mend nothing. Absent, nothing waits.
+describe("the stops that wait (MapRules.waits)", () => {
+  const stop = (kind: string): MapStop => ({ id: "s", row: 1, col: 0, kind, case: null, to: [] }) as unknown as MapStop;
+  const run = (hp: number) => ({ ...initialRun(mapGame(RULES), { seed: seed(1), difficulty: "regular" }), hp, maxHp: 50 });
+
+  it("waits at the last fight and at a rest that would mend nothing, where the game says so", () => {
+    const game = mapGame({ ...RULES, waits: ["last", "idle"] });
+    expect(waitsAt(game, run(50), stop(LAST_STOP))).toBe(true);
+    expect(waitsAt(game, run(50), stop("rest"))).toBe(true);
+    expect(waitsAt(game, run(20), stop("rest"))).toBe(false);
+    expect(waitsAt(game, run(50), stop("fight"))).toBe(false);
+    expect(waitsAt(game, run(50), stop("shop"))).toBe(false);
+  });
+
+  it("waits nowhere where the game does not say so", () => {
+    const game = mapGame(RULES);
+    for (const kind of [LAST_STOP, "rest", "fight"]) expect(waitsAt(game, run(50), stop(kind)), kind).toBe(false);
+    expect(waitsAt(mapGame({ ...RULES, waits: ["last"] }), run(50), stop("rest"))).toBe(false);
   });
 });

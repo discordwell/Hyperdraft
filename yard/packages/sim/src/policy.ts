@@ -586,6 +586,11 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       x["prize"] = 1;
       if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "event":
+      // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
+      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
+      x["prize"] = 1;
+      return { x, hp };
   }
 }
 

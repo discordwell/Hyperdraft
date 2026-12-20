@@ -1,7 +1,8 @@
 // The run bar on a phone (the YARD kit, delve stage 2, 2026-12-19): the shell's bar stands 48 tall with each of its
 // items a finger's size; the game's own items here are too (the depth, the ore, the rest's health). The keepsakes fold
-// to one chip (the first one's picture and "+N"), whose tap lists every one with its words; the ore folds to one chip
-// where the bar has no room for a chip a metal (phone/pages.tsx `phoneBar`).
+// to one chip (the first one's picture and "+N"), whose tap lists every one with its words; so do the King's keepers'
+// things (delve-merge, 2026-12-20: the lane draws each one taken as its own 24 px picture, under a finger's size); the
+// ore folds to one chip where the bar has no room for a chip a metal (phone/pages.tsx `phoneBar`).
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -9,6 +10,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { keepsakeArt } from "../shape.tsx";
+import { KIT_RING } from "../skin.tsx";
 import { ListedRows } from "./hand.tsx";
 import { TAP } from "./rect.tsx";
 
@@ -19,7 +21,7 @@ import { TAP } from "./rect.tsx";
  * figures under it stay in sight on a phone's short stage.
  */
 export const PHONE_BAR_CSS = [
-  `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
+  `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-kit-folded], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
   // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
   // its line lay over the first raise (verify-r1).
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; flex: none; }`,
@@ -53,6 +55,50 @@ export function PhoneKeepsakes(props: { readonly relics: Observation["run"]["rel
       </span>
       {n > 1 && <span>{`+${n - 1}`}</span>}
     </span>
+  );
+}
+
+/** One of the King's keepers' things Wren carries, as the desk's bar names it (bar.tsx `KitThing`). */
+export type KitHeld = { readonly flag: string; readonly name: string; readonly does: string };
+
+/**
+ * The keepers' things as one chip, in the gold ring the desk gives each: the first one's picture and how many more; a
+ * tap lists each with what it does in the King's fight. None taken, nothing.
+ */
+export function PhoneKit(props: { readonly kit: readonly KitHeld[] }) {
+  const first = props.kit[0];
+  const n = props.kit.length;
+  const words: TipWords = {
+    title: n === 1 ? (first?.name ?? "") : `The keepers' ${n} things`,
+    line: "",
+    extra: { key: props.kit.map((k) => k.flag).join(","), node: <KitRows kit={props.kit} /> },
+  };
+  const tip = useTip(words, { acts: false });
+  if (first === undefined) return null;
+  return (
+    <span {...tip} role="img" aria-label={words.title} data-kit-folded={String(n)} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <span style={{ display: "inline-flex", width: 24, height: 24, borderRadius: 4, overflow: "hidden", ...KIT_RING }}>
+        <Art artKey={keepsakeArt(first.flag)} w={24} h={24} fit="contain" />
+      </span>
+      {n > 1 && <span>{`+${n - 1}`}</span>}
+    </span>
+  );
+}
+
+function KitRows(props: { readonly kit: readonly KitHeld[] }) {
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+      {props.kit.map((k) => (
+        <li key={k.flag} data-kit={k.flag} style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 6, alignItems: "start", fontSize: 13, lineHeight: 1.3 }}>
+          <span style={{ display: "inline-flex", width: 28, height: 28, borderRadius: 4, overflow: "hidden", ...KIT_RING }}>
+            <Art artKey={keepsakeArt(k.flag)} w={28} h={28} fit="contain" />
+          </span>
+          <span>
+            <b>{k.name}</b> {k.does}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

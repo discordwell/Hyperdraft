@@ -146,24 +146,20 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
   });
 
-  it("Keld's bench offers a Cairn, a Drystone Wall or a Lampstone, which may be left; the one taken joins at the starter's tier", () => {
+  // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of
+  // the pool; the stop opens an event drawn as the run comes to it (test/events.test.ts holds the events).
+  it("an event stop opens one of the act's events, and the board waits on its choices", () => {
     const n = Array.from({ length: 200 }, (_, i) => i + 1).find((k) => mapsOf(k)[0]!.stops.some((s) => s.row === 1 && s.kind === "bench"));
-    if (n === undefined) throw new Error("no seed of 200 has a bench on act 1's second row");
+    if (n === undefined) throw new Error("no seed of 200 has an event on act 1's second row");
     const s = boardAt(n, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2);
-    const bench = s.run.map!.stops.find((x) => x.row === 1 && x.kind === "bench")!;
-    const at = step(game, s, legalAction(game, s, `travel:${bench.id}`)!.action);
-    if (!at.ok || at.state.screen.screen !== "reward") throw new Error("the bench opened no choice");
-    const choice = at.state.screen.queue[0]!;
-    if (choice.choice !== "card") throw new Error("the bench's choice is not of cards");
-    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench. A3 r1 (the
-    // synthesis 6): the three standing kinds a road counts, the wall and the Lampstone found nowhere else (LN77).
-    expect(choice.options).toEqual(["cairn", "wall", "lamp"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
-    expect(legalAction(game, at.state, "skipCard")).not.toBeNull();
-    const before = Object.keys(at.state.run.deck).length;
-    const took = step(game, at.state, legalAction(game, at.state, `takeCard:${kindId("cairn")}`)!.action);
-    if (!took.ok) throw new Error("the Cairn was not taken");
-    const added = Object.values(took.state.run.deck).filter((c) => c.card === kindId("cairn"));
-    expect([Object.keys(took.state.run.deck).length - before, added.map((c) => c.tier)]).toEqual([1, [foundTier(game)]]);
+    const stop = s.run.map!.stops.find((x) => x.row === 1 && x.kind === "bench")!;
+    expect(mapView(game, s.run)!.stops.find((x) => x.id === stop.id)!.says).toMatch(/costs you something, or is a gamble/);
+    const at = step(game, s, legalAction(game, s, `travel:${stop.id}`)!.action);
+    if (!at.ok) throw new Error("the event stop could not be entered");
+    expect(at.state.screen.screen).toBe("board");
+    const keys = observe(game, at.state).legal.map((l) => l.key as string);
+    expect(keys.length >= 2 && keys.every((k) => k.startsWith("mech:course:event:"))).toBe(true);
+    expect(rules.kinds["bench"]!.word).toBe("Event");
   });
 
   it("the trader sells cards and removes one for gold: gold has a use (LN28)", () => {
@@ -171,19 +167,78 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     expect(rules.kinds["door"]!.word).toBe("Trader");
   });
 
-  it("the boss's row goes straight into its fight, which opens on its own line (WORDS rule 8; LN46; ask T7-boss-opening)", () => {
+  // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);
+  // it went straight into the fight before (WORDS rule 8, LN46), which read as a skipped choice.
+  it("the boss's row shows the map with the boss its one stop, and its fight opens on its own line (ask T7-boss-opening)", () => {
     const said: string[] = [];
     for (const act of ACTS) {
       const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
-      const x = sim(s);
-      startDay(x);
-      if (s.screen.screen !== "encounter") throw new Error(`act ${act}: the boss's day did not go straight to its fight (${s.screen.screen})`);
-      expect(caseDef(game.content, s.screen.enc.caseId).tier).toBe("boss");
-      const v = observe(game, s).screen;
+      startDay(sim(s));
+      expect(s.screen.screen, `act ${act}`).toBe("board");
+      const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+      expect(waysOn(s), `act ${act}`).toEqual([{ t: "travel", stop: boss.id }]);
+      const r = step(game, s, waysOn(s)[0]!);
+      if (!r.ok) throw new Error(r.rejected.reason);
+      if (r.state.screen.screen !== "encounter") throw new Error(`act ${act}: the boss's stop opened no fight (${r.state.screen.screen})`);
+      expect(caseDef(game.content, r.state.screen.enc.caseId).tier).toBe("boss");
+      const v = observe(game, r.state).screen;
       if (v.view !== "encounter") throw new Error("not a fight");
       said.push(`${v.stage.line?.name}: ${v.stage.line?.says}`);
     }
     expect(said).toEqual(["Wren: Stay off my roof.", "The Mason: One more step and I’m in your cellar.", "The King: You’re building on my roof."]);
+  });
+});
+
+/** The board's ways on, as the pack lists them. */
+const waysOn = (s: GameState) => observe(game, s).legal.flatMap((l) => (l.action.t === "travel" ? [l.action] : []));
+
+// ADDENDUM 10 item 7 (2026-12-19), from the case played: leaving the Trader on the row before the bunk walked through a
+// bunk at full health and into the boss, with no map shown. Leaving it ends its day (core run/fence.ts `leaveFence`).
+describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
+  const leftTrader = (act: 1 | 2 | 3, hp: (max: number) => number): GameState => {
+    // A stop of the row before the bunk that is not an event, whose choices would stand on the board after it.
+    const s = boardAt(5, act, (map) => (map.stops.find((x) => x.row === 4 && x.kind === "door") ?? map.stops.find((x) => x.row === 4 && x.kind !== "bench"))!.id, 5);
+    s.run.hp = hp(s.run.maxHp);
+    const x = sim(s);
+    x.log.open("day", "the Trader left");
+    endDay(x);
+    x.log.close();
+    return s;
+  };
+
+  it("a bunk that would mend nothing is a stop the player passes by choice, and the boss waits after it", () => {
+    for (const act of ACTS) {
+      const s = leftTrader(act, (max) => max);
+      expect(s.screen.screen, `act ${act}`).toBe("board");
+      const bunk = s.run.map!.stops.find((x) => x.row === 5)!;
+      expect(bunk.kind).toBe("bunk");
+      expect(waysOn(s)).toEqual([{ t: "travel", stop: bunk.id }]);
+      const r = step(game, s, waysOn(s)[0]!);
+      if (!r.ok) throw new Error(r.rejected.reason);
+      expect(r.state.screen.screen, `act ${act}: past the bunk`).toBe("board");
+      expect(r.state.run.hp).toBe(r.state.run.maxHp);
+      expect(waysOn(r.state)).toEqual([{ t: "travel", stop: r.state.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id }]);
+    }
+  });
+
+  it("a bunk that mends is gone through at once, and the map is shown before the boss with the health it gave", () => {
+    for (const act of ACTS) {
+      const s = leftTrader(act, (max) => Math.floor(max / 2));
+      const was = Math.floor(s.run.maxHp / 2);
+      expect(s.screen.screen, `act ${act}`).toBe("board");
+      expect(s.run.hp, `act ${act}`).toBeGreaterThan(was);
+      expect(s.run.map!.taken).toContain(s.run.map!.stops.find((x) => x.row === 5)!.id);
+      expect(waysOn(s)).toEqual([{ t: "travel", stop: s.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id }]);
+    }
+  });
+
+  it("keeps the one-way hops between other stops: the middle fight is gone to at once", () => {
+    for (const act of ACTS) {
+      const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 2)!.id, 3);
+      endDay(sim(s));
+      if (s.screen.screen !== "encounter") throw new Error(`act ${act}: the middle fight waited (${s.screen.screen})`);
+      expect(MIDDLES).toContain(s.screen.enc.caseId);
+    }
   });
 });
 

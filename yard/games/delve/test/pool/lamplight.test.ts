@@ -21,7 +21,8 @@ import { magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
-import { callsOf, courseOf, eventsOf, hitsBy, lay } from "../helpers/fake-port.ts";
+import { lightsLit } from "../../mechanics/course/ops/counts.ts";
+import { callsOf, courseOf, dataOf, eventsOf, hitsBy, lay } from "../helpers/fake-port.ts";
 import { M, inline, laid, move, size, unwritten, workOnce } from "./kit.ts";
 
 const edge = inline("edge", { kind: "edge", ops: [{ op: "hit", who: "front", size: size(1) }] });
@@ -177,9 +178,37 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(callsOf(second.f.calls, "pool").filter((c) => c.verb === "drawNext")).toEqual([]);
   });
 
-  it("Lamp Niche keeps its block and lifts the card after it a tier at every Work", () => {
+  // A4 r3 (2026-12-19; LN468, the owner's example as given: "lamp niche makes it that adjacent walls gain a persistent
+  // light (instead of staying)"). Before it, the niche kept its block as a light of its own, and no wall held a light.
+  it("Lamp Niche keeps no block and is no light; it still lifts the card after it a tier", () => {
     const { f, c } = workOnce([lay(1, "niche", 0), lay(2, "pick", 1)], { place: "hall", course: hall(), foes: [{ hp: 999 }] });
-    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at])]).toEqual([[at(2)], [[1, 0]]]);
+    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at]), lightsLit(c, dataOf)]).toEqual([[at(2)], [], 0]);
+  });
+
+  it("Lamp Niche between two walls laid in one Work lights both, for as long as they stand: two lights lit", () => {
+    const { f, c } = workOnce([lay(1, "wall", 0), lay(2, "niche", 1), lay(3, "wall", 2)], { place: "hall", course: hall(), foes: [{ hp: 999 }] });
+    expect([c.built.map((b) => [b.uid, b.at, b.lamp === true]), lightsLit(c, dataOf)]).toEqual([[[1, 0, true], [3, 2, true]], 2]);
+    // The left wall takes it as the niche fires, the right one as the Work builds it.
+    expect(eventsOf(f.calls, "lamped")).toEqual([1, 1]);
+    // The next Work, with no niche laid, the walls still light every foe.
+    const next = workOnce([], { place: "hall", course: { ...c, built: c.built.map((b) => ({ ...b })) }, foes: [{ hp: 999 }] });
+    expect(lightsLit(next.c, dataOf)).toBe(2);
+  });
+
+  it("Lamp Niche lights a wall that stood beside it from an earlier Work, and nothing that is not a wall", () => {
+    const course = hall([standing(7, "wall", 0), standing(8, "cairn", 2)]);
+    const { c } = workOnce([lay(1, "niche", 1)], { place: "hall", course, foes: [{ hp: 999 }] });
+    expect(c.built.map((b) => [b.uid, b.lamp === true])).toEqual([[7, true], [8, false]]);
+    expect(lightsLit(c, dataOf)).toBe(1);
+  });
+
+  it("a wall's light goes dark while it lies flat, and comes back as it stands again", () => {
+    const lit = (flat: boolean): Built => ({ ...standing(7, "turf", 0), health: flat ? 0 : 10, flat, lamp: true });
+    expect([lightsLit(courseOf("hall", { built: [lit(false)] }), dataOf), lightsLit(courseOf("hall", { built: [lit(true)] }), dataOf)]).toEqual([1, 0]);
+  });
+
+  it("Lamp Niche's words say what it does: the walls beside it, a light, for as long as they stand (L52, L102)", () => {
+    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("The walls beside it hold a light for as long as they stand. The next card gains a tier.");
   });
 
   it("Dazzle hits every lit foe for M+1: with a light standing, every foe", () => {
@@ -203,11 +232,12 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("the lights that keep their block open with other words than the lights that leave it (T12; B5.29-look-alike)", () => {
     const t = COURSE_TUNING;
     const opening = (key: KindKey): string => courseText(KINDS[key].course, 1, t).split(". ")[0]!;
-    const stays = (["niche"] as const).map(opening);
+    // A4 r3 (LN468): Lamp Niche keeps no block now; Moonstone is the light that does.
+    const stays = (["moonstone"] as const).map(opening);
     const leaves = (["lamp", "glowworm"] as const).map(opening);
     for (const s of stays) for (const l of leaves) expect([s, l, s === l]).toEqual([s, l, false]);
     // The integrator (2026-12-12): "Leaves its block" is a keyword now (P-roads, LN159), so it opens its sentence.
     expect(courseText(KINDS.lamp.course, 1, t)).toMatch(/leaves its block/i);
-    expect(courseText(KINDS.niche.course, 1, t)).toContain("Stays on its block");
+    expect(courseText(KINDS.moonstone.course, 1, t)).toContain("Stays on its block");
   });
 });

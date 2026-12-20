@@ -40,8 +40,8 @@ import { Peekable, nextFace } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
-import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import type { Came, Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed } from "./phone/hand.tsx";
@@ -350,11 +350,17 @@ function when(soonest: number, latest: number): string {
  * fight cancels what the noise told; T7 r3 fixer, 2026-12-09, looker-rules 2: on a winning row the told chip still said
  * it comes in). `clears`: the course as laid fells every foe standing, and the fight goes on.
  */
-export function waitingWords(t: Waiting, won: boolean, clears = false): string {
+export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null): string {
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.from === "wave") return "It comes in at the end of this turn, once the foes have acted.";
-  // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2).
-  if (t.from === "cleared") return clears ? "This Work fells every foe in the room, so it comes in then." : "It comes in once every foe in the room has fallen.";
+  // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
+  // the rest of the Work does to it once in (A4 carry, 2026-12-19; ADDENDUM 10 item 4).
+  if (t.from === "cleared") {
+    if (!clears) return "It comes in once every foe in the room has fallen.";
+    const then = "This Work fells every foe in the room, so it comes in then";
+    if (came === null || came.struck === 0) return `${then}.`;
+    return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
+  }
   const how = `It comes in ${when(t.soonest, t.latest)}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
   // The act's noise, carried into a fight, is why one waits before any card is laid (T7 r3 fixer, 2026-12-09,
   // looker-rules 7, looker-first-timer: the Woken Bear and the Great Tor opened on a told wolf and nothing said why).
@@ -393,6 +399,8 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const page = pageObs(props.m);
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
+  const enc = encounterOf(page?.inner ?? null);
+  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
   const wakes = wakesOf(props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
@@ -403,20 +411,26 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const told = waiting.flatMap((t, k) => {
     const f = l.told[k];
     if (f === undefined) return [];
-    const line = waitingWords(t, won, clears);
-    return [{ t, f, line, figure: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }];
+    const came = cameIn.get(t.id) ?? null;
+    const line = waitingWords(t, won, clears, came);
+    return [{ t, f, came, line, figure: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }];
   });
   const rows: Listed[] = !phone ? [] : [...told.map((x): Listed => ({ glyph: "arrive", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure })), ...(wakes !== null && noise !== null ? [{ glyph: "noise", n: wakes.hp, ...wakeWords(wakes) }] : [])];
   return (
     <>
       {rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={l.rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
-      {told.map(({ t, f, line, figure }) => (
+      {told.map(({ t, f, came, line, figure }) => {
+        const r = figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
-        <span key={t.id}>
-          <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: figure }} quiet={phone} />
-          <Told t={t} p={f.intent} line={line} quiet={phone} />
-        </span>
-      ))}
+        return (
+          <span key={t.id}>
+            <FigureTip figure={t.id} r={r} words={{ title: t.name, line: figure }} quiet={phone} />
+            <Told t={t} p={f.intent} line={line} quiet={phone} />
+            {/* What the rest of the Work leaves of it once in, as a foe standing shows it (ADDENDUM 10 item 4). */}
+            {came !== null && came.struck > 0 && <AfterTag figure={t.id} r={r} after={{ hp: came.hp, block: came.block, down: came.down, lost: false, hit: null }} won={false} justIn />}
+          </span>
+        );
+      })}
       {wakes !== null && noise !== null && (
         <div data-region="rim" style={{ position: "absolute", left: l.rim.x + l.rim.w / 2, top: l.rim.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <Chip glyph="noise" lead={<Glyph name="arrive" size={16} />} n={wakes.hp} dashed tip={wakeWords(wakes)} u={0.85} {...(names ? { style: NAMED_ON_STAGE } : {})} />
@@ -428,6 +442,9 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
 
 /** How long a fight's opening stands over its stage, fading in and out, in ms. */
 export const OPENING_MS = 3200;
+
+/** How long the stage's line stands over the field at most, in ms: a line of up to 12 words, read once (ADDENDUM 10 item 6a). */
+export const STAGE_LINE_MS = 6000;
 
 /** The room an opening keeps from what it must not cover, and its padding. */
 const OPENING_GAP = 8;
@@ -539,7 +556,15 @@ export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly
  * gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
  */
 function StageLine(props: { readonly line: { readonly by: string | null; readonly text: string }; readonly l: FightLayout; readonly figures: readonly Rect[] }) {
+  // A4 carry (2026-12-19; ADDENDUM 10 item 6a): it stood over the field for the whole first turn. It goes after a few
+  // seconds, or at the player's first action (the slice's `linePassed`), whichever comes first.
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGone(true), STAGE_LINE_MS);
+    return () => clearTimeout(t);
+  }, []);
   const room = lineRoom(props.l, props.figures);
+  if (gone) return null;
   return (
     <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.line.by !== null && (
@@ -889,8 +914,8 @@ export function Fight(props: Props) {
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} onGone={phone === null ? undefined : ((n) => () => setOpeningGone(n))(m.opening.n)} />}
       {/* On a phone the line waits while the opening stands: the stage is too short for both (verify-r1: the boss's
-          opening, "LAST FIGHT", lay under Wren's line). It is held to the player's next action, so it is still read. */}
-      {stageLineOf(o) !== null && (phone === null || m.opening === null || openingGone === m.opening.n) && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
+          opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
+      {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (phone === null || m.opening === null || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (
@@ -920,7 +945,8 @@ export function Fight(props: Props) {
       ) : (
         <>
         <Pile glyph="draw" n={dealt ? v.unseen.length : null} title="Draw pile" line="Cards still to draw. When it runs out, the discard pile is shuffled in." field={VALUE.draw} zone={ZONE.draw} r={l.piles.draw} open={{ control: CONTROL.draw, go: () => send({ kind: "drawer", open: "draw" }) }} />
-        <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards laid and Worked, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
+        {/* A4 r3 fixer (2026-12-19; LN449): "Work" keeps one meaning, the turn's act; the line said "Cards laid and Worked". */}
+        <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards the Work fired, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
           {hand.map((h, i) => (

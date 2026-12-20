@@ -116,7 +116,10 @@ describe("a plan's run on the run's map (A1)", () => {
     const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(n), difficulty: "hard" })));
     s.screen = { screen: "board" };
     s.run.day = row + 2;
-    s.run.map!.at = s.run.map!.stops.find((x) => x.row === row)!.id;
+    const at = s.run.map!.stops.find((x) => x.row === row)!;
+    s.run.map!.at = at.id;
+    // A4 r3 (2026-12-19; LN469): an event stop stood on waits on its event; this one's is behind the run.
+    if (at.kind === "bench") s.run.mech = { ...(s.run.mech ?? {}), course: { ore: {}, met: [{ act: 1, stop: at.id, event: "bench", on: true }] } };
     return s;
   };
   const kinds = (s: GameState, legal: readonly LegalAction[]): string[] => legal.flatMap((a) => (a.action.t === "travel" ? [s.run.map!.stops.find((x) => x.id === (a.action as { readonly stop: string }).stop)!.kind] : []));

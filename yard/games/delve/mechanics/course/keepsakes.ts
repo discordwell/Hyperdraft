@@ -576,10 +576,12 @@ const halves = (n: number): string => (n === 3 ? "half again" : n === 4 ? "twice
 export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crock: `After each fight you win, mend ${KEEP.crock.mend} health.`,
   vest: `Start each fight with ${KEEP.vest.guard} Guard.`,
-  wedgebag: `Every foe starts each fight with Cracks ${KEEP.wedgebag.cracks}.`,
+  // 2026-12-19 (LN466, LN476): a foe that comes in after the fight opened gains it too (content/keepsakes/core.ts
+  // `everyFoe`), so the words say "as it comes into a fight", the game's words for an arrival.
+  wedgebag: `Every foe gains Cracks ${KEEP.wedgebag.cracks} as it comes into a fight.`,
   gloves: `Start each fight with Rise ${KEEP.gloves.rise}.`,
-  coldchisel: `Every foe starts each fight Undermined ${KEEP.coldchisel.undermined}.`,
-  glowglass: `Every foe starts each fight Blinded ${KEEP.glowglass.blinded}.`,
+  coldchisel: `Every foe is Undermined ${KEEP.coldchisel.undermined} as it comes into a fight.`,
+  glowglass: `Every foe is Blinded ${KEEP.glowglass.blinded} as it comes into a fight.`,
   saddle: `Each card reward shows ${said(KEEP.saddle.cards)} card more.`,
   tooth: `Gain Rise ${KEEP.tooth.rise} each time a foe falls on your turn.`,
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
@@ -610,7 +612,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. Every fight opens ${said(NOISE_TUNING.sackLevels)} noise level higher.`,
   bargain: `Every card fires ${tiers(KEEP.bargain.tiers)} higher. Every arrival comes ${said(NOISE_TUNING.bargainLevels)} levels higher.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
-  sunstone: `Every fight starts with a light lit for the fight, so every foe is lit. Every foe starts each fight with Rise ${KEEP.sunstone.rise}.`,
+  sunstone: `Every fight starts with a light lit for the fight, so every foe is lit. Every foe gains Rise ${KEEP.sunstone.rise} as it comes into a fight.`,
   annex: `The course is ${said(KEEP.annex.blocks)} blocks longer in every fight. A Work that builds something new rings ${times(KEEP.annex.rings)}.`,
   bellows: `Each edge a Temper lifts fires ${times(KEEP.bellows.fires)} more, and rings each time.`,
   doublehook: `Block 1 fires ${times(KEEP.doublehook.fires)} more. Every Work rings ${times(KEEP.doublehook.rings)}.`,

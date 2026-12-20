@@ -21,6 +21,8 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { STAGE_LINE_MS } from "../fight.tsx";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -136,32 +138,24 @@ describe("the run's first choice (LN122, LN123)", () => {
 });
 
 describe("the stops of the map that are no fight", () => {
-  it("draws Keld's bench as its own choice, Keld by it, never as a fight won", () => {
+  // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
+  // the act's pool, on its own page: its picture from the voxel models (LN491), its keeper's bust where it has one, and
+  // a control for each choice the engine takes, never a fight won.
+  it("draws an event as its own page, its picture and its keeper by it, a control for every choice", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
-    expect(rewardKind(o.inner)).toBe("prize");
+    const ev = o.event;
+    if (ev === undefined) throw new Error("the bench's frame stands at no event");
+    expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
     const page = pageOf(storeOf(s));
-    // A3 r1 (synthesis decision 10, P-rules's content/map.ts): the bench makes the three standing kinds a road counts. The
-    // stop's words that said so head the page no longer (the next test), so they are read off the cards the bench offers.
-    const offered = o.inner.screen.view === "reward" && o.inner.screen.choice.choice === "card" ? o.inner.screen.choice.options.map((c) => c.name) : [];
-    expect([...offered].sort()).toEqual(["Cairn", "Drystone Wall", "Lampstone"]);
     expect(page).not.toContain("data-won");
-    expect(page).toContain(`data-host="smith"`);
-    expect(page).toContain(`data-art="bust/smith"`);
+    expect(page).toContain(`data-event-art="${ev.id}"`);
+    expect(page).toContain(`data-art="event/${ev.id}"`);
+    if (ev.host !== null) expect(page).toContain(`data-host="${ev.host}"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
-  });
-
-  // Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading was the map stop's words, "Bench: a
-  // Cairn, a Drystone Wall or a Hone.", over the three cards each named on its face, and it never said to take one (L60).
-  it("heads the bench with what to do, and names none of the cards drawn under it", () => {
-    const s = frame(FRAME.bench);
-    const o = engine.observe(s);
-    const page = pageOf(storeOf(s));
-    const heading = /data-reward-of="prize"[^>]*>([^<]*)</.exec(page)?.[1];
-    expect(heading).toBe(html(TAKE_LINE));
-    const choice = o.inner.screen.view === "reward" ? o.inner.screen.choice : null;
-    expect(choice?.choice).toBe("card");
-    for (const c of choice?.choice === "card" ? choice.options : []) expect(heading, c.name).not.toContain(html(c.name));
+    // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
+    expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
+    for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
   });
 
   // LN28 (the maintainer): gold had no use; Tansy at the door sells cards for it and takes one out.
@@ -461,20 +455,36 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
     expect(healed, "a fight won after the rest healed, and that was not called a rest").toBeGreaterThan(0);
   });
 
-  it("is said on the reward before it when the reward's choice goes through it into the act's last fight", () => {
-    const s = frame(FRAME.rewardBoss);
-    const next = engine.observe(s).next!;
-    expect(next.boss).toBe(true);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
-    if (!r.ok) throw new Error(r.reason);
-    const heal = r.state.inner.run.hp - s.inner.run.hp;
-    expect(heal).toBeGreaterThan(0);
-    expect(next.heal).toBe(heal);
-    const page = pageOf(storeOf(s));
-    const line = page.slice(page.indexOf("data-next-fight"), page.indexOf("</span></span>", page.indexOf("data-next-fight")));
-    expect(line).toContain(`data-act-heal="${heal}"`);
-    expect(line).toContain(html(`You rest on the way and get back ${heal} health.`));
+  // ADDENDUM 10 item 7 (2026-12-19), from the case played: leaving the Trader went through a bunk at full health and into
+  // the act's boss with no map shown. The boss waits as the one way on (content/map.ts `waits`): a bunk at full health is
+  // a stop the player passes by choice on the run page; a bunk that mends says so on its own page, the boss its way on.
+  it("before the act's boss is passed by choice at full health, and the boss waits after it either way", () => {
+    const ways = (store: Store<Shape>) => store.obs()!.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
+    const kindOf = (store: Store<Shape>, stop: string) => store.obs()!.inner.run.map?.stops.find((x) => x.id === stop)?.kind;
+    const fresh = tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    const bunk = walk(fresh, (s) => s.inner.screen.screen === "board" && travels(s).length === 1 && travels(s)[0]!.does === "rest", () => {}, 2000);
+    const full = storeOf(bunk);
+    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
+    const [rest] = ways(full);
+    expect(ways(full)).toHaveLength(1);
+    expect(pageOf(full)).toContain(`data-action-key="${html(rest!.key)}"`);
+    press(full, rest!.key);
+    expect(full.getSnapshot().model.rested).toBe(0);
+    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
+    expect(ways(full)).toHaveLength(1);
+    expect(kindOf(full, ways(full)[0]!.stop)).toBe(LAST_STOP);
+    expect(pageOf(full)).toContain(`data-action-key="${html(ways(full)[0]!.key)}"`);
+    // Short of health, the bunk mends: its page says by how much, and its one way on is the boss.
+    const hurt = storeOf({ ...bunk, inner: { ...bunk.inner, run: { ...bunk.inner.run, hp: bunk.inner.run.maxHp - 300 } } });
+    press(hurt, rest!.key);
+    const m = hurt.getSnapshot().model;
+    expect(m.rested).toBeGreaterThan(0);
+    expect(route(m)).toEqual({ view: "rest" });
+    expect(ways(hurt)).toHaveLength(1);
+    expect(kindOf(hurt, ways(hurt)[0]!.stop)).toBe(LAST_STOP);
+    const page = pageOf(hurt);
+    expect(page).toContain(`data-slept="${m.rested}"`);
+    expect(page).toContain(`data-action-key="${html(ways(hurt)[0]!.key)}"`);
   });
 });
 
@@ -524,6 +534,26 @@ describe("uninterrupted play", () => {
     expect(openEnvelope<Shape>(slot({ relics: [...run.relics, "delve_gone"] }), expectOf(client)).kind).toBe("stale");
   });
 
+  // A4 r3 (2026-12-19; LN469, LN480): a released save that stood on Keld's bench, a prize stop then, has had the bench;
+  // on the head that stop is an event, and the save opens on with its event behind it, no second one met there.
+  it("opens a released save standing on the bench with its event behind it", () => {
+    const previous = "5669ff00d7cf546b";
+    const saved = frame(FRAME.seam);
+    const map = structuredClone(saved.inner.run.map!);
+    const bench = map.stops.find((x) => x.kind === "bench")!;
+    map.at = bench.id;
+    const run = { ...saved.inner.run, map, day: bench.row + 2 };
+    const state = { ...saved, inner: { ...saved.inner, contentHash: previous, screen: { screen: "board" as const }, run } };
+    const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state };
+    const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+    if (opened.kind !== "ok") throw new Error("the save on the bench did not open");
+    const o = engine.observe(opened.envelope.state);
+    expect(o.event).toBeUndefined();
+    expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("event:"))).toBe(false);
+    // The same state of the head's own, never migrated, waits on the event there.
+    expect(engine.observe({ ...state, inner: { ...state.inner, contentHash: engine.contentHash(null)! } }).event).toBeDefined();
+  });
+
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line
   // migrates a save of the old content. Each line's test holds its own part; this holds both on one save.
   it("opens a won run's save of the old content with the run still won", () => {
@@ -549,9 +579,11 @@ describe("uninterrupted play", () => {
 
 describe("a boss's opening line (LN46, LN162)", () => {
   it("is said as its fight opens, and goes with the player's first Work", () => {
-    const s = frame(FRAME.rewardBoss);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
+    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
+    const s = frame(FRAME.bossWay);
+    const [boss] = travels(s);
+    expect(travels(s)).toHaveLength(1);
+    const r = engine.step(s, boss!.key);
     if (!r.ok) throw new Error(r.reason);
     const fight = engine.observe(r.state).inner.screen;
     if (fight.view !== "encounter") throw new Error("no boss fight");
@@ -567,5 +599,25 @@ describe("a boss's opening line (LN46, LN162)", () => {
     const w = engine.step(r.state, KEY.work);
     if (!w.ok) throw new Error(w.reason);
     if (w.state.inner.screen.screen === "encounter") expect(pageOf(storeOf(w.state))).not.toContain("data-stage-line");
+  });
+
+  // ADDENDUM 10 item 6a (A4 carry, 2026-12-19): the line stood over the field for the whole first turn, the lays and
+  // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
+  // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
+  it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
+    const s = frame(FRAME.bossWay);
+    const store = storeOf(s);
+    const legal = () => store.obs()!.legal;
+    press(store, travels(s)[0]!.key);
+    expect(pageOf(store)).toContain("data-stage-line");
+    const lay = legal().find((l) => l.action.t === "lay")!;
+    press(store, lay.key);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    const back = legal().find((l) => l.action.t === "lift")!;
+    press(store, back.key);
+    expect(store.obs()!.row).toEqual([]);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    expect(STAGE_LINE_MS).toBeGreaterThanOrEqual(3000);
+    expect(STAGE_LINE_MS).toBeLessThanOrEqual(8000);
   });
 });

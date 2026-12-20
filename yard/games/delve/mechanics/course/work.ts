@@ -32,7 +32,7 @@ import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, Foe
 import { STATUS_WORDS } from "../types.ts";
 import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace } from "./keepsakes.ts";
-import { countOf, isLit, onCourse, rise } from "./ops/counts.ts";
+import { countOf, isLit, isWall, onCourse, rise } from "./ops/counts.ts";
 import { dig, digsHere, faceOps } from "./ops/dig.ts";
 import { countedEdge, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -150,7 +150,7 @@ export const work: WorkFn = (c, row, port, r) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), widen: 0, again: false, builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), widen: 0, again: false, builtNow, laidNow };
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
   let temperBest = 0;
 
@@ -331,6 +331,12 @@ export const work: WorkFn = (c, row, port, r) => {
     builtNow.push(built);
     port.built(s.uid);
     port.emit("built", 1, { card: s.uid, block: b });
+    // A4 r3 (LN468): a wall built where a Lamp Niche to its left reached this Work holds its light (ops/lights.ts).
+    const lamp = w.lampAt[b] ?? null;
+    if (lamp !== null && isWall(s.data)) {
+      built.lamp = true;
+      port.emit("lamped", 1, { card: lamp });
+    }
     return built;
   };
 

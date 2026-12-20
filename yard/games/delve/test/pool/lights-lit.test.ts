@@ -95,6 +95,21 @@ describe("LN444: one count of light, the lights lit", () => {
     expect([lightsLit(hall([], true), data), lightsLit(hall([standing(1, "lamp", -1)], true), data)]).toEqual([1, 2]);
   });
 
+  // A4 r3 fixer (2026-12-19; LN444, LN468): the count's `set` (what the harness's count probes take away, as a rule
+  // would) threw down the lights by their cards, and a wall's Lamp Niche light is the wall's: set to none, the lights lit
+  // stayed at the lamped walls' count. Taken away, a wall's light goes dark and the wall stands.
+  it("taking the lights away darkens a wall's Lamp Niche light, and the wall still stands", () => {
+    const set = (c: CourseState, n: number): CourseState => {
+      courseCounts().find((d) => d.id === "lights")!.set!({ game } as unknown as EncSim, c as unknown as Json, n);
+      return c;
+    };
+    const lamped = (uid: number, block: number): Built => ({ ...standing(uid, "wall", block), health: 10, lamp: true });
+    const none = set(hall([lamped(1, 0), standing(2, "lamp", 1), lamped(3, 2)]), 0);
+    expect([lightsLit(none, data), none.built.map((b) => b.card)]).toEqual([0, [kindId("wall"), kindId("wall")]]);
+    const one = set(hall([lamped(1, 0), lamped(2, 2)]), 1);
+    expect([lightsLit(one, data), one.built.length]).toEqual([1, 2]);
+  });
+
   it("every foe is lit exactly when a light is lit, and the screen's count is the cards' count", () => {
     const states = [hall([]), hall([], true), hall([standing(1, "lamp", -1)]), hall([standing(1, "cairn", 0)]), hall([standing(1, "lightroom", -1), standing(2, "moonstone", 0)])];
     for (const c of states) {

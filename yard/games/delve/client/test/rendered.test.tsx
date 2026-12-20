@@ -10,6 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -72,10 +73,12 @@ const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "
  */
 const firstFight = (): DelveState => startFight(2734, "regular");
 
+// Building every act is expensive. Clone the individual save for each test.
+let scriptedFrames: ReturnType<typeof script>["frames"] | undefined;
 const frame = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 };
 
 describe("the fight page", () => {
@@ -98,6 +101,23 @@ describe("the fight page", () => {
     const theirs = tagsWith(page, { "data-status-of": foeFigure(foe.uid as unknown as number), "data-status": "ravenous" });
     expect(theirs).toHaveLength(1);
     expect(theirs[0]).toContain(html(note("ravenous")));
+  });
+
+  it("keeps one light count on the left while an enemy shows Cracks (LN444)", () => {
+    const s = frame("fell-lit");
+    if (s.inner.screen.screen !== "encounter") throw new Error("missing lit fight");
+    const enc = s.inner.screen.enc;
+    const wolf = enc.enemies[0]!;
+    const enemies = enc.enemies.map(e => e.uid === wolf.uid
+      ? { ...e, statuses: { ...e.statuses, cracks: 2 } as Statuses } : e);
+    const page = render({ ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies } } } });
+    const lights = tagsWith(page, { "data-status": "lamp" });
+    expect(lights).toHaveLength(1);
+    expect(lights[0]).toContain(`data-status-of="${HERO}"`);
+    expect(lights[0]).toContain('aria-label="Lights lit 1. 1 light is lit');
+    const cracks = tagsWith(page, { "data-status-of": foeFigure(wolf.uid as unknown as number), "data-status": "cracks" });
+    expect(cracks).toHaveLength(1);
+    expect(cracks[0]).toContain("Cracks 2.");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F11): a drag begun between two hand cards selected the page's words.
@@ -322,7 +342,13 @@ describe("the course's marks before Work", () => {
     const page = render(two);
     const at = page.search(new RegExp(`<div class="card"[^>]*data-card-uid="${hitter!.uid}"[^>]*data-card-zone="block:1"`));
     expect(at).toBeGreaterThanOrEqual(0);
-    const text = page.slice(at, at + 6000).replace(/<[^>]+>/g, "");
+    // A pixel drawing can span several thousand bytes. Read exactly this
+    // card's rules, stopping before a neighbouring card can supply a number.
+    const end = page.indexOf('<div class="card"', at + 1);
+    const card = page.slice(at, end === -1 ? undefined : end);
+    const rules = card.match(/<div class="card-text"[^>]*>([\s\S]*?)<\/div>/);
+    expect(rules).not.toBeNull();
+    const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
     const numbers = (tier: number) => faceLine(cardData(game, hitter!.card), tier, 1, t).replace(/\{glyph:[^}]+\}/g, "");
     expect(text).toContain(numbers(fire.tier));
@@ -1652,39 +1678,32 @@ describe("a reward whose choice opens the next fight at once", () => {
   // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. A1 r2
   // (2026-12-12, LN162): on the map a row with one way on is gone straight on to only when the forge has nothing to
   // raise (core run/days.ts `startDay`), so a raise on offer keeps the run page, and the raise is never lost.
-  /** A reward whose choice goes on through the bunk's rest into the act's boss: the run on Hard's (facts.tsx `script`). */
-  const beforeBoss = (): DelveState => frame(FRAME.rewardBoss);
+  /** A reward whose choice goes straight on into the act's middle fight: the run on Hard's (facts.tsx `script`). */
+  const beforeOneWay = (): DelveState => frame(FRAME.rewardOneWay);
   /** The same reward with `ore` bluesilver to spend at the forge. */
   const withOre = (s: DelveState, ore: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ...(s.inner.run.mech?.["course"] as object), ore: { 2: ore } } } } } });
 
-  it("names that fight in few words, with the rest on the way, while the forge has nothing to raise", () => {
-    const s = beforeBoss();
+  // ADDENDUM 10 item 7 (2026-12-19): the reward before the bunk named the act's boss, and its choice began the boss's
+  // fight through the bunk with no map shown, which read as a skipped choice. The boss waits on the run page now, its
+  // one stop (content/map.ts `waits`), so no reward's choice opens it.
+  it("never opens the act's boss: the boss waits on the run page, its one stop", () => {
+    const s = frame(FRAME.bossWay);
     const o = engine.observe(s);
-    expect(o.inner.screen.view).toBe("reward");
+    expect(o.inner.screen.view).toBe("board");
     expect(forgeOffers(o, o.legal), "the forge offers no raise").toEqual([]);
-    expect(o.next).toMatchObject({ name: "The Great Tor", boss: true, act: null });
-    const heal = o.next!.heal ?? 0;
-    expect(heal, "the bunk's rest on the way mends").toBeGreaterThan(0);
-    const page = render(s);
-    expect(tagsWith(page, { "data-next-fight": "" })).toHaveLength(1);
-    // The act's last fight by name, as a sentence a person would say (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
-    expect(page).toContain(html(nextWords(o.next!)));
-    // Regression (G2 r2, looker-first-timer F3): "Last fight:" under "You won the fight." read as the fight just won. The
-    // boss is next, marked by its tag.
-    expect(nextWords(o.next!)).toBe("Next: The Great Tor");
-    expect(page).not.toContain("Last fight");
-    expect(tagsWith(page, { "data-boss-next": "" })).toHaveLength(1);
-    expect(nextTip(o.next!)).toEqual({ title: "The Great Tor", line: `The last fight of this act. It starts as soon as you take a card or skip. You rest on the way and get back ${heal} health.` });
-    expect(tagsWith(page, { "data-next-fight": "" })[0]).not.toContain('class="small"');
-    // The choice does open it, with the rest's health.
-    const r = engine.step(s, o.legal.find((l) => l.key.startsWith("skipCard"))!.key);
+    const ways = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
+    expect(ways).toHaveLength(1);
+    expect(s.inner.run.map?.stops.find((x) => x.id === ways[0]!.stop)?.kind).toBe(LAST_STOP);
+    expect(render(s)).toContain(`data-action-key="${html(ways[0]!.key)}"`);
+    const r = engine.step(s, ways[0]!.key);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.state.inner.screen.screen).toBe("encounter");
-    expect(r.state.inner.run.hp - s.inner.run.hp).toBe(heal);
+    const fight = engine.observe(r.state).inner.screen;
+    if (fight.view !== "encounter") throw new Error("the boss's stop opened no fight");
+    expect(fight.case.name).toBe("The Great Tor");
   });
 
   it("names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take", () => {
-    const s = withOre(beforeBoss(), 9);
+    const s = withOre(beforeOneWay(), 9);
     const o = engine.observe(s);
     expect(forgeOffers(o, o.legal).length, "the forge offers a raise").toBeGreaterThan(0);
     expect(o.next).toBeNull();

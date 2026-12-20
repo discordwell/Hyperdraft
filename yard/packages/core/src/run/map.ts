@@ -28,9 +28,9 @@ import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
-import { bossCase } from "./days.ts";
+import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
-import { openStudy, rest } from "./off-duty.ts";
+import { openStudy, rest, restHealOf } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
@@ -452,6 +452,16 @@ export function travelActions(game: Game, state: GameState): Action[] {
   return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
 }
 
+/**
+ * Whether a stop that is the one way on waits for the player's press (content `MapRules.waits`): the act's last fight,
+ * or a rest that would mend nothing, where the game says so. Every other one-way stop is taken as the row comes.
+ */
+export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
+  const waits = mapRulesOf(game)?.waits ?? [];
+  if (stop.kind === LAST_STOP) return waits.includes("last");
+  return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
+}
+
 /** The stop the player stands on, or null before the first row. */
 export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
@@ -567,6 +577,9 @@ export function travel(sim: Sim, stop: StopId): void {
       return openFence(sim);
     case "prize":
       return openPrize(sim, d.does, s.id);
+    case "event":
+      // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events).
+      return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
       return;
@@ -680,6 +693,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       return { says: doesSays(game, run, d.does.does) };
     case "prize":
       return prizePay(game, d.does);
+    case "event":
+      return { says: d.does.says };
     case "either":
       return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
   }

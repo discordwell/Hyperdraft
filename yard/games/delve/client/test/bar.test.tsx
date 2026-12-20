@@ -19,7 +19,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { KIT, KIT_FLAGS } from "../../content/kit.ts";
+import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
 import { engine } from "../engine.tsx";
@@ -281,19 +281,29 @@ describe("the run bar's keepsakes", () => {
 describe("the run bar's keepers' things", () => {
   const act3 = RUN.find((s) => s.run.act === 3)!;
 
-  it("are counted in the last act, by the kit's flags the run holds, each named in the tooltip", () => {
+  // Regression (A4 r3, 2026-12-19; LN470, LN481): the bar counted the King's keepers' things out of four ("0/4",
+  // "2/4"), where a run takes one or two. Each thing is drawn once taken, its picture from the voxel models, its name
+  // and what it does in his fight its tooltip, and no count stands anywhere on the bar.
+  it("draws each thing the kit holds as it is taken, by its picture, its name and what it does, with no count", () => {
     const none = barEls(barOf(obsOf(act3)));
-    const at0 = none.find((e) => e.attrs["data-value-of"] === VALUE.count("keepers"));
-    expect(at0?.text).toBe(`0/${KIT_FLAGS.length}`);
-    const two = barEls(barOf(withRun(act3, (r) => ({ flags: [...r.flags, KIT.dew, KIT.song] }))));
-    const kit = two.find((e) => e.attrs["data-value-of"] === VALUE.count("keepers"))!;
-    expect(kit.text).toBe(`2/${KIT_FLAGS.length}`);
-    const tip = kit.parent!;
-    expect(tip.attrs["data-tip-line"]).toContain("the menders' bucket and the horn");
+    expect(none.some((e) => "data-kit" in e.attrs)).toBe(false);
+    expect(none.some((e) => e.attrs["data-value-of"] === VALUE.count("keepers"))).toBe(false);
+    const markup = barOf(withRun(act3, (r) => ({ flags: [...r.flags, KIT.dew, KIT.song] })));
+    const els = barEls(markup);
+    const chips = els.filter((e) => "data-kit" in e.attrs);
+    expect(chips.map((c) => c.attrs["data-kit"])).toEqual([KIT.dew, KIT.song]);
+    expect(chips.map((c) => c.attrs["data-tip"])).toEqual(["The menders' bucket", "The horn"]);
+    expect(chips.map((c) => c.attrs["data-tip-line"])).toEqual([KIT_DOES.dew, KIT_DOES.song]);
+    for (const c of chips) {
+      expect(els.some((e) => e.tag === "img" && e.attrs["data-art"] === keepsakeArt(c.attrs["data-kit"]!) && within(e, c))).toBe(true);
+      expect(isControl(c)).toBe(false);
+    }
+    for (const e of els) expect(e.text).not.toMatch(new RegExp(`/${KIT_FLAGS.length}\\b|of ${KIT_FLAGS.length}\\b|of four`));
+    for (const e of els) for (const v of Object.values(e.attrs)) expect(v).not.toMatch(new RegExp(`/${KIT_FLAGS.length}\\b|of ${KIT_FLAGS.length}\\b|of four`));
   });
 
   it("are not drawn before the last act, where no keeper has been met", () => {
-    for (const s of RUN.filter((x) => x.run.act < 3)) expect(barEls(barOf(obsOf(s))).some((e) => e.attrs["data-value-of"] === VALUE.count("keepers")), `act ${s.run.act}`).toBe(false);
+    for (const s of RUN.filter((x) => x.run.act < 3)) expect(barEls(barOf(obsOf(s))).some((e) => "data-kit" in e.attrs), `act ${s.run.act}`).toBe(false);
   });
 });
 

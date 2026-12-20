@@ -22,7 +22,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
 import { counted, foldSteps, temperTiers } from "./standing.ts";
-import { countAtLeaf, fedCount, isLight, onCourse, rise } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, isLight, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
@@ -439,7 +439,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
-  if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)))) v += lightWorth(es, c, t, horizon);
+  if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
   // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
   // turn the fight has left that the deck draws it. The A3 r1 fixer (2026-12-12; fights.every-fight-ends): only a card
   // that hits is paid a hit's step. Paid on any card, the searching player honed a wall at every Work and never struck:
@@ -512,6 +512,8 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     }
   }
   if (!c.litAlways && c.built.some((x) => isLight(data(x.card)))) stands += lightWorth(es, c, t, horizon);
+  // A4 r3 (LN468): a wall that holds a Lamp Niche's light is a light while it stands, priced once as any light is.
+  else if (!c.litAlways && c.built.some((x) => x.lamp === true && lightStands(x, data))) stands += lightWorth(es, c, t, horizon);
 
   // Round 4's term: what the Cairns standing add to a Drive Home's hits over Drive Home alone (`rise` of them), each
   // turn the fight has left that the deck draws one.

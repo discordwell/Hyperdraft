@@ -827,6 +827,10 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
  *   then its card (`PrizeCard`). At least one of them.
+ * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
+ *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
+ *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
+ *   is what the map's tooltip says of it.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
@@ -834,6 +838,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
+  | { readonly does: "event"; readonly says: string }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -928,6 +933,15 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
+   * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
+   * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
+   * A stretch of a map with one way on is fine (LN379, the owner, 2026-12-14: "Look at the Slay the Spire maps"); a
+   * one-way hop between other stops is taken at once either way. Absent: every stop with one way on and nothing else to
+   * do before it is taken at once (WORDS.md rule 8). (delve ADDENDUM 10 item 7, 2026-12-19.)
+   */
+  readonly waits?: readonly ("last" | "idle")[];
 };
 
 /**
