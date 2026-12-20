@@ -59,11 +59,15 @@ export function Bar(props: Props) {
 }
 
 /** The page under the bar: a column that scrolls where it holds more than the box shows, the cue under it. */
-export function Body(props: { readonly region: string; readonly children: ReactNode }) {
+/**
+ * The body under the bar, a list a finger scrolls; what it holds is centred down the box where it fits, or (`align`
+ * start) laid from its top, so what grows at its foot moves nothing above it (the shop's deck, fence.tsx).
+ */
+export function Body(props: { readonly region: string; readonly children: ReactNode; readonly align?: "start" }) {
   const list = useRef<HTMLDivElement>(null);
   return (
     <div className="col" style={{ position: "absolute", left: 0, right: 0, top: PHONE.bar, bottom: 0 }}>
-      <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", alignItems: "center", justifyContent: "safe center", gap: PHONE.gap, padding: PHONE.edge }}>
+      <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", alignItems: "center", justifyContent: props.align === "start" ? "flex-start" : "safe center", gap: PHONE.gap, padding: PHONE.edge }}>
         {props.children}
       </div>
       <ScrollMore list={list} name={props.region} />
