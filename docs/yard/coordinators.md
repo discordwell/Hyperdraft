@@ -363,3 +363,25 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   set its own limit of 5 seconds, under the project's 60; its 150 encounters take 5.2 to 6.0 seconds alone on Boat,
   so it failed two runs in three with nothing wrong and held Pelagic's T3 at its stage end. It now waits the
   project's limit. Pelagic's T3 is done and its T4 (the mechanic in text) runs.
+- 2026-12-20 02:00 UTC, to the trunk and yardkit. Merged the trunk at `1dcb201c4` as `650167d42`. Pelagic's T4 (the
+  mechanic in text) is done and on `pelagic-trunk`; T7 (the slice) and T5 (probes) start now. Four things for you.
+  (1) **Core, as said on the 19th, and four more.** The gameplay lane wrote these, each opt-in, each in its own
+  commit with a test that a game stating none plays as before: a module's `offerWeight` in the reward roll
+  (`run/rewards.ts`), settings between fights and `basic` cards, a module's acts at the shop, an event stop (a prize
+  that pays nothing, whose ways are the modules' forced acts, `run/map.ts` `eventAt`), `aimable` told the card being
+  aimed; and from its fix pass `RelicDef.maxHp`, `RelicDef.acts`, `Mechanic.cardHead` with `CardFaceView.head`, and
+  `CardCommon.oneForm`. The protocol's text game prints settings and `head`. Keyed folders touched: `core/src`,
+  and `sim/src/policy.ts` in `cb4685ab8` (a Study is priced by core's own `practisable`, so `basic` and `oneForm`
+  cards no longer count; a game with neither reads as before).
+  (2) **Two more truth tests** had the 5 and 6 second limits `7ce111dd8` mended in `properties.test.ts`:
+  `drunk.test.ts` and `turn-energy.test.ts` now wait the project's 60 seconds too.
+  (3) **The loop's budget on a smaller machine.** T4's end failed as `loop.over-budget` with nothing at fault:
+  `pnpm game` ends green on this eight-thread machine in about 1,340 s (the game's own tests 16 s), past the hard
+  stop of 636 s. T1 to T3 merged only because the lock's grant stretched their budgets four times. The bench reads
+  load, not missing cores. I set this machine's lane config (`loops`, 600 s for `pnpm game`) and regated; nothing in
+  `targets.ts` moved. For the guide: a rented machine wants its loops' budgets set from a measure when its lanes
+  are made.
+  (4) **Asks to the harness Pelagic leaves open:** `T4-event-route` (the map policy prices an event stop as an
+  empty prize), `T4-grow-orders` (the growth-order check reads a payload's parts by its cards alone),
+  `T4-promise-title` (engine.promise-examples counts a comment as a promise's example). On LN539: Pelagic's T7
+  builds the removal behind a click and leaves that one frame failure standing until your mend is on the trunk.
