@@ -66,8 +66,11 @@ describe("the forms", () => {
     expect(FORMS.phone.narrow).toEqual({ w: 712, h: 300 });
     // A window under the phone's least scale either way.
     expect(frameOf({ w: 400, h: 200 })).toEqual({ ok: false, reason: "small" });
-    // The desk-only frame still asks for landscape, as it always did.
-    expect(frameOf({ w: 844, h: 390 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+    // A desk-only frame never asks a phone already on its side to turn (the shell's `boxOf`, 2026-12-20: a hosted
+    // desk-only build said "Turn the device to landscape" at 844 by 390); held upright where turning fits, it asks.
+    expect(frameOf({ w: 844, h: 390 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    expect(frameOf({ w: 932, h: 430 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    expect(frameOf({ w: 500, h: 900 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
     expect(smallestFor(CLIENT_FORMS)).toEqual({ w: 606, h: 255 });
   });
 
