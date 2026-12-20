@@ -14,7 +14,7 @@
 // under its home all fight, so a player finds a thing's numbers in one place whatever it does; the cage's own plate
 // (bars over push) stands under the cage.
 
-import type { CardDef, CardFaceView, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -676,7 +676,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   // card in one pile only (shape.tsx `CageTurn.played`). A card counts as played from the moment it leaves the hand:
   // while its play is replayed it is in neither the hand nor a pile of the presented view.
   const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
-  const away = new Set<number>([...v.hand.map((h) => h.uid as unknown as number), ...v.unseen.map((u) => u as unknown as number), ...v.exhausted.map((u) => u as unknown as number)]);
+  const away = new Set<number>([...v.hand.map((h) => h.uid as unknown as number), ...drawPile(v).map((u) => u as unknown as number), ...v.exhausted.map((u) => u as unknown as number)]);
   const lying = [...out].filter((u) => !away.has(u));
   const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
   // The cards out this turn, face up in the order played (2.2): each faced as the hand faces its cards.
@@ -684,12 +684,20 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
   });
-  return { hand, draw: v.unseen.length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length, out: outCards };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length, out: outCards };
 }
 
 /**
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Read Me the Rules' card),
+ * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
+ * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
+ * read 0 with five cards on it.
+ */
+export const drawPile = (v: Pick<NonNullable<View["encounter"]>, "window" | "unseen">): readonly CardUid[] => [...v.window, ...v.unseen];
+
+/**
  * The cards of the draw pile or the discard pile as the page shows the pile's count (`presentedHand`): the draw pile's
- * cards still to draw, the discard pile's less the cards out this turn, which the played column draws. Each faced as the
+ * cards still to draw, those put back on top among them (`drawPile`), the discard pile's less the cards out this turn, which the played column draws. Each faced as the
  * deck faces it, in no order a draw could be read from (the drawer sorts them). Empty off a fight or before it is dealt.
  */
 export function pileCards(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }, pile: "draw" | "discard"): readonly (CardFaceView & { readonly uid: number })[] {
@@ -697,7 +705,7 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
   const o = m.obs ?? m.shown;
   if (v === null || v.turn === 0 || o === null || encounterOf((m.shown ?? m.obs) as BeastObs | null) === null) return [];
   const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
-  const uids = pile === "draw" ? v.unseen.map((u) => u as unknown as number) : v.discard.map((u) => u as unknown as number).filter((u) => !out.has(u));
+  const uids = pile === "draw" ? drawPile(v).map((u) => u as unknown as number) : v.discard.map((u) => u as unknown as number).filter((u) => !out.has(u));
   const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
   return uids.flatMap((u) => {
     const c = deck.get(u);
