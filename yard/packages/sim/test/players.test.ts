@@ -84,7 +84,7 @@ describe("the newcomer's run policy", () => {
     const spec = parseFlags(flags.split(" ")).spec;
     const p = botOptions(spec).run;
     const temp = spec.spread?.temp ?? 4;
-    return { cards: pickFit(pickRows(noir, counted, p.rates), p.weights, temp), board: pickFit(boardRows(noir, counted, p), p.weights, temp) };
+    return { cards: pickFit(pickRows(noir, counted, p), p.weights, temp), board: pickFit(boardRows(noir, counted, p), p.weights, temp) };
   };
 
   it("picks cards and spends board days as the players did on their own screens, better than the expert's policy", () => {

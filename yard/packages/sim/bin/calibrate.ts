@@ -69,7 +69,8 @@ if (fitOut !== null) {
   };
   // The draft: what a card does, from the face prior, on the players' card rewards.
   const face = loadTable(draftPrior).weights;
-  const draftByRun = players.map((r) => pickRows(game, [r], base.rates));
+  // Read face by face: the table written here has no deck reading (PolicyTable.readsDeck), whatever the candidate's has.
+  const draftByRun = players.map((r) => pickRows(game, [r], { rates: base.rates }));
   const draftPrior0: RunWeights = { ...base.weights, ...Object.fromEntries(DRAFT_FEATURES.map((k) => [k, face[k] ?? 0])) };
   const dc = chooseRidge(draftByRun, draftPrior0, temp, DRAFT_FEATURES, ridges);
   const draftW = fitPicks(draftByRun.flat(), draftPrior0, temp, dc.ridge, DRAFT_FEATURES);
@@ -131,7 +132,7 @@ console.log(`Deaths: players ${JSON.stringify(pp.deaths)}; candidate ${JSON.stri
 
 // The draft, read on the players' own card rewards.
 const policy = botOptions(flags.spec).run;
-const rows = pickRows(game, players, policy.rates);
+const rows = pickRows(game, players, policy);
 const temp = flags.spec.spread?.temp ?? null;
 const fit = pickFit(rows, policy.weights, temp ?? 4);
 console.log(`\nDraft on the players' ${fit.n} card rewards: the policy's best is their pick on ${(100 * fit.agree).toFixed(1)}%; mean log-likelihood ${fit.logLik.toFixed(3)} at temperature ${temp ?? "4 (no run spread set)"} (uniform ${(rows.reduce((a, r) => a - Math.log(r.xs.length), 0) / rows.length).toFixed(3)}).`);

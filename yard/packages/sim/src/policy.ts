@@ -71,7 +71,7 @@ export type PolicyTable = {
 export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights; readonly removesNone?: boolean; readonly readsDeck?: true };
 
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
-export function ratesIn(game: Game, p: RunPolicy, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
+export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
   return p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
 }
 
@@ -1224,11 +1224,12 @@ export function printedShares(game: Game, deck: readonly (readonly [string, bool
  * A card reward's options as the reward screen scores them (each take, then
  * the skip last), for a deck of these cards (id, upgraded) on `day`: so a
  * reward someone else saw, such as a model player's (players.ts), is scored
- * as the bot would score it.
+ * as the bot would score it, in that deck where the policy reads the deck
+ * (its relics unknown here, so none).
  */
-export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates, readsDeck = false): Features[] {
+export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], p: Pick<RunPolicy, "rates" | "readsDeck">): Features[] {
   const shares = printedShares(game, deck);
-  const read = readsDeck ? deckRates(game, rates, deck.map(([card, upgraded]) => ({ card, upgraded })), []) : rates;
+  const read = ratesIn(game, p, deck.map(([card, upgraded]) => ({ card, upgraded })), []);
   return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, read, shares)), {}];
 }
 
