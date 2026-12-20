@@ -14,8 +14,8 @@
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, Op, StatusId, Statuses } from "@yard/core";
+import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Started, Tagged } from "./instrument.ts";
@@ -148,13 +148,20 @@ function lands(n: number, amount: number, you: Statuses, target: Statuses): bool
   return false;
 }
 
-/** Plays the card on a copy with the tagged game, answering each choice at random, and returns the events. */
-function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: Rand): { events: Tagged[]; started: Started[]; after: GameState } {
+/**
+ * Plays the card on a copy with the tagged game, answering each choice at random, and returns the events, the
+ * operations started, and for each of those whether the hand could know the state it started in (text/hand.ts): not
+ * after the play first waited for a choice, nor after it met unseen cards (a draw from the unseen pile, a shuffle), so
+ * a part there prints as its rule.
+ */
+function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: Rand): { events: Tagged[]; started: (Started & { known: boolean })[]; after: GameState } {
   const s = cloneState(state);
   const es = encSim({ game, state: s, log: inst.log });
   inst.take();
   inst.started();
   playCard(es, uid, target);
+  const beforeChoice = inst.started();
+  const waited = es.enc.pending !== null;
   for (let k = 0; k < 30 && es.enc.pending !== null && es.enc.outcome === null; k++) {
     if (es.enc.pending.choice.choice === "scryPlace") {
       const options = scryMenu(es.enc);
@@ -166,7 +173,11 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
       else doneChoosing(es);
     }
   }
-  return { events: inst.take(), started: inst.started(), after: s };
+  const events = inst.take();
+  const unseen = events.findIndex((t) => (t.e.e === "cardMoved" && t.e.from === "unseen") || t.e.e === "shuffled");
+  const known = (x: Started, firstStop: boolean) => firstStop && (unseen === -1 || x.seq <= unseen);
+  const started = [...beforeChoice.map((x) => ({ ...x, known: known(x, true) })), ...inst.started().map((x) => ({ ...x, known: known(x, !waited) }))];
+  return { events, started, after: s };
 }
 
 function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: Rand): string[] {
@@ -174,6 +185,8 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
   const target = play.action.target;
   const { expects, unchecked } = promisesOf(card);
   const { events, started, after } = playTagged(state, card.uid, target, r);
+  const def = game.content.cards[card.card]!;
+  const printed = new Set<Op>(opsIn((card.upgraded ? def.upgraded : def.base).effect));
   // A play that ends the encounter stops there (rule 39): what its later parts promised never happens.
   if (after.screen.screen !== "encounter" || after.screen.enc.outcome !== null) return [];
   // The card's own events: its operations', and those outside any operation (its start, its end, a choice answered).
@@ -227,10 +240,15 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         break;
       }
       case "scry": {
-        const revealed = of("cardMoved").filter((t) => t.e.to === "revealed").length;
+        // The card's own scries: the one a static adds after a Drink card's play (form F6) is the relic's to say.
+        const scries = started.filter((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid && printed.has(x.op));
+        const revealed = of("cardMoved").filter((t) => t.e.to === "revealed" && t.op !== null && printed.has(t.op)).length;
         // Rule 90: a scry reveals the unseen cards and then, shuffled in, the discard pile's, as many as it holds as it starts.
-        const reach = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at?.revealable ?? total;
-        if (revealed !== Math.min(total, reach)) say(`revealed ${revealed}, shown scry ${total}`);
+        const reach = scries[0]?.at.revealable ?? total;
+        // A scry the hand could not know printed as its rule: a bonus with a condition (F1) is read as it begins, so it
+        // comes on top of the number shown (Crime Scene's Put may take the Paired cards Shiner reads, or leave them).
+        const unshown = scries.reduce((n, x) => n + (x.known ? 0 : x.at.scryWhen), 0);
+        if (revealed !== Math.min(total + unshown, reach)) say(`revealed ${revealed}, shown scry ${total}${unshown > 0 ? ` and ${unshown} a condition adds` : ""}`);
         break;
       }
       case "fill": {
