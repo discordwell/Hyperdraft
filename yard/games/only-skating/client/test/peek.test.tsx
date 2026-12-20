@@ -147,8 +147,16 @@ describe("the pages a card is offered or chosen on", () => {
       expect(close, id).toHaveLength(1);
       expect(unescape(close[0]!), id).toContain('data-tip="Close"');
       expect(close[0], id).toMatch(/^<button/);
+      // The page under the open panel is inert, so no control of it reads as live and covered (T7 r5 integrator: `pnpm
+      // gfx` failed the reward-peek frame, its Skip "covered by <span in peek>").
+      const under = tagsWith(html, { "data-peek-under": "open" });
+      expect(under, id).toHaveLength(1);
+      expect(under[0], id).toMatch(/\sinert=""/);
+      expect(html.indexOf(under[0]!), id).toBeLessThan(html.indexOf('data-move-on="'));
       peeks.close();
-      expect(renderState(client, s, [1024, 768]), id).not.toContain('data-region="peek"');
+      const after = renderState(client, s, [1024, 768]);
+      expect(after, id).not.toContain('data-region="peek"');
+      expect(after, id).not.toMatch(/\sinert=""/);
     }
   });
 

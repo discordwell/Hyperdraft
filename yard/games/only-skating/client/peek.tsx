@@ -6,7 +6,7 @@
 // no extra. The faces are the pack's, read by turn.tsx `upgradesOf`; the shell's own offers peek none yet (ask
 // T7-upgrade-peek).
 
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -140,6 +140,21 @@ export function PeekPanel(props: { readonly rect: Rect; readonly zones: readonly
         ))}
       </span>
     </UiButton>
+  );
+}
+
+/**
+ * The page's own parts under the panel, made inert while a peek of one of `zones` stands over them: a press outside the
+ * panel only closes it, so nothing under it is live, for a finger, the keys or a page's reader (`pnpm gfx` read the
+ * reward's Skip as covered by the open panel; T7 r5 integrator). A wrapper with no box of its own.
+ */
+export function PeekUnder(props: { readonly zones: readonly string[]; readonly children: ReactNode }) {
+  const p = useSyncExternalStore(peeks.subscribe, peeks.get, peeks.get);
+  const open = p !== null && props.zones.includes(p.zone);
+  return (
+    <div data-peek-under={open ? "open" : undefined} inert={open} style={{ display: "contents" }}>
+      {props.children}
+    </div>
   );
 }
 

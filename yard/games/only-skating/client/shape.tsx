@@ -400,6 +400,8 @@ export const VALUE = {
   sand: "sand",
   debts: "debts",
   blessings: "blessings",
+  /** How many of one god's blessings she holds, the count beside its mark on the run bar (bar.tsx `GodMark`). */
+  blessingsOf: (god: Kind): string => `blessings:${god}`,
   restHeal: "rest-heal",
   lands: (uid: number): string => `lands:e${uid}`,
 } as const;

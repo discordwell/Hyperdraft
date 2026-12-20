@@ -241,8 +241,7 @@ export function Gods(props: { readonly gods: GodsView }) {
           </span>
         </span>
       )}
-      <span data-region="blessings" data-value-of={VALUE.blessings} data-n={held} data-room={room} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
-        <span hidden>{held}</span>
+      <span data-region="blessings" data-n={held} data-room={room} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
         {blessingsByGod(g).map((x) => (
           <GodMark key={x.god} god={x.god} held={x.held} arm={g.arm} owed={owed} room={room} />
         ))}
@@ -263,7 +262,11 @@ function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; re
   return (
     <span {...tip} role="img" aria-label={`${godName(props.god)}: ${held.length}`} data-god={props.god} data-held={held.length} {...(held.some((b) => !b.awake) ? { "data-asleep": "true" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 1, cursor: "help", opacity: held.every((b) => !b.awake) ? 0.6 : 1 }}>
       <Glyph name={godGlyph(props.god)} size={20} />
-      {held.length > 1 && <span style={{ color: GODS_SAY_INK, fontSize: "var(--fs-sm)" }}>{held.length}</span>}
+      {held.length > 1 && (
+        <span data-value-of={VALUE.blessingsOf(props.god)} style={{ color: GODS_SAY_INK, fontSize: "var(--fs-sm)" }}>
+          {held.length}
+        </span>
+      )}
       {held.map((b) => (
         <span key={b.id} hidden data-blessing={b.id} data-awake={String(b.awake)} />
       ))}

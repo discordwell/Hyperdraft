@@ -100,6 +100,8 @@ export const facts: FactsTable<Shape> = {
       [VALUE.debts]: o.gods.owed.length,
       [VALUE.blessings]: o.gods.places.filter((p) => p.blessing !== null).length,
     };
+    // Each god's count beside its mark (bar.tsx `GodMark`): one count a god, never the four read as one number.
+    for (const k of KINDS) t[VALUE.blessingsOf(k)] = o.gods.places.filter((p) => p.blessing?.god === k).length;
     // What the route left behind, which the run bar counts once there is any (behind.ts, grid.tsx `BehindItem`).
     const behind = behindCount(game, o);
     if (behind !== null) t[LEFT_BEHIND] = behind;

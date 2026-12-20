@@ -221,6 +221,18 @@ describe("the scripted frames", () => {
     expect(actOf(onPhone(byId(frames.find((f) => f.tags.includes(composeTag("fight")))!.id), [844, 390]))).toMatch(/^Act 1/);
   });
 
+  // T7 r5 integrator: the bar's four god marks sat in one marked region, so `pnpm gfx` read "2222" against the 8 she holds.
+  it("mark each god's count on the run bar as its own number, which the truth gives", () => {
+    const desk = boxFor({ w: 1440, h: 900 });
+    if (!desk.ok) throw new Error(desk.reason);
+    const f = byId("last");
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(f) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
+    const truth = client.facts.truth(obsOf(f));
+    const shown = [...html.matchAll(/data-value-of="(blessings[^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1]!, m[2]!] as const);
+    expect(shown.map(([field]) => field).sort()).toEqual(["blessings:flip", "blessings:grind", "blessings:hands", "blessings:spin"]);
+    for (const [field, text] of shown) expect(Number(text), field).toBe(truth[field]);
+  });
+
   it("draw the gods' offer where it stands: beside the opening stash's parts, and blessings and a way past at a Rest", () => {
     const takes = (id: string) => offerOf(obsOf(byId(id))).filter((h) => readHub(h.key as string)?.t === "take").length;
     expect(takes("stash")).toBeGreaterThanOrEqual(1);
