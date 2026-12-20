@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameState, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, indexById, legalActions } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
+import { landPrice } from "../mechanics/line/observe.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Arm, Bar, Blessing, CaseLine, Debt, DebtRun, FoeLine, LineState } from "../mechanics/types.ts";
@@ -95,6 +96,18 @@ describe("Velvet hit at 1", () => {
     const atOne = plant(G, down.state, 6);
     expect(listed(G, atOne), "Hit is always on the menu at 1").toContain(`land:${velvet}`);
     expect(foeOf(G, endTurn(G, atOne, `land:${velvet}`).state, "receiver")).toBeDefined();
+  });
+
+  it("promise 30: the Land button says a landing that stops her at her floor leaves her standing there, never at 0", () => {
+    // T4 r4 integrator: the button said "Velvet stands at 0." for a landing the step stops at 1.
+    const s0 = fightOf(G, FX.park, STARTER, { act: 3 });
+    const velvet = foeOf(G, s0, "velvet")!.uid as number;
+    const es = read(G, plant(G, s0, 200));
+    const words = landPrice(es, lineOf(es)! as LineState, velvet).words;
+    expect(words).toContain(`stands at ${lineTuning(G).velvetFloor}.`);
+    expect(words).not.toMatch(/stands at 0\b/);
+    const after = endTurn(G, plant(G, s0, 200), `land:${velvet}`).state;
+    expect(foeOf(G, after, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
   });
 });
 

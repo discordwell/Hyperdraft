@@ -32,7 +32,7 @@ import { gods } from "../../bible/story.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, DebtTuning, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
-import { REFUSED, said } from "./observe.ts";
+import { said } from "./observe.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighBlessing, weighKeeping } from "./weigh.ts";
@@ -122,7 +122,7 @@ function offerAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): Offe
  * An offer's answer as the measures keep it (LN322, LN323: refusals by act and place), with the stop it stood at, so each
  * place is answered once. `stop` is not in the contract's record yet (asked of the integrator); it is carried as data.
  */
-export type Answer = DebtRun["offers"][number] & { readonly stop: string };
+export type Answer = DebtRun["offers"][number];
 
 function record(r: DebtRun, a: Answer): DebtRun {
   return { ...r, offers: [...r.offers, a] };
@@ -289,7 +289,7 @@ export const debtHub: HubActs<DebtRun> = {
     const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      emitMech(sim, DEBT, REFUSED, 1, () => said(`refused/act-${run.act}`));
+      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => said(`refused/act-${run.act}`));
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     if (payload.startsWith(TAKE)) return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);

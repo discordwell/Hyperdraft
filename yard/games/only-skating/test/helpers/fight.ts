@@ -81,8 +81,8 @@ export function act(game: Game, s: GameState, k: string): { readonly state: Game
 /** Plays a card from the hand by its uid, at a foe when given. */
 export const play = (game: Game, s: GameState, uid: number, at: number | null = null) => act(game, s, at === null ? `play:${uid}` : `play:${uid}:e${at}`);
 
-/** Ends the turn on a payload: `land:<foe uid>`, `ride`, or "" with an empty line. */
-export const endTurn = (game: Game, s: GameState, payload = "") => act(game, s, `endTurn:${payload}`);
+/** Ends the turn on a payload: `land:<foe uid>`, `skate:<foe uid>`, or `ride` (an empty line stays on as `ride`, the line's `none`). */
+export const endTurn = (game: Game, s: GameState, payload = "ride") => act(game, s, `endTurn:${payload}`);
 
 /** The uids of the hand's cards of a key, in hand order. */
 export function inHand(game: Game, s: GameState, key: string): number[] {

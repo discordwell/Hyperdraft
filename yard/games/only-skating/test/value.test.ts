@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, Game, GameState, LegalAction, Mechanic, RelicDef } from "../../../packages/core/src/index.ts";
-import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, observe, relicId } from "../../../packages/core/src/index.ts";
+import { actionId, addEnemy, arrivalOrigin, cardId, cloneState, endTurnThroughEnemyTurn, legalActions, mechValue, mechWonValue, observe, relicId } from "../../../packages/core/src/index.ts";
 import { PRIOR_RATES, PRIOR_WEIGHTS, dot, evaluate, makeBot, publicModel, relicFeatures } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
@@ -134,6 +134,16 @@ describe("the line's value at a search's leaf", () => {
     expect(valueOf(fixture, leafAfter(fixture, played, `land:${foesOn(fixture, played)[1]}`))).toBe(0);
     expect(valueOf(fixture, edit(fixture, played, (es) => void (es.enc.outcome = "victory")))).toBe(0);
     expect(lineWonValue()).toBe(0);
+  });
+
+  it("the win an open state bends under holds none of the open line's worth: the line states its won value (core mechWonValue)", () => {
+    // T4 r4 integrator: unwired, the win's ceiling counted the open line's worth, so a big open line could outrank winning now.
+    const s = ridden(fixture, FX.boss, ["five_forty"]);
+    const es = read(fixture, s);
+    const open = valueOf(fixture, s);
+    expect(open).toBeGreaterThan(0);
+    expect(mechWonValue(es)).not.toBeNull();
+    expect(mechWonValue(es)!).toBeCloseTo(mechValue(es) - open, 6);
   });
 
   it("an open line is worth what it lands for next turn over a fresh line: the starter's plain line rides for its own points", () => {

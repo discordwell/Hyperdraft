@@ -40,7 +40,10 @@ export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly d
  * go, the most disjoint feats allow, in the order of `SettleIn.debts`. `seen`: the feats this landing adds to those seen
  * (Act 1). `refused`: feats on what the landing leaves of the bar that would have let an owed debt go had the gods not
  * seen them ("we've seen that"); empty when nothing owed is left. `missing`: the fewest symbols, by kind, that would let
- * one more debt go (all zero when none is owed or none can); `short` their sum.
+ * one more debt go (all zero when none is owed or none can); `short` their sum. `kind`: the one kind every way of
+ * `short` more symbols that lets one more debt go is made of, while `short` is within the counter's reach; null when
+ * two ways differ (a grind or a flip would do) or a way mixes kinds, so the counter names a kind only when no other
+ * would do.
  */
 export type Settlement = {
   readonly letGo: readonly { readonly debt: number; readonly feat: FeatFound }[];
@@ -48,6 +51,7 @@ export type Settlement = {
   readonly refused: readonly FeatFound[];
   readonly missing: Bar;
   readonly short: number;
+  readonly kind: Kind | null;
 };
 
 /** The counter shows once the bar is within this many symbols of letting the next debt go (2.6). */
@@ -174,6 +178,18 @@ const less = (bar: BarRead, used: BarRead): Bar => {
   return out;
 };
 
+/** Every way to put `n` more symbols on a bar. */
+function additions(n: number): Bar[] {
+  const out: Bar[] = [];
+  for (let s = 0; s <= n; s++) for (let g = 0; g <= n - s; g++) for (let h = 0; h <= n - s - g; h++) out.push({ spin: s, grind: g, hands: h, flip: n - s - g - h });
+  return out;
+}
+
+/** Whether `n` of kind `k` is the only way `n` more symbols fill `t` of the places. */
+function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, k: Kind): boolean {
+  return additions(n).every((add) => add[k] === n || pack({ spin: bar.spin + add.spin, grind: bar.grind + add.grind, hands: bar.hands + add.hands, flip: bar.flip + add.flip }, places, t, true) === null);
+}
+
 // ---- the one function ------------------------------------------------------------------------------------------------
 
 /** The feats a bar holds for an act, disjoint, the most of them (each feat's symbols counted apart). */
@@ -211,7 +227,10 @@ export function settle(i: SettleIn): Settlement {
 
   const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false) : null;
   const missing = next === null ? emptyBar() : less(next.need, i.bar);
-  return { letGo, seen, refused, missing, short: next === null ? 0 : next.short };
+  const short = next === null ? 0 : next.short;
+  const one = kindsOn(missing);
+  const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!) ? one[0]! : null;
+  return { letGo, seen, refused, missing, short, kind };
 }
 
 // ---- the counter's words -------------------------------------------------------------------------------------------
@@ -224,7 +243,8 @@ const numberWord = (n: number): string => NUMBER_WORD[n] ?? String(n);
  * The counter's words under the bar (2.6, promise 22), from the same settlement: null while nothing is owed or the bar is
  * farther than `COUNTER_REACH` from the next debt. "Land 2 more grinds to clear the debt"; with one feat on the bar and a
  * second debt owed, "Land 3 more to clear both debts". The rule itself is never printed. `owed` is how many debts the
- * settlement weighed (`SettleIn.debts.length`). The kind is named when every missing symbol is of one kind.
+ * settlement weighed (`SettleIn.debts.length`). The kind is named only when no other kind would do (`Settlement.kind`):
+ * where a grind or a flip clears both, naming the grind would tell her only a grind works (7.1, T4 r4 integrator).
  *
  * 2026-12-19, LN615: the owner's words, "Land X more to clear debt, to clear both debts", as synthesis 2.6 gives them.
  */
@@ -232,8 +252,7 @@ export function counterWords(s: Settlement, owed: number): string | null {
   if (s.short <= 0 || s.short > COUNTER_REACH) return null;
   const clears = s.letGo.length + 1;
   if (clears > owed) return null;
-  const kinds = kindsOn(s.missing);
-  const symbols = kinds.length === 1 ? `${s.short} more ${KIND_WORD[kinds[0]!][s.short === 1 ? 0 : 1]}` : `${s.short} more`;
+  const symbols = s.kind !== null ? `${s.short} more ${KIND_WORD[s.kind][s.short === 1 ? 0 : 1]}` : `${s.short} more`;
   const debts = clears === 1 ? (owed === 1 ? "the debt" : "a debt") : clears < owed ? `${numberWord(clears)} debts` : owed === 2 ? "both debts" : `all ${numberWord(owed)} debts`;
   return `Land ${symbols} to clear ${debts}`;
 }

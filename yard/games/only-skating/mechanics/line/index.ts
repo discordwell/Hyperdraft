@@ -18,7 +18,7 @@ import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineTurnStart } from "./
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineProgress, lineRelicWorth, lineValue } from "./value.ts";
+import { lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState> = {
@@ -52,6 +52,9 @@ export const line: Mechanic<LineState> = {
   intentHidden: lineIntentHidden,
   progress: lineProgress,
   value: lineValue,
+  // The line ends with the fight and carries nothing out of it, so a won leaf holds none of an open line's worth
+  // (T4 r4 integrator, from unit line-view; core `mechWonValue`).
+  wonValue: lineWonValue,
   cardText: lineCardText,
   relicText: lineRelicText,
   scales: lineScales,

@@ -21,7 +21,7 @@ import { featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { readerNow } from "./cardop.ts";
-import { landingOf } from "./landing.ts";
+import { landingOf, standsAt } from "./landing.ts";
 import { landable, rideRefusal, skateFor } from "./payload.ts";
 import { closingHit } from "./ride.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -127,7 +127,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  if (target !== undefined && !landing.fells.includes(foe)) words.push(`${capitalize(foeName(es, target))} stands at ${Math.max(0, target.hp - Math.max(0, landing.deals - target.block))}.`);
+  if (target !== undefined && !landing.fells.includes(foe)) words.push(`${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
   if (landing.heldLands > 0) words.push(`The held ${landing.heldLands} lands on you.`);
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);

@@ -166,6 +166,18 @@ function onFoe(es: EncSim, uid: EnemyUid, left: number): { readonly dealt: numbe
   return { dealt: used, fells: true, on: left - used };
 }
 
+/**
+ * The health a foe the landing does not fell stands at once a landing of `deals` reaches it first: what its Block lets
+ * through comes off, and Velvet stops at her floor (promise 30). Reads, never writes; for the Land button's words.
+ */
+export function standsAt(es: EncSim, uid: EnemyUid, deals: number): number {
+  const e = enemyByUid(es, uid)!;
+  const amount = hitOn(es, uid, deals);
+  const through = amount - Math.min(e.block, amount);
+  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
+  return Math.max(floor, e.hp - through);
+}
+
 /** The foes a landing of `deals` on `at` fells, in order, and whether it ends the fight: every foe falls and no wave is left to come. Reads, never writes. */
 function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean } {
   const fells: EnemyUid[] = [];

@@ -517,6 +517,34 @@ describe("what the harness's players answer, over whole runs", () => {
     }
   });
 
+  it("the run's own record answers an offer she moved on from, with nothing taken, once the next fight closes (LN322, LN594)", async () => {
+    // T4 r4 integrator: run.close never answered the offers passed, so a refusal by moving on was in no run state.
+    const pack = await loadPack();
+    const bot = makeBot(pack, { bot: "greedy" });
+    let s = newRun(pack, { seed: seed(1001), difficulty: "regular" });
+    let fights = 0;
+    let inFight = false;
+    for (let k = 0; k < 5_000 && s.screen.screen !== "over" && fights < 2; k++) {
+      if (s.screen.screen === "encounter") inFight = true;
+      else if (inFight) {
+        inFight = false;
+        fights++;
+        if (fights === 2) break;
+      }
+      const obs = observe(pack, s);
+      const d = bot.decide(obs, publicModel(pack, s));
+      // She never takes the gods' offer and never walks on: she moves on.
+      const key = d.key.startsWith(`mech:${DEBT}:`) ? obs.legal.find((l) => !l.key.startsWith(`mech:${DEBT}:`))!.key : d.key;
+      const r = step(pack, s, legalAction(pack, s, key)!.action);
+      if (!r.ok) throw new Error(`${key} was refused`);
+      s = r.state;
+    }
+    expect(fights).toBe(2);
+    const offers = debtRunIn(s.run).offers;
+    expect(offers[0]).toMatchObject({ act: 1, at: "stash", stop: s.run.map!.taken[0], shown: DEBT_TUNING.shown, taken: 0 });
+    expect(offers.every((o) => o.taken === 0)).toBe(true);
+  });
+
   it("promise 24's sample: a run of the pack reaches the stash's offer beside its first selection, the run policy answers it, and the next fight counts the answer", async () => {
     const pack = await loadPack();
     const bot = makeBot(pack, { bot: "greedy" });

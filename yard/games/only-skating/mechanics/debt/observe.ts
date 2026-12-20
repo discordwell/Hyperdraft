@@ -20,8 +20,6 @@ import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 /** 2026-12-13, LN264: the owner's line, built as given: said each time a debt goes by a feat. */
 export const OWNER_LINE = "yeah, consequences are for other people.";
 
-/** The gods' answer to Walk on, by act (`gods/refused/act-N`): an event `DEBT_EV` does not list yet (asked of the integrator). */
-export const REFUSED = "refused";
 
 /** The story's strings of the gods' lines start with this (ask T7-story-ids would rename it with the bible's paths). */
 export const GODS_PATHS = "gods";
@@ -98,7 +96,7 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.seen]: () => `The gods: “${said("seen") ?? "we've seen that."}”`,
   [DEBT_EV.cut]: (n) => `The gods take ${n} of your most health.`,
   [DEBT_EV.handedBack]: () => "You hand the blessing back, and the debt goes with it.",
-  [REFUSED]: () => "You walk on.",
+  [DEBT_EV.refused]: () => "You walk on.",
 };
 
 export function debtTell(ev: MechEvent, _words: Words): string | null {

@@ -222,15 +222,30 @@ function promise22(settleBy: SettleFn, wordsBy: WordsFn): void {
       const words = wordsBy(s, owed);
       if (fewest === 0) expect(words, where).toBeNull();
       else expect(words, where).toMatch(new RegExp(`^Land ${fewest} more .*to clear `));
+      // A kind is named only when every way of that many symbols that lets one more go is of that one kind.
+      const ways = fewest === 0 ? [] : ADD[fewest - 1]!.filter((add) => more(add) > s.letGo.length);
+      const only = KINDS.find((k) => ways.length > 0 && ways.every((add) => add[k] === fewest)) ?? null;
+      if (fewest > 0) expect(words!.slice(`Land ${fewest} more `.length).startsWith("to clear"), where).toBe(only === null);
     }
 }
 
 describe("promise 22: the line under the bar says what the settlement will do", () => {
   it("promise 22: the owner's counter, 'Land 2 more grinds to clear the debt'", () => {
-    const s = settle(input(bar(0, 2), 1, asks("grind")));
+    // The Hat Trick seen, two grinds on the bar: only the grinds' Ultimate is left to pay the Scab's debt.
+    const seen: Seen[] = ["hatTrick"];
+    const s = settle(input(bar(0, 2), 1, asks("grind"), { seen }));
     expect(s.missing).toEqual(bar(0, 2));
     expect(counterWords(s, 1)).toBe("Land 2 more grinds to clear the debt");
-    expect(settle(input(plus(bar(0, 2), s.missing), 1, asks("grind"))).letGo).toHaveLength(1);
+    expect(settle(input(plus(bar(0, 2), s.missing), 1, asks("grind"), { seen })).letGo).toHaveLength(1);
+  });
+
+  it("promise 22: the counter names a kind only when no other kind would do (7.1: a grind or a flip clears both)", () => {
+    // 7.1's turn 1: a Hat Trick with a flip pays the Kick; one grind or one flip more makes a Hat Trick with a spin.
+    const s = settle(input(bar(2, 0, 2, 1), 1, asks("flip", "spin")));
+    expect([s.letGo.length, s.short, s.kind]).toEqual([1, 1, null]);
+    expect(counterWords(s, 2)).toBe("Land 1 more to clear both debts");
+    // Two grinds on the bar with the Hat Trick not yet seen: two more grinds or two of the other kinds would do.
+    expect(counterWords(settle(input(bar(0, 2), 1, asks("grind"))), 1)).toBe("Land 2 more to clear the debt");
   });
 
   it("promise 22: with one feat on the bar and a second debt owed, 'Land 3 more to clear both debts'", () => {
@@ -328,7 +343,7 @@ describe("promise 50 (codex arm), the half built now", () => {
 
 describe("the settlement's own shape", () => {
   it("lets nothing go and misses nothing on an empty list, and never uses a symbol twice", () => {
-    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], refused: [], missing: emptyBar(), short: 0 });
+    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], refused: [], missing: emptyBar(), short: 0, kind: null });
     for (const b of bars(4)) {
       const s = settle(input(b, 1, asks("spin", "grind", "hands"), { arm: "codex" }));
       const used = s.letGo.reduce((u, l) => plus(u, { ...l.feat.uses }), emptyBar());

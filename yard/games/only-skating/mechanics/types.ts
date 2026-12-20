@@ -369,7 +369,8 @@ export type Receipt = { readonly id: string; readonly what: "cut" | "price" | "t
 
 /**
  * The debt's run state, `run.mech.debt`. `owed` oldest first. `letGo`: debts let go this run, by id (Pay Them Back; the
- * ending's fact). `seen`: Act 1's feats seen. `offers`: each offer answered (LN322, LN323: refusals by act).
+ * ending's fact). `seen`: Act 1's feats seen. `offers`: each offer answered, at its stop (LN322, LN323: refusals by
+ * act), one she walked on from or moved on from included: a fight's close answers every offer passed since the last.
  */
 export type DebtRun = {
   blessings: Blessing[];
@@ -378,7 +379,7 @@ export type DebtRun = {
   seen: Seen[];
   nextId: number;
   offer: Offer | null;
-  offers: { readonly act: number; readonly at: OfferPlace["at"]; readonly shown: number; readonly taken: number }[];
+  offers: { readonly act: number; readonly at: OfferPlace["at"]; readonly stop: string; readonly shown: number; readonly taken: number }[];
   receipts: Receipt[];
 };
 
@@ -421,6 +422,8 @@ export const DEBT_EV = {
   cut: "cut",
   /** A blessing handed back with its debt (session); n: the debt's id. */
   handedBack: "handedBack",
+  /** Walk on at an offer: the gods' answer by act (`gods/refused/act-N`); n: 1. */
+  refused: "refused",
 } as const;
 export type DebtEv = (typeof DEBT_EV)[keyof typeof DEBT_EV];
 

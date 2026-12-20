@@ -107,21 +107,12 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
   es.log.emit({ e: "energy", delta: n, after: es.enc.player.energy });
 }
 
-/** The debts a landing may let go now, in the arm's order: session, those whose Bailiff stood as she landed, oldest first; codex, every debt, newest first. */
-function asLanded(es: EncSim, s: DebtState, bar: ReturnType<typeof unpackBar>) {
-  const input = featsInput(es, bar);
-  if (armOf(es.game) !== "session") return input;
-  // The landing has dealt its damage when the debt hears it, so the board no longer says who stood as she landed; the
-  // debt's own list does (nothing in her turn knocks a Bailiff out: a card deals nothing when it is played, promise 1).
-  const stood = new Set(s.standing.map((b) => b.debt));
-  return { ...input, debts: s.owed.filter((d) => stood.has(d.id)).map((d) => ({ id: d.id, god: d.god })) };
-}
-
 /** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the blessing wakes, the owner's line once; promises 19 to 23, 44), says "we've seen that". */
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   const landed = end.heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
   if (landed !== undefined && s.owed.length > 0) {
-    const settlement = settle(asLanded(es, s, unpackBar(landed.n)));
+    // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
+    const settlement = settle(featsInput(es, unpackBar(landed.n)));
     for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
     for (const { debt: id } of settlement.letGo) letGo(es, s, id);
     if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");

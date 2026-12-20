@@ -13,6 +13,7 @@ import { armOf } from "../state.ts";
 import type { Blessing, DebtRun, DebtState } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { bailiffName } from "./bailiff.ts";
+import { answerPassed } from "./hub.ts";
 import { debtTuning } from "./tuning.ts";
 
 export function debtRunInit(_game: Game, _run: RunState): DebtRun {
@@ -25,7 +26,9 @@ const regrows = (game: Game, b: Blessing): boolean => b.id === "regrowth" && (ar
 /**
  * The fight's state written back to the run (a lost fight's too, so the over screen reads the run as it stood). A won
  * fight then takes the session arm's cut for each debt whose Bailiff came to it and is still owed, knocked out or not
- * (promise 46), and pays Regrowth: its 15 most health the fight it wakes, and its heal after every fight.
+ * (promise 46), and pays Regrowth: its 15 most health the fight it wakes, and its heal after every fight. Won or lost,
+ * every offer she passed since her last fight is answered once (`hub.ts` `answerPassed`), so an offer she moved on from
+ * is counted as one she walked on from (LN322, LN594).
  */
 export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtRun {
   const before = r ?? debtRunInit(es.game, es.run);
@@ -39,7 +42,7 @@ export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtR
     nextId: s.nextId,
     receipts: [...before.receipts],
   };
-  if (es.enc.outcome !== "victory") return next;
+  if (es.enc.outcome !== "victory") return answerPassed(es.game, es.run, next);
 
   if (armOf(es.game) === "session") {
     const t = debtTuning(es.game).cut;
@@ -60,7 +63,7 @@ export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtR
     if (was === undefined || !regrows(es.game, was)) raiseMostHealth(es, tuned["maxHp"] ?? 0);
     healRun(es, tuned["heal"] ?? 0);
   }
-  return next;
+  return answerPassed(es.game, es.run, next);
 }
 
 /** "owes 2: the Kick, the Catch", or null. In a fight, the fight's copy, so a debt let go stops showing at once. */

@@ -179,7 +179,7 @@ describe("the landing", () => {
     failsAsExample(() => promise30(fixture, naiveDeal));
   });
 
-  it("promise 52 (codex): the longest kind adds 4 times its length a symbol, 6 more beside a second kind, 28 more a turn ridden; spin's figure is half the owner's", () => {
+  it("promise 52: in the codex arm the longest kind adds 4 times its length a symbol, 6 more beside a second kind, 28 more a turn ridden; spin's figure is half the owner's", () => {
     const codex = withTuning({ bargain: "codex" });
     // 7.2 in the codex arm: 13, plus 17 for four spins at its spot, plus 4 × 16 for the run of four.
     const first = landingOf(...at(codex, { trickPoints: 13, bar: barOf({ spin: 4 }) }, FX.boss));
