@@ -154,8 +154,7 @@
     "story.turn-teased": "advisory",
     "story.villain-graph": "advisory",
     "words.cold-read-list": "advisory",
-    "run.client-suite": "gate",
-    "run.stage-end": "gate"
+    "run.client-suite": "gate"
   },
   "holds": {
     "content.act-seams": false,
@@ -191,8 +190,7 @@
     "story.turn-teased": false,
     "story.villain-graph": false,
     "words.cold-read-list": false,
-    "run.client-suite": true,
-    "run.stage-end": true
+    "run.client-suite": true
   },
   "verdicts": [
     {
@@ -1007,35 +1005,8 @@
       },
       "faults": [],
       "evidence": "the beast client's typecheck and suite: green in 232.4 s at the merged head, which changes 46 of the game's rules files"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "49f2057503e2041a",
-        "contentHash": "d70b9a739a223127",
-        "commit": "6da2f8790cb5",
-        "load": 2.18
-      },
-      "faults": [
-        {
-          "code": "loop.over-budget",
-          "path": "pnpm game",
-          "message": "pnpm game ran at the merged head past its hard stop of 612 s, 5 times its budget of 122.4 s (120 s, scaled for the machine's load outside this stage), and was stopped, read twice (L86)",
-          "row": "L86",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

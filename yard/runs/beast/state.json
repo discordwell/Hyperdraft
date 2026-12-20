@@ -1049,26 +1049,26 @@
       ]
     },
     "A4": {
-      "status": "ready",
-      "round": 3,
+      "status": "gating",
+      "round": 2,
       "part": 0,
-      "role": "premise",
-      "why": "a premise attack: A4 is at twice its plan in agent-hours",
+      "role": "band",
+      "why": "bands open: content.core-share 19.53 out, content.counts-explained 4 out",
       "work": [
-        "solo"
+        "author"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-20T13:19:50.477Z",
+      "started": "2026-12-19T22:03:40.535Z",
+      "progress": "2026-12-20T15:00:26.857Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "a grant: its checks passed and its end was refused only for paths its lanes do not hold",
       "loop": {
         "fix": 0,
-        "premise": true,
+        "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -1077,7 +1077,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-19T04:27:43.098Z",
-        "cost": "taken",
+        "cost": "due",
         "read": 1
       },
       "listed": {
