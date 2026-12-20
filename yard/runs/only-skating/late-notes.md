@@ -1643,3 +1643,52 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.
 - mark: instruction, kept
 - placed: T3
+
+## LN629
+
+- at: 2026-12-20T01:36:54.918Z
+- by: maintainer
+- rule: Scuff is a grown woman in her twenties, small and slight, in every word and picture of the game, and Velvet is a woman, because the secret ending of LN622 has the two kiss and the look stage found the story still writing Scuff as a kid and Velvet as he.
+- placed: T2
+
+## LN630
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: LN629: yard/games/only-skating/art/tables.ts still draws Scuff as 'a small, thin girl of about fourteen', 'teenage girl' or 'small girl' on 22 lines, and Velvet as 'a tall, thin, elegant man'. client/standins.tsx has 'a small girl' in a comment and client/views.tsx 'Velvet sitting on his rail'. The style those prompts drew is no longer painted (LN527), but game.json still names the table.
+- placed: T6
+
+## LN631
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Five things for the cold read's eye, none faulted at T2. (1) a2-home, Wheels: 'That'll be Velvet. She keeps to the duckboards.' At the pool she says Velvet has not touched the ground since she asked, so she knew and this line covers for it; it reads as Wheels keeping the gods' trick from Scuff, and a cold reader may read it as a slip. (2) a1-home in yard/games/only-skating/bible/story.ts: the first picture's note has Velvet sitting on the rail with her board across her knees, and the fourth line's note has her wheels a finger's width above the iron; whoever draws it needs her on the board. (3) a2-mid, Velvet: 'I sell to everybody in your way, Scuff. You'll come round.' is the nearest any line comes to carrying a fact for the plan. (4) a4-open, Velvet: 'He bought from me. They've come for it.' says 'it' before anything is named. (5) a4-free, Scuff: 'Look what eight of them did to me.': 'them' are blessings, and the game has four gods.
+- placed: T7
+
+## LN632
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Three things the story leaves in the rules' hands. An act's god speaks its offers, but the story means blessings of every kind to be on offer in every act: tying an act's offers to its god's kind would silence three of the four answers in that act. The 8x4 is itself what lets the last two debts go, so 'owes for none' becomes true on that landing, and Skate with her must be reachable after it while Velvet still stands at 1 health. And one rule sentence of the pack still stacks clauses on 'and' (yard/games/only-skating/mechanics/line/counts.ts: 'Land a 720 and it's four times, and the gods let one go.'), against LN494; it goes when spin's step is rewritten.
+- placed: T3
+
+## LN633
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: A reading of LN621 that is the rules' to settle: the story stands Bailiffs along the Last Park's rails on every run, 'on Velvet's account', whatever Scuff owes, so a line always has a foe to land on that is not Velvet. The owner's words read as Bailiffs who come for her own debts.
+- placed: T3
+
+## LN634
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Until Act 4 is built, a won run ends on Act 3's closing, One Session, and the bible's two endings and last page are never played. Ask T7-act3-ending still names scenes round 4 removed. When Act 4 is built: the seam into it heals her fully on Regular (the bible's seams, heal regular 1), so the pump room's rest heals nothing there, and the Rest's live choices are fixing the board and the gods' offer.
+- placed: T4
+
+## LN635
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop.
+- placed: T5

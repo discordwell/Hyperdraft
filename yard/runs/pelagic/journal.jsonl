@@ -344,3 +344,7 @@
 {"at":"2026-12-20T02:00:08.189Z","key":"trunk|T7|r1|p0|launch","event":"trunk","stage":"T7","round":1,"part":0,"when":"launch","from":"c2146b4a79ddaa72e7f8d0894338718c78337de7","to":"16f04d8c7d1b12de3c60b71afa1a16a74988ae0c"}
 {"at":"2026-12-20T02:00:20.154Z","key":"started|T7|r1|p0|wf_5d2f0f12-2d6","event":"started","stage":"T7","round":1,"part":0,"work":"build","run":"wf_5d2f0f12-2d6"}
 {"at":"2026-12-20T02:00:22.754Z","key":"started|T5|r1|p0|job","event":"started","stage":"T5","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-20T02:05:28.537Z","key":"job-ended|T5|r1|p0|1133710","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first","what":"the job (process 1133710) ended with no result; its output is in results/T5/r1/p0.job.log, and it is launched again"}
+{"at":"2026-12-20T06:18:11.666Z","key":"result|T5|r1|p0","event":"result","stage":"T5","round":1,"part":0,"work":"job","result":"results/T5/r1/p0.json"}
+{"at":"2026-12-20T06:18:11.666Z","key":"hours|T5|r1|p0","event":"agent-hours","stage":"T5","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-20T06:18:11.666Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
