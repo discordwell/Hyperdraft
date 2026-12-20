@@ -910,7 +910,11 @@ const LOUD_TITLE_ROOM = 71;
  * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7
  * r5, 2026-12-12): a Loud 1 card wore no Loud chip anywhere.
  */
-export type BeastFace = CardFace & { readonly loud: number | null };
+/**
+ * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
+ */
+export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
@@ -933,6 +937,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,
     upgraded: plus > 0,
+    id: c.card as string,
+    tier: c.tier,
   };
 }
 

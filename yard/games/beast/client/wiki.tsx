@@ -42,6 +42,20 @@ export function upgradesOf(cardId: string, upgraded: boolean | number): CardFace
   return out;
 }
 
+/**
+ * A card's upgrades by the shell's hook as kit/shell-things names it (`GameClient.upgradesOf(face, model)`; its
+ * "Added" contract), for the merge of that unit into this branch: `upgradesOf: (face) => upgradesFor(face)` in
+ * index.tsx. The card is the face's pack id (`id`, on every face the beast draws: table.tsx `faceOf`), else its name
+ * with a trailing "+" dropped; its tier the face's `tier`, else 1 for a face marked upgraded. Null for a face the pack
+ * does not hold: the shell then shows nothing.
+ */
+export function upgradesFor(face: CardFace): readonly CardFace[] | null {
+  const f = face as CardFace & { readonly id?: string; readonly tier?: number };
+  const name = face.title.replace(/\+$/, "");
+  const def = f.id !== undefined ? defOf(f.id) : Object.values(game.content.cards as Readonly<Record<string, CardDef>>).find((d) => d.name === name);
+  return def === undefined ? null : upgradesOf(def.id, f.tier ?? face.upgraded);
+}
+
 /** The fight as a refused action's Why sends it: the hand's cards, and each thing by name, loose or in the cage. */
 export function why(m: Model): WhyState | null {
   const enc = encounterOf(m.obs);

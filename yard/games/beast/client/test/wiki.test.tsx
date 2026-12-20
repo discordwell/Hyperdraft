@@ -28,7 +28,7 @@ import { TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import { deadLine, whyReason } from "../fight.tsx";
 import { bossThing } from "../grid.tsx";
-import { cardFace, foePage, tutorial, upgradesOf } from "../wiki.tsx";
+import { cardFace, foePage, tutorial, upgradesFor, upgradesOf } from "../wiki.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 
@@ -120,6 +120,15 @@ describe("the beast's cards in the wiki", () => {
     expect(up[0]!.text).toBe(cardTextAt({ game, combat: null }, def, 1));
     expect(up[0]!.upgraded).toBe(true);
     expect(upgradesOf("beast_surprise", topTier(game))).toEqual([]);
+  });
+
+  it("gives them by the shell's hook, from a face as the beast draws it (its pack id and tier) or by its name", () => {
+    const base = cardFace("beast_surprise")!;
+    expect(base).toMatchObject({ id: "beast_surprise", tier: 0 });
+    expect(upgradesFor(base)?.map((f) => f.text)).toEqual(upgradesOf("beast_surprise", 0).map((f) => f.text));
+    const named = { uid: 0, title: "Surprise!", text: "", kind: "", rarity: base.rarity, art: null, glyph: null, cost: null, upgraded: false };
+    expect(upgradesFor(named)?.length).toBe(topTier(game));
+    expect(upgradesFor({ ...named, title: "No Such Card" })).toBeNull();
   });
 });
 
