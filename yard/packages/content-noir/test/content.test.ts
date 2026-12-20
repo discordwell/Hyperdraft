@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content } from "../src/index.ts";
+import { content, noir } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
@@ -427,6 +427,13 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     }
     for (const relic of Object.values(content.relics)) for (const t of relic.passives.triggers) triggers.push({ where: `relic ${relic.id}`, trigger: t });
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
+  });
+
+  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Whenever you gain Grit, gain 1 Grit.'", () => {
+    const loop: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "gainGrit", n: 1 }] };
+    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Whenever you gain Grit, gain 1 Grit.");
+    expect(triggerFeedsItself(loop)).toBe(true);
+    expect(triggerFeedsItself({ ...loop, effect: [{ op: "block", amount: 3 }] })).toBe(false);
   });
 
   describe("F2: a condition on the subject's symbols or Drink stands only where a card is the subject", () => {

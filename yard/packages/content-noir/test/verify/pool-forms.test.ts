@@ -2,7 +2,7 @@
 // relics planted here from the plan's data: no card or relic file holds them yet. Form F0 is reaim-70.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
+import type { CardDef, CardFace, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, observe, relicId } from "@yard/core";
 import { DUMMY, POST, attackCard, caseOf, edit, end, enc, gameWith, play, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
@@ -144,5 +144,36 @@ describe("F3: your Block as a count", () => {
     expect(hp(after)).toEqual([[2, 194]]);
     expect(enc(after).defeated.length).toBe(1);
     expect(enc(after).player.statuses.grit).toBe(2);
+  });
+});
+
+describe("F4: a trigger on your Grit reads 'Whenever you gain Grit', and fires however you gain it", () => {
+  const allEnemies = { sel: "allEnemies" } as const;
+  /** Range Finder, from the plan: "Whenever you gain Grit, deal 2 damage to all enemies for each card in your window." */
+  const RANGE_FINDER = relic("f4_range_finder", [], [
+    { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "windowSize" } }, times: 1, target: allEnemies }] },
+  ]);
+  const GRIT = skill("f4_grit", ["boot"], [{ op: "gainGrit", n: 1 }]);
+  const spentGrit = { cost: 0, keywords: [], effect: [], spent: [{ op: "gainGrit", n: 1 }] } satisfies CardFace;
+  const SPENT_GRIT: CardDef = { id: cardId("f4_spent_grit"), name: "f4_spent_grit", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"], base: spentGrit, upgraded: spentGrit };
+  const EXPOSE_ME = skill("f4_expose_me", ["lens"], [{ op: "applyStatus", status: "exposed", stacks: 1, target: { sel: "player" } }]);
+  const g = gameWith({ cases: [POST_CASE], cards: [GRIT, SPENT_GRIT, EXPOSE_ME], relics: [RANGE_FINDER] });
+  const hp = (s: GameState) => enc(s).enemies[0]!.hp;
+  /** The case started with Range Finder and three cards in the window. */
+  const s0 = () => edit(start(g, { case: "forms_post", deck: deck("f4_grit", "f4_spent_grit", "f4_expose_me"), relics: ["f4_range_finder"] }), (c) => {
+    const p = enc(c).piles;
+    p.window = p.unseen.splice(0, 3);
+  });
+
+  it("a card that gains Grit sets it off: 2 damage for each of the 3 cards in the window", () => {
+    expect(hp(play(g, s0(), 1))).toBe(194);
+  });
+
+  it("a Spent: text that gains Grit sets it off too", () => {
+    expect(hp(end(g, s0(), [2]))).toBe(194);
+  });
+
+  it("another status put on you does not", () => {
+    expect(hp(play(g, s0(), 3))).toBe(200);
   });
 });

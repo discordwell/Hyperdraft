@@ -336,6 +336,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "statusApplied": {
       const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
+      // Form F4 of the doubled pool: every card says it gains Grit, so the trigger on your Grit says so too.
+      if (trigger.to === "player" && trigger.status !== undefined && trigger.status === hitBonusStatus(statusTableOf(tc.game))) return `Whenever you gain ${status}, ${cond}${body}.`;
       return trigger.to === "enemy"
         ? `Whenever you apply ${status} to an enemy, ${cond}${body}.`
         : `Whenever ${status} is applied to you, ${cond}${body}.`;
