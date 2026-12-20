@@ -606,7 +606,7 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
       </div>
       {more !== undefined && (
         <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_MORE_W, height: TAP, display: "flex" }}>
-          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP }}>
+          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
             {more.label}
           </UiButton>
         </div>
