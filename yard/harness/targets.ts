@@ -1189,6 +1189,22 @@ export const LIMITS = {
   // 7.4: what a page shows (the HD check, 2026-12-09: every word at 5 px, and a dark veil over the hand, passed)
   "screen.text-floor": { what: "The smallest drawn text a page may show, at each size of the grid in its order", value: [8, 7.5, 8, 9.5, 13], unit: "px", from: "measured", proposed: false, section: "7.4", heldBy: "`screen.text-size`: a page whose smallest text at a size is under it fails.", note: "Measured 2026-12-09 (harness unit HE) on every page of the first game (its own client, facts of build 11418302ec3f: 8.51, 8.0, 8.51, 10.21 and 13.62 px, the least a frame draws at each size, a sign in the office picture and the fight's rules lines) and of the fixture on the client template (11, 10.31, 11, 13.2, 17.6 px), each rounded down to the half pixel, then one half pixel lower (the HE check, 2026-12-09: a fresh build of the same frozen client drew the same sign at 7.95 px at 1280x720, so a floor on the least measured value fails a page nothing changed on): both pass, and every word at 5 px fails. To move it: run the facts step on a game whose accepted page draws smaller words, name the page and its size here, and set the size's floor to what it draws. Never move it for a page nobody accepted." },
   "screen.contrast-floor": { what: "The faintest drawn text a page may show: a text run's colour against the paint around its letters in the page's photograph, as a WCAG ratio", value: 2.5, unit: ": 1", from: "measured", proposed: false, section: "7.4", heldBy: "`screen.text-contrast`: a page whose faintest measured run, runs under a layer apart, is under it fails.", note: "Measured 2026-12-09 (harness unit HF) on every page of the first game (its own client at the trunk's one tuning, a fresh build 6bc76f13adce, 1690 pages of 338 frames: the faintest 2.65, the Fence's relic prices, at every size) and of the fixture on the client template (the stub, 155 pages: 7.44, a day's count on the run layer), rounded down to the tenth, then a tenth lower; a second fresh build read every run the same. Runs the facts step finds under a layer that is not theirs are held apart (the first game's IN PLAY under a speech bubble read 1). Dark words on a dark panel read 1, and the facts step's live plant of them fails. To move it: run the facts step on a game whose accepted page draws fainter words, name the page and the run here, and set the floor a tenth under what it reads. Never move it for a page nobody accepted." },
+  // The phone (the YARD kit, DESIGN 1.1; LN472, the owner, 2026-12-19: "I'm growing rather fond of my roguelikes and I
+  // want to play them on my phone."). Read on the pages of a game whose client lays out the phone form, at each size of
+  // PHONE_GRID, in CSS px: the phone box is drawn at scale 1, so a design px is a CSS px. The shell's own copies
+  // (packages/shell/src/theme/css.ts PHONE, stage/resolution.ts STAGE_CAPS) are held to these by harness/test/phone-limits.test.ts.
+  // A finger's least target: a control's (or a tooltip anchor's) smaller side, padding counted, words inline in a sentence exempt.
+  "screen.phone-press": { what: "The least side of anything a finger presses on a phone page: a control, or an anchor of words", value: 44, unit: "CSS px", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "`screen.phone-press-size`: a pressable thing whose press area is smaller on a side fails." },
+  // The least text a phone page draws, any words.
+  "screen.phone-text": { what: "The smallest text a phone page draws", value: 11, unit: "CSS px", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "`screen.phone-fits`: a run of words drawn smaller fails." },
+  // The least rules text (`[data-words=rules]`, a card's or a rule's words) a phone page draws.
+  "screen.phone-rules": { what: "The smallest rules text a phone page draws", value: 12, unit: "CSS px", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "`screen.phone-fits`: rules drawn smaller fail." },
+  // The stage's buffer pixels per CSS px on the phone form, the 2D stage's and the 3D stage's.
+  "screen.phone-ratio": { what: "The most buffer pixels a stage draws per CSS px on a phone, the 2D stage's and then the 3D stage's", value: [2, 1.5], unit: "times", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "The phone run's frame record (packages/shell/gfx/input/phone-frames.touch.spec.ts) prints each stage's backing size against it.", note: "The shell's starting values (the YARD kit's shell-box unit), to be read against the phone run's frame times." },
+  // The phone run's stand-in for a phone: Chromium at this device scale, its CPU slowed this many times.
+  "screen.phone-device": { what: "The phone run's stand-in for a phone: the device's pixel ratio, then how many times Chromium's CPU is slowed", value: [3, 4], unit: "ratio, times", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "The phone run's frame record and the phone facts' contexts.", note: "A stand-in, not a phone: headless Chromium on a machine with no GPU draws WebGL in software (SwiftShader), so its frame times are a loaded machine's, and only their order between builds and games reads." },
+  // The median frame of a fight on the phone stand-in above which the phone run writes a finding.
+  "screen.phone-frame": { what: "The median frame time of a fight on the phone stand-in, above which the phone run writes a finding", value: 33, unit: "ms", from: "design", proposed: false, section: "DESIGN 1.1 (YARD kit)", heldBy: "The phone run's frame record: a finding, printed and kept, never a failed loop." },
   "screen.cover-floor": { what: "How much of a card in reach must show through what lies over it during a pending choice: read in cells, how far its brightness as drawn follows its brightness with everything over it lifted, the second least cell, times its own opacity", value: 0.3, unit: "of the card's spread", from: "measured", proposed: false, section: "7.4", heldBy: "`screen.hand-veiled`: a card in reach that shows less fails.", note: "Measured 2026-12-09 (harness unit HE): the darkest the games' own pages leave a card in reach is the first game's veil over the hand during a scry choice, 0.4 on all 100 such cards; the fixture's cards show whole (1); a 90% black veil laid over the hand shows 0.098 (the facts step's live plant, on both games). Read again by cells (the HE check, 2026-12-09: each card's part that shows least, so a bar over the cards' words counts): the first game's veil still 0.4 (120 cards, build 8c61177be182), the fixture's cards 1. The floor is a step below the darkest accepted veil. To move it: a game whose accepted page draws a darker veil over cards a choice needs names the page here; the floor goes a step below that page's reading, and stays above the plant's. Since HF (2026-12-09) it holds play turns too: no game's own page leaves a card in hand under 1 on a play turn (the first game 7325 cards, the stub 375), and the live plant of a 90% veil there reads 0.097 on both." },
   // BRIEF 5.24: what a fight asks of the player (harness unit HJ-B; packages/sim/src/fight-asks.ts, fight-pay.ts)
   "fights.read-runs": { what: "Runs of the game's strongest player on Hard whose fights the fight checks read (confirm seeds)", value: 24, unit: "runs", from: "design", proposed: false, section: "BRIEF 5.24", heldBy: "harness/checks/fights/run.ts: the boards every fight check plays again.", note: "The lines below were measured on 24. The bill on a loaded machine at 2 workers: the first game's boss-acts read 77 minutes and its first-turn read 38 (509 boards), the second game's whole set about 15 seconds (it drafts no card). Fewer runs cut the first game's bill in proportion and read fewer of its bosses' forms; a line read on fewer is read again." },
@@ -1226,7 +1242,11 @@ export const POOL_REFERENCE = {
 
 export type LimitId = keyof typeof LIMITS;
 
-/** The window sizes every recorded frame is checked at, width by height (DESIGN 7.4). Below the smallest the client scales and says so. Phones are not supported. */
+/**
+ * The window sizes every recorded frame is checked at, width by height (DESIGN 7.4). Below the smallest the client scales
+ * and says so. A phone is read at sizes of its own (PHONE_GRID), never here: every reader of this grid holds its sizes by
+ * position (the text floor's list, the plants' 1440 by 900 and 1024 by 768) and a set missing one of them fails.
+ */
 export const SIZE_GRID = [
   [1024, 768],
   [1280, 720],
@@ -1234,3 +1254,19 @@ export const SIZE_GRID = [
   [1920, 1080],
   [2560, 1440],
 ] as const;
+
+/**
+ * The window sizes a phone page is read at, width by height, held landscape (the YARD kit, DESIGN 1.1; LN472): the
+ * screens of an iPhone 14 (844 by 390), of the largest iPhones (932 by 430) and of a common Android phone (800 by 360),
+ * as a game added to the home screen draws on them, and 750 by 340, Safari's own viewport on an 844 by 390 iPhone under
+ * its bars (Playwright's `iPhone 14 landscape`). Read only for a game whose client lays out the phone form.
+ */
+export const PHONE_GRID = [
+  [844, 390],
+  [932, 430],
+  [800, 360],
+  [750, 340],
+] as const;
+
+/** The phone sizes held upright, where a phone-form game asks to be turned ("Turn the phone.") and keeps its page under the ask. */
+export const PHONE_TURNED = PHONE_GRID.map(([w, h]) => [h, w] as const);
