@@ -79,6 +79,22 @@ test("by a finger: a removal two and three taps away, tapped through, each part 
   ]);
 });
 
+// The kit verifier of harness-via, round 1, 2026-12-20: a drawer of one part at a time under one BACK, kept across the
+// parts, a step back at each tap, failed ("has no way back"), and with every element made anew at each draw a part with
+// no way back of its own passed.
+test("by a finger: a drawer under one BACK kept across its parts, a step back at each tap, backed out of; a part with no way back of its own, its elements made anew, named", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const f = await finger(page, browserName);
+  const by = { kind: "touch", finger: f } as const;
+  const BACK = '[data-control="back"]';
+  await openChain(page, { chain: 3, drawer: "steps" });
+  expect(await backOut(page, "removeCard:2", by)).toBe(`removeCard:2: ${SERVICES} opened ${CARDS}, and ${BACK} closed it with nothing changed; ${CARDS} opened ${OPENER}, and ${BACK} closed it with nothing changed; ${OPENER} opened ${removal(2)}, and ${BACK} closed it with nothing changed`);
+  expect(await perform(page, "removeCard:2", by)).toBe("click");
+  expect(await revision(page)).toBe(1);
+  await openChain(page, { chain: 3, noBackAt: 1, recreate: true });
+  await expect(backOut(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
+});
+
 test("by a finger: a part of the way with no way back, and a second control of the way that acts when tapped twice, named", async ({ page, browserName }) => {
   test.setTimeout(180_000);
   const f = await finger(page, browserName);

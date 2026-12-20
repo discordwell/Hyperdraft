@@ -9,7 +9,8 @@ import type { ShellHooks } from "../src/page.ts";
  * Each legal action's control: the selector of the control it is made on and whether it is on the page, and for a
  * click reached through other controls (`Gesture`'s `via`), each of them in order, its selector and which of the
  * elements it names are drawn (their places among all it names, as a locator's `nth` counts them). The shell's own
- * title and new-run pages, before a run, are not the game's. `back`: what a `WaysBack` ask found (-1 when none was asked).
+ * title and new-run pages, before a run, are not the game's. `back`: what a `WaysBack` ask found (-1 when none was asked,
+ * or none was found); `stepBack`: it is the way back of the part under the one asked of, so its press must be a step back.
  *
  * A control behind a click, and each control of its `via` (its openers), are on the page when drawn, as a player sees
  * one: in the page, with a box, shown (not hidden, not clear: `visibility`, `opacity`, `content-visibility`, here or
@@ -29,15 +30,24 @@ export type ControlsRead = {
     readonly via: readonly { readonly sel: string; readonly drawn: readonly number[] }[] | null;
   }[];
   readonly back: number;
+  readonly stepBack: boolean;
 };
 
 /**
- * The ways back (`sel`, the elements marked as one) drawn now: `keep` keeps them in the page; `new` finds the place,
- * among all `sel` names, of the first drawn that was not kept (-1 for none): the one a press drew, showed or marked.
- * `layer` (0 when absent) keeps them apart for each control of a `via` pressed in turn: the ways back kept before the
- * `layer`th press, so each layer's own is told from the ones the layers under it drew.
+ * The ways back (`sel`, the elements marked as one) drawn now. `keep` keeps them in the page, each as its element and
+ * its place (its box on the page and its words). `new` finds the way back of what the press after the keep opened: the
+ * place, among all `sel` names, of the first drawn that was not kept, as an element nor in a place, as a player sees one
+ * (the one a press drew, showed or marked); where every one not kept as an element stands in a kept place (a page that
+ * makes its elements anew at each draw), the first of those, unless `under`. `under`: a part of the way lies open under
+ * the one asked of (a layer past the first, or a way started part-way); with no new way back, that part's (the one found
+ * for the layer under, or, with none found, the last drawn of those kept), the same element or one made anew in its
+ * place, is the way back, and `stepBack` says its press must close what the last press opened and no more (the kit
+ * verifier of harness-via, round 1, 2026-12-20: a drawer of one part at a time under one BACK, kept across the parts, a
+ * step back at each press). -1 for none. `layer` (0 when absent) keeps them apart for each control of a `via` pressed
+ * in turn: the ways back kept before the `layer`th press, so each layer's own is told from the ones the layers under it
+ * drew. A keep at layer 0 starts a way afresh.
  */
-export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number };
+export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number; readonly under?: boolean };
 
 /** Run in the page (`page.evaluate(controlsRead)`, or `page.evaluate(controlsRead, ways)`): self-contained. */
 export function controlsRead(ways: WaysBack | void): ControlsRead {
@@ -128,15 +138,46 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
     return r.width > 0 && r.height > 0 && shown(el) && reached(el, r);
   };
   let back = -1;
+  let stepBack = false;
   if (ways) {
-    const w = window as unknown as { __yardBack?: WeakSet<Element>[] };
+    /** Where a way back stands as a player sees it: its box on the page (as though nothing round it were scrolled), to the pixel, and its words. */
+    type Place = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly words: string };
+    const placeOf = (el: Element): Place => {
+      const r = el.getBoundingClientRect();
+      let [x, y] = [r.left, r.top];
+      for (let a = el.parentElement; a !== null; a = a.parentElement) [x, y] = [x + a.scrollLeft, y + a.scrollTop];
+      return { x, y, w: r.width, h: r.height, words: (el.textContent ?? "").trim().replace(/\s+/g, " ") };
+    };
+    const at = (a: Place, b: Place): boolean => a.words === b.words && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1;
+    type Kept = { readonly els: WeakSet<Element>; readonly places: readonly Place[] };
+    type Own = { readonly el: Element; readonly place: Place };
+    const w = window as unknown as { __yardBack?: { kept: Kept[]; own: (Own | null)[] } };
     const all = [...document.querySelectorAll(ways.sel)];
     const layer = ways.layer ?? 0;
-    const kept = (w.__yardBack ??= []);
-    if (ways.mode === "keep") kept[layer] = new WeakSet(all.filter(drawn));
-    else back = all.findIndex((el) => drawn(el) && kept[layer]?.has(el) !== true);
+    if (ways.mode === "keep" && layer === 0) w.__yardBack = { kept: [], own: [] };
+    const book = (w.__yardBack ??= { kept: [], own: [] });
+    const now = all.filter(drawn);
+    if (ways.mode === "keep") book.kept[layer] = { els: new WeakSet(now), places: now.map(placeOf) };
+    else {
+      const k = book.kept[layer];
+      const keptEl = (el: Element) => k?.els.has(el) === true;
+      const keptAt = (el: Element) => k !== undefined && k.places.some((p) => at(p, placeOf(el)));
+      // Drawn by the press, as an element and in a place; then, on the first layer, made anew where one stood.
+      let found = now.find((el) => !keptEl(el) && !keptAt(el)) ?? (ways.under === true ? undefined : now.find((el) => !keptEl(el)));
+      if (found === undefined && ways.under === true) {
+        // The way back of the part under it: the one found for the layer under, or one made anew in its place; else the
+        // last drawn of those kept before the press.
+        const under = layer > 0 ? book.own[layer - 1] : null;
+        found =
+          (under === null || under === undefined ? undefined : now.find((el) => el === under.el) ?? now.find((el) => at(under.place, placeOf(el)))) ??
+          now.findLast((el) => keptEl(el) || keptAt(el));
+        stepBack = found !== undefined;
+      }
+      book.own[layer] = found === undefined ? null : { el: found, place: placeOf(found) };
+      back = found === undefined ? -1 : all.indexOf(found);
+    }
   }
-  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return { kind, controls: [], back };
+  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return { kind, controls: [], back, stepBack };
   return {
     kind,
     controls: y.legal().flatMap((l): ControlsRead["controls"][number][] => {
@@ -152,6 +193,7 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
       return [{ key: l.key, at, on: document.querySelector(at) !== null, via: null }];
     }),
     back,
+    stepBack,
   };
 }
 
