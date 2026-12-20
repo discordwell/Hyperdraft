@@ -6,8 +6,10 @@
 // stops; rows 6 and 10 are scenes every road crosses, with no stop; row 1.5 is home, a talk. So the map has nine rows of
 // stops, the core's 0 to 8 (`STORY_ROWS`), and the boss after them:
 //
-// - row 0 (story 1): the act's first fight, one stop every road starts from, dealt from the act's two or three
-//   (`first`; the run's own cold open first, core `run.coldOpen`);
+// - row 0 (story 1): the act's first fight. In Act 1 it is one stop every road starts from, the run's own cold open
+//   (`first`; core `run.coldOpen`), which the run goes straight on to after the call. In Acts 2 and 3 it is a fork, one
+//   stop for each of the act's first fights (`opens`), so the page is shown after the act's opening and the fight
+//   starts when the player sets out for one (story 8.2, 8.3; B5.14-seams: no forced fight follows a boss);
 // - rows 1 to 7 (story 2 to 5 and 7 to 9): the pool's stops, two to four a row;
 // - row 8 (story 11): Rests only, so every road can rest before the boss.
 //
@@ -126,7 +128,12 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 
 /** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
-const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
+/**
+ * The acts this pack builds. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home
+ * is its Rest; core's `ActNo` holds three acts, so its scenes wait for T4 to build the act.
+ */
+const BUILT_ACTS: readonly number[] = [1, 2, 3];
+const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
 export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
@@ -197,4 +204,9 @@ export const MAP: MapRules = {
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
+  // Acts 2 and 3 open on their page, with each of the act's first fights a stop of row 0 (T2 round 5, 2026-12-20; the
+  // story's seams, `story.seams`: the page is the safe place between an act's opening and its first fight). Until then
+  // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
+  // started with no page before it.
+  opens: "fork",
 };

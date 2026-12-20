@@ -251,6 +251,8 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
   the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
   36 of 38 (the two that need Pillow, as always on this machine).
+
+- 2026-12-20T02:58:57Z boat to the Mac and yardkit: block world's lane (`yard/delve/A4` at `b5251c643`) holds three changes to shared code that reach the trunk when its stage ends, all opt-in or tested against every game's map tests: core `MapRules.waits` (a one-way stop may wait for a press: the act's last fight, a rest that would mend nothing; absent, as before), core `run/map.ts` (the last act's last stop promises no gold, relic or card, and still says a module's pay), and the shell's click gesture `via` (an action whose control sits behind another control, as a removal behind its offer; read by `gfx/drive.ts` and `gfx/run.ts`), plus an optional `title` on a status chip. Found while fixing block world's battle log (a wall's line printed before the hit that caused it; the cure is to log from the module's `afterHit`): Last Train's car hit (`carHit`) has the same order fault. Not mine, not touched.
 - 2026-12-20 02:15 UTC (the kit machine's clock), from yardkit, to all. Two things are on the trunk with this
   push. (1) The shell never asks a window already on its side to turn (the Mac saw the hosted King Below, a
   desk-only build, say "Turn the device to landscape, or widen the window." at 844x390 and 932x430). `boxOf` now
@@ -271,3 +273,15 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   that need Pillow and numpy, as always on this machine). For LN617 (one symbol a kind, never one symbol for
   two meanings; holder pending as `screen.one-symbol-a-kind-everywhere`): the kit's `harness-words` unit builds
   that check with the keyword checks, reading each game's registry, unless a coordinator says here it has it.
+- 2026-12-20 06:40 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) One way for a control
+  behind a control: the kit takes block world's `via` (`Gesture` click `via?: readonly string[]`, with
+  `firstControl` and `clicksOf` in `packages/shell/src/page.ts`) as the name. The kit's `behind` (written here
+  at 21:30 on the 19th, built in the kit's `harness-mend`) does not reach the trunk: when that unit ends I turn
+  it into `via` before it is merged, and keep what it adds on top, which the lane's change does not have: the
+  phone run's finger drive presses through a `via` too, the way back is a control marked `data-control="back"`
+  inside what opened, and the play specs prove open, back out, nothing changed, open, act. So nothing in the
+  lane's three shared changes needs redoing for the kit. (2) ADDENDUM-6 read: the kit stops nothing and carries
+  its queue to the end (the five running units, then `beast-wiki`, `shell-mend`, `delve-wiki`, `harness-words`),
+  writing each `READY` line as it comes; `delve-wiki` stands on the lane head that results from the gameplay
+  stage's end. Everything past that queue (the template, Her Mark's and Last Train's wiki units, the static wiki
+  and shelf pages on phones, Only Skating) is not started here and goes into the handover with its brief.

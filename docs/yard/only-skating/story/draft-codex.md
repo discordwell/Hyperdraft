@@ -1,711 +1,716 @@
-**Frame.** The road to the Deep End, told through a skate zine passed from rider to rider.
-**Why.** The city, front and dome each give Scuff a different surface to ride and somebody who wants her off it. The cast, route and scene order stand. The telling changes at the stash, at the bunker and at the pool so the pictures and the player's choices agree.
+Frame — The Deep End. Scuff follows a route drawn by other skaters through a city, a front and a collector's dome to ride the oldest pool anyone knows.
+Why — The intro, the three-act ride, the cast, the description and the dark look stand. The ride now shows what Velvet sold, what she owes and where she went. Scuff can follow her into the park the collector kept off the map.
 
 ## 1. The hook
 
-Skate through a war to reach the oldest pool in the world before its owner fills it with sand.
+**Scuff skates through a war to ride the oldest pool she knows, then goes after a skater the dark gods are trying to take.**
 
-**To a friend.** “I’m skating through a war to get to a pool.”
+To a friend — “I skate through a war to find this old pool.”
 
-**Premise.** Wheels gives Scuff a zine with a route from their cathedral city to the Deep End, a drained pool nobody alive has ridden. She has to get past conscripts who want her loot, a camp that wants her for dinner and a collector who would sooner bury his pool than let her skate it. She can borrow power on the way, but somebody will come to collect unless she lands a feat that clears the debt, like the 720, spin’s Ultimate.
+Scuff takes Wheels's zine, with a route to a pool nobody in their shop has ever ridden. Three parties have different reasons to stop her, and the woman selling them power has already paid for hers with the ground beneath her feet. When the owner of the pool opens his last gate, Scuff has one more place to ride and a chance to get Velvet out alive.
 
-The pool is worth the trip to Scuff before anyone chases her. Each act gives her a closer look at what the collector does to a good spot. The last page holds the line she actually rode. Use the hook above as the title pitch.
+The title, game page and shelf keep the owner's description, exactly:
+
+> In the grim darkness of the far future, there is only skating
+
+The description gives the setting and the activity. The hook is the outline's sentence about this run. The intro supplies the player's version through the map, the pool and Scuff's decision to go.
 
 ## 2. Three titles
 
-| Title | Game, film and book searches on 2026-12-19 | Decision |
+| Title | Games, films and books | Decision |
 |---|---|---|
-| **Only Skating** | Steam store title search returned zero. English Wikipedia exact-phrase title search across works and Wikidata label search returned zero. Open Library title search returned zero. | Pick. The owner’s title stands. “Skating” is clear with a board on the cover. |
-| **Borrowed Bearings** | The same game, encyclopedia and entity searches returned zero. Open Library returned one fuzzy result, *Norton and the Borrowing Bear*. No exact book title surfaced. | The loan would sound like a required part of the trip. |
-| **Concrete on Credit** | The same game, encyclopedia and entity searches returned zero. Open Library returned zero. | It sells the bargain ahead of the pool. |
+| **Only Skating** | Steam and Apple's movie catalog returned no titles. Open Library returned books in the Girls Only/Silver Skates series. Wikipedia surfaced unrelated skating and hockey entries. No exact game, film or book title in these results. The saved five-source name row also stands. | **Keep.** LN309 leaves the owner's title in place. It fits the way Scuff sees the city and every place after it. |
+| Down to the Coping | Steam, Apple's movies and Wikipedia returned no titles. Open Library returned a book about coping. No exact title in these results. | The approach to the pool is only part of the ride. |
+| Last Dry Pool | The same four searches returned no entries for this phrase. | It puts the whole run's weight on one pool. Scuff thinks of the Deep End as the last one until she has ridden it. |
 
-IMDb’s public title suggestions also returned no exact film title for any candidate. Only Skating and Concrete on Credit produced fuzzy suggestions. Borrowed Bearings returned none. The checks cover these catalogs.
-
-The theme’s opening sentence stays in the brief. In play, the title is **Only Skating** and the first picture shows a girl skating over an army. The title stands on the cover. At the lift Scuff asks if she can have the square put back.
-
-The title needs no sweep. The new hook does. Replace the manifest pitch and the title-screen pitch, the intro’s goal copy, the wiki’s opening pitch and any quoted old pitch in the public build or stop page. Put the same pool drawing and 720 on the zine, the intro’s close-up, the boss approach and the last page. Update image descriptions and any baked story copy with those pictures. The role of the zine binds those places. Runtime identifiers refer to role, act and slot. The existing harness working ID predates the title. See §12 for the identifiers that need a coordinated migration.
+Steam store search, Apple movie search, Wikipedia article search and Open Library title search used the full phrase. These are catalog results. Keep the manifest title and description as their single sources. Use act and slot, character role and object role for new keys. The stable run selector is its working id. Sweep the inherited identifiers with the consumers listed in §12.
 
 ## 3. The villain
 
-**Velvet** is an old skater who makes a living selling the dark gods’ gifts. He wants buyers wherever he can find them. He used to take falls hard, so he bought a way never to fall. His wheels have been hanging just off the ground ever since. Wheels knows who he was and is willing to say what he asked for once Scuff has tried to skate with him. He sells to Scuff and her hunters on the same terms. He stays out of the fights.
+Velvet is the face of the bargain. At the stash she pulls Scuff up onto the rail by the hand. Scuff spots the gap beneath Velvet's wheels before she gets a good look at the wares. Velvet can get a blocked route moving. She has the Colonel's receipt in her coat, she knows the way through the trenches and she knows what Wheels paid. She takes the gods' sales out herself because she believes every buyer she brings them puts her own fall further off. What she knows for certain is that the thing inside her wakes every time she comes close to a hard landing.
 
-| Boss | What the player gets before the fight |
-|---|---|
-| Colonel Grimshaw, Act 1 | Tolley’s squad empties Wheels’s shop in the call. At the only gate the wagon is wedged between the piers. From its hatch the Colonel tells his men, “That bag is your back pay. Bring it here.” She has to move his wagon to skate through. |
-| Suet the Cook, Act 2 | The camp lays a table across the only highway to the dome. Nibs keeps his hands off her bag when the Cook calls him over. The Cook hangs him above the pot. Scuff says to the Cook, “Put him down. I’m right here.” She has to get Nibs down to get past. |
-| Lord Alabaster, Act 3 | The old square from Act 1 hangs inside the dome. The pool from her zine sits beyond it. At its rim the lord tells the crew, “Bring the sand over here.” The carts are at the coping when she comes back from Rest. She has to stop him to leave a pool anybody can skate. |
+The dark gods paid Velvet's old wish in full. She asked to never fall off her board again. Her wheels now hang just short of any ground. The gods have lodged a single creature inside her to keep that promise and own what the promise leaves of her. The gift holds her up. The creature inside her keeps her from getting free of the board. Its hand follows hers an instant later, as though another rider is learning her stance inside her coat. The collector took the park off the map years ago. Before her deal, she skated that park while it was still in the open. After the last sale, the pale seam in Velvet's coat keeps widening even after she pockets the receipt. She goes through the park's old delivery shaft to make her last run in private. Scuff has to get there on wheels, through the lower grate.
 
-Velvet stakes all three. At the gate he takes his glove off the wagon's newly lit power fitting. At the Cook’s fire Scuff sees him take the wrapping off the cleaver and give it to the Cook. At the coping the lord points him toward the carts: “Can you keep her off the floor?” Velvet offers his hand. The lord takes it, the same light runs into his glove, and the concrete bucks. The lord bought help with the skater in front of him. Each boss acts on his own want.
+The creature is the demon that answers for all four gods. It has a visible body of its own once it comes out, with the weight of a fallen lift gate. Velvet stays alive through the separation if Scuff wins. The creature wants the rest of the bargain, which means a body it can take out of the park. It tries hers first. It has the pale suspended fittings seen in the offers, with one seam running through them like the gap beneath Velvet's board. A joint bends the wrong way once. Leave the body horror there.
+
+| Act | Who gives the boss power and where the player sees it | Why the fight has to happen and the line before play |
+|---|---|---|
+| 1 | Velvet sold Colonel Grimshaw a fitting that makes the Pay Wagon move under its seized load. At the gate she pulls her hand from the socket and the wagon starts. The Colonel gives her a signed slip. | The Levy have taken Wheels's shop as back pay. The wagon plugs the only gate out, with Scuff's bag next on the invoice. The Colonel calls through the hatch, “If you want through, leave the bag.” Scuff closes her hand over the zine and drops in. |
+| 2 | Velvet seats the same pale fitting in Suet's cleaver. The Cook tests it by cutting through the lip of a cookpot. It bites far deeper than he meant to cut. | His camp straddles the only road to the dome. He hangs Nibs over the pot for refusing to fetch her. Scuff pulls up at the chopping block. “Put him down. I'm right here.” |
+| 3 | At the coping Alabaster takes a fitting straight from Velvet. He sets it in the lip of the pool and the floor lifts towards her wheels. He bought a floor nobody could ride. | He has already lifted spots out of the city and the front. He will fill this one before he lets her leave a mark on it. Alabaster tells the Attendants, “If she drops in, tip it.” The carts tip when Scuff crosses the coping. |
+| 4 | Velvet answered to the gods before the first picture. The first three sales show the fitting in hired hands. Now the pale joint from those fittings moves under her coat. The Bailiffs take the same slips she took at the other deals. | Velvet cuts across Scuff's line at the only exit under the far ramp. Her hand is trying to pull the board away while it keeps coming. “Get out of my way. I can't stop it.” Scuff drops her bag on the dry deck by the entrance, out of reach, and comes back around. After the second hit Scuff sees the demon go for her board. “Velvet, stay down.” |
+
+The three customers choose what to do with their power. Velvet supplies it. The demon answers to the sellers and comes through Velvet at Act 4's boss. In the bible the first three bosses' stake points to Velvet. The fourth boss is Velvet herself, with her own tie to the sellers. The demon serves the sellers. The sellers are the common root. Use those edges. A self-edge on Velvet would hide the person who backed her.
 
 ## 4. A recurring cast
 
-The name plates are part of the first encounter with a person or group. The descriptions in picture and passage columns throughout are directions for pictures. Quoted dialogue and marked labels are screen copy. Use each cast line at its listed scene.
-
-| Person | Wants | Fears | Line and placement | Introduction |
-|---|---|---|---|---|
-| **Scuff** | A session in the Deep End | Being pinned where her board cannot take her | To Wheels in picture two, “Can I take this? I want to skate that pool.” | Her name on the first picture as she clears a rail on a four-wheel skateboard. |
-| **Wheels** | To see somebody ride the pool, and to keep this rider in one piece | Seeing Scuff buy what she bought | To Nibs in the bunker, “I took their speed. They took my legs.” | Scuff comes to her workbench in picture two. Shop plate identifies its owner. |
-| **Velvet** | Buyers and a reason to keep showing up at spots | The gods getting tired of him | At the stash, to Wheels, “I can still get down the stairs faster than you.” | Wheels names him under the rail. His board gives back the same faint light as the gift. |
-| **Nibs** | A turn on a board | Finding himself over the pot | At the front, to Scuff, “Can I have a go when you’re done?” | He introduces himself below the lip of a trench after holding a crossing plank steady for her. |
-| **Sergeant Tolley** | To bring his men home with a sack worth handing in | Going back empty again | To a trooper in the call, “Put her booty in a separate sack.” | His name plate over the order he holds out at the shop. |
-| **Colonel Grimshaw** | To give his men something they will take for back pay | Being left alone in the wagon with those men outside | At the gate, “That bag is your back pay. Bring it here.” | Tolley reads his signature at the shop. The Colonel first speaks at the gate. He leaves for good after the Act 1 closing picture. |
-| **Suet the Cook** | To serve dinner before the camp turns on him | An empty pot with the whole camp waiting | To Nibs on the old road, “You were supposed to bring her back.” | Nibs points out his pot and names him in the Act 2 opening. Suet is seen up close at the fire. He leaves for good after the Act 2 closing picture. |
-| **Lord Alabaster** | Every spot he owns kept as he found it | A permanent wheel mark | At the Act 1 lift, “Please get off my square.” | An Attendant names him over the lifting winch. |
-| **An Attendant** | An exhibit it can sign off as clean | The lord finding a mark after inspection | At the lift, “Lord Alabaster is having this moved.” | Identifies itself on its staff badge as it moves a rope into Scuff’s path. This is the speaking guard. Other guards have their own portraits and anonymous role plates. |
-| **The dark gods** | Someone to take their power and somebody worth watching use it | An eternity of the same falls | At the stash, to Scuff, “You can try it now. We’ll come for payment later.” | Wheels calls the voices the dark gods in the approach to the stash, before the wrapped gift is exposed. |
-
-The other speakers are local to their encounters. Their face and encounter plate introduce them before their one line. The Floating Man is one of the Owing. The two Licensed pieces can show different privateers on the same warrant. Mummers reuse the costume, not a portrait. Nibs is away from the capture through the Cook’s fight until the rescue at its close. During that span, only the capture and rescue picture show him, with the intervening mandatory Rest and its choice silent about him. He is back in the closing cutscene.
-
-| Party and acts in which it can appear | What a skater sees | Want and how it chases |
+| Person | Want and fear | Who introduces them and a placed line |
 |---|---|---|
-| **The Levy**, 1–3 | Drafted infantry in long coats and mismatched helmets. Empty sacks hang at the waist. | Her loot for back pay. Floods a stair or bridge, following the bag from gate to dome. |
-| **The Provosts**, 1 | Political officers and deputies with a whistle, high collar and peaked cap. | An example for the troops. Closes passages under her wanted poster and calls witnesses to the chase. |
-| **The Sisters of the Stair**, 1 | Warrior nuns, starched linen over plate, door shields and handbells. | Her back up the steps on her knees. Files up the stair and beats her down to the treads. |
-| **The Wrights**, 1 | Machine priests with brass hands, aprons and wheel shrines. | Her unblessed wheels. They reach for a truck at a pinch in the road and carry off the wheels they can get. |
-| **The Unbending**, 1 | Fanatic powered knights. Tall bodies in flat narrow plates, blank bell helmets with a slit under the rim, exposed leg pistons and long bell-headed hammers. A staggered squad plants its heels together. | Her stopped where she stands. They pin a stair or bridge shut with their bodies. An Act 1 spine picture shows them working before the fight pool can deal them. |
-| **The Attendants**, 1–3 | Skeletal silver metal with pin joints that catch the light, in plum museum coats over exposed silver frames. Guards in a fight carry long energy pikes or narrow blades with a lit core and a recognisable edge. Rope, stoppers and cloth stay on the exhibits or in a worker’s hands during a cleaning scene. | Her off their master's surfaces. They rope off the line of approach and follow the wheel marks with polish. |
-| **The Greedyguts**, 2 | Green brutes with broad jaws, patched mess bibs and kitchen tools. | To eat her. Scouts flush her down a trench, camp hands close the other end, and the Cook heats the pot. |
-| **The Teeming**, 2 | Pale ground swarm with scraping mouths and no crowned leader. | The concrete, then the rider. It eats across the width of the spot as she rides it. |
-| **The Owing**, 2 | Changed skaters. One hangs over a crater, another keeps circling it on worn wheels. | Company in what they took. They crowd her wheel to wheel and pass on an offer she is trying to get away from. |
-| **The Licensed**, 2 | Privateers with pocketed coats, a hand press and ribboned paper. | Her loot under a licence. They box her into a toll lane and try to charge her for crossing. |
-| **The Huntsman**, 2 | One tall masked trophy hunter with a net and spent fastenings from earlier quarry. | The quickest quarry for his belt. He tracks wheel cuts and strings his net across her next pass. |
-| **The Mummers**, 3 | A clown troupe with pasteboard masks, bells and a little cart stage. | Her in the fall they rehearsed. They run scenery into the route and cue the fall. |
-| **The Oathless**, 3 | Cast-off powered knights with split flat plates and light leaking out. | Her signature for the sellers. They put a board across the way as a desk, with room for her hand. |
-| **The Forewarned**, 3 | Tall space seers with long masks and high eyeholes. | To turn her back from a fall they think they saw. They stand at the line’s exit and step into the place she is trying to reach. |
-| **The Bailiffs**, 1–3 | Hooved, horned debt collectors in long coats, with taking hooks and a tally slip. | What is due. They turn up to collect in fights when the run owes. An Act 3 stop can also show them inspecting the dome on other business. |
+| Scuff | A grown woman in her twenties, small and slight. She wants to leave a wheel mark in the Deep End. She fears putting the board down and finding the places she came for sealed up. Give her the same adult face and proportions in every shot, including the small figure in the first picture. | Narrator over the city, then Wheels puts the zine in her hands. Scuff, looking at the pool, “I'm going to skate it.” |
+| Wheels | Keep the shop's skaters riding. She wants to see somebody get farther than she did. She fears hearing Scuff ask for the same help she asked for. She uses a low wheeled seat with brakes and tows her repair cart behind it. | Scuff visits her shop in the second picture. Wheels sees Scuff looking at the road, “If something in the dark offers to help you, say no. It never ends well.” |
+| Velvet | A grown woman, taller than Scuff, in a coat with the cuffs rubbed bare from skating. She once wanted a line she could ride without fear of a fall. Now she wants another day on her board and fears the next time someone gets close enough to touch it. She was a better skater than most of her buyers. She can still pop, scoop, catch the board and turn above concrete. She has never brought a trick back to earth since the deal. | Wheels greets her at the stash in Act 1. Velvet to Scuff, “Nice line down the steps.” She calls her Scuff once they have met. |
+| Nibs | A young adult brute. Wants his own board and somebody to show him the crouch. Fears what the Cook does to mouths he can no longer feed. After trying a spare board he builds his own out of a door. | Hauls himself over the lip of a trench and introduces himself. “I'm Nibs. Can I have a go on your board?” |
+| Sergeant Tolley | Wants to put a full bag on a desk once in his career. Fears making his troops go home to their families with nothing. | Reads the order outside the shop. “That includes your booty, miss.” |
+| Colonel Grimshaw | Wants to keep his regiment under him by paying it with seized goods. Fears his own ranks opening his empty strongbox. | Name on the paper Tolley reads. The Colonel first speaks in view at the gate. “If you want through, leave the bag.” |
+| Suet the Cook | Wants meat in the pot before his camp decides to put him in. Fears hearing the pot scraped clean. | Nibs points him out across the front. The Cook to Nibs, before he takes him, “Bring her here. You can eat first.” |
+| Lord Alabaster | Wants a collection safe from weather, wars and wheels. Fears a human mark that he has to admit is worth keeping. His square case of tools and close-fitting white gloves belong to a curator. His body is a narrow old metal skeleton with a breastbone like the hinge of a display case. | An Attendant says his name when the first square lifts. He speaks from the hoist above Scuff. “Please get off. You're standing on my collection.” |
+| An Attendant | Wants to turn in a floor with no marks left on it. Fears the lord looking down before the surface is finished. | Introduces the lord in Act 1. Turns to Scuff as it attaches its rope, “This square belongs to Lord Alabaster now. Please step back.” |
+| The dark gods and their Bailiffs | The sellers want willing hands they can make use of after the sale. They fear being obliged to honour a release they would rather have charged for. The Bailiffs want a signature checked against a body. They fear leaving with a blank slip. | Wheels warns Scuff. Velvet shows her the four kinds on the old dealer's strip. The sellers tell her at the stash, “we've got your handprint. you can pay later.” They say it when a blessing is taken. A Bailiff shows the strip from a coat pocket and says, “I'm here to collect.” |
+| The demon inside Velvet | Wants someone to carry it out of the park. Fears being left with a contract it cannot enter. It is the thing that drags Velvet's wheels back up when she nears the ground. | The second hit at the park shows its face for the first time. From the track between Scuff and the exit, in the voice already heard through the fittings, “hold still.” |
 
-Lord Alabaster rides a tall, jointed silver frame with a surveyor's folding legs, white gloves worn over metal fingers, and a plumb line at his belt. He wants her wheels off ground he has acquired. His winches get to a spot before his guards can send her away. The dark gods speak from under a rail or a bunk in ordinary voices, one at a time. They want her to agree. Velvet and the voices sell. The Bailiffs are the collectors. There is one set of sellers with no roster, ranks or colours. The rest of the factions have distinct outlines and a different way into a rider’s path. Where a fighter holds a weapon, its silhouette reads as its weapon type at play size. The five held back in research stay off the route.
+### Who gets in her way
 
-**The owner’s line, first as given.** On the first landed 720 that actually clears a debt, one voice says “yeah, consequences are for other people.” Keep the lower case and punctuation, dated 2026-12-13 in the story strings and owner-words registry when built. Later clearances can use the visual and rule feedback. On a flip, grind or grab **Ultimate** that clears a debt the gods say nothing. Its visible name and debt-paid feedback share the same moment as a crack going out, so it gets its own recognition on a run that never lands a 720. The ending tracks either kind of cleared debt. It never offers a second clearance.
+The old roster stays. The dark gods share one trade, and their collectors make up one pursuing party. Alabaster and the Attendants share a party. Velvet's fight and the demon's fight are the last movement of the bargain.
 
-**The class of feats.** Each trick kind visibly builds in the line and gets its own god trick at the top. Show what Scuff did with her feet, board and spot before showing the clearance. Flip Ultimate shows successive turns of the deck below her feet. Grind Ultimate keeps the truck on the length of the available rail. Grab Ultimate holds the board through a long arc over the lip. Spin’s 720 shows two full turns and a catch. A 720 is spin’s Ultimate at four half turns. Flips, grinds and grabs each reach their own Ultimate at four of their kind. Every Ultimate can clear a debt. Show each kind’s accumulating benefit, and show the mixed-kind bonus beside those buildups. T3 decides how the benefits grow, how each Ultimate pays in its own manner and whether an upgrade is needed. All routes get the same earned spotlight at their own peak. Keep the gods’ one voiced concession at the owner’s 720 example.
+| Party | What the player sees and what they do about her |
+|---|---|
+| The Levy | Conscript infantry in wet greatcoats, different dented helmets, long guns with bayonets and empty sacks folded into belts. They block the quickest line across the street, take her coin and try to get the bag. |
+| The Provosts | Political officers in peaked caps and stiff black leather. A whistle gives orders to troopers on the bridge. A long pistol catches deserters. They want the ranks to see someone punished for breaking formation. |
+| The Sisters of the Stair | Warrior nuns in tall starched headdresses over black plate. Broad door shields and long swords. They want her to climb the holy stairs on her knees and come down after her with the bells ringing. |
+| The Wrights | Machine priests with slate canvas aprons over riveted iron torsos and square glass faceplates. Two arms each, working wheel gauges at the shrine and carrying straight bronze-edged pikes outside it. They want her wheels taken off the board and hung for blessing. The walking cathedral carries their same wheel shrine. |
+| The Unbending | Heavy armoured knights. Broad overlapping slabs of dull nickel, bell helms with a dark flat face, great square war hammers. They close widths of street as a unit and want all movement stopped until their order comes. |
+| The Attendants | Skeletal silver metal under dark museum coats, carrying long pole blades with cold white cores. They rope a spot, try to sweep the board away with a real blade and use that blade's light to remove wheel marks once the ground is empty. |
+| The Greedyguts | Huge, green and wide-jawed in scrap plate and cook's bibs. They chase her to funnel her between cleavers and hooked spears. She is dinner. |
+| The Teeming | Thousands of pale flat crawling things, making a low white edge where they chew concrete. They go after her floor; she is still on it. |
+| The Bought | Changed skaters, one stuck above a crater and one stuck riding circles. They try to hand off their debts. The floating one sounds frightened. The skater who cannot stop circles close enough to shove the slip towards her. |
+| The Licensed | Privateers in long sailcloth coats with stamped warrants and broad straight cutlasses. They try to take her bag in the name of whoever signed the paper. A second warrant never makes them braver. |
+| The Huntsman | Trophy hunter. Wide exposed weathered face under a round rain cap, with a long forked catching pole, dry bone-coloured canvas and an album of ink rubbings of every board caught. Wants a rubbing of her deck. Plants the pole across the next landing and tries to take the board with the skater on it. |
+| The Mummers | A cart stage with thin dance blades, ragged painted masks, wooden clappers. They want her to fall where their play says she does, and move the cart into the line she was picking. |
+| The Oathless | Fallen knights with their slate plates turned inside out, straps on the surface, and bare straight swords with pale weld lines. They fence off the exit until they can make her sign. |
+| The Forewarned | Masked seers with slits high under folded canvas hoods. Each has a thin glaive and points to a particular landing. They want her to turn back from the place they have seen her fall. |
+| The Bailiffs | Long grey court coats over narrow bodies with bent heel joints and iron shoe pins. A hooked blade in one hand, a receipt in the other. They keep after a debt once it has come due. In the park they have a slip for Velvet and try to clear her line by taking Scuff's board. |
+
+### The four sellers
+
+All four are first seen as reflections in dark material. The stash's dealer strip shows a short name, the matching trick pictogram and the grip or wheel feel she is buying. In the rest's safe light the reflection appears on the other side of the board from whatever casts it. The voice has the room to itself. Keep the same dark hair, face and slight frame for Scuff when she buys. The alteration first appears in the rig and in the way her body is made to hold it.
+
+| God and kind | Want, fear and voice | Look | Two blessings and what the bargain does to Scuff |
+|---|---|---|---|
+| **Rivetwake** · spin, slaughter | Wants a turn that carries straight through a body. Fears a rider who can stop at the exact angle she chose. Speaks low with a hard stop. At its offer, “i can put more weight behind that.” | A row of bone-white steel shutters folding into the space behind a face. On the last shutter is a thumbprint's worth of polished nickel. | One blessing adds force to a rotation. The other helps her carry the force of a spin into the rest of the line. Her shoulder winds ahead of her head. The board keeps trying to turn one smooth fraction past where she has stopped it. |
+| **Siltmend** · grind, enduring rot | Wants her to keep bearing weight after something should have given. Fears a clean replacement. Quiet, as if fitting a brace. “keep your weight on it. it'll hold.” | A low, porous, chalk-grey mass under a sheet of translucent mica. Its holes keep filling around the edge that bears down. | One braces a grind against an incoming hit. The other helps a long grind hold when the surface gives. The truck knuckles fur over in pale mineral bloom. Scuff hears the sound of a board under load through her set jaw after she steps off. |
+| **Liltglass** · flip, excess | Wants her to go back for the feeling of catching one more trick. Fears the rider who is satisfied with a clean landing. Almost too close, pleased when Scuff reaches. “would you like to feel that again?” | Milky glass bellows open and close in opposite directions, showing a face on their inner fold for an instant. A hard white edge against grey. | One steadies a line through a flip. The other leaves room to fit another trick after the catch. The instant the deck springs back into her feet repeats in the sound after the picture has moved on. Her toes twitch for a second catch. |
+| **Latchwrit** · Hands, schemes | Wants her to try a line she thought was already out of reach. Fears a hand opened on purpose. Speaks like someone sharing a practical shortcut. “put your hand here. leave it there.” | A stack of offset slate drawers with a sheet of dull tin inside the lowest drawer. Its hand is visible only in the tin. | One makes the catch more secure. The other gives her room to use a Grip to keep chasing a line. Her fingers close a moment before she means them to. The part of the board she lets go of still shows the grip in its dust. |
+
+These are qualities and effects for T3 to express. Blessings are live power as soon as she takes them. When she takes one, the underside lights up and a print appears inside the wood where she did not touch it. The open seam is the debt. When dues come, an echo of that first pose holds her for one beat and the claimant comes across the ground she wants. Payment leaves a dull receipt mark. Waiver shuts the light off all the way across the seam and leaves its fitting working. The figure at the offer shows the cost in art. The panel says what is at stake before she accepts. Her body does not mutate with each transaction. The strain is visible while the bargain has a claim on her, even when she arrives at a rest unhurt.
+
+One seller speaks at a tile on its first appearance. The handprint line plays the first time she takes a blessing. Later signatures play silently. When a debt clears the voices speak in unison, dry and low. On refusal the reflection remains a beat after Scuff moves away. It says nothing. The words they say on the first real waiver stay as written by the owner (LN264, 2026-12-13):
+
+> yeah, consequences are for other people.
+
+Keep that loose example in the owner-words table and build the 720 case first as given. In Act 1 a landed 720 is a four-of-a-kind for spin. Each other kind also has its Ultimate, and the Hat Trick of three different kinds also clears a debt there. Act 2 asks for the owner's 4x4, four of any one kind plus one each of the other three. Act 3 asks for the Emperor's Own Groove, four of each. Use those rising bars in place of the old standing 720 exemption. One, two or three qualifying feats in one landed line clear the corresponding number of debts by LN615. One concession per landing, even when several seams close. Keep the grant, price and waiver visible in separate reads. The fight can end a run if doing the work of a debt costs Scuff her remaining health.
 
 ## 5. The world
 
-| Act and place | Ground and light | What lives there |
+The war is far enough along that pavement is valuable. What the scavengers still call a city is a stack of old buildings with the roads repaired over them. A rail under an arch is a spot if it carries you out the other side. The zine is mostly drawings of skateable ground made by people who have tested it. Lord Alabaster uses a hoist and actual chains to take whole patches of good ground before the war ruins them. As soon as people ride on those patches he treats the marks as damage. By Act 3 his floor plan and the zine visibly share the same shapes.
+
+| Act | Place, ground and light | Why there is a fight here |
 |---|---|---|
-| **1. Holy Ground**, a cathedral city still at war | Wet blue-grey slate at the stairs, a slate-violet nave, pale paper around riders’ feet. Cobalt haze and verdigris roofs with cold lemon windows, violet light at the nave ledges. | The empire puts soldiers in the streets, knights at the gates and wheel priests at the shrines. Every handrail belongs to a different authority. One square loses its sheets of rain when the collector lifts it straight off the street. |
-| **2. No Man’s Land**, the front beyond the gate | Grey mud, chalk-white trench rims and dull concrete. White overcast, cold lemon smoke, verdigris wrecks and acid green skin on the brutes, with a small fire under the pot. | The trench walls ride like a half-pipe. The shell holes are bowls. The camp wants meat, the swarm wants the bowls themselves and the privateers want a toll. Something keeps taking whole craters up on chains. |
-| **3. The Deep End**, inside the collector’s dome | Pale blue-grey concrete and cyan tile under a painted azure noon. Plum ropes, lemon posts and deep cool slate in the riding area, with the paper rim preserving the wheels and silver limbs. | The lord has shelved streets, pools and stair sets on plinths. The Attendants polish the tracks away. The old drained pool still has its faded 720 on the far wall. |
+| **Holy Ground** | Black rain-smoothed marble and iron steps under cold searchlights. Small pale lit doors in big low masses. Cathedrals stand close enough for a roof to be a way across. Keep the coping and limbs clear against a quiet strip of value. | The conscripts are collecting their wages from the street. The shrine, stair and bridge each put a different claim on the same board. Alabaster's lift takes the best square while she is on it. |
+| **No Man's Land** | Wet shale, grey concrete lips and chalk in the tyre tracks. Low overcast light through rain, pale pot light where it catches faces, no bright ground under the brutes. Trenches connect to bowls that used to be craters. | The brutes want her whole. The crawling things want the surface first. Men with orders and men with warrants follow what looks like a bag of loot. The only continuous road passes through the Cook's block. |
+| **The Deep End** | The dome looks like high, weathered concrete outside. Inside, a sickly pale-blue painted noon falls on coal-dark plinths and silver spines. The drained pool is pale porcelain-grey with black joints and old wheel tracks. Its walls rise high around her even under full light. | The keeper fights over each mark. A turn at the coping puts the pool's future at stake. Ride into it once. The pool and the mark she made stay in the world when the boss falls. |
+| **Behind the drain** | Two places. A dry service room with a caged white work lamp, a bench and a grey vent that breathes. Beyond it, a sunken park with basalt walls, a floor dark as old ice and a narrow strip of sky. A bowl, cross-deck gap, linked banks and continuous rails appear in one shot. Faded pale landing marks are sharp enough to read. | Alabaster took this park out of service even before the pool. Velvet has gone back to the only place she remembers herself skating. The collectors have cornered her there. The hidden service ramp with her across it is the only way out onto the rim. |
 
-The war has outlived anyone who can explain it. The empire's zealotry shows in who gets to use a stair. Scuff's route is stair sets, ledges, rails, banked trenches, gaps and finally a pool. She fights from her board. Close views show wheels making contact, weight shifting and the surface catching a truck. Flips turn the deck under her, grinds put the trucks on the rail, grabs bring the board up to her hand and spins turn the whole rider. Keep these readable on a mixed line. A 720 gets two legible turns, a moment of air, then four wheels hitting together. An Ultimate gets the sound and shape of its own kind of trick and a clean landing with the same visible clearance when owed. The new look supersedes the bright ink finish. The city is blackened with soot, its crenellations high enough to dwarf the skater. The front shows rust in the trenches and a sky lit by white fire. The collectors’ dome has heavy plinths and long shadows from its ribs. A few candles or furnace openings can give a hard edge to one surface. Give the armour mass at each foot plant. Keep a figure lit enough across its outline to read the weapon and pose at the smallest game size. The ground stays coloured slate or concrete so the contact and figures read. Neither orange nor near-black drives a place. Use these as composition and motion directions for the code-rendered scenes. The art stage builds the surfaces, weather, props and characters in code.
-
-The Unbending are visibly powered through their legs and lock-step movement. Flat plates and a bell silhouette leave their shoulders narrow. Give them no rounded pauldrons, power packs, chest emblems, unit numerals, beaks, grilles or rifles. Apply the same independent design to all parties. The privateers’ permit is paper and ink, carried in a hand rather than fixed to armour. Scuff keeps her ordinary wheeled deck, with a bag and repaired coat. The dark gods have no marks of worship or common palette. The laughs are the sacks, the napkin and the polite order to get off a square in midair. Keep fear, pain and the deal as real as the skateboarding.
+Use the kept weight and mass, actual concrete ground contact, worn edges and dark, clear silhouettes. Keep orange out of the lead. A blade needs an edge and a grip. At the rest, keep Scuff and the offer lit against still shadows. At the park give every kind space in the same floor plan. The bowls, gaps, ledges and ramps are the places to look for those kinds.
 
 ## 6. The run between fights
 
-The map is the open zine in Scuff’s lap. The camera sees the whole page and can pan to read it. A pen line is the route ridden, dotted pencil shows open ways, crossed-out links show closed ways. At a fork the page already shows every way and the kinds of the stops ahead. Draw the shape of the spot and the party at a fight, plus plain labels for the stop kind. The gate, highway and dome give each page a large landmark to read by. The **Map** control opens the same page from elsewhere. Use **Fight**, **Hard fight**, **Stash**, **Rest**, **Shop** and **Boss** in the key. Map ink and icons can do as much as a paragraph. A rider who needs rails can plan for rails. A rider who has taken a beating can see a Rest before committing. A follow-up can become available only when its first piece has closed. Its stop shows the actual available fight or a fully marked independent replacement before the next choice. A hidden party or spot is an incomplete mark, even if the stop says Fight.
+The run page is the open zine on Scuff's board. Before entering a district she can see the whole page. Mark her travelled route in pen, reachable alternatives in pencil and shut routes with a cross. Each stop shows its kind in plain words and each fight shows its spot and its party before selection, with the harder fight marked as such. Keep the lines individually readable wherever there is a fork. A named linked incident is marked conditional until its first fight has closed. When the first fight did not happen, show the actual alternative fight before the stop can be chosen. A pool entry may never be a surprise relabel of a chosen stop. At each safe place the player can open the zine before committing. Act 4 folds out along the drawing of the drain. The fold shows the Rest and the last park as soon as the gate is open.
 
-The fixed order is opening, one dealt first fight, home, early branches, midpoint, later branches, late scene, Rest, boss, close. Home is the sheltered landing at the rail, the front’s bunker or a bench at the tag wall. It is a place to speak in safety after that act’s first fight. Services live at map stops in every act. A Rest gives a choice between healing and fixing a trick. Wheels’s cart sells and removes tricks, sells parts and cans. A Stash is a parts pick. Each stop occupies a place another road can spend on a fight. Hard fights and bosses stand in front of their larger rewards. The usual card and part picks offer alternatives. The story adds no growth freebie.
+Wheels's repair cart is home wherever she has managed to pull over. Near the city it's under the old rail. In the front it's in the bunker. In the dome it's at the wall where she scratched her name. The final bench is the service room; Wheels props the zine open there, then stays by the passage. Map stops are the service choice everywhere. A Rest offers recuperation or a fix to one trick. A Shop is her cart laid out to sell parts and a broader choice of tricks, with removal available and a way to leave. A Stash is a choice of found parts. Putting a service on a road uses space that could have held a fight; the short last act uses its one stop on the Rest. Keep emergency cans in the slots, the deck, fitted parts, purse, zine, blessings and their debt state across fights. The Levy can take coin, a can gets used, a Rest can change a trick, and the gods' claims can cost health. The record of whether each blessing is owed, paid as a bill or completely released follows her. Scuff's own deck of wood stays with her from beginning to end. It is the same board Wheels sees on the bench.
 
-**The first stash, in order.** Finish the cold-open fight. Play the rail scene on the exit from the fight, before the first stash controls appear, on the reward step that already owns the opening pick. Show two ordinary parts for one pick and the one wrapped gift alongside, independently available to take or leave. The one pick is between ordinary parts. The gift stays optional in addition to it. The map’s later home stop must never replay this introduction. There is one authored event and no extra confirmation page. When this location comes up in any screen list or tooltip, those are the same terms.
-
-Repeat the lenders’ offer only inside Rest stops. Show the offer and what taking each gift means before the player chooses. They can leave all the gifts offered there or take more than one when more than one is shown. The giver advances the gift first. A visible crack and labelled debt follow until settled. Bailiffs come for payment according to the fight rules. A gift that still owes at a boss is a source of trouble, and unpaid debts are settled by the run’s close. An Ultimate can clear a debt, including a landed 720. There is no gift forced by a scene. Use a fresh line at the stash, the following short offers when Rest first presents them in each act, and silence for accept/refuse reactions and later visits with the same copy.
-
-| Where | The dark gods’ line to Scuff |
+| Visit | Offer |
 |---|---|
-| Act 1 Rest | “Do you want some help on the next stretch?” |
-| Act 2 Rest | “We can give you a hand out here.” |
-| Act 3 Rest | “You can still ask us for help.” |
+| Act 1, The Stash | After the dealt cold fight, its exit carries straight to Velvet and Wheels under the rail. Play their scene first. The first selection has three random artifacts and she picks one. The package beside the stash is visibly separate. Velvet unfolds it for the independent two-blessing offer. Resolve the first selection before any selectable cold-fight rewards. |
+| Act 2, The Bunker | Every route passes this safe stop after its chosen entry fight. Nibs tests the spare board. Wheels listens before the reflection speaks. Two blessings are available at this Rest. |
+| Act 3, The Wall | Every route passes this safe stop after its chosen entry fight. Velvet and Wheels's names are already on the wall. Two blessings are available here before Scuff gets back on her board. |
+| Act 4, service room | The last two are available together at the rest immediately before the park. She sees what the last two do and what they cost before touching them. |
 
-The buttons and gift cards show the price. A scene says nothing about accepting a gift before the player takes it. If the Rest cannot offer one, the voice stays quiet.
+Four offers, up to two blessings from each, eight in a run by LN612. Draw two distinct blessings per window from the set of eight, without replacement across windows. That gives each god two known qualities but varies their order across runs. A later ordinary Rest does not deal a fresh blessing window. Take one, take both, or **Walk on**. Keep that control visible even after taking one. An unopened gift is gone when she leaves. The last two are available regardless of earlier purchases. An artifact cannot spend a blessing slot. Check that the recovery from earlier debt assumptions, the offer preview and the preview for a buyer with no debt all match T3's rules. The same visit has the Rest's service choice. If Scuff is already fully healed, she can still inspect a fix or move on. There is no map screen with a bare button to confirm the park.
 
-The zine, the board with its fitted parts, the deck of tricks, remaining health, coin, cans, gifts and debts carry between fights. She can lose health, coin to those who want it, and what the game takes in settling a debt. When Scuff rides on, she keeps her tricks and may have to take a hit. If she drops, she lands the line she has. Foe forecasts and the outcome of each choice belong on the fight table. Falls in pictures are falls, with no claim about deleting a line. Death ends the run. The war and the pot have no clock, and no copy foretells a hit on a numbered turn.
-
-Each thing with a meaning on screen gets a plain hover tooltip, tap or hold on touch, and a click through to its wiki page, including spot shapes, routes, foes, each kind of trick and its benefit, 540, 720, Ultimate and its four kinds, Ride, Land, gifts, debts, Bailiffs and the displayed numbers. Their final rule sentences come from T3 and T4. Right-click or hold a card wherever it is offered or chosen to see the full faces it can upgrade into. Use the same preview at the fix stop and card rewards. The card face says its action. The tooltip and linked page explain it. While the player holds Pressure Flip, show the foes it can target and let the player play it with the target gesture used by the other cards. Put the story over the live page or scene transition, without standalone continuation-only choice screens.
+Each kind describes what that stretch of concrete helps a skater do. A bank with room to turn carries spin, a clean long edge carries grind, a lip with room under the deck carries flip and a gap with a safe catch carries Hands. Some have two. The Flyover's lip helps a flip before the gap gives room to catch with Hands. The Nave gives a smooth edge for grind below a bank long enough for spin. The last park has all four. A curled line with one break, a bar on two feet, a tipped deck in profile and an open hand on a deck are working pictures for those kinds. One pictogram per kind everywhere, including area, trick, god's tile and feat display. They are skating marks, with no separate heraldry for the gods. Tooltip lines for the kind name, read as descriptions, are “Spins do the most damage.” “Grinds give you Block.” “Flips keep tricks in your line.” “Hands give you Grip.” The held explanation says what it does in rules terms and links to the wiki. T3 owns the precise readings and the spot bonus values. The story assumes she loses one of each kind per ride turn. Each landed flip prevents one decay. Each landed Hands trick gives one Grip, which can take a hit that would wipe her out. No scene says that simply staying on loses everything. Mounting hits and decay are the dangers she can see. There is no session clock.
 
 ## 7. The spine and the pool
 
-**Dealing.** One first fight per act. Take all the other fixed beats, then only the pool fights the player rides to. Each table row gives its encounter opening and its way onto the next stop. If a picture has the opening, the fight’s name plate is its only opening text. Preserve the geography in the last frame. A wheel exits on the same side the chosen road opens. A fight’s close carries straight into rewards or the map.
+### The spine
 
-The fixed scenes teach the zine, pool, Levy, home, sellers and collector in Act 1, then Nibs, Suet and the camp at the opening of Act 2. A pool row teaches every local speaker, party and prop it uses. It assumes no other pool fight unless the dependency is in its row. Attach a follow-up to the prior fight’s closure on a connected route. An unqualified “you” means the rider in sight. Fight and shop lines never say which part, gift, trick or number of coins she has. The Cook and Colonel leave at their own closes. Nibs is held only at the Act 2 late beat through the rescue frame. The mandatory Rest in between has no lines or references about him. Give the pool no late deals from either side of that span.
+An act has one sequence of story scenes. The pools fill the roads between them. A new location is visible in the closing picture before the first shot at the next place. A named character in a pool piece is standing there, appears in an earlier guaranteed scene or introduces herself in the piece, and is never named while away. Teach facts on the spine. Encounter openings concern what is in the room. Their exits show what changed for Scuff and lead to a named stop on the page. A case with no spoken line opens on its named first frame, with the incoming action or physical obstruction visible. Close on the described picture over rewards, or stay on a final fight beat if the harness lacks a close panel. Every road has the common landmarks in order.
 
-**Facts on every completed spine.** The intro shows the goal and passes the zine. The call shows the shop seizure and the Levy’s demand. The rail scene makes the gift and later debt clear before any pick. The lift shows who takes the ground and why. The gate shows the wagon blocking the road and Velvet’s sale. The opening at the front shows the camp’s appetite, the fire shows its purchase, and the old road shows the abduction and blocked way. At the dome the coping scene shows the crew about to bury what she came for and reveals what Velvet bought. The lord’s purchase in the boss opening is visible before the first turn. The winning pictures show the pool skated and the zine in Scuff’s hands, whether or not she took or cleared a debt. The pictures and the placed lines together carry these facts. The speaker need not recite them.
-
-There are **15 pursuit parties across three acts**, plus the sellers. Eligible appearances by act are seven, eight and six including debt visitors and fixed pictures. Four pursuit parties appear on every completed route: Levy, Unbending, Attendants and Greedyguts. Bailiffs in play depend on the stop or the debt. Expect about six to twelve distinct pursuers across a completed route once the branch fights are counted. That is a route reading, with no quota on what to fight. A short route or early loss can see fewer. The three stories below each meet more than the compulsory parties. If the art count later requires cuts, start with one-off parties, preserving the Huntsman and Oathless while a hard-fight tier needs them, and never cut a spine party. The extra hard-fight variants below give the tips and late tiers a destination.
-
-### Act 1. Holy Ground
-
-| Fixed beat | Opening, play and passage |
+| Act | Guaranteed story, with the possible entries |
 |---|---|
-| Intro and call | The three pictures in §8. At the shop afterwards, Tolley slides the seizure order across the counter. The Levy start with the racks. Tolley reads, “That’s Colonel Grimshaw’s order. Take the whole rack.” He sees the bag go on Scuff’s shoulder and tells a trooper, “Put her booty in a separate sack.” Wheels lifts the back shutter and waves her through. |
-| First fight | Deal one of the three below. Each opens just outside the shutter and leads down to the rail. |
-| Home, on the fight’s exit into the first stash | The board lands under a low rail. Wheels wheels up with a cart from the shop. “Velvet, let her catch her breath.” His deck floats at the height of the rail. “I can still get down the stairs faster than you.” Wheels sees Scuff turn toward the sound below her. “That’s the dark gods you’re hearing.” The voices say, “You can try it now. We’ll come for payment later.” Reveal the parts and the gift choices here. The wrapper has a pencilled **DON’T** from an earlier rider. |
-| Midpoint, **The Lift** | An Attendant fastens a rope where she is headed. “Lord Alabaster is having this moved.” He is at the winch above her. “Please get off my square.” Scuff, still rolling, says, “Can you put it back down?” He holds his glove up so she can see the track on it. She rides off the rising edge to the roofs. The hole where the square was points to the gate road. |
-| Late, **The Gate** | The Pay Wagon blocks the only exit. An Unbending squad seals the side stairs in a single movement, powered greaves engaging as each plants a foot. Velvet lifts a hand from a glowing fitting on the wagon. Grimshaw to his conscripts, “That bag is your back pay. Bring it here.” A trooper looks from his sack to the wagon. “Sir, when do we get the rest?” The Colonel closes the hatch. The map follows the roof to the shelter before the gate. |
-| Rest | Refuge inside the gatehouse stair. The wagon is still outside when she comes back. |
-| Boss, **The Pay Wagon** | The hull takes the width of the gate. Grimshaw through the hatch to Scuff, “Leave the bag by the wheel.” After the fight the wagon lies across one side of the gate. A trooper holds up the empty strongbox. Grimshaw looks away. Scuff rolls through the gap. The empty box is the regiment’s box, independent of the player’s coin. |
-| Closing | **Through the Gate**, §8. |
+| 1 | Intro and back-door call. Tolley reads the order in front of Wheels. “By order of Colonel Grimshaw, this shop is the regiment's back pay.” He points to the bag. “That includes your booty, miss.” Wheels pushes the bag at Scuff. “Take your bag out the back. I'll find you.” The act deals one of Boots on the Stair, Wrights at the Bottom or The Morning Bell. Troopers reach up for the bag, a Wright puts out a wheel gauge and grabs for the truck, or a Sister covers the stair with her shield. Each takes Scuff down the back steps to the rail at The Stash. Wheels arrives by the service ramp, brakes the cart and says, “Hello, Velvet.” Velvet says, “Nice line down the steps.” Then Scuff spots the gap. “How are you doing that?” “Practice.” Velvet slides aside so Scuff sees the ordinary parts before the package is opened. She presses, “Give me your hand. I'll show you what they put in mine.” The offer itself says how to buy and how to leave. Past the stash, an Attendant ropes the square; Alabaster lifts it with the Unbending still at attention and tells Scuff to get off. “Your wheels are wearing it away.” She rides the rising corner onto the roof. The hole left behind points her at the gate. The Pay Wagon blocks it. See the sale and the boss's command in §3. |
+| 2 | Gatehouse seam, map fork to Scouts or The Teeming, into the bunker. Nibs has already introduced himself on the far side of the seam. Scouts start by setting two spears across the ramp. A crawler takes a bite out of the other ramp before it can be ridden. In the exits the spears fall or the concrete breaks off under them, leaving a paved path to Wheels's cart. At The Bunker Nibs snaps a spare from the cart. Wheels points to a door leaning against it. “I'll make you one out of that.” He looks at the footrests. “What happened to your legs?” “I asked the dark gods to make me fast. They took my legs for it.” She opens her work box and takes out a receipt with an unlit seam; it is the same stock as Velvet's. The Cook's Fire midpoint shows the cleaver sale. Velvet glides to the lip. Scuff asks, “Do you ever skate with anyone?” Velvet looks at the battered ramp they can see from there. “I used to.” Velvet pulls a turn in the air so her back wheels clear the edge of a flooded trench. She looks back and points Scuff higher on the bank. “Come in up here. Your front truck will clear.” Scuff takes her line. They hover above the mud and leave it smooth. The Old Road scene shows Suet taking Nibs. The pot and the road mark carry into the boss. |
+| 3 | Closing on the road, opening on the dome door, then a choice of Attendants or The Play. One opens with a glowing blade sweeping across the rope in front of her. The other opens with a cart stopping on the ramp and its Mummer saying, “You're in our play. You fall off at the end.” Their passage to the Wall is the same gap behind the plinths. At the Wall Wheels touches her scratch. “That's mine. I got this far once.” Nibs asks, “Did you skate it?” Wheels says, “No. This is where they came for my legs.” Scuff sees Velvet's name scratched over a tiny drawing of the same service gate that appears at the edge of the pool page. Wheels says, “She was the best skater I ever saw.” Under the dome's lights a blade erases Scuff's track at The Exhibits. An Attendant turns to do the same to Velvet's and finds nothing. “Could you do what she does, miss?” At the lip of the Deep End, with sand carts ready and Scuff still outside the pool, Velvet tries to pick up her board. Her hand stops at the gap and the seam in her coat pulls her upright. Scuff says, “Come down with me.” Velvet quietly says, “I can't.” Scuff watches her try. “You can't put it down.” Velvet says, “I asked them to keep me up.” She turns her coat over. The lining moves a beat after she does. Rest above the lip, then the pool fight. On the first drop Alabaster calls for sand and takes Velvet's fitting. Then see the third seam in §8. |
+| 4 | Service room Rest and the park. A picture through the grille shows Velvet riding the ramps without making a track. From where Scuff sits she can see all four surfaces before she accepts a last offer. Wheels leaves the pack of tools on the bench. “I'll be here.” Scuff goes in with her board. Velvet comes down the far transition without touching it and cuts off Scuff's first pass towards the exit. The pale fitting pulls her board across Scuff's wheel at the next bank. See §8 for the fight, both ends and the loss. |
 
-| First fight | Opening | Passage |
+The first three pages keep the established map order. Opening, first fight, home, early pool, midpoint, late pool, late scene, Rest, boss, closing. The first fight in Acts 2 and 3 is now a choice. The Bunker and Wall keep their service on the common home visit. The later Rest remains a relief stop before the boss. Act 4 needs no pool rows. Give the rest the first slot and the park's entrance, warning and boss the next.
+
+### The one-off roads
+
+The doors and ramps below also give the ticket of admission to each spot. In the table the last action leads to the next drawn stretch, rather than asking the player to guess how a fight is over. Where an optional objective has no line, its short instruction appears on the fight with the reward beside it. It is a skate action done under pressure, sized with T3. No animation holds the game to award it again. If a tip is offered, choose a harder fight actually reachable as her **next** stop from the objective's exit, mark its higher reward before she chooses, or give a little coin at once. An inaccessible marker or a possible tip on an unconnected later row never counts as pay. The marker expires if she picks another road.
+
+| Act 1 pool, the largest | Way in and way out | Optional |
 |---|---|---|
-| **Boots on the Stair**, Levy | Tolley signals to the sack carrier, “She’s got the bag. Take the bottom steps.” | The last trooper has the wrong end of the rail. Scuff rolls under it toward the stash. |
-| **Wrights at the Bottom**, Wrights | A wheel priest sees her come down and calls to the others, “I need those wheels for the shrine.” | They turn to a barrow with a loose wheel. She takes the open side of the stair. |
-| **The Morning Bell**, Sisters | A Sister raises a bell. “Get off the steps. We’re coming up.” | Kneeling pilgrims make a clear strip beside the rail. She rolls to the shelter. |
+| Pressed Men | A trooper squares up across the ledges. “Hand over the bag, miss.” Empty sacks settle behind Scuff at the turn. | |
+| The Holy Stair | Pilgrims on their knees. Sisters block each landing with shields. The last Sister stays at the top to ring for the others. | Clear the whole stair in one. Extra card pick. |
+| Sisters on the Stair | Only after The Holy Stair. A Sister is present. “You came down our stair on wheels. You'll go back up it on your knees.” She is still on the upper landing when Scuff rolls under it. | |
+| The Wrights' Shrine | A note by the rail, “The Wrights hang old wheels in here. Keep yours out of sight.” A Wright reaches between the hanging axles. They ring behind Scuff on the exit. | Grind the shrine's rail from end to end. Coin. |
+| Wrights | A Wright closes the ledge with a gauge. “Give us those wheels, miss. We'll bless them.” “Get your own!” Scuff rolls down the far edge. | |
+| Wanted | A Provost's man guards the ramp under a poor drawing labelled **REWARD: HER BOOTY**. “That's her off the poster! Stop, in the Colonel's name!” His whistle drops as she passes. | Ride the wall over every poster. Extra card pick. |
+| The Bell Tower | The zine note sits against a quarter pipe of old bells. “You can ring the bells on your way down.” Troopers brace at the mouth. One bell swings over the exit. | Ring every bell on the way down. Tip to The Unbending if reachable next, else coin. |
+| The Provost | Hard fight. The officer draws on Scuff in full view of his ranks. “Watch closely, men. This is what happens to anyone who runs.” The troops watch her roll under their bridge in silence. | |
+| The Walking Cathedral | Hard fight. Wrights sit on the feet of a cathedral. It stands and Scuff takes the curved array of pipes. When it sits back down she is out on the ironwork. | Hit every pipe. Extra card pick. |
+| The Unbending | Hard fight. A captain bars the stair with a hammer like a gate bar. “Stay where you are.” After she passes he is still turning. | |
+| Pressed Men Again | Only after Pressed Men. Tolley sees the bag from the far rail. “That's her. She's still got the bag.” He folds the order up when she passes out of sight. | |
+| The Nave | “This nave has been acquired, miss. Would you step off the marble, please?” The near Attendant's blade has already started to shine. It kneels by the wheel marks as she crosses the far arch. | Cross the whole nave on one push. A little healing. |
+| Spoken For | An Attendant fits a stopper ahead of her and reaches for its pole blade. “This rail is spoken for, miss. We're fitting the stoppers now.” One bent stopper falls before she rolls away. | |
+| The Closed Bridge | A knight says, “This bridge is closed by order. Turn round.” The gap beyond her allows one landing past him, then the short rail to the alley. | |
 
-| Pool piece and earliest row | Opening | Passage and optional pay |
+| Act 2 pool | Way in and way out | Optional |
 |---|---|---|
-| **Pressed Men**, 2, Levy ledges | Two conscripts stretch open a sack between the ledges. | She lands past the sack. Its carriers find each other in the same opening. |
-| **The Holy Stair**, 2, Sisters stairs | The zine’s previous rider has pencilled “I used the rail on the left.” A Sister sees her put a truck on it. | A Sister rings for the landing above. **Clear the stairs without a break** earns an extra trick pick. |
-| **The Wrights’ Shrine**, 2, Wrights rail | Wheel bells swing on hooks. A priest sees the wheels on her deck and reaches for a hook. | The open side of the altar takes her to the roof path. **Grind the whole shrine rail** earns a little coin. |
-| **Sisters on the Stair**, 3, after *The Holy Stair* | A Sister at the next landing still hears the bell. “I saw you on the rail. Bring your board up here.” | The Sister holds a hand out over the rail. Scuff is already passing the far end of it. |
-| **Wanted**, 3, Provosts ramp | A deputy holds up the poster with her bag drawn larger than her head. He blows his whistle. | His whistle skids past the last post. **Ride the wall past the posters** earns an extra trick pick. |
-| **Wrights**, 4, Wrights ledges | A priest kneels to reach for a passing truck. “Hold it there. Let me see the axle.” | Wheels spin the wrong way in his empty hand. Scuff drops to the next ledge. |
-| **The Bell Tower**, 4, Levy ramp | The zine says, “Watch your head under the last bell.” The Levy wait at the bottom. | A bell swings. The gate squad looks up. **Ring every bell** gives a tip revealing *The Unbending* at the next reachable fork. Take that hard fight next or lose the tip. |
-| **The Provost**, 4, hard ledges | The officer lines up troopers along the overlook. “Watch her feet. Call down if she gets past me.” | The officer looks up as she comes off the ledge. The troopers stay quiet. |
-| **The Walking Cathedral**, 5, hard Wrights rail | Giant organ pipes make a curve beside the machine priest’s feet. The floor pitches when it gets up. | Air comes out of the pipes all at once and throws the priest’s hood back. **Ride past all the pipes** earns an extra trick pick. |
-| **The Unbending**, 5, hard stairs | Powered plates lock across the landing. A knight says, “Put one foot on the ground.” | The squad has to reset each heel to turn as she goes round them. |
-| **Pressed Men Again**, 7, after *Pressed Men* | Tolley to the same two sack carriers, “Spread out this time.” | The two sacks catch on opposite ends of the rail. She rides the middle. |
-| **The Nave**, 7, Attendants floor | The guard puts a cloth under one truck. “Please wait until this is dry.” | A pale track leads across the slate to an open door. **Cross the floor on one push** earns a little healing. |
-| **Spoken For**, 8, Attendants rail | Brass stoppers stand in a tray next to the exposed rail. A guard starts with the near end. | A loose stopper rolls after her as far as the next slate seam. |
-| **The Closed Bridge**, 8, Unbending gap | A knight sets the hammer head down across the deck of the bridge. “You’ll have to turn round here.” | She comes out on the lower brace. The knight's feet stay locked overhead. |
+| The Long Trench | A brute leans over the cut. “Here! It's the one the Cook wants!” They run along the wrong trench after the landing. | Ride it to the far end. Extra card pick. |
+| The Licensed | A privateer holds out a stamped sheet at the platform. “I've got a licence to take anything in No Man's Land. That means your bag.” “Who signed it?” “Never you mind.” The sheet blows off the lip. | |
+| More Licences | Only after The Licensed. The same privateer brings the new sheet. “We've got a new licence. This one's bigger.” “Who signed it?” Scuff asks as she rides off. | |
+| The Crater | “This crater has been acquired, miss. We're lifting it today.” The Attendant steps onto the rim with a blade. The crater goes up after Scuff has ridden out. | Carve the whole rim. Extra card pick. |
+| The Floating Man | A changed skater drifts above the crater while he tries to get back down. “I asked them for more air. Don't ask them for anything.” The bank he drifts over is the way forward. He waves when she looks back. | Get high enough to hand him a can. A little healing. |
+| The Bought | Only after The Floating Man. A different skater circles her within reach. “Take one of my debts. They don't mind who pays.” The slip flaps in his hand as she leaves him circling. | |
+| The Larder | A brute blocks the ledge. “Cook says nobody eats till you're caught. So hold still.” “Go and eat something else!” She rides out between the racks. | |
+| The Huntsman | Hard fight. The Huntsman shows the album, then sets his catching pole across her landing. “I haven't got a board like yours.” He folds the pole away empty. | |
+| The Field Kitchen | Brutes with spear-length spits reach across the concrete. An overturned pot rolls down the trench to the next fork. | Knock every pot over. Tip to The Huntsman or The Teeming, Grown if reachable next, else coin. |
+| The Flyover | Tolley's section deploys in front of the gap. “The order still stands, miss.” His question follows her landing. “Is that hard, miss?” | Jump the gap. Coin. |
+| The Teeming, Grown | Hard fight. Concrete crumbles into the swarm at her feet. Wheel marks stay on the one strip she used to leave. | |
+| The Kitchen Hands | Hard fight. Two Greedyguts pull a portable chopping table across the highway like a fence. One cuts down through it and runs at her with the blade. When the table splits she rides the lower half to the road. | |
 
-### Act 2. No Man’s Land
-
-| Fixed beat | Opening, play and passage |
-|---|---|
-| Opening | **The Dinner Pot**, §8. |
-| First fight | Deal one of the two below. Both routes run under the front into the bunker. |
-| Home, **The Bunker** | Nibs finds a split practice deck propped against a wall and snaps it under his foot. Scuff’s fitted board is still under her arm. Wheels pulls a door off its hinge, lays it on two spare trucks and says to Nibs, “Stand on this one.” Nibs sees her set a leg strut against the workbench. “Did that hurt?” Wheels follows his eyes. “I took their speed. They took my legs.” Beyond the door, fresh mud shows tracks from every rider except Velvet. Wheels sees Scuff looking. “He used to clear the whole trench.” Scuff leaves on her own board. Nibs can wheel his on the flat beside the cart. |
-| Midpoint, **The Cook’s Fire** | From the lip of a trench, Scuff sees Velvet pass a glowing cleaver to Suet. He glides over the mud to her. Scuff asks, “You taking his money too?” Velvet keeps an eye on the board under her feet. “I’d sell to you if you asked.” He hovers over the trench gap before turning back. Scuff says, “Bet you could clear it on one push.” He takes the longer way to the fire. Scuff follows the trench past the camp. |
-| Late, **The Old Road** | Camp benches and the dinner table span the highway. Suet sees Nibs near the front. “You were supposed to bring her back.” Nibs shakes his head and reaches for his door board. Suet takes him by the bib and hangs him over the pot. Scuff says, “Put him down. I’m right here.” Suet lowers the lid over the pot and keeps Nibs hanging above it. Wheels points out a way in below the highway wall. Scuff rolls down to that sheltered approach. The rescue takes place when she comes back up to the pot. |
-| Rest | The wall below the highway shelters Scuff and Wheels. Nibs’s board lies where he left it at the camp. It does not appear here. |
-| Boss, **Suet the Cook** | Suet guards the way to the hook as Scuff hits the bank beside the table. “Get her away from the pot.” The fight ends with the pot tipped and the cleaver dark. From her board Scuff pulls the pin holding the hook. Nibs climbs down. Suet sits by the empty pot. Scuff takes Nibs toward the clear highway. |
-| Closing | **The Dome**, §8. |
-
-| First fight | Opening | Passage |
+| Act 3 pool | Way in and way out | Optional |
 |---|---|---|
-| **Scouts**, Greedyguts ramp | A scout holds a fork across the lip. “Someone get her before she goes down the bank.” | The fork sticks in the bank. She rolls along the channel it could not block. |
-| **The Teeming**, ramp | A pale swarm chews through the concrete under her wheels. A strip by the trench wall still holds. | The bare reinforcing bars fall into the cut behind her. She wheels into the bunker. |
+| The Plaza | A note under the drawing of the ledges, “See if you can grind every one.” An Attendant strides over with a lit blade. Her marks go out the far gate. | Grind every ledge. Extra card pick. |
+| More Attendants | Only after The Plaza. “You were seen on the plaza, miss. The exhibits are not for riding.” The Attendants rope off the empty rail after she uses it. | |
+| The Forewarned | A seer points the glaive at the landing. “That's where you fall. Go home.” Her tracks run across that spot. | |
+| The Ditch | A concrete ditch on a plinth. Attendants unhook a rope only to get their blades through. One stands over the marks she made in it. | Ride it to the end. A little healing. |
+| The Oathless | Hard fight. A fallen knight bars the bowl and offers the paper. “They made us strong. They'll do the same for you.” The knight goes to her knees as Scuff passes the lip. | |
+| The Bailiffs | A collector holds up the coat receipt. If she owes, “I'm here to collect.” If she has no debt, the receipt is blank. The Bailiff turns it over and says nothing. The hooked blade on the stones shows where she rode past. | |
+| The Play, Again | Only after The Play entry. The same cart stage. “We've changed the ending. You still fall off.” “Change it again.” She jumps the edge while they are still setting the scene. | |
+| A Long Way for a Bag | Tolley stands with his men by a high gap. “We've come a long way for that bag, miss.” “You could just go home.” He looks down at his empty sack. “I'm not going home empty-handed again.” His men lower their arms as she lands. | |
+| The Stairs of Old | An Attendant trying to hold the guard position at the head of an old stair. “Do you have an appointment, miss?” It stays up there as she rolls out below. | Go down them in one. Extra card pick. |
+| The Unbending, Kept | Hard fight after The Exhibits. On the square lifted in Act 1 a stranded knight still holds his hammer across the steps. The chain holes match the hole in the city. Scuff goes off the side she used before, onto a plinth at the next fork. | |
 
-| Pool piece and earliest row | Opening | Passage and optional pay |
-|---|---|---|
-| **The Long Trench**, 2, Greedyguts ramp | Scuff rides into a long U of concrete. A scout sees her from the other wall. “Get down here. That’s the girl he wants.” | She keeps to the bank over his head. **Ride to the far end** earns an extra trick pick. |
-| **The Licensed**, 2, privateer ledges | A privateer stands in the toll lane with a paper permit. “I’m allowed to take that bag. Have a look.” | Scuff rolls under the chain as the permit flaps across the lane. |
-| **The Crater**, 3, Attendants bowl | The familiar lifting chains reach all the way into the bowl. An Attendant at the edge says, “Please get out before we lift it.” | She carves up the wall and out before the bowl pulls away. **Carve all the way around** earns an extra trick pick. |
-| **The Floating Man**, 3, Owing bowl | A rider with a cracked board hangs above the crater. When Scuff approaches with her own board under her, he says, “Can you reach me from there?” He reaches down across her path. | He still hangs above the pipe when she rolls out. **Get a can up to him** earns a little healing from the spare can he sends down. |
-| **The Owing**, 4, after *The Floating Man* | A rider circles the same crater on worn wheels. “They said I could skate as long as I wanted.” He comes round again, tight on her back wheels. | He is still circling as she takes the exit. |
-| **The Larder**, 4, Greedyguts ledges | A brute steps between the shelves and gestures at a butcher’s hook. “He said to keep her here till he gets back.” | Scuff rolls off an empty shelf into daylight. |
-| **The Huntsman**, 5, hard floor | The hunter feels a still-warm wheel track, then pulls his net tight at the other end. “I’ll get the fast one this time.” | A wet wheel print goes right through where the net lay. He starts to untangle it. |
-| **More Licences**, 7, after *The Licensed* | The next officer sets a fresh permit on the barrier. “That one was for the other side of the trench. This one’s mine.” | She rides the rail across while he tries to keep hold of both corners. |
-| **The Field Kitchen**, 7, Greedyguts bowl | Pots stand along the bank where she needs to make her turn. A camp hand runs to stop her. | One pot rolls downhill. **Knock over the pots** earns a tip to *Camp at the Spillway*, an optional hard fight on the next reachable row. |
-| **The Flyover**, 8, Levy gap | Tolley has drawn his section across the old flyover. “I still need that bag, miss.” | He watches her clear his cordon and checks the length of the gap with his eyes. She can reach the exit by the shoulder. **Clear the flyover gap** earns a little coin. |
-| **Camp at the Spillway**, 8, hard Greedyguts bank | A heavier camp detail blocks the narrow spillway after the pots have rolled down to it. Its members drag a bench across the bank. Deal only on the kitchen tip. | The bank takes her around the bench. The trouble she called down ends with an immediate hard-fight payout. |
-| **The Teeming, Grown**, 9, hard floor | Tooth marks cross both edges of the road. The pale swarm comes through the pores on either side. | A strip as wide as a board remains, with her wheel marks down it. |
+The Pay Wagon closes with the hatch open and the strongbox empty. Suet closes seated in the mud by his overturned pot. Alabaster closes sitting on the coping, with a mark on his glove. Each exit uses the path the obstacle was blocking. Scouts, shrine guards, the swarm and the Mummers first appear in their own opening frames, with their names on their stop or plate. Suet is in the act's opening shot. The Attendant is on the lift every time. Act 4 has no one-off road or additional fight. Its optional dangerous play happens inside the boss's last park. The party list has fifteen pursuing groups. Their footprint across acts is Levy in Acts 1–3, Attendants in Acts 1–3, Bailiffs in Acts 1–4 as debts permit and at the park, Unbending in Acts 1 and 3 and the last epilogue, the rest in their local acts in the table. A completed route always sees five chasing groups across four acts, counting the knights at the gate. In the boss approach the knights form up to block the road, then stay at their posts as the wagon falls. A wide route shows twelve: in Act 1 the Levy, the Attendants and the Unbending on the spine, the Sisters, Wrights and Provosts on the roads; in Act 2 the Greedyguts and fights with the Teeming and the Licensed; in Act 3 the Mummers and Forewarned; in Act 4 the Bailiffs. The pool changes how many a completed route meets. Hold the extra proposed Lantern Men for a spot with a separate want and readable silhouette; the two added hard fights already extend parties to a thin road.
 
-### Act 3. The Deep End
+### Four runs
 
-| Fixed beat | Opening, play and passage |
-|---|---|
-| Opening | **Please Keep Off**, §8. |
-| First fight | Deal one of the two below. Either opens a route to the tag wall. |
-| Home, **The Wall** | At the bench inside the dome, Wheels finds her scratch on the wall. “I put mine there.” Nibs tips his door upright to find room. Scuff sees Velvet’s name too. Wheels says to her, “He could get higher than I could.” Scuff puts the zine back in her bag and follows the exhibits inward. |
-| Midpoint, **The Exhibits** | The lifted square from the city stands on a plinth. An Attendant wipes Scuff’s tracks from it. Velvet crosses behind her with no tracks to wipe. The Attendant, bent over the cloth, says to Scuff, “Please lift your wheels like he does.” It has been looking at the marks. Scuff follows the square’s old sightline to the pool. |
-| Late, **The Deep End** | The pool is dry, with the 720 from the drawing on its wall. The lord brings carts up outside the coping. “Bring the sand over here.” Attendants set the brake while he clears the rim. Scuff sees Velvet just above the lip. “Will you drop in with me?” He looks down at his wheels. “I can’t get the board down.” Wheels, to Scuff: “He asked them to stop him falling. His wheels haven’t touched since.” Scuff stays on the deck outside the coping and rolls to the sheltered Rest. Nobody has gone into the pool. |
-| Rest | Service alcove off the top deck. The zine is open to the pool. The carts and pool are visible from a safe angle. There is still a choice, including the usual offer if one is available. |
-| Boss, **Lord Alabaster** | Back at the coping, the lord asks Velvet, “Can you keep her off the floor?” Velvet offers his hand. The lord takes it. His glove lights and the concrete heaves. One cart tips onto the near wall. Scuff drops in at the clear end on the entry to the first turn. This is the first and only drop-in shown for her at this pool. The boss fights from the rim and keys the floor under her wheels. The bank takes her back up to the feed rail. Her last pass sends the crew off it. An Attendant puts the brake back on the carts. He ends up on the coping with a streak on his white glove. The victory picture picks up her ride from the floor. |
-| Ending | **One Session** and its earned branch, §8. |
-
-| First fight | Opening | Passage |
-|---|---|---|
-| **Attendants**, ledges | A guard catches the edge of the rope with its broom. “Please use the passage behind the rope.” | The ledge stays roped. Scuff leaves over its end while the guard wipes the entry. |
-| **The Play**, Mummers ramp | A Mummer rolls a stage flat out across the ramp. “Come down this side so we can see you fall.” | The flat goes down on its own. The ramp takes her through to the wall. |
-
-| Pool piece and earliest row | Opening | Passage and optional pay |
-|---|---|---|
-| **The Plaza**, 2, Attendants ledges | The guard is fitting a stopper to a fountain ledge. The next ledge is still bare. | One broom follows her across the last ledge. **Grind the ledges** earns an extra trick pick. |
-| **The Forewarned**, 3, floor | Long-masked watchers stand at the end of a seam she has lined up. “Please turn around. You’re going to hit the floor from here.” | She comes out past the masks on both feet. They turn to follow the wheels with their eyes. |
-| **The Ditch**, 3, Attendants ramp | The zine says, “Stay high on the wall where the drain comes in.” A guard tries to reach up with a rope. | The top of the ditch brings her back to the path. **Ride the ditch to the end** earns a little healing. |
-| **More Attendants**, 4, after *The Plaza* | The guard brings up a handful of bent stoppers from the fountain ledge. “Were these yours?” | A rope sags in the space she has just left. |
-| **The Oathless**, 4, hard bowl | A splintered knight lays a contract over a board held at her waist height. “I’ll hold it still while you sign.” | The sheet drifts to the bowl’s low side. What she owes is visible on her own board. |
-| **The Bailiffs**, 5, floor | A hook blocks the crossing. A Bailiff looking at a tally says to Scuff, “We’ll have a word before you go through.” The encounter opens on collections in the dome if she owes nothing. | The hook slides loose and the path clears. A debt outcome appears only if the fight rules produced it. |
-| **The Play, Again**, 7, after *The Play* | The next player in the mask has a plank left from the stage flat. “Stay there. I’ve got a second ramp for you.” | The plank rocks while she skates the original ramp out. |
-| **A Long Way for a Bag**, 7, Levy gap | Tolley waits on the far plinth with the old order. “I’ve still got room in the sack, miss.” | He watches her go, then folds the worn order back into his coat. |
-| **The Stairs of Old**, 8, Attendants stairs | An Attendant sets a board-length dust sheet out at the top of the stairs. “Could you use the other side, please?” | It straightens the sheet as she clears it. **Clear the stair in one** earns an extra trick pick. |
-| **The Locked Gallery**, 8, hard Attendants rails | A heavy crew slides rail stoppers toward each end of the gallery at once. One guard tells another, “Hold that end down.” | A stopper spins down the empty rail behind her. |
-
-Tooltips state the payable objective and how the built trick rule earns it. The spot pictures show the skating action. Tie a tip to a reachable next choice on the page, alongside an ordinary way forward. Pay coin, healing and trick picks when earned. Never grant a tip whose named fight cannot appear. If a route cannot place the next hard fight, deal the tip piece elsewhere. These are optional goals on fight pages. Nothing needs a timer, intermission challenge log or scene-only stop.
-
-**The turn and its clues.** Act 1 has one clue at the stash: wheels in the air, and Velvet claims he can still beat Wheels down the steps. Act 2 has two: no prints on the bunker mud, covered by his old trench jump, and the float across the gap at the fire, which Scuff reads as the start of a jump. Act 3 has three, in order. At the door he passes a raised threshold in the same motion a rider would ollie it. At the wall his high scratch looks like the reach of a good rider, as Wheels says. At the exhibits the tracks beside his route stop with Scuff’s, and the guard thinks he lifted his board to spare the polish. At the coping he tries and cannot put his wheels down. What the player thought he could do turns into something he cannot stop doing.
-
-**Three completed runs, told by players.**
-
-- “I took a gift at the rail after the Wrights. I could get a line together faster, so I went after the knights and the swarm. The Bailiff caught me at the gate. I beat him, but he took the gift. I rode through a couple more hits at the Cook’s place because I needed the line to get Nibs back. I passed on the last offer. I got to the pool through the gallery.”
-- “I opened on the stairs with the Sisters. I took the gift at a Rest after the privateers, then got my seven-twenty against the swarm with the debt still there. The voices let me go. I saw the Mummers on the way in. Velvet’s wheels hit the ground after the pool fight. He went straight over.”
-- “I built for grinds and kept a few flips. I took a gift at a Rest in the dome after I met the Forewarned. Later I had three grinds in the line and took the hit to get a fourth. I landed an Ultimate. The crack went out. I never got a seven-twenty, but I still saw Velvet touch down.”
+- “I took the weight on my spins because the Cook was killing me. It got me past him. Then there was a Bailiff on the road in front of me. I got off after the next landing. I kept the blessing, but I had to spend the rest on my ribs.” This is a paid bill. Its display follows T3's final terms, distinct from released.
+- “At the rail I took the one for flips. I landed a spin, a flip and a grind down the steps. The crack shut. I could still feel the extra catch in the board.”
+- “I went in without a blessing. I had taken some hard fights for the parts. Velvet caught me halfway down the bank. I put her down on the first line, then hit again. Something came out of her coat. I beat it by the exit. She was alive when we got her back to the bench.”
+- “I bought every time. I landed the last two releases on a Bailiff with Velvet still at one. Then I got both Emperor's Owns into the same line. It gave me the choice to talk to her. She picked up her board. I left mine where it was.”
 
 ## 8. The intro, the seams and the ending
 
-**Intro, three pictures.** One label or brief exchange per picture, over the opening. The opening controls hand off to the shop call and the first fight. A picture without an action is part of the sequence and has no page asking the player to choose Continue.
+### The intro, three pictures
 
-1. The camera moves from the Levy with their sacks up to the Unbending bracing their powered legs at the crossing. Scuff grinds a handrail above both. Her plate says **Scuff**. This is the all-run opening picture for the knights, repeated in closer view at the gate.
-2. Scuff rolls to Wheels’s workbench. The shop plate reads **Wheels**. Her finger lands on the drawing marked **The Deep End**, with **720** on the pool wall. Scuff asks, “Can I take this? I want to skate that pool.” Wheels presses the loose page back into the binding and puts the zine in her hands. “Mind the spine. It’s coming loose.”
-3. The city stairs run down the drawn road to the trenches and the pool. Wheels points to the pencilled **DON’T** at the sheltered stops. “If you hear somebody offering you help down there, leave it. It never ends well.” Scuff closes the zine over the board so it fits in her bag. The next knock is Tolley on the shop shutter.
+1. A cathedral city under searchlights. The conscripts on the bridge and the Unbending on the wall. High above them, Scuff skates the handrail. Show a grown woman in close enough silhouette to see her weight low over the truck. “Everybody in this city is at war. Scuff would rather be skating.”
+2. Wheels's shop. Decks on the walls. Wheels holds open a zine at a hand-drawn pool with **720** on its far wall. “That's the Deep End, the oldest pool there is. It's on the far side of the war.” Scuff looks at the coping in the picture. “I'm going to skate it.”
+3. The route as a page, black ink in the margins and **DON'T** written over the blots. Wheels: “If something in the dark offers to help you, say no. It never ends well.”
 
-**Seam to Act 2.** Boss close, reward choice, **Through the Gate** closing, heal, **Act Two · No Man’s Land** heading on the opening, **The Dinner Pot**, safe map, then the dealt first fight when the player sets out from the map. The closing first holds on the wagon and the men with empty sacks, then shows the gap into the shell craters. Tolley calls, “Bring the sacks. She went through the gate.” Under cover in the gatehouse Wheels dresses Scuff’s scrapes. Heal fully on Regular and nearly on Hard using the same seam rule both times. In the opening Nibs steadies a plank over the trench. “I’m Nibs. Can I have a go when you’re done?” He sees her looking at the camp. He says, “That’s Suet the Cook. He told them you’re dinner.” A crater rises behind them, with two Attendants visible on the lifting frame. The zine comes out of Scuff’s bag at the safe rail above the trenches.
+Keep all four lines and the three shots in order. Age is the picture correction. Replace the old thin knight silhouettes with the kept bulk. After the last picture Tolley's order comes at the shop door. When Wheels sends Scuff out the back, cut to the chosen cold open's stairs. No extra tutorial speech.
 
-**Seam to Act 3.** Boss close and rescue, reward choice, **The Dome** closing, same heal, **Act Three · The Deep End** on the opening, **Please Keep Off**, safe map, then the dealt first fight when the player sets out from the map. The Cook and camp leave the overturned pot and move across the craters. Nibs picks up the door board. He asks Scuff, “Can I come with you?” She holds the path open beside her. On the highway Wheels points through the dome’s glass at a suspended square they recognise. “That’s where he took the square.” Scuff matches the roofline to the drawing. They patch up outside the door, with Scuff’s own board by her knee and her zine open. In the opening the first plinths are visible against the painted sky. Velvet clears the threshold as if he has hopped it. An Attendant lowers a rope in front of their wheels. “Please walk past the exhibits.” Scuff takes the safe bench at the entrance to read the page. Neither seam drops the player into combat after the previous boss.
+### Three seams
 
-**Win, One Session.** After the final rewards, play the following pictures as the run’s ending. Scuff stays in the pool at the start of picture one. The wheels are already on the concrete.
+At each seam play boss close and rewards, closing panel, the full or near-full heal on the game's standing difficulty rule, new act card, opening panel and a safe place. A picture can carry a whole panel. At the first two seams she sets her course on the next zine page from two or more visible entry fights, after the opening. At the third she can stay on the rest's choice page and inspect the one park below. The fight only follows the rest decisions.
 
-1. Scuff finishes her carve under the painted noon. Wheels leans over the coping, watching the tracks. Tolley lets his sack down beside the door. He tells his section, “Leave the bag. We’re going back.” The lord stops the guard’s cloth above the line with his marked glove. “You can leave that one.” He sets down a rope to keep the mark.
-2. **If any Ultimate cleared a debt during the run**, the debt light now shows in Velvet’s board. His wheels touch the coping and he goes over. Scuff comes up alongside him. He looks at his palms and asks, “Can you give me a hand?” A paid debt alone does not select this picture. **Otherwise**, Velvet waits above the coping until Scuff rides past. “I saw you make it.” He drifts out past his scratch on the wall. The gods are silent in both pictures.
-3. **The Last Page.** Scuff draws the line she rode, beside the original sketch of the empty pool. Under it there is room for a new line. She holds the zine out of the way as Nibs rolls his door to the edge. “You can go now, Nibs.” Only his wheels reach the coping in this picture. The run ends on the open page, then the summary. It identifies each gift as declined, paid or cleared where applicable, based on the run record. The summary supplies no feat the player did not perform.
+| Seam | Closing picture | Opening picture |
+|---|---|---|
+| 1 → 2 | The wagon lies on its side at the gate. Through it the old highway climbs out of the craters. “That's the best skatepark I've ever seen,” Scuff says. Wheels looks at the guns, “That's a war.” They stop in the gatehouse and Wheels sees to Scuff's scrapes. Tolley points his empty sacks out of the city, then follows the track. | **Act Two: No Man's Land.** Nibs climbs out of the trench. “I'm Nibs. Can I have a go on your board?” A pot sounds and Scuff looks over. “Who's banging that pot?” “That's Suet the Cook. He's told the whole camp you're dinner.” Scuff opens the map across the board instead of dropping into the trench. |
+| 2 → 3 | Nibs walks beside the overturned pot with his door now on wheels. “Can I come?” “Bring your board.” The camp follows Suet away. Wheels points past the cleared highway. The lifted square and crater are crossing into the dome. “That's Lord Alabaster's dome.” The three rest at the edge of the road. | **Act Three: The Deep End.** Ropes on plinths. A pool on the zine page matches a faded model at the door. From the gate speaker Alabaster says, “Off my floor, please.” Two entries run down toward the same Wall. |
+| 3 → 4 | Scuff is already in the pool, finishing her ride. The lord keeps her wheel mark and stops the Attendant's blade with his glove. “Leave it. This one stays.” Tolley sets his sacks down at the door. Scuff holds the board while Nibs puts his door on the coping. “Your go, Nibs.” He drops in. Scuff sees that the grille beside the drain matches the gate Velvet scratched on the Wall. She traces the gate on the floor with the tail of her board. Alabaster looks from that shape to the grate. He puts a key in the grate. “I closed that when we brought it in.” The upper delivery shutter is coming shut behind the Bailiffs. Beyond it Velvet's board rattles against a bolt in the wall without touching the floor. Scuff puts her next page open on the bench. | **Act Four: Behind the drain.** A grille, the caged lamp and the bench. Wheels sets down her tools and Scuff sees Velvet cross the park in the dark. Wheels: “I'll be here.” The bench is safe. In its reflection the sellers open the last two offers. |
 
-**Loss.** In the city the rail is empty and a bag lies on its steps. At the front the wheel tracks stop at the lip of a trench. In the dome the guard wipes a mark at the spot she reached, with no guarantee she saw the pool. The run page shows **Run ended**, the last stop and the choices to go back to the title or start a run. Loss images have no speech. Keep the account of a defeat light and off the body.
+Use the flashes of the concealed gate, the board without tracks and the repeated fitting before showing the host. In Act 1 the cover is Velvet's practice and the fitting's straight utility in the wagon. In Act 2 she can clear mud on a good run, and the Cook has simply bought a sharp blade. The palm on Wheels's spent receipt is the cover for the silhouette of a second hand behind Velvet's when she reaches down. Act 3 has the Attendant assume clean technique, the lining in the reveal make the extra movement unambiguous and the floor move under the fitting Alabaster just bought. Preserve the old staging of Velvet's confession. The curse is out in the open before the host is. The four fittings at the rest are recognisably from the same sellers even on a giftless route.
+
+### The park
+
+Velvet is the fight on the map. The first clean attack line takes her down in one turn for an ordinary deck that has got here. She folds over the deck, hovering above the flat. The health plate settles at **1**. Let that beat finish before the next choice. No overflow or repeated part of the same initial hit can go straight through it. Bailiffs come down the rails, weak on arrival and growing fast each time they act. The extra damage of staying on the board still doubles across ride turns. She can see both sources of pressure. She can land on Bailiffs, build and land feats without hitting Velvet, or hit Velvet again. Velvet remains at 1 until hit or redeemed. Show the expected targets plainly.
+
+- **The second hit.** Velvet gets her feet under her once. The next hit makes the pale line under the coat open. The demon pushes out and comes down hard on the other side of the ramp with its own feet on the concrete. The wheels of Velvet's board stay suspended. The creature takes the open route towards Scuff. Start a normal boss fight with its own full health and shown intents. This is the last phase of the one park encounter. The fight never needs a second map node or a heal break. Its strength and line pressure come from T3's boss work.
+- **The opening to redeem.** While Velvet is at 1 health, have all eight blessings free and clear, then land the Emperor's Own twice in the same line. The owner's **8x4** is eight of each kind in one landing in this window. For this draft use the Act 3 feat as the ordinary waiving bar in the park. For example, a double can waive both final debts while Velvet stands at 1. Once eight show as released, the separate qualifying double can land on a Bailiff and leave Velvet untouched. The park Bailiffs are there on Velvet's account as well as any outstanding bills Scuff brought in. There is a landing target while the rescue is available. Use the debt and target panel for the count and the live state of the requirements. When the double passes, show **Talk to Velvet** alongside the still available hit and leave the action there while Velvet is at 1. The talk replaces the hit when chosen. T3 chooses state changes and forecasting that preserve this sequence. A paid bill with a lingering lien cannot masquerade as a release. No park scene presupposes a qualifying line on any other path.
+
+Before Act 4 the player learns to look for the secret by playing with the same marks. Waivers on the way show a closed seam with the blessing still on the board. On Act 3's wall the drawing next to Velvet's name has two complete lines of the four trick marks. The same drawing is stamped faintly on the back of the fittings, it now makes sense as a possible line, and a panel inspection shows the second block of four kinds. It is next to a sketch of her catching the board over a pit, with no drawing of her coming down. A second skater's hand is pencilled at the lip. When the last park opens, the two lines recur on the dry paint of the ramp and the live feat panel shows the counts only when relevant. No instruction is disguised as character dialogue. The art gives the player something to recognise; the live panel is where she reads eligibility.
+
+### After the true last boss
+
+- As it falls, the demon reaches for Velvet's board and comes up short. The demon's receipt falls to the floor with Velvet's print still on it. The four reflections in the blade go dull. Velvet is still a hand's breadth up. Scuff steadies the end of the board and slides her back to the bench. Velvet can use the lift in a shaky way and is quiet. She asks, “Can you give me a hand?”
+- Back at the gate, Wheels holds a lamp over the open zine. Scuff draws the park on the fold-out, next to the line she drew in the Deep End, leaving space for whoever comes next. Velvet is awake in the service room, holding her board in her lap. Alabaster leaves the grille unlatched. Scuff has her session and Velvet has survived. Velvet's contract and her way forward are unresolved. Give the player the result and the run record.
+
+### After the choice to talk
+
+1. Scuff lands the second full run of four kinds down the flat and stops beside the far rail. The slips pull out of the Bailiffs' hands. The old seal holding the creature in Velvet shrinks to the pale joint that keeps her up. The creature loses its right to her and never gets a body in this branch. Velvet's board stays level. She is looking for a place to put her feet. Scuff puts her own board down and reaches an open hand part of the way. “Can you still turn it?” Velvet holds a turn in place over the bank, like the one over the trench. “Yes.”
+2. Scuff watches her ride a few feet. “They could've left you with worse. You're good at this.” Velvet catches her hand. “Will you come out with me?” Scuff steps onto the lip to meet her. They kiss. The women are close enough to see their adult faces. Hold it long enough to see Velvet relax her shoulders. Their boards stay in shot.
+3. Later. A slate naval officer's coat with a stiff square collar, a short line of rectangular white tabs and worn cloth over the elbows. Velvet has her board clipped beside the pilot seat of a low flat drop ship. It has a ventral troop ramp, crescent landing skids and wide front glass. At the first hover over an uneven deck she uses the same angle of hand and shoulder seen in the park. The skids clear the deck and hold. Her hands choose the height. The Unbending sit strapped in behind her with their heavy slab armour and hammers stowed. The craft bears them toward the fighting, low through the same soot seen in the first picture. The final picture is the steady gap beneath the craft as it brings the knights down to the battlefield. Velvet herself never touches the ground. She uses a way of moving she once hated and keeps doing tricks without ever landing one. No year card, rank speech or recruitment scene.
+
+### A lost run
+
+Act 1 ends with an empty rail above a wet street and a trooper's sack by the board. Act 2 ends with a wheel buried halfway in the bank and the Cook's steam drifting across the road. Act 3 ends with sand reaching the last wheel mark and the Attendant's blade going dark. Act 4 ends with the board on the dry deck and a thin light still under Velvet. In each ending the zine is within retrieval of the safe way in. A second silent panel shows Wheels returning for it after the pursuers have gone, or taking it from beside the threshold at the park. Scuff's fall is the end of the run. The zine goes back on the bench with pages left. Do not show a fatality for an ally whose fate the run has never seen. End with the result, the state of the choices she made, and the usual new run and return controls.
 
 ## 9. The screen list
 
-The first table is `yard/harness/reference/parity.json`. The second is `docs/yard/only-skating/research/parity.json`. “Other work” marks a reference label only. Never send those names to a player string, icon or asset.
+**Reference deckbuilder** · `yard/harness/reference/parity.json`, `screens.rows`.
 
-| Reference row | Mark | Ours |
+| Row | Mark | Ours, why, or how |
 |---|---|---|
-| Title and character select | changed | The zine cover, the new pitch, New run, Continue when present, Regular or Hard and seed. One authored rider. |
-| Neow (run start) | changed | Other work’s character in the row. Our stash plays immediately after the first fight, with its scene before the controls. One of two plain parts, plus a separate wrapped gift she may take or leave. |
-| Map | changed | Open zine, with visible routes and fully marked stops, finished route in pen. Open via Map from the other screens. |
-| Top bar (every screen) | changed | Health, coin, cans, board parts, debt, act, deck and map. The board reflects the parts and debts. The header uses plain controls. |
-| Combat | changed | One panel for cards, line, forecasts and landing target. Ride keeps the line and can cost health. Show the counted trick kinds, Ultimate and spin, plus meaningful hover and wiki links. |
-| Card reward | ours | Show the full pick and the ability to pass. Right-click or hold an offered card to see every reachable upgraded face. |
-| Combat rewards | changed | Coin, cards, cans and parts as awarded. The key chase in the reference has no counterpart in the route. |
-| Rest site | changed | Rest or fix a trick, with the optional sellers’ offer here. Read the action without spending it. |
-| Merchant | ours | Wheels’s cart, visible prices and upgrades, card removal and backing out. |
-| Event (? room) | changed | Event matter lives in fight openings and optional spot goals, with sellers at the opening stash and Rest. |
-| Treasure | changed | A cache of actual parts, with a pick from those shown. |
-| Boss relic choice | ours | A displayed choice of board parts, with the boss reward before the closing scene. |
-| Deck view | ours | View the deck and upgraded faces. Piles are inspectable in combat. |
-| Death and victory | changed | Loss and win pictures keyed to where she got and what she did, then the run summary. |
-| Run history and compendium | ours | Recorded run with opt-out and plain notice, sortable history and linked wiki with filters. |
+| Title and character select | changed | Title, description, continue and new run, Regular and Hard, seed. One skater. |
+| Neow (run start) | changed | The row names the reference game's character. Our stash offers three random artifacts, pick one. Independent wrapped offer for the two blessings. The scene runs before both. |
+| Map | changed | Zine, four pages in order, specific first ways before entry in Acts 2 and 3, the last page unfolds after the Deep End. Accessible from the run. Its own iconography shows each stop type, party, kinds and reachable edges, no pen tool. |
+| Top bar (every screen) | changed | Health, coin, cans, deck and parts, act and map. Blessings and debt status at a glance. No key counter or ascension ladder. |
+| Combat | changed | Keep intents, health, draw/discard, statuses, end control, target gesture, visible forecast. One open line with kinds, riding cost and decay, Grip, spot and deed readout. Park has the Velvet plate and health hold, Bailiffs, live rescue state and its normal boss phase. |
+| Card reward | ours | One panel, card pick or skip, upgraded face on demand. |
+| Combat rewards | changed | Variable coin, sometimes a can, card choice, parts for hard fights and bosses. No keys. Act 4 is on the route. |
+| Rest site | changed | The map's Rest offers the chassis heal or a fix. The marked rest in Acts 2 and 3 and the last rest in Act 4 have a separate blessing choice. |
+| Merchant | ours | Shop prices and a wider selection including parts. Open and leave removal without charge, plus a way to leave the shop. |
+| Event (? room) | changed | Optional objectives and the bargain do this work on the fight or service panel. No mystery-room screen. |
+| Treasure | ours | Stash contains a choice of parts. |
+| Boss relic choice | ours | Board part reward after each of the first three bosses where the run can use it. |
+| Deck view | ours | Browse deck, piles and upgrade faces without changing a choice. |
+| Death and victory | changed | Loss pictures by act. Deep End is a full scene on the Act 3 seam. The last fight branches into two won sequences, shown before the result. |
+| Run history and compendium | ours | Record by consent, view each run and the compendium/wiki. |
 
-| Founder row | Mark | Ours |
+**Skating founder** · `docs/yard/only-skating/research/parity.json`, `screens.rows`. These are the table's row names. Create-A-Skater and Create-A-Park are the skating founder's editor names. They appear here solely to identify absent rows.
+
+| Row | Mark | Ours, why, or how |
 |---|---|---|
-| First launch: calibration and the tutorial | changed | Pictured opening and a first fight that teaches the playable turn, with the how-to in the wiki. Separate display calibration and a lesson park add no needed action here. |
-| The hub and its top bar | changed | The title and single-run map serve navigation. |
-| Skater select | absent | Scuff’s route has one rider. |
-| Create-A-Skater | absent | Other work’s editor label. Scuff has a fixed look with parts visible on her board. |
-| Skater: tricks and trick slots | changed | Inspect the deck. Pick, remove and improve trick cards during a run. |
-| Skater: stats and stat points | changed | Parts and trick fixes show growth inside the run. |
-| Tour and park select | changed | Fixed act order, visible branching route within each act. |
-| Loading screen | absent | An act opens on its pictures and offers the safe map. |
-| A park's goal list | changed | One visible optional objective attached to its fight, with a stated payout. |
-| The session: the skating screen and its display | changed | A timed floor becomes an untimed fight at a spot. The current line stays in view beside the cards and intents. |
-| The chain: how a combo scores and ends | changed | Land the line now or carry its tricks into the next turn for the displayed health risk. |
-| A bail | changed | A fall reads through ground contact and consequence. Riding on keeps the tricks. No copied effects or callouts. |
-| Competition parks | absent | Scuff skates a route rather than competing in a scored event. |
-| The end of a session | changed | Take the fight’s rewards and go to the next stop. |
-| Pause menu | changed | Settings and exit to the title. Run choices stand. |
-| The gaps list | changed | The zine keeps ridden spots and marks earned objectives, as a record of this route. |
-| Challenges | absent | All optional goals are on the route and pay there. |
-| Skate Shop and level | changed | Other work’s named shop label in the row. Our Shop takes run coin for run goods, with no profile level. |
-| Profile | changed | Settings and run history in the shell, without a competitive profile. Recording defaults on with notice and can be toggled off. |
-| Free Skate and Single Session | absent | Those are the founder’s mode labels. The game has one run and its sessions are the fights in it. |
-| Speed Runs | absent | Timed mode is outside the run’s shape. |
-| Create-A-Park | absent | Other work’s editor label. The authored places are the route. |
-| Multiplayer | absent | The route and its skater are single-player. |
-| Options and Game Mods | changed | Common shell options, run difficulty and recording control. Input help calls out both mouse and touch. |
+| First launch: calibration and the tutorial | absent | No display calibration or lesson park. Show the skating verbs in the first fight. |
+| The hub and its top bar | changed | Title and zine carry the run. No mode hub. |
+| Skater select | absent | One skater. |
+| Create-A-Skater | absent | Scuff's look is authored. Fitted parts are visible life on the run. |
+| Skater: tricks and trick slots | changed | Current deck and its upgrades, no preset inputs. |
+| Skater: stats and stat points | changed | Parts, upgrades and blessings change how the board plays this run. No outside stat allotment. |
+| Tour and park select | changed | Zine, next roads and their stops. The final park is on the fourth, previously folded page. |
+| Loading screen | absent | Nothing to choose or learn there. Act cards and openings carry the transition. |
+| A park's goal list | changed | Individual spot goals with immediate visible rewards. Inline park feat and debt progress. No branded pickups or score tiers. |
+| The session: the skating screen and its display | changed | The fight is the session. Board and line, spot and turn choices. No clock. |
+| The chain: how a combo scores and ends | changed | Line counts by kind and cashes on a landing. Ride loses tricks to decay, flips can keep them, and hits make staying on expensive. |
+| A bail | changed | The hard hit and Grip show in the line's own display. A run ends on loss of health. Use T3's updated rule sentences, pose and sound. |
+| Competition parks | absent | No judged competition, crowd or scored round. The gods' offer needs no audience. |
+| The end of a session | changed | Fight rewards, the next zine stop, or a park ending. |
+| Pause menu | changed | Shell settings and quit. A lifted card can be put back until played. No retry. |
+| The gaps list | changed | Zine record of stops and landed spot objectives. No meta checklist. |
+| Challenges | absent | Nothing to earn outside the run. |
+| Skate Shop and level | changed | Wheels's cart on the route. Pay in run coin, no levels or out-of-run purchases. |
+| Profile | absent | Run history serves the single player. No leaderboard. |
+| Free Skate and Single Session | absent | The game's place and deck are learned on the run. No independent park mode. |
+| Speed Runs | absent | No clock (L75). |
+| Create-A-Park | absent | Fixed authored spine and dealt encounters on existing surfaces. |
+| Multiplayer | absent | One player's run. |
+| Options and Game Mods | changed | Shell settings and the run's Regular or Hard choice. |
 
 ## 10. Names
 
-The full-file belongs check includes copied parity labels. The marks exist to match reference table keys, and a row title never supplies game copy.
+### Belongs to one work and title searches
 
-**Proposed and carried names, checked as written.**
+The names below are in-game names or names considered for the game. References in this subsection identify other works for comparison only. The main deckbuilder reference is Slay the Spire. Read its offer, visible intent, rest and route choices for what they let a player price. One growing card pool serves all four acts.
 
-| Group | Names | Result |
-|---|---|---|
-| Title and alternatives | Only Skating, Borrowed Bearings, Concrete on Credit | No belongs match. The first is owner-owned. Searches are in §2. |
-| People | Scuff, Wheels, Velvet, Nibs, Sergeant Tolley, Colonel Grimshaw, Suet the Cook, Lord Alabaster, An Attendant, The Floating Man | No belongs match. The first eight keep the cast as built. “The Cook” and surnames are short forms of the associated cast plates. |
-| Parties | The Levy, The Provosts, The Sisters of the Stair, The Wrights, The Unbending, The Attendants, The Greedyguts, The Teeming, The Owing, The Licensed, The Huntsman, The Mummers, The Oathless, The Forewarned, The Bailiffs, The dark gods | No belongs match. Each of these sixteen labels is clear of the literal faction strings in grimdark-80 and the two other names noted in the reader’s faction comparison. |
-| Places and bosses | Holy Ground, No Man’s Land, The Deep End, The Pay Wagon | No belongs match. The Deep End is a place name on the map and in the zine and is also the third act name. |
-| Scene and encounter titles | The Zine, Back Pay, The Stash, The Lift, The Gate, Through the Gate, Boots on the Stair, Wrights at the Bottom, The Morning Bell, Pressed Men, The Holy Stair, The Wrights’ Shrine, Sisters on the Stair, Wanted, The Bell Tower, The Provost, The Walking Cathedral, Pressed Men Again, The Nave, Spoken For, The Closed Bridge, The Dinner Pot, The Bunker, The Cook’s Fire, The Old Road, The Dome, Scouts, The Long Trench, The Crater, The Larder, More Licences, The Field Kitchen, The Flyover, Camp at the Spillway, The Teeming, Grown, Please Keep Off, The Play, The Wall, The Exhibits, The Plaza, The Ditch, More Attendants, The Play, Again, A Long Way for a Bag, The Stairs of Old, The Locked Gallery, One Session, The Last Page | No belongs match. The new encounter names point to their spots. Plates named for a party or boss use the names from the other rows. |
-| Rule name and owner words | Ultimate, Flip Ultimate, Grind Ultimate, Grab Ultimate, Pressure Flip, Only Skating, the dark gods, booty, 720, skating, “yeah, consequences are for other people.” | No belongs match. Ultimate is the owner’s new name for a landing. 540, ordinary skate tricks, and words like Map, Fight, Ride and Land are ordinary rule labels. |
-| Historic names in the copy audit | Gristle the Cook, King Gristle, Other People, Still Skating | Kept only to identify discarded copy. The first pair explains the Cook rename. |
-| Reference and catalog labels | Neow and the editor and mode names quoted in §9, Steam, English Wikipedia, Wikidata, Open Library, IMDb, Norton and the Borrowing Bear | References only. The founder’s labelled editors are expected matches from its parity rows. |
+- **Kept names.** Scuff, Wheels, Velvet, Nibs, Sergeant Tolley, Colonel Grimshaw, Suet the Cook, Lord Alabaster, the Attendants, the Levy, the Provosts, the Sisters of the Stair, the Wrights, the Unbending, the Greedyguts, the Teeming, the Bought, the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs, the Pay Wagon, Holy Ground, No Man's Land and the Deep End. No belongs match for the game names as used. The carried searchable names have the standing rows. Nibs shares a name with a Lost Boy in *Peter Pan*. Here he is a brute who skates a door. The Deep End remains a pool, where the shared title words are ordinary description.
+- **The parties and sellers.** Checked the fifteen names in §4, the dark gods' common label and all four named sellers against the names in grimdark-80, including normalized case, punctuation and articles. No collision with any of Grimdark Future's faction names. On the `chaos.md` comparison, Rivetwake is a spin shutter god in chalk and nickel, Siltmend is mineral rot bearing down in ash and mica, Liltglass is excess in frosted glass, Latchwrit is a planner in slate and tin. Their looks carry none of those four gods' palettes, badges, horns, body shapes, emblems or sacred numbers. The common device is a fitting and its receipt. Trick symbols describe deck motion, not divine heraldry. The owner supplies four trick kinds and a mechanical cap of eight blessings. There is no religious meaning to the four or eight, star, point count, branded sigil, mutation ladder or named demonic court. The demon is a single shared obligation.
+- **Act 4 and the new god names.** Behind the drain, Rivetwake, Siltmend, Liltglass and Latchwrit are the new story proper names. The service room, last park, naval rank and demon need no new display names. Blessing tiles can carry the god's name and their effect, with distinguishing mechanical names later if needed.
+- **Hat Trick.** No belongs match. Steam returned *Hat Trick - Hockey Hearts* and Open Library exact-title books, including one from 2019. Wikipedia returns the common sporting feat and its uses. Retain the feat term on the same footing as a hat trick in sport, never as a work title.
+- **4x4.** No belongs match. Steam returned an exact game label and multiple search hits for driving games; Wikipedia's title search returned exact 1965 and 2019 films; Open Library returned *4 x 4* and graph paper titles. Retain as a numerical feat label with the trick icons and its distinct four-plus-one-each layout.
+- **Emperor's Own Groove.** No belongs match for the exact phrase. No results in the four quoted searches. The title is close to *The Emperor's New Groove*, the animated film. Use the owner's exact name in the design and row record. In the feat UI show **Four of each** over the actual four sets. The story's empire does not name its ruler or pretend this phrase was his.
+- **8x4.** No belongs match. Steam returned a loose match for a costume pack, Wikipedia returned truck articles, Open Library returned notebook and other loose numeric matches and the movie catalog returned nothing. No exact title in the results. Keep the number label with the four kinds visible.
+- **Titles.** None of the three prospective titles hit the list. The full title search results and pick are in §2. Those reads use public catalogs for the queries specified there. They are a check on title collisions, distinct from the recorded five-source rows.
 
-**Tool result.** Exit 1. It printed `founder-19` at the two copied editor rows in §9 (lines 284 and 302), identifying the series’ editor names and saying to use the game’s own names for any editor. There were no other hits.
+### Check output
 
-**Searched-row check.** The read-only check reports no searched row for the following. Section 2 provides new catalog evidence for the two alternative titles. The reference labels are listed below the game names. The additional new or referenced labels Pressure Flip, Flip Ultimate, Grind Ultimate, Grab Ultimate and Codex also have no searched row.
+The whole-file check printed six reference matches. Four were `founder-19` for the skating editor names, one was `genre-1` for the reference game and one was `grimdark-79` for the comparison wargame. There were no matches in game names or player lines.
 
-- Borrowed Bearings, Concrete on Credit, Scuff, Wheels, Velvet, Nibs, Sergeant Tolley, Tolley, Colonel Grimshaw, Grimshaw, Suet, The Cook, Lord Alabaster, Alabaster.
-- An Attendant, The Floating Man, The Levy, The Provosts, The Sisters of the Stair, The Wrights, The Unbending, The Attendants, The Greedyguts, The Teeming, The Owing, The Licensed, The Huntsman, The Mummers.
-- The Oathless, The Forewarned, The Bailiffs, Holy Ground, No Man's Land, The Deep End, The Pay Wagon, The Zine, Back Pay, The Stash, The Lift, The Gate, Through the Gate, Boots on the Stair.
-- Wrights at the Bottom, The Morning Bell, Pressed Men, The Holy Stair, The Wrights' Shrine, Sisters on the Stair, Wanted, The Bell Tower, The Provost, The Walking Cathedral, Pressed Men Again, The Nave, Spoken For, The Closed Bridge.
-- The Dinner Pot, The Bunker, The Cook's Fire, The Old Road, The Dome, Scouts, The Long Trench, The Crater, The Larder, More Licences, The Field Kitchen, The Flyover, Camp at the Spillway, The Teeming, Grown.
-- Please Keep Off, The Play, The Wall, The Exhibits, The Plaza, The Ditch, More Attendants, The Play, Again, A Long Way for a Bag, The Stairs of Old, The Locked Gallery, One Session, The Last Page, Ultimate.
-### References used for the names
+The recorded name check examined 124 command-line names. It printed “not searched against existing works” for the entries below. The title and feat spot checks above are independent of those ledger rows.
 
-The searched-row command also lists these historical and editorial items with no row: King Gristle, Other People, Still Skating, Neow, Create-A-Skater, Create-A-Park, Free Skate, Single Session, Skate Shop, Game Mods, Steam, English Wikipedia, Wikidata, Open Library, IMDb, Norton and the Borrowing Bear, Grimdark Future, Slay the Spire.
+- **Game names and candidate titles for synthesis.** `Down to the Coping`, `Last Dry Pool`, `Rivetwake`, `Siltmend`, `Liltglass`, `Latchwrit`, `Behind the drain`, `Hat Trick`, `4x4`, `Emperor's Own Groove`, `8x4`.
 
-The party comparison is against *Grimdark Future* in research row grimdark-80, with grimdark-9 for its shared reserved name and the dictionary exception in the research reader. The main deckbuilder reference is *Slay the Spire*. The skating founder and the nearest card game are named in the research. The comparisons judge affordances and what the player does. The story’s cast, signage, art and sound come from this game.
+- **Rule words and controls passed to the search check for completeness.** `Four of each`, `Hands`, `Grip`, `Block`, `Ridden`, `Hold`, `Penance`, `Walk on`, `Talk to Velvet`.
+
+- **Catalog, reference and comparison names only.** `Steam`, `Apple`, `Wikipedia`, `Open Library`, `Girls Only/Silver Skates`, `Peter Pan`, `Grimdark Future`, `Slay the Spire`, `Neow`, `Create-A-Skater`, `Create-A-Park`, `Hat Trick - Hockey Hearts`, `The Emperor's New Groove`, `4 x 4`.
 
 ## 11. Decided in your seat
 
-### DESIGN 6.2 method
-
-| Default | Decision and reason |
+| DESIGN 6.2 default | Decision |
 |---|---|
-| 2. Turn on spine | Taken. At the Act 3 late scene the best skater she knows tries and fails to come down. His price changes the tone. |
-| 3. Felt boss reason | Taken. The player sees the seized shop, Nibs on the hook and the sand at the pool before the relevant boss fight. |
-| 4. One villain behind the bosses | Taken. Each boss has a visible sale from Velvet on the spine. A single seller’s reach ties the deals together. |
-| 5. Recurring cast | Taken. The cast table supplies wants, fears, entrances, placed lines and exits. Local opponents are introduced where they appear. |
-| 6. Collectible | Dropped. The slab of board beneath her feet already shows what she found and bought. A kit spent on the last fight would put a second object in the player’s hands at the pool. |
-| 7. Tease the turn | Taken. One clue at the rail, two at the front, three at the dome before the coping. Each has a local innocent explanation. |
-| 8. Seams and safety | Taken. Both seams have named close and open scenes, a shared full or near-full heal and a safe page before the next fight. |
-| 10. Optional pay | Taken. Every named objective pays. Both tips have a connected, named fight they can reveal. |
-| 11. Hook object | Taken. Wheels hands over the zine. Scuff has it in her bag in both seam pictures and in her hands at the end. |
-| 12. Refrain once per speaker | Taken. Image echoes are the faint wheel prints, falling light and raised ropes. The owner’s clearance line is heard once in play. Cut repeated sales banter. |
+| 2 | Take. The curse is shown in full on the Act 3 spine, before the park. The boss visibly carries its consequence on the Act 4 spine. |
+| 3 | Take. Wheels loses her shop, Nibs is held over the pot, Scuff's pool is nearly buried, and Velvet loses control in Scuff's path. Put each harm before the boss's first intent. |
+| 4 | Take. Velvet is the first three bosses' seller; the sellers back her. The last encounter makes the root of the graph visible. |
+| 5 | Take. Wants and fears have placed words and actions. Departed characters speak again only where shown returning. |
+| 6 | Drop. Fitted parts already tell the story of growth. Released gifts are the optional ending's hard condition, distinct from a collectible kit consumed at a boss. |
+| 7 | Take. Hint once at the rail, twice on the front, again at the museum. A named turn marks the first explanation of her curse. Tease the host and the two feats through the lining, fitting and drawing. |
+| 8 | Take. All three seams have a closing, a heal, an opening, a safe place and a decision before the next fight. |
+| 10 | Take. Every optional trick pays where done. A reachable tip is visible and gives a bonus if chosen next, or the step pays coin immediately. |
+| 11 | Take. The zine is in Scuff's bag through 1–2 and 2–3, on her knees then the bench at 3–4, then open to her park drawing in both wins or collected by Wheels on a loss. It is her route and a record of the spots. |
+| 12 | Take. One authored refrain per speaker at most. The owner's waiver can recur as repeated rules feedback, once per landing. Offer responses and refusals use the picture so they need no refrain of their own. |
 
-Every person or enemy kind gets its own cast or fight portrait. Assemble a crowd of distinct portraits over a clean location plate when a picture calls for a group. The only sharing is that a named person still has the same face when fighting. No dialogue states a numerical year, age or elapsed span. Chronology is encounter order, with the local departure noted above. Facts, people and the zine can be entered as scene states, meets and object records without treating the drawing directions as captions.
+**DESIGN 6.3.** The act's map services are the home rule here, carried forward. The last act has one Rest and the park in place of a full map's days off and shops, because LN613 gives that act its two places. The start-of-run stash, board parts and offered blessings are the story's forms of inherited growth. A parts pick and a blessing buy stay separate. The fights, card rewards, visible intents, upgrades, recording consent, wiki, difficulty and ordinary run loss keep the inherited contract. For the fourth act use distinct portraits for Velvet and the demon. The first fall is a state in her fight, not an arriving enemy hidden from view. The timing and preview of the arrival on the second hit are T3's work under the inherited intent rule.
 
-**DESIGN 6.3 change.** Put upgrade, Shop and Rest on the page as competing map stops across all three acts. The rail, bunker and wall can then be recurring scenes without granting a scarce action on every route. The opening stash remains the separate opening reward choice in the rail scene. Other chassis defaults stay with the action and the UI stages. The safe seam and the no-clock default both stand. Raising or lowering the difficulty does not change the story’s facts.
+**Research 8.1.** Each answer here points to the decision that has to survive into data.
 
-### Research 8.1
-
-| Questions | Decision |
+| Questions | Answer |
 |---|---|
-| Q-skate-1, Q-xenos-6 | Four contact wheels and an actual truck. Show the board in the first shot so “skater” is clear to any English reader. Air comes from the ramp, ollie and spin. |
-| Q-skate-6, Q-founder-4, Q-house-12 | A fight is a session with a visible optional goal. Choices carry forward, so the retry belongs to a new run. L75 includes the owner’s rejection of a hard five-turn clock. Until the clock ask has an answer, there is no countdown and nothing triggers by announcement on a numbered turn. |
-| Q-skate-11, Q-grimdark-6 | Let the parties take their own wants seriously. The war is the setting of a skate trip, and a fall hurts. |
-| Q-skate-12, Q-skate-8 | A stair city, trench half-pipes and actual bowls in the front and dome. The collector’s ground begins under her wheels in Act 1. |
-| Q-founder-1, Q-founder-5 | §9 answers every screen. Goals come from riding the spot as shaped, including stairs, rails, banks, gaps and bowl rims. Pay in the fight. |
-| Q-genre-9, Q-genre-12 | The debt clearance and the pursuit carry the fiction. The zine is a map prop opened on every route and the line is built in the fight panel beside the piles. The nearest card game’s collected falls, page awards and display stay out. |
-| Q-grimdark-7, Q-grimdark-8 | The setting needs no proper world name. The three places locate it. The title keeps the owner’s two words without putting the borrowed opening sentence on screen. |
-| Q-house-13, Q-house-14 | Scuff sets out to ride one pool. There is no rescue mission in the hook, broadcast, host, crowd or stunt ranking. Nibs’s rescue is local to the second boss. |
-| Q-founder-7, Q-xenos-3, Q-xenos-8, Q-house-9 | Alabaster pays to keep her wheels off acquired concrete. He can lift a spot out of the ground from a winch overhead and has a polite request for its rider. The dome is a built collection and he is awake at work. Earlier rulers below ground and their goals have no part in this story. |
-| Q-grimdark-1, Q-house-7 | Five imperial parties, one required gate force and one required knight presence, with the rest dealt on branches. Fifteen pursuers in the complete pool across three acts. §7 gives the guaranteed presences and intended route range. |
-| Q-grimdark-2, Q-grimdark-5 | The knight stops motion with plated weight and braced feet. §4 gives every party a silhouette, a skating want and a distinct chase. |
-| Q-grimdark-3, Q-grimdark-4 | What the conscripts take is loot. “Booty” is said once in earnest. The bag and sacks show what Tolley means. |
-| Q-grimdark-9, Q-xenos-4 | The names comparison is in §10 and outsiders’ motives are in §4. Keep the five held-back tropes out as research asks. |
-| Q-skate-5 | Show two full turns, the wheels hitting and the debt crack going out if one was cleared. Its sound is the board and the surface. |
-| Bargain reader Q1, Q5 | Power works when bought and is offered against a debt you can see. The wrapper gives it a place. The gods sound like people making a sale, with LN264 intact as given at the earned clearance. |
-| Bargain reader Q6, Q7, Q8 | One group of unnamed suppliers. Price can land in a dangerous fight. The board shows debt and the Bailiffs are bodies to contend with. The changed skaters, traitor knights and current collectors show what buying can mean. |
+| Q-skate-1, Q-xenos-6 | Four-wheeled skateboard with trucks, old bearings, ramps and visible ground contact. In British English “skater” holds; show the board before using the word. Velvet is the one physical exception, visible in the same shots. |
+| Q-skate-6, Q-founder-4, Q-house-12 | Session is a fight, or a sequence of spots on one act page. Goals, no countdown or retry. The open session-clock ask needs no answer for this story. |
+| Q-skate-11, Q-grimdark-6 | The joke is the seriousness of a conscript's sack, a cook's idea of dinner and a curator's grievance about wheels. Flesh, hunger and debt are played straight. |
+| Q-skate-12, Q-look-3, Q-genre-12 | Use the built ground to make the route readable. Holy stair, crater bowl and drained pool teach three uses of real edges. The last park combines four. The fight keeps the usual deckbuilder play area and the board shows what Scuff is actually riding. |
+| Q-founder-1, Q-founder-5 | All 24 marks in §9. Optional objectives are complete a rail, stair, rim, gap or line on the real ground. Each pays at the stop. |
+| Q-genre-9 | The fight is played against the things blocking the spot. The family of tricks, open line, price of riding and choice of landing target define it. No recreation of another skating deckbuilder's scores or layouts. |
+| Q-grimdark-7, Q-grimdark-8 | Name places as skaters know them. Keep the empire without a grand state name. The owner sentence is the description in three places, no narration of it. |
+| Q-house-13, Q-house-14 | She goes to skate a specific pool, then a park. The trip starts with desire to ride concrete, with no rescue mission until the park. No on-camera host, hype or stunt crowd vocabulary. |
+| Q-skate-8, Q-founder-7, Q-xenos-3, Q-house-9 | His property is the actual places he hoists to his dome. He says, “Please get off. You're standing on my collection.” He decides to keep the track she made. He owns a collection and moves ground; no subjects sent up to pull down a home. |
+| Q-grimdark-1, Q-house-7 | Five empire pursuers by Act 1's available pool, with the Licensed as a privateer party on the front. The visible minimum and route mix are in §7. Fifteen pursuing groups across the game. |
+| Q-grimdark-2, Q-grimdark-9 | The glances in §4, the full row comparison in §10. Bulk and hammers for the knights. |
+| Q-grimdark-3, Q-grimdark-4, Q-grimdark-5 | Infantry actually take coin and try for the bag. The booty joke is earnest and stops at the order and the poster. The knights want her stopped in formation. |
+| Q-xenos-4, Q-xenos-8 | Separate wants and ways to chase in §4. Lord Alabaster keeps his name and his white gloves. |
+| Q-skate-5 | Show shoulders lead, the deck come round cleanly, trucks actually meet stone, a different sound at contact, then the hairline seam closes visibly if there is a debt. Use an actual four-half-turn 720. |
+| Dark gods reader, questions 1, 5, 6 | Lasting board and rider powers on offer tiles, released costs distinct from paid bills. The four each govern one kind and speak separately on a tile, together at the buyer's handprint and the waiver. One selling party. |
+| Dark gods reader, questions 7, 8 | Pose and board show a price. A debt can end a run through actual pressure in combat. Use the Bought, Oathless and Bailiffs and the one host. No extra secret congregation. |
 
-### Research 9 and what-binds §5
+**Research 9 and what-binds §5.** The overlaps are decided jointly. The ground is an actual skating surface being physically moved. The brutes are green against neutral ground. Four sellers act as a shop, never as a crowd. The 720 is an example of a worked line rather than a timer; there is no session timer while L75 holds. The chain shows counts of trick kinds including spin steps and resolves on a landing, with the owner changes to decay and hit pressure. T3 chooses the loss terms, exact state, opportunity to carry the line and checkout value; no prose promise of a whole-line bail or old Hold. The pursuit is visible foe pressure by party rather than a hidden gap countdown, and syntax for any pursuit module is T3's. Use the risk module to own debt and read the line's feats; the price always comes due, and the waiver releases it. The seller has given real power by then. The roles and names are original under the session's limit and the five thin tropes stay held. The party count carries a rendering cost for every distinct enemy. A hard fight has a new room, readable silhouette and known want. The design keeps the collector as one customer and Velvet as supplier behind the three, with the sellers behind her. That is the graph, including Act 4.
 
-| Fork | Settled here |
+The earlier yard stories used a rescue, a paper trail, a house under attack, a breakout undone and an escape on a stolen vehicle. The ferry tale was about guiding a vehicle home. Scuff sets out for a place she wants to ride. The zine starts as a route and ends as a record somebody else can use. There is no evidentiary trail, invading king, video address, guidance of a ship home or escape on a stolen vehicle. Velvet's later job is one picture of what she chose to do with her power.
+
+| Choice made here | Alternative and how to overrule it |
 |---|---|
-| Kind and place | Use the skateboard, and both cathedral street spots and real bowls. The silhouette reads before a single rule label. |
-| Party count and sellers | Keep the fifteen pursuers with their different claims and one set of sellers. The art can cut a one-off encounter without cutting a fixed scene. |
-| Where, what and when the line counts | Show the four kept kinds, flips, grinds, grabs and spin, with the spin and same-kind landing legible. This is a line the player builds. Landing now and carrying it cross-turn both belong on the table with their prices. Exact counts, upgrade question and mixed reward are T3 outcomes. |
-| Cost and pursuit | The gift adds a debt in the risk system. Riding never takes tricks out of the line. A continuous chase is carried by the map, by Tolley’s reappearances and by the boss’s location, with individual encounter actions for T3. A parallel gap or rival meter has no story work to do. |
-| What-binds 5.1–2 | Use the setting roles and the new heavy, code-rendered look, with original names and designs. Count fifteen parties with separate looks. If art needs to cut, lose one-offs after preserving each hard-fight tier. |
-| What-binds 5.3–4 | A spin built toward 720 measures what the player skates. A session has an objective at a spot instead of a timer. |
-| What-binds 5.5–6 | The offer produces an owed cost at the gift and its collection comes later. An earned clearance satisfies it. Use “booty” as army loot. |
-| What-binds forks 1–4 | Trick composition and spin matter, timing and payoffs go to T3. No session clock. One sellers’ group. Velvet connects the acts by sales. |
+| LN613 means anyone who beats Act 3 goes to Act 4. The park is hidden in the world. The redemption is secret. | A qualifying route could gate entry, but the owner's “normally can get to Act 4” puts the hard test after arrival. To overrule, specify the entry condition and which ending plays when the gate stays shut. |
+| The first relic choice is after the cold fight, before any selectable reward, with the opening scene first. The package stays beside the three as its own offer. | A separate location or prior order would work. Overrule by moving the entire stash scene and its two selections together, preserving the first selection's dependency. |
+| Two offers in one window each act, including the fixed Rest in Acts 2 and 3. Deal the eight without replacement. | An owner can choose fixed pairs, repeatable classes or separate visits. Keep two chances per act, refusal live, the last two at the pre-park bench and an always reachable eight-blessing route. |
+| Debt settled by an ordinary fight price remains a paid account for the run. Released by a feat is the unencumbered state called “free and clear” here. | Count a retained, fully paid blessing if the owner says those accounts are discharged equivalently. Overrule by changing the feat eligibility and its preview in one pass. Keep ordinary payment useful. |
+| The park first allows the Act 3 bar for ordinary releases, then the owner feat requires all eight released at 1 health before the qualifying landing. Bailiffs are valid landing targets even on a paid-up run. | If T3 and the owner want the qualifying landing itself to certify releases, change the evaluation moment and the prospective rescue indicator together. Ensure there is a playable path to release the two final debts without landing on Velvet. |
+| The host emerges on a second hit. On the ordinary win Velvet lives, can still hover, and has no resolution of her own debt. On the secret route she chooses to take her power out into the world. | A death or a cured pilot would change the stakes of the hit and the meaning of the release. Overrule with a new ending read; keep LN579 and the pilot who still cannot land a trick in the secret route. LN580 is built as given here. |
+| “Emperor's Own Groove” is the owner's feat in this plan. The display is “Four of each.” | If the owner explicitly wants the whole phrase on the display, adjudicate the film-title near match and update its affordance, labels and wiki together. The mathematical feat stays. |
+| The field and dome each get one more hard encounter. The Lantern Men stay outside the deal. | Add their route when it can support a separate want and entrance. Keep §7's continuity and update the art and party budget together. |
 
-### Choices with an overrule
+## 12. What hangs together now, and what was carried, dropped and changed
 
-- **Hook and title.** The long pitch could list every hunter and feat. The title now has the short war-and-pool line with the whole bargain on the route. A later hook change propagates to the surfaces in §2. A title change requires the owner’s wording under LN309.
-- **First choice.** Use one ordinary pick and a separate gift. The triple exclusive reading would make power the price of taking a part. An owner change to that offer belongs in §6 and its matching parity row together, before it reaches a build.
-- **Bunker.** The break belongs to the practice deck. Replacing hers would require a picture of the transfer of every fitted part and visible debt. Move the break back to hers only with that continuity in the scene.
-- **Pool staging.** Keep the late scene above the pool, Rest in the alcove and put the drop at the fight. A drop before Rest would spend the arrival twice. Reblock the arrival, safe rest and ending together if the physical approach changes.
-- **Velvet’s ending.** Each kind’s Ultimate earns the fall if it cleared a debt. The alternative, keeping it 720-only, would give an Ultimate route the answer in rules and deny it in the ending. A different payoff for a kind’s Ultimate would need its own cause and a separate earned picture.
-- **Silence.** Skip the accept and refuse barks and the gods’ Ultimate line. Give the result to the named landing, animated crack and plain debt entry. If a different voice is requested, replace the silence only after the player’s actual choice or feat.
-- **Pool breadth.** Keep the map’s stop categories. Add one tip destination in Act 2 and one optional recurring-party hard fight in Act 3 to make the tier and cuts usable. If the art budget takes one away, redirect the Act 2 tip to a feasible next-row hard fight or pay an extra card there, and keep one hard Attendant or Oathless fight in Act 3.
-
-## 12. Carried, dropped and changed from round 1
-
-**LN264 stands as built first.** No wording move. The owner’s line is still the first 720 debt clearance, with its original date and lower case. Each other trick kind now clears a debt at its own Ultimate, with the same visible closure and an eligible ending. It needs no second line from the gods. The 720 is spin’s Ultimate. Three other trick kinds get their own at four.
-
-**Carried.** The road and zine, all three acts, their places and fixed scene order, the cast as built, the fifteen parties and four core wants, Velvet’s three sales and reveal, the standard places for offers, the skate kinds, the heal and rest stops, optional stunt payments, and the ending earned in play. The hook leads with the two things pictured at the ends of the route, a war and a pool. The price is visible at each choice that buys it.
-
-**Changed with the new late notes.** LN518 and LN526 replace the earlier ink direction with code-rendered, dark and heavy scenes. The places and figures still belong to this world. LN521 to LN525 extend each kind’s buildup to its own god trick, and LN533 names those peaks as the four kinds’ Ultimates. The story treats the 720 as the spin example and keeps the owner’s line there. LN528 adds the full-face upgrade preview to each pick.
-
-**Dropped.** Captions that explain a picture, elaborated threats, back-and-forth quips, proof lines reciting a relationship, and offer reactions that could fire repeatedly and after an unrelated choice. The stock line-loss language and 720 exclusivity are gone by owner instruction. The loss’s speech is gone because the last ride reads in the picture and map.
-
-| Fault | What changes |
+| Played story or recorded gap | What this draft puts in its place |
 |---|---|
-| LN281, LN282 finding 4 | Powered, narrow bell-plate knights on the first picture and at the gate. Both appear on every full Act 1 spine. A pool fight is no longer their first possible sighting. Their design has its own long powered greaves, bell hammers and squared plates. |
-| LN282 finding 3, T7-home-order | §6, §7 and both parity entries use the same stash terms. Place the story on the first fight’s reward transition before the controls. Remove its later replay from the map scene table. |
-| LN282 findings 5–6, T7-cold-words item 5 | The third sale comes from the immediate scene and is visible. Each cited line is rewritten or removed in the audit below, with wording that works cold on the depicted route. |
-| LN282 finding 7 | Keep Suet the Cook, the built rename from Gristle the Cook. The old name echoed the film’s King Gristle and his camp’s appetite. |
-| LN282 finding 8, T7-story-ids | Use `sellers/...` for the string paths, migrate their readers alongside them, use a role-based helper such as `withRouteObject`, and use a distinct role key such as `debt-enforcers` for the Bailiffs across Bible, case marks, readers and tests. Existing seed keys are inputs to saved/replayed runs. Preserve their seed behavior through an alias if migrated. Check strings, helpers, scene IDs, art keys and cross-file lookups together. Changing the prop would also change the intro, map, seam pictures and any quote that mentions it. |
-| LN283 finding 1 | Only the scrap test deck breaks. Scuff holds her own board with its fitted parts and any debt cracks, then rolls out on it. Nibs stands on the spare door deck. |
-| LN283 finding 2, T7-act-seams, T7-act3-ending | Canonical pool order is coping scene → rim Rest → sale → drop-in at boss entry → continue on the floor after victory. Put the two pairs of closing/opening pictures on the act seam slots, then the Act 3 win pictures on the ending slots. Reward and heal steps must not swallow a picture. Wire a run fact for any earned feat clearance, so the correct branch plays. |
-| Referee finding 9 | The Field Kitchen tip names a reachable hard fight. Act 3 gets a second candidate in a returning party. Keep the short hook, printed hand permit, Map as the control label and the same rewards and key decisions in both parity rows. |
+| The pictured opening works, then the shop raid is a scene in the bible with no slot among the map rows. The cold fight can start with no order, bag or reason. | Keep the intro verbatim. Place the shop raid after picture three and before the dealt stairs fight. The bag and the shops follow from who just stood in the door. |
+| The post-fight `firstChoice` in `content/index.ts` comes before the row scene under the rail, and deals fixed parts. Old dialogue has been cut to make it play on either side. | Trigger the stash scene as part of the fight exit. Then first selection of three random artifacts, then the independent offer and selectable rewards. The scene motivates both choices in the order they happen. T7-home-order and LN551 are placed together. |
+| Acts 1 and 2 have local `opening` placeholders. The pack's `withSeams` does now attach seam panels from `content/map.ts`. The old ask describes a build that showed no seam. The current data can still skip past the safe map because the first row has only a dealt fight; the adapter also filters empty picture lines and groups the remaining words two at a time. Bunker and dome can arrive as a hard cut past a heal notice. | Attach actual pictured panels and preserve the silent ones. Put the heal over safe ground. Put Acts 2 and 3 entry fights on genuine forks. Act 4 goes from seam into a Rest with more than one action before the park. T7-act-seams and LN547. |
+| Every base case has `opening: null` and `optional: null`. Closings come through only when said by Scuff. The spoken midpoint can survive without the picture that says why the wagon or cleaver glows. | Set opening by way-in picture or line in each case. Give the exit through last beat or close picture. Present pictures that carry handoffs, keep their labels in the map, bind the optional tricks to actual pays. T4/T7 take LN548 and T2-close-picture. |
+| The pool grants tips by later row. A hard fight on a parallel road looks ahead but cannot be taken. | The current exit must reach the tip fight next. If it cannot, pay coin. This keeps LN549 and the purpose of the round 3 fix. |
+| The title description and the story hook used to share one crowded line. The current text manifest already has LN535. | Keep one sentence on the title/page/shelf. Keep the new hook in the outline and the three pictured screens doing the work in the run. No repeat of the title as a closing joke. |
+| The boyish talk to Scuff and the picture of Velvet as a man make the owner's intended ending impossible. Velvet never fights. The close attributes Scuff's waived debt to a charge on him, so he can finally touch down on some runs. | Two adult women with the same looks and pronouns through all scenes. Velvet's hovering comes from one independent bargain and never goes away. The demon is its claimant, the hidden park its last attempt to collect. A waiver for Scuff stays with her board. The double feat earns a release for Velvet herself. |
+| The first two bosses have dark props with no clear history once the panels drop. Alabaster buys a generic power after he already starts the sand and leaves before a player knows what that bought. | Repeat the fitting and receipt unmistakably in each handoff. The sand is the threat already in the room. The floor seeking Scuff's wheels is what Alabaster bought. The powered lip stops and he saves the mark. The same collection then gives a route to the rest and park. |
+| The older synopsis and the closing notes disagree on zine note count, and quote the Boughts' line differently. The pack's internal Owing names linger. | Hear three zine notes in the pool, at The Wrights' Shrine, The Bell Tower and The Plaza. One exact Bought line here. The old `owing` pack keys change with consumers in T4. LN550. |
+| Hard fights run thin in the last two devised maps. Attendant, Wright and Huntsman weapon shapes have weak silhouettes or a borrowed cue. | The Kitchen Hands and The Unbending, Kept enter with a room and map label. T3 sets their foes' actions and placement. Clear weapons, slate Wright aprons and an unmasked board hunter with a pole and album. Unbending bulk on the guaranteed city and gate pictures. LN552 and LN553. |
+| VOICE lists bowl and ledge as trade words, pack uses them on map marks. Reader rejects that conflict. Other control prose stutters or speaks in code. | The zine may name a place with these trade words. Controls use plain stop names and pictograms; keep bowl and ledge out of the voice page's protected trade-word list if they label an interactive mark. Use place, stance, line, coping and rail in speech where that skater would. The rules for each label still belong to gameplay. LN554 and T7-cold-words. |
+| The three lines called out in LN556 do work for the plan or lean on a vague “him.” | The knight gives a plain order. The Act 3 offer shows its price before it speaks. The feat is a visible affordance with no early lecture by Velvet. |
+| The engine's Act 3 content has no last pictures wired. A victory can read “You won” and a title button. The older loss has a caption test for a missing line and an undrawn Act 3 caption. | Act 3 pool play becomes a guaranteed seam. Implement two Act 4 ending outcomes plus silent loss pictures, each before the summary. Client tests assert actual panels and caption placement by outcome, including silence on defeat. T7-act3-ending and LN555. |
+| The old glossary and card offer mention 720 only, bail as the whole line lost, Hold, and gift removed when a Bailiff is beaten. | Keep each build-up and the 720. Replace the sole exemption with escalating feats. Use Hands and Grip, visible ride/decay and the actual owner debt rules. No prophecy in dialogue about exactly what a Bailiff takes. T3 owns those mechanics and T7 their words. |
+| Story ids still carry display words, including the old sellers paths and `onlySkatingForks`. | Use roles such as `sellers/offer/act-1`, a collector-debt party key distinguished from the keeper, a generic worker fork key and same-change lookups. Keep stable save and seeded-run identities unless migration is deliberate. T7-story-ids and LN557. No rename in this draft's source tree. |
+| Foe tooltip phrases in T7-foe-words repeat their move titles. A reward tile's “3 more” names no quantity. Penance and Ridden can disagree with shown numbers. | T3/T7 own these tooltips, forecasts and part effects; use “Until you beat this foe” and a visible intended target rather than “until it falls” or an ambiguous Wright. Name the quantity on the tile. Do not repeat “Whistle” in its effect. The story avoids pinning old rates. |
 
-**Voice for synthesis.** Far-future skateboarders share concrete with unpaid soldiers, cooks and museum staff. Scuff speaks directly, Wheels speaks like a mechanic who knows the work, Tolley gives orders, and Velvet tries to make a deal while somebody is still listening. Keep everyday sentences around the trade words. In mouths and names use zine, coping, carve, seven-twenty, back pay, booty, plinth and the other skate and place terms shown here. Buttons and tooltip explanations use plain language. If a word is UI vocabulary, take it off the voice page’s list of period words before a cold read. “Put him down. I’m right here.” and “Can you give me a hand?” are lines to say to the person there. The old text below is history, never on a screen.
+**Carried.** All three intro pictures and lines, the description and title, adult Scuff's board and zine, Wheels's shop and lost legs, Tolley's booty chase, Alabaster's lift and scuff on the glove, the cook and Nibs's rescue and door, the dome and single drop-in, the shop and rest services, and the party spread. Keep the visual division between weathered, heavy grounds and clear deck UI. The repair cart's spare still takes the break. The armoured knights are visible even on a route with no knight fight. The zine's last drawn line stays, now in two places and with room after both. There is no extra collectible or timed section. Keep the owner's “never ends well,” “booty” and LN264 line.
 
-### Player-read copy audit
+**Dropped.** The man and child readings, the salesman who gets no fight, the gods' punishment redirected onto Velvet for Scuff's released debt, the one-trick exemption in every act, repeat offers at every Rest, unplaced scene cards as alleged playback, the first panel's single-route bypass in Acts 2 and 3, and the wallpaper of end lines. The more sinister deal now plays on her board, her body and the person she gets to know. The Act 3 ending's three pictures survive as the first part of the last seam. The fourth and fifth pictures change with the host and the new ending.
 
-Every spoken bible line and scene note is below, including strings used over rewards and at shops. Plain control and tier names stay because they identify actions. Proper names are kept or accounted for in §10. Picture directions can replace narration. An unchanged owner quotation is listed once even where a source repeats it. A statement of rules in a card, intent, part or status belongs to the pack after T3 measures it.
+**Data to carry.** Story's `Act` is numeric and its seam and boss records can carry Act 4 already. Use a single Act 4 boss case with two visible phases and an outcome flag for the third, successful talk. Set the reasons on shared spine scenes, and keep terminal-only facts in their ending records. The current spine and sampler assume every ungrouped ending will play and choose unconditioned group members randomly. The Act 4 endings need conditional outcome handling, or a shared spine ending with separate conditional panels resolved from gameplay. Use the latter: the shared fact is that her zine gets the park page on a win. The rescue, kiss and flight are conditional panels. Add an explicit ending slot for that outcome at runtime. The scanner must read the common facts as common and never count either ending variant as an unconditional fact. Declare any true away spans such as Nibs's capture; no scene dealt in that span uses him until the pot closes. Doors show which people have returned. Distinct actor identity for the demon. Give all named people their own visual reference, reusing a person across her own fight beats.
 
-| Round 1 in the build or bible | Round 2 on screen or in the picture |
-|---|---|
-| I'm going to skate it, Wheels. | “Can I take this? I want to skate that pool.” |
-| They gave me the fastest legs in the city. Then they took them back. | “I took their speed. They took my legs.” |
-| Everybody falls. You don't have to. | “I can still get down the stairs faster than you.” |
-| I'm not going to eat you. I just want a go on your board. | “Can I have a go when you’re done?” |
-| And I have an order for your booty, miss. | “Put her booty in a separate sack.” |
-| My men haven't been paid since they were drafted. You're their wages. | “That bag is your back pay. Bring it here.” |
-| The quick ones always taste best. | “Get her away from the pot.” |
-| Off the floor, please. | “Please get off my square.” |
-| Everybody in this city is at war. Scuff would rather be skating. | Cut. First picture shows Scuff grinding the rail above the troops. |
-| That's the Deep End, the oldest pool there is. Every skater who had this zine drew in it, and not one of us got there. | Cut. Wheels opens the zine on the named pool. |
-| I'm going to skate it, Wheels. | “Can I take this? I want to skate that pool.” |
-| Everyone between here and there will want something off you. And if something in the dark offers to help, don't take it. It never ends well. | “If you hear somebody offering you help down there, leave it. It never ends well.” |
-| By order of Colonel Grimshaw, everything in this shop is the regiment's back pay. | “That’s Colonel Grimshaw’s order. Take the whole rack.” |
-| And I have an order for your booty, miss. | “Put her booty in a separate sack.” |
-| My what? | Cut. Tolley points at what he wants. |
-| He means your bag. Out the back, go on. I'll find you. | Cut. Wheels lifts the back shutter. |
-| There she goes! After the bag, lads! | “She’s got the bag. Take the bottom steps.” |
-| You can keep the stairs. | Cut. She wheels out beneath the rail. |
-| Unblessed wheels! Bring them to the shrine! | “I need those wheels for the shrine.” |
-| No wheels on the holy steps! Stop her! | “Get off the steps. We’re coming up.” |
-| Sorry, Sister! | Cut. Pilgrims leave a strip for her at the rail. |
-| Nice line down the steps. The stash is under the rail. Take one, everybody does. | Cut. The rail scene shows the stash before the pick. |
-| Velvet. Your wheels still don't touch the ground. | “Velvet, let her catch her breath.” |
-| That's how good I am. | “I can still get down the stairs faster than you.” |
-| Take the wrapped one. You can pay us later. | “You can try it now. We’ll come for payment later.” |
-| Don't answer them, Scuff. | “That’s the dark gods you’re hearing.” |
-| They always collect, kid. Unless you land a seven-twenty, and nobody does. | Cut. The tooltip and wiki describe the four kinds of Ultimate and how they clear debt. |
-| This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment? | “Lord Alabaster is having this moved.” |
-| Young lady, you are standing on my collection. Off, please. | “Please get off my square.” |
-| I'm not taking anything. I'm only skating it. | “Can you put it back down?” |
-| That is what I mean. | Cut. He holds up the glove she marked. |
-| Men! That skater is carrying your back pay! Bring it to me, and every one of you will be paid in full! | “That bag is your back pay. Bring it here.” |
-| He said that last year. | “Sir, when do we get the rest?” |
-| Why's his wagon glowing? | Cut. Velvet’s hand and the newly lit fitting show the sale. |
-| Velvet's been selling. Somebody will pay for that later. | Cut. The power fitting glows in the picture. |
-| My men haven't been paid since they were drafted. You're their wages. | “Leave the bag by the wheel.” |
-| I've got a board and a zine. | Cut. Her bag and board are visible. |
-| Then they'll have the board. | Cut. The wagon still blocks the gate. |
-| There's nothing in it, sir. | Cut. A trooper holds up the empty box. |
-| There never is. | Cut. The Colonel looks away. |
-| That's the best skatepark I've ever seen. | Cut. The wheels head for the crater side of the gate. |
-| That's a war. | Cut. The trenches answer the picture. |
-| She's gone through the gate with the booty. Fall in, lads. We're going after her. | “Bring the sacks. She went through the gate.” |
-| Smell that? Something out there is cooking. | Cut. The pot carries into the next act’s opening. |
-| The Levy walk this street every night with empty sacks, and they fill them off whoever's passing. | Cut. The conscripts hold their empty sack open. |
-| This is the stair the pilgrims climb on their knees. It's also the best stair set in the city. | “I used the rail on the left.” |
-| Clear the whole stair in one | “Clear the stairs without a break.” |
-| You came down our stair on wheels. You'll go back up it on your knees. | “I saw you on the rail. Bring your board up here.” |
-| I'll come back up it on wheels. | Cut. Scuff rides past the Sister’s hand. |
-| The Wrights keep a shrine of wheels here. They sing to it. Don't let them see yours. | Cut. Hanging wheels and the priest reaching for a hook. |
-| Grind the shrine's rail from end to end | “Grind the whole shrine rail.” |
-| Those wheels belong to the shrine. | “Hold it there. Let me see the axle.” |
-| They're still on my board. | Cut. The wheel spins past the priest’s hand. |
-| That's her off the poster! Halt, in the name of the Colonel! | Cut. A wanted poster and the deputy’s whistle. |
-| That's a terrible drawing of me. | Cut. The poster shows who the deputy wants. |
-| Ride the wall over every poster | “Ride the wall past the posters.” |
-| There's a ramp of old bells at the top of this tower. Every skater rings one on the way down. | “Watch your head under the last bell.” |
-| Ring every bell on the way down | “Ring every bell.” |
-| Every trooper in this city is watching you. I'm going to show them what happens to anyone who runs. | “Watch her feet. Call down if she gets past me.” |
-| The Wrights' big cathedral gets up and walks. Its organ pipes make a quarter pipe, if you don't mind the noise. | Cut. The organ pipes form a quarter pipe as the cathedral stands. |
-| That was very loud. | Cut. The pipes blow the priest’s hood back. |
-| Hit every pipe | “Ride past all the pipes.” |
-| Nothing in this city moves without orders. Stand still. | “Put one foot on the ground.” |
-| No. | Cut. Her feet stay on the board. |
-| That's her. She's still got the bag. | “Spread out this time.” |
-| And I'm keeping it. | Cut. She keeps her bag and skates the middle. |
-| The nave has been acquired, miss. Would you step off that, please? | “Please wait until this is dry.” |
-| Cross the whole nave on one push | “Cross the floor on one push.” |
-| This rail is spoken for. We are fitting the stoppers now. | Cut. The brass stoppers are in the tray. |
-| This bridge is closed, by order. Turn round. | “You’ll have to turn round here.” |
-| I went under it. | Cut. The lower brace shows where she went. |
-| I'm Nibs. I'm not going to eat you. I just want a go on your board. | “I’m Nibs. Can I have a go when you’re done?” |
-| Who's banging that? | Cut. Scuff looks at the pot. |
-| That's Suet the Cook, ringing his pot. He's told the whole camp you're dinner. | “That’s Suet the Cook. He told them you’re dinner.” |
-| Greedyguts. Don't stand still out here. | Cut. The camp and the pot make the threat visible. |
-| Smells like dinner. | “Someone get her before she goes down the bank.” |
-| Not tonight. | Cut. The fork sticks in the bank. |
-| Something eats the concrete here. Don't stand still. | Cut. The swarm eats in the path of the wheels. |
-| Sorry. | Cut. The practice deck is broken across Nibs’s foot. |
-| I'll make you one out of a door. | “Stand on this one.” |
-| What happened to your legs? | “Did that hurt?” |
-| They gave me the fastest legs in the city. Then they took them back. | “I took their speed. They took my legs.” |
-| The man in the long coat went past in the night. He didn't leave any tracks in the mud. | Cut. Mud tracks show the clue. |
-| He never does. He'll tell you it's style. | “He used to clear the whole trench.” |
-| Stay out of sight of the Greedyguts' kitchen. | Cut. Scuff crouches below the lip of the trench. |
-| You sold him that. | “You taking his money too?” |
-| I sell to everybody, kid. That's the job. | “I’d sell to you if you asked.” |
-| You don't even skate. You just float over it. | “Bet you could clear it on one push.” |
-| I've done my skating. Everybody falls. You don't have to. | Cut. Velvet takes the long way round. |
-| Stay away from me. | Cut. Scuff rolls out of the trench. |
-| You know where I'll be. | Cut. He is already at the fire. |
-| Nibs! Bring her here, and there's a leg in it for you. | “You were supposed to bring her back.” |
-| No. | Cut. Nibs shakes his head. |
-| Then you'll do for a starter. | Cut. The Cook picks up Nibs. |
-| Put him down. | “Put him down. I’m right here.” |
-| The quick ones always taste best. | “Get her away from the pot.” |
-| Then you'll have to catch me. | Cut. The fight shows her ride under the hook. |
-| I'm starving. | Cut. The pot is empty and the Cook sits beside it. |
-| Can I come? | “Can I come with you?” |
-| Bring your board. | Cut. She makes room for him on the route. |
-| That's Lord Alabaster's dome. Everything he ever lifted is in there, and so is the Deep End. | “That’s where he took the square.” |
-| This trench runs for miles. It's the best half-pipe left anywhere. | Cut. Both walls of the half-pipe fit in frame. |
-| Tell him I said no. | Cut. She goes over the scout’s head on the bank. |
-| Here, she's the one the Cook wants. | “Get down here. That’s the girl he wants.” |
-| Ride it to the far end | “Ride to the far end.” |
-| This is a licence to take anything in No Man's Land, and that means your bag. | “I’m allowed to take that bag. Have a look.” |
-| Who signed it? | Cut. The permit blows across the lane. |
-| Never you mind. | Cut. The permit blows across the lane. |
-| We've got a new licence. It's bigger. | “That one was for the other side of the trench. This one’s mine.” |
-| Who signed this one? | Cut. She rides the rail across while he grabs the paper. |
-| This crater is a perfect bowl. They still shell it now and then, so don't stay long. | Cut. The bowl and lifting chains come into view side by side. |
-| This crater has been acquired, miss. We are lifting it today. | “Please get out before we lift it.” |
-| Carve the whole rim | “Carve all the way around.” |
-| I asked them for more air. Don't ask them for anything. | “Can you reach me from there?” |
-| Get high enough to hand him a can | “Get a can up to him.” |
-| They're offering again. I'd say no, but I never did. | “They said I could skate as long as I wanted.” |
-| Cook says nobody eats till she's caught. So hold still. | “He said to keep her here till he gets back.” |
-| Eat something else. | Cut. She rolls out of the larder. |
-| I've hunted everything on this world. You're the fastest thing left. | “I’ll get the fast one this time.” |
-| The Greedyguts' field kitchen. The pots are as big as a house. | Cut. The pots sit on the bank she has to take. |
-| Knock every pot over | “Knock over the pots.” |
-| The order still stands, miss. | “I still need that bag, miss.” |
-| Is it hard, the spinning? | Cut. Tolley sizes up the gap by eye. |
-| I know. | Cut. She takes the open shoulder or jumps it in play. |
-| Jump the gap | “Clear the flyover gap.” |
-| The swarm's been eating here for weeks. There isn't much road left. | Cut. The swarm chews into the road. A cut of concrete survives. |
-| Please keep off the exhibits. | “Please walk past the exhibits.” |
-| You are standing on the finest concrete in the galaxy, young lady. Off it, please. | Cut. The lord’s claim has been shown and the display is visibly roped. |
-| That's why I came. | Cut. She follows the floor into the gallery. |
-| Please step off the exhibit. | “Please use the passage behind the rope.” |
-| We play every skater who comes this far, and every one of them falls in the last act. You're the Fool. | “Come down this side so we can see you fall.” |
-| Not in this one. | Cut. The stage flat falls on its own. |
-| That's mine. I got this far, once. | “I put mine there.” |
-| Did you skate it? | Cut. Nibs gets his door board upright. |
-| No. Something in the dark offered me a hand. | Cut. Wheels has already told him what she paid. |
-| Velvet's name is here, right at the top. | Cut. The names are seen at different heights. |
-| He got further than any of us. | “He could get higher than I could.” |
-| Every famous spot you've ever heard of is in here, kept like new. | Cut. Scuff sees the city square she rode. |
-| The gentleman never leaves a mark, miss. | “Please lift your wheels like he does.” |
-| They're polishing me off. | Cut. The track gets wiped from the square. |
-| Fill it in. | “Bring the sand over here.” |
-| You won't stay on that floor, kid. Want some help? | Cut. Velvet stands where Scuff sees him. |
-| You got here once. Come down and skate it with me. | “Will you drop in with me?” |
-| I can't, kid. | “I can’t get the board down.” |
-| He asked them never to let him fall. He hasn't touched the ground since. | “He asked them to stop him falling. His wheels haven’t touched since.” |
-| You, sir. I am told you sell things. | “Can you keep her off the floor?” |
-| Anything you like. You pay later. | Cut. The handclasp passes the same light the other bosses bought. |
-| Off the floor, please. | Cut. The concrete heaves after his hand lights. |
-| It's a pool. It wants skating. | Cut. Scuff drops in. |
-| There. Somebody skated it. | Cut. The picture continues her carve through the pool. |
-| Put her booty down as lost, lads. | “Leave the bag. We’re going back.” |
-| Leave it. This one stays. | “You can leave that one.” |
-| He owed us. You know how it is. | Cut. The light has moved to Velvet’s own board. |
-| I'd forgotten what that feels like. | “Can you give me a hand?” |
-| Nice line, kid. | “I saw you make it.” |
-| Your go. | Cut. Scuff already knows he cannot land. |
-| Not me. | Cut. Velvet drifts away. |
-| Your go, Nibs. | “You can go now, Nibs.” |
-| This plaza had a fountain and a hundred ledges, and skaters were thrown out of it every day for years. | Cut. The bare fountain ledge and the guard fitting a stopper establish the spot. |
-| Grind every ledge | “Grind the ledges.” |
-| You were seen on the plaza, miss. The exhibits are not to be ridden. | “Were these yours?” |
-| We have seen how this ends. Go home. | “Please turn around. You’re going to hit the floor from here.” |
-| You didn't say how it ends. | Cut. She comes out past their masks on both feet. |
-| A concrete ditch from a world that's gone. Skaters rode it for years before anyone built them anywhere to skate. | “Stay high on the wall where the drain comes in.” |
-| I'd have ridden it too. | Cut. She rides out on that high wall. |
-| Ride it to the end | “Ride the ditch to the end.” |
-| They made us strong. They'd do the same for you. | “I’ll hold it still while you sign.” |
-| Look what it did to you. | Cut. Her board shows her actual debt. |
-| We're here about what you owe. | “We’ll have a word before you go through.” |
-| I don't owe anything. / Then we're here early. | Cut both extra lines. Neither picture nor speech assigns a debt to a rider who has none. |
-| We've rewritten the last act. You still fall. | “Stay there. I’ve got a second ramp for you.” |
-| Rewrite it again. | Cut. She rides the original ramp. |
-| We've come a long way for that bag, miss. | “I’ve still got room in the sack, miss.” |
-| I'm not going home empty-handed again. | Cut. Tolley folds the order into his coat. |
-| You could just go home. | Cut. She rides on. |
-| Have you an appointment? | “Could you use the other side, please?” |
-| Go down them in one | “Clear the stair in one.” |
-| yeah, consequences are for other people. | Owner’s words kept verbatim on the first earned 720 clearance. |
-| We watched the first skater in this city fall down the cathedral steps. You're better than she was. Want to be better still? | “Do you want some help on the next stretch?” |
-| Lovely. Now we've both got something to look forward to. | Cut. Show the accepted gift and cost. |
-| Suit yourself. We've got forever. | Cut. Return to the route. |
-| We can give you a little more air. We'll take it out of you later. | “We can give you a hand out here.” |
-| We'll let you down gently. Eventually. | Cut. Show the accepted gift and cost. |
-| We've seen that face before. They all come back. | Cut. Return to the route. |
-| You won't beat him clean. Nobody has. We could help. | “You can still ask us for help.” |
-| There. Now go and do something we haven't seen. | Cut. Show the accepted gift and cost. |
-| Good. We haven't seen that in a while. | Cut. Return to the route. |
-| There. Good as new. | Cut. Show the guard polishing the spot only. |
-| She got further than most. | “Run ended” with the last stop. |
-| I got the cart out the back before they got the shop. What do you need? | “I saved what I could from the shop.” |
-| Everything's dearer past the gate. I had to carry it. | “Tell me if you need a wheel.” |
-| This is the last of what I've got. Spend it here. | “Have a look before I pack up.” |
-| Skaters have slept here for years. If something talks to you in the dark, don't answer. | Cut. Draw the bedding and the handwritten warning from an earlier rider. |
-| Somebody left a stash in the dry font. Leave something back if you can. | Cut. Put the pick in the open, dry font. |
-| It's under the big bell. You'll have to lift it. | Cut. Show the bell propped over the part. |
-| There's a stash inside the tank with the broken track. | Cut. Show the open hull beside the broken track. |
-| There's a board in a glass case here. The label says it's the oldest one there is. | Cut. Show two offered parts at the opened case and the choice controls. |
-| Fight | Retain control label Fight. |
-| Hard fight | Retain control label Hard fight. |
-| Stash | Retain control label Stash. |
-| Rest | Retain control label Rest. |
-| Shop | Retain control label Shop. |
-| Boss | Retain control label Boss. |
-| End turn | Retain action label End turn where a generic turn action is shown. The skating choices use Land and Ride. |
-| The stash under the rail. | Remove the secondary title. The stash screen’s choice title and the rail picture make it clear where she is. |
-| You're a skater crossing a grim far future at war to skate the oldest pool there is, with the army after your booty, the brutes after a meal, the pool's ancient keeper wanting you off his ground, and the dark gods selling you power that never ends well, unless you can land a 720. | “Skate through a war to reach the oldest pool in the world before its owner fills it with sand.” |
-| Act Two: No Man's Land / Act Three: The Deep End | **Act Two · No Man’s Land** and **Act Three · The Deep End** on the opening pictures. |
-| Other People / Still Skating | Use the two pictures under the win ending. Keep branch labels internal. |
-| Gristle the Cook | Suet the Cook, already carried in the built cast. |
+Core's `ActNo` and local `FoeSpec` and case rows are currently 1–3. The line/offer routing, content validation, result and map traversal all need Act 4; the zine's fourth page must allow a two-stop layout instead of inheriting the large earlier-act layout. Use act-specific entry rows and endings. Need a per-encounter 1-health phase transition and a visible alternative end action. Follow-up eligibility, reachable tips and picture-only panels belong in the pack and renderer, having the same prerequisite when previewed and entered. For story checks use the role keys, scoped presence lists, non-vacuous boss reasons and a cast age record only where an exact date is ever stated. Scuff is simply in her twenties and both women are adults. Keep the dates for the owner's quoted words in their comments and record. The shape's single villain field is Velvet as the player meets her. Give the villain-graph reader the outward edge to the sellers for the Act 4 self-boss case rather than inventing a self-loop to pass it.
 
-The earlier referee forms, before repair in the merged bible, are also off screen. “Whatever you sold the others, sir, sell it to me” goes to the lord’s direct request at the coping. “Still not signing it” gives way to the second officer’s own permit and the exit on the rail. “I’ve got four coins and a zine” is gone with the scripted coin count. “I’m all right as I am” and the “No thanks” in the Oathless piece give way to exits that do not take a side about the player’s previous gifts. The old road caption becomes one board-width of concrete. The offer once tied to “those stairs” is the standalone Rest line about the next stretch.
+### Old lines beside new
 
-**Shop entrances and caches.** Wheels’s three replacement lines in the audit are her first greeting at the cart in each act. Later visits can open directly on the priced goods. The font, bell, tank and case use the pictured discoveries in the audit with the plain Stash label and controls. Rest uses a picture of the empty bedroll under cover, with the existing safety and choice pane.
-
-**Additional shipped flavor.** Keep combat and upgrade rules in the rules and rewrite their explanatory words with the new mechanic. Replace the rail stash’s extra title as above. If the old Hard-mode line appears on a card, the face can just say “Hard starts you with this in your deck.” State the removal rule on the tooltip and wiki if it remains true after tuning. Offer and reward labels describe the option in front of the player. The cold-words, foe-words, part-words, penance sum and ride forecast asks about pack text remain T3–T7 work. Read them against the new effects instead of editing language around a removed bail rule.
-
-### Late notes
-
-| Rows | Status | How |
+| Slot | Old | New |
 |---|---|---|
-| LN257 | not mine | T0 started the sixth run. |
-| LN258 | taken | Wheeled skateboarding through the far future, from the first picture to the last. |
-| LN259 | taken | Tolley says “booty” once. The Levy want the bag and the loot inside. |
-| LN260 | taken | The green camp wants her for dinner. |
-| LN261 | taken | The lord wants her off concrete he counts as his. |
-| LN262 | taken | Optional power first, a real debt later. |
-| LN263 | taken | A qualifying landing clears the price. The fight owns the timing. |
-| LN264 | taken | Owner’s 720 line verbatim at the clearance. |
-| LN265 | taken | All design choices stand on the game’s own requirements. |
-| LN266 | taken | Original figures, art cues and copy, checked against the list. |
-| LN267 | not mine | The cinematic finish reference belongs to T6. Use the superseding direction in §5. |
-| LN268 | taken | The game has no character-ownership notice. |
-| LN269 | taken | The five tropes get visible roles and original silhouettes. |
-| LN270 | taken | Lord Alabaster has his own name and a silver surveyor’s frame. |
-| LN271, LN272 | not mine | Those historical treatment rows belong to T6. LN518 and LN526 give the new direction. |
-| LN273 | taken | Fifteen distinct pursuers across three acts, with pool and hard-fight coverage. |
-| LN274 | taken | The roles and wants carry. The source’s names and sentence stay in the brief. |
-| LN281 | taken | Two fixed views of the powered Unbending. |
-| LN282 | taken | One stash rule, the Suet rename, the dialogue audit and role-based migrations. |
-| LN283 | taken | One continuous board, one entry to the pool, with Rest above it. |
-| LN314 | taken | Carry readable ground, stop marks and silver bodies into the new dark finish. The old style pick has been superseded. |
-| LN315, LN316 | not mine | T3 measures the routes and gifts. The drafted offer keeps the stash, the Rest and the shown costs in place. |
-| LN317 | taken | More than one displayed gift can be taken at a Rest. |
-| LN318, LN319, LN320 | not mine | T3’s unasked example and tests. The authored route uses the optional offer settled by LN322. |
-| LN321, LN322 | taken | The scene and controls allow refusal at every offer, independently of the ordinary reward. |
-| LN323, LN326 | not mine | T3’s measuring player must weigh passing. |
-| LN324 | taken | The story never treats taking everything as the sound route. |
-| LN325, LN327 | taken | Ordinary upside comes from a choice among rewards or a hard fight. Mechanics sizes the cost and the agent’s judgement. |
-| LN329, LN331, LN343, LN369 | not mine | T7’s renderer, stage exchange and fallback. |
-| LN344, LN345 | not mine | T4’s engine and the lookahead measurements. |
-| LN346, LN347, LN348, LN349, LN350, LN351, LN352, LN353, LN373 | not mine | T5’s tuning and measurement. Each party keeps its own pursuit and the new ride text makes no claim about the old rule. |
-| LN358 | taken | Read-only name checks and missing rows listed in §10. |
-| LN361 | taken | Every route’s fight previews the party and spot, including eligible follow-ups. |
-| LN372, LN493 | not mine | Codex’s graphics handoff. §5 and §8 place the pictures for it. |
-| LN391, LN392, LN393 | not mine | Those earlier play and tuning findings belong to the rules stages. The story uses the newer no-loss ride decision. |
-| LN396, LN397, LN398 | not mine | Card census, pool measurement and growth check. |
-| LN404, LN406, LN407, LN410 | not mine | Built client tests, status chip, edge measure and stop page. |
-| LN492 | not mine | Build placement only. |
-| LN494, LN505, LN506 | taken | Fresh speech, scene and flavor copy, with the cut and rewrite audit. |
-| LN495 | taken | Card face says the action, linked help explains it. |
-| LN496 | taken | The screen plan includes tooltip and wiki affordances for every meaningful object and rule word. |
-| LN497 | taken | The four built trick kinds and the feats stay. |
-| LN498, LN509 | taken | Landing an Ultimate clears a debt and earns recognition in play and at the ending. |
-| LN499 | not mine | T3 measures whether it needs an upgrade. |
-| LN500, LN507, LN501, LN502 | taken | Ride carries the tricks while risking health. Land banks the line. The picture and story show the choice as priced. |
-| LN503, LN508 | not mine | Pressure Flip’s target gesture and valid-target feedback belong to T7. |
-| LN504, LN512, LN514 | not mine | The 540 stays named and playable. T3 measures its solo strength. |
-| LN510, LN511, LN513, LN515 | taken | The story shows a rider mixing kinds. The table and wiki make each kind’s benefit visible. The optimal mix and benefit sizes belong to T3. |
-| LN516 | not mine | Hosted ask setup. |
-| LN517 | not mine | Graphics session staffing. |
-| LN518, LN519 | taken | Use massive, soot-dark and distinct shapes for all parties in the new render brief. Keep the world’s own design. |
-| LN520, LN524 | taken | Silver skeletal fighters use long ancient pikes and blades with a lit core. Cleaning tools belong in location and work pictures. |
-| LN521, LN522, LN523, LN525 | taken | Four trick families each get a buildup and a top feat cue. The 720 represents spin. T3 builds and measures their differences. |
-| LN526, LN527 | taken | The story specifies art as composed scenes for the later code render. T6 and T7 build that direction. |
-| LN528 | taken | Offered and chosen cards open all upgraded faces by right click or hold. |
-| LN529, LN530, LN531, LN532 | not mine | T3 changes and measures upgrades so a fix competes with a new card. Our route offers the choice at its stops. |
-| LN533 | taken | The 720 is spin’s four-half-turn Ultimate. Flips, grinds and grabs each build to their own Ultimate at four. Every Ultimate can pay a debt. The mixed-kind bonus sits alongside, and T3 measures the 540 after raising the other kinds. |
+| `a1-call` | By order of Colonel Grimshaw, everything in this shop is the regiment's back pay. | By order of Colonel Grimshaw, this shop is the regiment's back pay. |
+| `a1-call` | And I have an order for your booty, miss. | That includes your booty, miss. |
+| `a1-call` | My what? | Cut. He points to the bag. |
+| `a1-call` | He means your bag. Go out the back. I'll find you. | Take your bag out the back. I'll find you. |
+| `a1-first-boots` | There she goes! Get the bag, lads! | Cut. Troopers reach for the bag. |
+| `a1-first-shrine` | Those wheels aren't blessed! Bring them to the shrine! | Cut. A Wright grips the truck. |
+| `a1-first-bell` | No wheels on the holy steps! | Cut. Shield across the stair. |
+| `a1-first-bell` | Sorry, Sister! | Cut. Wheels clear the rail at the exit. |
+| `a1-home` | Nice line down the steps, kid. | Nice line down the steps. |
+| `a1-home` | That's Velvet. He sells for the dark gods. Don't buy anything off him. | Hello, Velvet. (The strip and the package introduce the seller.) |
+| `a1-home` | They always collect, kid. They only let you off if you show them something good, like a seven-twenty. | Give me your hand. I'll show you what they put in mine. (The line UI teaches feats.) |
+| `a1-mid` | This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment? | This square belongs to Lord Alabaster now. Please step back. |
+| `a1-mid` | I'm not taking anything. I'm only skating it. | Cut. She rides off the rising square. |
+| `a1-late` | Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full! | Cut. The load, wagon and receipt show his bargain. |
+| `a1-late` | He said that last year. | Cut. His troops watch the sealed box. |
+| `a1-late` | Why is his wagon glowing? | Cut. Scuff watches the fitting heat up. |
+| `a1-late` | Velvet's sold him something. | Cut. Velvet takes the receipt on screen. |
+| `a1-boss` | My men haven't been paid since they were drafted. You're their wages. | If you want through, leave the bag. |
+| `a1-boss` | I've got a board and a zine. | Cut. Scuff grips the bag. |
+| `a1-boss` | Then they'll have the board. | Cut. He has already called for it. |
+| `a1-boss` | There's nothing in it, sir. | Cut. The hatch hangs open on the empty box. |
+| `a1-boss` | Shut it before the men see. | Cut. He sits on the side of his disabled wagon. |
+| `a1-close` | She's gone through the gate with the booty. Fall in, lads. We're going after her. | Cut. The sergeant points his men through the gate. |
+| `a1-hung` | The Wrights keep a shrine of old wheels in here. Keep yours out of sight. | The Wrights hang old wheels in here. Keep yours out of sight. |
+| `a1-rite` | Give us those wheels, child. We'll bless them. | Give us those wheels, miss. We'll bless them. |
+| `a1-bells` | There's a ramp of old bells at the top of this tower. Ring them all on your way down. | You can ring the bells on your way down. |
+| `a1-orders` | Nothing in this city moves without orders. Stand still. | Stay where you are. |
+| `a2-open` | I'm Nibs. I'm not going to eat you. Can I have a go on your board? | I'm Nibs. Can I have a go on your board? |
+| `a2-first-scouts` | Oi! It's the dinner! | Cut. The scouts set their spears. |
+| `a2-first-swarm` | Something under here eats concrete. Keep moving. | Cut. A crawler bites the ramp. |
+| `a2-home` | I'll make you one out of a door. | I'll make you one out of that. |
+| `a2-home` | A man in a long coat went past last night. He didn't leave any tracks in the mud. | Cut. Move the actual trackless glide to the Cook's Fire picture. |
+| `a2-home` | That'll be Velvet. He keeps to the duckboards. | Cut. The bank over the mud gives the surface explanation. |
+| `a2-mid` | You sold him that. | Cut. The fitting goes into the cleaver in view. |
+| `a2-mid` | I sell to everybody, kid. | Cut. Scuff sees the transaction. |
+| `a2-mid` | Do you ever actually skate? | Do you ever skate with anyone? |
+| `a2-mid` | I've done plenty of skating. I can make it so you never fall again, if you want. | I used to. |
+| `a2-late` | Nibs! Bring her here and you can eat first. | Bring her here. You can eat first. |
+| `a2-late` | No. | Cut. Nibs stands in front of Scuff. |
+| `a2-late` | Then you'll do for a starter. | Cut. The Cook picks Nibs up by the bib. |
+| `a2-boss` | Pot's boiling. In you get. | Cut. Nibs and his pot are in the opening picture. |
+| `a2-boss` | I'm starving. | Cut. The Cook is sitting beside the empty pot. |
+| `a2-close` | That's Lord Alabaster's dome. The Deep End's in there, with everything else he's taken. | That's Lord Alabaster's dome. |
+| `a2-bigger` | Who signed this one? | Who signed it? (Scuff rides away while asking.) |
+| `a2-hunt` | You're fast. You'll look good on my belt. | I haven't got a board like yours. |
+| `a3-open` | You again, young lady. Off my floor, please. | Off my floor, please. |
+| `a3-first-brooms` | Please step off the exhibit, miss. | Cut. The blade sweeps across the rope as she comes in. |
+| `a3-first-play` | We're doing a play about you. You fall off at the end. | You're in our play. You fall off at the end. |
+| `a3-first-play` | No I don't. | Cut. She takes the ramp while the cart settles. |
+| `a3-home` | Velvet's name is at the very top. | Cut. In shot above the service gate. |
+| `a3-home` | He was the best skater I ever saw. | She was the best skater I ever saw. |
+| `a3-mid` | Mr Velvet never leaves any marks, miss. Please try to be more like him. | Could you do what she does, miss? |
+| `a3-late` | If you put one wheel in my pool, I'll have it filled. I'd hate to do that. | If she drops in, tip it. (At the first drop, addressed to the Attendants.) |
+| `a3-late` | He means it, kid. I can help, if you want. | Cut. Show her struggling with the board and the light under her cuff. |
+| `a3-late` | You got here once. Come down and skate it with me. | Come down with me. |
+| `a3-late` | I can't, kid. | I can't. |
+| `a3-late` | He asked them never to let him fall. He hasn't touched the ground since. | I asked them to keep me up. (Velvet says it herself.) |
+| `a3-boss` | Fill it in. | Cut. The carts tip on his prior order. |
+| `a3-boss` | You, sir. I'm told you sell things. | Cut. Velvet gives him the fitting within reach of the coping. |
+| `a3-boss` | Anything you like. You pay later. | Cut. The seam shows his open account. |
+| `a3-boss` | Off the floor, please. | Cut. The floor reaches for her wheels. |
+| `a3-end` | Somebody finally skated it. | Cut. She is still on the line she skated in the boss fight. |
+| `a3-end` | Put her booty down as lost, lads. | Cut. The sergeant looks down and sits. |
+| `a3-end` | Leave it. This one stays. | Leave it. This one stays. (Move to the 3→4 close.) |
+| `a3-other-falls` | we let you off, so we took it out of him. | Cut. Her claim is her own. |
+| `a3-other-falls` | Can you give me a hand? | Can you give me a hand? (Velvet, in Act 4's ordinary ending, still hovering.) |
+| `a3-other-goes` | Nice line, kid. | Cut. Velvet goes through the grille towards the park. |
+| `a3-other-goes` | Your go. | Cut. Scuff invites her earlier at the coping. |
+| `a3-other-goes` | Not me. | Cut. The rest shows where she went. |
+| `a3-page` | Your go, Nibs. | Your go, Nibs. (Move to the 3→4 close.) |
+| `a3-ledges` | This plaza has a hundred ledges. Grind every one. | See if you can grind every one. |
+| `a3-early` | We're here about what you owe. | I'm here to collect. (Only when she owes.) |
+| `a3-early` | I don't owe you anything. | Cut. The empty slip is shown if she owes nothing. |
+| `a3-early` | Then we're early. | Cut. The Bailiff checks the reverse of the empty slip. |
+| `gods/offer/act-1` | you're good. we can make you better, and you can pay us later. | Each seller's line in §4 and a visible price. The panel names the separate blessing choice. |
+| `gods/taken/act-1` | good. we'll be in touch. | we've got your handprint. you can pay later. |
+| `gods/refused/act-1` | suit yourself. | Cut. The reflection remains as she moves away. |
+| `gods/offer/act-2` | we can give you a little more. we'll take it out of you later. | Seller line and visible price. |
+| `gods/taken/act-2` | lovely. we'll see you later. | Use the handprint line if this is her first acceptance. Otherwise show the change in her stance. |
+| `gods/refused/act-2` | all right. we'll ask again. | Cut. Silent reflection. |
+| `gods/offer/act-3` | nobody's ever beaten him on their own. let us help you. | Seller line and visible price. |
+| `gods/taken/act-3` | there. now show us something we haven't seen. | Use the handprint line if this is her first acceptance. Otherwise show the change in her stance. |
+| `gods/refused/act-3` | good for you. we haven't seen that in a while. | Cut. Silent reflection. |
+| `loss/act-3` | There. Good as new. | Cut. Sand reaches the last mark. |
 
-**Open for the next stage, worst first.** Place the stash transition and both seams and the ending in the live run, including a branch that reads whether any Ultimate cleared a debt. T3 decides fight costs, gift collection, each kind’s build-up, the top feats and upgrade value, including whether an Ultimate needs a fix first. T4 and T7 take the live rule text, touch and targeting behavior, tooltips and wiki entry points. Synthesis searches the missing names and preserves the quoted parity keys as references. Art needs the original spine knights and the continuous pool entry, in the new code-rendered treatment. The owner’s session-clock ask remains open. This story needs no clock. No engine, client, data, art or research file is part of this draft.
+The owner's description, LN264 line, the intro and named optional trick instructions stay verbatim. The other standing brief labels remain unless §6 and §9 place them in a different panel. Cast voice entries that merely proposed lines gain the placed lines in §4. The present game never draws several of the old lines above. An authored line is still part of the replacement even if no old player got to see it.
+
+The saved descriptions of the cast are superseded by §4's placed words. Scuff's “I'm going to skate it,” Wheels's “It never ends well” and Alabaster's “Off my floor, please” stay. Velvet's proposed “I can make it so you never fall again, if you want” becomes “Give me your hand. I'll show you what they put in mine.” Nibs's “I'm not going to eat you” becomes “I'm Nibs. Can I have a go on your board?” Tolley's “And I have an order for your booty, miss” becomes “That includes your booty, miss.” The Colonel's “You're their wages” becomes “If you want through, leave the bag.” The Cook's “Then you'll do for a starter” is cut for his action with Nibs.
+
+
+## 13. Late notes
+
+Read the full run folder's file. Every row below is in its original order. A placement belongs to the named stage where this story has no new deliverable for it.
+
+| Row | Disposition | What happens here |
+|---|---|---|
+| LN257 | not mine | T0 starts the sixth game. |
+| LN258 | taken | Scuff skates far-future ground in four acts. |
+| LN259 | taken | The Levy try to take the bag and coin. Tolley calls it booty. |
+| LN260 | taken | The Greedyguts are after dinner. |
+| LN261 | taken | Alabaster claims whole spots. |
+| LN262 | taken | Voluntary power precedes the price. |
+| LN263 | taken | Landed feats waive debts. |
+| LN264 | taken | A 720 qualifies early; the exact owner line plays on waiver. |
+| LN265 | taken | No creative choice turns on an outside objection. |
+| LN266 | taken | Original names, silhouettes and details under the session limit. |
+| LN267 | not mine | T6 owns finish; dark weight and light guide the pictures. |
+| LN268 | taken | No character notices. |
+| LN269 | taken | Recognizable tropes with original looks in §4. |
+| LN270 | taken | Alabaster has his own name and design. |
+| LN271 | not mine | T6's earlier candidate, superseded by the kept dark look. |
+| LN272 | not mine | T6's earlier direction, superseded within the session limit. |
+| LN273 | taken | Fifteen pursuing groups; five always seen. |
+| LN274 | taken | Carry roles and wants under the game's own names. |
+| LN281 | taken | Bulk and hammers on the guaranteed bridge and gate pictures. |
+| LN282 | taken | Scene before first choice, ordinary speech, kept Cook name and role-key handoff. |
+| LN283 | taken | A spare breaks; Scuff drops into the pool once. |
+| LN314 | not mine | T7 handles renderer and old lightness/layout findings. |
+| LN315 | not mine | T3 owns comparable run simulation. |
+| LN316 | not mine | T3 owns measured debt timing, tuning and rival growth. |
+| LN317 | taken | Up to two gifts in each offer window. |
+| LN318 | not mine | T3's unasked arm. The chosen story has a live offer. |
+| LN319 | not mine | T3 measures accept rates; the story places the trap honestly. |
+| LN320 | not mine | T3 owns the fork runs. |
+| LN321 | taken | Walk on remains a real choice. |
+| LN322 | taken | A refusal leaves the receipt unsigned. |
+| LN323 | not mine | T3's measuring player. |
+| LN326 | not mine | T3's automatic hub-pick defect. |
+| LN324 | taken | The eight-gift route is difficult and risky. |
+| LN325 | taken | Parts are choices or hard-fight rewards. |
+| LN327 | not mine | T3 owns measured judgement and reward strength. |
+| LN329 | not mine | T7 owns renderer and beats. |
+| LN331 | not mine | T7 owns pose beat payloads. |
+| LN343 | not mine | T7 owns renderer join and layout evidence. |
+| LN344 | not mine | T4 owns hook reuse. |
+| LN345 | not mine | T4 owns lookahead verification. |
+| LN346 | not mine | T5 owns remeasurement. |
+| LN347 | not mine | T5's balance finding; ordinary win need not use spin. |
+| LN348 | not mine | T5 owns the three offer arms. |
+| LN349 | not mine | T5 owns the gift-size fork. |
+| LN350 | not mine | T5's old ride/collection frequency. |
+| LN351 | not mine | T5's Nerve dominance read. |
+| LN352 | not mine | T5 owns the party impact measure. |
+| LN353 | not mine | T5 owns Breath and the old Hold count. |
+| LN358 | taken | Run both allowed name checks. |
+| LN361 | taken | Preview party, spot and kind. The wagon takes loot. |
+| LN369 | not mine | T7 owns renderer integration. |
+| LN372 | not mine | T7 owns slice and visual handoff. |
+| LN373 | not mine | T5 owns gift-weighing calibration. |
+| LN391 | not mine | A3 owns the Hard win-rate finding. |
+| LN392 | not mine | A6 owns observed Ridden count and exposure. |
+| LN393 | not mine | A1 owns risk implementation under later ride notes. |
+| LN396 | not mine | A6 owns dud-card tuning. |
+| LN397 | not mine | F3 owns card exposure census. |
+| LN398 | not mine | A6 owns measured growth use. |
+| LN404 | not mine | T7 owns client suite after the merge. |
+| LN406 | not mine | G2 owns glyph counts. |
+| LN407 | not mine | G1 owns visual density. |
+| LN410 | not mine | J2 owns stop-page words. |
+| LN492 | not mine | Session logistics. |
+| LN493 | not mine | G1 owns visual production. |
+| LN494 | taken | The cold dialogue is rewritten or cut in §12. |
+| LN505 | taken | The shipped encounters get openings and fewer speeches. |
+| LN506 | taken | Stacked lines are spoken plainly or cut. |
+| LN495 | not mine | T4 owns exact card face rules. |
+| LN496 | not mine | T7 owns inline help and wiki links. |
+| LN497 | taken | Original skating verbs remain. |
+| LN498 | taken | Four of a kind works in Act 1 under LN611. |
+| LN499 | not mine | T3 measures thresholds; the story takes LN611 first. |
+| LN500 | taken | The line never promises the old automatic total bail. |
+| LN507 | not mine | T3 owns the old bail instance. |
+| LN501 | taken | Riding has visible costs and decay; no scene promises a clean hold. |
+| LN502 | taken | Safe rides still cost and pressure the session. |
+| LN503 | not mine | T7 owns the targeting gesture. |
+| LN508 | not mine | T7's Pressure Flip instance. |
+| LN504 | not mine | A3 owns the 540 balance read. |
+| LN509 | taken | Each kind has its Ultimate; later acts ask for larger feats. |
+| LN510 | not mine | T3 owns the mixed-kind bonus. |
+| LN511 | not mine | T3 owns measuring focused decks with a splash. |
+| LN512 | not mine | T3 owns the one-card balance test. |
+| LN514 | not mine | T3's 540 instance. |
+| LN513 | taken | Each named kind has a visible job. |
+| LN515 | not mine | T3's non-spin tuning instance. |
+| LN516 | not mine | Session logistics. |
+| LN517 | not mine | Session graphics orchestration. |
+| LN518 | taken | Dark ground, mass and cold readable light. |
+| LN519 | taken | Own silhouettes for known tropes. |
+| LN520 | taken | Ranged weapons, hammers and pole blades read immediately. |
+| LN524 | taken | Metal dead use cold-core pole blades. |
+| LN521 | not mine | T3 owns each kind's build and depth. |
+| LN522 | taken | The 720 is one Ultimate among the four kinds. |
+| LN523 | taken | The whole class is shown. |
+| LN525 | taken | All four kinds can work towards release. |
+| LN526 | not mine | T6 owns code-drawn art; story supplies places and silhouettes. |
+| LN527 | not mine | T7 owns the visual implementation. |
+| LN528 | not mine | T7 owns upgrade previews. |
+| LN529 | not mine | T3 owns substantial upgrades. |
+| LN531 | not mine | T3's upgrade instance. |
+| LN530 | not mine | T3 measures an upgrade against a new card. |
+| LN532 | not mine | T3's other upgrade instance. |
+| LN533 | taken | Four kinds and four Ultimates; the bigger feats follow LN611. |
+| LN534 | taken | The description says one thing. |
+| LN543 | taken | The list pitch goes. The draft hook is one stake. |
+| LN535 | taken | Exact sentence across title, page and shelf. |
+| LN536 | not mine | T7 implements held, on-demand explanation. |
+| LN537 | not mine | T7 implements nested help and links. |
+| LN538 | taken | A wider Shop deck choice and its parts. |
+| LN539 | not mine | T7 owns removal and backing out. |
+| LN540 | not mine | T3 owns coin ranges. |
+| LN541 | taken | Keep the reference economy's proportion. |
+| LN542 | not mine | T3 owns breadth of cards. |
+| LN544 | not mine | T3's thin pool instance. |
+| LN545 | taken | Three random artifacts, choose one, first. |
+| LN546 | not mine | T3 owns the connected growth pool. |
+| LN547 | taken | Forks after safe opening in Acts 2 and 3; final Rest before park. |
+| LN548 | taken | Each case has an entrance, exit and pay where offered. |
+| LN549 | taken | Reachable next fight or coin. |
+| LN550 | taken | Three notes, one exact Bought line; internal rename for T4. |
+| LN551 | taken | Artifact count, package and offer agree across the plan. |
+| LN552 | taken | Two hard fights placed. Further party held. |
+| LN553 | taken | Bulk, slate aprons and an open-faced board hunter. |
+| LN554 | taken | Map pictograms and control words stay distinct from speech cues. |
+| LN555 | taken | Real ending pictures; loss stays silent. |
+| LN556 | taken | Three lines removed or replaced. |
+| LN557 | taken | Identify display words in inherited keys and specify the sweep. |
+| LN558 | not mine | T3 owns pool depth and spin balance. |
+| LN581 | not mine | T3's narrow pool instance. |
+| LN559 | not mine | T3 owns the two mechanic attempts. |
+| LN560 | taken | The offers remain risky. |
+| LN582 | not mine | T3 owns fixing the old solved gifts. |
+| LN561 | not mine | T3 owns when debts land; a collector can appear on the road. |
+| LN583 | not mine | T3 owns the former bail-or-boss trigger. |
+| LN562 | taken | Growing pressure and decay figure in the line, including examples. |
+| LN584 | not mine | T3's weak-foe stall instance. |
+| LN563 | not mine | T3 verifies no stalling reward. |
+| LN564 | taken | Keep the four sellers' bargains. Rule fix is T3's. |
+| LN565 | not mine | T3 sizes the gift against a debt actually paid. |
+| LN585 | not mine | T3's energy/card gift instance. |
+| LN586 | not mine | T3's full gift set instance. |
+| LN566 | taken | A paid account can leave a blessing working. |
+| LN587 | not mine | T3 replaces the old automatic gift-loss consequence. |
+| LN567 | taken | The offer costs later and can be worth refusing. |
+| LN568 | taken | Each kind has its own god, spot and role. |
+| LN569 | taken | The story anticipates a tougher release by act under LN611. |
+| LN570 | not mine | Session reads the owner's play. |
+| LN571 | not mine | T5 owns the player balance population. |
+| LN572 | taken | Ordinary win without a 720 is in the samples. |
+| LN588 | not mine | T3's 720-dependence instance. |
+| LN573 | not mine | T3 sizes the gifts by deck appeal. |
+| LN589 | not mine | T3's gift balance instance. |
+| LN574 | not mine | T3 separates releases from strongest damage. |
+| LN590 | not mine | T3's old spin multiplier instance. |
+| LN575 | not mine | T5 owns player strength read. |
+| LN591 | not mine | T5's missing 720 deck instance. |
+| LN576 | not mine | T3 owns damage scaling for other builds. |
+| LN577 | taken | A handprint, a physical pull, receipts and the host make the price visible. |
+| LN578 | taken | Preserve the intro and three-act objective. Connect the scenes and motives. |
+| LN592 | taken | Trunk versus authored playback audited in §12. |
+| LN579 | taken | Velvet can never touch down. |
+| LN580 | taken | She skates unlanded, then uses the power in flight. Example built as given. |
+| LN593 | not mine | T7 owns offer visibility; Walk on stays. |
+| LN596 | not mine | T7's superseded Walk on instance. |
+| LN594 | taken | Later LN597 restores Walk on. |
+| LN595 | not mine | Session play report. |
+| LN597 | taken | Keep Walk on. |
+| LN598 | taken | Distinct roles and depicted spots; card and part depth are T3's. |
+| LN599 | taken | All-kind decay appears as ride pressure. |
+| LN600 | taken | Hands and Grip throughout new rule-facing words. |
+| LN601 | not mine | T3 owns tougher scaling and pool size. |
+| LN602 | taken | Risky normal win route takes hard fights. Secret route takes blessings. |
+| LN603 | not mine | T3 owns stronger parts and gifts. |
+| LN623 | not mine | T3's existing item instances. |
+| LN604 | taken | Spin is the damage kind. |
+| LN605 | not mine | T3 owns exact spin figures. |
+| LN606 | taken | Four short kind descriptions and linked help. |
+| LN607 | taken | Grind is the kind for Block. |
+| LN608 | not mine | T3's example grind card. |
+| LN609 | taken | Hands protect riding with Grip. |
+| LN610 | taken | Flips protect the line from decay. |
+| LN611 | taken | Four of a kind or Hat Trick, then 4x4, then four of each. |
+| LN612 | taken | Two blessings each act, eight total. |
+| LN613 | taken | Act 4 after Act 3, one safe Rest and the hidden park. |
+| LN614 | taken | Two offers at the last Rest; Velvet drops in one turn. |
+| LN615 | taken | One release per feat and visible multiple releases in one landing. |
+| LN616 | taken | Single, dual and all-kind surfaces. |
+| LN617 | taken | Same four pictograms wherever kinds show. |
+| LN618 | not mine | T3 owns quantitative spot bonuses. |
+| LN619 | taken | Ride pressure rises fast; no timed trigger. |
+| LN620 | taken | Velvet at 1, next hit releases the demon. |
+| LN621 | taken | Eight released at 1 HP and one double feat while Bailiffs attack. |
+| LN622 | taken | Talk, kiss and pilot epilogue on the secret branch. |
+| LN624 | taken | Four original gods mapped to their kinds. |
+| LN625 | taken | Taking all eight is the hard rescue road. |
+| LN626 | not mine | T5 owns the late-game test player. |
+| LN627 | not mine | T3 owns continuation of both mechanic attempts. |
+| LN628 | taken | Rising feats, trick-focused park and room for card/part depth. |
+| LN629 | taken | Scuff is an adult woman in her twenties. Velvet is an adult woman. |
+
+
+Done. One draft with the four acts, the park choices, screen marks and line changes.
+
+Open, worst first. The current core and content stop at three acts, so Act 4, the phase gate and the two ending outcomes need implementation. T3 has to show that clearing all eight and landing the double under park pressure is both possible and hard, while a strong route without blessings can win the normal fight. T4 and T7 still need to place the pictures, choices and optional rewards in the run. The name registry needs entries for the game's new names above.
