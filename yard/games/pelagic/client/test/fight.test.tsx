@@ -381,6 +381,27 @@ describe("the fight page", () => {
       }
   });
 
+  // The slice's integrator, 2026-12-20: no press of a scry claimed what it does to the unseen pile, so page.says-true
+  // failed fight-scry (page.says-unclaimed); Pelagic sends what a look lets go to the bottom, so the claim is the step's.
+  it("claims on each press of a scry what the engine's own step does to the unseen pile", () => {
+    expect(scry, "a follower of the pool joins with a scry").not.toBeNull();
+    const { html, obs } = drawn(scry!, boxOf(1440, 900, "desk"));
+    const unseen = (o: PgObs): number => (o.screen.view === "encounter" ? o.screen.unseenCount : 0);
+    const keys = engine.legal(obs).filter((l) => (l.key as string).startsWith("scryPlace:"));
+    expect(keys.length).toBeGreaterThan(0);
+    let moved = 0;
+    for (const l of keys) {
+      const key = l.key as string;
+      expect(html, key).toContain(`data-action-key="${key}"`);
+      const claim = saysIn(html).find((c) => !("bad" in c) && c.on.includes(key) && c.of === "draw") as { readonly what: string; readonly n: number | null } | undefined;
+      const change = unseen(engine.observe(stepped(scry!, key))) - unseen(obs);
+      const said = claim === undefined ? 0 : claim.what === "gains" ? claim.n! : -claim.n!;
+      expect(said, `${key}: the press says what the step does to the unseen pile`).toBe(change);
+      if (change !== 0) moved++;
+    }
+    expect(moved, "an answer that moves a card into or out of the unseen pile").toBeGreaterThan(0);
+  });
+
   it("opens the spend step from END TURN with the hand past its limit, each card a mark to spend, BACK and DONE", () => {
     expect(engine.observe(over).turn?.end.key).toBe(KEY.spendOpen);
     const obs = engine.observe(spending);

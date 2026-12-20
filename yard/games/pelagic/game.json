@@ -12,7 +12,8 @@
     "run": "art-runs/yard-pelagic",
     "style": "lime-mat",
     "references": "docs/yard/pelagic/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/pelagic/art/screens.ts"
   },
   "lanes": {
     "gameplay": [

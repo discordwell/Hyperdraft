@@ -34,7 +34,7 @@ import { game } from "../content/index.ts";
 import { RunBar } from "./bar.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
-import type { Colour, FallView, FollowerView, GlyphName, InkView, OrderChoice, OrderKind, PgObs, Shape, StrikeRef, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FollowerView, GlyphName, InkView, OrderChoice, OrderKind, PgObs, ScryView, Shape, StrikeRef, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { encounterOf, figureRect, foeIntent, foePlace, foePlate, followerChips, followerPlace, heroPlate, intentAt, isHunter, layoutFor, plateUnder, presentedHand, sizesOf, slotsOf, strikeOf } from "./table.tsx";
@@ -224,11 +224,13 @@ function FollowerAnchor(props: { readonly f: FollowerView; readonly rect: Rect; 
   const { f } = props;
   const tip = useTip({ title: f.name, line: props.ringKey === null ? "A follower of the gang." : "Press for its orders, or drag it onto the fall to eat or onto a strike to guard." });
   const thing = { "data-thing": game.content.cards[f.kind as keyof typeof game.content.cards] === undefined ? THING.term(TERM.follower) : THING.card(f.kind) };
-  if (props.ringKey === null) return <div {...tip} {...thing} role="img" aria-label={f.name} data-figure-of={FIG.follower(f.id)} style={at(props.rect)} />;
+  // Its card stands on the floor (facts.tsx `where`): the anchor is where the page draws it (screen.installed-card-seen).
+  const card: Record<string, string> = f.card === null ? {} : { "data-card-uid": String(f.card), "data-card-zone": ZONE.floor };
+  if (props.ringKey === null) return <div {...tip} {...thing} {...card} role="img" aria-label={f.name} data-figure-of={FIG.follower(f.id)} style={at(props.rect)} />;
   // The drag starts on the box round the button; a press that never moves is the button's click (shell drag.ts).
   return (
     <div onPointerDown={props.onPointerDown ?? undefined} style={{ ...at(props.rect), touchAction: "none" }}>
-      <ActionButton actionKey={props.ringKey} control={CONTROL.follower(f.id)} tip={tip} attrs={{ ...thing, "data-figure-of": FIG.follower(f.id) }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
+      <ActionButton actionKey={props.ringKey} control={CONTROL.follower(f.id)} tip={tip} attrs={{ ...thing, ...card, "data-figure-of": FIG.follower(f.id) }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
         {null}
       </ActionButton>
     </div>
@@ -314,7 +316,7 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
     <div data-zone={ZONE.sources} data-thing={THING.term(TERM.source)} className="col" style={{ ...at(props.rect), gap: 4, justifyContent: "center" }}>
       <div className="row" style={{ gap: 3, flexWrap: "wrap", alignItems: "center" }}>
         {fall.sources.map((s) => (
-          <SourceToken key={s.card} colours={s.colours} rested={s.rested} size={props.size} />
+          <SourceToken key={s.card} card={s.card} colours={s.colours} rested={s.rested} size={props.size} />
         ))}
       </div>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
@@ -328,10 +330,10 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
   );
 }
 
-function SourceToken(props: { readonly colours: readonly Colour[]; readonly rested: boolean; readonly size: number }) {
+function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly size: number }) {
   const tip = useTip({ title: "A source", line: `${props.colours.join(" or ")}${props.rested ? ", spent this turn" : ""}.` });
   return (
-    <span {...tip} role="img" aria-label={`Source ${props.colours.join(" ")}`} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "inline-flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1 }}>
+    <span {...tip} role="img" aria-label={`Source ${props.colours.join(" ")}`} data-card-uid={props.card} data-card-zone={ZONE.sources} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "inline-flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1 }}>
       {props.colours.map((c) => (
         <Glyph key={c} name={c} size={Math.round(props.size * (props.colours.length > 1 ? 0.45 : 0.7))} />
       ))}
@@ -396,10 +398,20 @@ export function scryLabel(key: string, cards: readonly { readonly uid: unknown; 
 }
 
 /**
+ * What a scry's answer does to the unseen pile, as the pack's own step does it (`PgObs.scry`): the page's claim on its
+ * press (`page.says-true`; the slice's integrator, 2026-12-20: no press claimed it, `page.says-unclaimed` on fight-scry).
+ */
+export function scrySays(key: string, scry: ScryView | null): Says | null {
+  const after = scry?.after[key];
+  if (scry === null || after === undefined || after === scry.unseen) return null;
+  return after < scry.unseen ? { what: "costs", of: "draw", n: scry.unseen - after, on: [key] } : { what: "gains", of: "draw", n: after - scry.unseen, on: [key] };
+}
+
+/**
  * A scry the engine waits on (a follower's join looks at the top of the unseen pile, Whisk's): the cards it shows, and
  * one press for each answer the engine takes. Drawn over the stage, never over the hand.
  */
-function ScryPanel(props: { readonly scry: Scry; readonly legal: readonly Legal<Shape>[]; readonly rect: Rect; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
+function ScryPanel(props: { readonly scry: Scry; readonly at: ScryView | null; readonly legal: readonly Legal<Shape>[]; readonly rect: Rect; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const cards = [...props.scry.window, ...props.scry.revealed].filter((c, i, all) => all.findIndex((x) => x.uid === c.uid) === i);
   const keys = props.legal.filter((l) => (l.key as string).startsWith("scryPlace:")).map((l) => l.key);
   const by = props.scry.by?.name ?? null;
@@ -416,7 +428,7 @@ function ScryPanel(props: { readonly scry: Scry; readonly legal: readonly Legal<
       </span>
       <div className="row" style={{ gap: 8, flexWrap: "nowrap", justifyContent: "center", order: 2 }}>
         {keys.map((k) => (
-          <ActionButton key={k} actionKey={k} style={{ minHeight: PHONE.tap, minWidth: props.phone ? 72 : 96 }}>
+          <ActionButton key={k} actionKey={k} attrs={scryAttrs(k, props.at)} style={{ minHeight: PHONE.tap, minWidth: props.phone ? 72 : 96 }}>
             {scryLabel(k, cards)}
           </ActionButton>
         ))}
@@ -424,6 +436,11 @@ function ScryPanel(props: { readonly scry: Scry; readonly legal: readonly Legal<
     </div>
   );
 }
+
+const scryAttrs = (key: string, scry: ScryView | null): Readonly<Record<string, string>> | undefined => {
+  const says = scrySays(key, scry);
+  return says === null ? undefined : saysAttrs(says);
+};
 
 /** Where a scry's panel stands: over the stage's middle, inside the stage, so the hand stays uncovered. */
 export function scryRect(stage: Rect, phone: boolean): Rect {
@@ -681,7 +698,7 @@ export function Fight(props: Props) {
       </div>
       {fall.rivalSources !== null && <Count glyph="source" n={fall.rivalSources} title="The rival's sources" line={`What it can pay each turn.${fall.rivalHand === null ? "" : ` Its hand: ${fall.rivalHand.join(", ")}.`}`} size={big * 0.7} style={{ position: "absolute", left: l.stage.x + l.stage.w - 70, top: l.stage.y + 6, ...CHIP, padding: "2px 6px" }} />}
       {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen", attrs: { "data-thing": THING.term(TERM.dealtAgain) } }} lines={[{ by: null, text: "Dealt again" }]} style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 8 }} />}
-      {scry !== null && <ScryPanel scry={scry} legal={m.legal} phone={phone} card={phone ? { w: 62, h: 86 } : { w: 96, h: 136 }} rect={scryRect(l.stage, phone)} />}
+      {scry !== null && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? { w: 62, h: 86 } : { w: 96, h: 136 }} rect={scryRect(l.stage, phone)} />}
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", left: l.hand.x, top: l.bandTop - 30, fontSize: "var(--fs-lg)" }}>
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
@@ -713,7 +730,7 @@ export function Fight(props: Props) {
             DONE
           </ActionButton>
         ) : (
-          <ActionButton actionKey={end} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", fontSize: phone ? 16 : "var(--fs-xl)" }}>
+          <ActionButton actionKey={end} reason={end === null ? (scry !== null ? "Choose what stays on top of your pile first." : "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", fontSize: phone ? 16 : "var(--fs-xl)" }}>
             {endName}
           </ActionButton>
         )}

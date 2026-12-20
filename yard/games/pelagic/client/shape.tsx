@@ -90,8 +90,9 @@ export function draftOf(payload: string): FallPayload | null {
 
 /**
  * The whole state. `inner` is the pack's (core's GameState): what the sim's players play, the readers replay and
- * `PackBridge.state` hands on. `draft` is the turn's end being set while it is Maren's turn in a fight with no choice
- * pending, else null: it starts as the fall's proposal (`FallView.proposed`), and after a step of the pack it keeps
+ * `PackBridge.state` hands on. `draft` is the turn's end being set while it is Maren's turn in a fight, else null; it
+ * is kept through a pending choice (a look at the deck), while `turnOf` is null and `legal` offers the pack's keys
+ * alone, so the player's orders outlive the look: it starts as the fall's proposal (`FallView.proposed`), and after a step of the pack it keeps
  * each order the player set on a follower that still stands and may still take it, the rest proposed again
  * (engine.tsx `redraft`). `ring` is the follower whose orders are open, or null; null whenever `draft` is null.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
@@ -104,7 +105,7 @@ export type PgState = {
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
-export type PgAction = { readonly t: "pack"; readonly action: Action } | ({ readonly t: "client" } & ClientKey);
+export type PgAction = { readonly t: "pack"; readonly action: Action } | { readonly t: "client"; readonly key: ClientKey };
 export type PgEvent = GameEvent;
 
 // ---- what a player may see (engine.tsx `observe`; turn.tsx builds `turn`) -----------------------------------------------
@@ -163,10 +164,19 @@ export type GangView = {
   readonly button: HubView | null;
 };
 
-/** The pack's observation, and the client's readings beside it. `turn` and `gang` are null where they do not apply. */
+/**
+ * A pending scry's answers as the pack's own step takes them (engine.tsx `scryOf`): for each answer's key, how many cards
+ * the unseen pile holds after it. Pelagic sends the cards a look lets go to the bottom of the pile and may draw after,
+ * so the page claims what a press does from this and never from a rule of its own (`page.says-true`; the slice's
+ * integrator, 2026-12-20).
+ */
+export type ScryView = { readonly unseen: number; readonly after: Readonly<Record<string, number>> };
+
+/** The pack's observation, and the client's readings beside it. `turn`, `gang` and `scry` are null where they do not apply. */
 export type PgObs = Observation & {
   readonly turn: TurnView | null;
   readonly gang: GangView | null;
+  readonly scry: ScryView | null;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldEvents` as the template does. */
@@ -365,6 +375,8 @@ export const VALUE = {
   hunterLoses: "outcome:hunter",
   marenTakes: "outcome:maren",
   sources: (c: Colour) => `sources:${c}`,
+  /** The deck's count, drawn by the Gang drawer (the template's facts give it). */
+  deck: "deck",
 } as const;
 
 // ---- glyphs (glyphs.tsx): one mark for one thing, everywhere it shows (LN617, LN2088) ----------------------------------

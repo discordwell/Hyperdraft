@@ -25,7 +25,7 @@ import { handExtra } from "../mechanics/fall/hand.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
-import type { ClientKey, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
+import type { ClientKey, PgAction, PgObs, PgState, ScryView, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, played, problemIn, proposalIn, quiet, sameTurn, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
 
@@ -35,14 +35,9 @@ const REFUSED = "That is no longer possible.";
 const END = "endTurn:";
 
 // ---- the client's own actions -------------------------------------------------------------------------------------
-//
-// shape.tsx writes a client action as `{ t: "client" } & ClientKey`; both sides name `t`, so the intersection is
-// `never` and no client action can be made. The integrator's change (this unit's report): `PgAction = { t: "pack";
-// action: Action } | { t: "client"; key: ClientKey }`. Until it lands, these two are the one place that casts.
 
-type ClientAction = { readonly t: "client"; readonly key: ClientKey };
-const clientAction = (key: ClientKey): PgAction => ({ t: "client", key }) as ClientAction as unknown as PgAction;
-const clientOf = (a: PgAction): ClientKey | null => ((a as { readonly t: string }).t === "client" ? (a as unknown as ClientAction).key : null);
+const clientAction = (key: ClientKey): PgAction => ({ t: "client", key });
+const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : null);
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
 
 // ---- the draft across a step of the pack's -------------------------------------------------------------------------
@@ -308,6 +303,23 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
   return out;
 }
 
+// ---- a pending scry, by the pack's own step -------------------------------------------------------------------------
+
+/** The unseen pile's count after each answer of a pending scry, each answer stepped by the pack (`ScryView`); else null. */
+function scryOf(inner: GameState, o: Observation): ScryView | null {
+  if (o.screen.view !== "encounter" || o.screen.pending?.choice !== "scryPlace") return null;
+  const g = played(inner);
+  const after: Record<string, number> = {};
+  for (const l of o.legal) {
+    if (l.action.t !== "scryPlace") continue;
+    const r = step(g, inner, l.action);
+    if (!r.ok) continue;
+    const a = observe(g, r.state);
+    if (a.screen.view === "encounter") after[l.key] = a.screen.unseenCount;
+  }
+  return { unseen: o.screen.unseenCount, after };
+}
+
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
 /** Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing (the template's rule). */
@@ -340,7 +352,7 @@ export const engine: Engine<Shape> = {
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const o = observe(played(s.inner), s.inner);
-    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o) };
+    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o), scry: scryOf(s.inner, o) };
   },
   legal: legalOf,
   step: stepOf,
