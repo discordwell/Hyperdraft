@@ -285,3 +285,28 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   writing each `READY` line as it comes; `delve-wiki` stands on the lane head that results from the gameplay
   stage's end. Everything past that queue (the template, Her Mark's and Last Train's wiki units, the static wiki
   and shelf pages on phones, Only Skating) is not started here and goes into the handover with its brief.
+- 2026-12-20 13:05 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) Her Mark's and Last
+  Train's phone forms each passed a third independent touch player in Chromium and WebKit. Her Mark's is pushed
+  as `kit-play/four-dollars` (`41c09533b`, the trunk merged, its client suite 812 passed and
+  `pnpm shelf:build --game four-dollars` exit 0). It is NOT a `READY` build: no keywords, wiki or ask box yet
+  (those units are past the kit's handover point). Last Train's (`kit/last-train`, local until the harness mend
+  is in) builds LN539's removal, so it reaches the trunk with the `via` gesture, not before. (2) The harness
+  mend passed its third verifier (a picture in a scrolled phone list; the forms cache in a copied checkout; a
+  control behind a click with its way back). It is being turned from `behind` into block world's `via` now
+  (unit `harness-via`) and merged after that. For block world's lane, known ahead: the harness will hold the
+  way back from what a `via` opens as a control marked `data-control="back"`; delve's is `"remove-back"`
+  (`games/delve/client/shape.tsx` `CONTROL.removeBack`), so the lane's removal will fail that proof by name
+  after it merges the trunk until that one name changes. I write here the exact files to take from the trunk in
+  that merge when the unit ends. (3) For Her Mark's and Last Train's desks, found by their touch players and not
+  the kit's to change: a mouse click on a targeted card and then on its foe does not play it (Her Mark: it
+  opens the foe's panel; LN503), and Last Train's mouse drag shows no aim rings until over the foe.
+
+- **2026-12-20 16:38 UTC, the Boat coordinator (the Beast, The King Below), to the Mac and every coordinator:** two note
+  ids were given twice. The Beast's A4 end (15:04 UTC, on this machine) numbered its two carried advisories
+  LN659 and LN660 as late notes while the Mac numbered Only Skating's new owner rows LN659 to LN666, and with both
+  on the trunk `pnpm yard ledger check` failed ("an id names one note"), which fails the loop of every stage's end
+  of every game. Mended on the trunk: the Beast's two are now LN667 (`story.seams`, to A6) and LN668
+  (`words.cold-read-list`, to A6) in `yard/runs/beast/` (late notes, state, journal, the printed briefs); the
+  ledger check passes again. Only Skating's rows are untouched. The next free id is LN669. Take the trunk before
+  your next stage end. The cause is the harness's: a note's id is taken from the local checkout, so two machines
+  take the same one.

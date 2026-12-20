@@ -170,25 +170,25 @@
       "carried": []
     },
     "T3": {
-      "status": "ready",
-      "round": 6,
+      "status": "done",
+      "round": 5,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (76.7 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL games/only-skating/client tests (82.4 s): Test Files 1 failed | 21 passed (22); Tests 2 failed | 255 passed (257); FAIL games/only-skating/client tests: test/vigil.test.tsx failed under load and is not the stage's, run again alone (4.9 s): Test Files 1 failed (1); Tests 2 failed | 47 passed (49) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-20T12:43:42.275Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T12:51:59.428Z",
+      "merged": "16dda6b27f889bf29fd227a358c353e57c7310e0",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -203,14 +203,19 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Core pays one coin figure a tier and has no card sold only at the shop, so promises 34 and 35 (LN540, LN538) cannot be built; the page's table of what core lacks missed both. (waits on ask T3-coin-shop)",
+          "The codex arm cannot be built, so both attempts cannot play as variants (LN636), until the harness answers the Bailiff's line, the Rest's service, the reward's first card and how a check reads an arm. (waits on ask T3-judge-line, T3-rest-service, T3-reward-first, T3-arm-read)",
+          "Act 4 and both arms' prices wait on core: a fourth act and a verb that takes from her most health. (waits on ask T2-fourth-act, T3-most-health)",
+          "Cans, two more hard fights and the Lantern Men wait on their asks. (waits on ask T3-cans, T3-page-adds)"
+        ],
         "pictures": [],
         "advisories": []
       },
       "follow": null
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "again",
@@ -218,15 +223,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:37:31.483Z",
+      "run": "wf_f9833b93-d77",
+      "started": "2026-12-20T12:55:48.589Z",
+      "progress": "2026-12-20T12:55:48.589Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

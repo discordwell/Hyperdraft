@@ -3351,3 +3351,107 @@ Said about 06:30 UTC, to a status report.
 - **A hosted game with a newer playable build is hosted at once.** The
   browser check runs beside it, not before it. Done the same hour for
   The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).
+
+### 5.62 Only Skating: a trick of each kind in the starter, a lot more trick cards, strong artifacts, his multiplier; the newest builds hosted (2026-12-20)
+
+> build status? I'd like to get some of the updates hosted
+
+> Oh not reaching the secret ending is completely fine. You kind of have
+> to know about the secret ending. I gave it very very specific criteria.
+> There's no way that it would know unless it builds specifically for it.
+> In order to make the secret ending viable, we're going to need a lot
+> more cards that give you tricks.
+
+> I actually think that, of the starter cards, we should have one that
+> gives you each kind of trick. We could pull out two, maybe we pull out
+> two blocks and two attacks (ollies), and we replace them with an ollie
+> that flips and an ollie that spins (or the basic flip and spin cards).
+> Then we pull out two defends and we replace them with the grind one and
+> the hands one.
+
+> Or maybe it's a 3-attack, 1-defend. IDK.
+
+> I still want to play it. I want to play the latest builds of all of the
+> games. I want to see what's all ready. Go ahead and land something
+> that's ready and then start on the new asks. My point is that only
+> skating also needs more powerful artifacts in general so it needs
+> artifacts and cards that are synergistic for the different types of
+> tricks as well.
+
+> So you know how there's one that gives you an extra spin when you
+> already play one spin? That one could just be, say, give you a second
+> trick, give you a third copy of a trick when you play two in a turn
+> (which would actually be very powerful when you are specifically going
+> for that secret ending).
+> The thing with the secret ending is that it basically requires a very
+> specific playstyle and we should build it like you're going to have to
+> get lucky to get that secret ending successfully.
+> This is kind of a design decision as well. In terms of multiplier what
+> I want to do is that you add 0.25 for each baseline trick and then you
+> actually add a 0.5:
+> - If you have two tricks you add 0.5.
+> - If you have three tricks you add 1.
+> - If you have all four tricks you add 2.
+> You're actually able to get some fairly hefty multipliers that way.
+
+> This is on top of the trick multipliers themselves.
+
+> How long? Give me the status of each game because I want to play. I
+> want to see what's been updated significantly and play it on
+> discordwell.com.
+
+Said between about 16:20 and 16:30 UTC, to the report that Only Skating's
+mechanic stage had closed and that no simulated run reached the secret
+ending. Rows LN659 to LN666.
+
+- **The secret ending is built for, and needs luck.** No whole-run player
+  reaching it is no fault; it is measured with a player who builds for
+  it, and is rare even then (LN659, LN664).
+- **A lot more cards that give tricks** (LN660), **stronger artifacts, and
+  artifacts and cards that work with each kind of trick** (LN662).
+- **The starter deck holds a card of each kind of trick**, in place of
+  four plain attacks and blocks. Which four leave is open: he gave two
+  splits and "IDK" (LN661).
+- **The multiplier**: 0.25 for each trick, and on top 0.5 for two kinds
+  of trick in the line, 1 for three, 2 for all four, all of it on top of
+  each trick's own multiplier (LN665, LN666). "Two, three, all four
+  tricks" is read as kinds, four being the count of kinds.
+- **An example of a piece**: two of a trick in a turn gives a third copy
+  (LN663).
+- **Every game's newest build goes on the site.** The standing yes of
+  5.61 is said again and wider: he wants to play what changed, hosted.
+
+### 5.63 Her Mark is renamed Harrow, 1931; its ten-year gap confuses (2026-12-20)
+
+> Can you give me some renaming suggestions for Her Mark? I don't think
+> it's a bad title but it doesn't quite land right IMO
+
+> Honestly, let's do: Harrow, 1931
+> we should also make the time consistent. IMO a random ten year timeskip
+> is confusing. We could also make it Harrow, 1921--which era suits a
+> noir detective story better?
+
+Said about 16:45 and 16:55 UTC. The second answers a list of suggested
+titles.
+
+- **The title is "Harrow, 1931".** The id, the address and the saves stay.
+  The shelf description no longer opens on the town and year.
+- **The time is made consistent.** The story's backstory is ten years
+  before the play (the note of October 1921, the play in 1931), and he
+  finds the gap confusing. The session answered that 1931 suits the
+  story better than 1921; how the gap is told is still to settle with him.
+
+> agreed on the rename.
+>
+> lol I completely missed the 1921 backstory!
+
+Said about 17:05 UTC, after the session explained what the ten years
+carry (Augie witnessed the note that put Dot on account at nine).
+
+- **The hook did not reach him.** He has played the game many times and
+  never took in that the detective witnessed the note. It is told in four
+  intro panels of about eleven words each, shown once a profile. A story's
+  hook is told where a returning player meets it again, in plain words,
+  and a reading of the story by someone who only played it is the check.
+- The gap stays and is said in words; 1931 is the one year the game
+  speaks in.
