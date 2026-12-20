@@ -15,6 +15,8 @@ import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
+import type { Finals } from "./pictures.ts";
+import { fillPictures } from "./pictures.ts";
 
 /**
  * What a game's wiki is built from: the module the manifest's `wiki` names exports one as `wikiGame` (the first game's
@@ -31,6 +33,12 @@ export type WikiGame = {
   readonly baseline: string | null;
   /** What the game takes from elsewhere, credited on the wiki's credits page as on the game's (packages/protocol credits.ts). */
   readonly credits?: Credits;
+  /** The line at the foot of every page, linking the credits page: the licence the wiki is shared under. Shown only with `credits`. */
+  readonly licence?: string;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page. */
+  readonly basedOn?: Readonly<Record<string, string>>;
+  /** The game's art run's finals, which fill the pages' pictures that have one (pictures.ts); none: the client fills them. */
+  readonly finals?: Finals;
 };
 
 export type BuildOptions = {
@@ -50,6 +58,8 @@ export type BuildResult = {
   readonly coverage: Coverage;
   /** Pages by folder ("cards", "enemies", "" for the root). */
   readonly pages: Readonly<Record<string, number>>;
+  /** The pictures the site carries, by their path in it, each with the art run's final to copy there (pictures.ts). */
+  readonly art: ReadonlyMap<string, string>;
 };
 
 export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult {
@@ -67,14 +77,15 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, manual, game.credits);
+  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
+  const art = fillPictures(files, game.finals ?? new Map());
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
-  checks.push(checkLinks(files));
+  checks.push(checkLinks(files, new Set(art.keys())));
   const report = checksPage(model, checks);
 
   const pages: Record<string, number> = {};
@@ -83,7 +94,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
     const folder = path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
     pages[folder] = (pages[folder] ?? 0) + 1;
   }
-  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
+  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages, art };
 }
 
 /** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */

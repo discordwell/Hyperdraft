@@ -12,6 +12,7 @@ import type { WikiGame } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
 import { packWiki } from "../src/pack.ts";
+import { finalsIn } from "../src/pictures.ts";
 
 /** Where a game's wiki came from: the module its manifest names (its whole wiki, or its data on its pack), or its pack alone. */
 export type WikiFrom = { readonly manifest: Manifest; readonly game: WikiGame; readonly from: "module" | "pack" };
@@ -35,5 +36,8 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   if (game === undefined) throw new ManifestError(`${manifest.id}'s pack ${manifest.pack.module} exports no \`${manifest.pack.export}\`, so ${what} has no game to build`);
   // The game's registry (its wiki/terms.ts), where it has one, feeds the glossary (load-terms.ts).
   const terms = (await loadTerms(manifest)) ?? undefined;
-  return packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, data, terms);
+  const wiki = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, data, terms);
+  // The art run's finals of its kept style fill the pages' pictures (src/pictures.ts); a game with none leaves them.
+  const art = manifest.art;
+  return art === undefined ? wiki : { ...wiki, finals: finalsIn(pathIn(manifest, `${art.run}/final/${art.style}`)) };
 }

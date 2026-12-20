@@ -31,6 +31,9 @@ export type OwnLines = {
   readonly examples: string;
 };
 
+/** A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. */
+export type OwnPart = { readonly title: string; readonly lines: readonly string[] };
+
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
   readonly manual: (model: Model) => Manual;
@@ -43,4 +46,18 @@ export type WikiOwn = {
   readonly ruleTables: Readonly<Record<number, (model: Model) => string>>;
   /** The rule whose text leads the flags page, or null. */
   readonly flagsRule: number | null;
+  /**
+   * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
+   * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
+   */
+  readonly caseParts?: (caseId: string) => readonly OwnPart[];
+  /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
+  readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
+  /** The run between fights, each part a section of the manual after its start (looker-rules F9). None: no such section. */
+  readonly runParts?: readonly OwnPart[];
+  /**
+   * Each term's page lines by its id, the mechanic's page (registry.ts `GameTerm.page`): shown under its line in the
+   * glossary, so a status's page and how a player comes by it are on the site (W1 r1, looker-screen 13; LN4001).
+   */
+  readonly termPages?: Readonly<Record<string, readonly string[]>>;
 };

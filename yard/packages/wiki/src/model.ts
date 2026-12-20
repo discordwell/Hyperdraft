@@ -10,7 +10,7 @@ import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
-import type { AnyExample, ExampleView } from "./examples.ts";
+import type { AnyExample, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
 import { caseFacts, flagFacts } from "./cases.ts";
@@ -281,11 +281,11 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { game, wiki, art, own } = source;
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
-  const views = examples.map((e) => viewExample(game, e));
+  const views = examples.map((e) => viewExample(game, e, source.exampleWords ?? null));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);

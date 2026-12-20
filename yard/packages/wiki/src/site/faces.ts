@@ -3,9 +3,11 @@
 // and the rich-text options every page passes. Each is HTML built from the
 // model; the art itself is filled in by the game's client (html.ts picture).
 
+import { healthWord, relicWord, wordsOf } from "@yard/core";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
+import { roleSaid } from "../cases.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
 import type { RichOpts } from "./html.ts";
 import { a, esc, glyph, picture, rel, rich } from "./html.ts";
@@ -117,14 +119,14 @@ export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
 ${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
-<span class="te-meta">${esc(cap(e.def.role))} · ${e.hpRegular} HP</span>
+<span class="te-meta">${esc(roleSaid(model.game, e.def.role))} · ${e.hpRegular} ${esc(healthWord(wordsOf(model.game)))}</span>
 <span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
 </a>`;
 }
 
 export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
   const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
-  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} relic</span><p class="rm-text">${rich(r.text, ro(model, from))}</p></div></article>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, ro(model, from))}</p></div></article>`;
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {

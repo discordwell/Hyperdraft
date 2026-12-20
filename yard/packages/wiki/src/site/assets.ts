@@ -70,6 +70,7 @@ main.wide { max-width: 1400px; }
 .crumbs a { color: var(--muted); }
 .kind { margin: 12px 0 0; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--red); }
 h1 { font: clamp(40px, 7vw, 64px)/0.98 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 4px 0 12px; text-shadow: 3px 3px 0 var(--yellow); letter-spacing: 0.01em; }
+h1.h1-long { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.02; }
 h2 { font: 30px/1.05 var(--display); text-transform: uppercase; color: var(--red); margin: 30px 0 10px; padding-top: 8px; border-top: 3px solid var(--slate-dark); letter-spacing: 0.02em; }
 h3 { font: 23px/1.1 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 20px 0 6px; }
 .lede { font-size: 19px; max-width: 46em; margin: 0 0 16px; }
@@ -87,7 +88,9 @@ a.kw-symbol:hover, a.sym:hover { background: var(--red); color: var(--cream); --
 a.kw-symbol svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0; }
 
 /* Tooltip. */
-.tip { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); padding: 10px 12px; font: 15px/1.4 var(--serif); pointer-events: none; }
+.tip { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); padding: 10px 12px; font: 15px/1.4 var(--serif); }
+.tip.held { border-color: var(--red); box-shadow: 5px 5px 0 var(--red); }
+.tip[id^="tip-"] { z-index: 51; }
 .tip .tip-k { display: block; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
 .tip .tip-n { display: flex; align-items: center; gap: 6px; font: 24px/1.05 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 2px 0 4px; }
 .tip .tip-n svg { width: 22px; height: 22px; fill: currentColor; }
@@ -156,7 +159,7 @@ a.cf-title:hover { color: var(--yellow); }
 .faces.has-up:has(.up-tab:hover) > .cf-up, .faces.flip > .cf-up, .show-up .faces.has-up:not(.flip) > .cf-up { display: flex; }
 .show-up .faces.flip > .cf-up { display: none; }
 .show-up .faces.flip > .cardface:first-child { display: flex; }
-.up-tab { position: absolute; top: -10px; right: -8px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--slate-dark); background: var(--red); color: var(--yellow); font: 26px/1 var(--display); cursor: pointer; box-shadow: 2px 2px 0 var(--charcoal); padding: 0; z-index: 2; }
+.up-tab { position: absolute; bottom: -10px; right: -8px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--slate-dark); background: var(--red); color: var(--yellow); font: 26px/1 var(--display); cursor: pointer; box-shadow: 2px 2px 0 var(--charcoal); padding: 0; z-index: 2; }
 .up-tab:hover, .up-tab[aria-pressed="true"] { background: var(--yellow); color: var(--red); }
 
 /* Galleries. */
@@ -177,6 +180,7 @@ ul.gallery { list-style: none; padding: 0; margin: 0; display: grid; gap: 22px 1
 .small-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .g-item[hidden] { display: none; }
 .g-item.spoils:not(.shown) { display: none; }
+.g-none { margin: 18px 0; font: italic 16px/1.4 var(--serif); color: var(--muted); }
 
 .relic { display: flex; gap: 12px; align-items: flex-start; background: var(--cream); border: 3px solid var(--slate-dark); box-shadow: 4px 4px 0 var(--charcoal); padding: 10px; height: 100%; }
 .relic .pic-relic { width: 84px; flex: none; }
@@ -218,6 +222,7 @@ ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; p
 .tp-name { font: 20px/1.05 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .person { display: flex; gap: 12px; align-items: flex-start; background: var(--cream); border: 3px solid var(--slate-dark); box-shadow: 4px 4px 0 var(--charcoal); padding: 12px; scroll-margin-top: 16px; }
 .person:target { border-color: var(--red); }
+.person-wide { grid-column: 1 / -1; }
 .person .tile-person .pic-bust { width: 96px; }
 .person-body p { margin: 0 0 4px; }
 .pic-none { display: block; }
@@ -381,6 +386,9 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
   .rule { grid-template-columns: 2.2em 1fr; gap: 0 8px; }
   ol.toc { columns: 1; }
 }
+@media (max-height: 500px) {
+  .filters { position: static; }
+}
 `;
 
 export const JS = `
@@ -437,7 +445,8 @@ export const JS = `
     var spoil = form.querySelector("[data-spoilers]");
     var count = form.querySelector("[data-count]");
     var param = function (f) { return f === "q" ? "find" : f; };
-    var listed = { sym: 1, kw: 1, act: 1 };
+    // A field that lists several values matches any one of them (looker-screen 7: an enemy with two intents' icons).
+    var listed = { sym: 1, kw: 1, act: 1, icon: 1 };
     var params = new URLSearchParams(window.location.search);
     fields.forEach(function (el) { var v = params.get(param(el.getAttribute("data-f"))); if (v !== null) el.value = v; });
     if (sort && params.get("sort")) sort.value = params.get("sort");
@@ -479,6 +488,12 @@ export const JS = `
       }
       if (up) grid.classList.toggle("show-up", up.checked);
       if (count) count.textContent = shown + " of " + items.length;
+      // A filter that leaves nothing says so by the grid, and what a hidden act would show (looker-screen 15).
+      var none = form.parentNode.querySelector("[data-none]");
+      if (!none) { none = document.createElement("p"); none.setAttribute("data-none", ""); none.className = "g-none"; grid.parentNode.insertBefore(none, grid.nextSibling); }
+      var hiddenMatch = !showSpoil && items.some(function (it) { return !it.hidden && it.classList.contains("spoils"); });
+      none.hidden = shown > 0;
+      none.textContent = hiddenMatch ? "Nothing shown: what matches is hidden with its act. Tick the box to show it." : "Nothing matches these filters.";
       var out = new URLSearchParams();
       fields.forEach(function (el) { if (el.value) out.set(param(el.getAttribute("data-f")), el.value); });
       if (sort && sort.selectedIndex > 0) out.set("sort", sort.value);
@@ -503,48 +518,101 @@ export const JS = `
     b.addEventListener("click", function () { var f = b.closest(".faces"); var on = f.classList.toggle("flip"); b.setAttribute("aria-pressed", on ? "true" : "false"); });
   });
 
-  // Tooltips: hover, keyboard focus, or a long press on a touch screen; a tap still follows the link.
-  var tip = document.getElementById("tip");
+  // Tooltips (LN496, LN536, LN537): hover, keyboard focus, or a long press on a touch screen shows a thing's explanation.
+  // The pointer may move into it. A right click while it shows holds it open until a click outside every explanation;
+  // inside a held one, hovering a rule word opens that word's explanation beside it, nested at most TIP_DEPTH deep, and
+  // a click on a word follows its link to the wiki's page. A tap still follows the link.
+  var TIP_DEPTH = 3;
   var tips = window.YARD_TIPS || {};
   var glyphs = window.YARD_GLYPHS || {};
-  var current = null, pressTimer = null, pressed = null;
-  function show(el) {
+  var first = document.getElementById("tip");
+  var stack = []; // each { box, anchor, held }
+  var hideTimer = null, pressTimer = null, pressed = null;
+  function boxAt(level) {
+    if (level === 0) return first;
+    var id = "tip-" + level;
+    var box = document.getElementById(id);
+    if (!box && first) { box = first.cloneNode(false); box.id = id; box.hidden = true; document.body.appendChild(box); }
+    return box;
+  }
+  function levelOf(node) {
+    for (var i = 0; i < stack.length; i++) if (stack[i].box.contains(node)) return i;
+    return -1;
+  }
+  function heldBelow(level) { for (var i = 0; i < level && i < stack.length; i++) if (stack[i].held) return true; return false; }
+  function drop(from) {
+    while (stack.length > from) { var top = stack.pop(); top.box.hidden = true; top.box.classList.remove("held"); if (top.anchor) top.anchor.removeAttribute("aria-describedby"); }
+  }
+  function show(el, level) {
     var t = tips[el.getAttribute("data-tip")];
-    if (!tip || !t) return;
+    var box = boxAt(level);
+    if (!box || !t) return;
+    if (stack[level] && stack[level].anchor === el) return;
+    drop(level);
     var g = t.g && glyphs[t.g] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyphs[t.g] + "</svg>" : "";
-    tip.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + esc(t.d) + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
-    tip.hidden = false;
-    place(el);
-    el.setAttribute("aria-describedby", "tip");
-    current = el;
+    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + (t.h || esc(t.d)) + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
+    // The table's links are from the site's root; this page may sit deeper.
+    box.querySelectorAll("a[href]").forEach(function (a) { a.setAttribute("href", root + a.getAttribute("href")); });
+    box.hidden = false;
+    place(box, el, level);
+    el.setAttribute("aria-describedby", box.id);
+    stack.push({ box: box, anchor: el, held: false });
   }
-  function place(el) {
+  function place(box, el, level) {
     var r = el.getBoundingClientRect();
-    var w = tip.offsetWidth, h = tip.offsetHeight;
-    var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    var y = r.bottom + 8;
-    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
-    tip.style.left = x + "px";
-    tip.style.top = y + "px";
+    var w = box.offsetWidth, h = box.offsetHeight;
+    // A nested explanation stands beside its word, so the one it came from stays readable.
+    var x = level === 0 ? r.left + r.width / 2 - w / 2 : r.right + 12;
+    if (level > 0 && x + w > window.innerWidth - 8) x = r.left - w - 12;
+    x = Math.min(Math.max(8, x), window.innerWidth - w - 8);
+    var y = level === 0 ? r.bottom + 8 : r.top - 8;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, level === 0 ? r.top - h - 8 : window.innerHeight - h - 8);
+    box.style.left = x + "px";
+    box.style.top = y + "px";
   }
-  function hide() { if (tip) tip.hidden = true; if (current) current.removeAttribute("aria-describedby"); current = null; }
-  document.addEventListener("mouseover", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip]"); if (el && el !== current) show(el); else if (!el && current) hide(); });
-  document.addEventListener("focusin", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip]"); if (el) show(el); });
-  document.addEventListener("focusout", function () { hide(); });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hide(); });
-  window.addEventListener("scroll", function () { if (current) place(current); }, { passive: true });
+  function hold(level) { for (var i = 0; i <= level && i < stack.length; i++) { stack[i].held = true; stack[i].box.classList.add("held"); } }
+  function soon(fn) { if (hideTimer) clearTimeout(hideTimer); hideTimer = setTimeout(fn, 160); }
+  document.addEventListener("mouseover", function (ev) {
+    var node = ev.target;
+    var el = node.closest && node.closest("[data-tip]");
+    var inside = levelOf(node);
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (inside >= 0) {
+      // In an explanation: a word in a held one opens its own beside it, up to the depth.
+      if (el && stack[inside].held && inside + 1 < TIP_DEPTH && stack[inside].box.contains(el)) show(el, inside + 1);
+      else if (!el || !stack[inside].box.contains(el)) soon(function () { var keep = inside + 1; while (keep < stack.length && stack[keep].held) keep++; drop(keep); });
+      return;
+    }
+    if (el) { if (!heldBelow(stack.length)) show(el, 0); return; }
+    // Off every word and explanation: what is not held goes, after a moment to move into it.
+    soon(function () { var keep = 0; while (keep < stack.length && stack[keep].held) keep++; drop(keep); });
+  });
+  document.addEventListener("focusin", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip]"); if (el && levelOf(el) < 0 && !heldBelow(stack.length)) show(el, 0); });
+  document.addEventListener("focusout", function (ev) { if (levelOf(ev.target) < 0 && !heldBelow(stack.length)) drop(0); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") drop(0); });
+  window.addEventListener("scroll", function () { if (stack.length > 0 && !stack[0].held) drop(0); }, { passive: true });
+  document.addEventListener("contextmenu", function (ev) {
+    var node = ev.target;
+    var inside = levelOf(node);
+    var el = node.closest && node.closest("[data-tip]");
+    if (inside >= 0) { ev.preventDefault(); hold(inside); return; }
+    if (el && stack.length > 0 && stack[0].anchor === el) { ev.preventDefault(); hold(0); return; }
+    if (pressed && el) ev.preventDefault();
+  });
   document.addEventListener("touchstart", function (ev) {
     var el = ev.target.closest && ev.target.closest("[data-tip]");
-    if (!el) { if (current) hide(); pressed = null; return; }
-    pressTimer = setTimeout(function () { pressed = el; show(el); }, 450);
+    if (levelOf(ev.target) >= 0) return;
+    if (!el) { drop(0); pressed = null; return; }
+    pressTimer = setTimeout(function () { pressed = el; show(el, 0); hold(0); }, 450);
   }, { passive: true });
   function cancel() { if (pressTimer) clearTimeout(pressTimer); pressTimer = null; }
   document.addEventListener("touchend", cancel, { passive: true });
   document.addEventListener("touchmove", cancel, { passive: true });
-  document.addEventListener("contextmenu", function (ev) { if (pressed && ev.target.closest && ev.target.closest("[data-tip]")) ev.preventDefault(); });
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest && ev.target.closest("[data-tip]");
-    if (el && pressed === el) { ev.preventDefault(); pressed = null; }
+    if (el && pressed === el) { ev.preventDefault(); pressed = null; return; }
+    // A click outside every explanation lets the held ones go; a click on a word inside one follows its link.
+    if (levelOf(ev.target) < 0) drop(0);
   }, true);
 
   // Search.
