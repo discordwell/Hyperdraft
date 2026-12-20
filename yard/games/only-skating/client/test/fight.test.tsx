@@ -240,6 +240,18 @@ describe("the fight's set", () => {
       expect(perched, place).toBeGreaterThan(0);
     });
 
+  // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
+  // height, so at the old least share (0.22) the gate read her at 20.2% of the screen against its 20.8%. A small crowd's
+  // tallest is drawn at 0.23 of the box at least, which the stage's trim keeps over the check's line.
+  it("draws a small crowd's tallest figure big enough that the stage's drawing of it stays over the figure check's line", () => {
+    for (const place of PLACES)
+      for (const { name, box } of boxes) {
+        const l = layoutOf(box, ["crawler", "crawler", "crawler"].map((enemy, i) => ({ uid: i + 1, enemy })), place);
+        const tallest = Math.max(l.hero.height, ...l.foes.map((f) => f.height));
+        expect(tallest * 0.92, `three crawlers on ${place} at ${name}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
+      }
+  });
+
   // T7 r5 integrator: gfx:input's resize sweep caught the cold open's troopers jumping about 100 px between 1229 by 730
   // and 1254 by 725 (the window explained 48): a perch took a trooper once the room allowed. A foe stands where it stands
   // at every size of the window, so a perch is a boss's, a hard fight's lead's or a Bailiff's, chosen once per fight.

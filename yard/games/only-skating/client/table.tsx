@@ -150,9 +150,10 @@ export const spanOf = (art: string): Span => SPANS[figureId(art) ?? ""] ?? WIDES
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
  * half the figure band `screen.figure-size` reads a fight by); a crowd too wide for its rooms at that size stands closer
- * than its rooms.
+ * than its rooms. The stage draws Scuff's picture about 0.92 of her layout height (her canvas's own margin), so at 0.22
+ * three crawlers left her the tallest at 20.2% of the screen against the 20.8% the check holds (the integrator, T7 r5).
  */
-const LEAST_TALLEST = 0.22;
+const LEAST_TALLEST = 0.23;
 /** Half a landing mark: it stands on its foe's plate. */
 const LAND_HALF = 26;
 
@@ -300,7 +301,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
   const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
-  return { stage, bandTop, plateY, heroAt, floorY, perchesX, perchY, unit, k, drawn, heights, widths, reach, lefts0, from, to, headroom };
+  return { stage, bandTop, plateY, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
 /**
@@ -311,7 +312,10 @@ function pinsOf(foes: readonly { readonly enemy: string }[], place: FightPlace):
   const g = rooms(PERCH_AT, foes, place);
   const ranks = foes.map((f) => perchRank(f.enemy));
   const headroom = g.headroom.map((ok, i) => (p: number) => ranks[i]! > 0 && ok(p));
-  return perched(g.widths, g.lefts0, ranks, g.perchesX, g.from, g.to, g.reach, headroom).pins.map((p) => ({ i: p.i, perch: p.perch }));
+  const pins = perched(g.widths, g.lefts0, ranks, g.perchesX, g.from, g.to, g.reach, headroom).pins.map((p) => ({ i: p.i, perch: p.perch }));
+  // A perch that would draw every figure under the least a fight is drawn at, there, stands no one.
+  const at = rooms(PERCH_AT, foes, place, foes.map((_, i) => pins.find((p) => p.i === i)?.perch ?? null));
+  return at.k >= at.least - 1e-9 ? pins : [];
 }
 
 /**
