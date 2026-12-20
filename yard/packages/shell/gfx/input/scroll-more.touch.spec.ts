@@ -1,7 +1,7 @@
 // A list's scroll-more control on a phone (ui/ScrollMore.tsx `PHONE_STRIP`) stands whole inside its strip and the
-// window, a tap's size; and at rest no control in the list stands cut at its foot (`footRoom`): each shows a tap's
-// height or its whole, or none of it. On the pages and drawers that scroll (the settings, the deck drawer, the study),
-// at the four phone sizes, in both browsers.
+// window, a tap's size; and at rest no control in a drawer's list stands cut at its foot (`footRoom`): each shows a
+// tap's height or its whole, or none of it. On the pages and drawers that scroll (the settings, the deck drawer, the
+// study), at the four phone sizes, in both browsers.
 // Regression (shell-mend, 2026-12-20; the phone verifiers): a 44 px button in a 44 px strip with a hairline on top
 // reached a pixel below the window at every phone size (WebKit's settings and deck drawers, 603,387 64x44 at 932x430;
 // 800x360 in Chromium); and the settings' Names buttons showed 37 px above the strip at 932x430, Motion's last 14 px
@@ -19,7 +19,8 @@ const cut = (page: Page, where: string) =>
   page.evaluate((w) => {
     const out: string[] = [];
     for (const strip of document.querySelectorAll<HTMLElement>("[data-scroll-more]")) {
-      if (strip.closest("[inert]") !== null) continue;
+      // A drawer's list (ui/Drawer.tsx asks ScrollMore's `foot`).
+      if (strip.closest("[inert]") !== null || strip.closest('[role="dialog"]') === null) continue;
       // The list is the strip's previous sibling in its column (ScrollMore's contract).
       const list = strip.previousElementSibling as HTMLElement | null;
       if (list === null || list.scrollTop !== 0) continue;

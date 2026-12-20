@@ -73,7 +73,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       <div ref={body} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {props.children}
       </div>
-      <ScrollMore list={body} name={`drawer-${props.kind}`} />
+      <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
     </div>
   );
 }

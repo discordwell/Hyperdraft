@@ -59,8 +59,14 @@ function footRoom(el: HTMLElement, given: number): number {
   return Math.max(0, Math.ceil(full - foot));
 }
 
-/** The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string }) {
+/**
+ * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
+ * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
+ * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
+ * clipping verdict (harness/checks/screen/clipping.check.ts reads a picture before it reads a scroller), as the bench's
+ * fence price was at 750x340.
+ */
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean }) {
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
   // The room given up at the list's foot on a phone (`footRoom`), held while the list is scrolled.
@@ -72,8 +78,8 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   const read = (el: HTMLElement) => {
     setMore(moreBelow(el));
-    setStrip((s) => overflows(el, s, h + given));
-    if (phone && el.scrollTop === 0) setGiven((g) => footRoom(el, g));
+    setStrip((s) => overflows(el, s, h + (props.foot === true ? given : 0)));
+    if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footRoom(el, g));
   };
   const latest = useRef(read);
   useLayoutEffect(() => {
@@ -94,7 +100,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     };
   }, [props.list]);
   if (!strip) return null;
-  const room = phone && given > 0 ? { marginTop: given } : {};
+  const room = phone && props.foot === true && given > 0 ? { marginTop: given } : {};
   if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: h, ...room }} />;
   return (
     <div data-scroll-more={props.name} style={{ flex: "none", height: h, ...room, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }}>
