@@ -11,23 +11,12 @@ import { dataOf } from "../mechanics/train/data.ts";
 import type { FlatcarView } from "../mechanics/train/words.ts";
 import type { FoeData, FoeRole } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { faceWords, rulesAt } from "../mechanics/train/words.ts";
+import { carWords, rulesAt } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
-
-/**
- * A marked card's car words: its Coupled face at its tier. The early slice read them where the car will stand
- * (train/words.ts `carWords` with a `Place`, commit 8134389e3), which the trunk's module does not have yet: ask
- * T7-car-words to gameplay. Until it lands the line is the face's words wherever the car stands; `place` is kept so the
- * swap back is the import alone.
- */
-function carWords(_game: typeof game, kind: string, tier: number, _place: { readonly flatcar: number; readonly coupled: readonly number[] }): string | null {
-  const d = dataOf(game)(kind);
-  return d === null ? null : faceWords(d.coupled[tier > 0 ? 1 : 0], "coupled", trainTuning(game));
-}
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;

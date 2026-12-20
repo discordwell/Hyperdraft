@@ -165,13 +165,13 @@ export function Held(props: { readonly o: Observation }) {
 const DAYS = game.content.economy.daysPerAct;
 
 /**
- * Where the fight stands on the line, behind the run bar's day: the act's place, the day, today's fight. Regression
- * (early slice, verifier r1 finding 5): a day with one way on goes straight into its fight (core days.ts `goStraightOn`),
- * so the chart is never shown that day, and nothing on the fight said where the player was.
+ * Where the fight stands on the line, behind the run bar's day: the act's place, the day (a row of the chart, one a
+ * day), today's fight. Regression (early slice, verifier r1 finding 5): a row with one stop goes straight into it (core
+ * days.ts `startDay`), so the chart is never shown that day, and nothing on the fight said where the player was.
  */
 export function whereTip(act: number, day: number, fight: string): { readonly title: string; readonly line: string } {
   const place = game.content.acts[act - 1]?.name ?? "";
-  return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The act ends on day ${DAYS}; a day with one way on runs straight into its fight.` };
+  return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The end of the line is day ${DAYS}.` };
 }
 
 /** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */

@@ -25,7 +25,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, Chart, TrainBar, berthLayout, bible } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, RunBody, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
 import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
@@ -274,8 +274,7 @@ function Paid(props: { readonly glyph: string; readonly n: string; readonly tip:
 }
 
 /**
- * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed, a Pick-up's flatcar), each a
- * glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
+ * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
 function Haul(props: { readonly won: Won }) {
@@ -297,7 +296,6 @@ function Haul(props: { readonly won: Won }) {
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
         {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
         {w.heal > 0 && <Paid glyph="health" n={`+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: "Daisy's health, back after the fight." }} />}
-        {w.pickUp !== null && (w.pickUp > 0 ? <Paid glyph="flatcar" n={`${w.pickUp}`} tip={{ title: `A flatcar picked up: ${w.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." }} />)}
       </div>
     </div>
   );
@@ -356,13 +354,13 @@ export function Reward(props: Props) {
 /** The rest's note over the chart: what the water tower healed, and Clinker's line. */
 const NOTE_H = 84;
 
-/** A water stop just taken: what it healed and Clinker's line, over the chart, whose ways go on from it. */
+/** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
 export function Rest(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
   const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <Chart model={props.model} box={props.box} top={BAR_H + NOTE_H} />
+      <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
       <div style={{ position: "absolute", left: 16, right: 16, top: BAR_H + 6, height: NOTE_H - 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
         <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
           {/* The water tower's own sign and what it poured, in the brimstone blue of the chart's creek. */}
@@ -715,9 +713,13 @@ export function panelKey(panel: string): string {
   return `panel/${SEAM_PANELS[id] ?? id.replace(/-/g, "_")}`;
 }
 
-/** The act seam's pictures the last step played (the engine's `seam`): each with its lines by who says them. */
+/**
+ * The pictures the last step played, each with its lines by who says them: its act seam (the engine's `seam`), then the
+ * scenes of the row it came to on the act's map (core `MapView.scenes`, shown until the player's next action).
+ */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
-  return (o?.seam ?? []).map((p) => ({ picture: panelKey(p.panel), lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
+  const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
+  return panels.map((p) => ({ picture: panelKey(p.panel), lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
 }
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
@@ -737,18 +739,18 @@ export const REST_OVER = "rest";
 /** The note's box over the fight: under the bar, over the open ground between the train and the hand. */
 const REST_NOTE = { w: 560, h: 210 } as const;
 
-/** Why a water stop ran straight into its fight, as the note says it under Clinker's line. */
+/** Where a drink at Water ran straight on to, as the note says it under Clinker's line: the next row's one stop. */
 export function straightLine(s: Straight): string {
   // "Rustlers can't wait ... straight to it" read wrong for a plural name: the fight's name stands alone.
-  return s.why === "one" ? `Straight on to ${s.fight}: the one way on today.` : `Straight on to ${s.fight}: that fight can't wait past today.`;
+  return `Straight on to ${s.to}: the one way on.`;
 }
 
 /**
- * A water stop that ran straight into a fight (the next day's fight fixed): what the water tower healed and Clinker's
- * line, over the fight until the player goes on. Regression (early slice, verifier r3 finding 3): on Hard, the water
- * tower taken on day 3 went straight into the Brand Inspector on day 4, and the rest's note was never drawn; the heal
- * showed only on Daisy's plate. Under Clinker's line, the fight it ran into and why (verifier r4 finding 2: why was said
- * only in the screen reader's region).
+ * A drink at Water that ran straight on to the next row's one stop (a fight, the end of the line among them, the shop, a
+ * Find): what the water tower healed and Clinker's line, over that stop's page until the player goes on. Regression
+ * (early slice, verifier r3 finding 3): on Hard, the water tower taken on day 3 went straight into the Brand Inspector
+ * on day 4, and the rest's note was never drawn; the heal showed only on Daisy's plate. Under Clinker's line, where it
+ * ran on to and why (verifier r4 finding 2: why was said only in the screen reader's region).
  */
 function RestOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
@@ -767,7 +769,7 @@ function RestOver(props: Props) {
           {straightLine(straight)}
         </span>
       )}
-      <TipButton words={{ title: "Continue", line: straight === null ? "On to the fight." : `On to ${straight.fight}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
+      <TipButton words={{ title: "Continue", line: straight === null ? "Go on." : `On to ${straight.to}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
         CONTINUE
       </TipButton>
     </div>
@@ -775,11 +777,12 @@ function RestOver(props: Props) {
 }
 
 /**
- * Over the page: the act seam while it has pictures the player has not gone on from (`scene:<n>`, from 1); then a water
- * stop's note where the stop ran straight into a fight, until the player goes on.
+ * Over the page: the pictures the last step played while the player has not gone on from each (`scene:<n>`, from 1);
+ * then a drink's note where it ran straight on past the rest's own page (to a fight, the shop, a Find), until the player
+ * goes on.
  */
 export const over: Views<Shape>["over"] = (m) => {
   if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver };
-  if (m.rest !== null && route(m).view === "fight") return { name: REST_OVER, view: RestOver };
+  if (m.rest !== null && route(m).view !== "rest") return { name: REST_OVER, view: RestOver };
   return null;
 };

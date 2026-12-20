@@ -91,7 +91,6 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   ahead: { svg: `${line("M2 18h20M6 18l4-10M18 18l-4-10M12 3v3")}${fill("M9 10h6v3H9Z")}`, title: "Foes ahead" },
   alongside: { svg: `${line("M2 9h20M2 19h20")}${dot(8, 5, 2)}${dot(16, 5, 2)}${line("M5 15h6M13 15h6")}`, title: "Foes alongside" },
   aboard: { svg: `${FLATCAR}${fill("M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.5 8h5l-.5 7h-4Z")}`, title: "Foes aboard" },
-  passed: { svg: line("M4 12.5l5 5L20 6"), title: "Passed" },
   unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
 

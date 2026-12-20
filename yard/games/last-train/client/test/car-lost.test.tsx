@@ -76,7 +76,7 @@ describe("a car's mark", () => {
   const fight = { inner: { screen: { view: "encounter", case: { id: "a1_heelers" }, enemies: [] }, run: { act: 1, day: 2, hp: 50 } } } as unknown as Shape["obs"];
   const step = (action: unknown, shown: Log<LtEvent>) => ({ key: "k", action, before: fight, after: fight, shown, lines: [], ended: null }) as never;
   const lost = { flatcar: 1, card: 7, how: "loose" as const, by: "The Brand Inspector" };
-  const local = { aim: null, rest: null, seamAt: 0, taken: [], lost: [lost] };
+  const local = { aim: null, rest: null, seamAt: 0, lost: [lost] };
 
   it("stays through the turn it is seen in, a card played after it included", () => {
     expect(slice.onStep!(step({ t: "inner", action: { t: "play", card: 3, target: null } }, []), local).lost).toEqual([lost]);
@@ -107,15 +107,14 @@ describe("a fight won", () => {
   const obs = (screen: unknown): Shape["obs"] => ({ inner: { screen } }) as unknown as Shape["obs"];
   const ev = (e: unknown): LtEvent => e as LtEvent;
 
-  it("pays what its log says after the fight ends: the scrip, the healing, a Pick-up's flatcar", () => {
+  it("pays what its log says after the fight ends: the scrip and the healing", () => {
     const log: Log<LtEvent> = [
       ev({ e: "hp", unit: { unit: "player" }, delta: -5, after: 60, cause: "damage" }),
       ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }),
       ev({ e: "gold", delta: 15, after: 114 }),
       ev({ e: "hp", unit: { unit: "player" }, delta: 6, after: 66, cause: "heal" }),
-      mech("pickUp", 1, 0, 5),
     ];
-    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6, pickUp: 5 });
+    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6 });
   });
 
   it("is no fight won on a step that stays in the fight or ends on a loss", () => {
@@ -127,10 +126,10 @@ describe("a fight won", () => {
 // T7 r2 first-timer 13: after a hard fight the fitting's page and the card's page after it had no heading.
 describe("a fight's pay as its reward's heading", () => {
   it("stays through every page of the reward, and goes once the reward is done", () => {
-    const won = { fight: "The Brand Inspector", gold: 30, heal: 6, pickUp: null };
+    const won = { fight: "The Brand Inspector", gold: 30, heal: 6 };
     const reward = { inner: { screen: { view: "reward" }, run: { act: 1, day: 4, hp: 50 } } } as unknown as Shape["obs"];
     const board = { inner: { screen: { view: "board" }, run: { act: 1, day: 5, hp: 50 } } } as unknown as Shape["obs"];
-    const local = { aim: null, rest: null, seamAt: 0, taken: [], won };
+    const local = { aim: null, rest: null, seamAt: 0, won };
     const take = (after: Shape["obs"]) => ({ key: "k", action: { t: "inner", action: { t: "takeRelic", relic: "x" } }, before: reward, after, shown: [], lines: [], ended: null }) as never;
     expect(slice.onStep!(take(reward), local).won).toEqual(won);
     expect(slice.onStep!(take(board), local).won).toBeUndefined();
