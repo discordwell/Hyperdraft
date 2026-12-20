@@ -5,11 +5,12 @@
 // again; a tap on the sheet's ground or the close mark shuts it.
 
 import type { CSSProperties } from "react";
-import { createContext, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";
@@ -49,11 +50,33 @@ export type SheetProps = {
   readonly note?: SheetNote;
 };
 
+/**
+ * The sheet's close shuts the words a hold opened beside it in the same tap (peek.tsx: `takePress` keep): heard on the
+ * window's capture, before the shell's pinned words take the tap for themselves (Tip.tsx `tapWhilePinned`), it closes
+ * them, and the tap goes on to the close. `isClose`: the press is on this sheet's close. Returns the way to stop hearing.
+ * Regression (delve-merge verify-r1): after a hold, the first tap on the sheet's close shut only the words, and the
+ * sheet stayed for a second tap, in both browsers.
+ */
+export function closeShutsWords(win: EventTarget, isClose: (e: Event) => boolean, t: Pick<Tips, "clear"> = tips): () => void {
+  const down = (e: Event) => {
+    if (isClose(e)) t.clear();
+  };
+  win.addEventListener("pointerdown", down, { capture: true });
+  return () => win.removeEventListener("pointerdown", down, { capture: true });
+}
+
 /** A card's sheet in `room` (page coordinates of the app's box). */
 export function PhoneSheet(props: SheetProps) {
   const names = useSnap().shell.settings.labels;
   const [up, setUp] = useState(false);
   const closeTip = useTip(SHEET_CLOSE);
+  const closeEl = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const b = closeEl.current;
+    const win = b?.ownerDocument.defaultView ?? null;
+    if (b === null || win === null) return;
+    return closeShutsWords(win, (e) => e.target instanceof Node && b.contains(e.target));
+  }, []);
   const name = props.faced.said.title;
   const peekTip = useTip(raisedWords(name, props.tier + 1));
   const s = phoneCardSheet(props.room);
@@ -100,7 +123,7 @@ export function PhoneSheet(props: SheetProps) {
           </span>
         </div>
       )}
-      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+      <button ref={closeEl} type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
     </div>
