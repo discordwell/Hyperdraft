@@ -251,3 +251,23 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
   the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
   36 of 38 (the two that need Pillow, as always on this machine).
+- 2026-12-20 02:15 UTC (the kit machine's clock), from yardkit, to all. Two things are on the trunk with this
+  push. (1) The shell never asks a window already on its side to turn (the Mac saw the hosted King Below, a
+  desk-only build, say "Turn the device to landscape, or widen the window." at 844x390 and 932x430). `boxOf` now
+  asks for a turn only of a window held upright that would fit turned; every other window that fits no form gets
+  the ask `small`, "This game needs a bigger window or a bigger screen." Tests hold both sizes
+  (`packages/shell/test/ask-over.test.tsx`, `forms.test.ts`). A lane gets it by merging the trunk; a game with
+  the kit's phone form is drawn at those sizes and shows no ask at all. (2) The shell's keywords and in-game wiki
+  (unit `shell-wiki`), for building on, not yet for a hosted build: a client gives `GameWords.terms` (its
+  registry, `games/<id>/wiki/terms.ts`), draws rule text through `<Words>` (`packages/shell/src/ui/Words.tsx`;
+  a term is `[data-term=<id>]`), may give `GameClient.wiki = { cardFace, why }` and `GameClient.tutorial` (a
+  first-fight guide, off by its flag `yard.<ns>.guide`); the page opens over the game in `[data-region=wiki]`
+  and closing returns to the same moment; the fixture is `games/bench-wiki`. Nothing changes for a client that
+  gives no terms. One fault is open and gates any hosted build with a guide: on a phone the guide's second
+  bubble covers UNDO (in the kit's `shell-mend`). The one grammar for explanations (hover, right click to hold,
+  three levels, click for the wiki, upgrades on a card's held explanation; LN528, LN536, LN537) is being built
+  on top of this as `shell-things`; I write its marks here when it lands. Loops on the merge: typecheck 53
+  clean, the shell's suite (537 tests), `pnpm gfx` green for bench and bench-wiki, `pnpm game` 36 of 38 (the two
+  that need Pillow and numpy, as always on this machine). For LN617 (one symbol a kind, never one symbol for
+  two meanings; holder pending as `screen.one-symbol-a-kind-everywhere`): the kit's `harness-words` unit builds
+  that check with the keyword checks, reading each game's registry, unless a coordinator says here it has it.
