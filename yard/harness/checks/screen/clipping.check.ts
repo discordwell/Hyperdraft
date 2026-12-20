@@ -23,6 +23,7 @@
 // text whose words stand past their box, read as drawn and not by the box's height (ask T7-names-width). The frames
 // drawn with Names on are read as the others are (FactsIndex.names): a name written on a face takes its room.
 
+import type { PhoneRead } from "../../../packages/shell/gfx/phone.ts";
 import type { Box, ControlFact } from "./screen.ts";
 import type { Check, Fault } from "../types.ts";
 import type { FrameFacts, Page } from "./facts.ts";
@@ -87,8 +88,25 @@ const at = (b: Box): string => `${Math.round(b.x)},${Math.round(b.y)} to ${Math.
 export type Clipped = { readonly control: string; readonly message: string; readonly code?: "screen.name-broken" | "screen.name-cut" | "screen.card-words-past" };
 export type Allowed = { readonly control: string; readonly reason: "picture" | "scrolled" };
 
-/** What is clipped on one page, and what is cut but allowed, with the reason. */
-export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
+/**
+ * Whether the phone walker found a control below a list's fold: a press it reads where a finger scrolls the list to it
+ * (`PressFact.scrolls`: cut by a box laid out to scroll that way, and by nothing else), the same control by its name or
+ * its box at rest.
+ */
+const foldedIn = (presses: PhoneRead["presses"], c: ControlFact): boolean =>
+  presses.some((p) => p.scrolls && (p.id === c.id || (Math.abs(p.box.x - c.box.x) <= SLACK && Math.abs(p.box.y - c.box.y) <= SLACK && Math.abs(p.box.w - c.box.w) <= SLACK && Math.abs(p.box.h - c.box.h) <= SLACK)));
+
+/**
+ * What is clipped on one page, and what is cut but allowed, with the reason. `phone`: the phone walker's read, on a
+ * page drawn in the phone form (phone-fits.check.ts). There every page between fights is a list a finger scrolls, so a
+ * picture the scroller rule allows is scrolled to, as the phone walker reads it, before it is held to the picture rule
+ * (the kit verifier's probe, round 3, 2026-12-19: a price 2 px above the bench shop's fold failed as cut by a frame);
+ * but only where the walker found it below the list's fold. The facts' `scroller` says only that some box round a
+ * control scrolls, so a picture a plain frame inside a list cuts is held to the picture rule, as on the desk (the kit
+ * verifier, round 1 of the mend, 2026-12-20: a price cut to 2 px by such a frame passed). On the desk the picture rule
+ * comes first, as it always has.
+ */
+export function clipping(f: FrameFacts, phone?: Pick<PhoneRead, "presses">): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
   const s = screenOf(f);
   const { w, h } = s.window;
   const faults: Clipped[] = [];
@@ -116,17 +134,19 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
     const framed = cutByFrame(c);
     if (past.length === 0 && !framed) continue;
     const where = past.length > 0 ? `stands past the window's ${past.join(" and ")} edge (${at(c.box)} in ${w} by ${h})` : `is cut by a frame around it (${at(c.box)}, ${c.seen === null ? "none of it seen" : `seen ${at(c.seen)}`})`;
-    if (isPicture(c)) {
+    // The sides the scroller rule cannot prove a scroller's edge inside the window on; null outside a scroller.
+    const unproved = (c.scroller || c.gallery) && framed ? past.filter((side) => !frameEdgeInside(c, side, w, h) && !scrollEdge.has(side)) : null;
+    const scrolled = unproved !== null && unproved.length === 0;
+    if (isPicture(c) && !(phone !== undefined && scrolled && foldedIn(phone.presses, c))) {
       if (c.seen !== null && c.seen.w >= POINTER && c.seen.h >= POINTER) allowed.push({ control: c.id, reason: "picture" });
       else faults.push({ control: c.id, message: `the picture "${nameOf(c)}" ${where}, and less than ${POINTER} by ${POINTER} px of it is left to point at` });
       continue;
     }
-    if ((c.scroller || c.gallery) && framed) {
-      const unproved = past.filter((side) => !frameEdgeInside(c, side, w, h) && !scrollEdge.has(side));
-      if (unproved.length === 0) {
-        allowed.push({ control: c.id, reason: "scrolled" });
-        continue;
-      }
+    if (scrolled) {
+      allowed.push({ control: c.id, reason: "scrolled" });
+      continue;
+    }
+    if (unproved !== null) {
       faults.push({ control: c.id, message: `"${nameOf(c)}" ${where}; it is in a scroller, but nothing on the page shows the scroller ending inside the window on the ${unproved.join(" and ")}` });
       continue;
     }

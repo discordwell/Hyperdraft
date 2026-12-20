@@ -20,7 +20,8 @@ import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
 import type { Control } from "./progress.ts";
 import { pick, pressed, start } from "./progress.ts";
-import { perform, still } from "../drive.ts";
+import { DESK, perform, still } from "../drive.ts";
+import { proveBehind } from "./behind-proof.ts";
 import type { Plan } from "./plan.ts";
 import { derivePlan } from "./plan.ts";
 
@@ -79,7 +80,7 @@ async function setting(page: Page, name: string): Promise<void> {
 async function movesOn(page: Page, key: string): Promise<boolean> {
   return page.evaluate((k) => {
     const g = (window as unknown as Win).__yard.gesture(k);
-    return g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+    return g !== null && g.kind === "click" && (document.querySelector(g.at)?.closest("[data-move-on]") ?? null) !== null;
   }, key);
 }
 
@@ -324,6 +325,18 @@ test("runs played from the title by the page's own controls: drag, undo, motion 
   expect({ motion: shown.motion, undo: shown.undo, continued: shown.continued }, `every part shown, in ${bound}`).toEqual({ motion: "done", undo: true, continued: true });
   expect([...shown.gestures].sort(), "actions made by click and by drag").toEqual(expect.arrayContaining(["click", "drag"]));
   for (const k of KINDS) expect([...shown.seen], `no run reached a ${k} page, in ${bound}`).toContain(k);
+});
+
+// An action whose control stands behind a click (page.ts `Gesture`'s `via`; the owner, LN539: a shop's removal "should
+// only show your deck when you click and should allow you to back out"): on the game's frames, once per page kind that
+// has one, opened, backed out of with nothing changed, opened again and taken, by the mouse (input/behind-proof.ts).
+test("an action behind a click: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page }) => {
+  test.setTimeout(300_000);
+  await open(page, LIVE_PAGE);
+  const proved = await proveBehind(page, DESK);
+  test.skip(proved.length === 0, `no frame of ${process.env["YARD_GAME"]} has an action whose control stands behind a click`);
+  for (const p of proved) console.log(`play: behind a click: ${p}`);
+  test.info().annotations.push({ type: "behind", description: proved.join("; ") });
 });
 
 test("a run recorded as a player's page records it: kept in the browser and sent to the run log", async ({ page }) => {

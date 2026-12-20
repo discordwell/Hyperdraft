@@ -19,7 +19,11 @@
 //   control cut by a frame or the window outside a scroller, words cut inside a control, letters' ink cut by a box, a
 //   card's name broken inside a word or cut by its box, a card's words past their box (`screen.phone-clipped`,
 //   `screen.phone-name-broken`, `screen.phone-name-cut`, `screen.phone-card-words-past`). The kit's verifier, round 2:
-//   phone pages were read by no clipping verdict, and a card's name cut on the bench's study page passed.
+//   phone pages were read by no clipping verdict, and a card's name cut on the bench's study page passed. Read in the
+//   phone form (`clipping(f, f.phone)`): a picture in a list, cut by the list's fold, is scrolled to, as any control
+//   there is (the kit's verifier, round 3: a price 2 px above the fold of the bench's shop failed as clipped), where the
+//   phone walker found it below the fold; a picture a frame that is no scroller cuts, in a list or not, is held to the
+//   picture rule as on the desk.
 
 import type { Check, Fault } from "../types.ts";
 import type { Clipped } from "./clipping.check.ts";
@@ -56,7 +60,7 @@ export function fitProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
     );
   for (const b of r.boxes)
     out.push(phoneFault("screen.phone-box-scrolls", page, `${b.id} scrolls ${b.axis === "x" ? "sideways" : "down"} by ${b.by} px, and it was laid out to scroll ${b.axis === "x" ? "down" : "sideways"} alone`, ROW, `keep what is in it inside its ${b.axis === "x" ? "width" : "height"}; a box meant to scroll both ways asks for both`));
-  for (const c of clipping(f).faults) {
+  for (const c of clipping(f, r).faults) {
     const [code, fix] = CLIPPED[c.code ?? "screen.clipped"];
     out.push(phoneFault(code, page, c.message, ROW, fix));
   }
@@ -77,7 +81,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut"],
+  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut", "screen.phone-picture-framed", "screen.phone-picture-framed-in-list"],
   reads: ["facts"],
   needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box or cut by a list it stands in, nothing that scrolls sideways, and words at the phone's floors",
   async run(_game, ctx) {
