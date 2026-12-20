@@ -66,20 +66,20 @@ export const PLATE_INKS = { ...ON_PLATE, "--chip": "var(--game-ink-guard)", "--o
 const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false } as const;
 
 /**
- * What the row as laid would leave of a figure once it has fired, before the foes act: its health, and its Guard when it
+ * What the row as laid would leave of a foe once it has fired, before the foes act: its health, and its Guard when it
  * has any. Drawn only when it changes. Its words say the foes act after it (T7 r1 p1 fixer, 2026-12-09, looker-screen 15:
- * "After this Work" read as the turn's end, while Work's own words say the foes act in it).
+ * "After this Work" read as the turn's end, while Work's own words say the foes act in it). Wren's is `NextTag`.
  */
-function AfterTag(props: { readonly figure: FigureId; readonly after: After; readonly r?: Rect; readonly u?: number; readonly snapped?: number; readonly won: boolean; readonly clears?: boolean; readonly justIn?: boolean }) {
+function AfterTag(props: { readonly figure: FigureId; readonly after: After; readonly r?: Rect; readonly u?: number; readonly won: boolean; readonly clears?: boolean; readonly justIn?: boolean }) {
   const { hp, block, down, lost, hit } = props.after;
   const arrived = useArrived(props.figure);
-  const line = afterLine(props.figure, props.after, props.snapped ?? 0, props.won, props.clears === true, props.justIn === true);
+  const line = afterLine(props.after, props.won, props.clears === true, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
   const u = props.u ?? 0.8;
-  // At a plate's foot (Wren's), or the last chip of a foe's status line, at its right.
-  const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : { position: "absolute", left: props.r.x + props.r.w - 4, top: props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)" };
+  // At the last chip of a foe's status line, at its right, or at a waiting figure's plate foot.
+  const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : tagAt(props.r);
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} className="display" style={{ ...where, display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u, ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} className="display" style={{ ...where, ...tagStyle(u), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>
       {block > 0 && (
@@ -91,19 +91,6 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
       {lost && !down && (
         <span data-after-lost={props.figure} style={{ display: "inline-flex" }}>
           <Glyph name="lost" size={Math.max(12, 16 * u)} />
-        </span>
-      )}
-      {/* The foes in the dark that can still hit her (T7 r7 fixer, 2026-12-10, looker-first-timer F1). */}
-      {(props.after.dark ?? 0) > 0 && !down && (
-        <span data-after-dark={props.figure} style={{ display: "inline-flex" }}>
-          <Glyph name="unread" size={Math.max(12, 16 * u)} />
-        </span>
-      )}
-      {/* What the foes' shown hits take from Wren in their turn, when that fells her (T7 r6 fixer, 2026-12-09, looker-first-timer F1). */}
-      {props.after.falls !== undefined && !down && (
-        <span data-after-falls={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
-          <Glyph name="hit" size={Math.max(12, 16 * u)} />
-          <span data-value-of={VALUE.afterHit(props.figure)}>{props.after.falls}</span>
         </span>
       )}
       {/* Each hit part as the intent draws it: "2×6", never the hits added into one (T7 r4 fixer, 2026-12-09, looker-rules 1). */}
@@ -121,6 +108,70 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
   );
 }
 
+/** Where a tag stands on a rect: at its foot, right-aligned, over the figures. */
+const tagAt = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x + r.w - 4, top: r.y + r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)" });
+
+/** A tag's chip at scale `u`: the plate's ground and ink, a display face. */
+const tagStyle = (u: number): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u });
+
+/**
+ * Wren's tag (ADDENDUM-13 item 1, 2026-12-20; LN446, "a preview as accurate as the fight"): her health as her next turn
+ * starts, the Work and then the foes' shown hits past her Guard and walls. It drew her health once the course fired,
+ * before the foes act, and a tester read →70 as the turn's end and ended it at 69. With a foe in the dark acting the
+ * number is the most she can have: it is drawn "≤", with the dark's mark, and its words say what it leaves out. When the
+ * foes' shown hits fell her, it draws what they take (T7 r6 fixer, 2026-12-09, looker-first-timer F1).
+ */
+function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
+  const { hero, won } = props;
+  const dark = won || hero.next <= 0 ? 0 : props.dark;
+  const falls = won ? undefined : heroFalls({ hero, won });
+  const arrived = useArrived(HERO);
+  const title = won ? AFTER_TITLE : NEXT_TITLE;
+  const line = nextLine(hero, dark, won);
+  const tip = useTip({ title, line });
+  const u = 0.8;
+  return (
+    <span {...tip} role="img" aria-label={`${title}: ${dark > 0 ? "at most " : ""}${hero.next} health. ${line}`} className="display" style={{ ...tagAt(props.r), ...tagStyle(u), ...arrivedStyle(arrived) }}>
+      <span aria-hidden="true">→</span>
+      {dark > 0 && <span data-after-most={HERO} aria-hidden="true">≤</span>}
+      <span data-value-of={VALUE.afterHp(HERO)}>{hero.next}</span>
+      {/* The foes in the dark that can still hit her (T7 r7 fixer, 2026-12-10, looker-first-timer F1). */}
+      {dark > 0 && (
+        <span data-after-dark={HERO} style={{ display: "inline-flex" }}>
+          <Glyph name="unread" size={Math.max(12, 16 * u)} />
+        </span>
+      )}
+      {falls !== undefined && (
+        <span data-after-falls={HERO} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          <Glyph name="hit" size={Math.max(12, 16 * u)} />
+          <span data-value-of={VALUE.afterHit(HERO)}>{falls}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Wren's tag's title, but on a Work that ends the fight: what she has when her next turn starts (ADDENDUM-13 item 1). */
+export const NEXT_TITLE = "When your next turn starts";
+
+/**
+ * Wren's tag's words (ADDENDUM-13 item 1, 2026-12-20; LN446): her health as her next turn starts, then how the Work and
+ * the foes' shown hits come to it. A Work that ends the fight says so, and never that the foes act (T7 r4 fixer,
+ * 2026-12-09, looker-rules 5). Guard is said as what the course leaves her, with what it does (T7 r7 fixer, 2026-12-10,
+ * looker-first-timer F4), and the snaps that cost her health in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer
+ * F8). `dark`: the foes in the dark that act, whose hits the number cannot count.
+ */
+export function nextLine(h: Outcome["hero"], dark: number, won: boolean): string {
+  const snaps = h.snapped === 0 ? "" : h.snapped === 1 ? " A foe snaps back at you as the course fires." : ` Foes snap back at you ${h.snapped} times as the course fires.`;
+  const guard = h.block > 0 ? ` ${GUARD_LINE}` : "";
+  if (h.hp <= 0) return `You fall as the course fires.${snaps}`;
+  if (won) return `${h.hp} health left.${snaps} This Work ends the fight.`;
+  const head = h.next <= 0 ? "You fall before your next turn." : `${dark > 0 ? "At most " : ""}${h.next} health when your next turn starts.`;
+  const course = ` The course leaves you ${h.hp} health${h.block > 0 ? ` and ${h.block} Guard` : ""}.${snaps}`;
+  const foes = h.hits === 0 ? (dark > 0 ? " None of the foes you can see hits you." : " Then no foe hits you.") : h.struck === 0 ? " Then none of the foes' hits gets through to you." : h.next <= 0 ? ` Then the foes' hits take ${h.struck}, more than you have.` : ` Then the foes' hits take ${h.struck} of your health.`;
+  return `${head}${course}${foes}${dark > 0 ? ` ${darkWords(dark)}` : ""}${guard}`;
+}
+
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
 export const AFTER_TITLE = "Once the course fires";
 
@@ -131,42 +182,34 @@ const glyphTitle = (g: string): string => (glyphTable as Readonly<Record<string,
 export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.times > 1 ? `hits you ${h.times} times for ${h.n}` : `hits you for ${h.n}`)).join(", then ");
 
 /**
- * An after tag's words: what the row leaves of the figure, and for Wren how many times a foe snaps back at her. A row
- * that ends the fight says so, and never that the foes act after it (T7 r4 fixer, 2026-12-09, looker-rules 5: a winning
- * row's tag on Wren said "The foes act after that."). A row that fells the last foe standing while a wave waits for the
+ * A foe's after tag's words: what the row leaves of it. A row that ends the fight says so, and never that the foes act
+ * after it (T7 r4 fixer, 2026-12-09, looker-rules 5). A row that fells the last foe standing while a wave waits for the
  * cleared room says more come in (T7 r5 fixer, 2026-12-09, looker-first-timer F2). The course is called the course, as
- * the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8: "your row" on every tag).
+ * the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8: "your row" on every tag). Wren's are
+ * `nextLine`'s.
  */
-export function afterLine(figure: FigureId, a: After, snapped: number, won = false, clears = false, justIn = false): string {
-  // Guard is said as what it will be, never "left" of Guard the figure did not have, and for Wren with what it does (T7
-  // r7 fixer, 2026-12-10, looker-first-timer F4: "68 health and 6 Guard left." with no Guard before, and Guard unexplained).
-  const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.${a.block > 0 && figure === HERO ? ` ${GUARD_LINE}` : ""}`;
-  const snaps = snapped === 0 ? "" : snapped === 1 ? " A foe snaps back at you as the course fires." : ` Foes snap back at you ${snapped} times as the course fires.`;
-  if (a.down) return figure === HERO ? `You fall.${snaps}` : won ? "It falls, and the fight is won." : clears ? "It falls, and more come in." : "It falls before the foes act.";
-  if (a.falls !== undefined && !won) return `${left}${snaps} Then the foes act, and their hits take ${a.falls}, so you fall.`;
-  // A foe in the dark can still hit her: the tag says so, so a Wren with no mark never reads as safe (T7 r7 fixer,
-  // 2026-12-10, looker-first-timer F1: a wall laid took the mark away, and a wolf in the dark killed her).
-  if ((a.dark ?? 0) > 0 && !won) return `${left}${snaps} ${darkWords(a.dark!)}`;
+export function afterLine(a: After, won = false, clears = false, justIn = false): string {
+  // Guard is said as what it will be, never "left" of Guard the figure did not have (T7 r7 fixer, 2026-12-10,
+  // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
+  const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.`;
+  if (a.down) return won ? "It falls, and the fight is won." : clears ? "It falls, and more come in." : "It falls before the foes act.";
   // A foe just in sits out the coming foes' turn (core rule 54), so what the course changes is its move after that (T7 r6
   // fixer, 2026-12-09, looker-rules 2: a wolf just in, under a light, read "It loses its move, so it does nothing when
   // the foes act", and the light took the move after).
   if (justIn && !won) return `${left} ${JUST_IN_LINE}${a.lost ? " It loses its move after that too." : a.hit !== null ? ` After that its move ${hitWords(a.hit)}.` : ""}`;
   if (a.lost) return `${left} It loses its move, so it does nothing when the foes act.`;
   if (a.hit !== null) return `${left} Its move then ${hitWords(a.hit)}.`;
-  return `${left}${snaps}${won ? " This Work ends the fight." : " The foes act after that."}`;
+  return `${left}${won ? " This Work ends the fight." : " The foes act after that."}`;
 }
 
 /** Whether the Work as laid fells every foe standing and the fight goes on: a wave waiting for the cleared room comes in. */
 export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
-/**
- * What the row as laid leaves of a figure, when that differs from what it has now: its move's hits when the row changes
- * them. For Wren, `falls`: what the foes' shown hits take from her in their turn, when that is all she has left.
- */
-export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly falls?: number; readonly dark?: number };
+/** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
+export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null };
 
-/** What Wren's tag says of the foes whose moves the dark hides, which act after the course fires. */
-export const darkWords = (n: number): string => (n === 1 ? "Then the foes act. You can't see what the one in the dark will do, and it can hit you." : `Then the foes act. You can't see what the ${n} in the dark will do, and they can hit you.`);
+/** What Wren's tag says of the foes whose moves the dark hides, which act after the course fires: their hits are not in her number. */
+export const darkWords = (n: number): string => (n === 1 ? "You can't see what the one in the dark will do, and if it hits you, you'll have less." : `You can't see what the ${n} in the dark will do, and if they hit you, you'll have less.`);
 
 /**
  * The foes that act after the Work as laid with their moves hidden: in the dark, not just in, and neither felled nor
@@ -872,10 +915,10 @@ export function Fight(props: Props) {
       <CutFace place={place} l={l} />
       {bar}
       <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
-      {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
+      {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
-      {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
+      {after !== null && (after.hero.next !== hp || after.hero.block !== v.block || dark > 0) && <NextTag hero={after.hero} dark={dark} won={after.won} r={hero.plate} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);

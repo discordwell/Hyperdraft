@@ -5,7 +5,7 @@
 // the module's own functions (course/standing.ts) on the course as the module's own Work fires it. Reads the state;
 // writes nothing.
 
-import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Preview, Struck } from "../mechanics/course/forecast.ts";
@@ -129,7 +129,7 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
-function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, struck: number): Outcome {
+function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null): Outcome {
   const after = f === null ? inner : f.after;
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
@@ -164,7 +164,11 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, came, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): the foes' shown hits as core's own enemy
+  // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
+  const struck = won ? 0 : (plan?.afterBlock ?? 0);
+  const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next }, foes, came, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**
@@ -389,8 +393,9 @@ export const turnOf: TurnOf = (game, inner, row) => {
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
-    // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark).
-    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload)?.afterBlock ?? 0),
+    // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
+    // next turn starts (ADDENDUM-13 item 1).
+    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload)),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };
