@@ -205,8 +205,10 @@ function AimButton(props: { readonly card: HandCard; readonly plays: number; rea
         {props.children}
       </ActionButton>
     );
+  // A card that cannot be played now is no aim: `aim` names a card picked up for its foe, which the explanation walker
+  // presses as one (explain.spec.ts; the integrator, T7 r5: a card too dear wore it and its click picked nothing up).
   return (
-    <UiButton control="aim" label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+    <UiButton control={props.plays === 0 ? "hand-card" : "aim"} label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
       {props.children}
     </UiButton>
   );

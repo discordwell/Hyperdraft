@@ -101,6 +101,31 @@ describe("a slot a played card left", () => {
 });
 
 
+// T7 r5 integrator: a card that could not be played now (too dear) wore the aim's control, which the shell's explanation
+// walker presses as a card picked up for its foe (gfx/input/explain.spec.ts "a hand card is picked up by a click on a
+// word in its text"); its click picked nothing up. Only a card with a foe to pick is the aim.
+describe("a card that cannot be played now", () => {
+  it("is no aim: its control is not the one a card picked up for its foe wears", () => {
+    const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], [], 0);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s as Shape["state"]);
+    store.settleNow();
+    const legal = client.engine.legal(client.engine.observe(s));
+    const o = client.engine.observe(s);
+    const dear = (o.screen.view === "encounter" ? o.screen.hand : []).find((c) => playsOf(legal, c.uid as number).length === 0);
+    expect(dear, "a card too dear for the turn's energy").toBeDefined();
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box");
+    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+    const card = [...page.matchAll(/<[a-zA-Z][^>]*>/g)].find((m) => m[0].includes(` data-card-uid="${dear!.uid}"`) && m[0].includes(' data-card-zone="hand"'))!;
+    const before = page.slice(0, card.index);
+    const control = before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
+    expect(control).not.toContain(' data-control="aim"');
+    expect(control).toContain(" disabled");
+  });
+});
+
 // LN503 (2026-12-19): a card that takes a foe is played by the gesture a person tries, and the screen shows where it can
 // go while it is held. No card of the T4 r4 pool takes a foe, so these run on a copy of the pack where Carve hits the foe
 // it is played on as well, never skipped (the T7 r5 architect's ask of the fight unit).
