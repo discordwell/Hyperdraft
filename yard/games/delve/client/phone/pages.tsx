@@ -9,7 +9,7 @@
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
-import type { Page, Part } from "./rect.tsx";
+import type { Face, Page, Part } from "./rect.tsx";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -449,6 +449,9 @@ export type TraderNeeds = {
   readonly leftover: number;
 };
 
+/** The face Tansy's line is drawn in on a phone (an h2: the display face, set in capitals). */
+export const TRADER_LINE_FACE: Face = "display";
+
 /** One of her wares on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
 export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r: Rect; readonly price: Rect };
 
@@ -466,7 +469,10 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const parts: Part[] = [...ways.parts];
   let y = col.y;
   if (need.line !== "") {
-    const h = wrap(need.line, 12, col.w).lines * lineH(12);
+    // Measured in the face it is drawn in, the display face's capitals (phone/views.tsx draws it an h2). Regression
+    // (delve-merge verify-r1): measured in the body face it took three lines, WebKit drew four, and its last stood
+    // under her removal's offer at every phone size.
+    const h = wrap(need.line, 12, col.w, TRADER_LINE_FACE).lines * lineH(12);
     parts.push(part("line", "words", { x: col.x, y, w: col.w, h }, { px: 12 }));
     y += h + GAP;
   }

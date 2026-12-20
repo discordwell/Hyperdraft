@@ -33,7 +33,7 @@ import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../pho
 import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
-import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import { FORGE_LEAST, KEEPSAKE_PIC, TILE, TRADER_LINE_FACE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
@@ -848,6 +848,39 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       expect(deck[0], at(s)).toContain("background:var(--paper)");
       expect(deck[0], at(s)).toContain("color:var(--on-paper)");
       expect(open, at(s)).toContain(html(`Pick the card Tansy takes out of your deck, for ${fenceOf(rich).removalPrice} gold.`));
+    }
+  });
+
+  // Regression (verify-r1, blocking): her line, drawn in the display face's capitals, was measured in the body face: it
+  // took a line more than its room in WebKit, whose last line stood under her removal's offer at every phone size.
+  it("gives her line the room it takes in the face it is drawn in, over her offer", () => {
+    const fence = fenceOf(frame(FRAME.trader));
+    const lines = new Set<string>();
+    for (const used of [false, true])
+      for (const removals of [0, 1])
+        for (const buy of [0, 1])
+          for (const keep of [0, 1]) {
+            const line = traderLine({ ...fence, removalUsed: used }, removals, buy, keep);
+            if (line !== null) lines.add(line);
+          }
+    expect(lines.size).toBeGreaterThan(3);
+    expect(TRADER_LINE_FACE).toBe("display");
+    for (const s of PHONES)
+      for (const line of lines) {
+        const l = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, line, why: null, gone: false, leftover: 0 });
+        const r = l.parts.find((p) => p.name === "line")!.r;
+        expect(r.h, `${at(s)} "${line}"`).toBeGreaterThanOrEqual(wrap(line, 12, r.w, "display").lines * lineH(12));
+        const offer = l.parts.find((p) => p.name === "remove")!.r;
+        expect(offer.y, `${at(s)} "${line}"`).toBeGreaterThanOrEqual(r.y + r.h);
+      }
+    // The page draws her line in that face, in a room as tall as the face takes.
+    for (const s of PHONES) {
+      const { markup } = onPhone(frame(FRAME.trader), s);
+      const h2 = [...markup.matchAll(/<h2 class="display" style="([^"]*font-size:12px[^"]*)">([^<]+)<\/h2>/g)];
+      expect(h2.length, at(s)).toBe(1);
+      const r = boxOf(`"${h2[0]![1]}"`);
+      const text = h2[0]![2]!.replaceAll("&#x27;", "'");
+      expect(r.h, `${at(s)} "${text}"`).toBeGreaterThanOrEqual(wrap(text, 12, r.w, "display").lines * lineH(12));
     }
   });
 });
