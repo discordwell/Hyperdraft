@@ -22,8 +22,12 @@ import type { Started, Tagged } from "./instrument.ts";
 import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
-/** A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. */
-const TIMEOUT = Math.max(5_000, ENCOUNTERS * 20);
+/**
+ * A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. The
+ * 150 take about 3.5 s alone on the doubled pool (2026-12-20; about 2 s before it), so the floor is 20 seconds: at 5
+ * a loaded machine cut the test off.
+ */
+const TIMEOUT = Math.max(20_000, ENCOUNTERS * 40);
 const inst = instrument(noir);
 const game = inst.game;
 
