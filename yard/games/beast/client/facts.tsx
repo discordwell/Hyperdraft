@@ -1080,6 +1080,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-choice", t);
   });
 
+  // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while
+  // the engine waits on it, the hand left in sight. Regression (the owner, 2026-12-20): no page drew this choice, and the
+  // run waited on it for good.
+  moment("a look at the pile", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "sneak_peek"] }, ["Sneak Peek"]);
+    const t = play(s, "Sneak Peek");
+    if (fightOf(packObs(t))?.pending?.choice !== "scryPlace") throw new Missed("Sneak Peek opened no look");
+    push("fight-look", t);
+  });
+
   // A dare open (6): Last to Leave's ten bars and its bet, with its forfeit and its pay by his plate.
   moment("a dare", () => {
     const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "last_to_leave"] }, ["Last to Leave"]);
