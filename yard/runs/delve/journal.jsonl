@@ -2052,3 +2052,6 @@
 {"at":"2026-12-20T15:31:52.181Z","key":"trunk|A4|r4|gate","event":"trunk","stage":"A4","round":4,"when":"gate","from":"c2ed5c82d7b71302f387f6ff66266077e958d6d8","to":"bba36f1c56bdcbf090c61ddc40d7bf6d4d604795"}
 {"at":"2026-12-20T15:31:52.181Z","key":"measures|A4|r4|179beb2f8d51|1","event":"gate","stage":"A4","round":4,"pid":2671391,"measures":["player-cause","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-20T15:31:52.181Z","key":"note-taken|LN370","event":"note","row":"LN370","state":"taken","by":["A4 r4 p0"]}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN670","event":"note","row":"LN670","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN671","event":"note","row":"LN671","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"intake|2026-12-20T17:31:33.155Z","event":"note","what":"intake","rows":["LN670","LN671"],"fixes":[]}
