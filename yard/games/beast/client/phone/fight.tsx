@@ -279,7 +279,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageRoom = cageTo - cageFrom - 2 * CAGE_PAD;
   const cageMost = Math.min(heroH * CAGE_MOST, ground + 2 - capBottom - (crowded ? 4 : INTENT_ROOM));
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
-  const wide = inCage.map((uid) => 2 * size(uid).reach * tall(uid));
+  // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
+  // than that (the Director) is not huddled past the bars.
+  const wide = inCage.map((uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
   const span = wide.reduce((a, x, k) => a + x - (k === 0 ? 0 : HUDDLE * Math.min(x, wide[k - 1]!)), 0);
   const fit = span <= cageRoom ? 1 : cageRoom / span;
   let at = cageFrom + CAGE_PAD + (cageRoom - span * fit) / 2;
