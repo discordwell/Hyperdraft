@@ -62,6 +62,25 @@ const reach = (page: Page) =>
     return out;
   });
 
+/**
+ * The words in the open chain with a line drawn at the foot of their finger's padding, far under the word. Regression
+ * (the kit's shell-things verify r1, 2026-12-20): the card's dotted `.kw` border stood 14 px under each word inside an
+ * explanation, through "UPGRADED" and under an upgrade's sentences. `words`: how many such words were read.
+ */
+const strayLines = (page: Page) =>
+  page.evaluate(() => {
+    const words = [...document.querySelectorAll<HTMLElement>("[data-explain] [data-in-word]:not(.kw-chip)")];
+    // A colour's alpha: "rgba(r, g, b, a)" says it; "rgb(r, g, b)" is whole; "transparent" is none.
+    const alpha = (c: string): number => (c === "transparent" ? 0 : /^rgba\(/.test(c) ? parseFloat(c.slice(c.lastIndexOf(",") + 1)) : 1);
+    const lines = words.flatMap((w) => {
+      const cs = getComputedStyle(w);
+      const pad = parseFloat(cs.paddingBottom);
+      const seen = cs.borderBottomStyle !== "none" && parseFloat(cs.borderBottomWidth) > 0 && alpha(cs.borderBottomColor) > 0;
+      return seen && pad > 2 ? [`"${w.textContent?.trim() ?? ""}" has a line ${Math.round(pad)} px under it`] : [];
+    });
+    return { words: words.length, lines };
+  });
+
 async function tapOn(page: Page, f: Finger, sel: string): Promise<void> {
   await tap(f, await centreOf(page, sel));
   await page.waitForTimeout(250);
@@ -80,6 +99,10 @@ for (const size of SIZES) {
       expect((await chain(page)).at(-1)).toEqual({ depth: 1, title: "Bench Bell", held: true });
       // A thing with no page has no Wiki control.
       expect(await page.locator("[data-explain] [data-tip-wiki]").count()).toBe(0);
+      // Its words are underlined where they stand, with no stray line under their reach.
+      const stray = await strayLines(page);
+      expect(stray.words).toBeGreaterThan(0);
+      expect(stray.lines).toEqual([]);
       await tapOn(page, f, '[data-explain] [data-in-word][data-term="steady"]');
       expect((await chain(page)).at(-1)?.title).toBe("Steady");
       expect(await reach(page)).toEqual([]);
@@ -139,8 +162,12 @@ for (const size of SIZES) {
       }
       expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
       expect(await reach(page)).toEqual([]);
+      expect((await strayLines(page)).lines).toEqual([]);
       // No callout, no selection, on the card and on its explanation.
       // (An element's "auto" selection is its parent's, which WebKit reports as "auto": read up to the first that says.)
+      // Only iOS's WebKit has a callout to read. Where the engine has none (Chromium, WebKit on Linux) it drops the
+      // property from every rule it parses, so the page's own sheet is read for it instead: the app's rule asks for none.
+      // Regression (shell-things verify r1): an engine with no callout read as "none", and the check could not fail.
       const touchLook = await page.evaluate(() => ["[data-pick]", "[data-explain]"].map((s) => {
         type Look = CSSStyleDeclaration & { webkitTouchCallout?: string; webkitUserSelect?: string };
         const said = (el: Element | null, read: (cs: Look) => string | undefined): string => {
@@ -151,7 +178,9 @@ for (const size of SIZES) {
           return "auto";
         };
         const el = document.querySelector(s);
-        return { callout: said(el, (cs) => cs.webkitTouchCallout ?? "none"), select: said(el, (cs) => cs.userSelect || cs.webkitUserSelect) };
+        const engineReads = typeof (document.documentElement.style as Look).webkitTouchCallout === "string";
+        const sheetSays = el?.closest('[data-region="app"]') != null && [...document.querySelectorAll("style")].some((st) => /\[data-region="app"\]\s*\{[^}]*-webkit-touch-callout:\s*none/.test(st.textContent ?? ""));
+        return { callout: engineReads ? said(el, (cs) => cs.webkitTouchCallout) : sheetSays ? "none" : "auto", select: said(el, (cs) => cs.userSelect || cs.webkitUserSelect) };
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
       // Three faces, then six: the explanation stays whole on the screen, each face at its size, its words 12 px or more;

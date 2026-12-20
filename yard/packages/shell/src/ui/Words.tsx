@@ -57,10 +57,15 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
   };
 }
 
+// A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
+// under a finger its padding is 14 px deep, and the border stood at the padding's foot. The border stays, unseen, so the
+// word's reach keeps its height (44 px under a finger). Regression (the kit's
+// shell-things verify r1, 2026-12-20): a dotted line struck through "UPGRADED" and ran under an upgrade's sentences.
 const LINK_CSS = `
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; min-height: 0; min-width: 0; }
 .kw-link:hover { border-bottom-style: solid; }
 .kw-in { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.kw.kw-in:not(.kw-chip) { border-bottom-color: transparent; }
 .kw-in:hover, .kw-in[data-in-open] { text-decoration-style: solid; }
 .kw-in[data-in-open] { text-decoration-thickness: 2px; }
 :root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: 14px 3px; margin: 0 -3px; }
