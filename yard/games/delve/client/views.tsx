@@ -26,7 +26,7 @@ import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../p
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, RewardRoom, mineStyle } from "./skin/theatre.tsx";
+import { Descent, RewardRoom, TraderRoom, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -1415,20 +1415,33 @@ const OWN_CAPTION = 24;
 /** The room the trader's line and her way out keep over and under her two rows, their gaps included, in px. */
 const TRADER_REST = 36 + 44 + 3 * 12;
 
+/** What the trader lays out: her first shelf's cards, her own shelf's, her keepsakes, and whether her removal's offer stands. */
+type Wares = { readonly first: number; readonly own: number; readonly keepsakes: number; readonly removal: boolean };
+
+/** Her two rows, each its wares and the gaps between them: the first her first shelf (her bust beside it), the second her own shelf, her keepsakes and her removal. */
+function shelfRows(n: Wares): { readonly first: { readonly count: number; readonly gaps: number }; readonly second: { readonly count: number; readonly gaps: number } } {
+  const row = (count: number, groups: number) => ({ count, gaps: Math.max(0, count - groups) * WARE_GAP + Math.max(0, groups - 1) * GROUP_GAP });
+  const removal = n.removal ? 1 : 0;
+  return { first: row(n.first, 1), second: row(n.own + n.keepsakes + removal, (n.own > 0 ? 1 : 0) + (n.keepsakes > 0 ? 1 : 0) + removal) };
+}
+
+/** The width her wider row takes at ware size `size`, in px: her bust and first shelf, or her second row. Her scene's door and cart stand outside it (ADDENDUM-13 item 3). */
+export function shelvesWidth(size: Size, n: Wares): number {
+  const { first, second } = shelfRows(n);
+  return Math.max(size.h + GROUP_GAP + first.count * size.w + first.gaps, second.count * size.w + second.gaps);
+}
+
 /**
  * The size the trader draws her wares at (ADDENDUM-12, 2026-12-19; LN538): a card's, or smaller where the window does
  * not hold both her rows at it. Her first row is her bust (square, a ware's height) and her first shelf; her second, her
  * own shelf, her keepsakes and her removal's offer (LN539), each group its wares side by side. Both rows and her line and
  * way out stand in the page.
  */
-export function wareSize(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number; readonly removal: boolean }): Size {
+export function wareSize(box: Size, n: Wares): Size {
   const k = CARD.h / CARD.w;
   const w = box.w - 2 * PAD;
   const h = box.h - BAR - 2 * PAD;
-  const row = (count: number, groups: number) => ({ count, gaps: Math.max(0, count - groups) * WARE_GAP + Math.max(0, groups - 1) * GROUP_GAP });
-  const first = row(n.first, 1);
-  const removal = n.removal ? 1 : 0;
-  const second = row(n.own + n.keepsakes + removal, (n.own > 0 ? 1 : 0) + (n.keepsakes > 0 ? 1 : 0) + removal);
+  const { first, second } = shelfRows(n);
   const byFirst = (w - GROUP_GAP - first.gaps) / (first.count + k);
   const bySecond = second.count === 0 ? Infinity : (w - second.gaps) / second.count;
   const byHeight = (h - TRADER_REST - 2 * WARE_PRICE - (n.own > 0 ? OWN_CAPTION : 0)) / (2 * k);
@@ -1539,6 +1552,9 @@ function RemovalDeck(props: { readonly removable: readonly { readonly card: Card
  * `FenceView.secondShelf`, read with the first through `cardsForSale`), her three keepsakes, each drawn with its price
  * whether or not the gold reaches it, and her removal's offer. Every ware stands at the size `wareSize` sets. Her deck
  * is drawn for the removal only once its offer is pressed (LN539), over her page, with a way back (`RemovalDeck`).
+ *
+ * ADDENDUM-13 item 3 (2026-12-20): her page stands in her own place, the house's door and her handcart at night
+ * (skin/theatre.tsx `TraderRoom`), drawn under her shelves with the door and the cart outside them.
  */
 function Trader(props: Props) {
   const o = pageObs(props.model);
@@ -1564,7 +1580,8 @@ function Trader(props: Props) {
   const line = traderLine(fence, removable.length, reach, fence.relics.filter((r) => !r.sold && keep(r.relic) !== null).length);
   const removal: RemovalStock = fence.removalUsed ? "used" : removable.length > 0 ? "open" : gold < fence.removalPrice ? "short" : "none";
   const opened = props.model.removing === true && removal === "open";
-  const size = wareSize(props.box.size, { first: first.length, own: own.length, keepsakes: fence.relics.length, removal: true });
+  const wares = { first: first.length, own: own.length, keepsakes: fence.relics.length, removal: true };
+  const size = wareSize(props.box.size, wares);
   const prices = playedGame(o.inner).content.economy.cardPrice;
   const card = (c: (typeof forSale)[number], uid: number) => {
     const k = c.slot.sold ? null : buy(c.slot.card.card);
@@ -1574,7 +1591,8 @@ function Trader(props: Props) {
     return <TradeCard key={`${c.shelf}:${c.slot.card.card}`} face={c.slot.card} uid={uid} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, gold, "card", full)} stock={stock} size={size} full={full} />;
   };
   return (
-    <Page {...props} region="fence" body={{ gap: 12 }}>
+    <Page {...props} region="fence" body={{ gap: 12, isolation: "isolate" }}>
+      <TraderRoom clear={Math.min(1, shelvesWidth(size, wares) / props.box.size.w)} />
       <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: 12 }}>
         {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
         <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
