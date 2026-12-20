@@ -301,8 +301,10 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
   // A card let go away from every block (the lane's `refusalBox`): its words over the point, clear of the finger and of
-  // the card flying back from there, inside the page under the run bar.
-  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : Math.min(point.y - AWAY_OVER - h, l.size.h - FOOT - h);
+  // the card flying back from there, inside the page under the run bar; under the point where the bar leaves no room
+  // over it.
+  const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
+  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : above >= BAR_H + GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
   return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(BAR_H + GAP, y), w, h };
 }
 

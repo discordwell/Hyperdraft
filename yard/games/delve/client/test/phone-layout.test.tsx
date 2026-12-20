@@ -18,7 +18,7 @@ import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.t
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -426,6 +426,23 @@ describe("the fight on a phone, what the second touch player left open (delve-me
     for (const s of PHONE_SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 8, 0);
       for (let b = 0; b < 8; b++) for (const f of l.figures) expect(phoneRefusal(l, b).y, `${at(s)} block ${b + 1}, ${f.id}`).toBeGreaterThanOrEqual(f.intent.y);
+    }
+  });
+
+  // ADDENDUM-5 (the lane's 61398123d): a card let go away from every block says why where it was let go.
+  it("stands a let-go card's words by the point it left, inside the page under the bar, a finger's room from it", () => {
+    for (const s of SIZES) {
+      const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 8, 0);
+      for (let y = BAR_H; y < l.hand.y; y += 17)
+        for (let x = 0; x <= s.w; x += 53) {
+          const r = phoneRefusal(l, 0, { x, y });
+          expect(r.y, `${at(s)} let go at ${x},${y}`).toBeGreaterThanOrEqual(BAR_H);
+          expect(r.y + r.h, `${at(s)} let go at ${x},${y}`).toBeLessThanOrEqual(s.h);
+          expect(r.x >= 0 && r.x + r.w <= s.w, `${at(s)} let go at ${x},${y}`).toBe(true);
+          // Over the point, or under it where the bar leaves no room: never on the finger.
+          const clear = r.y + r.h <= y - AWAY_OVER + 0.5 || r.y >= y + AWAY_OVER - 0.5;
+          if (r.y + r.h < s.h - 0.5) expect(clear, `${at(s)} let go at ${x},${y}: ${JSON.stringify(r)}`).toBe(true);
+        }
     }
   });
 });
