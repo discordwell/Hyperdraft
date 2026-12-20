@@ -846,6 +846,16 @@ export function deadLine(h: Pick<HandCard, "type" | "why">): { readonly never: b
 }
 
 /**
+ * The reason a refused play's Why opens the wiki on: the engine's own, unchanged (the ask endpoint picks its pages by it),
+ * but for a card that is never played, whose engine reason is the pack's fragment "nothing plays it": its whole line.
+ * Regression (beast-wiki verify r1, 2026-12-20): the Why of Creeped Out read "WHY NOT? nothing plays it".
+ */
+export function whyReason(card: Pick<HandCard, "type" | "why">): string {
+  const dead = deadLine(card);
+  return dead.never ? dead.line : (card.why ?? dead.line);
+}
+
+/**
  * How a hand card that cannot be played is faded: washed out and grey, and never see-through. Regression (round 1's
  * first-timer, 2026-12-12): drawn at 0.55 opacity in a fanned hand, a dead card let its neighbour's edge show through.
  */
@@ -855,7 +865,7 @@ export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card);
   // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(props.card.why ?? dead.line, `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card), `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
   return (
     <span {...tip} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}

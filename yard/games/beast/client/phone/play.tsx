@@ -40,7 +40,7 @@ import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, us
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing } from "../fight.tsx";
+import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason } from "../fight.tsx";
 import type { FreePlay } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
@@ -747,7 +747,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
         </ActionButton>
       )}
       {props.play === null && dead !== null && r.play !== null && (
-        <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(props.card.why ?? dead.line, `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
+        <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(whyReason(props.card), `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
           WHY?
         </button>
       )}
