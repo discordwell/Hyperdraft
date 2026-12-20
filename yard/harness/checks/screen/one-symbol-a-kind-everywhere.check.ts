@@ -8,11 +8,14 @@
 // shapes, its paint and names left out), a small picture (an `img` up to 64 px, read by its source) or a sprite (a
 // background picture up to 64 px, read by its url and its place on the sheet), with what it stands for, read from the
 // nearest anchor round it (marks.ts `symbolMeaning`): a term (a word, a status chip, a thing that is a term, an intent
-// or a tip whose title names a term), a thing's page, a card's kind or a foe's intent by the word it says.
+// or a tip whose title names a term), a thing's page, a foe's intent by the word it says, and a glyph on a card face by
+// the name the game gives it (the face's picture where it has no art: it says what the card does), else the card's kind;
+// words that say one act are one (an Attack card's hit and a foe's Hit). A tip whose title names no term says no
+// meaning (its words say more than its symbol: beast draws a foe's "Push: 4" with the foe's class), nor does one of
+// several symbols in one anchor.
 //
 // - a meaning drawn two ways or more anywhere in the game: `screen.symbol-two-drawings`;
-// - a drawing standing for two meanings or more: `screen.symbol-two-meanings` (a tip whose title names no term is held
-//   to one drawing but never counted as a second meaning: its words say more than its symbol).
+// - a drawing standing for two meanings or more: `screen.symbol-two-meanings`.
 //
 // What it cannot read: what a canvas draws (a stage's pictures are no element; their count is said), and a symbol drawn
 // as a text character (it cannot be told from a word). A game whose pages draw no symbol with a meaning passes with one

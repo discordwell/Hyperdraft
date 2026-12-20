@@ -77,7 +77,9 @@ export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind
           message:
             page !== null
               ? `${WHAT[u.what]} "${u.name}"${where} explains itself but carries no mark, so no click reaches its page, though the wiki file holds it (${page}, "${titles[page]}")`
-              : `${WHAT[u.what] ?? u.what} "${u.name}"${where} carries no mark and no explanation: no data-thing, data-term or data-term-of on it or round it, so neither an explanation nor a page is reached from it`,
+              : u.what === "card"
+                ? `a card face "${u.name}"${where} carries no mark: no data-thing (its page, c:<id>) and it is no card offered (data-pick), so no page is reached from it`
+                : `${WHAT[u.what] ?? u.what} "${u.name}"${where} carries no mark and stands in no explanation: no data-thing, data-term or data-term-of on it or round it, so neither an explanation nor a page is reached from it`,
           row: ROW,
           fix: u.what === "card" ? "give the card face its pack id (CardFace `id`, page c:<id>): the shell marks it data-thing" : page !== null ? `give its anchor its page: useTip(words, { page: "${page}" }) or useThing (a foe's plate: PlateModel.page)` : "draw it through the shell's anchors with its page: useThing(page, words) or useTip(words, { page }) (packages/shell/src/ui/Tip.tsx), a term's chip with data-term-of",
         },

@@ -195,31 +195,33 @@ describe("the parts", () => {
     expect(codeOf("upgrades", { rule: 7, at: "x", what: "something new" })).toBe("screen.rule-7");
   });
 
-  it("reads a symbol's meaning from its anchor: an intent or a kind naming a term is the term, else its word", () => {
+  it("reads a symbol's meaning from its anchor: an intent naming a term is the term, else its word; a card's glyph by its name, else its kind", () => {
     const named = (s: string) => (s.toLowerCase().startsWith("block") ? "block" : null);
-    expect(symbolMeaning({ by: "intent", title: "Block 5" }, named)).toEqual({ meaning: "t:block", strong: true });
-    expect(symbolMeaning({ by: "intent", title: "Attack 6" }, named)).toEqual({ meaning: "word:attack", strong: true });
-    expect(symbolMeaning({ by: "card", kind: "attack" }, named)).toEqual({ meaning: "word:attack", strong: true });
-    expect(symbolMeaning({ by: "tip", title: "Gold 99" }, named)).toEqual({ meaning: "word:gold", strong: false });
+    expect(symbolMeaning({ by: "intent", title: "Block 5" }, named)).toBe("t:block");
+    expect(symbolMeaning({ by: "intent", title: "Attack 6" }, named)).toBe("word:attack");
+    expect(symbolMeaning({ by: "card", kind: "attack" }, named)).toBe("word:attack");
+    expect(symbolMeaning({ by: "card", kind: "skill" }, named, "scare")).toBe("word:scare");
+    expect(symbolMeaning({ by: "tip", title: "Block 3" }, named)).toBe("t:block");
     expect(symbolMeaning({ by: "none" }, named)).toBeNull();
   });
 
-  it("counts a weak meaning toward one drawing a meaning, never as a second meaning", () => {
-    const coin = { drawing: "svg:coin", how: "svg" as const, name: "coin" };
-    const c = symbolClashes([{ frame: "a", symbols: [{ ...coin, anchor: { by: "tip", title: "Gold 99" } }, { ...coin, anchor: { by: "tip", title: "Costs 50 gold" } }, { ...coin, anchor: { by: "thing", page: "u:gold" } }] }], () => null);
-    expect(c.drawings).toEqual([]);
-    const d = symbolClashes([{ frame: "a", symbols: [{ ...coin, anchor: { by: "tip", title: "Gold 1" } }] }, { frame: "b", symbols: [{ drawing: "svg:purse", how: "svg", name: "purse", anchor: { by: "tip", title: "Gold 7" } }] }], () => null);
-    expect(d.meanings.map((m) => m.meaning)).toEqual(["word:gold"]);
+  it("reads a tip whose title names no term as no meaning: its words say more than its symbol", () => {
+    expect(symbolMeaning({ by: "tip", title: "Gold 99" }, () => null)).toBeNull();
+    const c = symbolClashes([{ frame: "a", symbols: [{ drawing: "svg:safe", how: "svg", name: "safe", anchor: { by: "tip", title: "Push: 4" } }] }, { frame: "b", symbols: [{ drawing: "svg:keter", how: "svg", name: "keter", anchor: { by: "tip", title: "Push: 23" } }] }], () => null);
+    expect({ meanings: c.meanings, drawings: c.drawings, unmeant: c.read.unmeant }).toEqual({ meanings: [], drawings: [], unmeant: 2 });
   });
 
-  // Regressions (harness-words, 2026-12-20, bench-wiki's first explanation pass): its hit glyph on Attack cards and on
-  // its foe's Hit was called one drawing of two meanings, and its shop's "Remove a card: 75 gold" (a card and a coin in
-  // one anchor) one meaning drawn two ways.
-  it("reads a card's kind and a foe's intent that say one act as one meaning, and two acts as two", () => {
+  // Regressions (harness-words, 2026-12-20, the first explanation pass on bench-wiki and beast): bench-wiki's hit glyph
+  // on Attack cards and on its foe's Hit was called one drawing of two meanings, its shop's "Remove a card: 75 gold" (a
+  // card and a coin in one anchor) one meaning drawn two ways, and beast's Skill cards, each with its own glyph, one kind
+  // drawn ten ways.
+  it("reads a card's glyph and a foe's intent that say one act as one meaning, and two acts as two", () => {
     const hit = { drawing: "svg:hit", how: "svg" as const, name: "hit" };
     expect(symbolClashes([{ frame: "fight", symbols: [{ ...hit, anchor: { by: "card", kind: "attack" } }, { ...hit, anchor: { by: "intent", title: "Hit" } }] }], () => null).drawings).toEqual([]);
     const hand = { drawing: "svg:hand", how: "svg" as const, name: "hand" };
     expect(symbolClashes([{ frame: "fight", symbols: [{ ...hand, anchor: { by: "card", kind: "grab" } }, { ...hand, anchor: { by: "intent", title: "Shove 4" } }] }], () => null).drawings.map((d) => d.name)).toEqual(["hand"]);
+    const skills = ["block", "scare", "bars"].map((g) => ({ drawing: `svg:${g}`, how: "svg" as const, name: g, anchor: { by: "card" as const, kind: "skill" } }));
+    expect(symbolClashes([{ frame: "fight", symbols: skills }], () => null).meanings).toEqual([]);
   });
 
   it("reads one of several symbols in one anchor of words as a part of what it says, no meaning of its own", () => {
@@ -231,7 +233,7 @@ describe("the parts", () => {
   it("reads an anchor of words with no mark as a fault where the wiki holds its page, and lists it plainly where it holds none", () => {
     const frames = [{ frame: "fight", kind: "fight", marks: { unmarked: [{ what: "explained", name: "Scaffold Dummy", region: "fight" }, { what: "explained", name: "99 gold", region: "run-bar" }, { what: "explained", name: "114 gold", region: "run-bar" }, { what: "glyph", name: "last", region: "ahead" }] } }] as never;
     const got = unmarkedThings(frames, { "e:scaffold_dummy": "Scaffold Dummy", "t:block": "Block" });
-    expect(got.faults.map((f) => f.message)).toEqual([expect.stringMatching(/^an anchor of words "Scaffold Dummy" in fight explains itself .*\(e:scaffold_dummy/), expect.stringMatching(/^a glyph "last" in ahead carries no mark and no explanation/)]);
+    expect(got.faults.map((f) => f.message)).toEqual([expect.stringMatching(/^an anchor of words "Scaffold Dummy" in fight explains itself .*\(e:scaffold_dummy/), expect.stringMatching(/^a glyph "last" in ahead carries no mark and stands in no explanation/)]);
     expect(got.alone).toEqual(["# gold"]);
     expect(pageNamed("Block 5", { "t:block": "Block" })).toBe("t:block");
     expect(pageNamed("Remove a card: 75 gold", { "t:block": "Block" })).toBeNull();

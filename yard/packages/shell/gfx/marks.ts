@@ -25,7 +25,7 @@ export type Sentence = { readonly text: string; readonly marks: readonly MarkedR
 
 /**
  * A thing that looks like it means something and carries no mark (no `[data-term]`, `[data-thing]` or `[data-term-of]`
- * on it or round it): a card face, a glyph or an image, an element with a `title` or an `aria-label`, or an anchor of
+ * on it or round it): a card face, a glyph or a named image (alt, title or label), an element with a `title` or an `aria-label`, or an anchor of
  * words (`[data-tip]`) that is no control. A control (a button, a link, a `data-control`) is the control's own: its icon
  * and its label are not counted. A card offered (`[data-pick]`) is its offer's; a glyph, a picture or a label in a card
  * face or an anchor of words is theirs (the anchor is counted once, as `explained`); a label of a set of controls (a
@@ -172,8 +172,10 @@ export function collectMarks(): MarksRead {
     if (!free(el) || el.closest("[data-card]") !== null || el.closest(ACTING) !== null || el.closest("[data-tip]") !== null) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
-    const name = el.getAttribute("data-glyph") ?? el.getAttribute("aria-label") ?? el.getAttribute("alt") ?? (el.getAttribute("src") ?? "").split("/").pop()?.slice(0, 40) ?? "";
-    count(el.tagName === "IMG" ? "image" : "glyph", name, el);
+    // A picture says something where it is named (its alt, title or label); one with none is the page's art.
+    const named = el.getAttribute("aria-label") || el.getAttribute("alt") || el.getAttribute("title") || "";
+    if (el.tagName === "IMG" && named === "") continue;
+    count(el.tagName === "IMG" ? "image" : "glyph", el.getAttribute("data-glyph") ?? named, el);
   }
   // An anchor or a label round a mark is the mark's: what it holds says what it means. A label round a control, or of a
   // set of controls (a radio group, a tab list), is the control's; a label in a card face or an anchor of words is theirs.
@@ -339,46 +341,43 @@ export type ExplainIndex = {
 // What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).
 
 /**
- * The words a card's kind or a foe's intent says one act by, folded to one: a card that attacks and a foe about to hit
- * are drawn alike on purpose (the scaffold's Attack cards and its foes' Hit, both the hit glyph). Regression
- * (harness-words, 2026-12-20): bench-wiki's hit glyph on its Attack cards and its foe's Hit was called one drawing of
- * two meanings. The fault the check was made for stays one: a kind of trick and a foe's intent that say two acts.
+ * The words a card or a foe's intent says one act by, folded to one: a card that attacks and a foe about to hit are
+ * drawn alike on purpose (the scaffold's Attack cards draw the hit glyph, its foes' Hit too).
  */
 const ACTS: Readonly<Record<string, string>> = { attack: "attack", attacks: "attack", hit: "attack", hits: "attack", strike: "attack", damage: "attack", block: "block", guard: "block", defend: "block", defence: "block", defense: "block" };
 
 /**
  * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
- * an intent or a tip whose title names a term), a thing's page, else the word a card's kind or a foe's intent says
- * (`word:attack` for an Attack card and a foe's "Attack": one meaning). `strong`: it names what the symbol means by a
- * mark; a tip's title that names no term is weak, held to one drawing but never counted as a second meaning (its
- * words say more than the symbol: "Gold 99" and "Costs 50 gold" are both the coin). A card's kind and a foe's intent
- * that say one act are one meaning (`ACTS`: an Attack card and a foe's Hit). One of several symbols in one anchor is a
- * part of what it says (`part`). Null: no anchor says.
+ * an intent or a tip whose title names a term), a thing's page, the word a foe's intent says, and for a glyph on a card
+ * face the name the game gives the glyph (`name`; the face's picture where it has no art, shell game.ts `CardFace.glyph`,
+ * so it says what the card does, not its kind), else the card's kind. Words that say one act are one meaning (`ACTS`).
+ * Null where no anchor says: a tip whose title names no term (its words say more than its symbol: beast draws a foe's
+ * "Push: 4" with the foe's class), one of several symbols in one anchor (`part`), none.
+ *
+ * Regressions (harness-words, 2026-12-20): bench-wiki's hit glyph on its Attack cards and its foe's Hit was called one
+ * drawing of two meanings, and beast's cards, each drawing its own glyph, one kind (Skill) drawn ten ways. The fault the
+ * check was made for stays one: a card's glyph that is also a foe's intent saying another act.
  */
-export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null): { readonly meaning: string; readonly strong: boolean } | null {
-  const word = (s: string) => s.replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-  const act = (s: string) => `word:${ACTS[word(s)] ?? word(s)}`;
+export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null, name = ""): string | null {
+  const word = (s: string) => s.replace(/\d+/g, " ").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const said = (s: string) => {
+    const t = termNamed(s);
+    return t !== null ? `t:${t}` : word(s) === "" ? null : `word:${ACTS[word(s)] ?? word(s)}`;
+  };
   switch (a.by) {
     case "term":
-      return { meaning: `t:${a.term}`, strong: true };
+      return `t:${a.term}`;
     case "thing":
-      return { meaning: a.page, strong: true };
-    case "card": {
-      if (a.kind === "") return null;
-      const t = termNamed(a.kind);
-      return { meaning: t === null ? act(a.kind) : `t:${t}`, strong: true };
-    }
-    case "intent": {
-      const t = termNamed(a.title);
-      return word(a.title) === "" ? null : { meaning: t === null ? act(a.title) : `t:${t}`, strong: true };
-    }
-    case "part":
-      return null;
+      return a.page;
+    case "card":
+      return said(name !== "" ? name : a.kind);
+    case "intent":
+      return said(a.title);
     case "tip": {
       const t = termNamed(a.title);
-      if (t !== null) return { meaning: `t:${t}`, strong: true };
-      return word(a.title) === "" ? null : { meaning: `word:${word(a.title)}`, strong: false };
+      return t === null ? null : `t:${t}`;
     }
+    case "part":
     case "none":
       return null;
   }
@@ -389,7 +388,7 @@ export type Drawn = { readonly drawing: string; readonly name: string; readonly 
 export type SymbolClashes = {
   /** A meaning drawn two ways or more. */
   readonly meanings: readonly { readonly meaning: string; readonly drawn: readonly Drawn[] }[];
-  /** A drawing standing for two meanings or more (strong meanings only). */
+  /** A drawing standing for two meanings or more. */
   readonly drawings: readonly { readonly drawing: string; readonly name: string; readonly meanings: readonly { readonly meaning: string; readonly frames: readonly string[] }[] }[];
   /** How many symbols were read with a meaning, and with none. */
   readonly read: { readonly meant: number; readonly unmeant: number; readonly hows: Readonly<Record<string, number>> };
@@ -405,22 +404,21 @@ export function symbolClashes(frames: readonly { readonly frame: string; readonl
   for (const f of frames)
     for (const s of f.symbols) {
       hows[s.how] = (hows[s.how] ?? 0) + 1;
-      const m = symbolMeaning(s.anchor, termNamed);
+      const m = symbolMeaning(s.anchor, termNamed, s.name);
       if (m === null) {
         unmeant++;
         continue;
       }
       meant++;
-      const ds = byMeaning.get(m.meaning) ?? new Map();
-      byMeaning.set(m.meaning, ds);
+      const ds = byMeaning.get(m) ?? new Map();
+      byMeaning.set(m, ds);
       const d = ds.get(s.drawing) ?? { name: s.name, how: s.how, frames: [] };
       ds.set(s.drawing, d);
       if (!d.frames.includes(f.frame)) d.frames.push(f.frame);
-      if (!m.strong) continue;
       const g = byDrawing.get(s.drawing) ?? { name: s.name, meanings: new Map() };
       byDrawing.set(s.drawing, g);
-      const fs = g.meanings.get(m.meaning) ?? [];
-      g.meanings.set(m.meaning, fs);
+      const fs = g.meanings.get(m) ?? [];
+      g.meanings.set(m, fs);
       if (!fs.includes(f.frame)) fs.push(f.frame);
     }
   return {
