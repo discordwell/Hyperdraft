@@ -8,9 +8,25 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
-import { shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
+import { clientScreen, shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
+import * as clientScreens from "../../packages/client/src/shared/layout/screens.ts";
+import { FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 
 describe("shelf-build", () => {
+  // Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the first game's own client's entry said the
+  // desk's smallest window, 615x461, though its client plays on a phone.
+  it("gives the first game's own client the smallest window its forms draw in, the desk's where it names none", () => {
+    expect(clientScreen({ NARROW: { w: 1024, h: 768 }, MIN_SCALE: 0.6 })).toEqual({ width: 615, height: 461 });
+    const phone = smallestFor(["desk", "phone"]);
+    expect(clientScreen({ NARROW: { w: 1024, h: 768 }, MIN_SCALE: 0.6, CLIENT_FORMS: ["desk", "phone"] })).toEqual({ width: phone.w, height: phone.h });
+    expect(phone.w * phone.h).toBeLessThan(615 * 461);
+    expect(clientScreen({ NARROW: { w: 1024, h: 768 }, MIN_SCALE: 0.6, CLIENT_FORMS: ["desk"] })).toEqual({ width: Math.ceil(FORMS.desk.narrow.w * FORMS.desk.minScale), height: Math.ceil(FORMS.desk.narrow.h * FORMS.desk.minScale) });
+    expect(clientScreen({})).toBeNull();
+    // The client as it stands: its module read as the build reads it.
+    expect(clientScreen(clientScreens as unknown as Parameters<typeof clientScreen>[0])).not.toBeNull();
+  });
+
+
   it("writes the shelf's entry from the manifest and the build: title, hook, cover, save key, content, format", () => {
     const m = readManifest("four-dollars");
     const e = shelfEntry(m, { game: "noir", format: { key: "yard.noir.save", storage: "yard.noir.", contentHash: "abc" }, screen: { width: 615, height: 461 }, cover: "cover.webp" });
