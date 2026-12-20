@@ -743,7 +743,9 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
       habit("Keep an Eye Out+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
       habit("Block and Draw", [{ op: "block", amount: 3 }], [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }]),
     ];
-    const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: { ...content.cards, ...Object.fromEntries(planted.map((d) => [d.id, d])) } };
+    // Only the planted Habits: the pool's own are read by the test above, and the doubled pool's (Keep an Eye Out's upgrade
+    // among them) would be caught here too, as they should be with the flag off.
+    const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: Object.fromEntries(planted.map((d) => [d.id, d])) };
     expect(lostStarts(off)).toEqual(["Short Fuse", "Keep an Eye Out+"]);
   });
 });
@@ -786,13 +788,15 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
     });
     const nowhere = habit("Nowhere to Run+", [onEnemy("shaken", [apply("exposed", 1, { sel: "subject" })])]);
     expect(rings(planted([nowhere]))).toEqual(["Billy Club + Nowhere to Run+"]);
-    // Bleeding to Grit to Exposed, and Exposed back to Bleeding through Billy Club's Shaken: a ring of four, no pair.
+    // Bleeding to Grit to Exposed, and Exposed back to Bleeding through Billy Club's Shaken: a ring of four, no pair. Mean
+    // Streak, the pool's edge from your Grit to Bleeding, closes a second ring through Hot Head, so it is read in the same
+    // knot.
     const chain = [
       habit("Bleeder", [onEnemy("shaken", [apply("bleeding", 1, { sel: "subject" })])]),
       habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
       habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
     ];
-    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head"]);
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
     expect(rings(planted([chain[0]!, chain[1]!, enemysOnly]))).toEqual([]);
   });
