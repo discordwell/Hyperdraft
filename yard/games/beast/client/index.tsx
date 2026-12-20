@@ -8,6 +8,7 @@
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { STARSTRUCK_BPS } from "../content/statuses.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -27,6 +28,7 @@ import { DRESS } from "./dress.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { guardPressRelease } from "./release.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
@@ -196,5 +198,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
 };
+
+// A finger's press that opens a thing's words presses nothing as it lifts, wherever its click lands (release.ts).
+if (typeof window !== "undefined") guardPressRelease(window, () => tips.get());
 
 export default defineGame<Shape>(clientWith(DRESS));
