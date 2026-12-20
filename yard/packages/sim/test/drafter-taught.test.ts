@@ -147,9 +147,8 @@ describe("a spend limit held at 1 brings the Floor for one spent card", () => {
   const share = rates.hooks["floor"]! / rates.turns;
   const onFloor: Trigger = { on: "floor", when: null, effect: [{ op: "draw", n: 3 }] };
   const twin = (id: string, delta: number): CardDef => {
-    const c = habit(id, [], [onFloor]);
-    const face = { ...c.base, passives: { triggers: [onFloor], statics: delta === 0 ? [] : [{ mod: "spendLimitAlways" as const, delta }] } };
-    return { ...c, base: face, upgraded: face };
+    const face = { cost: 1, keywords: [] as never[], effect: [] as Effect, passives: { triggers: [onFloor], statics: delta === 0 ? [] : [{ mod: "spendLimitAlways", delta }] } as Passives };
+    return { id: id as CardId, name: id, rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"] as never, base: face, upgraded: face };
   };
   const game = gameWith({ cards: [twin("g4_held", -1), twin("g4_free", 0)] });
 
