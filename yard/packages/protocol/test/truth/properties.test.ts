@@ -263,7 +263,10 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
           if (x.kind !== "status") continue;
           const changes = of("status").filter((t) => t.e.status === x.status && t.e.delta > 0);
           const on = changes.filter((t) => (x.on === "you" ? t.e.unit.unit === "player" : x.on === "target" ? t.e.unit.unit === "enemy" && t.e.unit.uid === target : t.e.unit.unit === "enemy"));
-          if (x.on !== "all" && on.reduce((n, t) => n + t.e.delta, 0) !== x.n && !events.some((t) => t.e.e === "defeated" && t.e.enemy === target)) say(`${x.status} +${on.reduce((n, t) => n + t.e.delta, 0)}, shown ${x.n}`);
+          // The target is one of all enemies, so it takes a sentence's for all enemies too (the doubled pool's Shell Game,
+          // Paired: "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.").
+          const shown = x.on === "target" ? want.reduce((n, y) => n + (y.kind === "status" && y.status === x.status && (y.on === "target" || y.on === "all") ? y.n : 0), 0) : x.n;
+          if (x.on !== "all" && on.reduce((n, t) => n + t.e.delta, 0) !== shown && !events.some((t) => t.e.e === "defeated" && t.e.enemy === target)) say(`${x.status} +${on.reduce((n, t) => n + t.e.delta, 0)}, shown ${shown}`);
           if (x.on === "all") for (const t of on) if (t.e.delta !== x.n) say(`${x.status} +${t.e.delta} on an enemy, shown ${x.n}`);
         }
         break;
