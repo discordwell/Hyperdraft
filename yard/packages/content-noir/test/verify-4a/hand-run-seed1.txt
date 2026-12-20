@@ -30,111 +30,99 @@ spend Case File #9 + Index Cards #13
 play Gumshoe+ #10 -> Mugger 1
 spend Jab #1 + Shot of Rye #8
 spend Jab #1
-take Sacramental Wine
+take Iron Jaw
 study
 upgrade Case File #9
 upgrade Duck #3
 follow Coffee in the Jungle
-play Rough Up #5 -> the new man 1
+play Rough Up #5 -> Goon 3
+play Jab #2 -> Goon 3
+spend Duck+ #3 + Duck #4
+play Jab #1 -> Sewer Rat 5
 play Case File+ #9
-play Jab #2 -> the new man 1
-play Sacramental Wine #14
-play Duck+ #3
-spend Shot of Rye #8
-spend Gumshoe+ #10 + Index Cards #13, optional step first
+play Kick Him When He's Down+ #12 -> the new man 1
+play Gumshoe+ #10 -> the new man 1
+play Sneaky Pete #15
+play Snoop #6
+scry: keep Case File+ #9; discard Duck #4, Jab #2
+play Shot of Rye #8
+play Sweet Talk #7 -> the new man 1
+play Case File+ #9
+play Kick Him When He's Down+ #12 -> the road kid 2
+spend Gumshoe+ #10 + Index Cards #13
+spend Index Cards #13, optional step first
 take Haymaker
 shop
-buy The Long Con for 75
-buy Fire Escape for 50
-buy Bad Alibi for 25
+buy Connections for 75
+buy Working Stiff for 75
 leave the shop
 follow Down in the Wine Cellar
-play Haymaker #15 -> Goon 4
 play Kick Him When He's Down+ #12 -> Goon 4
-play Sacramental Wine #14
-play Duck #4
-end turn
-spend Case File+ #9 + The Long Con #16
-take Walk It Off
-follow Twelve Dollars and a Watch
-play The Long Con #16
-play Kick Him When He's Down+ #12 -> Pickpocket 1
-play Snoop #6
-scry: keep Fire Escape #17, Haymaker #15, Gumshoe+ #10
-spend Duck+ #3
-play Haymaker #15 -> Pickpocket 2
-play Walk It Off #19
-spend Gumshoe+ #10 + Index Cards #13
-play Jab #2 -> The Peacoat 3
-play Sacramental Wine #14
-play Case File+ #9
+play Haymaker #16 -> Goon 4
+spend Sweet Talk #7
 play Shot of Rye #8
-play Bad Alibi #18 -> The Peacoat 3
+play Duck+ #3
+play Case File+ #9
+spend Gumshoe+ #10 + Index Cards #13
+take Cut Me In
+follow Twelve Dollars and a Watch
+play Duck+ #3
+play Kick Him When He's Down+ #12 -> Pickpocket 2
 play Snoop #6
-scry: keep Kick Him When He's Down+ #12; discard Duck+ #3, Walk It Off #19
+scry: keep Gumshoe+ #10, Connections #17, Haymaker #16
+spend Gumshoe+ #10 + Iron Jaw #14
+play Connections #17
+play Jab #1 -> Pickpocket 2
+play Jab #2 -> The Peacoat 3
+spend Index Cards #13 + Haymaker #16
+play Cut Me In #19
+play Shot of Rye #8
+play Case File+ #9
+play Working Stiff #18
 play Rough Up #5 -> The Peacoat 3
-end turn
-play Sweet Talk #7 -> The Peacoat 3
-play Fire Escape #17
-play Gumshoe+ #10 -> The Peacoat 3
-end turn
-play Haymaker #15 -> The Peacoat 3
-end turn
+spend Shot of Rye #8 + Index Cards #13
+play Snoop #6
+scry: keep nothing; discard Jab #1, Jab #2, Gumshoe+ #10
+play Haymaker #16 -> The Peacoat 3
 take Index Box
 take Everybody Freeze
 study
-upgrade Bad Alibi #18
-upgrade Duck #4
+upgrade Working Stiff #18
+upgrade Connections #17
 follow The Jungle Under the Viaduct
-play Rough Up #5 -> the road kid 2
-play Sacramental Wine #14
-play Haymaker #15 -> Mack 4
-spend Snoop #6 + Walk It Off #19
-play Kick Him When He's Down+ #12 -> Mack 4
+play Iron Jaw #14
+play Snoop #6
+scry: keep Everybody Freeze #20, Kick Him When He's Down+ #12, Working Stiff+ #18
+spend Cut Me In #19 + Everybody Freeze #20, optional step first
 spend Gumshoe+ #10 + Index Cards #13
 take Inside Man
-play Sacramental Wine #14
-play Jab #1 -> The Ragman 2
+take Kick Him When He's Down
 play Snoop #6
-scry: keep nothing; discard Rough Up #5, Jab #2, Shot of Rye #8
-spend Sweet Talk #7 + Gumshoe+ #10
-play Haymaker #15 -> Debtor 3
-play Walk It Off #19
-spend Case File+ #9 + Index Cards #13
-play Bad Alibi+ #18
-play The Long Con #16
-play Everybody Freeze #20
-spend Duck+ #3 + Inside Man #21
-play Case File+ #9
-play Haymaker #15 -> The Ragman 2
-play Duck+ #4
-spend Index Cards #13
-play Gumshoe+ #10 -> The Ragman 2
-play Kick Him When He's Down+ #12 -> The Ragman 2
-play Snoop #6
-scry: keep Case File+ #9, Inside Man #21; discard Jab #1
-play Shot of Rye #8
-play Jab #2 -> The Ragman 2
-end turn
-play Duck+ #3
-play Haymaker #15 -> The Ragman 2
-end turn
-play Duck+ #4
-play Walk It Off #19
-play Fire Escape #17
-end turn
+scry: keep nothing; discard Jab #2, Shot of Rye #8, Duck #4
+play Rough Up #5 -> The Ragman 2
+spend Gumshoe+ #10 + Index Cards #13
 play Inside Man #21
-play Snoop #6
-scry: keep Case File+ #9, Kick Him When He's Down+ #12; discard Sweet Talk #7
 play Case File+ #9
-play Kick Him When He's Down+ #12 -> The Ragman 2
-end turn
-play Bad Alibi+ #18
-play Gumshoe+ #10 -> The Ragman 2
+play Cut Me In #19
+play Iron Jaw #14
+spend Working Stiff+ #18 + Everybody Freeze #20
+play Connections+ #17
 play Duck+ #3
+play Kick Him When He's Down+ #12 -> The Ragman 2
+spend Sweet Talk #7 + Iron Jaw #14
+play Working Stiff+ #18
+play Everybody Freeze #20
+play Case File+ #9
+play Jab #1 -> The Ragman 2
+spend Index Cards #13 + Haymaker #16
+play Kick Him When He's Down+ #12 -> The Ragman 2
+play Gumshoe+ #10 -> The Ragman 2
+play Kick Him When He's Down #22 -> The Ragman 2
 play Shot of Rye #8
-play Fire Escape #17
-spend Haymaker #15
-end turn
+play Snoop #6
+scry: keep Rough Up #5, Case File+ #9; discard Jab #1
+spend Jab #2 + Rough Up #5
+play Case File+ #9
+play Haymaker #16 -> The Ragman 2
 take Late Hours
 take Everybody Freeze
