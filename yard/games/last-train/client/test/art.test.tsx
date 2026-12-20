@@ -25,7 +25,7 @@ import { game } from "../../content/index.ts";
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
-import { SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
+import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
 import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
@@ -393,6 +393,28 @@ describe("the skin", () => {
     expect(nightLine.tokens.plate.health["hero"]).not.toBe(INK.raspberry);
   });
 
+  // Regression (G1 r1, art.screens, LN411): the page round the window and the hand's band were the panels' deep plum,
+  // a strong violet beside Act 1's violet sky, and held 54% to 61% of a fight's strong colour, so every fight screen of
+  // Acts 1 and 3 held 3.2 to 3.6 hues. They are the cab's iron: no strong colour (C* under 20), the hue the art check
+  // counts left to the night, the train and the cast.
+  it("draws the page round the window and the hand's band in the cab's iron, with no strong colour", () => {
+    const strong = (hex: string): boolean => lab(hex).C >= 20 && lab(hex).L >= 20;
+    expect(nightLine.tokens.ground).toBe(INK.slateDeep);
+    expect(nightLine.game["band"]).toBe(INK.slateDeep);
+    expect(nightLine.game["cab-wall"]).toBe(nightLine.tokens.ground);
+    for (const k of ["ground", "band"]) expect(strong(k === "ground" ? nightLine.tokens.ground : nightLine.game["band"]!), k).toBe(false);
+    expect(strong(INK.plumDeep), "the panels stay deep plum").toBe(true);
+  });
+
+  // Regression (G1 r1, art.outline): with no keyline 41 figures of the composed fights lost their edge on their ground
+  // (a pale coyote on Act 3's ash grass, the flatcars on its canyon rim); a plum keyline made it 142, since it sits on
+  // the figures' own plum line; a pale steel one, 22.
+  it("edges every figure on the stage in pale steel, lighter than the plum line the pictures carry", () => {
+    const keyline = nightLine.tokens.stage.keyline;
+    expect(keyline).toBe(INK.steel);
+    expect(lab(keyline!).L - lab(INK.plum).L).toBeGreaterThan(40);
+  });
+
   it("gives each act its own night and the chart its inks", () => {
     expect(new Set(Object.values(NIGHT).map((n) => n.sky)).size).toBe(3);
     for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "bracket", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
@@ -490,14 +512,32 @@ describe("the screens tool", () => {
     expect(missingScreens(frames.filter((f) => !f.tags.includes("act:2")))).toEqual([expect.stringMatching(/^screen steerworks:/)]);
     expect(Object.keys(SCREENS)).toEqual(["low-country", "steerworks", "over-the-moon", "chart", "home"]);
   });
+
+  // Regression (G1 r1, LN411): each act's first frame opens one foe with no car coupled; Act 1's held 3.72 to 3.79
+  // hues, under the accepted screens' least, and Act 3's coyotes were over the figure band's line at every width.
+  it("composes each fight's screen from the frame FRAMES names, before the first frame with its tags", () => {
+    const frames = [
+      frame("fight", ["page:fight", "case:a1_gate", "act:1"]),
+      frame("fight-aboard", ["page:fight", "case:a1_inspector", "act:1"]),
+      frame(FRAMES["low-country"]!, ["page:fight", "case:a1_inspector", "act:1"]),
+      frame("fight-3", ["page:fight", "case:a2_town", "act:2"]),
+      frame(FRAMES["steerworks"]!, ["page:fight", "case:a2_gang", "act:2"]),
+      frame("encounter-a3_coyotes", ["page:fight", "case:a3_coyotes", "act:3"]),
+      frame(FRAMES["over-the-moon"]!, ["page:fight", "case:a3_ties", "act:3"]),
+    ];
+    const fights = jobsOf(frames, [], [], null).map((j) => `${j.name} ${j.frame.id}`);
+    expect(fights).toEqual([`low-country ${FRAMES["low-country"]}`, `steerworks ${FRAMES["steerworks"]}`, `over-the-moon ${FRAMES["over-the-moon"]}`]);
+    // A build without the named frame falls back to the first frame with the screen's tags.
+    expect(jobsOf(frames.filter((f) => f.id !== FRAMES["low-country"]), [], [], null)[0]).toMatchObject({ name: "low-country", frame: { id: "fight" } });
+  });
 });
 
-describe("the style packet's mends (LN279)", () => {
+describe("the style packet's mends (LN279), in the copy the catalog reads (G1)", () => {
   /** The packet's words, each run of white space one space, so a phrase reads across its lines. */
-  const packet = readFileSync(join(YARD, "../docs/yard/last-train/style/packet-night-line.md"), "utf8").replace(/\s+/g, " ");
+  const packet = readFileSync(join(YARD, "games/last-train/style/packet-night-line.md"), "utf8").replace(/\s+/g, " ");
 
   it("still reads as the art tool reads it", () => {
-    expect(() => readPacket(join(YARD, "../docs/yard/last-train/style/packet-night-line.md"), "night-line")).not.toThrow();
+    expect(() => readPacket(join(YARD, "games/last-train/style/packet-night-line.md"), "night-line")).not.toThrow();
   });
 
   it("runs the chart from the bottom right to the top left, marks rarity in no paint, names ash, ten flatcars, one foe height and the renderer slot", () => {

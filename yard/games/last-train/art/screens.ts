@@ -9,7 +9,8 @@
 // `final/night-line/scenes/` as `intro-<n>-<W>x<H>.png`. Then the art check reads both folders.
 //
 // What it composes: every frame tagged `compose:<name>` under its name, and each screen of `SCREENS` no such frame
-// names, from the first frame that carries its tags: a fight in each act's place, the chart of the line, and the home
+// names, from the frame `FRAMES` names for it, else the first frame that carries its tags: a fight in each act's
+// place, the chart of the line, and the home
 // (the water tower's rest page, else the ending): the art check's least, a fight, the run and the home (LN15).
 //
 // It writes only under `final/night-line/screens/` and `final/night-line/scenes/`, and removes only what it wrote
@@ -116,8 +117,24 @@ function introScreen(f: Frame): number | null {
   return tagValue(f, INTRO_SCREEN_TAG) === null ? null : introScreenOf(f.tags) + 1;
 }
 
-/** The first frame a screen of `SCREENS` is composed from, or null when the build makes none. */
+/**
+ * The frame each fight's screen is composed from, by id, before the tags of `SCREENS` are tried (G1 r1, LN411). An
+ * act's first frame opens its first case on one foe with no car coupled, which is no fight's whole picture: Low Country
+ * is the fight with a foe in each place the line has (LN219: ahead, aboard, alongside), Steerworks the Rail Gang tearing
+ * up the line ahead, Over the Moon the ties burning ahead (LN221). Regression: from each act's first frame, with the
+ * cab's iron round them, Act 1's fight held 3.72 to 3.79 hues, under the accepted screens' least 3.83, and Act 3's
+ * coyotes stood 12.4% to 17.2% of the figure band in edges, over the line at every width.
+ */
+export const FRAMES: Readonly<Record<string, string>> = {
+  "low-country": "fight-three-places",
+  steerworks: "encounter-a2_gang",
+  "over-the-moon": "encounter-a3_ties",
+};
+
+/** The frame a screen of `SCREENS` is composed from: the one `FRAMES` names, else the first with its tags; null when the build makes neither. */
 export function screenFrame(frames: readonly Frame[], name: string): Frame | null {
+  const named = FRAMES[name] === undefined ? undefined : frames.find((x) => x.id === FRAMES[name]);
+  if (named !== undefined) return named;
   for (const want of SCREENS[name] ?? []) {
     const f = frames.find((x) => hasTags(x, want));
     if (f !== undefined) return f;
