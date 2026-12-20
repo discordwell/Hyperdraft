@@ -1149,3 +1149,38 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: words.cold-read-list still failed at A4's gate after its fix round (round 2, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loops/.cache/beast/facts/index.json). It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN673
+
+- at: 2026-12-20T18:11:28.040Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the first press downloads all seven music beds, about 15 MB; load the bed that plays and the next one only when it is about to be needed, as block world does (the shell's GameAudio.loads set to wanted), with a test on what the title requests.
+- placed: A5
+
+## LN674
+
+- at: 2026-12-20T18:11:29.070Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: after Fetch it a blanket in an Unknown room the overlay reads YOU SLEPT with the health and GO ON though no rest happened; an overlay says what happened, with a test.
+- placed: A5
+
+## LN675
+
+- at: 2026-12-20T18:11:30.087Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: a card that adds Hype does not show the Hype in its preview; a card's preview shows every count the card changes, with a test over the pool.
+- placed: A5
+
+## LN676
+
+- at: 2026-12-20T18:11:31.108Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: with only one way on, the game walks into the next room without showing the map, twice in Act 1; the player sees the map before each room (core's MapRules.waits is the way block world did it).
+- placed: A5
+
+## LN677
+
+- at: 2026-12-20T18:11:32.173Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the Unknown room's man reading the paper is drawn lying flat on the floor; if the pose is the client's it is mended with a test, and if it is the model's it is an ask to graphics for the 3D cast, which the Mac builds.
+- placed: A5
