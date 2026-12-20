@@ -161,10 +161,10 @@ export const facts: FactsTable<Shape> = {
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
     const e = fightOf(o);
     if (e === null) return t;
-    // The draw pile, the cards out this turn (in the observation's discard pile until the turn ends), the discard pile
-    // without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
+    // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
+    // observation's discard pile until the turn ends), the discard pile without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
