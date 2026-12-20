@@ -743,7 +743,9 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
       habit("Keep an Eye Out+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
       habit("Block and Draw", [{ op: "block", amount: 3 }], [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }]),
     ];
-    const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: { ...content.cards, ...Object.fromEntries(planted.map((d) => [d.id, d])) } };
+    // Only the planted Habits: the pool's own are read by the test above, and the doubled pool's (Keep an Eye Out's upgrade
+    // among them) would be caught here too, as they should be with the flag off.
+    const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: Object.fromEntries(planted.map((d) => [d.id, d])) };
     expect(lostStarts(off)).toEqual(["Short Fuse", "Keep an Eye Out+"]);
   });
 });
