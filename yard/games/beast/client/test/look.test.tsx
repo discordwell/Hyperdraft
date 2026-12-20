@@ -569,7 +569,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_guard")));
     expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
     expect(ROLE_ART["boss-3"]).toBe(SMUDGE);
-    // Neither stands up in the 3D cast as the Counting Man, the cast's fallback for a key it does not know.
+    // Neither stands up in the 3D cast as the stand-in, the cast's fallback for a key it does not know.
     const verts = (root: THREE.Object3D): number => {
       let count = 0;
       root.traverse((o) => void (o instanceof THREE.Mesh && (count += (o.geometry as THREE.BufferGeometry).getAttribute("position").count)));
@@ -577,8 +577,8 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     };
     const fallback = verts(makeCast("enemy/nobody_known").root);
     for (const key of Object.values(ROLE_ART)) expect(verts(cast(key).root), key).not.toBe(fallback);
-    // In 3D the Director stands on the Hall Monitor's rig, tall and long-coated.
-    expect(verts(cast(DIRECTOR).root)).toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
+    // In 3D the Director stands as a figure of her own (beast cast-3d, 2026-12-20), no longer on the Hall Monitor's rig.
+    expect(verts(cast(DIRECTOR).root)).not.toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
     // The smudge: pale shells lit by nothing, writing no depth, so what stands behind it shows through; no ink.
     const smudge = cast(SMUDGE).root;
     const materials: THREE.Material[] = [];
