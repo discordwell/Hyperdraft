@@ -307,16 +307,22 @@ export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonl
 // ---------------------------------------------------------------------------
 // V28's lint: a trigger whose own effect fires the hook it listens on, with
 // no filter that stops it, never ends (Bad Temper unfiltered: its gainGrit is
-// a status applied to the player, which fires it again).
+// a status applied to the player, which fires it again). T1 of the doubled
+// pool: two or more triggers that fire each other in a ring never end either
+// (one that applies Shaken for your Exposed beside one that applies Exposed
+// for your Shaken), and a status's hook fires even at its cap.
 
 /**
- * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`
- * trigger whose effect applies a status it listens for, from the player (so
- * `by: "enemy"` stops it), to the side it watches. Content lints call this.
+ * Whether trigger `a`, firing, sets off `b`: `b` a `statusApplied` trigger
+ * listening for a status `a`'s effect applies, from the player (so
+ * `by: "enemy"` stops it), to the side it watches. A status aimed at `a`'s
+ * subject lands on the side `a` watches when `a` is a `statusApplied` trigger,
+ * and on either side otherwise. A condition on either is taken to hold.
  */
-export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
-  if (trigger.on !== "statusApplied" || trigger.by === "enemy") return false;
-  return opsIn(trigger.effect).some((op) => {
+export function triggerFeeds(a: Trigger, b: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
+  if (b.on !== "statusApplied" || b.by === "enemy") return false;
+  const subjectSide = a.on === "statusApplied" ? a.to : "both";
+  return opsIn(a.effect).some((op) => {
     let status: StatusKey;
     let side: "player" | "enemy" | "both";
     if (op.op === "gainGrit") {
@@ -324,9 +330,45 @@ export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSI
       side = "player";
     } else if (op.op === "applyStatus") {
       status = op.status;
-      side = op.target.sel === "player" || op.target.sel === "self" ? "player" : op.target.sel === "subject" ? "both" : "enemy";
+      side = op.target.sel === "player" || op.target.sel === "self" ? "player" : op.target.sel === "subject" ? subjectSide : "enemy";
     } else return false;
-    if (trigger.status !== undefined && trigger.status !== status) return false;
-    return side === "both" || side === trigger.to;
+    if (b.status !== undefined && b.status !== status) return false;
+    return side === "both" || side === b.to;
   });
+}
+
+/**
+ * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`
+ * trigger whose effect applies a status it listens for, from the player (so
+ * `by: "enemy"` stops it), to the side it watches. Content lints call this.
+ */
+export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
+  return trigger.on === "statusApplied" && triggerFeeds(trigger, trigger, table);
+}
+
+/**
+ * T1: the rings among these triggers, each as the indexes of two or more
+ * `statusApplied` triggers that fire each other round and back (a ring of one
+ * is `triggerFeedsItself`'s), in order of their first index. Content lints
+ * call this over every relic's and Habit's trigger.
+ */
+export function triggerRings(triggers: readonly Trigger[], table: StatusTable = CLASSIC_STATUSES): number[][] {
+  const next = triggers.map((a, i) => (a.on === "statusApplied" ? triggers.flatMap((b, j) => (j !== i && triggerFeeds(a, b, table) ? [j] : [])) : []));
+  // Every trigger a chain from each one sets off.
+  const reach = next.map((first) => {
+    const seen = new Set<number>();
+    const todo = [...first];
+    for (let j = todo.pop(); j !== undefined; j = todo.pop()) {
+      if (seen.has(j)) continue;
+      seen.add(j);
+      todo.push(...next[j]!);
+    }
+    return seen;
+  });
+  const rings: number[][] = [];
+  for (const [i, from] of reach.entries()) {
+    if (!from.has(i) || rings.some((r) => r.includes(i))) continue;
+    rings.push([...from].filter((j) => reach[j]!.has(i)).sort((x, y) => x - y));
+  }
+  return rings;
 }

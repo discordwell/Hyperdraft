@@ -14,9 +14,9 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, StaticModKind, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId, triggerRings } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
+import { action, advance, allEnemies, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
 import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
 import { BIG_SAL } from "../src/act1/elites.ts";
 import { BRIDGET } from "../src/people.ts";
@@ -745,6 +745,56 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
     ];
     const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: { ...content.cards, ...Object.fromEntries(planted.map((d) => [d.id, d])) } };
     expect(lostStarts(off)).toEqual(["Short Fuse", "Keep an Eye Out+"]);
+  });
+});
+
+/** Every relic's and Habit's trigger, both faces of a Habit, each with the item that holds it. */
+const passiveTriggers = (c: Content): { readonly name: string; readonly trigger: Trigger }[] => [
+  ...Object.values(c.cards).flatMap((d) => (d.type === "habit" ? [d.base, d.upgraded].flatMap((f) => f.passives.triggers.map((trigger) => ({ name: d.name, trigger }))) : [])),
+  ...Object.values(c.relics).flatMap((r) => r.passives.triggers.map((trigger) => ({ name: r.name, trigger }))),
+];
+
+describe("T1 (the doubled pool): no status triggers set each other off in a ring", () => {
+  // V28 checks one trigger alone, and a status's hook fires even at its cap, so two triggers that each apply the status
+  // the other listens for never end. The four designs merged held one such ring (Billy Club beside Nowhere to Run+).
+  const rings = (c: Content): string[] => {
+    // Triggers written alike fire alike, so each is read once, under every item that holds it.
+    const alike = new Map<string, { readonly trigger: Trigger; readonly names: Set<string> }>();
+    for (const { name, trigger } of passiveTriggers(c)) {
+      const key = JSON.stringify(trigger);
+      (alike.get(key) ?? alike.set(key, { trigger, names: new Set() }).get(key)!).names.add(name);
+    }
+    const all = [...alike.values()];
+    return triggerRings(all.map((x) => x.trigger)).map((ring) => ring.flatMap((i) => [...all[i]!.names]).sort().join(" + "));
+  };
+
+  it("every relic and Habit, both faces", () => {
+    expect(rings(content)).toEqual([]);
+  });
+
+  it("catches Billy Club beside Nowhere to Run+, and a ring of four through your Grit; a trigger only an enemy's status sets off breaks it", () => {
+    const habit = (name: string, triggers: Trigger[]): CardDef => {
+      const f = { cost: 1, keywords: [], effect: [], passives: { triggers, statics: [] } };
+      return { id: cardId(`t1_${name.toLowerCase().replace(/[^a-z]+/g, "_")}`), name, rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips"], base: f, upgraded: f };
+    };
+    const onEnemy = (status: "exposed" | "shaken" | "bleeding", effect: Effect): Trigger => ({ on: "statusApplied", to: "enemy", status, when: null, effect });
+    const club = relicId("t1_billy_club");
+    const planted = (more: CardDef[]): Content => ({
+      ...content,
+      relics: { ...content.relics, [club]: { id: club, name: "Billy Club", rarity: "common", passives: { triggers: [onEnemy("exposed", [apply("shaken", 1, { sel: "subject" })])], statics: [] } } },
+      cards: { ...content.cards, ...Object.fromEntries(more.map((d) => [d.id, d])) },
+    });
+    const nowhere = habit("Nowhere to Run+", [onEnemy("shaken", [apply("exposed", 1, { sel: "subject" })])]);
+    expect(rings(planted([nowhere]))).toEqual(["Billy Club + Nowhere to Run+"]);
+    // Bleeding to Grit to Exposed, and Exposed back to Bleeding through Billy Club's Shaken: a ring of four, no pair.
+    const chain = [
+      habit("Bleeder", [onEnemy("shaken", [apply("bleeding", 1, { sel: "subject" })])]),
+      habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
+      habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
+    ];
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head"]);
+    const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
+    expect(rings(planted([chain[0]!, chain[1]!, enemysOnly]))).toEqual([]);
   });
 });
 
