@@ -39,7 +39,7 @@ import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, choiceLine, forgeRaises, forgeShort, offerWords, removalLine, traderLine } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../../packages/core/src/index.ts";
+import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
@@ -677,6 +677,31 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const leave = l.parts.find((p) => p.name === "leave")!.r;
       const w = l.parts.find((p) => p.name === "remove why")!.r;
       expect(w.y + w.h, at(s)).toBeLessThanOrEqual(leave.y);
+    }
+  });
+});
+
+// ---- delve-merge, ADDENDUM-5: the lane's gold range (0b1f1e910) on a phone -----------------------------------------
+
+describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)", () => {
+  it("names the range on every stop of the phone's map that pays gold, never one number, each a finger's tap", () => {
+    for (const act of [1, 2] as const) {
+      const base = frame(FRAME.runElite);
+      const inner = structuredClone(base.inner);
+      inner.run.act = act;
+      inner.run.map = makeMap(game, inner.run, act);
+      for (const s of PHONES) {
+        const { markup } = onPhone({ ...base, inner }, s);
+        // A stop that pays gold says how much (a fight's); the Trader's says what gold does there.
+        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip="[^"]*\d+ (to \d+ )?gold/.test(t));
+        expect(stops.length, `act ${act} ${at(s)}`).toBeGreaterThan(0);
+        for (const t of stops) {
+          const tip = /data-tip="([^"]*)"/.exec(t)![1]!;
+          expect(tip, `act ${act} ${at(s)}`).toMatch(/\b\d+ to \d+ gold/);
+          expect(tip.replaceAll(/\d+ to \d+ gold/g, ""), `act ${act} ${at(s)}`).not.toMatch(/\d+ gold/);
+          expect(Math.min(boxOf(t).w, boxOf(t).h), `act ${act} ${at(s)} ${t}`).toBeGreaterThanOrEqual(TAP);
+        }
+      }
     }
   });
 });
