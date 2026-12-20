@@ -14,7 +14,7 @@ import type { Store } from "../app/store.ts";
 import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
-import { sortChoiceOf, sortGesture } from "../ui/sort.ts";
+import { gestureFor } from "../app/gesture.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -174,14 +174,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
-    gesture: (key) => {
-      const obs = store.obs();
-      // The shared look's answers are the shell's to make (ui/sort.ts): any order of its cards, listed or not.
-      const look = sortChoiceOf(obs);
-      if (look !== null) return sortGesture(look, key);
-      const l = store.getSnapshot().legal.find((x) => (x.key as string) === key);
-      return obs === null || l === undefined ? null : game.gestures(l, obs);
-    },
+    // The shared look's answers are the shell's to make (ui/sort.ts), any order of its cards; the rest the game's.
+    gesture: (key) => gestureFor(game, key, store.getSnapshot().legal, store.obs()),
     ahead: () => {
       const session = store.currentSession();
       if (session === null) return [];
