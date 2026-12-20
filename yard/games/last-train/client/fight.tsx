@@ -45,6 +45,7 @@ import type { TabCard } from "./phone/band.tsx";
 import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
+import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
@@ -691,6 +692,7 @@ export function Fight(props: Props) {
         }
         variant={run.tuning?.name ?? null}
       />
+      {phone !== null && <PhoneIntroRoom />}
       {/* Where a card is dropped: the stage (a play with no target), each flatcar (a lay), each foe (a play at it). Drawn in this order: the last drawn takes a point two share. */}
       {drops.map((d) => (
         <div key={d.name} data-drop={d.name} aria-hidden="true" style={{ ...at(d.rect), pointerEvents: "none" }} />

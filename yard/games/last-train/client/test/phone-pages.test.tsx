@@ -18,7 +18,17 @@ import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scrip
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, TEXT_LEAST } from "../phone/rect.tsx";
-import { phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { INTRO_LINES, introRule } from "../phone/intro.tsx";
+import { INTRO } from "../intro.ts";
+import { BAR_H } from "../phone/rect.tsx";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
 import { pageObs } from "../shape.tsx";
@@ -437,5 +447,66 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   it("marks the way back from the shop's open deck as the harness reads it", () => {
     for (const size of PHONES) expect(tagsWith(onPhone("shop-remove", size, "touch").markup, { "data-control": "back" }).length, `${size.w}x${size.h}`).toBe(1);
     expect(tagsWith(drawnAt("shop-remove", { w: 1440, h: 900 }, "desk").markup, { "data-control": "back" }).length).toBe(1);
+  });
+});
+
+// ---- what a finger reads on a phone (last-train-phone, verify r2) ---------------------------------------------------------
+
+describe("what a finger reads on a phone (verify r2)", () => {
+  const INTROS = scripted.filter((f) => f.id === "intro" || f.id.startsWith("intro-")).map((f) => f.id);
+  const within = (r: { x: number; y: number; w: number; h: number }, o: { x: number; y: number; w: number; h: number }): boolean => r.x >= o.x - 0.5 && r.y >= o.y - 0.5 && r.x + r.w <= o.x + o.w + 0.5 && r.y + r.h <= o.y + o.h + 0.5;
+
+  // Regression (last-train-phone verify r2, intro.mjs and textcover.mjs in Chromium and WebKit): the shell drew the run's
+  // introduction over the whole box and the run bar stood over it (LN294), so the first line of its second screen lay
+  // under the bar at 750 by 340 ("and then, to add insult to injury, went to", y 35 to 52 under the bar's 0 to 48), two
+  // lines at 712 by 300, and the picture's top with them; the words' column did not scroll, so nothing brought them out.
+  it("stands the run's introduction under the run bar, every screen's lines whole beside its picture at the kit's phones", () => {
+    expect(INTRO_LINES.length).toBe(INTRO.screens!.length);
+    for (const size of PHONES) {
+      const l = phoneIntroLayout(size, INTRO_LINES);
+      const where = `${size.w}x${size.h}`;
+      expect(l.room.y, where).toBeGreaterThanOrEqual(BAR_H);
+      expect(l.room.y + l.room.h, where).toBeLessThanOrEqual(size.h);
+      for (const r of [l.picture, l.lines, l.controls]) expect(within(r, l.room), `${where} ${JSON.stringify(r)}`).toBe(true);
+      expect(l.picture.x + l.picture.w, where).toBeLessThanOrEqual(l.lines.x);
+      expect(Math.max(l.picture.y + l.picture.h, l.lines.y + l.lines.h), where).toBeLessThanOrEqual(l.controls.y);
+      expect(l.controls.h, where).toBeGreaterThanOrEqual(TAP);
+      expect(l.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
+      // At the kit's four phones every screen's words stand whole, at 14 px or more; at the shell's smallest they may scroll.
+      if (PHONE_SIZES.some((x) => x.w === size.w && x.h === size.h)) {
+        expect(l.fits, where).toBe(true);
+        expect(l.px, where).toBeGreaterThanOrEqual(14);
+      }
+    }
+  });
+
+  it("brings, with the run bar, the rule that stands the shell's introduction in those parts on a phone, and none on the desk", () => {
+    expect(INTROS.length).toBe(INTRO.screens!.length);
+    for (const id of INTROS)
+      for (const size of PHONES) {
+        const where = `${id} ${size.w}x${size.h}`;
+        const { markup, store, box } = drawnAt(id, size, "phone", "touch");
+        const rule = introRule(phoneIntroLayout(size, INTRO_LINES));
+        const style = /<style data-intro-room="">([^<]*)<\/style>/.exec(markup)?.[1];
+        expect(style, where).toBeDefined();
+        expect(style!.replace(/&gt;/g, ">"), where).toBe(rule);
+        expect(rule, where).toContain(`padding-top:${BAR_H + 12}px !important`.replace(":", ": "));
+        // The shell's introduction drawn there has the parts the rule names: the introduction, its picture, and beside
+        // the picture the box that holds every line of the screen, before SKIP and CONTINUE.
+        const at = store.getSnapshot().shell.introAt;
+        const intro = renderToStaticMarkup(
+          createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(IntroPanel, { intro: INTRO, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined }))),
+        );
+        expect(tagsWith(intro, { "data-region": "intro", "data-intro-screen": String(at + 1) }).length, where).toBe(1);
+        const pic = intro.indexOf('data-region="intro-picture"');
+        expect(pic, where).toBeGreaterThan(0);
+        const shut = intro.indexOf("</div>", pic) + "</div>".length;
+        expect(intro.slice(pic, shut).includes("<div", 1), where).toBe(false);
+        expect(intro.startsWith("<div", shut), where).toBe(true);
+        const beside = intro.slice(shut, intro.indexOf('data-control="intro-skip"'));
+        for (const line of INTRO_LINES[at]!) expect(beside, where).toContain(esc(line.text));
+      }
+    // The desk draws no such rule.
+    for (const size of [{ w: 1440, h: 900 }, { w: 1024, h: 768 }]) expect(drawnAt(INTROS[1]!, size, "desk").markup.includes("data-intro-room"), `${size.w}x${size.h}`).toBe(false);
   });
 });

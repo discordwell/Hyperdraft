@@ -44,6 +44,7 @@ import { SLOT } from "./layout.tsx";
 import { BERTHS } from "../content/keys.ts";
 import { PHONE_CHART, PhoneKey, PhoneWays, dayNamesOf, engineOf, phoneChartRight } from "./phone/chart.tsx";
 import { BAR_H as PHONE_BAR_H } from "./phone/rect.tsx";
+import { PhoneIntroRoom } from "./phone/intro.tsx";
 
 type Props = ViewProps<Shape>;
 type Board = Extract<Observation["screen"], { readonly view: "board" }>;
@@ -301,24 +302,27 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
-      left={
-        <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
-        </>
-      }
-      right={
-        <>
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
-          {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-          ))}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
+    <>
+      <PhoneIntroRoom />
+      <RunBar
+        style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+        left={
+          <>
+            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+          </>
+        }
+        right={
+          <>
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+            {o.run.relics.map((r) => (
+              <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
+            ))}
+          </>
+        }
+        variant={o.run.tuning?.name ?? null}
+      />
+    </>
   );
 }
 
