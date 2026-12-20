@@ -762,3 +762,22 @@ describe("a foe's intent as a finger presses it (delve-merge, the phone checks)"
     expect(rows).toBeGreaterThan(0);
   });
 });
+
+describe("the marks over the course at the phone's floor (delve-merge, the phone checks)", () => {
+  // Regression (2026-12-20, screen.phone-fits): a row of marks too wide for its block shrank to the desk's least, 0.65, and
+  // on a phone drew its numbers under the phone's 11 px (example-2's "1" at 8.65, hall-8-row's "8" at 9.87).
+  it("shrinks no row of marks on a phone past where a chip's number, its smallest words, stays at 11 px", () => {
+    let shrunk = 0;
+    for (const id of ["example-2", "hall-8-row", "example-1"])
+      for (const s of PHONES) {
+        const { markup } = onPhone(frame(id), s);
+        for (const t of tagsWith(markup, { "data-marks-at": null })) {
+          const k = Number(/data-marks-scale="([\d.]+)"/.exec(t)![1]);
+          // The shell's chip draws its number at 18 u, a row's chips at u 0.7.
+          expect(k * 18 * 0.7, `${id} ${at(s)} ${t.slice(0, 60)}`).toBeGreaterThanOrEqual(11);
+          if (k < 1) shrunk++;
+        }
+      }
+    expect(shrunk).toBeGreaterThan(0);
+  });
+});

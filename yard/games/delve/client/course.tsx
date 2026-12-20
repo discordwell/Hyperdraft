@@ -12,6 +12,7 @@ import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts
 import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -604,9 +605,15 @@ export const MARKS_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i)
   return b.ok ? LIMITS["screen.text-floor"].value[i]! / (MARKS_TEXT_PX * b.box.scale) : 0;
 }))) / 100;
 
-export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "block" | "gap">): number {
+/**
+ * On a phone a row of marks shrinks no further than keeps its smallest words, a chip's number, at the phone's floor
+ * (delve-merge, 2026-12-20, screen.phone-fits: a row shrunk to the desk's least drew its numbers at 8.65 px on a phone).
+ */
+export const PHONE_MARKS_LEAST = Math.ceil((100 * PHONE.text) / MARKS_TEXT_PX) / 100;
+
+export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "block" | "gap">, least: number = MARKS_LEAST): number {
   const room = c.block + c.gap;
-  return width <= room ? 1 : Math.max(MARKS_LEAST, Math.floor((room / width) * 100) / 100);
+  return width <= room ? 1 : Math.max(least, Math.floor((room / width) * 100) / 100);
 }
 
 /** The forecast's row over one block: its fire mark, what changes nothing there, and the face's own marks, on one line. */
@@ -893,7 +900,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const sc = scaled.get(at) ?? null;
         const width = rowMarksWidth(mark, why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
         return (
-          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : rowMarksScale(width, l.course)}>
+          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : rowMarksScale(width, l.course, phone ? PHONE_MARKS_LEAST : MARKS_LEAST)}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
