@@ -1,4 +1,4 @@
-# delve: waiting
+# delve: launches printed
 
 Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 33 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
 
