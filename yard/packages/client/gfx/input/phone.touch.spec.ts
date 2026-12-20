@@ -554,6 +554,7 @@ test.describe("the fight on a phone", () => {
     await open(page, { reference: "v2-boss" });
     const f = await finger(page, browserName);
     const foes = await page.locator("[data-enemy-uid]").evaluateAll((els) => els.map((e) => e.getAttribute("data-enemy-uid")!));
+    expect(foes.length).toBeGreaterThanOrEqual(2);
     for (const uid of foes.slice(0, 2)) {
       await tap(f, await centre(page, `[data-enemy-uid="${uid}"]`));
       await expect(page.locator("[data-region=inspect]")).toBeVisible();
@@ -565,9 +566,12 @@ test.describe("the fight on a phone", () => {
       });
       expect(wiki, `foe ${uid}'s WIKI`).toEqual(expect.objectContaining({ reached: true }));
       expect(Math.min(wiki.w, wiki.h)).toBeGreaterThanOrEqual(44);
-      await tap(f, await centre(page, "[data-region=inspect] button[aria-label=Close]"));
-      await expect(page.locator("[data-region=inspect]")).toHaveCount(0);
+      // Read to its foot, the panel is left open: a tap on the next foe reads that one in it, from its head (mend r2: it
+      // opened as far down as the last one was read, its WIKI out of sight).
+      await page.locator("[data-region=inspect]").evaluate((p) => (p.scrollTop = p.scrollHeight));
     }
+    await tap(f, await centre(page, "[data-region=inspect] button[aria-label=Close]"));
+    await expect(page.locator("[data-region=inspect]")).toHaveCount(0);
   });
 
   // Regression (unit hermark-phone, verify r2): at 750 by 340 the scry's tray stacked its cards up the panel, two of them

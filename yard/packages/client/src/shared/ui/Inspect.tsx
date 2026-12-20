@@ -2,6 +2,7 @@
 // Nothing in it is needed for this turn.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
 import { PHONE, useForm } from "../layout/phone.ts";
 
@@ -21,6 +22,12 @@ export function Inspect(props: { readonly title: string; readonly children: Reac
   // On a phone the way to the wiki is a tap's size (DESIGN 1.1 sizes; verify r1: 34 by 20), and it stands in the head
   // beside the close mark, in sight when the panel opens, not under its fold (verify r2).
   const phone = useForm() === "phone";
+  // A tap on another foe while the panel is open reads that foe in the same panel: on a phone it opens at its head, its
+  // WIKI in sight, not scrolled as far as the last one was (unit hermark-phone, mend r2).
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (phone && box.current !== null) box.current.scrollTop = 0;
+  }, [phone, props.title]);
   const wiki =
     props.wiki === undefined ? null : (
       <a href={props.wiki} target="_blank" rel="noreferrer" style={phone ? { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, minWidth: PHONE.tap, marginLeft: "auto" } : undefined}>
@@ -28,7 +35,7 @@ export function Inspect(props: { readonly title: string; readonly children: Reac
       </a>
     );
   return (
-    <div role="dialog" aria-label={props.title} data-region="inspect" className="paper" style={{ position: "absolute", top: 60, right: 24, width: 360, maxHeight: 480, overflowY: "auto", zIndex: "var(--z-inspect)", padding: 12, border: "var(--stroke) solid var(--ink)", ...(phone ? MORE_SHADE : {}), ...props.place }}>
+    <div ref={box} role="dialog" aria-label={props.title} data-region="inspect" className="paper" style={{ position: "absolute", top: 60, right: 24, width: 360, maxHeight: 480, overflowY: "auto", zIndex: "var(--z-inspect)", padding: 12, border: "var(--stroke) solid var(--ink)", ...(phone ? MORE_SHADE : {}), ...props.place }}>
       <div className="row" style={{ justifyContent: "space-between", ...(phone ? { flexWrap: "nowrap", gap: 8 } : {}) }}>
         <h3 style={phone ? { minWidth: 0 } : undefined}>{props.title}</h3>
         {phone && wiki}
