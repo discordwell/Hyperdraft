@@ -469,6 +469,12 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /**
+   * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget): a hit of a damage part on all enemies, or on any enemy
+   * but the chosen one, aimed at one of them (`target`), so it is not re-aimed once that enemy is gone. Absent otherwise,
+   * and always where the game does not re-aim.
+   */
+  readonly fixedAim?: true;
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */

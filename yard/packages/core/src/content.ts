@@ -781,6 +781,13 @@ export type Tuning = {
    */
   readonly playedStaysOut?: boolean;
   /**
+   * Rule 70's re-aim (LN447: a repeat's later firings are never lost): damage aimed at the enemy a card chose, once that
+   * enemy is gone, lands on the leftmost enemy standing, each hit as it comes, a later damage part of the card too. A count
+   * or condition on the target still reads the enemy first chosen, and a status or intent change aimed at it still does
+   * nothing (ops/damage.ts). Absent or false: the damage does nothing too, as the other games play rule 70.
+   */
+  readonly repeatHitsRetarget?: boolean;
+  /**
    * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
    * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
    * in again with no step filled since it last came (its first coming counts), each of its enemies comes with `grit`
