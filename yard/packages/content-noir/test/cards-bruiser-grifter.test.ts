@@ -4,7 +4,7 @@
 // real `step` in a small hand-built state, with exact amounts, targets and timing.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Effect, EnemyDef, GameState, HabitFace, Op } from "@yard/core";
+import type { CardDef, CardSymbol, Effect, EnemyDef, GameState, HabitFace, Op } from "@yard/core";
 import { actionId, cardText, cardUid, enemyId, observe, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { bruiserCards } from "../src/cards/bruiser.ts";
 import { grifterCards } from "../src/cards/grifter.ts";
@@ -20,7 +20,7 @@ function pattern(name: string, effect: Op[]) {
 }
 const grabber: EnemyDef = { id: GRABBER, name: "Grabber", acts: [1], role: "test", hp: 100, pattern: pattern("Grab", [{ op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]), triggers: [] };
 
-const plain = (id: string, ...symbols: CardDef["symbols"]): CardDef => ({ id: id as never, name: id, rarity: "common", archetype: "neutral", type: "skill", symbols, base: { cost: 0, keywords: [], effect: [] }, upgraded: { cost: 0, keywords: [], effect: [] } }) as CardDef;
+const plain = (id: string, ...symbols: CardSymbol[]): CardDef => ({ id: id as never, name: id, rarity: "common", archetype: "neutral", type: "skill", symbols: symbols as never, base: { cost: 0, keywords: [], effect: [] }, upgraded: { cost: 0, keywords: [], effect: [] } });
 const filler = plain("book_a", "book");
 /** Plain 0-cost cards to spend: a boot, a key and a wild card, and two that show four different symbols between them (a Hunch, rule 26). */
 const spendables = [plain("boot_a", "boot"), plain("key_a", "key"), plain("wild_a", "wild"), plain("bl_a", "boot", "lens"), plain("lk_a", "lips", "key")];
