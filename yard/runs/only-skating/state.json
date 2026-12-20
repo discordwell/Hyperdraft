@@ -81,7 +81,7 @@
       }
     },
     "T2": {
-      "status": "running",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "revise",
@@ -91,9 +91,9 @@
       ],
       "run": "wf_ee39c6bb-fc8",
       "started": "2026-12-20T03:47:46.140Z",
-      "progress": "2026-12-20T03:47:46.140Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-20T04:28:12.785Z",
+      "merged": "d8a07772f2f3b1785de0b74eadb258cdfac7ce70",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -114,14 +114,18 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.test.ts plays both seams), and the check cannot read it: yard/harness/checks/story/run.ts hands the pack's reading no safe step. The bible's three seams pass. The list changes when the harness answers the ask. (waits on ask T2-seams-safe)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (6)"
+        ]
       },
       "follow": null
     },
     "T6": {
-      "status": "pending",
+      "status": "ready",
       "round": 5,
       "part": 0,
       "role": "amend-packet",
@@ -137,7 +141,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
@@ -182,7 +186,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": "needs T6",
       "loop": {
         "fix": 0,
         "premise": false,
