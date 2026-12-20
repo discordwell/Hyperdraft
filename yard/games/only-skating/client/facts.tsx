@@ -35,13 +35,10 @@ import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
-import type { Peeked } from "./peek.tsx";
-import { peeks } from "./peek.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { seamFromContent } from "./slice.tsx";
 import { bailiffGod, intentOf } from "./table.tsx";
-import { upgradesOf } from "./turn.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -51,14 +48,6 @@ export const SCENE_TAG = "scene";
 export const SEAM_TAG = "seam";
 /** `aim:<uid>`: a hand card picked up by a click, waiting for its foe (Pressure Flip, Carve). */
 export const AIM_TAG = "aim";
-/** `peek:<frame id>`: a card's upgrade peek open on the frame's page, as a right click on the card opens it (peek.tsx; LN528). */
-export const PEEK_TAG = "peek";
-
-/**
- * The peek each `peek:` tag opens, by tag: what the script read off the frame's page, so placing the frame opens the
- * peek a right click on that card opens (the page holds one peek at a time, peek.tsx `peeks`).
- */
-const PEEKED = new Map<string, Peeked>();
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -648,16 +637,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (s.screen.screen !== "reward") throw new Missed(`the cold open ended on ${s.screen.screen}, not its reward`);
     // The cold open's reward: three cards, with the gods' offer beside them where the pack stands it there.
     push("reward", s);
-    // A card of the reward with its upgrades open beside it, as a right click on it opens them (LN528).
-    const won = s;
-    moment("the upgrade peek", () => {
-      const v = obsOf(won).screen;
-      const face = v.view === "reward" && v.choice.choice === "card" ? v.choice.options.find((f) => upgradesOf(f).length > 0) : undefined;
-      if (face === undefined) throw new Missed("no card the reward offers has an upgrade (turn.tsx upgradesOf)");
-      const tag = `${PEEK_TAG}:reward-peek`;
-      PEEKED.set(tag, { card: face, faces: upgradesOf(face), zone: ZONE.reward });
-      push("reward-peek", won, [tag]);
-    });
     s = press(s, must(s, (k) => k.startsWith("takeCard:"), "card"));
     const stash = obsOf(s);
     const wrapped = offerOf(stash)
@@ -1004,7 +983,7 @@ export const frames: FrameSource<Shape> = {
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
   // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays; `aim:<uid>` picks a hand
-  // card up, as a click on it does; `peek:<frame id>` opens a card's upgrades, as a right click on it does.
+  // card up, as a click on it does.
   place: (tags, send) => {
     const seam = tags.find((t) => t.startsWith(`${SEAM_TAG}:`));
     if (seam !== undefined) send({ kind: "local", msg: { t: "seamOf", act: Number(seam.slice(SEAM_TAG.length + 1)) } });
@@ -1014,9 +993,5 @@ export const frames: FrameSource<Shape> = {
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
     const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
-    // The page holds one peek at a time, past a page's change: a frame opens its own, and no other frame keeps one.
-    const peek = PEEKED.get(tags.find((t) => t.startsWith(`${PEEK_TAG}:`)) ?? "");
-    if (peek === undefined) peeks.close();
-    else peeks.open(peek);
   },
 };

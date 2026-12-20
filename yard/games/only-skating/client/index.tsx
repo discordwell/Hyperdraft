@@ -32,6 +32,7 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { upgradeFaces } from "./turn.tsx";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -147,6 +148,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
   forms: FORMS_LAID,
+  // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
+  // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
+  upgradesOf: (face) => upgradeFaces(face),
   // No sound yet: the audio stage writes the table and hands `at: bedAt(game)` (audio.ts) with it.
   audio: null,
   hooks: null,

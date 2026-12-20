@@ -491,8 +491,10 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  */
 export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
   const { word, plus } = c.tierMark;
-  return {
+  const face = {
     uid,
+    id: c.card as string,
+    tier: c.tier,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
     kind: faceKind(c),
@@ -502,7 +504,16 @@ export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
     cost: c.cost,
     upgraded: plus > 0,
   } satisfies CardFace;
+  VIEW_OF.set(face, c);
+  return face;
 };
+
+/**
+ * The core card each face was drawn from, so the shell's held explanation reads a card's upgrades off the face it holds
+ * (game.ts `GameClient.upgradesOf`, turn.tsx `upgradeFaces`): core's printed next tier counts the parts she holds.
+ */
+const VIEW_OF = new WeakMap<CardFace, CardFaceView>();
+export const viewOfFace = (face: CardFace): CardFaceView | undefined => VIEW_OF.get(face);
 
 // ---- statuses and plates ------------------------------------------------------------------------------------------------
 

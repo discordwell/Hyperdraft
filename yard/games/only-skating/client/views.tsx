@@ -7,7 +7,7 @@
 //
 // T7 r5 (unit pages, 2026-12-20): the pages wear the kept look, `vigil` (packet-vigil.md section 7): the home under the
 // oldest rail with Velvet on it, her shadow bigger than she is, and Wheels with her cart; every card offered or chosen
-// peeks its upgrades on a right click, on a phone a hold (peek.tsx; LN528); the Shop lays out every card the pack puts
+// shows its upgrades when its explanation is held, by a right click or a finger (the shell's; LN528); the Shop lays out every card the pack puts
 // there (LN538); a lost run says its act's line where the story keeps one (`loss/act-<n>`, LN555). On a phone box each
 // view draws the phone's page where phone/pages.tsx gives one, and the fight phone/fight.tsx's (shape.tsx
 // `PhonePages`; LN4011 to LN4014).
@@ -35,7 +35,6 @@ import { BAR_H, RunBar } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { PeekPanel, PeekUnder, peeking, usePeek } from "./peek.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, stopsOpen } from "./grid.tsx";
@@ -136,7 +135,7 @@ const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "
 
 /**
  * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
- * click on one peeks its upgrades, on a phone its hold (peek.tsx; LN528).
+ * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
  */
 function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
   const size = props.size ?? CARD;
@@ -151,17 +150,12 @@ function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone:
 
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number };
 
-/** One card offered: the control that takes it, its price under it, its upgrades on a right click (a hold on a phone). */
+/** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
 function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number } }) {
   const c = props.card;
-  const peek = usePeek(c.face, props.zone);
-  const store = useStore();
-  const name = c.key === null ? c.face.name : store.nameOf(c.key);
-  // On a phone the hold opens the control's words with its upgrades under them; elsewhere the control's own words.
-  const held = useTip({ title: name.charAt(0).toUpperCase() + name.slice(1), line: "", extra: peek.extra });
   return (
-    <span className="col" onContextMenu={peek.onContextMenu} {...(peeking(peek) ? { "data-peek": "" } : {})} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={c.key} {...(peek.extra === undefined ? {} : { tip: held })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
       </ActionButton>
@@ -357,43 +351,40 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   return (
     <>
-      <PeekUnder zones={[ZONE.reward]}>
-        {home && <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} />}
-        <Bar {...props} />
-        <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end" } } : {})}>
-          {/* The fight just won, and the coin it paid (T7 r2, first-timer 12: the reward had no title, and the coin came with no word). */}
-          {choice?.choice === "card" && m.won !== undefined && m.won !== null && (
-            <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)" }}>
-              Fight won
-              {m.won > 0 && (
-                <span role="img" aria-label={`${m.won} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <Glyph name="gold" size={24} />+{m.won}
-                </span>
-              )}
-            </h2>
-          )}
-          {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-          {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
-          {choice?.choice === "prizeRelic" && !home && (
-            // Its word alone: the map key's stash glyph is a cross, which at a page's head read as a close (T7 r2,
-            // looker-rules 15, looker-screen 11, first-timer 12).
-            <h2 data-region="stash-title" className="display" style={{ fontSize: "var(--fs-xl)" }}>
-              {STASH_WORD}
-            </h2>
-          )}
-          {/* A part offered (a hard fight's, a boss's, a Stash's two): its picture, name and what it does, the button that takes it. */}
-          {relics.length > 0 && (
-            <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {relics.map((r) => (
-                <ThingOffer key={r.relic} thing={{ picture: ART.part(r.relic), name: r.name, text: r.text }} actionKey={keep(r.relic)} width={partW} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" />
-              ))}
-            </div>
-          )}
-          <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
-        </Body>
-        <BandOffer {...props} o={o} />
-      </PeekUnder>
-      <PeekPanel rect={overRect(props)} zones={[ZONE.reward]} />
+      {home && <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} />}
+      <Bar {...props} />
+      <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end" } } : {})}>
+        {/* The fight just won, and the coin it paid (T7 r2, first-timer 12: the reward had no title, and the coin came with no word). */}
+        {choice?.choice === "card" && m.won !== undefined && m.won !== null && (
+          <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)" }}>
+            Fight won
+            {m.won > 0 && (
+              <span role="img" aria-label={`${m.won} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <Glyph name="gold" size={24} />+{m.won}
+              </span>
+            )}
+          </h2>
+        )}
+        {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+        {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
+        {choice?.choice === "prizeRelic" && !home && (
+          // Its word alone: the map key's stash glyph is a cross, which at a page's head read as a close (T7 r2,
+          // looker-rules 15, looker-screen 11, first-timer 12).
+          <h2 data-region="stash-title" className="display" style={{ fontSize: "var(--fs-xl)" }}>
+            {STASH_WORD}
+          </h2>
+        )}
+        {/* A part offered (a hard fight's, a boss's, a Stash's two): its picture, name and what it does, the button that takes it. */}
+        {relics.length > 0 && (
+          <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+            {relics.map((r) => (
+              <ThingOffer key={r.relic} thing={{ picture: ART.part(r.relic), name: r.name, text: r.text }} actionKey={keep(r.relic)} width={partW} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" />
+            ))}
+          </div>
+        )}
+        <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+      </Body>
+      <BandOffer {...props} o={o} />
     </>
   );
 }
@@ -438,28 +429,25 @@ function Shop(props: Props) {
   const deckH = Math.max(SMALL.h + 16, r.h - 12 - rows * (SHOP_CARD.h + 30) - (rows - 1) * 12 - GAP - parts - 30 - 6 - GAP - 48 - (ends ? ENDS_H : 0));
   return (
     <>
-      <PeekUnder zones={[ZONE.shop, ZONE.remove]}>
-        <Bar {...props} />
-        <Body region="fence" rect={r} style={{ justifyContent: "flex-start", paddingTop: 12, gap: GAP }}>
-          {o !== null && f !== null && <Offered zone={ZONE.shop} size={SHOP_CARD} width={shopRow(r.w) * (SHOP_CARD.w + 12) - 12} cards={f.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price }))} />}
-          {o !== null && f !== null && f.relics.length > 0 && (
-            <div data-region="parts-for-sale" className="row" style={{ gap: 10, alignItems: "stretch", justifyContent: "center", flexWrap: "wrap" }}>
-              {f.relics.map((p) => (
-                <PartForSale key={p.relic} relic={p.relic} name={p.name} text={p.text} price={p.price} k={p.sold ? null : buyPart(p.relic)} />
-              ))}
-            </div>
-          )}
-          {/* A card of the deck taken out for coin: the deck drawn small, each card the button that removes it. */}
-          {o !== null && f !== null && !f.removalUsed && (
-            <div className="col" style={{ alignItems: "center", gap: 6 }}>
-              <RemovalPrice n={f.removalPrice} ends={ends} on={removes.map((l) => l.key)} />
-              <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
-            </div>
-          )}
-          <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-        </Body>
-      </PeekUnder>
-      <PeekPanel rect={overRect(props)} zones={[ZONE.shop, ZONE.remove]} />
+      <Bar {...props} />
+      <Body region="fence" rect={r} style={{ justifyContent: "flex-start", paddingTop: 12, gap: GAP }}>
+        {o !== null && f !== null && <Offered zone={ZONE.shop} size={SHOP_CARD} width={shopRow(r.w) * (SHOP_CARD.w + 12) - 12} cards={f.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price }))} />}
+        {o !== null && f !== null && f.relics.length > 0 && (
+          <div data-region="parts-for-sale" className="row" style={{ gap: 10, alignItems: "stretch", justifyContent: "center", flexWrap: "wrap" }}>
+            {f.relics.map((p) => (
+              <PartForSale key={p.relic} relic={p.relic} name={p.name} text={p.text} price={p.price} k={p.sold ? null : buyPart(p.relic)} />
+            ))}
+          </div>
+        )}
+        {/* A card of the deck taken out for coin: the deck drawn small, each card the button that removes it. */}
+        {o !== null && f !== null && !f.removalUsed && (
+          <div className="col" style={{ alignItems: "center", gap: 6 }}>
+            <RemovalPrice n={f.removalPrice} ends={ends} on={removes.map((l) => l.key)} />
+            <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+          </div>
+        )}
+        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+      </Body>
     </>
   );
 }
@@ -536,20 +524,17 @@ function Fix(props: Props) {
   const finish = legal.find((l) => l.action.t === "finishStudy");
   return (
     <>
-      <PeekUnder zones={[ZONE.fix]}>
-        <Bar {...props} />
-        <Body region="study" rect={under(props)}>
-          {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
-          {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
-          <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
-          {back && finish !== undefined && (
-            <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none" }}>
-              Back
-            </ActionButton>
-          )}
-        </Body>
-      </PeekUnder>
-      <PeekPanel rect={overRect(props)} zones={[ZONE.fix]} />
+      <Bar {...props} />
+      <Body region="study" rect={under(props)}>
+        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
+        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+        {back && finish !== undefined && (
+          <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none" }}>
+            Back
+          </ActionButton>
+        )}
+      </Body>
     </>
   );
 }
@@ -606,32 +591,23 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card she owns, each peeking its upgrades on a right click (a hold on a phone; LN528). */
+/** The deck drawer: every card she owns, each showing its upgrades when its explanation is held (LN528). */
 function Deck(props: Props) {
   const o = props.model.obs;
   return (
     <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, position: "relative" }}>
-      <PeekUnder zones={[ZONE.deck]}>
-        {(o?.run.deck ?? []).map((c) => (
-          <DeckCard key={c.uid} card={c} />
-        ))}
-      </PeekUnder>
-      <PeekPanel rect={{ x: 0, y: 0, w: DRAWER_W, h: Math.max(320, props.box.size.h - 140) }} zones={[ZONE.deck]} />
+      {(o?.run.deck ?? []).map((c) => (
+        <DeckCard key={c.uid} card={c} />
+      ))}
     </div>
   );
 }
 
-/** The drawer's width (the shell's Drawer, at most 384 wide, less its pad). */
-const DRAWER_W = 352;
-
-/** A card of the deck drawer: its words and upgrades when a finger holds it, its upgrades on a right click. */
+/** A card of the deck drawer: its words on a hover, and held by a right click or a finger with its upgrades (the shell's). */
 function DeckCard(props: { readonly card: CardFaceView & { readonly uid: number } }) {
-  const c = props.card;
-  const peek = usePeek(c, ZONE.deck);
-  const tip = useTip({ title: c.name, line: c.text, extra: peek.extra }, { focusable: false, acts: false });
   return (
-    <span onContextMenu={peek.onContextMenu} {...(peek.extra === undefined ? {} : tip)} {...(peeking(peek) ? { "data-peek": "" } : {})} style={{ display: "inline-block" }}>
-      <Card face={faceOf(c)} w={104} h={146} zone={ZONE.deck} kindWord={false} />
+    <span style={{ display: "inline-block" }}>
+      <Card face={faceOf(props.card)} w={104} h={146} zone={ZONE.deck} kindWord={false} pick />
     </span>
   );
 }

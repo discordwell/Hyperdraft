@@ -6,7 +6,7 @@
 // nothing past the box and nothing that scrolls sideways, every pressed thing a tap's size or more, words at the phone's
 // floors. Wherever the dark gods' offer stands (shape.tsx `offerOf`), it takes a column of its own at the page's right,
 // which scrolls down by itself, so the offer is in sight beside what the page offers, never under its fold. An offered
-// or chosen card peeks its upgrades on a hold, as its words' extra (peek.tsx `usePeek`, LN528).
+// or chosen card shows its upgrades in its explanation held by a finger (the shell's, index.tsx `upgradesOf`; LN528).
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
@@ -30,7 +30,6 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { ZineMap, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { GodsAnswer, Offer, godsAnswer, godsLine } from "../offer.tsx";
-import { usePeek } from "../peek.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
@@ -154,12 +153,11 @@ function Price(props: { readonly n: number; readonly on: ActionKey | null }) {
   );
 }
 
-/** A card offered or chosen: the button that takes it, its face inside, its upgrades the extra of its words on a hold (LN528). */
+/** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined }) {
-  const peek = usePeek(props.face);
-  const tip = useTip({ title: props.face.name, line: props.k === null ? "You can't take it now." : props.take, ...(peek.extra === undefined ? {} : { extra: peek.extra }) });
+  const tip = useTip({ title: props.face.name, line: props.k === null ? "You can't take it now." : props.take });
   return (
-    <span className="col" onContextMenu={peek.onContextMenu} style={{ alignItems: "center", gap: 2, flex: "none" }}>
+    <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
       </ActionButton>
@@ -492,13 +490,11 @@ function PhoneEnding(props: Props) {
   );
 }
 
-/** A card of the deck in the drawer, its upgrades the extra of its words on a hold (LN528). */
+/** A card of the deck in the drawer: its words and upgrades in its explanation, held by a finger (the shell's; LN528). */
 function DeckCard(props: { readonly face: CardFaceView & { readonly uid: number } }) {
-  const peek = usePeek(props.face);
-  const tip = useTip({ title: props.face.name, line: props.face.text, ...(peek.extra === undefined ? {} : { extra: peek.extra }) }, { focusable: false });
   return (
-    <span {...tip} onContextMenu={peek.onContextMenu} style={{ display: "inline-flex", flex: "none" }}>
-      <Card face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} />
+    <span style={{ display: "inline-flex", flex: "none" }}>
+      <Card face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
     </span>
   );
 }

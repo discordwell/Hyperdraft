@@ -64,7 +64,7 @@ const plateOf = (f: FrameRecord): string | null => {
 
 /**
  * The moments the plan's frames unit names, by frame (T4 r4 unit client, 2026-12-20: the line of four kinds; T7 r5: the
- * upgrade peek, the Last Park and the secret ending, the gods' offer at a Rest as a composed screen): the title
+ * Last Park and the secret ending, the gods' offer at a Rest as a composed screen): the title
  * and the new run; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
  * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
  * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
@@ -106,7 +106,6 @@ const NAMED = [
   "sand",
   "hard-captain",
   "reward",
-  "reward-peek",
   "stash",
   "run",
   "run-deck",
@@ -190,13 +189,6 @@ describe("the scripted frames", () => {
     expect(client.engine.legal(hung).map((l) => l.key)).toContain(END.ride);
     const after = obsOf(byId("last-receiver"));
     expect((after.screen.view === "encounter" ? after.screen.enemies : []).map((e) => e.enemy)).toContain("receiver");
-  });
-
-  it("open a card's upgrades on the reward as a right click opens them, and keep them on no other frame (LN528)", () => {
-    // The page holds one peek at a time across pages (peek.tsx `peeks`): a frame placed after the peek's must close it.
-    const panel = /\sdata-peek-close=/;
-    expect(renderFrame(client, byId("reward-peek"), [1440, 900])).toMatch(panel);
-    expect(renderFrame(client, byId("reward"), [1440, 900])).not.toMatch(panel);
   });
 
   it("stand each composed fight in its place: Act 1's on the Holy Stair, the Last Park's in the park", () => {

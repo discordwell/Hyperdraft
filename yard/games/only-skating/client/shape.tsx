@@ -24,14 +24,13 @@
 // levels (`SET`): the layout and the Theatre's set read the same shares, so every figure stands on something. Scuff's art
 // key carries the gods whose blessings she holds (`heroArt`). The client lays its pages out on the desk and on a phone
 // held on its side (`FORMS_LAID`; LN4011 to LN4014): the fight's phone layout and the phone's pages are their own files.
-// Every rule word anchors its term (`TERM`; wiki/terms.ts; LN496, LN606). An offered or chosen card peeks its upgrades on
-// a right click, on a phone a hold (`UpgradesOf`, `PeekHandle`; LN528). Act 4's Last Park and the gods' offer at a Rest
+// Every rule word anchors its term (`TERM`; wiki/terms.ts; LN496, LN606). An offered or chosen card shows its upgrades
+// in its held explanation, the shell's (`UpgradesOf`, `GameClient.upgradesOf`; LN528; the integrator: the shell's own way
+// reached the trunk in the round, so the game's right-click panel went). Act 4's Last Park and the gods' offer at a Rest
 // are composed screens (`COMPOSED`).
 
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
@@ -538,14 +537,6 @@ export const TERM = {
  */
 export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 
-/**
- * The upgrade peek an offered or chosen card carries (peek.tsx `usePeek`: the reward, the Shop, the removal, the fix,
- * the stash, the deck drawer): on the desk a right click opens a panel of its upgrades, each drawn as the card it
- * becomes, closed by a click outside it; on a phone the hold that opens its words shows them as the words' `extra`.
- * A card with no upgrade gives no handler and no extra.
- */
-export type PeekHandle = { readonly onContextMenu: ((e: ReactMouseEvent) => void) | undefined; readonly extra: TipExtra | undefined };
-
 // ---- what each file exports (index.tsx wires these names) ----------------------------------------------------------------
 //
 // engine.tsx    `engine: Engine<Shape>`; re-exports `Shape`, `Model`, `Local`, `Msg` from here for the template's files
@@ -556,11 +547,10 @@ export type PeekHandle = { readonly onContextMenu: ((e: ReactMouseEvent) => void
 // line.tsx      `Line` (the line under her feet: the bar, Grip, the counter), `LandMark` (a foe's landing), `SkateMark`, `Sticker`
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
-// turn.tsx      also `upgradesOf: UpgradesOf` (T7 r5)
+// turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
 // bar.tsx       `RunBar` (RunBarProps): health, coin, parts, the gods' eight places and the debts, deck, map, on every page of a run
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
-// peek.tsx      `usePeek(card: CardFaceView): PeekHandle` and the panel it opens (T7 r5; LN528)
 // views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
 // behind.ts     what a route left behind, on the map's stops
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)

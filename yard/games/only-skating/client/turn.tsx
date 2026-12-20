@@ -13,7 +13,7 @@
 import type { CardFaceView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
@@ -21,6 +21,7 @@ import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
+import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
@@ -226,3 +227,14 @@ export const upgradesOf: UpgradesOf = (card) => {
   }
   return out;
 };
+
+/**
+ * A card's upgrades as the shell's held explanation draws them (game.ts `GameClient.upgradesOf`; LN528, the owner for
+ * every game: "right clicking on a card selection should show upgrades"): the faces `upgradesOf` gives, for the core
+ * card the face was drawn from (table.tsx `viewOfFace`). Null for a face no core card drew, which the game cannot say.
+ */
+export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
+  const view = viewOfFace(face);
+  if (view === undefined) return null;
+  return upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
+}
