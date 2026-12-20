@@ -639,10 +639,11 @@ export class Store {
   }
 
   /**
-   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run, with no words
-   * since the words build): the freeze always to black, Esc too; black to the panels while the profile has not seen
-   * this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing the last
-   * panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks nothing.
+   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
+   * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
+   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing
+   * the last panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks
+   * nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;

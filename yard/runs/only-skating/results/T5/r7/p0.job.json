@@ -1,0 +1,21 @@
+{
+  "stage": "T5",
+  "round": 7,
+  "part": 0,
+  "cwd": "../../../../../../../yard-trunk-lanes/only-skating/gameplay/yard",
+  "argv": [
+    "../../../../../../../yard-trunk-lanes/only-skating/gameplay/yard/harness/bin/yard.ts",
+    "job",
+    "T5",
+    "--game",
+    "only-skating",
+    "--round",
+    "7",
+    "--out",
+    "./p0.json"
+  ],
+  "out": "./p0.json",
+  "log": "./p0.job.log",
+  "pid": 43094,
+  "started": "2026-12-20T17:25:47.076Z"
+}

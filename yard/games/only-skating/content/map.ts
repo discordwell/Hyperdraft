@@ -1,6 +1,7 @@
-// The zine's page: each act's map of branching paths (T4 unit pack, round 1), as the story's rows lay it out (story
-// synthesis 6.1 to 6.3; mechanic synthesis 10) and the core makes it on every seed (run/map.ts `makeMap`). The worked
-// examples are yard/games/stub-map/content/plan.ts and beast's content/map.ts.
+// The zine's page: each act's map of branching paths (T4 unit pack, rounds 1 and 4), as the story's rows lay it out
+// (story synthesis 6.1 to 6.3; mechanic synthesis 8) and the core makes it on every seed (run/map.ts `makeMap`). The
+// worked examples are yard/games/stub-map/content/plan.ts and beast's content/map.ts. Act 4 has one road, the pump room
+// and the Last Park, and no page (LN613); core's acts are three until ask T2-fourth-act, so no page deals it here.
 //
 // The story counts an act's rows from 0 (its opening) to 12 (its boss). Its rows 1, 2 to 5, 7 to 9 and 11 are rows of
 // stops; rows 6 and 10 are scenes every road crosses, with no stop; row 1.5 is home, a talk. So the map has nine rows of
@@ -129,8 +130,8 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 /** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
 /**
- * The acts this pack builds. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home
- * is its Rest; core's `ActNo` holds three acts, so its scenes wait for T4 to build the act.
+ * The acts the map deals. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home is
+ * its Rest; core's `ActNo` holds three acts, so its scenes wait for ask T2-fourth-act (the Last Park is fought in tests).
  */
 const BUILT_ACTS: readonly number[] = [1, 2, 3];
 const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
@@ -199,7 +200,8 @@ export const MAP: MapRules = {
   caseRows: OWN_ROWS,
   follows: FOLLOWS,
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
-  // a part stands behind a hard fight; B5.24-harder-offered).
+  // a part stands behind a hard fight; B5.24-harder-offered). Synthesis 8 asks two or three an act (LN552); Act 3 holds
+  // one hard fight until ask T3-page-adds adds the page's two more, so the least stays one until then.
   counts: { hard: { least: 1, most: 3, ways: 2 } },
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
