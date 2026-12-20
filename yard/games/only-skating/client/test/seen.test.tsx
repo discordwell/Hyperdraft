@@ -8,7 +8,8 @@
 //   stays the newest turn's live control;
 // - the landing marks: none while their keys are not legal (M22), each by the engine's own step (M18);
 // - nothing dealt is drawn before it is dealt (M21, M31); the coin and the debts as the engine has them (M38, M39, M45, M46);
-// - undo only after a play that revealed nothing (M03);
+// - undo only after a play that revealed nothing (M03), and a fight's first play taken back with its opening scene left
+//   gone through;
 // - the opening stash drawn at home, its plate and its two people (found 2).
 //
 // From yard/:
@@ -343,6 +344,31 @@ describe("undo", () => {
     expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
     expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
     expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+  });
+
+  // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
+  // no card could be dragged until it was gone through once more. The core keeps a scene until the next action; the
+  // shell's undo kept the slice the play left, which counted none of its pictures seen.
+  it("takes back a fight's first play with the fight's opening scene left gone through", () => {
+    const { frames } = script();
+    // A scene the map plays as the run comes to a fight (not a seam between acts, which the slice holds itself).
+    const opening = frames.find((f) => f.tags.includes("scene:0") && !f.tags.some((t) => t.startsWith("seam:")) && (f.save as GameState | null)?.screen.screen === "encounter");
+    if (opening === undefined) throw new Error("no scripted scene over a fight");
+    const store = storeOf(opening.save as GameState);
+    const over = () => client.views.over?.(store.getSnapshot().model)?.name ?? null;
+    expect(over()).toMatch(/^scene/);
+    for (let i = 0; i < 20 && over() !== null; i++) store.send({ kind: "local", msg: { t: "scene" } });
+    expect(over()).toBeNull();
+    // A play that reveals nothing, so an undo can take it back.
+    const quiet = store.getSnapshot().legal.find((l) => /^Play (Brace|Ollie)$/.test(store.nameOf(l.key)));
+    if (quiet === undefined) throw new Error("no Brace or Ollie to play");
+    expect(store.press(quiet.key)).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.undoDepth).toBe(1);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+    expect(over()).toBeNull();
   });
 });
 

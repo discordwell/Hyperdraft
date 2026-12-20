@@ -4,7 +4,9 @@
 //
 //   play:<uid>, no target        a drag of the hand card onto the stage              fight.tsx
 //   play:<uid>, aimed            a drag of the hand card onto its foe                fight.tsx (a press on the card,
-//                                (Pressure Flip, Carve)                              then on its foe's plate, too)
+//                                (Pressure Flip, Carve)                              then on its foe's plate or figure,
+//                                                                                    however many foes stand; with one
+//                                                                                    foe, a drag onto the stage too)
 //   endTurn:land:<uid>           a drag of the line onto the foe                     line.tsx `Line` (a press on the
 //                                                                                    foe's landing mark, too)
 //   endTurn:ride, endTurn:       a press on the kicktail sticker                     line.tsx `Sticker` (the E key too)

@@ -1,23 +1,23 @@
 # only-skating: waiting
 
-Play now: `pnpm yard play --game only-skating` serves the copy T7's end built at 11025c1bdd76, of 2026-12-16, 3 days old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T2's end built at a9570bf1ab9b, of 2026-12-19, 10 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 34.2 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
+Bill: 37 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T2 4.2 of 8.9, T4 3.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 99 rows; 54 taken, 42 placed, 3 open, 0 red.
-Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
+Late notes: 164 rows; 81 taken, 79 placed, 4 open, 0 red.
+Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | running | 2 | again | 0.3 h |  |  | - Codex started: pid 97977 at 2026-12-19T15:57:00Z, thread 01a28f05-5923-7362-9764-ff5e819f7836. The |
-| T6 | pending | 3 | again |  | needs T2 |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | pending | 4 | again |  | needs T2, T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
+| T2 | done, listed | 3 | revise |  |  |  | - Report: `run/results/T2/r3/p0/revise.md`. Nothing committed; the lane holds five changed files. |
+| T6 | running | 3 | again |  |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T3 | pending | 4 | again |  | needs T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | pending | 3 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | pending | 6 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
 | T7 | pending | 4 | again |  | needs T4, T6 |  | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
@@ -61,7 +61,7 @@ Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
 - T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
-## Open asks: 39 to the harness, 0 a stage must close, 11 with no stage named, 2 to the owner
+## Open asks: 63 to the harness, 0 a stage must close, 12 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -107,6 +107,30 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN513-holder (to harness, about yard/harness/ledger/rows.json): Row LN513 ("Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the 
 - LN520-holder (to harness, about yard/harness/ledger/rows.json): Row LN520 ("What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household 
 - LN523-holder (to harness, about yard/harness/ledger/rows.json): Row LN523 ("An example in the owner's description names one member of a class, and the design builds the whole class and never the examp
+- LN528-holder (to harness, about yard/harness/ledger/rows.json): Row LN528 ("Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it
+- LN529-holder (to harness, about yard/harness/ledger/rows.json): Row LN529 ("Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change 
+- LN530-holder (to harness, about yard/harness/ledger/rows.json): Row LN530 ("An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are sm
+- LN534-holder (to harness, about yard/harness/ledger/rows.json): Row LN534 ("A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party
+- LN535-holder (to harness, about yard/harness/ledger/rows.json): Row LN535 ("Only Skating's description, on its title, its page and the shelf, is exactly "In the grim darkness of the far future, there 
+- LN536-holder (to harness, about yard/harness/ledger/rows.json): Row LN536 ("Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows
+- LN537-holder (to harness, about yard/harness/ledger/rows.json): Row LN537 ("Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and n
+- LN539-holder (to harness, about yard/harness/ledger/rows.json): Row LN539 ("A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or p
+- LN542-holder (to harness, about yard/harness/ledger/rows.json): Row LN542 ("Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind
+- T2-lane-art (to harness, about yard/loops/steps.ts): The gameplay loop runs a game's client tests (loops/steps.ts clientSteps), and only-skating's read its art run from disk: games/only-skating/client
+- T2-close-picture (to harness, about yard/packages/core/src/content.ts): A case holds a closing line (CaseDef.told, said in the log) and no closing picture. only-skating's story gives 35 of its 44 figh
+- LN545-holder (to harness, about yard/harness/ledger/rows.json): Row LN545 ("Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one.") waits on gate ch
+- T2-client-follows (to harness, about yard/harness/graph.ts): A story stage sent round after the game has a client cannot end. T2 (gameplay lane, no clientFollows in harness/graph.ts) rewrote the bible
+- LN558-holder (to harness, about yard/harness/ledger/rows.json): Row LN558 ("Only Skating has too few cards and one mechanic, spin, clearly dominates it, as Her Mark's first pool did.") waits on adviso
+- LN560-holder (to harness, about yard/harness/ledger/rows.json): Row LN560 ("A gift as built is solved before it is offered: for a deck that lands a 720 at will it is pure upside to take early, and for
+- LN561-holder (to harness, about yard/harness/ledger/rows.json): Row LN561 ("A debt as built never comes due before the boss, because its only earlier trigger, a bail, is always avoidable.") waits on a
+- LN562-holder (to harness, about yard/harness/ledger/rows.json): Row LN562 ("A debt cannot be cleared by dragging out a fight against an easy enemy, burning a little health to stack a line until the fe
+- LN565-holder (to harness, about yard/harness/ledger/rows.json): Row LN565 ("A gift's power is worth its price to a deck that will have to pay the debt, and a gift is more than the fuel for clearing th
+- LN566-holder (to harness, about yard/harness/ledger/rows.json): Row LN566 ("Beating the Bailiff does not simply take the gift away, since that leaves only two sorts of player, the one who clears every
+- LN572-holder (to harness, about yard/harness/ledger/rows.json): Row LN572 ("A run does not come down to the one question of whether the deck lands a 720 at will, so a run without it has other ways to 
+- LN573-holder (to harness, about yard/harness/ledger/rows.json): Row LN573 ("The gifts are near enough in worth that each is taken by some deck, and none is plainly better than the rest.") waits on adv
+- LN574-holder (to harness, about yard/harness/ledger/rows.json): Row LN574 ("The feat that lets a debt go is not also the strongest damage in the game, so a deck that can clear its debts has not thereb
+- LN575-holder (to harness, about yard/harness/ledger/rows.json): Row LN575 ("The measuring players find the strong deck a person finds in his first runs, and a game whose players miss it is tuned to th
+- LN578-holder (to harness, about yard/harness/ledger/rows.json): Row LN578 ("The intro and the story are liked and stand, and the story is made to hang together where it does not.") waits on advisory c
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
@@ -120,3 +144,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-penance-sum (to gameplay, about yard/games/only-skating/mechanics/line/observe.ts): The Sisters' Penance intent gives its rate, 1 for each trick she played this turn, and nothing on the screen hold
 - T7-ridden-forecast (to gameplay, about yard/games/only-skating/mechanics/line/observe.ts): An intent's hit counts the Ridden a ride would stamp only on the first hit that meets a riding line, and none
 - T7-part-words (to gameplay, about yard/games/only-skating/mechanics/line/words.ts): The slice's cold read (T7 r2, run/results/T7/r2/p0/fixer-cold-read-list.txt, 3 trusted readers) did not read cold th
+- T2-client-pins (to graphics, about yard/games/only-skating/client/test/looked.test.tsx): Tests of games/only-skating/client pin the last round's bible, which T2 round 2 wrote again (LN494). (1) test/l

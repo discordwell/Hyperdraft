@@ -2909,6 +2909,149 @@ Rows LN534 to LN542.
   main weakness. The mechanic round makes the pool much larger, with many
   cards for every kind of trick.
 
+### 5.57 Her Mark: try doubling the cards; Only Skating opens on three artifacts (2026-12-19)
+
+> Okay I know I'm using you as a coordinator session so here's a couple
+> for Her Mark
+>
+> 1) I'd like you to try doubling the number of cards! There is going to
+> be some tension re: number of mechanics & card variety. One approach is
+> to look for things that are synergystic in similar ways without being
+> the same, or things that enable multi-strat (e.g. an artifact that makes
+> it so that every time you drink you scry 2).
+>
+> Only Skating: the first selection should have 3 random artifacts, pick 1.
+
+Rows LN545 and LN546.
+
+- **Her Mark's pool is doubled, as a trial.** About as many new offerable
+  cards as the pool holds (100 on the day), with few or no new mechanics.
+  His two roads: cards that work together in like ways without being the
+  same card, and cards and artifacts that join two strategies. The
+  artifact that scries 2 on every drink is his example of the second; the
+  class is built, not the example alone (5.54). Built on the branch
+  `her-pool` on his Mac, designed by a panel first, measured before it is
+  shown, and hosted only on his yes.
+- **A pool grows by like synergy and bridges** (LN546, loose, every game).
+- **Only Skating opens on a pick of one from three random artifacts**
+  (LN545).
+
+### 5.58 Only Skating: the gifts are solved, the tricks are all spin; two attempts at the fix (2026-12-19)
+
+> Yeah, Only Skating has the same issues as Her Mark did originally: not
+> enough cards, one mechanic is clearly dominant.
+>
+> I want to have you try at this and also have a Codex 6.3 Astra try at
+> this. There are a couple of issues with the Gifts of the Dark Gods
+> mechanic. I can easily understand why the players essentially realize
+> that these should be avoided because it's kind of nice throughout the
+> act. None of them are game winners. They are kind of nice. They are nice
+> to have throughout the act and then they come due at the absolute worst
+> possible time in the boss fight. If you land the 720 it's pure upside.
+> If you have the ability to land a 720 consistently, it is pure upside to
+> take it near the beginning, to even seek out campfires. The thing is,
+> unless you crash out and lose your streak, which is completely avoidable
+> because you can always choose to land it, you basically never have to
+> pay that debt until the very end so it comes due at the worst possible
+> time. But if you know that you're able to pay it, You want to try to
+> lock in at the beginning of the act and make sure that it's paid by the
+> end. If you have a deck that has that ability, even if you have one 540,
+> you can find some easy enemy and just burn a little bit of health
+> against them to stack it up and eventually just get there. The thing is
+> I love the theming so I want you to fix the mechanic and not get rid of
+> it. Also the cards that give you a debt are generally kind of shit.
+> Honestly they would not be bad in a deck that was consistently able to
+> pay off. The problem is, there's like an "Oh, gain 2 energy and draw 2
+> cards." Okay that's cool. The problem is that that lets you play the
+> thing that gets you out from the debt that you just took. If you don't
+> have the ability to pay debt consistently, you're kind of fucked taking
+> those. It's a big hit and it's not a very good power. Also the way that
+> if you beat the bailiff, he takes the gift away. Again that really just
+> reinforces that either you're in the golden "pay it off consistently"
+> mode or you'd better not be a heretic.
+>
+> The more I talk about it that way, this is kind of appealing to me
+> because, yeah, in 40k you're an absolute dipshit if you're praying to
+> the dark gods. Chaos just never works out well. So it's like you really
+> do have to have your shit together before you go beseeching chaos. I
+> don't know. The problem is, then, it becomes like a mechanic that's just
+> solved. I do want more with other tricks. I want them to have more,
+> like, parody. Right now it's just all about the spins and it's possible
+> that after the first gift, forcing more difficult clear conditions (or
+> something where you force them to do a clear condition that they haven't
+> done to clear the next gift) is worth it. So, like, each of 4 grabs, 4
+> flips, 4 spins, and 4 grinds. The problem is we also don't want to force
+> a situation where players are incentivized to just stall on weak
+> enemies.
+>
+> I'm going to play maybe once more but check my play. I did something
+> very risky last time where I took it at the campfire before the act
+> boss, which meant I was forced to face the bailiffs. I was honestly not
+> playing very well, basically just freaking gambling. This is
+> unfortunately the problem with balancing around myself: I tend to play
+> greedy and play risky, as opposed to an actual roguelike streak player.
+>
+> But essentially all my runs went the same way: I either hit the
+> consistent 720 ability and took off or I just got wrecked. Some of the
+> gifts are also significantly better than others. And again this is just
+> sort of the way you built it: when you hit that 720, you just do so much
+> damage because it goes from x2 to x4, that Once you have a deck that can
+> consistently clear debt to the Dark Gods, it's also a deck you can just
+> win the game with. Clearly the test players were not able to get those
+> decks consistently and this is why the later enemies have a little bit
+> more health but not that much. Honestly the later enemies will probably
+> just fuck your shit up because, other than the spins, there just aren't
+> a lot of consistent damage-stacking mechanics.
+>
+> The problem is, the thing that's going to make this hard is that,
+> thematically, I like it. I like the idea of you taking on. It needs to
+> be a bit more sinister. I like the sort of intro at the beginning. I
+> basically like the story although it is a bit incoherent unfortunately.
+> The skater who's cursed to never, never touch the ground is actually a
+> well-done story beat. I think it'd be cool for a final Act 4 if there's
+> a redemption arc where she uses this power. The problem is, if she can
+> never touch the ground, she can never land a trick but you can still
+> have a scenario where she's absolutely doing cool tricks.
+
+Rows LN558 to LN592. Said after 17 recorded runs of the slice of
+2026-12-16 (three won, eight lost, five of those at one Act 1 fight).
+
+- **Too few cards, and one mechanic dominates** (LN558), as Her Mark's
+  first pool did.
+- **Two attempts at the fix, kept apart** (LN559): one by the session's
+  own agents, one by a Codex 6.3 Astra agent. Both are kept and shown to
+  him side by side; neither is blended into the other before he sees it.
+- **The gifts stay; the mechanic under them is fixed** (LN564), and the
+  bargain is more sinister (LN577).
+- **What is wrong with the gifts**, each a row: a gift is pure upside for
+  a deck that lands a 720 at will and a trap for any other (LN560); a
+  debt never comes due before the boss, because a bail is always
+  avoidable (LN561); a debt can be cleared by stalling on a weak foe
+  (LN562); the gifts are weak for their price, and one is only fuel for
+  clearing itself (LN565); a beaten Bailiff takes the gift away, which
+  leaves two sorts of player (LN566); the gifts are uneven (LN573); the
+  feat that clears a debt is also the strongest damage in the game, so a
+  deck that can pay has already won (LN574).
+- **Nothing rewards stalling** (LN563, every game).
+- **The gods rarely end well, and the choice is never solved** (LN567,
+  loose). He is drawn to a bargain that asks a deck in order first, and
+  fears a mechanic with one right answer. Both halves are wanted.
+- **The kinds of trick stand level** (LN568), each with a consistent way
+  to stack damage (LN576). A later debt may ask more than the first: his
+  example is an Ultimate of a kind not yet used (LN569, loose).
+- **A run is not "the 720 or wrecked"** (LN572).
+- **The measuring players missed the deck he found** (LN575, every game).
+  It restates 5.11: the self-evaluations find what a strong human finds.
+- **His own play is one reading** (LN571, every game). He plays greedy
+  and risky; a game is balanced against a careful streak player as well.
+  He asked that his play be read (LN570).
+- **The story** (LN578 to LN580): the intro and the story are liked, the
+  story is a bit incoherent, the skater cursed never to touch the ground
+  is a good beat, and a final Act 4 could redeem her through that curse
+  (loose). The story stage had just run again on 5.53 when he said this;
+  these rows are carried to the acts' stages and the next stop's page
+  and do not send the story back a third time today.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

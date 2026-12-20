@@ -81,25 +81,25 @@
       }
     },
     "T2": {
-      "status": "running",
-      "round": 2,
+      "status": "done",
+      "round": 3,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (16.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (25.2 s): Test Files 1 failed | 30 passed (31); Tests 267 passed | 2 skipped (269); FAIL games/only-skating/client tests (61.9 s): Test Files 1 failed | 20 passed (21); Tests 1 failed | 206 passed (207); FAIL games/only-skating/client tests: test/looked.test.tsx failed under load and is not the stage's, run again alone (6.4 s): Test Files 1 failed (1); Tests 1 failed | 19 passed (20) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T2.pnpm-game.log))",
       "work": [
         "several"
       ],
-      "run": "wf_79fe82a9-848",
-      "started": "2026-12-19T15:52:19.806Z",
-      "progress": "2026-12-19T15:52:19.806Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_7e911854-e90",
+      "started": "2026-12-19T18:24:19.788Z",
+      "progress": "2026-12-19T19:03:26.107Z",
+      "merged": "a9570bf1ab9bfc742b266af139c48e63013c2b8b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -108,20 +108,28 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T15:52:19.806Z",
         "cost": null,
-        "read": null
+        "read": 2
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "The opening choice says two where the owner's LN545 asks for three drawn at random. It is T3's row, and the story's sentence, its mark and its test follow the pack.",
+          "`story.seams` (advisory) lists the pack's seams until a page stands before each act's first fight. The bible's seams pass. (waits on ask T7-act-seams)",
+          "35 ways out and 5 ways in are pictures nothing draws, and the pack places no fight's way in and no optional trick. (waits on ask T2-close-picture, T3-line-goal)",
+          "Ten string paths (`gods/...`) and the party key `collectors` carry a cast word; a test lists the ten as waiting. (waits on ask T7-story-ids)",
+          "The ending's two tellings, the party marks on the map and the tip wait on the harness, as in rounds 1 and 2. (waits on ask T2-ending-by-fact, T2-party-mark, T2-tip)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (6)"
+        ]
       },
       "follow": null
     },
     "T6": {
-      "status": "pending",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -130,15 +138,15 @@
         "several",
         "job"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "run": "wf_87f71b01-d7a",
+      "started": "2026-12-19T19:13:52.698Z",
+      "progress": "2026-12-19T19:13:52.698Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -178,7 +186,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": "needs T6",
       "loop": {
         "fix": 0,
         "premise": false,
