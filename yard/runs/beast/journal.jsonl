@@ -2127,3 +2127,7 @@
 {"at":"2026-12-20T19:32:01.865Z","key":"ready|W1|r1|p1","event":"ready","stage":"W1","round":1,"part":1,"work":"look-fix","role":"first"}
 {"at":"2026-12-20T19:32:01.865Z","key":"note-taken|LN231","event":"note","row":"LN231","state":"taken","by":["W1 r1 p0"]}
 {"at":"2026-12-20T19:32:20.205Z","key":"started|W1|r1|p1|wf_7bbb7252-364","event":"started","stage":"W1","round":1,"part":1,"work":"look-fix","run":"wf_7bbb7252-364"}
+{"at":"2026-12-20T20:08:21.784Z","key":"note|LN681","event":"note","row":"LN681","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T20:08:21.784Z","key":"note|LN683","event":"note","row":"LN683","by":"maintainer","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T20:08:21.784Z","key":"note|LN682","event":"note","row":"LN682","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T20:08:21.784Z","key":"intake|2026-12-20T20:08:21.784Z","event":"note","what":"intake","rows":["LN681","LN682"],"fixes":["LN683"]}
