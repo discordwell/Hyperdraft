@@ -42,10 +42,14 @@ export function runCounts(o: DelveObs): RunCounts {
   return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null, health: run.hp, maxHealth: run.maxHp, deck: run.deck.length, lights, keepsakes: run.relics.length };
 }
 
+/** The keepsakes' words while Wren carries none: where one comes from. */
+export const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, the Trader and some events.";
+
 /** The keepsakes carried, in words: which, by name. */
 export function keepsakesWords(o: DelveObs): TipWords {
   const names = o.inner.run.relics.map((r) => r.name);
-  if (names.length === 0) return { title: "Keepsakes", line: "You carry no keepsake yet. A fight won can give you one." };
+  // A4 r4 fixer (2026-12-20; L102): a plain fight gives no keepsake; a hard fight, a boss, the Trader and events do.
+  if (names.length === 0) return { title: "Keepsakes", line: EMPTY_KEEPSAKES };
   return { title: `Keepsakes: ${names.length}`, line: `You carry ${andList(names)}.` };
 }
 

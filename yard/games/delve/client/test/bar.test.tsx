@@ -19,6 +19,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { EVENTS } from "../../content/events.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
@@ -28,6 +29,7 @@ import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
+import { HOSTS } from "../views.tsx";
 
 // ---- a run played by the pack's rules ------------------------------------------------------------------------------
 
@@ -247,6 +249,18 @@ describe("the run bar's numbers", () => {
     const gold = barEls(page(rich)).find((e) => e.attrs["data-value-of"] === VALUE.gold)!.parent!;
     expect(gold.attrs["data-tip"]).toBe(`${rich.run.gold} gold`);
     expect(gold.attrs["data-tip-line"]).toBe(GOLD_LINE);
+  });
+
+  // A4 r4 fixer (2026-12-20; L102, LN443): the gold's tooltip and Tansy's said she sells cards and takes one out. She
+  // sells keepsakes too (economy `fence.relics`), and since A4 r3 an event's choice may cost gold (content/events.ts:
+  // Keld's Bench, the Tinker, the well, Tansy's Cups). What the words say gold buys is read off the pack itself.
+  it("says everything the run's gold buys: the trader's cards and keepsakes, her removal, and the events that cost gold", () => {
+    const eco = game.content.economy;
+    const priced = EVENTS.filter((e) => e.choices.some((c) => c.pays.some((x) => x.k === "gold" && x.n < 0))).map((e) => e.name);
+    expect(priced.length).toBeGreaterThan(0);
+    const wants = [...(eco.fence.cards > 0 ? ["card"] : []), ...(eco.fence.relics > 0 ? ["keepsake"] : []), "out of your deck"];
+    for (const [who, line] of [["the gold", GOLD_LINE], ["Tansy", HOSTS.trader.line]] as const) for (const w of wants) expect(line, `${who}: ${w}`).toContain(w);
+    expect(GOLD_LINE, priced.join(", ")).toMatch(/\bevents?\b/);
   });
 });
 

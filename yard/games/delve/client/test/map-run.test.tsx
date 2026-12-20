@@ -169,7 +169,7 @@ describe("the stops of the map that are no fight", () => {
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
     expect(removals.length).toBeGreaterThan(0);
-    expect(traderLine(fence!, removals.length)).toBe("Buy a card with gold, or pay to take one out of your deck.");
+    expect(traderLine(fence!, removals.length)).toBe("Buy a card, or pay to take one out of your deck.");
     expect(page).toContain(`>${html(traderLine(fence!, removals.length)!)}<`);
     expect(page).toContain(`data-host="trader"`);
     expect(page).toContain(`data-art="bust/trader"`);

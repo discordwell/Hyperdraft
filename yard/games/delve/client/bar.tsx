@@ -137,8 +137,9 @@ function Rested(props: { readonly n: number }) {
   );
 }
 
-/** What gold is for, on the bar: the trader is where it is spent (LN28). */
-export const GOLD_LINE = "Spend it at the Trader. She sells cards, and takes a card out of your deck for a price.";
+/** What gold is for, on the bar: the trader, where it is spent (LN28), and the events whose choices cost it. */
+// A4 r4 fixer (2026-12-20; L102): Tansy sells keepsakes beside her cards, and some events cost gold (content/events.ts).
+export const GOLD_LINE = "Spend it at the Trader on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 
 /** The most keepsakes the bar draws one by one; past it, the rest are one chip with their count, named in its tooltip. */
 export const KEEPSAKES_SHOWN = 6;

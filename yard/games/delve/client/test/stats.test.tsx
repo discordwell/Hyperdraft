@@ -16,12 +16,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import { KIT, KIT_FLAGS } from "../../content/kit.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import client from "../index.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { COUNTS, VALUE } from "../shape.tsx";
-import { Stats, deepestRow, depthWords, runCounts, statLines } from "../stats.tsx";
+import { EMPTY_KEEPSAKES, Stats, deepestRow, depthWords, runCounts, statLines } from "../stats.tsx";
 import { engine } from "../engine.tsx";
 
 /** The pack's observation as the client's engine gives it off the row: every action wrapped. */
@@ -206,6 +207,23 @@ describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6
     expect(typeof numbersOf(drawer(obsOf(fight)))[VALUE.count("lights")]).toBe("number");
     const named = statLines(obsOf(fight)).find((l) => l.id === "keepsakes")!.words;
     if (fight.run.relics.length > 0) expect(named.line).toContain(observe(game, fight).run.relics[0]!.name);
-    else expect(named.line).toBe("You carry no keepsake yet. A fight won can give you one.");
+    else expect(named.line).toBe(EMPTY_KEEPSAKES);
+  });
+
+  // A4 r4 fixer (2026-12-20; L102): with none carried the line said "A fight won can give you one." A plain fight gives
+  // none: a harder fight offers one (economy `eliteRelicOffer`), an Act 1 or 2 boss its own, the Trader sells three, and
+  // some events give one. Each source is read off the pack, and the line names it.
+  it("says where a keepsake comes from while Wren carries none, each source the pack has", () => {
+    const eco = game.content.economy;
+    const sources = [
+      ...(eco.eliteRelicOffer > 0 ? ["hard fights"] : []),
+      ...(Object.values(game.content.relics).some((r) => r.rarity === "boss") ? ["bosses"] : []),
+      ...(eco.fence.relics > 0 ? ["the Trader"] : []),
+      ...(EVENTS.some((e) => e.choices.some((c) => [...givesOf(c), ...(betOf(c) ?? []).flatMap((x) => x.gets)].some((x) => x.k === "keepsake"))) ? ["events"] : []),
+    ];
+    expect(sources.length).toBe(4);
+    const none = statLines(obsOf(RUN[0]!)).find((l) => l.id === "keepsakes")!.words;
+    expect(RUN[0]!.run.relics).toEqual([]);
+    for (const s of sources) expect(none.line, s).toContain(s);
   });
 });

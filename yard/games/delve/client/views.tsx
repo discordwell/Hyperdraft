@@ -1173,7 +1173,8 @@ function SmallCard(props: { readonly layout: { readonly w: number; readonly h: n
  * cast stage's busts of both were drawn on no page.
  */
 export const HOSTS = {
-  trader: { name: "Tansy", line: "She sells cards for gold at your door, and for gold she takes a card out of your deck." },
+  // A4 r4 fixer (2026-12-20; L102): her keepsakes are on her counter beside her cards (economy `fence.relics`).
+  trader: { name: "Tansy", line: "She sells cards and keepsakes for gold at your door, and for gold she takes a card out of your deck." },
   // A4 r3 (2026-12-19; LN469): her bench is an event now, and what she makes there costs.
   smith: { name: "Keld", line: "She makes things from stone and metal, and what she makes costs." },
   surveyor: { name: "Marl", line: "He maps the ground under the hill, and leaves his marks for whoever comes after." },
@@ -1349,8 +1350,10 @@ export function traderLine(fence: { readonly removalUsed: boolean; readonly remo
   const what = buyable > 0 ? "a card" : keepsakes > 0 ? "a keepsake" : null;
   const one = what === "a card" ? "one" : "a card";
   if (fence.removalUsed) return what === null ? null : `Buy ${what} with gold.`;
-  if (removals > 0) return what === null ? "Pay to take a card out of your deck." : `Buy ${what} with gold, or pay to take ${one} out of your deck.`;
-  return what === null ? `Taking a card out of your deck costs ${fence.removalPrice} gold.` : `Buy ${what} with gold. Taking ${one} out of your deck costs ${fence.removalPrice} gold.`;
+  // A4 r4 fixer (2026-12-20; LN34, B5.21-words): beside her two shelves, her keepsakes and her removal's offer, her line
+  // holds the page inside its words at rest (facts.tsx `budgets.service`): the prices under her wares say it is gold.
+  if (removals > 0) return what === null ? "Pay to take a card out of your deck." : `Buy ${what}, or pay to take ${one} out of your deck.`;
+  return what === null ? `Taking a card out of your deck costs ${fence.removalPrice} gold.` : `Buy ${what}. Taking ${one} out of your deck costs ${fence.removalPrice} gold.`;
 }
 
 /** The gap between the cards of the trader's removal row, in px. */

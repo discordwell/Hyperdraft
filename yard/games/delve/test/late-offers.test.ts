@@ -27,7 +27,9 @@ function tiersIn(act: 1 | 2 | 3): { readonly reward: ReadonlyMap<number, number>
   for (let i = 0; i < ROLLS; i++) {
     for (const o of rollCardOffer(game, run, `offer/late-${act}-${i}` as RngKey, OFFER_TIERS[i % OFFER_TIERS.length]!)) reward.set(o.tier, (reward.get(o.tier) ?? 0) + 1);
     run.fenceVisits = i;
-    for (const c of rollFenceStock(game, run).cards) trader.set(c.offer.tier, (trader.get(c.offer.tier) ?? 0) + 1);
+    // A4 r4 fixer (2026-12-20; LN439): her second shelf's own cards (ADDENDUM-12, LN538) are late offers too.
+    const stock = rollFenceStock(game, run);
+    for (const c of [...stock.cards, ...(stock.secondShelf ?? [])]) trader.set(c.offer.tier, (trader.get(c.offer.tier) ?? 0) + 1);
   }
   return { reward, trader };
 }
