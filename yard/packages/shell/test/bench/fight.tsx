@@ -22,6 +22,7 @@ import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
 import { Peek } from "../../../../harness/scaffold/client/fight.tsx";
 import { END_COLUMN, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "../../../../harness/scaffold/client/table.tsx";
 import type { Bench, Model, Shape } from "./engine.tsx";
+import { HeldThings } from "./held.tsx";
 import { SLOTS, widthOf } from "./engine.tsx";
 
 type Props = ViewProps<Shape>;
@@ -111,7 +112,7 @@ export function Fight(props: Props) {
   const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <RunBar style={{ ...at(l.bar) }} left={<BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} />} right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />} variant={null} />
+      <RunBar style={{ ...at(l.bar) }} left={<><BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} /><HeldThings /></>} right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />} variant={null} />
       <Plate plate={heroPlate(o.inner, enc, v, hp)} name="You" rect={placed(HERO).plate} />
       {enemies.map((e) => {
         const spot = placed(enemyId(e.uid));
@@ -137,7 +138,7 @@ export function Fight(props: Props) {
             const lift = f.lift(i);
             return (
               <ActionButton key={`b-${uid}`} actionKey={lift} control={`lift-${i}`} style={{ position: "absolute", ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-                <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
+                <Card face={{ ...faceOf(c), id: c.card, cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
               </ActionButton>
             );
           })}
@@ -147,7 +148,7 @@ export function Fight(props: Props) {
             const uid = c.uid as unknown as number;
             const r = row[k]!;
             const placeable = f.placeable(uid);
-            const face = <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
+            const face = <Card face={{ ...faceOf(c), id: c.card, cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
             const style = { position: "absolute", left: r.x, top: r.y, zIndex: k + 1, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const hover = { onPointerEnter: () => setPeek(uid), onPointerLeave: () => setPeek((p) => (p === uid ? null : p)) };
             return choice === null ? (
@@ -187,7 +188,7 @@ export function Fight(props: Props) {
       <DragLayer
         faceOf={(uid) => {
           const c = deck.get(uid);
-          return c === undefined ? null : { ...faceOf(c), cost: null };
+          return c === undefined ? null : { ...faceOf(c), id: c.card, cost: null };
         }}
       />
     </div>
