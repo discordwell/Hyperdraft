@@ -116,7 +116,7 @@ describe("a run saved on the hosted build b5251c643 (ADDENDUM-15 item 0)", () =>
     for (const f of SAVES) {
       const env = saved(f);
       const head = engine.contentHash(env.variant)!;
-      const moved = engine.migrateSave(env.state, env.contentHash, head) as DelveState | null;
+      const moved = engine.migrateSave!(env.state, env.contentHash, head) as DelveState | null;
       expect(moved, `${f}: ${env.contentHash} onto ${head}`).not.toBeNull();
       expect(moved!.inner.contentHash, f).toBe(head);
       expect(moved!.inner.run.deck, f).toEqual(env.state.inner.run.deck);
