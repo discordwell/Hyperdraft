@@ -193,7 +193,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **Whose feat a god takes** is the arm's (section 3).
 - **The counter** (LN615). The rule is never printed. While she owes, once the bar is within three symbols of letting
   the next debt go, a line under the bar says so: "Land 2 more grinds to clear the debt", and with one feat on the bar
-  and a second debt owed, "Land 3 more to clear both debts". The missing symbols are drawn as outlines.
+  and a second debt owed, "Land 3 more to clear both debts". It names a kind only when no other kind would do: where
+  a grind or a flip clears both, it says "Land 1 more" (7.1). The missing symbols are drawn as outlines.
 - **One function** makes both the counter's words and the settlement at the landing (draft-codex). It takes the bar,
   the act, the debts in order, the feats seen and the arm's rule for kinds, and returns the most debts disjoint feats
   let go and the fewest symbols missing for one more. The shortage is worked out from the bar each time and is never
@@ -1381,6 +1382,9 @@ in `test/`, and a part that waits on an ask is a named todo there.
   open (LN154).
 - Act 4's rules are built before ask `T2-fourth-act` is answered (section 12 had them wait). Only dealing the Last Park
   on the map waits.
+- A fight's close answers every offer she passed since her last fight, so an offer she moved on from is counted as one
+  she walked on from (LN322, LN594).
+- The board says a fight's coin as its range, "10 to 20 coin", never its middle alone.
 
 **Waits on asks.**
 
