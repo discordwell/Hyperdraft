@@ -6,8 +6,9 @@
 // [data-action-key="removeCard:4"] is not on the service page"). On a hand-made shop (input/behind-page.ts): the opener
 // pressed, then the removal; the way back holds nothing changed; a second press where the opener was takes nothing; and
 // each way a game can break it fails, named, never by a hang. A removal two and three presses away (input/behind-page.ts
-// `chainPage`): pressed through from where the way starts, each part backed out of by its own way back, each control
-// of the way pressed twice. The same by a finger: input/phone-behind.touch.spec.ts.
+// `chainPage`): pressed through from where the way starts, each part backed out of by its own way back (a drawer's one
+// BACK kept across its parts counts where each press of it is a step back), each element of each control of the way
+// pressed twice. The same by a finger: input/phone-behind.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
