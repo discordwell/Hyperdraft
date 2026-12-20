@@ -35,7 +35,7 @@ import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/p
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { choiceLine, forgeRaises, offerWords } from "../views.tsx";
+import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { keepersHeld } from "../stats.tsx";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
@@ -471,6 +471,23 @@ describe("what the second touch player left open (delve-merge)", () => {
         }
     }
     expect(held).toBeGreaterThan(3);
+  });
+
+  // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
+  // what a raise takes here was missing.
+  it("draws the opening reward's forge, its line of what a raise takes, under the opening's lines on every phone", () => {
+    const s = frame(FRAME.opening);
+    const short = forgeShort(client.engine.observe(s));
+    expect(short).not.toBeNull();
+    for (const size of PHONES) {
+      const { markup } = onPhone(s, size);
+      expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
+      expect(markup, at(size)).toContain(html(short!));
+      const lines = boxOf(tagsWith(markup, { "data-opening-lines": null })[0]!);
+      const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
+      expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);
+      expect(forge.y + forge.h, at(size)).toBeLessThanOrEqual(size.h);
+    }
   });
 
   // Fault (5b): a foe's status line stood in its plate's foot as on the desk, where a phone's plate has no room, and its

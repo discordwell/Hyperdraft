@@ -141,13 +141,17 @@ export const COL_W = 156;
 export const TILE = { w: 140, h: 52 } as const;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
+/** The least room the forge stands in: its head and the room round it. */
+export const FORGE_LEAST = 4 + FORGE_HEAD + 4;
 const TILE_GAP = 4;
 
 /** The forge in the column's room `r`: its slab, its head, as many tiles as stand whole; the rest scroll. */
 function forgeParts(r: Rect, tiles: number): { readonly parts: Part[]; readonly scrolls: boolean } {
-  // A column too short for the forge's head and a tile (the opening's lines over a forge a variant's ore opened) scrolls
-  // down to it.
-  if (r.h < 4 + FORGE_HEAD + 4 + TILE.h + 4) return { parts: [], scrolls: tiles > 0 };
+  // A column too short for the forge's head scrolls down to it; one too short for a tile under the head (the opening's
+  // lines over the forge on a short phone) shows the head, which says what a raise takes here, its tiles scrolling under.
+  if (r.h < FORGE_LEAST) return { parts: [], scrolls: tiles > 0 };
+  // The head alone is the forge's whole room then, so no tile stands cut at its foot.
+  if (r.h < FORGE_LEAST + TILE.h + 4) return { parts: [part("forge", "area", { ...r, h: FORGE_LEAST }), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })], scrolls: tiles > 0 };
   const parts: Part[] = [part("forge", "area", r), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })];
   const top = r.y + 4 + FORGE_HEAD + 4;
   const fit = Math.max(0, Math.floor((r.y + r.h - 4 - top + TILE_GAP) / (TILE.h + TILE_GAP)));
@@ -287,8 +291,11 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   let top = col.y;
   if (need.kind === "opening") {
     // The opening's two lines (views.tsx `OPENING_STORY`, `OPENING_RULE`) at 13 px in the column, over the forge if any.
-    // The opening's lines take the column down to the ways on; on a short phone they scroll inside it.
-    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, ways.top - (ways.parts.length > 0 ? GAP : 0) - top);
+    // The opening's lines take the column down to the ways on, less the forge's head where it holds raises; on a short
+    // phone they scroll inside it. Regression (delve-merge, 2026-12-20; the second touch player at 800 and 750): they
+    // took the whole column, the forge drew nothing, and its line of what a raise takes was missing.
+    const forge = need.tiles > 0 ? FORGE_LEAST + GAP : 0;
+    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, ways.top - (ways.parts.length > 0 ? GAP : 0) - top - forge);
     parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
     top += h + GAP;
   } else {
