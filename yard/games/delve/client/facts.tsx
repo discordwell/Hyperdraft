@@ -13,7 +13,7 @@
 // it. A moment the script cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
 
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cardsForSale, createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
 import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -308,11 +308,14 @@ const TOUGH = { hp: 999, maxHp: 999 } as const;
 /** A run's gold as given, set as `withHealth` sets health. */
 const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
 
-/** The gold at the trader that pays for her removal and still reaches her cheapest card after it. */
+/**
+ * The gold at the trader that pays for her removal and still reaches her cheapest card after it, on either of her shelves
+ * (core `cardsForSale`; ADDENDUM-12, 2026-12-19: it read her first shelf alone).
+ */
 function staysAfterRemoval(s: S): number {
   const o = engine.observe(s).inner.screen;
   if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
-  const unsold = o.cards.filter((c) => !c.sold).map((c) => c.price);
+  const unsold = cardsForSale(o).filter((c) => !c.slot.sold).map((c) => c.slot.price);
   if (unsold.length === 0) throw new Missed("the trader sells no card");
   return o.removalPrice + Math.min(...unsold);
 }

@@ -72,9 +72,15 @@ const economy: Economy = {
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
   // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds and
-  // test/pool/rules.test.ts holds these to; draft numbers). Tansy's counter shows three cards and two keepsakes, her own
-  // two among them (core fence.ts draws common to rare and "fence").
-  fence: { cards: 3, relics: 2, halfPrice: 0 },
+  // test/pool/rules.test.ts holds these to; draft numbers). Her own two keepsakes are among hers (core fence.ts draws
+  // common to rare and "fence").
+  // LN538, LN541 (the owner, 2026-12-19: "Shops should offer more cards ... the card selection is just the same 3 cards
+  // you'd get after a fight"; "doing everything spirelike when it comes to eco is fine"): Spire's shop
+  // (docs/yard/research/spire-economy.md, its Shop page): five cards drawn as a fight's are, one of them at half price;
+  // two of her own that no fight offers (content/pool/trader.ts), a fifth dearer, as Spire's colourless cards are; and
+  // three keepsakes. Was three cards, two keepsakes and no half price. Her prices stood in Spire's proportions already
+  // and are as they were: cards 50, 75 and 150, keepsakes 150, 250 and 300, the removal 75 rising by 25.
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },

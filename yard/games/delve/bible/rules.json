@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, a Glowworm Jar and a Ore Cart keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, a Glowworm Jar, an Ore Cart and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",

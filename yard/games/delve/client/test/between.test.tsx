@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -543,7 +543,8 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    expect(peeks(pageOf(storeOf(s)))).toBe(fence!.cards.length + removals.length);
+    // ADDENDUM-12 (2026-12-19; LN538): both her shelves.
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + removals.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {

@@ -1,0 +1,174 @@
+// The Trader's shelves (ADDENDUM-12 part 2, 2026-12-19; LN538, LN541): five cards a fight could offer, one at half price
+// and marked so; her own shelf of two cards no fight gives; three keepsakes, each drawn with its price whether or not the
+// gold reaches it, those out of reach dimmed and saying why. Every ware stands in the window at the sizes the game is
+// played at.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { FenceView } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { engine } from "../engine.tsx";
+import { script } from "../facts.tsx";
+import client from "../index.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
+import { FRAME } from "../shape.tsx";
+import { BAR, stockLine, wareSize } from "../views.tsx";
+
+const frames = script(null).frames;
+const frame = (id: string): DelveState => {
+  const f = frames.find((x) => x.id === id);
+  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
+  return f.save as DelveState;
+};
+
+const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+
+const boxOf = (w: number, h: number) => {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return b.box;
+};
+
+/** A store over delve's client holding `s`, as the graphics loop loads a frame. */
+function storeOf(s: DelveState): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  store.settleNow();
+  return store;
+}
+
+const pageOf = (store: Store<Shape>, w = 1440, h = 900): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf(w, h) })));
+
+const withGold = (s: DelveState, gold: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, gold } } });
+
+const fenceOf = (s: DelveState): FenceView => {
+  const v = engine.observe(s).inner.screen;
+  if (v.view !== "fence") throw new Error(`not at the trader: ${v.view}`);
+  return v;
+};
+
+/** The markup of the page's element that opens with `attr`, to its zone's end: the next zone, or the page's end. */
+function zone(page: string, attr: string): string {
+  const at = page.indexOf(attr);
+  if (at < 0) return "";
+  const next = ['data-zone="shop"', 'data-zone="own"', 'data-zone="keepsakes"', 'data-zone="remove"', 'data-control="remove"'].map((z) => page.indexOf(z, at + attr.length)).filter((i) => i > at);
+  return page.slice(at, next.length === 0 ? undefined : Math.min(...next));
+}
+
+const count = (s: string, of: string): number => s.split(of).length - 1;
+
+describe("the Trader's shelves (LN538, LN541)", () => {
+  const base = frame(FRAME.trader);
+  const fence = fenceOf(base);
+  const prices = game.content.economy.cardPrice as Readonly<Record<string, number>>;
+
+  it("holds Spire's shop: five cards, one at half price, two of her own, three keepsakes", () => {
+    expect(fence.cards).toHaveLength(5);
+    expect(fence.cards.filter((c) => c.price < prices[c.card.rarity]!)).toHaveLength(1);
+    expect(fence.secondShelf).toHaveLength(2);
+    expect(fence.relics).toHaveLength(3);
+  });
+
+  it("draws five cards on her first shelf, the one at half price marked and its full price struck out", () => {
+    const page = pageOf(storeOf(withGold(base, 999)));
+    const shop = zone(page, 'data-zone="shop"');
+    for (const c of fence.cards) expect(shop, c.card.name).toContain(html(c.card.name));
+    expect(count(shop, "data-stock=")).toBe(0);
+    expect(count(shop, "data-half-price")).toBe(1);
+    expect(shop).toContain(">Half price<");
+    const half = fence.cards.find((c) => c.price < prices[c.card.rarity]!)!;
+    expect(shop).toMatch(new RegExp(`data-full-price=""[^>]*>${prices[half.card.rarity]}</s><span>${half.price}</span>`));
+    expect(shop).toContain(html(stockLine("open", half.price, 999, "card", prices[half.card.rarity])));
+    // Only the half price is struck out.
+    expect(count(shop, "data-full-price")).toBe(1);
+  });
+
+  it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {
+    const page = pageOf(storeOf(withGold(base, 999)));
+    const own = zone(page, 'data-zone="own"');
+    expect(page).toContain(">Only at Tansy&#x27;s<");
+    expect(page.indexOf("data-own-caption")).toBeLessThan(page.indexOf('data-zone="own"'));
+    for (const c of fence.secondShelf!) {
+      expect(own, c.card.name).toContain(html(c.card.name));
+      expect(own, c.card.name).toContain(`<span>${c.price}</span>`);
+      const def = game.content.cards[c.card.card];
+      expect(def !== undefined && def.type !== "junk" && def.fenceOnly === true, c.card.name).toBe(true);
+    }
+    expect(zone(page, 'data-zone="shop"')).not.toContain(html(fence.secondShelf![0]!.card.name));
+    // Each is bought with its own key, a control of its own.
+    const keys = engine.observe(withGold(base, 999)).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && fence.secondShelf!.some((c) => l.action.t === "inner" && l.action.action.t === "buyCard" && c.card.card === l.action.action.card));
+    expect(keys).toHaveLength(2);
+    for (const l of keys) expect(own).toContain(`data-action-key="${html(l.key)}"`);
+  });
+
+  it("draws every keepsake with its price, in reach or not, and says why one is out of reach", () => {
+    const dear = Math.max(...fence.relics.map((r) => r.price));
+    const cheap = Math.min(...fence.relics.map((r) => r.price));
+    expect(cheap).toBeLessThan(dear);
+    const gold = cheap;
+    const s = withGold(base, gold);
+    const legal = engine.observe(s).legal;
+    const page = pageOf(storeOf(s));
+    const kept = zone(page, 'data-zone="keepsakes"');
+    expect(count(kept, "data-keepsake-ware=")).toBe(3);
+    for (const r of fence.relics) {
+      const ware = kept.slice(kept.indexOf(`data-keepsake-ware="${r.relic}"`));
+      const one = ware.slice(0, Math.max(0, ware.indexOf("data-keepsake-ware=", 1)) || undefined);
+      expect(one, r.name).toContain(html(r.name));
+      expect(one, r.name).toContain(`<span>${r.price}</span>`);
+      const key = legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyRelic" && l.action.action.relic === r.relic)?.key;
+      if (r.price <= gold) {
+        expect(key, r.name).toBeDefined();
+        expect(one, r.name).toContain(`data-action-key="${html(key as ActionKey)}"`);
+        expect(one, r.name).toContain(html(stockLine("open", r.price, gold, "keepsake")));
+      } else {
+        expect(key, r.name).toBeUndefined();
+        expect(one, r.name).toContain('data-stock="short"');
+        expect(one, r.name).toContain(html(`${stockLine("short", r.price, gold, "keepsake")} ${r.text}`));
+        expect(one, r.name).toContain("color:var(--hot)");
+      }
+    }
+  });
+
+  it("marks a keepsake bought on this visit as bought, at rest", () => {
+    const r0 = [...fence.relics].sort((a, b) => a.price - b.price)[0]!;
+    const s = withGold(base, 999);
+    const key = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyRelic" && l.action.action.relic === r0.relic)!.key;
+    const store = storeOf(s);
+    store.settleNow();
+    expect(store.press(key)).toBeNull();
+    store.settleNow();
+    const kept = zone(pageOf(store), 'data-zone="keepsakes"');
+    const ware = kept.slice(kept.indexOf(`data-keepsake-ware="${r0.relic}"`));
+    expect(ware.slice(0, 400)).toContain('data-stock="sold"');
+    expect(count(kept, "data-sold-mark")).toBe(1);
+    expect(kept).toContain(html(stockLine("sold", r0.price, 0, "keepsake")));
+  });
+
+  it("stands both her rows, her line and her way out in the window at every size the game is played at", () => {
+    const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length };
+    for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+      const box = boxOf(w, h);
+      const size = wareSize(box.size, n);
+      const room = box.size.w - 32;
+      // Her bust (square, a ware's height) and five cards; her own two and three keepsakes, two groups.
+      const first = size.h + 36 + 5 * size.w + 4 * 14;
+      const second = 5 * size.w + 3 * 14 + 36;
+      const tall = 36 + 44 + 3 * 12 + 2 * (size.h + 30) + 24;
+      expect([w, h, first <= room, second <= room, tall <= box.size.h - BAR - 32]).toEqual([w, h, true, true, true]);
+      // Never larger than a card, and no smaller than a hand card at its least (table.tsx HAND_LEAST is 80).
+      expect(size.w).toBeLessThanOrEqual(152);
+      expect(size.w).toBeGreaterThanOrEqual(120);
+      expect(pageOf(storeOf(base), w, h)).toContain(`width:${size.w}px`);
+    }
+  });
+});

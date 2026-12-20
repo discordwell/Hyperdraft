@@ -112,13 +112,24 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
 
   it("break: Drive Home still stated by the fires before it (round 2's count), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:fires before it this Work" : w));
-    expect(disagreements(game, old)).toEqual(["Drive Home: reads course:Cairns standing on the course", "Drive Home: states course:fires before it this Work, which no card's data reads"]);
+    // ADDENDUM-12 (2026-12-19; LN538): the trader's Cairn Hammer counts the Cairns too, and the break catches it as well.
+    expect(disagreements(game, old)).toEqual([
+      "Drive Home: reads course:Cairns standing on the course",
+      "Drive Home: states course:fires before it this Work, which no card's data reads",
+      "Cairn Hammer: reads course:Cairns standing on the course",
+      "Cairn Hammer: states course:fires before it this Work, which no card's data reads",
+    ]);
   });
 
   // Round 5 (16.3): the three roads' old statements, each run through the same agreement example.
   it("break: Drive Home stated by every thing standing (round 4's count), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:things standing on the course" : w));
-    expect(disagreements(game, old)).toEqual(["Drive Home: reads course:Cairns standing on the course", "Drive Home: states course:things standing on the course, which no card's data reads"]);
+    expect(disagreements(game, old)).toEqual([
+      "Drive Home: reads course:Cairns standing on the course",
+      "Drive Home: states course:things standing on the course, which no card's data reads",
+      "Cairn Hammer: reads course:Cairns standing on the course",
+      "Cairn Hammer: states course:things standing on the course, which no card's data reads",
+    ]);
   });
 
   it("break: Temper stated as growing with the turns (round 4's Temper), caught by the agreement example", () => {

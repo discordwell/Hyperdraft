@@ -22,7 +22,7 @@ import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -255,7 +255,9 @@ describe("the stops of the map that are no fight", () => {
     expect(sold.length).toBe(1);
     expect(short.length).toBeGreaterThan(0);
     const page = pageOf(storeOf(r.state));
-    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"') < 0 ? undefined : page.indexOf('data-zone="remove"'));
+    // Her first shelf, to her own shelf, her keepsakes or her removal (ADDENDUM-12, 2026-12-19; LN538).
+    const ends = ['data-zone="own"', 'data-zone="keepsakes"', 'data-zone="remove"'].map((z) => page.indexOf(z)).filter((i) => i > page.indexOf('data-zone="shop"'));
+    const shop = page.slice(page.indexOf('data-zone="shop"'), ends.length === 0 ? undefined : Math.min(...ends));
     expect(shop.split('data-stock="sold"').length - 1).toBe(1);
     expect(shop.split("data-sold-mark").length - 1).toBe(1);
     expect(shop).toContain(html(stockLine("sold", sold[0]!.price, gold)));
@@ -332,14 +334,17 @@ describe("the stops of the map that are no fight", () => {
     expect(page).toContain(">Buy a card with gold.<");
     expect(page).not.toContain("take one out");
     expect(page).not.toContain('data-zone="remove"');
-    // The trader's own gold reaches none of her cards once the removal is paid: she is left.
-    const left = engine.step(s, remove.key);
-    if (!left.ok) throw new Error(left.reason);
+    // With gold that pays her removal and reaches nothing after it, on either shelf or among her keepsakes, she is left
+    // (ADDENDUM-12, 2026-12-19: the frame's own gold did this while she sold three cards; at half price one stays in reach).
     const was = engine.observe(s).inner.screen;
-    const prices = was.view === "fence" ? was.cards.map((c) => c.price) : [];
+    const wares = was.view === "fence" ? [...cardsForSale(was).map((c) => c.slot.price), ...was.relics.map((r) => r.price)] : [];
+    expect(wares.length).toBeGreaterThan(0);
+    const lean: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: (was.view === "fence" ? was.removalPrice : 0) + Math.min(...wares) - 1 } } };
+    const leanRemove = engine.observe(lean).legal.find((l) => l.action.t === "inner" && l.action.action.t === "removeCard")!;
+    const left = engine.step(lean, leanRemove.key);
+    if (!left.ok) throw new Error(left.reason);
     const goldLeft = engine.observe(left.state).inner.run.gold;
-    expect(prices.length).toBeGreaterThan(0);
-    expect(prices.every((p) => p > goldLeft)).toBe(true);
+    expect(wares.every((p) => p > goldLeft)).toBe(true);
     expect(engine.observe(left.state).inner.screen.view).not.toBe("fence");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 0 } } };
     const o = engine.observe(poor);

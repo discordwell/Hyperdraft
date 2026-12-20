@@ -20,7 +20,8 @@
 // credits, then the title.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, CardView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import { cardsForSale } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -1182,13 +1183,18 @@ export type Host = keyof typeof HOSTS;
 /** The size of a host's bust beside the row of cards they offer: a card's height. */
 const HOST = CARD.h;
 
-/** A host's bust beside the row of cards they offer, left of it, outside the row's own box: a picture, never a control. */
-function HostBust(props: { readonly who: Host }) {
+/**
+ * A host's bust beside the row of cards they offer, left of it, outside the row's own box: a picture, never a control.
+ * `size`: drawn at that size as the row's first thing, in its flow (the trader's, whose row of five fills the width).
+ */
+function HostBust(props: { readonly who: Host; readonly size?: number }) {
   const h = HOSTS[props.who];
   const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
+  const size = props.size ?? HOST;
+  const at: CSSProperties = props.size === undefined ? { position: "absolute", right: "calc(100% + 28px)", top: 0 } : { flex: "none", alignSelf: "flex-start" };
   return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ position: "absolute", right: "calc(100% + 28px)", top: 0, width: HOST, height: HOST, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={HOST} h={HOST} fit="contain" />
+    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ ...at, width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+      <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
     </span>
   );
 }
@@ -1201,16 +1207,18 @@ function HostBust(props: { readonly who: Host }) {
  * B5.29-page-says): the price costs that much gold, and a card taken out leaves the deck.
  *
  * A card she sells is drawn as what it is now (`stock`). Bought on this visit, it stands faded under the deck's glyph,
- * with no price under it; past the gold's reach, its face is dimmed and its tooltip says the gold it costs and the gold
- * there is. Regression (G2 r2, looker-rules 1, looker-first-timer F7: a card bought stood in her row at its price, faded
- * as a card the gold did not reach was, and only its hover said "Sold."; looker-screen 10: a card the gold did not reach
- * was drawn at full ink and its tooltip said "Buy it for 75 gold.").
+ * with no price under it; past the gold's reach, its face is dimmed, its price in the removal's rose, and its tooltip says
+ * the gold it costs and the gold there is. Regression (G2 r2, looker-rules 1, looker-first-timer F7: a card bought stood
+ * in her row at its price, faded as a card the gold did not reach was, and only its hover said "Sold."; looker-screen 10:
+ * a card the gold did not reach was drawn at full ink and its tooltip said "Buy it for 75 gold."). `size`: drawn at that
+ * size, laid out at a card's (her shelves, which the window's width sets). `full`: its price before her half price
+ * (ADDENDUM-12, 2026-12-19; LN538), drawn struck out before its price, the card marked "Half price".
  */
-function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly leaves?: boolean; readonly stock?: Stock }) {
+function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly size?: Size; readonly leaves?: boolean; readonly stock?: Stock; readonly full?: number | undefined }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useTip({ title: f.said.title, line: `${props.line} ${f.said.line}` });
   const names = useSnap().shell.settings.labels;
-  const size = props.small === true ? SMALL : CARD;
+  const size = props.small === true ? SMALL : (props.size ?? CARD);
   const layout = props.small === true ? smallLayout(names) : CARD;
   const stock = props.stock ?? "open";
   const on = props.k === null ? null : [props.k as string];
@@ -1226,16 +1234,42 @@ function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; r
                 <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
               </SmallCard>
             </span>
-            {stock === "sold" && <SoldMark />}
+            {stock === "sold" && <SoldMark glyph="deck" />}
+            {props.full !== undefined && stock !== "sold" && <HalfMark />}
           </span>
         </ActionButton>
       </Peekable>
-      {/* A card bought keeps its price's room, so nothing in her row moves (B5.13). */}
-      <span className="display" {...costs} {...(props.leaves === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: props.k === null ? 0.5 : 1, visibility: stock === "sold" ? "hidden" : undefined }}>
-        {props.leaves === true && <Glyph name="out" size={18} />}
-        <Glyph name="gold" size={18} />
-        <span>{props.price}</span>
-      </span>
+      <WarePrice price={props.price} stock={stock} reach={props.k !== null} out={props.leaves === true} full={props.full} claims={costs} />
+    </span>
+  );
+}
+
+/**
+ * A ware's price under it: the gold glyph and the price, a card she takes out the removal's glyph before it, a half
+ * price the full one struck out before it; in the removal's rose while the gold does not reach it. A ware bought keeps
+ * its price's room, so nothing in her row moves (B5.13).
+ */
+function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly reach: boolean; readonly claims: Readonly<Record<string, string>>; readonly out?: boolean; readonly full?: number | undefined }) {
+  const { price, stock, reach, out, full } = props;
+  return (
+    <span className="display" {...props.claims} {...(out === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: reach ? 1 : 0.75, color: stock === "short" ? "var(--hot)" : undefined, visibility: stock === "sold" ? "hidden" : undefined }}>
+      {out === true && <Glyph name="out" size={18} />}
+      <Glyph name="gold" size={18} />
+      {full !== undefined && (
+        <s data-full-price="" style={{ opacity: 0.6 }}>
+          {full}
+        </s>
+      )}
+      <span>{price}</span>
+    </span>
+  );
+}
+
+/** Over a card at her half price (ADDENDUM-12, 2026-12-19; LN538): the words, on a slip at its top. A picture, never a control. */
+function HalfMark() {
+  return (
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", borderRadius: 999, background: "var(--paper)", border: "var(--stroke) solid var(--hot)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+      Half price
     </span>
   );
 }
@@ -1246,20 +1280,59 @@ export type Stock = "open" | "sold" | "short";
 /** How strongly a card she sells is inked, by what it is now. */
 const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
 
-/** The tooltip's first line on a card she sells, by what it is now. */
-export function stockLine(stock: Stock, price: number, gold: number): string {
-  if (stock === "sold") return "You bought it. It's in your deck now.";
+/**
+ * The tooltip's first line on a ware she sells, by what it is now: a card, or a keepsake (`thing`). `full`: a card at her
+ * half price, its price before it (ADDENDUM-12, 2026-12-19; LN538).
+ */
+export function stockLine(stock: Stock, price: number, gold: number, thing: "card" | "keepsake" = "card", full?: number): string {
+  if (stock === "sold") return thing === "card" ? "You bought it. It's in your deck now." : "You bought it. You keep it for the rest of the run.";
   if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
-  return `Buy it for ${price} gold.`;
+  return full === undefined ? `Buy it for ${price} gold.` : `Half price: buy it for ${price} gold, not ${full}.`;
 }
 
-/** The deck's glyph over a card bought on this visit: it is in the deck now. A picture, never a control. */
-function SoldMark() {
+/** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake. A picture, never a control. */
+function SoldMark(props: { readonly glyph: "deck" | "relic" }) {
   return (
     <span aria-hidden="true" data-sold-mark="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
       <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--ink)" }}>
-        <Glyph name="deck" size={34} />
+        <Glyph name={props.glyph} size={34} />
       </span>
+    </span>
+  );
+}
+
+/** A keepsake she sells, as the Fence's view holds it. */
+type KeepsakeForSale = FenceView["relics"][number];
+
+/**
+ * A keepsake she sells (ADDENDUM-12, 2026-12-19; LN538, LN541): its picture and name, a card's size, the whole of it the
+ * button that buys it, its price under it as a card's is, and what it does in its tooltip (as Spire's shop holds its
+ * relics). Drawn whether or not the gold reaches it: out of reach, dimmed, its price in the removal's rose, and its
+ * tooltip says the gold it costs and the gold there is; bought, faded under the keepsake's glyph. Regression: only a
+ * keepsake the gold reached was drawn, as a plain button with the engine's name for it.
+ */
+function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
+  const r = props.relic;
+  const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
+  const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}` });
+  const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
+  const pic = Math.round(props.size.w * 0.62);
+  return (
+    <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
+      <ActionButton actionKey={props.k} tip={tip} style={bare}>
+        <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
+            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+              <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
+            </span>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+              {r.name}
+            </span>
+          </span>
+          {stock === "sold" && <SoldMark glyph="relic" />}
+        </span>
+      </ActionButton>
+      <WarePrice price={r.price} stock={stock} reach={props.k !== null} claims={costs} />
     </span>
   );
 }
@@ -1270,11 +1343,14 @@ function SoldMark() {
  * so the line names its price. Regression (G2 r1 p1, looker-rules 7): with no card in reach the line still said to buy
  * one; it says only what the gold does, and nothing when the gold does nothing here.
  */
-export function traderLine(fence: { readonly removalUsed: boolean; readonly removalPrice: number }, removals: number, buyable = 1): string | null {
-  const buy = buyable > 0;
-  if (fence.removalUsed) return buy ? "Buy a card with gold." : null;
-  if (removals > 0) return buy ? "Buy a card with gold, or pay to take one out of your deck." : "Pay to take a card out of your deck.";
-  return buy ? `Buy a card with gold. Taking one out of your deck costs ${fence.removalPrice} gold.` : `Taking a card out of your deck costs ${fence.removalPrice} gold.`;
+export function traderLine(fence: { readonly removalUsed: boolean; readonly removalPrice: number }, removals: number, buyable = 1, keepsakes = 0): string | null {
+  // ADDENDUM-12 (2026-12-19; LN538): her keepsakes are drawn with her cards; where the gold reaches a keepsake and no
+  // card, the line says the keepsake, and "one" never stands for a card it does not name.
+  const what = buyable > 0 ? "a card" : keepsakes > 0 ? "a keepsake" : null;
+  const one = what === "a card" ? "one" : "a card";
+  if (fence.removalUsed) return what === null ? null : `Buy ${what} with gold.`;
+  if (removals > 0) return what === null ? "Pay to take a card out of your deck." : `Buy ${what} with gold, or pay to take ${one} out of your deck.`;
+  return what === null ? `Taking a card out of your deck costs ${fence.removalPrice} gold.` : `Buy ${what} with gold. Taking ${one} out of your deck costs ${fence.removalPrice} gold.`;
 }
 
 /** The gap between the cards of the trader's removal row, in px. */
@@ -1328,6 +1404,46 @@ function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
   );
 }
 
+/** The gap between the wares of one of the trader's shelves, in px. */
+const WARE_GAP = 14;
+/** The gap between the trader's groups in a row (her bust and her cards; her own shelf and her keepsakes), in px. */
+const GROUP_GAP = 36;
+/** The height a ware's price line keeps under it, its gap included, in px. */
+const WARE_PRICE = 30;
+/** The height her own shelf's caption keeps over it, in px. */
+const OWN_CAPTION = 24;
+/** The room the trader's line and her way out keep over and under her two rows, their gaps included, in px. */
+const TRADER_REST = 36 + 44 + 3 * 12;
+
+/**
+ * The size the trader draws her wares at (ADDENDUM-12, 2026-12-19; LN538): a card's, or smaller where the window does
+ * not hold both her rows at it. Her first row is her bust (square, a ware's height) and her first shelf; her second, her
+ * own shelf and her keepsakes, each group its wares side by side. Both rows and her line and way out stand in the page.
+ */
+export function wareSize(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number }): Size {
+  const k = CARD.h / CARD.w;
+  const w = box.w - 2 * PAD;
+  const h = box.h - BAR - 2 * PAD;
+  const row = (count: number, groups: number) => ({ count, gaps: Math.max(0, count - groups) * WARE_GAP + Math.max(0, groups - 1) * GROUP_GAP });
+  const first = row(n.first, 1);
+  const second = row(n.own + n.keepsakes, (n.own > 0 ? 1 : 0) + (n.keepsakes > 0 ? 1 : 0));
+  const byFirst = (w - GROUP_GAP - first.gaps) / (first.count + k);
+  const bySecond = second.count === 0 ? Infinity : (w - second.gaps) / second.count;
+  const byHeight = (h - TRADER_REST - 2 * WARE_PRICE - (n.own > 0 ? OWN_CAPTION : 0)) / (2 * k);
+  const cw = Math.floor(Math.min(CARD.w, byFirst, bySecond, byHeight));
+  return { w: cw, h: Math.round(cw * k) };
+}
+
+/** Her own shelf's caption (ADDENDUM-12, 2026-12-19; LN538): the words over it, what they mean in its tooltip. */
+function OwnCaption() {
+  const tip = useTip({ title: "Only at Tansy's", line: "Cards no fight gives you. Any deck can use them." }, { focusable: false });
+  return (
+    <span {...tip} className="display" data-own-caption="" style={{ fontSize: "var(--fs-md)", lineHeight: `${OWN_CAPTION - 4}px`, height: OWN_CAPTION - 4 }}>
+      Only at Tansy's
+    </span>
+  );
+}
+
 /**
  * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): her bust by the cards she sells, each its
  * price in gold; then, while the visit's removal is not used, each card the engine would take out (its `removeCard`
@@ -1335,6 +1451,11 @@ function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
  * the ring's place; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
  * use). Regression (A1 r2 verifier finding 2): every card of the deck was drawn for removal, Hard's Rubble among them,
  * which the engine never takes out (core run/fence.ts `removable`), so the page kept a rule of its own.
+ *
+ * ADDENDUM-12 (2026-12-19; LN538, LN541): her shelves are Spire's shop's. Her first row is her bust and five cards a
+ * fight could offer, one at half price and marked so; her second, her own shelf of two cards no fight gives (core
+ * `FenceView.secondShelf`, read with the first through `cardsForSale`) and her three keepsakes, each drawn with its price
+ * whether or not the gold reaches it. Every ware stands at the size `wareSize` sets.
  */
 function Trader(props: Props) {
   const o = pageObs(props.model);
@@ -1342,31 +1463,63 @@ function Trader(props: Props) {
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   if (o === null || o.inner.screen.view !== "fence") return <Page {...props} region="fence">{null}</Page>;
   const fence = o.inner.screen;
+  const gold = o.inner.run.gold;
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
   const buy = (card: string) => inner.find((x) => x.a.t === "buyCard" && x.a.card === card)?.key ?? null;
+  const keep = (relic: RelicId) => inner.find((x) => x.a.t === "buyRelic" && x.a.relic === relic)?.key ?? null;
   const removals = inner.flatMap((x) => (x.a.t === "removeCard" ? [{ key: x.key, uid: x.a.card as unknown as number }] : []));
   const removable = o.inner.run.deck.flatMap((c) => {
     const r = removals.find((x) => x.uid === (c.uid as unknown as number));
     return r === undefined ? [] : [{ card: c, key: r.key }];
   });
   const leave = inner.find((x) => x.a.t === "leaveFence")?.key ?? null;
-  const drawn = [...fence.cards.map((c) => buy(c.card.card)), ...removable.map((r) => r.key), leave];
-  const line = traderLine(fence, removable.length, fence.cards.filter((c) => !c.sold && buy(c.card.card) !== null).length);
+  const forSale = cardsForSale(fence);
+  const first = forSale.filter((c) => c.shelf === "first");
+  const own = forSale.filter((c) => c.shelf === "second");
+  const drawn = [...forSale.map((c) => buy(c.slot.card.card)), ...fence.relics.map((r) => keep(r.relic)), ...removable.map((r) => r.key), leave];
+  const reach = forSale.filter((c) => !c.slot.sold && buy(c.slot.card.card) !== null).length;
+  const line = traderLine(fence, removable.length, reach, fence.relics.filter((r) => !r.sold && keep(r.relic) !== null).length);
   const gone = removable.length === 0 ? (props.model.removed ?? null) : null;
+  const size = wareSize(props.box.size, { first: first.length, own: own.length, keepsakes: fence.relics.length });
+  const prices = playedGame(o.inner).content.economy.cardPrice;
+  const card = (c: (typeof forSale)[number], uid: number) => {
+    const k = c.slot.sold ? null : buy(c.slot.card.card);
+    const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
+    const listed = (prices as Readonly<Record<string, number | undefined>>)[c.slot.card.rarity];
+    const full = c.shelf === "first" && listed !== undefined && c.slot.price < listed ? listed : undefined;
+    return <TradeCard key={`${c.shelf}:${c.slot.card.card}`} face={c.slot.card} uid={uid} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, gold, "card", full)} stock={stock} size={size} full={full} />;
+  };
   return (
     <Page {...props} region="fence" body={{ gap: 12 }}>
       {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
         {line}
       </h2>
-      {fence.cards.length > 0 && (
-        <div className="row" data-zone="shop" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          <HostBust who="trader" />
-          {fence.cards.map((c, i) => {
-            const k = c.sold ? null : buy(c.card.card);
-            const stock: Stock = c.sold ? "sold" : k === null ? "short" : "open";
-            return <TradeCard key={c.card.card} face={c.card} uid={3000 + i} k={k} o={o.inner} price={c.price} zone="shop" line={stockLine(stock, c.price, o.inner.run.gold)} stock={stock} />;
-          })}
+      <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP }}>
+        <HostBust who="trader" size={size.h} />
+        {first.length > 0 && (
+          <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
+            {first.map((c) => card(c, 3000 + c.index))}
+          </div>
+        )}
+      </div>
+      {own.length + fence.relics.length > 0 && (
+        <div className="row" style={{ justifyContent: "center", alignItems: "flex-end", gap: GROUP_GAP }}>
+          {own.length > 0 && (
+            <div className="col" style={{ alignItems: "center", gap: 0 }}>
+              <OwnCaption />
+              <div className="row" data-zone="own" style={{ gap: WARE_GAP }}>
+                {own.map((c) => card(c, 3100 + c.index))}
+              </div>
+            </div>
+          )}
+          {fence.relics.length > 0 && (
+            <div className="row" data-zone="keepsakes" style={{ gap: WARE_GAP }}>
+              {fence.relics.map((r) => (
+                <KeepsakeWare key={r.relic} relic={r} k={r.sold ? null : keep(r.relic)} gold={gold} size={size} />
+              ))}
+            </div>
+          )}
         </div>
       )}
       {removable.length > 0 && (

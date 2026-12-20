@@ -445,8 +445,11 @@ function observe(es: EncSim, s: Json): Json {
 /** "A, B and C". */
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** A card's name as a rule names one of it: "a Lampstone", but "Light the Room", whose name is a phrase. */
-const aName = (name: string): string => (/ the /.test(name) ? name : `a ${name}`);
+/**
+ * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase.
+ * ADDENDUM-12 (2026-12-19; LN494): the rule said "a Ore Cart".
+ */
+const aName = (name: string): string => (/ the /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 
 const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -462,7 +465,9 @@ function standsRule(t: CourseTuning): string {
   const first = "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work.";
   if (beside.length === 0) return first;
   const one = beside.length === 1;
-  return `${first} ${upFirst(listOf(beside.map(aName)))} ${one ? "keeps its block only for the Work it is laid, then stands beside the course: it holds no block, it fires there" : "keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there"} as each later Work starts, and a light there still lights.`;
+  // ADDENDUM-12 (2026-12-19): with the trader's Prospector's Lamp the list grew past text.rule-sentence's count, so what
+  // they do beside the course is a sentence of its own.
+  return `${first} ${upFirst(listOf(beside.map(aName)))} ${one ? "keeps its block only for the Work it is laid. Then it stands beside the course: it holds no block, it fires there" : "keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there"} as each later Work starts, and a light there still lights.`;
 }
 
 /** Rule course.spike: the spikes that grow and those that read a count, by their data, in the order of their names. */

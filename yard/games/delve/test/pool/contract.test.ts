@@ -20,7 +20,9 @@ import type { CourseCardData, CourseOp, StatusWord } from "../../mechanics/types
 import { DELVE_ARCHETYPES } from "../../mechanics/types.ts";
 
 const CARDS = Object.entries(POOL) as [PoolKey, CardSkeleton][];
-const REWARDS = CARDS.filter(([, c]) => c.rarity !== "starter");
+// ADDENDUM-12 part 2 (2026-12-19; LN538): the trader's own cards are no reward's; the plan counts them apart.
+const REWARDS = CARDS.filter(([, c]) => c.rarity !== "starter" && c.fenceOnly !== true);
+const TRADER = CARDS.filter(([, c]) => c.fenceOnly === true);
 const idOf = (key: string): string => `delve_${key}`;
 const cardOf = (g: Game, key: string): CardDef | undefined => g.content.cards[idOf(key) as keyof Game["content"]["cards"]];
 
@@ -59,7 +61,8 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
   it("holds the plan's counts: 106 reward cards (41 common, 43 uncommon, 22 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
     expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 41, 43, 22]);
-    expect(CARDS.length - REWARDS.length).toBe(6);
+    expect(CARDS.length - REWARDS.length - TRADER.length).toBe(6);
+    expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);
     expect(Object.keys(ROAD_POOL).sort()).toEqual([...DELVE_ARCHETYPES].sort());
