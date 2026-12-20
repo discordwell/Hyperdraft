@@ -250,7 +250,7 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // Guess: about one spent card a turn shows the symbol, and a wild fills where it does not.
       return add(x, "fill", 0.3 * perTurn);
     case "scryBonus":
-      return add(x, "scry", s.n * hook("scried") * perTurn);
+      return add(x, "scry", s.n * hook("scried") * perTurn * condShare(s.when ?? null, rates));
     case "economy":
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).

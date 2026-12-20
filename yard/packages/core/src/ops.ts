@@ -393,7 +393,11 @@ export type Hook = Trigger["on"] | "stepFilled";
 export type StaticMod =
   /** Little Black Book. Still never counts as a different symbol (rule 2). */
   | { readonly mod: "symbolIsWild"; readonly symbol: Sym }
-  | { readonly mod: "scryBonus"; readonly n: number }
+  /**
+   * Each scry reveals n more. With `when` (form F1 of the doubled pool), only while the condition holds, read as each
+   * scry begins (Shot Glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more.").
+   */
+  | { readonly mod: "scryBonus"; readonly n: number; readonly when?: Condition }
   | { readonly mod: "hunchBonus"; readonly n: number }
   | { readonly mod: "drawPerTurn"; readonly delta: number }
   | { readonly mod: "energyPerTurn"; readonly delta: number }

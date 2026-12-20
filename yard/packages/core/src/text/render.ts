@@ -364,8 +364,10 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
   switch (mod.mod) {
     case "symbolIsWild":
       return `Your ${mod.symbol} symbols are wild.`;
-    case "scryBonus":
-      return `Whenever you scry, scry ${mod.n} more.`;
+    case "scryBonus": {
+      const more = `whenever you scry, scry ${mod.n} more`;
+      return mod.when === undefined ? sentence(more) : `${capitalize(conditionText(tc, mod.when))}, ${more}.`;
+    }
     case "hunchBonus":
       return `Each Hunch gives you ${mod.n} more ${mod.n === 1 ? "wild" : "wilds"}.`;
     case "drawPerTurn":

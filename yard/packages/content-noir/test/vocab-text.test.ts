@@ -220,6 +220,9 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
       "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
     ],
+    // The doubled pool's forms (its plan, section 5), on the plan's relics.
+    ["Shot Glass (F1, V8)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]), "If your Drunk is 2 or more, whenever you scry, scry 2 more."],
+    ["Shiner (F1, V8, V5)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]), "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more."],
   ])("%s", (_name, def, text) => {
     expect(R(def)).toBe(text);
   });

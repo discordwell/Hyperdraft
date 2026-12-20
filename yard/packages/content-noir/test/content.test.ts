@@ -3,10 +3,11 @@
 // Unit: noir content (U6).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, relicId, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
+import { FIRE_UNANSWERED } from "../src/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
 import type { FlagRuns } from "./flag-runs.ts";
@@ -570,16 +571,29 @@ describe("authoring lints (part 1 section 5)", () => {
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });
 
-  it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
-    const cards = Object.values(content.cards);
-    const faces = cards.flatMap((c) => (c.type === "junk" ? [] : [c.base, c.upgraded]));
-    const triggers = [
-      ...cards.flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
-      ...Object.values(content.relics).flatMap((r) => r.passives.triggers),
-    ];
-    const effects: Effect[] = [...faces.flatMap((f) => [f.effect, ...(f.spent === undefined ? [] : [f.spent])]), ...triggers.map((t) => t.effect)];
-    const conds = [...effects.flatMap(conditionsIn), ...triggers.flatMap((t) => (t.when === null ? [] : [t.when]))];
-    expect(conds.filter((c) => c.cond === "flag")).toEqual([]);
+  describe("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
+    /** Every flag a card or relic reads: in its effects, its triggers' conditions, and its statics' conditions (V33, F1). */
+    const flagReads = (c: Content): Condition[] => {
+      const cards = Object.values(c.cards);
+      const faces = cards.flatMap((d) => (d.type === "junk" ? [] : [d.base, d.upgraded]));
+      const passives = [...cards.flatMap((d) => (d.type === "habit" ? [d.base.passives, d.upgraded.passives] : [])), ...Object.values(c.relics).map((r) => r.passives)];
+      const triggers = passives.flatMap((p) => p.triggers);
+      const effects: Effect[] = [...faces.flatMap((f) => [f.effect, ...(f.spent === undefined ? [] : [f.spent])]), ...triggers.map((t) => t.effect)];
+      const statics = passives.flatMap((p) => p.statics.flatMap((s) => ("when" in s && s.when !== undefined ? [s.when] : [])));
+      const conds = [...effects.flatMap(conditionsIn), ...triggers.flatMap((t) => (t.when === null ? [] : [t.when])), ...statics];
+      return conds.filter((x) => x.cond === "flag");
+    };
+
+    it("over every card and relic", () => {
+      expect(flagReads(content)).toEqual([]);
+    });
+
+    it("catches a flag in a static's condition (a scry bonus only while a flag is set, form F1)", () => {
+      const r = relicId("lint6_planted");
+      const when: Condition = { cond: "flag", flag: FIRE_UNANSWERED, set: true };
+      const planted: Content = { ...content, relics: { ...content.relics, [r]: { id: r, name: "Planted", rarity: "common", passives: { triggers: [], statics: [{ mod: "scryBonus", n: 2, when }] } } } };
+      expect(flagReads(planted)).toEqual([when]);
+    });
   });
 
   it("lint 9: Pocket appears on at most 4 cards", () => {

@@ -2,7 +2,7 @@
 // Unit: engine (U1).
 
 import type { CardUid, EnemyUid } from "../ids.ts";
-import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { Condition, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
@@ -208,20 +208,22 @@ export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
 
 /**
  * The sum of a numeric static modifier's values (n, delta) now in force; 0 if
- * none. A spendLimitAlways with a condition (V33) counts only while it holds,
- * read now.
+ * none. A spendLimitAlways (V33) or a scryBonus (F1) with a condition counts
+ * only while it holds, read now.
  */
 export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways"): number {
   let total = 0;
   for (const { mod: s, source } of staticsWithSource(es, kind)) {
+    const holds = (when: Condition | undefined) => when === undefined || evalCondition(es, when, { source, target: null, subject: null, paired: false });
     switch (s.mod) {
       case "scryBonus":
+        if (holds(s.when)) total += s.n;
+        break;
       case "hunchBonus":
         total += s.n;
         break;
       case "spendLimitAlways":
-        if (s.when !== undefined && !evalCondition(es, s.when, { source, target: null, subject: null, paired: false })) break;
-        total += s.delta;
+        if (holds(s.when)) total += s.delta;
         break;
       case "drawPerTurn":
       case "energyPerTurn":
