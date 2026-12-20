@@ -4,7 +4,7 @@ import * as T from 'three'
 import { SIZE_GRID } from '../../../harness/targets.ts'
 import type { Act } from './palette.ts'
 import { makePlace, plateKind, snowfall, type Place } from './places.ts'
-import { animals, foes, place, type Animal } from './figures.ts'
+import { animals, foes, homeOf, place, type Animal } from './figures.ts'
 import type { Pose, Rig } from './poses.ts'
 import { picture, relic, subjects, type Subject, type Art } from './pictures.ts'
 import { canvas, type Pen } from './paint.ts'
@@ -147,8 +147,7 @@ function compose(gl: T.WebGLRenderer, scene: T.Scene, name: string, mask: boolea
 }
 
 function portrait(id: Animal, pose: Pose = 'idle') {
-  const depth = ['glim', 'gulper', 'agnes'].includes(id) ? 'sparks' :
-    ['isopod', 'hairy_crab', 'carmine'].includes(id) ? 'bottom' : 'blue'
+  const depth = homeOf(id)
   const scene = new T.Scene()
   place(scene, depth, {
     id, x: innerWidth / 2, y: innerHeight / 2, width: innerWidth * .89, height: innerHeight * .89, pose

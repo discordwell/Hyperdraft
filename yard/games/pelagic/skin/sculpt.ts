@@ -20,7 +20,9 @@ export function skin(soft = false, detail = true) {
         N=normalMatrix*normal;
         dye=pigment;
         pos=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec4 view = modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*view;
+        if (projectionMatrix[3][3] == 0.) gl_Position.x = view.x;
       }`,
     fragmentShader:`
       uniform float time,dim,mist;
@@ -85,6 +87,32 @@ function bevelNormals(g: T.ExtrudeGeometry) {
   return joined
 }
 
+// Distant rocks and lights keep the segments along the silhouette, with one ring
+// facing the viewer for the lit shoulder. The back tapers to a single point.
+function distanceOval(sides: number) {
+  const small = sides <= 6
+  const points = [0, 0, 1, 0, 0, -1]
+  const indices = []
+  for (let i = 0; i < sides; i++) {
+    const angle = 2 * PI * i / sides
+    const x = cos(angle), y = sin(angle)
+    const a = 2 + 2 * i, b = 2 + 2 * ((i + 1) % sides)
+    if (small) {
+      const j = 2+i, k = 2+(i+1)%sides
+      points.push(x,y,0)
+      indices.push(0,j,k,1,k,j)
+    } else {
+      points.push(x, y, 0, x * .76, y * .76, .65)
+      indices.push(0, a+1, b+1, a+1, a, b, a+1, b, b+1, 1, b, a)
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(points, 3))
+  g.setIndex(indices)
+  return g
+}
+
 // A joint is a single indexed mesh, including all the marks and small
 // structures that travel with the joint. All lengths are in model units.
 export class Joint extends T.Group {
@@ -93,6 +121,7 @@ export class Joint extends T.Group {
   private bevels = new Map<number, T.Vector3>()
   private pigment: number[] = []
   private triangles: number[] = []
+  distant = false
   detail: boolean
   constructor(detail = true) { super(); this.detail = detail }
   joint(x = 0, y = 0, z = 0) {
@@ -137,8 +166,11 @@ export class Joint extends T.Group {
   }
   oval(color: string, x: number, y: number, z: number, a: number, b = a, c = a, roll = 0, finish = 0, belly?: string) {
     const k = Math.max(a, b, c)
-    const div = k < 2 ? (this.detail ? 10 : 6) : k < 7 ? (this.detail ? 18 : 8) : (this.detail ? 36 : 16)
-    this.paint(new T.SphereGeometry(1, div, div / 2 + 1).scale(a, b, c).rotateZ(roll).translate(x, y, z), color, finish, belly)
+    const div = this.detail ? (k < 2 ? 10 : k < 7 ? 18 : 36) : (k < 2 ? 5 : k < 7 ? 10 : 16)
+    const small = !this.detail && k < 2.6
+    const ball = this.distant || small ? distanceOval(k < 2 ? 5 : k < 25 ? 6 : 11) :
+      new T.SphereGeometry(1, div, div / 2 + (this.detail ? 1 : 0))
+    this.paint(ball.scale(a, b, c).rotateZ(roll).translate(x, y, z), color, finish, belly)
   }
   deform(map: (x: number, y: number, z: number) => V) {
     for (let i = 0; i < this.xyz.length; i += 3) {
@@ -151,13 +183,13 @@ export class Joint extends T.Group {
   // A fin with a rounded leading edge, thin enough to read in profile.
   fin(color: string, path: XY[], z = 0, depth = 1, finish = 0) {
     const outline = new T.Shape(path.map(pt => new T.Vector2(...pt)))
-    this.paint(new T.ExtrudeGeometry(outline, { depth, bevelSegments: 2, bevelThickness: depth * .46, bevelSize: depth * .41 })
+    this.paint(new T.ExtrudeGeometry(outline, { depth, bevelSegments: this.detail ? 2 : 1, bevelThickness: depth * .46, bevelSize: depth * .41 })
       .translate(0, 0, z - depth / 2), color, finish)
   }
   tube(color: string, path: Knot[], finish = 0, belly?: string, steps = 4) {
     const line = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
-    const rows = (path.length - 1) * (this.detail ? steps : Math.ceil(steps * .6))
-    const facets = path[0]![3] < 2 ? (this.detail ? 9 : 6) : (this.detail ? 20 : 10)
+    const rows = (path.length - 1) * (this.distant ? 2 : this.detail ? steps : Math.ceil(steps * .45))
+    const facets = this.distant ? (path[0]![3] < 3 ? 4 : 6) : path[0]![3] < 2 ? (this.detail ? 9 : 4) : (this.detail ? 20 : 8)
     const xyz: number[] = [], idx: number[] = []
     for (let i = 0; i <= rows; i++) {
       const t = i / rows, center = line.getPoint(t), tangent = line.getTangent(t)
@@ -203,7 +235,7 @@ export function outlineHull(root: Joint, ink: string) {
         vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.);
         // The still camera measures in design pixels, the shell in a five-unit high view.
         float height = 2. / projectionMatrix[1][1];
-        float width = height < 10. ? .014 : 1.6;
+        float width = height < 10. ? .019 : 1.6;
         p.xy += n.xy * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * width;
         p.z = height < 10. ? .999 * p.w : (projectionMatrix * vec4(0.,0.,-4260.,1.)).z;
         gl_Position = p;

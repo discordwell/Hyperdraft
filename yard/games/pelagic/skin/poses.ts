@@ -18,8 +18,8 @@ export function sample(pose: Pose, t: number, from: 'attack' | 'hit' = 'attack')
   return { t: phase, breath: Math.sin(phase * 1.74) * (1 - sink), coil, strike, recoil, sink, leave: pose === 'leave' ? ease(t, 0, 1) : 0 }
 }
 
-export function rig(detail: boolean) {
-  const root = new T.Group(), body = new Joint(detail), material = skin(false, detail)
+export function rig(detail: boolean, body = new Joint(detail)) {
+  const root = new T.Group(), material = skin(false, detail)
   root.add(body)
   const moves: Move[] = []
   function pose(name: Pose, t = moment[name], from: 'attack' | 'hit' = 'attack') {

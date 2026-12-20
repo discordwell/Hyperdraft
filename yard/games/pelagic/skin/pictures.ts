@@ -2,14 +2,17 @@ import * as T from 'three'
 import { place } from './figures.ts'
 import { inkCloud, bottle } from './cephalopods.ts'
 import { p, sequence, type Act } from './palette.ts'
-import { eye, Joint, skin, type Knot } from './sculpt.ts'
+import { lantern } from './shoal.ts'
+import { Joint, skin, type Knot } from './sculpt.ts'
 import { makePlace } from './places.ts'
 
-export const subjects = ['lanternfish', 'ink', 'comb_jelly', 'snow', 'hairy_crab', 'jet'] as const
+export const subjects = ['lanternfish', 'black_water', 'rockfish', 'hairy_crab', 'settle', 'jet'] as const
 export type Subject = typeof subjects[number]
 export type Art = (id: Subject) => string
 const { sin, cos, PI } = Math
-const depths: Record<Subject, Act> = { lanternfish: 'blue', ink: 'blue', comb_jelly: 'sparks', snow: 'sparks', hairy_crab: 'bottom', jet: 'bottom' }
+const depths: Record<Subject, Act> = {
+  lanternfish: 'blue', black_water: 'blue', rockfish: 'blue', settle: 'sparks', hairy_crab: 'sparks', jet: 'bottom'
+}
 
 // Soft additive light attached to a particular organ or particle in the volume.
 function glow(j: Joint, color: string, x: number, y: number, z: number, radius: number, strength = .7, aspect = 1) {
@@ -24,51 +27,6 @@ function glow(j: Joint, color: string, x: number, y: number, z: number, radius: 
   const mesh = new T.Mesh(new T.PlaneGeometry(radius * 2, radius * 2 * aspect), m)
   mesh.position.set(x, y, z)
   j.add(mesh)
-}
-
-function lantern(j: Joint) {
-  j.rotation.set(.1, -.27, .24)
-  j.fin(p.grouper, [[-30, 4], [-51, 17], [-45, 5], [-40, 0], [-49, -17], [-31, -4]], 0, 1.2, 5)
-  j.fin(p.grouper, [[-12, 10], [-13, 24], [-9, 23], [7, 13]], 0, 1.2, 5)
-  j.fin(p.scale, [[-24, -4], [-20, -17], [-16, -19], [2, -12]], 0, 1.2, 5)
-  j.tube('#496960', [[-35, 0, 0, 2], [-23, 0, 0, 6], [0, 0, 0, 14], [18, 1, 0, 16], [29, 2, 0, 13], [38, 2, 0, 5], [39, 1, 0, .3]], 4, '#b3c9b1')
-  j.tube(p.scale, [[17, -9, 14, 0], [28, -5, 12, 1.4], [37, 0, 5, 1.1], [39, 1, 0, .1]])
-  j.tube(p.grouper, [[16, 0, 15, 2], [4, -1, 16, 4], [-7, -4, 11, .1]])
-  eye(j, 23, 6, 12.4, 7.8, p.glow)
-  for (let i = 0; i < 11; i++) {
-    const u = i / 10, x = -30 + 60 * u, y = -.6 - 9 * Math.pow(sin(PI * u * .89), 1.6)
-    const z = 5 + 9 * sin(u * PI * .82)
-    j.oval(p.core, x, y, z, 1.22, 1.26, 1, 0, 1)
-    glow(j, p.leaf, x, y, z + 2, 5, .57)
-  }
-  glow(j, p.glow, 27, -2, 17, 10, .5)
-}
-
-function jelly(j: Joint) {
-  j.rotation.z = .31
-  const g = new T.SphereGeometry(1, 48, 32).scale(24, 31, 23)
-  j.add(new T.Mesh(g, glass('#d8d3f5', .16)))
-  glow(j, p.drift, 0, 1, 0, 49, .36)
-  for (let i = 0; i < 9; i++) {
-    const a = PI * 2 * i / 9, far = sin(a) < 0
-    const rib: Knot[] = []
-    for (let q = 0; q <= 38; q++) {
-      const t = (q + 1) * PI / 40
-      const x = 24 * sin(t) * cos(a), y = 31 * cos(t), z = 23 * sin(t) * sin(a)
-      const col = far ? '#9f99b7' : [p.glow, '#e6a8da', p.foam, '#c8b6fc'][Math.floor(q / 6 + i) % 4]!
-      j.oval(col, x, y, z, .55 + sin(t) * 1.01, .52, .86, .4 * cos(t), 1)
-      if (!far) glow(j, col, x, y, z + 1, 4.2, .135)
-      rib.push([x, y, z, .24])
-    }
-    j.tube(far ? p.dusk : p.drift, rib, 1, undefined, 1)
-  }
-  for (const side of [-1, 1]) {
-    const trail = j.tube(p.drift, [[3 * side, -30, 0, .5], [6 * side, -37, 3, .37], [side * 17, -44, 5, .25], [side * 11, -55, 0, .03]], 1)
-    for (let i = 0; i < 17; i++) {
-      const v = trail.getPoint(i / 18)
-      j.tube(p.opal, [[v.x, v.y, v.z, .14], [v.x - side, v.y - 4, v.z, .1], [v.x - side * 3, v.y - 7, v.z, .01]])
-    }
-  }
 }
 
 function marineSnow(j: Joint) {
@@ -116,22 +74,25 @@ function jet(j: Joint) {
 }
 
 export function picture(id: Subject) {
-  const scene = makePlace(depths[id], id === 'hairy_crab' ? 'crab' : 'card', 800, 600)
-  if (id === 'hairy_crab') {
-    place(scene, 'bottom', { id, x: 437, y: 334, width: 490, height: 378 }, true)
+  const scene = makePlace(depths[id], 'card', 800, 600)
+  if (id === 'hairy_crab' || id === 'rockfish') {
+    place(scene, depths[id], { id, x: 420, y: 324, width: 514, height: 378 }, true)
     return scene
   }
   const j = new Joint()
   j.position.set(421, -300, 0)
   j.scale.setScalar(6.35)
   switch (id) {
-    case 'lanternfish': lantern(j); j.scale.setScalar(6.76); break
-    case 'ink': inkCloud(j); j.rotation.z = -.35; j.rotation.y = .38; j.scale.set(-6.52, 6, 6); j.position.set(684, -472, 0); break
-    case 'comb_jelly': jelly(j); j.position.y = -248; j.scale.setScalar(6.38); break
-    case 'snow': marineSnow(j); break
+    case 'lanternfish':
+      lantern(j,(x,y,z) => glow(j,p.leaf,x,y,z,5,.57))
+      glow(j, p.glow, 27, -2, 17, 10, .5)
+      j.scale.setScalar(6.76)
+      break
+    case 'black_water': inkCloud(j); j.rotation.z = -.35; j.rotation.y = .38; j.scale.set(-6.52, 6, 6); j.position.set(684, -472, 0); break
+    case 'settle': marineSnow(j); break
     case 'jet': jet(j); j.position.y = -314; break
   }
-  j.build(skin(id === 'ink' || id === 'snow'))
+  j.build(skin(id === 'black_water' || id === 'settle'))
   scene.add(j)
   return scene
 }

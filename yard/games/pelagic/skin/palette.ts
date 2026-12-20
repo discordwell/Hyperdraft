@@ -14,6 +14,7 @@ export const p = {
   rose: '#996b89', wine: '#733d6e', cloak: '#80405b', pink: '#e1bacc', iris: '#d4cb59', pupil: '#221b31',
   pearl: '#ede4e9', opal: '#c7b5cf', red: '#cd283c', lilac: '#bdb6c6', plum: '#504259', dusk: '#80778e',
   grouper: '#778a80', scale: '#425a56', belly: '#dfdfd3', cream: '#ede6c7', lemon: '#e5d53d',
+  hunt: '#9bdaca', boss: '#e8a8e7',
   shark: '#7d8987', whale: '#616c77', lure: '#ec8cd9', glass: '#87cba9'
 }
 export function sequence(seed: number) {

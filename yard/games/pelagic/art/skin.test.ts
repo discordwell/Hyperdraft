@@ -97,3 +97,101 @@ describe("the run page", () => {
     expect(box.max.x).toBeLessThan(f.left + f.w);
   });
 });
+
+const { makeCast, subjectOf } = await import("../skin/cast.ts");
+const { makeWorld } = await import("../skin/seabed.ts");
+const { figureOf } = await import("../skin/roster.ts");
+const { game } = await import("../content/index.ts");
+const { cardOf } = await import("../mechanics/fall/data.ts");
+
+describe("the client stage", () => {
+  it("builds the live cast facing the other row, including fry and both names of the hero", () => {
+    const keys = new Set(["hero", "maren", figureOf("follower","fry")]);
+    for (const card of Object.values(game.content.cards)) {
+      if (cardOf(game,card.id)?.kind !== "follower") continue;
+      const key = figureOf("follower",card.id);
+      expect(subjectOf(key)?.flip, card.id).toBe(false);
+      keys.add(key);
+    }
+    for (const id of Object.keys(game.content.enemies)) {
+      const key = figureOf("foe",id);
+      expect(subjectOf(key)?.flip,id).toBe(true);
+      keys.add(key);
+    }
+    for (const key of keys) {
+      const actor = makeCast(key);
+      actor.animate(0,0,0);
+      const bounds = new T.Box3().setFromObject(actor.root,true);
+      expect(bounds.max.y-bounds.min.y,key).toBeCloseTo(1);
+      actor.animate(1,.6,.3);
+    }
+  });
+
+  it("keeps each new hunter and Rockfish intact through its poses and returns to its resting shape", () => {
+    for (const id of ["rockfish", "jelly", "thread", "siphonophore", "lancetfish", "blue_shark",
+      "biggest", "bigfin", "fangtooth", "sea_spider"] as const) {
+      const actor = figure(id);
+      const bounds = () => new T.Box3().setFromObject(actor.root, true);
+      const rest = bounds();
+      for (const pose of ["attack", "hit", "recover", "defeat", "leave"] as const) {
+        if (id === "rockfish" && pose === "leave") continue;
+        actor.pose(pose);
+        const b = bounds();
+        expect(b.isEmpty(), id + " " + pose).toBe(false);
+        expect([...b.min, ...b.max].every(Number.isFinite)).toBe(true);
+        expect(b.equals(rest), id + " " + pose).toBe(false);
+      }
+      actor.pose("idle");
+      expect(bounds().equals(rest), id).toBe(true);
+    }
+  });
+
+  it("skips idle flashes and brings them back on the first lit frame", () => {
+    const group = new T.Group();
+    const flash = new T.Sprite(new T.SpriteMaterial({
+      blending: T.AdditiveBlending, transparent: true, depthWrite: false,
+    }));
+    const shade = new T.Sprite(new T.SpriteMaterial({ transparent: true, opacity: 0 }));
+    group.add(flash, shade, makeCast("maren").root);
+    for (const opacity of [0, .35, 1, 0, .01]) {
+      flash.material.opacity = opacity;
+      group.updateMatrixWorld();
+      expect(flash.material.visible).toBe(opacity > 0);
+      expect(shade.material.visible).toBe(true);
+    }
+  });
+
+  it("announces a missing model once and still puts it on stage", () => {
+    const warn = vi.spyOn(console,"warn").mockImplementation(() => {});
+    try {
+      for (let i=0; i<2; i++) expect(makeCast("no-such-animal").root.children.length).toBeGreaterThan(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("gives the ground perspective, separates the forms and always returns to the same view", () => {
+    for (const key of ["blue.fight", "sparks.fight", "bottom.fight", "bottom.ribs", "bottom.carmine"]) {
+      const world = makeWorld("bg."+key);
+      const {root} = world;
+      const forms = root.children.filter(m => m.name !== "shafts" && m.name !== "pool");
+      expect(new Set(forms.map(f => f.position.z)).size,key).toBeGreaterThan(2);
+      for (const f of forms) {
+        const bounds = new T.Box3().setFromObject(f,true);
+        expect(bounds.max.z-bounds.min.z,key).toBeGreaterThan(0);
+      }
+      const pool = new T.Box3().setFromObject(root.getObjectByName("pool")!,true);
+      expect(pool.max.z-pool.min.z).toBeGreaterThan(1);
+      const view = (t: number) => {
+        world.animate(t);
+        root.updateMatrixWorld();
+        return forms.map(m => m.matrixWorld.toArray());
+      };
+      const rest = view(0);
+      expect(view(1.5)).not.toEqual(rest);
+      expect(view(0)).toEqual(rest);
+      if (key === "bottom.carmine") expect(root.getObjectByName("whale")).toBeDefined();
+    }
+  });
+});
