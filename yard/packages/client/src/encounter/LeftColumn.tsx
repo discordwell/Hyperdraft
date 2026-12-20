@@ -6,6 +6,7 @@
 // and the plays limit (rule 160) are a glyph and numbers. Every word each part
 // used to print is its tooltip.
 
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -22,10 +23,12 @@ import { WindowList } from "./WindowList.tsx";
 /** A small number beside the burst, with its words in a tooltip. */
 function Aside(props: { readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly dashed?: boolean; readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly children: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
+  const pad = useTapPad(true);
   const u = props.u;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object), ...pad.style }}>
       {props.children}
+      {pad.node}
     </span>
   );
 }
@@ -46,6 +49,34 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
   const burstTip = useTip({ title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per);
+  if (layout.phone === true)
+    // The phone's column (encounter-phone.ts), under the left thumb: from its foot up, the energy, the piles, then what
+    // stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window.
+    return (
+      <div data-region="left-column" style={at(layout.leftColumn, { display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4, zIndex: 2 })}>
+        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: 56, height: 56, margin: "-4px 0 -4px -2px" }}>
+          <EnergyBurst size={60} value={pv.energy} per={per} />
+        </span>
+        <Piles m={props.m} reduced={props.reduced} />
+        {next !== null && (
+          <Aside tip={{ title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+            → {next}
+          </Aside>
+        )}
+        {enc.energyCarry !== null && (
+          <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
+            <Sym name="next" size={14} />
+            {enc.energyCarry}
+          </Aside>
+        )}
+        {enc.plays !== null && (
+          <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
+            {enc.plays.played}/{enc.plays.limit}
+          </Aside>
+        )}
+        <WindowList m={props.m} reduced={props.reduced} />
+      </div>
+    );
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 * u })}>
       <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
