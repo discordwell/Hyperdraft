@@ -32,7 +32,9 @@ import type { Hand, Took } from "../packages/shell/gfx/explain-finger.ts";
 import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
 import type { ExplainIndex, MarksFrame, MarksRead, PickTry, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
 import { MARKS_VERSION, collectMarks, symbolClashes } from "../packages/shell/gfx/marks.ts";
-import { INTRO_TAG, MOMENT_TAG, NAMES_TAG, STAGING_TAG } from "../packages/shell/src/page.ts";
+import { behindNow, seenPoint, still } from "../packages/shell/gfx/drive.ts";
+import { finger as fingerOf } from "../packages/shell/gfx/input/finger.ts";
+import { MOMENT_TAG, NAMES_TAG, STAGING_TAG, WAY_BACK, sel } from "../packages/shell/src/page.ts";
 import type { PlantResult } from "./facts.ts";
 import { PHONE, PHONE_DEVICE, loadPhoneFrame } from "./phone-facts.ts";
 
@@ -211,6 +213,52 @@ async function mouseFrame(page: Page, w: WayWalk, f: Frame, kind: string, pages:
     }
   }
   await pickOnce(page, w, f, kind, { kind: "mouse" });
+  await behindVia(page, w, f, { kind: "mouse" }, async (label) => {
+    const chosen = await w.take(page, "upgrades", ["pick"], PICKS);
+    if (chosen.length === 0) return;
+    const drawn = new Map<string, Took["upgrades"]>();
+    for (const s of chosen) {
+      const got = await heldUpgrades(page, { kind: "mouse" }, s);
+      if (got.drawn !== null) drawn.set(spotKey(s), got.drawn);
+    }
+    const seen = await w.only(page, "upgrades", ["pick"], chosen);
+    await rightClickShowsUpgrades(page, { seen, limit: 200, upgrades: true, walked: (spot, faults) => w.record(label, "upgrades", { spot, faults, ...(drawn.get(spotKey(spot)) === undefined ? {} : { upgrades: drawn.get(spotKey(spot))! }) }) });
+  });
+}
+
+/**
+ * The cards offered behind a control (a click's `via`, page.ts; LN539: a removal's deck shows on a press of its offer):
+ * for each way in the page draws now, its controls pressed in turn (a click, or a finger's tap), the cards it opens
+ * walked for their upgrades (`walk`, told the frame's label, "<frame> behind <controls>"), and the way left by its way
+ * back (`[data-control="back"]`), a press of each drawn, as a player backs out. Where the game is not where it was after
+ * (a way back that acted, or none), the frame is loaded again: the way back is the behind proof's to hold
+ * (gfx/drive.ts `backOut`).
+ */
+async function behindVia(page: Page, w: WayWalk, f: Frame, hand: Hand, walk: (label: string) => Promise<void>): Promise<void> {
+  const ways = new Map<string, readonly string[]>();
+  for (const b of await behindNow(page)) ways.set(b.via.join("\u0000"), b.via);
+  const push = async (s: string): Promise<boolean> => {
+    const p = await seenPoint(page, s);
+    if (p === null) return false;
+    if (hand.kind === "mouse") await page.mouse.click(p.x, p.y);
+    else {
+      const fg = await fingerOf(page, hand.browser);
+      await fg.down(p);
+      await fg.up();
+    }
+    await still(page).catch(() => undefined);
+    await page.waitForTimeout(150);
+    return true;
+  };
+  for (const via of ways.values()) {
+    const before = await placeOf(page);
+    let open = true;
+    for (const s of via) if (open) open = await push(s);
+    if (open) await walk(`${f.id} behind ${via.join(", then ")}`);
+    await shut(page);
+    for (let n = 0; n <= via.length && (await push(sel.control(WAY_BACK))); n++);
+    if (!samePlace(before, await placeOf(page))) await loadPhoneFrame(page, f, w.size);
+  }
 }
 
 /** A plain click or tap on a card offered, once a kind of page: it still picks. The frame is loaded again after. */
@@ -238,6 +286,10 @@ async function fingerFrame(page: Page, w: WayWalk, browser: string, f: Frame, ki
   if (ups.length > 0) await fingerUpgrades(page, browser, ups, true, (t) => w.record(f.id, "upgrades", t));
   await again(page, f, w.size, at);
   await pickOnce(page, w, f, kind, { kind: "finger", browser });
+  await behindVia(page, w, f, { kind: "finger", browser }, async (label) => {
+    const chosen = await w.take(page, "upgrades", ["pick"], PICKS);
+    if (chosen.length > 0) await fingerUpgrades(page, browser, chosen, true, (t) => w.record(label, "upgrades", t));
+  });
 }
 
 export type ExplainPass = {
