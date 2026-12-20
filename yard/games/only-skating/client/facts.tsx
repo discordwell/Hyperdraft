@@ -22,20 +22,26 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
-import { CARD_KEYS } from "../content/keys.ts";
+import { CARD_KEYS, fight as fightId, foe } from "../content/keys.ts";
+import { PARK } from "../content/park.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { armOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind } from "../mechanics/types.ts";
-import { DEBT, KINDS } from "../mechanics/types.ts";
+import { BLESSINGS_OF, DEBT, KINDS } from "../mechanics/types.ts";
+import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
-import { blessingOf } from "./offer.tsx";
+import type { Peeked } from "./peek.tsx";
+import { peeks } from "./peek.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
-import { CONTROL, END, FIG, HUB, VALUE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
+import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { seamFromContent } from "./slice.tsx";
 import { bailiffGod, intentOf } from "./table.tsx";
+import { upgradesOf } from "./turn.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -45,8 +51,19 @@ export const SCENE_TAG = "scene";
 export const SEAM_TAG = "seam";
 /** `aim:<uid>`: a hand card picked up by a click, waiting for its foe (Pressure Flip, Carve). */
 export const AIM_TAG = "aim";
+/** `peek:<frame id>`: a card's upgrade peek open on the frame's page, as a right click on the card opens it (peek.tsx; LN528). */
+export const PEEK_TAG = "peek";
+
+/**
+ * The peek each `peek:` tag opens, by tag: what the script read off the frame's page, so placing the frame opens the
+ * peek a right click on that card opens (the page holds one peek at a time, peek.tsx `peeks`).
+ */
+const PEEKED = new Map<string, Peeked>();
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
+
+/** The run bar's count of what the route left behind (grid.tsx `BehindItem`'s `data-value-of`). */
+const LEFT_BEHIND = "left-behind";
 
 /** A status map with its zeros left out: a count of 0 is not held. */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -69,7 +86,7 @@ export const facts: FactsTable<Shape> = {
     return 0;
   },
   // Every number a page draws, by its field. The run bar's on every page of a run (health, coin, deck, the debts it
-  // shows as cracks, the blessings in the gods' eight places); a fight's plates (her health and Block, each foe's health
+  // shows as cracks, the blessings in the gods' eight places, what the route left behind); a fight's plates (her health and Block, each foe's health
   // and Block) and counters (Energy, the piles); the line under her feet (its points, each kind on the bar, Grip, the
   // closing-in hit, what Dead Hang holds, the sand) and what it lands for on each foe it can land on (the line's own
   // `lands`, promise 3); the rest's heal.
@@ -83,6 +100,9 @@ export const facts: FactsTable<Shape> = {
       [VALUE.debts]: o.gods.owed.length,
       [VALUE.blessings]: o.gods.places.filter((p) => p.blessing !== null).length,
     };
+    // What the route left behind, which the run bar counts once there is any (behind.ts, grid.tsx `BehindItem`).
+    const behind = behindCount(game, o);
+    if (behind !== null) t[LEFT_BEHIND] = behind;
     if (o.screen.view === "board") t[VALUE.restHeal] = o.screen.restHeals;
     if (o.screen.view !== "encounter") return t;
     const e = o.screen;
@@ -313,9 +333,8 @@ export function withHand(s: S, n: number): S {
  * the rest of its hand put back on the draw pile: section 9's hands, as test/example.test.ts plants them.
  */
 function plant(s: S, keys: readonly CardKey[]): S {
-  const c = structuredClone(s);
-  if (c.screen.screen !== "encounter") throw new Missed("no fight to plant a hand in");
-  const deck = Object.values(c.run.deck) as unknown as readonly { readonly uid: number; readonly card: string }[];
+  if (s.screen.screen !== "encounter") throw new Missed("no fight to plant a hand in");
+  const deck = Object.values(s.run.deck) as unknown as readonly { readonly uid: number; readonly card: string }[];
   const taken = new Set<number>();
   const uids = keys.map((k) => {
     const uid = deck
@@ -326,6 +345,14 @@ function plant(s: S, keys: readonly CardKey[]): S {
     taken.add(uid);
     return uid;
   });
+  return plantUids(s, uids);
+}
+
+/** A copy of a fight whose hand holds exactly these cards of the deck, by uid, wherever they were; the rest of its hand put back on the draw pile. */
+function plantUids(s: S, uids: readonly number[]): S {
+  const c = structuredClone(s);
+  if (c.screen.screen !== "encounter") throw new Missed("no fight to plant a hand in");
+  const taken = new Set(uids);
   const piles = c.screen.enc.piles as unknown as { hand: { uid: number; paired: boolean }[]; window: number[]; unseen: number[]; discard: number[]; exhausted: number[] };
   const out = (u: number) => !taken.has(u);
   const back = piles.hand.map((h) => h.uid).filter(out);
@@ -337,23 +364,42 @@ function plant(s: S, keys: readonly CardKey[]): S {
   return c;
 }
 
-/** What a fight a moment enters is set up with: its deck (the starter when none), its board parts, the blessings she took (each a debt she owes). */
-type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[] };
+/** A copy of a fight with her Energy at the turn's (the economy's): a planted hand's turn begun again. */
+function withEnergy(s: S): S {
+  const c = structuredClone(s);
+  if (c.screen.screen === "encounter") c.screen.enc.player.energy = Math.max(c.screen.enc.player.energy, game.content.economy.energy);
+  return c;
+}
 
-/** The debt's run state as a run's stops leave it after taking these blessings in act `act`, each a debt still owed (types.ts `DebtRun`). */
-function owing(g: Game, act: number, ids: readonly BlessingId[]): DebtRun {
+/**
+ * What a fight a moment enters is set up with: its deck (the starter when none), its board parts, the blessings she took
+ * whose debts are still owed (`owes`), and those whose debts a feat let go, so they are awake (`paid`).
+ */
+type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[]; readonly paid?: readonly BlessingId[] };
+
+/** A blessing's god in the game's arm (debt/blessings.ts); a blessing the arm lacks is a missed moment. */
+function godOfBlessing(g: Game, id: BlessingId): Kind {
   const arm = armOf(g);
-  const gods = ids.map((id) => {
-    const god = blessingOf(arm, id)?.god;
-    if (god === undefined) throw new Missed(`the ${arm} arm has no blessing ${id}`);
-    return god;
-  });
+  const god = blessingsOf(arm, debtTuning(g)).find((b) => b.id === id)?.god;
+  if (god === undefined) throw new Missed(`the ${arm} arm has no blessing ${id}`);
+  return god;
+}
+
+/**
+ * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
+ * feat, so it is awake; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
+ * gives, as many an act as the act's cap (`perAct`), so the run bar's places by act fill as a run fills them.
+ */
+function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[] = []): DebtRun {
+  const perAct = Math.max(1, debtTuning(g).perAct);
+  const taken = [...paid.map((id) => ({ id, awake: true })), ...owes.map((id) => ({ id, awake: false }))];
+  const blessings = taken.map((b, i) => ({ id: b.id, god: godOfBlessing(g, b.id), act: 1 + Math.floor(i / perAct), debt: i + 1, awake: b.awake }));
   return {
-    blessings: ids.map((id, i) => ({ id, god: gods[i]!, act, debt: i + 1, awake: false })),
-    owed: ids.map((id, i) => ({ id: i + 1, god: gods[i]!, blessing: id, act, from: "stash" as const })),
-    letGo: [],
+    blessings,
+    owed: blessings.filter((b) => !b.awake).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
+    letGo: blessings.filter((b) => b.awake).map((b) => b.debt),
     seen: [],
-    nextId: ids.length + 1,
+    nextId: blessings.length + 1,
     offer: null,
     offers: [],
     receipts: [],
@@ -376,7 +422,7 @@ function enter(id: string, setup: Setup): S {
     ...(setup.parts === undefined ? {} : { relics: setup.parts.map((k) => relicId(k)) }),
   });
   state.run.act = c.act;
-  if (setup.owes !== undefined) state.run.mech = { ...state.run.mech, [DEBT]: owing(played(state), c.act, setup.owes) as never };
+  if (setup.owes !== undefined || setup.paid !== undefined) state.run.mech = { ...state.run.mech, [DEBT]: owing(played(state), setup.owes ?? [], setup.paid) as never };
   state.screen = { screen: "board" };
   startEncounter({ game: played(state), state, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   const now = state.screen as GameState["screen"];
@@ -590,8 +636,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // A run walked: the cold open fought out; its reward (the gods' offer beside the cards, as the probe pack stands it);
   // the opening stash, two parts and the wrapped gift (`compose:home`), where she takes the gift, a debt she then carries
   // on the run bar, and the first part; the map with the offer still open, had she left it; the board under the stash's
-  // scene (a1-home); and from there each stop of the first row that is no fight, the page it opens (a Rest with two
-  // gifts, the rest and the fix it gives; the Stash's two parts; the Shop). Then the act is walked toward the nearest
+  // scene (a1-home); and from there each stop of the first row that is no fight, the page it opens (a Rest with the gods'
+  // offer of two, `compose:offer`, the rest and the fix it gives; the Stash's parts; the Shop). Then the act is walked toward the nearest
   // hard fight, each fight fought with her health raised (`turn` is no player) and drawn with her own: the map with a
   // hard fight beside a plain one (`compose:run`), which the run takes, and the part it pays; then plain fights: Act 1's
   // boss with what she owes standing beside it; every scene the map plays; each act's first board; the run won.
@@ -600,6 +646,16 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (s.screen.screen !== "reward") throw new Missed(`the cold open ended on ${s.screen.screen}, not its reward`);
     // The cold open's reward: three cards, with the gods' offer beside them where the pack stands it there.
     push("reward", s);
+    // A card of the reward with its upgrades open beside it, as a right click on it opens them (LN528).
+    const won = s;
+    moment("the upgrade peek", () => {
+      const v = obsOf(won).screen;
+      const face = v.view === "reward" && v.choice.choice === "card" ? v.choice.options.find((f) => upgradesOf(f).length > 0) : undefined;
+      if (face === undefined) throw new Missed("no card the reward offers has an upgrade (turn.tsx upgradesOf)");
+      const tag = `${PEEK_TAG}:reward-peek`;
+      PEEKED.set(tag, { card: face, faces: upgradesOf(face), zone: ZONE.reward });
+      push("reward-peek", won, [tag]);
+    });
     s = press(s, must(s, (k) => k.startsWith("takeCard:"), "card"));
     const stash = obsOf(s);
     const wrapped = offerOf(stash)
@@ -640,8 +696,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           const from = withHealth(board, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp });
           const rest = press(from, stop.key);
           const shown = offerOf(obsOf(rest)).filter((h) => readHub(h.key as string)?.t === "take");
-          if (shown.length < 1 || keyOf(rest, (k) => k === HUB.walk) === null) throw new Missed(`the Rest offers ${shown.length} blessings`);
-          push("rest-offer", rest);
+          // The gods' offer at a Rest (`compose:offer`; LN577, LN597): as many blessings as an offer shows, and Walk on.
+          if (shown.length !== debtTuning(played(rest)).shown || keyOf(rest, (k) => k === HUB.walk) === null) throw new Missed(`the Rest offers ${shown.length} blessings${keyOf(rest, (k) => k === HUB.walk) === null ? " and no Walk on" : ""}`);
+          push("rest-offer", rest, [composeTag("offer")]);
           const rested = press(rest, must(rest, (k) => k === "offDuty:rest", "rest"));
           push("rest", rested, [`${RESTED_TAG}:${rested.run.hp - rest.run.hp}`]);
           push("fix", press(rest, must(rest, (k) => k === "offDuty:study", "fix")));
@@ -850,6 +907,66 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("hard-captain", play(at("a1_orders", { deck: [...three, "ollie", "brace"] }), ...three), [composeTag("hard")]);
   });
 
+  // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case, since core deals no fourth act
+  // (ask T2-fourth-act). She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
+  // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
+  // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again, as
+  // the game's own tests plant a line (test/velvet.test.ts). Skate with her is then listed beside the kicktail
+  // (`compose:last`; promise 32), and taken it is the secret ending. Landed on Velvet instead, she hangs at 1; hit again,
+  // the Receiver stands up out of her.
+  moment("the Last Park", () => {
+    const g = gameForRun(game, variant === null ? {} : { tuning: variant });
+    const perRun = debtTuning(g).perRun;
+    const arm = armOf(g);
+    const each = Math.ceil(perRun / KINDS.length);
+    const eight = KINDS.flatMap((k) => (BLESSINGS_OF[arm] as readonly BlessingId[]).filter((id) => godOfBlessing(g, id) === k).slice(0, each)).slice(0, perRun);
+    if (eight.length < perRun) throw new Missed(`the ${arm} arm has ${eight.length} blessings to hold, not ${perRun}`);
+    const deck = KINDS.flatMap((k) => tricksOf(k).slice(0, 3).flatMap((c) => [c, c, c]));
+    let s = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
+    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
+    const kindOfUid = (uid: number): Kind | null => {
+      const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
+      const key = CARD_KEYS.find((k) => cardId(k) === card);
+      return key === undefined ? null : (lineData(key)?.kind ?? null);
+    };
+    const used = new Set<number>();
+    const skateOf = (x: S) => keyOf(x, (k) => readEnd(k)?.t === "skate");
+    for (let hand = 0; hand < 16 && skateOf(s) === null; hand++) {
+      const bar = mechIn(s).line.bar;
+      const fewest = [...KINDS].sort((a, b) => bar[a] - bar[b]);
+      const free = (Object.values(s.run.deck) as unknown as readonly { readonly uid: number }[]).map((c) => c.uid).filter((u) => !used.has(u));
+      const pick = fewest.flatMap((k) => free.filter((u) => kindOfUid(u) === k).slice(0, 2)).slice(0, played(s).content.tuning.draw);
+      if (pick.length === 0) throw new Missed(`the deck ran out of tricks with the bar at ${KINDS.map((k) => `${bar[k]} ${k}`).join(", ")}`);
+      s = withEnergy(plantUids(s, pick));
+      for (const uid of pick) {
+        used.add(uid);
+        if (encOf(s)?.hand.find((h) => (h.uid as number) === uid)?.playable !== true) continue;
+        s = playUid(s, uid);
+        if (!inFight(s)) throw new Missed("the park's fight ended while the line was built");
+      }
+    }
+    if (skateOf(s) === null) throw new Missed(`sixteen hands never listed Skate with her (the bar at ${KINDS.map((k) => `${mechIn(s).line.bar[k]} ${k}`).join(", ")})`);
+    // The turn as the screen is composed: a last hand of the deck's tricks not in the line, and the turn's Energy.
+    const rest = (Object.values(s.run.deck) as unknown as readonly { readonly uid: number }[]).map((c) => c.uid).filter((u) => !used.has(u));
+    s = withEnergy(plantUids(s, rest.slice(0, played(s).content.tuning.draw)));
+    const skate = skateOf(s);
+    if (skate === null) throw new Missed("the last hand took Skate with her off the menu");
+    push("last", s, [composeTag("last")]);
+    blow("last-skate", s, skate);
+    moment("the secret ending", () => push("ending-secret", press(s, skate)));
+    moment("Velvet at 1, then the Receiver", () => {
+      const velvet = foeOf(s, foe("velvet"));
+      const hung = press(s, END.land(velvet));
+      const v = encOf(hung)?.enemies.find((e) => (e.uid as number) === velvet);
+      if (v === undefined || v.hp !== lineTuningOf(hung).velvetFloor) throw new Missed(`the 8x4 landed on Velvet leaves her at ${v?.hp ?? "nothing"}, not her floor`);
+      push("last-velvet", hung);
+      const lined = build(hung, 3);
+      const out = press(lined, must(lined, (k) => k === END.land(velvet), "landing on Velvet at 1"));
+      if (encOf(out)?.enemies.some((e) => e.enemy === foe("receiver")) !== true) throw new Missed("Velvet hit at 1 brought no Receiver");
+      push("last-receiver", out);
+    });
+  });
+
   // Every fight of the pack, by act: its first turn, entered from a new run. The wiring check holds each to a frame tagged
   // with its id. The first fight of each party and each boss also has its landing held where it lands, with the hand's
   // cards played first (the staging question reads these, and the stage's beats are read on them).
@@ -885,7 +1002,7 @@ export const frames: FrameSource<Shape> = {
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
   // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays; `aim:<uid>` picks a hand
-  // card up, as a click on it does.
+  // card up, as a click on it does; `peek:<frame id>` opens a card's upgrades, as a right click on it does.
   place: (tags, send) => {
     const seam = tags.find((t) => t.startsWith(`${SEAM_TAG}:`));
     if (seam !== undefined) send({ kind: "local", msg: { t: "seamOf", act: Number(seam.slice(SEAM_TAG.length + 1)) } });
@@ -895,5 +1012,9 @@ export const frames: FrameSource<Shape> = {
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
     const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
+    // The page holds one peek at a time, past a page's change: a frame opens its own, and no other frame keeps one.
+    const peek = PEEKED.get(tags.find((t) => t.startsWith(`${PEEK_TAG}:`)) ?? "");
+    if (peek === undefined) peeks.close();
+    else peeks.open(peek);
   },
 };
