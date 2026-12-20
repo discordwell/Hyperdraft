@@ -3475,3 +3475,21 @@ Said about 17:40 UTC, to the plan for Harrow, 1931's backstory (5.63).
 - **The mountain is named Slop Mountain.**
 - The rename is the gameplay coordinator's on boat (its ADDENDUM-18), on
   the hosted line first with every hosted build's saves carried.
+
+### 5.65 No test for spoken dates; the Beast's new build hosted; the title is Delve! (2026-12-20)
+
+> okay I don't think we need a test for spoken line dates; this seems a
+> bit like unproductive harness creep. Anyhow, can we get the new builds
+> for Everybody Back In
+>
+> Let's compromise and make the title "Delve!" I will probably change it
+> a couple more times :-/
+
+Said about 17:50 UTC.
+
+- **A wording decision gets its one source and at most one small test on
+  it.** A scan of a pack's words for a style rule is harness creep. Tests
+  for a class stay for real bugs.
+- **Everybody Back In's trunk build is hosted on his word** (`2fed09d51`,
+  pin on `main` at `38ad1ac83`).
+- **The title is "Delve!"**, and may change again: it lives in one place.
