@@ -15,10 +15,11 @@
 // `TipLayer` draws the open one beside its anchor.
 //
 // The explanation grammar (the kit's GRAMMAR.md, the owner's LN473, LN496, LN528, LN536, LN537): a tooltip is a thing's
-// or a word's explanation. A right click on its anchor holds it (as a finger's always is), the I key on the anchor the
-// keyboard is on too; held, it stays as the pointer leaves the anchor, carries a pin mark and a firmer edge, and the
-// pointer can go into it: a word inside it opens its own explanation beside it, and a word in that one the next, three
-// at most (ui/explain.ts `EXPLAIN_DEPTH`), the chain `Tips.chain`. A click inside goes to the wiki: on a word, its page;
+// or a word's explanation. A right click on its anchor holds it (as a finger's always is), the hold key on the anchor the
+// keyboard is on too (ui/explain.ts `HOLD_KEY`; Tab then goes into it); held, it stays as the pointer leaves the anchor,
+// carries a pin mark and a firmer edge, and the pointer can go into it: a word inside it opens its own explanation
+// beside it, and a word in that one the next, three at most (ui/explain.ts `EXPLAIN_DEPTH`), the chain `Tips.chain`.
+// A click inside goes to the wiki: on a word, its page;
 // anywhere else, the page of what the explanation explains (`Open.page`), where the build holds that page
 // (wiki/pages.ts). A click outside, Escape, the wiki opening, a drag starting and the page changing close the chain, and
 // the closing press does nothing else. A card's held explanation shows its upgrades (`CardSection`).
@@ -310,9 +311,15 @@ export class Tips {
     if (e.key === "Escape" && o?.pinned === true) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const back = o.by === "keys" ? (o.from ?? o.el) : null;
+      const inChain = elementOf(e.target)?.closest(EXPLANATION) != null;
+      const back = o.by === "keys" || inChain ? (o.from ?? o.el) : null;
       this.clear();
       if (back !== null) focusQuietly(back);
+      return;
+    }
+    if (e.key === "Tab" && o?.pinned === true && !e.altKey && !e.ctrlKey && !e.metaKey && this.tabInChain(o, elementOf(e.target), e.shiftKey)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
       return;
     }
     if (!isHoldKey(e) || e.repeat) return;
@@ -327,6 +334,36 @@ export class Tips {
     e.stopImmediatePropagation();
     const el = t as HTMLElement;
     this.hold(own !== null ? { id: own.id, words: own.words, el: own.el, from: own.from ?? own.el, page: own.page ?? null } : { id: this.id(), words: { title: title ?? "", line: t.getAttribute("data-tip-line") ?? "" }, el, from: el, page: null }, "keys");
+  }
+  /**
+   * Tab with a chain held (rule 3 by the keys): the chain stands in the page's tab order just after the thing it explains.
+   * From the thing, Tab goes into it, to its first word (whose focus opens that word's own), else its first control;
+   * Shift+Tab from its first stop goes back to the thing; Tab from its last goes on to the page's next stop after the
+   * thing. True where the focus was moved. Regression (the kit's shell-things verify r1, 2026-12-20): the chain is drawn
+   * last on the page, and Tab from the held trophy went on through ten of the page's controls before reaching it.
+   */
+  private tabInChain(o: Open, t: Element | null, back: boolean): boolean {
+    const doc = this.on.doc as Document | null;
+    if (t === null || doc === null || typeof doc.querySelectorAll !== "function") return false;
+    const anchor = o.from ?? o.el;
+    const stops = [...doc.querySelectorAll<HTMLElement>(EXPLANATION)].flatMap(tabStops);
+    const first = stops[0];
+    if (first === undefined) return false;
+    if (!back && t === anchor) {
+      (doc.querySelector<HTMLElement>(`#${TIP_ID} [data-in-word]`) ?? first).focus();
+      return true;
+    }
+    if (back && t === first) {
+      focusQuietly(anchor);
+      return true;
+    }
+    if (!back && t === stops.at(-1)) {
+      const next = nextStop(doc, anchor);
+      if (next === null) return false;
+      next.focus();
+      return true;
+    }
+    return false;
   }
   id(): number {
     return this.nextId++;
@@ -664,6 +701,21 @@ export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): str
   const card = cardFaceOf(a);
   if (card !== null) return cardPage(card.face);
   return termPageNamed(o.words.title);
+}
+
+/** What Tab stops on: links, controls that are not disabled, and anything given a tab index of 0 or more. */
+const TABBABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]";
+
+/** Whether Tab stops on `el`: it is drawn, not inert, and its tab index is not below 0. */
+const tabStop = (el: HTMLElement): boolean => el.tabIndex >= 0 && el.closest("[inert]") === null && el.getClientRects().length > 0;
+
+/** The stops inside `root`, in the page's order. */
+const tabStops = (root: Element): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(tabStop);
+
+/** The page's first stop after `el`, outside any explanation, or null where it is the last. */
+function nextStop(doc: Document, el: Element): HTMLElement | null {
+  for (const s of doc.querySelectorAll<HTMLElement>(TABBABLE)) if ((el.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && s.closest(EXPLANATION) === null && tabStop(s)) return s;
+  return null;
 }
 
 /** The element being given focus back by a closing layer (`focusQuietly`), whose focus opens no tooltip. */

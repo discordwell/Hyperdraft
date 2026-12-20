@@ -254,8 +254,8 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
 }
 
 /**
- * Rules 1, 2 and 5 by the keys: the hold key (Shift+F10) on a focused thing holds its explanation; Escape closes it and
- * gives the focus back to the thing.
+ * Rules 1, 2, 3 and 5 by the keys: the hold key (Shift+F10) on a focused thing holds its explanation; the next Tab goes
+ * into it, to its first word where it has words; Escape closes it and gives the focus back to the thing.
  */
 export async function keysHold(page: Page): Promise<ExplainFault[]> {
   const faults: ExplainFault[] = [];
@@ -281,6 +281,19 @@ export async function keysHold(page: Page): Promise<ExplainFault[]> {
   await page.waitForTimeout(120);
   const root = (await chain(page)).find((x) => x.depth === 1);
   if (root === undefined || !root.held) faults.push({ rule: 2, at: `the focused "${name}"`, what: "the hold key held no explanation" });
+  else {
+    // Going in by the keys (rule 3): the next Tab stands in the held explanation, on its first word where it has words.
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(120);
+    const at = await page.evaluate(() => {
+      const a = document.activeElement;
+      const root = document.querySelector('[data-explain="1"]');
+      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root?.querySelector("[data-in-word]") != null };
+    });
+    if (!at.inside) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key did not go into the held explanation" });
+    else if (at.words && !at.onWord) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key went into the held explanation but not to its first word" });
+    else if (at.onWord && !(await chain(page)).some((x) => x.depth === 2)) faults.push({ rule: 3, at: `the focused "${name}"`, what: "the word Tab went to opened no explanation of its own" });
+  }
   await page.keyboard.press("Escape");
   await page.waitForTimeout(80);
   if ((await chain(page)).length > 0) faults.push({ rule: 5, at: `the focused "${name}"`, what: "Escape left the chain open" });
