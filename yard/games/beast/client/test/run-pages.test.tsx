@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -72,6 +72,7 @@ import {
   ENDS_VISIT,
   KEPT_LINE,
   NAN_TIP,
+  OWN_SHELF,
   NARROW_FACE,
   RESTED_WORDS,
   SHOP_BODY,
@@ -1000,7 +1001,8 @@ describe("the pages between fights", () => {
     broke.run.gold = 0;
     const markup = renderPage(broke);
     const parts = shopParts(modelOf(obsOf(broke)));
-    const n = parts.cards.filter((c) => !c.sold).length;
+    // Her own shelf's cards too (LN538).
+    const n = [...parts.cards, ...parts.own].filter((c) => !c.sold).length;
     expect(n).toBeGreaterThan(0);
     // A trophy he cannot afford says why too (the first-timer, T7 r2, 2026-12-11).
     const t = parts.trophies.filter((x) => !x.sold).length;
@@ -1071,13 +1073,40 @@ describe("the pages between fights", () => {
     expect(parts.plain.map((l) => l.action.t)).toEqual(["skipCard"]);
   });
 
-  it("gives every legal action of the shop a control: its cards, its trophies, each card she would take out, and leaving", () => {
+  it("gives every legal action of the shop a control: its cards, her own shelf's, its trophies, each card she would take out, and leaving", () => {
     const m = modelOf(page("fence"));
     const parts = shopParts(m);
     expect(parts.trophies.length).toBeGreaterThan(0);
-    each([...parts.cards.map((c) => c.k), ...parts.trophies.map((t) => t.k), ...parts.remove.map((r) => r.k)], parts.plain, m);
+    each([...parts.cards.map((c) => c.k), ...parts.own.map((c) => c.k), ...parts.trophies.map((t) => t.k), ...parts.remove.map((r) => r.k)], parts.plain, m);
     expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveFence"]);
     if (parts.removal !== null) expect(parts.remove.length).toBe(m.obs!.run.deck.length);
+  });
+
+  // LN538 (2026-12-19; the owner: a shop's cards "a wider and different selection worth paying for"): beside the five a
+  // fight could offer, her own shelf of two cards only she sells, under its caption, each bought by its own control.
+  it("lays Nan's own shelf under its caption: two cards no fight offers, each with its price and its control", () => {
+    const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+    rich.run.gold = 999;
+    const o = obsOf(rich);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    const parts = shopParts(modelOf(o));
+    expect(parts.own.map((c) => c.card.card)).toEqual((o.screen.secondShelf ?? []).map((c) => c.card.card));
+    expect(parts.own.length).toBe(2);
+    const fights = new Set(rewardCards(game).map((c) => c.id as string));
+    for (const c of parts.own) {
+      expect(fights.has(c.card.card as string), c.card.name).toBe(false);
+      expect(c.k, c.card.name).not.toBeNull();
+    }
+    const markup = renderPage(rich);
+    expect(markup).toContain(`data-own-caption=""`);
+    expect(markup).toContain(`>${html(OWN_SHELF.title)}<`);
+    const row = markup.split('data-zone="own"')[1]!.split("data-zone=")[0]!;
+    for (const c of parts.own) {
+      expect(row, c.card.name).toContain(`data-action-key="${c.k as string}"`);
+      expect(row, c.card.name).toContain(`<span>${c.price}</span>`);
+    }
+    // Every ware stands inside the window at the grid's smallest, the deck row under them.
+    for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(renderPage(rich, w, h), `${w} by ${h}`).toContain('data-zone="own"');
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): each card of the deck in Nan's hatch was the button that took

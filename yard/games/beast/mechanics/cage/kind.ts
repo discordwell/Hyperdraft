@@ -38,8 +38,9 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number 
  * A card kind (synthesis 4; A3 r1 synthesis 5). `aimed`: the card is aimed at a thing (its first operation is `aimed`).
  * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
  * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Air Horn, Wall of Sound).
- * `kept`: Nan never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `group` is its archetype tag
- * and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
+ * `kept`: Nan never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only Nan's own
+ * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
+ * archetype tag and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
  */
 export type Kind = {
   readonly name: string;
@@ -51,6 +52,7 @@ export type Kind = {
   readonly power?: true;
   readonly pocket?: true;
   readonly kept?: true;
+  readonly fenceOnly?: true;
   readonly rarity: Exclude<Rarity, "special">;
   readonly base: KindFace;
   readonly upgraded: KindFace;

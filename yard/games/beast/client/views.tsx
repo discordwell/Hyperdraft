@@ -830,16 +830,44 @@ function Reward(props: Dressed) {
 type ForSale = Offered & { readonly price: number; readonly sold: boolean };
 type TrophyForSale = TrophyOffered & { readonly price: number; readonly sold: boolean };
 
-/** The shop's controls: each card and trophy for sale, each card of the deck she would take out, and leaving. */
-export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
+/**
+ * The shop's controls: each card for sale, on her first shelf (`cards`) and on her own (`own`: core `FenceView.secondShelf`,
+ * cards only she sells; LN538, 2026-12-19), each trophy, each card of the deck she would take out, and leaving.
+ */
+export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly own: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
-  if (o === null || o.screen.view !== "fence") return { cards: [], trophies: [], removal: null, remove: [], plain: [...legal] };
+  if (o === null || o.screen.view !== "fence") return { cards: [], own: [], trophies: [], removal: null, remove: [], plain: [...legal] };
   const s = o.screen;
-  const cards = s.cards.map((c, i) => ({ card: c.card, uid: 2000 + i, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) }));
+  const sale = (c: FenceView["cards"][number], uid: number): ForSale => ({ card: c.card, uid, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) });
+  const cards = s.cards.map((c, i) => sale(c, 2000 + i));
+  const own = (s.secondShelf ?? []).map((c, i) => sale(c, 2100 + i));
   const trophies = s.relics.map((r) => ({ relic: r.relic, name: r.name, text: r.text, price: r.price, sold: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic) }));
   const remove = s.removalUsed ? [] : o.run.deck.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }));
-  return { cards, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+  return { cards, own, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...own.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+}
+
+/**
+ * Her own shelf's caption (LN538, 2026-12-19; the owner: a shop's cards "a wider and different selection worth paying
+ * for"): the words over the cards only she sells, what they mean in its tooltip.
+ */
+export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
+const OWN_CAPTION_H = 22;
+
+function OwnCaption() {
+  const tip = useTip(OWN_SHELF, { focusable: false });
+  return (
+    <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, flex: "none" }}>
+      {OWN_SHELF.title}
+    </span>
+  );
+}
+
+/** A card for sale on a shelf: an empty space marked sold once bought, else the card, its price under it. */
+function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonly w: number; readonly h: number }) {
+  const c = props.c;
+  if (c.sold) return <SoldSpace w={props.w} h={props.h + PRICE_H + 4} what={c.card.name} />;
+  return <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />;
 }
 
 /** Why a thing for sale cannot be bought now. */
@@ -908,9 +936,22 @@ const HEADING_H = 34;
  * wraps the row. Regression (the first-timer, T7 r4, 2026-12-12): a card bought wrapped the deck row to a second line and
  * the page moved up by 84 px.
  */
-export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards">, w: number, h: number, takenFrom = 0): { readonly w: number; readonly h: number; readonly perRow: number } {
-  return fitCards(Math.max(parts.remove.length, takenFrom) + parts.cards.filter((c) => !c.sold).length, w, h, 96);
+export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards"> & Partial<Pick<ReturnType<typeof shopParts>, "own">>, w: number, h: number, takenFrom = 0): { readonly w: number; readonly h: number; readonly perRow: number } {
+  return fitCards(Math.max(parts.remove.length, takenFrom) + [...parts.cards, ...(parts.own ?? [])].filter((c) => !c.sold).length, w, h, 96);
 }
+
+/**
+ * The goods' cards on the shop's page: as wide as `GOODS_W`, narrower where the room's height, less what else stands on
+ * the page (`rest`), does not hold a row of them for each shelf.
+ */
+export function goodsSize(roomH: number, rest: number, shelves: number): { readonly w: number; readonly h: number } {
+  const each = (roomH - rest) / Math.max(1, shelves) - PRICE_H - 4;
+  const h = Math.max(60, Math.min(Math.round(GOODS_W * ASPECT), Math.floor(each)));
+  return { w: Math.round(h / ASPECT), h };
+}
+
+/** The least room the shop's take-out row keeps under the shelves: its line, its word and a row of small cards. */
+const DECK_ROOM = 36 + 18 + 96;
 
 /**
  * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
@@ -952,14 +993,17 @@ function Shop(props: Dressed) {
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room, o) => {
-        const goods = { w: GOODS_W, h: Math.round(GOODS_W * ASPECT) };
         const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
         const nan = nanSays(o);
         const face = hatchNanH(room.h);
+        // Her own shelf stands under the first, under its caption (LN538).
+        const own = parts.own.length > 0;
+        const fixed = leave + head + Math.max(HEADING_H, face) + 4 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + (own ? OWN_CAPTION_H + GAP : 0);
+        const goods = goodsSize(room.h, fixed + DECK_ROOM, own ? 2 : 1);
         // A take-out done keeps its place: the deck row stands as it did, the card it took counted (`TakenOut`).
         const taken = o.screen.view === "fence" && o.screen.removalUsed;
-        const left = room.h - (goods.h + PRICE_H) - leave - head - Math.max(HEADING_H, face) - 4 * GAP - (nan === null ? 0 : STORY_LINE_H + GAP);
+        const left = room.h - (own ? 2 : 1) * (goods.h + PRICE_H) - fixed;
         const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP, taken ? o.run.deck.length + 1 : 0);
         return (
           <>
@@ -970,13 +1014,9 @@ function Shop(props: Dressed) {
             </div>
             <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
               <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
-                {parts.cards.map((c) =>
-                  c.sold ? (
-                    <SoldSpace key={c.uid} w={goods.w} h={goods.h + PRICE_H + 4} what={c.card.name} />
-                  ) : (
-                    <CardButton key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} zone="shop" w={goods.w} h={goods.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />
-                  ),
-                )}
+                {parts.cards.map((c) => (
+                  <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
+                ))}
               </div>
               {parts.trophies.length > 0 && (
                 <div data-region="options" className="col" style={{ gap: 10 }}>
@@ -984,6 +1024,16 @@ function Shop(props: Dressed) {
                 </div>
               )}
             </div>
+            {own && (
+              <div className="col" style={{ alignItems: "center", gap: GAP / 2, flex: "none" }}>
+                <OwnCaption />
+                <div className="row" data-zone="own" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+                  {parts.own.map((c) => (
+                    <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
+                  ))}
+                </div>
+              </div>
+            )}
             {parts.removal !== null && o.screen.view === "fence" && <TakeOut n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} size={deck} send={props.send} onTaken={setGone} />}
             {taken && <TakenOut o={o} size={deck} gone={gone} />}
             <Plain legal={parts.plain} />
