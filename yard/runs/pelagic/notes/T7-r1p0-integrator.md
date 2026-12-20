@@ -10,3 +10,6 @@
 - Art handoff rewritten to scratch with --since the architect's: 0 added/dropped/renamed/reworded, finals unchanged; content unchanged in the lane since 16f04d8c7, so the architect's handoff stands.
 - stage-sample written: run/results/T7/r1/p0/stage-sample.json (4 figures at both sizes; no multi-target or multi-hit action in 121 tried).
 - Next: pnpm gfx (timed), pnpm gfx:input, screens, gate, cold read, asks.
+- pnpm gfx --game pelagic run 1 (after join 1): FAILED in 1576.4 s (26 min 17 s wall), on a machine at load 4 to 9. Typecheck ok; build 74 s; shell tests 79 s; frames 84 frames/100 pictures, 4 failing (shop @3 sizes: removeCard:N not on page, LN2089; shop-removal @1440: buyCard and leaveFence behind the open list, same LN2089 family); client tests: sweep-sample timed out in parallel (317 s), passed alone 277 s; facts ok (84 frames, 5 sizes, phone 4 sizes, 33/33 plants), 671 s; phone run FAILED 702 s.
+- Phone run failures: (1) fold mismatch 'the presented deck differ' on setting/button steps (module emits no cardGained/cardRemoved) -> ask T7-setting-events to gameplay; (2) step-aside timed out: derivePlan (play-plan, ~10 min here) is inside its 300 s timeout -> ask T7-plan-timeout to harness; (3) WebKit not installed -> ask T7-webkit to harness. FINDING phone frames median 66.7 ms > 33 ms (screen.phone-frame).
+- Late notes re-read: still 91 rows.

@@ -26,7 +26,7 @@ import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
-import { RUTH_HELD, atAct, fixtureRun, gameOf } from "../fixtures.ts";
+import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
@@ -229,17 +229,23 @@ describe("the hard rooms walked past, in the bar", () => {
   it("says where what got out of a Hard room walked past goes, as the game's flag for it says", () => {
     const hard = Object.values(game.content.map?.passed ?? {});
     expect(hard.length).toBeGreaterThan(0);
-    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(new RegExp(`${CLIMBS}\\.$`));
+    // A4 (2026-12-19): every act's flag says it in one phrase, the Yard having no stairs.
+    expect(CLIMBS).toBe("goes on ahead of you to the front gate");
+    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(/, and it has gone on ahead of you to the front gate\.$/);
     expect(walksPastLine(2, "Hard fight")).toContain(`gets out and ${CLIMBS}.`);
     expect(behindTip(1, true).line).toContain(CLIMBS);
   });
 
   it("says what got out waits further on while a fight is to come, and only that it got out at the last fight and after", () => {
     expect(moreAhead(game, page("board"))).toBe(true);
-    expect(moreAhead(game, page("boss"))).toBe(false);
+    // Act 1's boss has two acts after it (A4); the last act's last fight has none.
+    expect(moreAhead(game, page("boss"))).toBe(true);
+    const lastAct = game.content.acts.at(-1)!.act;
+    const gate: BeastObs = { ...page("boss"), run: { ...page("boss").run, act: lastAct } };
+    expect(moreAhead(game, gate)).toBe(false);
     expect(moreAhead(game, { ...page("board"), screen: { view: "over", result: "won", ending: [] } } as never)).toBe(false);
-    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and climbs the stairs ahead of you to the front gate.");
-    expect(behindTip(1, moreAhead(game, page("boss"))).line).toBe("What was in it got out.");
+    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and goes on ahead of you to the front gate.");
+    expect(behindTip(1, moreAhead(game, gate)).line).toBe("What was in it got out.");
   });
 });
 
@@ -339,28 +345,28 @@ describe("the run on the Site's plan", () => {
     expect([glyphs["fight"], glyphs["hard"], glyphs["odd"], glyphs["open"], glyphs["post"], glyphs["rest"], glyphs["shop"], glyphs["stores"], glyphs[LAST_STOP], glyphs[UNKNOWN_STOP]]).toEqual(["fight", "hard", "unknown", "fight", "fight", "rest", "shop", "stores", "boss", "unknown"]);
   });
 
-  it("marks a Hard room walked past and counts it in the bar, though no fight of the act reads its flag yet", () => {
+  it("marks a Hard room walked past and counts it in the bar, its thing waiting in the front gate's queue", () => {
     const o = page("walkedHard");
     const walked = o.run.map!.stops.filter((s) => s.kind === "hard" && s.been === "passed");
     expect(walked.length).toBeGreaterThan(0);
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe("Walked past. What was in it climbs the stairs ahead of you to the front gate.");
+      expect(drawn.left?.says, s.id).toBe("Walked past. It waits at the Front Gate.");
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");
     expect(behindCount(game, o)).toBe(behindOf(game, o).left.length);
     expect(behindCount(game, o)).toBeGreaterThanOrEqual(walked.length);
-    // The template's rule marked nothing here: none of the act's fights reads a Hard room's flag.
-    expect(Object.values(behindOf(game, o).why).every((w) => w === "named")).toBe(true);
+    // The front gate reads every Hard room's flag by its queue (behind.ts `byFlags`), so each is read, not only named.
+    expect(Object.values(behindOf(game, o).why).every((w) => w === "read")).toBe(true);
   });
 
   // Regression (the G2 verifier's break behind-any-act, 2026-12-17): a stop walked past is matched to its case by name,
   // and the acts may share a name; matched in any act, a flag Act 1 left marked Act 2's room of that name, with every
   // test and check passing.
   it("matches a stop walked past to a case of its own act alone, where another act has a case of the same name", () => {
-    const s2 = atAct(fixtureRun({ seed: 7, difficulty: "regular", variant: null }), 2);
+    const s2 = atAct(packRun({ seed: 7, difficulty: "regular", variant: null }), 2);
     const fx = gameOf(s2);
     const o = observe(fx, s2);
     const passed = fx.content.map!.passed!;
@@ -382,7 +388,8 @@ describe("the run on the Site's plan", () => {
       if (s.been !== undefined) expect(s.says, s.id).toBe("");
     }
     const ahead = (kind: string) => plan.stops.filter((s) => s.kind === kind && s.been === undefined);
-    for (const s of ahead("hard")) expect(s.says).toBe("win a trophy and a card");
+    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts).
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${game.content.economy.gold.elite} prize money`);
     for (const s of ahead("fight")) expect(s.says).toBe("win a card");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
@@ -393,7 +400,9 @@ describe("the run on the Site's plan", () => {
       const [heal, cards] = [...core.get(s.id)!.matchAll(/\d+/g)].map((x) => Number(x[0]));
       expect(s.says).toBe(`sleep, and heal up to ${heal}, or Ruth makes ${["no", "one", "two", "three"][cards!]} of your cards better`);
     }
-    expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
+    // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
+    expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
+    expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 
   it("lays every room of the plan on the sheet, inside its grid and clear of every other, at the window's sizes and in the drawer", () => {

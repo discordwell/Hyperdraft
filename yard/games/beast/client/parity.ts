@@ -8,7 +8,7 @@
 // A frame id that ends in `*` names every frame whose id starts with what is before it: the plan's frames are named by
 // the stop the run stands on (`run-1a`), which the seed the frames' run is played from decides (facts.tsx `PLAN_SEEDS`).
 
-import { FIXTURE } from "./fixtures.ts";
+import { BOSSES_LATER } from "./acts.ts";
 import { FRAME } from "./shape.tsx";
 
 const REF = "yard/harness/reference/parity.json";
@@ -28,12 +28,13 @@ export const PARITY: readonly ParityLine[] = [
   { table: REF, screen: "Neow (run start)", frames: ["opening"] },
   { table: REF, screen: "Map", frames: ["run-*", "fight-map", FRAME.seam12, FRAME.runAct2, FRAME.seam23, FRAME.runAct3] },
   { table: REF, screen: "Top bar (every screen)", frames: ["fight", "run-*", FRAME.runAct2, FRAME.runAct3] },
-  { table: REF, screen: "Combat", frames: ["fight", "cells", "caged", "boss", `encounter-${FIXTURE.cases.director}`, FRAME.gate] },
+  { table: REF, screen: "Combat", frames: ["fight", "cells", "caged", "boss", `encounter-${BOSSES_LATER.cases.director}`, FRAME.gate] },
   { table: REF, screen: "Card reward", frames: ["reward", FRAME.rewardRaised, FRAME.handRaised] },
   { table: REF, screen: "Combat rewards", frames: ["reward", "reward-trophy", "trophy-taken"] },
   { table: REF, screen: "Rest site", frames: ["study", "rest", FRAME.studyHeld], waits: [{ ask: "G2-ruth-flag", what: "Ruth held by the pack's own Act 2 midpoint; the fixture's flag stands in" }] },
   { table: REF, screen: "Merchant", frames: ["shop", FRAME.shopAct2] },
-  { table: REF, screen: "Event (? room)", frames: ["encounter-beast_tenant", "encounter-beast_wish"], waits: [{ ask: "A1-optional-steps", what: "an Unknown room's optional step, which says what it pays and pays at once" }] },
+  // The Unknown room's optional step (ask A1-optional-steps) is the cage's bonus, drawn by his plate since A4 r1's fixer.
+  { table: REF, screen: "Event (? room)", frames: ["encounter-beast_tenant", "encounter-beast_wish"] },
   { table: REF, screen: "Treasure", frames: ["stores"] },
   { table: REF, screen: "Boss relic choice", frames: [FRAME.bossTrophies], waits: [{ ask: "G2-boss-trophies", what: "each boss's own three trophies from its room; three of the pool's boss trophies, drawn by the run, stand in" }] },
   { table: REF, screen: "Deck view", frames: ["fight-deck", FRAME.deckRun, FRAME.deckRaised] },

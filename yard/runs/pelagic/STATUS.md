@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 21 of 250 agent-hours planned; 9 model runs (not planned); most: T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 91 rows; 73 taken, 18 placed, 0 open, 0 red.
+Late notes: 92 rows; 73 taken, 19 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | running | 1 | first | 4.3 h (over 3 h) |  |  | - Wrote the report, `run/results/T7/r1/p0/unit-8-screens.md`. Late notes re-read before finishing: 9 |
+| T7 | running | 1 | first | 4.4 h (over 3 h) |  |  | - Wrote the report, `run/results/T7/r1/p0/unit-8-screens.md`. Late notes re-read before finishing: 9 |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 19 to the harness, 4 a stage must close, 5 with no stage named, 0 to the owner
+## Open asks: 21 to the harness, 4 a stage must close, 6 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -68,6 +68,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-stop-thing (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. LN2064a: a map's stop is a thing with a meaning, so it carries data-thing with its wiki page. The shell's RunMap draws each 
 - T7-keyword-case (to harness, about yard/packages/shell/src/ui/card/keywords.ts): S. LN2011, LN2087: the shell marks a game's keyword in any case with a plural s (packages/shell/src/ui/card/keywords.ts
 - T7-cinema-mask (to harness, about yard/packages/shell/src/cinema/stage.tsx): M. art.screens reads each composed screen's figure mask for its outline part, and the games' screens tools draw that mask f
+- T7-webkit (to harness, about yard/packages/shell/gfx/playwright.config.ts): S. pnpm gfx's phone run (loops/client.ts phoneRun; packages/shell/gfx/playwright.config.ts project touch-webkit) runs every 
+- T7-plan-timeout (to harness, about yard/packages/shell/gfx/input/plan.ts): S. The phone run's step-aside spec ('a step aside from the map to a page between fights comes back where the run was', packag
 
 A stage must close (each blocks that stage's end):
 - T4-snow-word (to graphics, for T7, about yard/games/pelagic/skin/ui.ts): LN2053: the stand-in card 'Falling snow' (id 'snow') in yard/games/pelagic/skin/ui.ts carries 'snow', a word on the voice page'
@@ -81,3 +83,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-ending (to gameplay, about yard/games/pelagic/content/index.ts): S. A won run's ending plays the last act's ending pictures (story 8.4, the bible's a3-end 'Somewhere Soft', three pictures) before t
 - T7-intro-lines (to gameplay, about yard/games/pelagic/content/index.ts): S. LN2045, LN2061a: the client's intro (yard/games/pelagic/client/intro.ts SAID) is three screens of the bible's own sentences,
 - T7-hard-same (to gameplay, about yard/games/pelagic/content/index.ts): S. B5.29-page-says: on Pelagic's map, Hard changes one thing, the Silt card in the starter deck. No foe has hardBaseHp or a hardE
+- T7-setting-events (to gameplay, about yard/games/pelagic/mechanics/fall/gang.ts): M. Taking a basic-source setting (setting:fall:add|remove:<colour>) or the button (mech:fall:button) between fights ch

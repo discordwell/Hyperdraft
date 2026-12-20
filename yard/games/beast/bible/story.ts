@@ -159,7 +159,7 @@ const act1: Scene[] = [
     lines: [host("You first.")],
     close: host("Both guards are shut in, and one of them wants his net back.") },
   { key: "a1-first-drain", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drain", fight: true,
-    opening: host("There are grey hands coming up out of the drain in my floor, and they're feeling for ankles."), close: host("One of them found my ankle. They're all shut in now, and I've put the grate back on.") },
+    opening: host("There are grey hands coming up out of the drain in my floor, feeling for ankles, and a moth has come to watch."), close: host("One of them found my ankle. They're all shut in now, and I've put the grate back on.") },
   {
     // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
     // the first fight and the plan. The guard post at the end of his block is empty, and its plan comes off the wall.
@@ -187,20 +187,28 @@ const act1: Scene[] = [
     ],
   },
   {
-    // Row 6, the middle room of the floor: every path runs through it.
+    // Row 6, the middle room of the floor: every path runs through it. Its close names nobody: Gus is met in the next
+    // row's scene, through the locker's door (A4 r1, 2026-12-19: ask T5-gus-early, "'Gus is back in his locker' shows in
+    // the Lockers' win line before Gus is met"; his lines were this room's after-fight lines, which no screen plays).
     key: "a1-mid", act: 1, day: 6, slot: "midpoint", title: "The Night Shift's Lockers", fight: true,
-    meets: meet(["guard", "player"]), names: { people: ["boss-1"], objects: ["obj.book"] }, states: ["boss-1.harm", "rule.held"],
     opening: host("Every locker in the night shift's row is hanging open and empty, except the one on the end, and things are crowding round it."),
+    close: host("The things round the lockers are shut in, and somebody in the end locker is holding its door shut."),
+  },
+  {
+    // Row 7, as he comes to the row after the middle room, whatever room he takes there: Gus, met through the end
+    // locker's door (A4 r1, 2026-12-19: ask T5-gus-early).
+    key: "a1-locker", act: 1, day: 7, slot: "office", title: "The End Locker", fight: false,
+    meets: meet(["guard", "player"]), names: { people: ["boss-1"], objects: ["obj.book"] }, states: ["boss-1.harm", "rule.held"],
     lines: [
-      say("guard", "We all hid in these. It counted to a hundred, and then it found everyone but me.", { when: "after the fight, through the locker door" }),
+      say("guard", "We all hid in these. It counted to a hundred, and then it found everyone but me.", { when: "through the locker door" }),
       host("Gus! My biggest fan! There's a cell free next to mine."),
       say("guard", "I'm paid to watch you. And you can't put me in a cell. I'm staff."),
       say("keeper", "Anyone who has been near an anomaly is held for observation.", { when: "reading from the book" }),
       host("You've been near me."),
       say("guard", "So has she!"),
       host("She's got the book."),
+      host("Gus is back in his locker, and he's holding the door shut from the inside."),
     ],
-    close: host("Gus is back in his locker, and he's holding the door shut from the inside."),
   },
   {
     // Row 10, the last guard post below the stair, and the cell beside it: the Counting Man's own, empty of it, with the
@@ -212,11 +220,21 @@ const act1: Scene[] = [
       say("keeper", "This was the Counting Man's cell. Its page says, do not hide from it.", { when: "reading its page" }),
       say("keeper", "I've been hiding behind you all night."),
     ],
-    close: say("boss-1", "Ninety.", { when: "close by, in the dark" }),
+    close: host("Everything in Cell Nine is shut in, and it's gone very quiet out there."),
+  },
+  {
+    // The Rest row under the stair, after the last guard post: the count comes out of the dark ahead. "Ninety." was Cell
+    // Nine's close, a line no screen plays when it is not his (A4 r1, 2026-12-19, the act-one author).
+    key: "a1-ninety", act: 1, day: 11, slot: "office", title: "Ninety", fight: false,
+    names: { people: ["boss-1"] },
+    lines: [
+      say("boss-1", "Ninety.", { when: "close by, in the dark" }),
+      host("Ruth, don't hide. Stand where it can see you.", { when: "whispering" }),
+    ],
   },
   {
     key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Counting Man", fight: true,
-    opening: host("It's at the end of the block with its face to the wall, and it's nearly done.", { when: "whispering" }),
+    opening: host("It's at the end of the block with its face to the wall, nearly done. Two moths are hiding in the light.", { when: "whispering" }),
     lines: [say("boss-1", "Ninety-nine."), host("One hundred! Found you!"), say("boss-1", "No. You're meant to hide.")],
     close: host("It's back in its cell with its face to the wall, starting again from one, very quietly."),
   },
@@ -248,26 +266,26 @@ const act1: Scene[] = [
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
-  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal."), host("The whole swarm's in a cage, and not one rat in it will keep still."),
+  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal, with a moth riding on top."), host("The whole swarm's in a cage, and not one rat in it will keep still."),
     { optional: { name: "Count every one of them", pays: [{ kind: "card" }] } }),
-  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side."), host("Both chairs are shut in, and they've stopped rolling."),
+  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side, and a night guard is riding one."), host("Both chairs are shut in, and they've stopped rolling."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
-  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
+  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and a night guard is riding it."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
   // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, as the room
   // holds (content/fights.ts: four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
   fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("All three are shut in, and one of them wants to keep his helmet on."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
-  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place."), host("I'm taking the cup. Somebody down here is going to win it."),
+  find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. The shoes are hopping about."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
   fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and grey hands are coming up through the plugholes."), host("The hands are shut in, and I've turned the taps off."),
     { optional: { name: "Wash the night off", pays: [{ kind: "heal" }] } }),
-  find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, and a brand-new fire door standing open in one of them."), host("I've shut the fire door. It swung open again behind me."),
+  find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, a brand-new fire door standing open in one of them, and moths round the exit sign."), host("I've shut the fire door. It swung open again behind me."),
     { names: { people: ["villain"] },
       lines: [say("keeper", "We kept the Porter in a room with no door. Last month somebody put in a fire door. Every room has to have one.")],
       optional: { name: "Read the notice on the door", pays: [{ kind: "tip" }] } }),
   find("a1-padded", 1, 4, "The Padded Cell", host("Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls."), host("It's got the padded cell. It tapped once, and it's gone quiet."),
     { optional: { name: "Fetch it a blanket", pays: [{ kind: "heal" }] } }),
-  fight("a1-crates", 1, 5, "A Thousand Crates", host("The deep store has a thousand crates, and something's hiding in one of them."), host("It was in the last crate I looked in."),
+  fight("a1-crates", 1, 5, "A Thousand Crates", host("The deep store has a thousand crates, moths in the rafters, and something hiding in one of the crates."), host("It was in the last crate I looked in."),
     { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
   // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
   find("a1-mirror", 1, 5, "The Mirror", host("In the mirror at the end of the block, I'm already locked in a cell, and there are moths all over the glass."), host("The moths are shut in, and I've turned the mirror round to face the wall."),
@@ -284,7 +302,7 @@ const act1: Scene[] = [
   elite("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing in both doorways."), host("They're both shut in, and they seem happier.")),
   fight("a1-gym", 1, 8, "The Gym", host("There's a night guard in the gym doing push-ups, and a swarm of rats doing them with him."), host("They're shut in, and they're still doing push-ups."),
     { lines: [host("What number are you on?")], optional: { name: "Count them with him", pays: [{ kind: "card" }] } }),
-  find("a1-years", 1, 8, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site. Long grey hands are reaching out through its bars."), host("Its hands are back inside, and it's sitting very still."),
+  find("a1-years", 1, 8, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site. Long grey arms are reaching out through its bars."), host("Its arms are back inside, and it's sitting very still."),
     { meets: meet(["dread-3", "player"]),
       lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
       optional: { name: "Sit in with it for a minute", pays: [{ kind: "heal" }] } }),
@@ -354,7 +372,8 @@ const act2: Scene[] = [
     // biggest thing in the Site behind them, to keep it from him.
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Control Room", fight: true,
     meets: meet(["sentry", "player"]), names: { people: ["boss-2", "runner"] }, states: ["boss-2.key", "fear.runs"],
-    opening: host("The last guards are three deep outside the control room, and the big one from the bottom is hiding behind them."),
+    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): the Director has one more at her lift.
+    opening: host("Her guards are three deep outside the control room, and the big one from the bottom is hiding behind them."),
     lines: [
       say("runner", "Don't let him near me."),
       say("sentry", "Get behind us!"),
@@ -366,7 +385,8 @@ const act2: Scene[] = [
   },
   {
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "The Director", fight: true,
-    opening: host("The Director's at the lift to the yard, with her coat on and her key in her hand."),
+    // 2026-12-19, A4 r1 (act two): the guard holding the door is the second thing in her fight.
+    opening: host("The Director's at the lift to the yard, with her coat on, her key in her hand and a guard holding the door."),
     lines: [say("boss-2", "Stand aside. My people are going home."), host("Congratulations, Director. You've won a hundred days in a cell!")],
     close: host("She's in a cell with her coat still on."),
   },
@@ -398,16 +418,20 @@ const act2: Scene[] = [
     { optional: { name: "Give each of them a nicer cell than the lab did", pays: [{ kind: "card" }] } }),
   { ...fight("a2-lab-last", 2, 5, "The Last One from Lab Four", host("There was one more from Lab Four up in the vents, and it isn't small any more."), host("It's in a cell, and it's still growing.")), slot: "follow-up", follows: "a2-lab" },
   // The close holds whether or not the step gave the thing its hundredth day.
-  find("a2-white-room", 2, 4, "The White Room", host("This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day."), host("I've shut its door for it."),
+  // 2026-12-19, A4 r1 (act two): from row 3 (was 4), so the plan's Unknown rooms on rows 2 and 3 have two pieces to deal
+  // and no road meets The Filing Room twice.
+  find("a2-white-room", 2, 3, "The White Room", host("This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day."), host("I've shut its door for it."),
     { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
-  find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
+  // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
+  find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, and the typewriters on her row are typing by themselves.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
   find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years."), host("It's at the back of its cell with every hand it's got over its ears."),
     { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
   // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
+  // 2026-12-19, A4 r1 (act two): the way in names the clerk its fight deals, hiding under the one desk.
   find("a2-department", 2, 4, "No Such Department",
-    host("The sign on this door says Antimemetics Division. I've asked everyone I've caged on this floor, and nobody's heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
+    host("The sign on this door says Antimemetics Division. There's a clerk hiding under the one desk, and like everyone else on this floor, he's never heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
@@ -416,7 +440,8 @@ const act2: Scene[] = [
   elite("a2-copier", 2, 5, "The Copier", host("The copier in the print room is running in the dark, and wrong copies of me are walking off the tray."), host("The copier's jammed. The last wrong me is in a cell, sulking."),
     { meets: meet(["double", "player"]),
       lines: [say("double", "Subscribe and like!"), host("That's not how it goes."), say("double", "Oh no. It's the real one.")] }),
-  elite("a2-choir", 2, 6, "Every Warning", host("This door's got every warning the Site has on it, and something behind it is singing like a whole choir."), host("It's in a cell with every warning on the door, and it's facing the wall."),
+  // 2026-12-19, A4 r1 (act two): the way in names the guard posted on the door, its fight's second thing.
+  elite("a2-choir", 2, 6, "Every Warning", host("This door's got every warning the Site has on it, and the guard posted on it has his fingers in his ears. Something behind it is singing like a whole choir."), host("It's in a cell with every warning on the door, and it's facing the wall."),
     { meets: meet(["dread-4", "player"]),
       lines: [say("dread-4", "Look on me and lose your mind."), host("Do you want to be in my video?"), say("dread-4", "Is that him? The one with the cages?")] }),
   elite("a2-burn-team", 2, 7, "The Burn Team", host("Men in masks with flamethrowers have come down to burn whatever's loose, and that includes me. Their captain says they don't do cages."), host("They do now.")),
@@ -549,7 +574,9 @@ const act3: Scene[] = [
   fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
     { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
   elite("a3-motor-pool", 3, 4, "The Motor Pool", host("A Site van in the motor pool has started its own engine, and it's pointed at the gate."), host("The van's idling in its cage. It seems very disappointed.")),
-  find("a3-radio", 3, 5, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),
+  // A4, the act-three author (2026-12-19; ask G2-act3-unknown): the radio comes on as the yard's noise starts, on row 2,
+  // so the plan's Unknown rooms, which stand from row 2, have a room of Act 3 from there (was row 5).
+  find("a3-radio", 3, 2, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),
     { optional: { name: "Tell the town it's a storage company having a busy night", pays: [{ kind: "tip" }] } }),
   find("a3-watchtower", 3, 5, "The Old Watchtower", host("There's an old watchtower by the fence, with its searchlight dark."), host("From up here I can see the whole yard, and everything heading for the gate."),
     { optional: { name: "Turn the searchlight on", pays: [{ kind: "tip" }] } }),

@@ -3316,3 +3316,107 @@ where briefs disagree.
   2026-12-12.
 - **Pools:** about 100 reward cards and 50 to 60 relics. A run shows 25 to 35
   relics, so a pool of 30 would show nearly all of it every time.
+
+### 5.61 Where work runs once the connection is good; a newer playable build is hosted (2026-12-20)
+
+> okay; we have stable internet now, you can use this machine as a
+> controller. Do we need all 3 coordinators? can we put more work on a
+> single boat machine or buy smaller ones?
+>
+> In general I don't want you to stop workflows in a scenario like this,
+> where we're going from unstable->stable. When going stable->unstable
+> time is more important; instead let them complete and, once done, move
+> more of the work to our persistent build server and local machine
+
+> basically we should be using boat when load is spiking and we're
+> struggling to run everything locally, or when we have spotty
+> connections.
+
+> maybe boat phones and wiki is fine. IDK what the best practice is here!
+
+> when we have this scenario, [a status row: the hosted King Below is
+> `a87f8dc1b`, boat has a newer playable build] we should just host the
+> damn thing
+
+Said about 06:30 UTC, to a status report.
+
+- **Boat is for load spikes and poor connections.** Otherwise work runs
+  from the Mac as controller, with heavy jobs on the build server.
+- **Going from a poor connection to a good one, nothing is stopped.**
+  Each boat coordinator finishes what runs, reaches a handover point,
+  and its machine is parked. Going the other way, time matters more.
+- **The kit's machine (phones, the wiki in the game) carries on to the
+  end of its queue**; the gameplay coordinator hands over at the end of
+  A4 for the Beast and The King Below, Pelagic's at stop 1.
+- **A hosted game with a newer playable build is hosted at once.** The
+  browser check runs beside it, not before it. Done the same hour for
+  The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).
+
+### 5.62 Only Skating: a trick of each kind in the starter, a lot more trick cards, strong artifacts, his multiplier; the newest builds hosted (2026-12-20)
+
+> build status? I'd like to get some of the updates hosted
+
+> Oh not reaching the secret ending is completely fine. You kind of have
+> to know about the secret ending. I gave it very very specific criteria.
+> There's no way that it would know unless it builds specifically for it.
+> In order to make the secret ending viable, we're going to need a lot
+> more cards that give you tricks.
+
+> I actually think that, of the starter cards, we should have one that
+> gives you each kind of trick. We could pull out two, maybe we pull out
+> two blocks and two attacks (ollies), and we replace them with an ollie
+> that flips and an ollie that spins (or the basic flip and spin cards).
+> Then we pull out two defends and we replace them with the grind one and
+> the hands one.
+
+> Or maybe it's a 3-attack, 1-defend. IDK.
+
+> I still want to play it. I want to play the latest builds of all of the
+> games. I want to see what's all ready. Go ahead and land something
+> that's ready and then start on the new asks. My point is that only
+> skating also needs more powerful artifacts in general so it needs
+> artifacts and cards that are synergistic for the different types of
+> tricks as well.
+
+> So you know how there's one that gives you an extra spin when you
+> already play one spin? That one could just be, say, give you a second
+> trick, give you a third copy of a trick when you play two in a turn
+> (which would actually be very powerful when you are specifically going
+> for that secret ending).
+> The thing with the secret ending is that it basically requires a very
+> specific playstyle and we should build it like you're going to have to
+> get lucky to get that secret ending successfully.
+> This is kind of a design decision as well. In terms of multiplier what
+> I want to do is that you add 0.25 for each baseline trick and then you
+> actually add a 0.5:
+> - If you have two tricks you add 0.5.
+> - If you have three tricks you add 1.
+> - If you have all four tricks you add 2.
+> You're actually able to get some fairly hefty multipliers that way.
+
+> This is on top of the trick multipliers themselves.
+
+> How long? Give me the status of each game because I want to play. I
+> want to see what's been updated significantly and play it on
+> discordwell.com.
+
+Said between about 16:20 and 16:30 UTC, to the report that Only Skating's
+mechanic stage had closed and that no simulated run reached the secret
+ending. Rows LN659 to LN666.
+
+- **The secret ending is built for, and needs luck.** No whole-run player
+  reaching it is no fault; it is measured with a player who builds for
+  it, and is rare even then (LN659, LN664).
+- **A lot more cards that give tricks** (LN660), **stronger artifacts, and
+  artifacts and cards that work with each kind of trick** (LN662).
+- **The starter deck holds a card of each kind of trick**, in place of
+  four plain attacks and blocks. Which four leave is open: he gave two
+  splits and "IDK" (LN661).
+- **The multiplier**: 0.25 for each trick, and on top 0.5 for two kinds
+  of trick in the line, 1 for three, 2 for all four, all of it on top of
+  each trick's own multiplier (LN665, LN666). "Two, three, all four
+  tricks" is read as kinds, four being the count of kinds.
+- **An example of a piece**: two of a trick in a turn gives a third copy
+  (LN663).
+- **Every game's newest build goes on the site.** The standing yes of
+  5.61 is said again and wider: he wants to play what changed, hosted.

@@ -677,3 +677,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN563 and LN602, to measure beside the forks. (1) Stalling: whether a player gains by dragging out a fight with a weak hunt (followers fed for longer, cards drawn, health kept); report the win rate and health of a player who ends each plain fight as soon as it can against one who waits as long as it safely can. A gain from waiting is a finding. (2) Greed: a player who takes no hard fight, never inks past the given one and takes the safe way at every Unknown should lose the last fights more often than one who takes some; report both. Unknown stops are priced as an empty prize by the map policy (ask T4-event-route, open), so say that beside any route figure. The Study's price reads core's rule since cb4685ab8.
 - placed: T5
+
+## LN2092
+
+- at: 2026-12-20T06:26:06.037Z
+- by: maintainer
+- rule: The trunk merged into this lane on 2026-12-20 after the integrator's first join holds the shell's keywords and in-game wiki (docs/yard/coordinators.md, yardkit's line of 2026-12-20 02:15 UTC). A client gives GameWords.terms (its registry, yard/games/pelagic/wiki/terms.ts) and draws rule text through Words (yard/packages/shell/src/ui/Words.tsx; a term is [data-term=<id>]); it may give GameClient.wiki = { cardFace, why }; the wiki page opens in [data-region=wiki]; the fixture is yard/games/bench-wiki. Nothing changes for a client that gives no terms, so nothing the units built is undone. The integrator, verifier and fixer read the merged shell as the shell: give the terms and the card face where that is one place in the client, build no second popout or wiki page of the game's own beside the shell's, and give no tutorial (its guide has an open fault on a phone). A screen test that moved only because the shell changed under it is mended to the shell, and said so in the report. LN528, LN536, LN537.
+- placed: T7

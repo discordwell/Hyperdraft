@@ -14,6 +14,7 @@ import { fallRunOf } from "../mechanics/state.ts";
 import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { game, withFallModule } from "./helpers/fixture.ts";
+import { takeAddingUp } from "./helpers/fold.ts";
 
 const EVENT = "unknown";
 
@@ -32,13 +33,8 @@ const keys = (s: GameState): string[] => legalActions(mapped, s).map((l) => l.ke
 const way = (piece: string, i: number): string => `mech:${FALL}:way:${piece}:${i}`;
 const gang = (s: GameState): FallRun => fallRunOf(s.run);
 
-function take(s: GameState, key: string): GameState {
-  const l = legalAction(mapped, s, key);
-  if (l === null) throw new Error(`${key} is not taken here`);
-  const r = step(mapped, s, l.action, { events: false });
-  if (!r.ok) throw new Error(`${key} was refused: ${r.rejected.reason}`);
-  return r.state;
-}
+/** Every act these tests take is checked to say what it did: its events fold to the new state (ask T7-setting-events). */
+const take = (s: GameState, key: string): GameState => takeAddingUp(mapped, s, key);
 
 type At = { readonly act?: 1 | 2 | 3; readonly gold?: number; readonly hp?: number };
 
