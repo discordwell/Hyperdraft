@@ -5,10 +5,10 @@ Play now: the text game, `pnpm yard play --game pelagic --text`; the screen come
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 35.7 of 250 agent-hours planned; 12 model runs (not planned); most: T7 14.7 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
+Bill: 39.4 of 250 agent-hours planned; 12 model runs (not planned); most: T7 18.3 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 93 rows; 83 taken, 10 placed, 0 open, 0 red.
+Late notes: 94 rows; 83 taken, 11 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | running | 1 | first | 14.8 h (over 3 h) |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes read last: 93 rows, LN2001..LN2093, n |
+| T7 | ready | 2 | look-fix |  |  |  | - Report written: run/results/T7/r1/p1/looker-screen.md. Late notes re-read before finishing: 93 row |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 29 to the harness, 0 a stage must close, 7 with no stage named, 0 to the owner
+## Open asks: 34 to the harness, 0 a stage must close, 11 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -78,6 +78,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-run-slope (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. The packet's look-14 row (docs/yard/pelagic/style/packet-lime-mat.md): Pelagic's run is the slope and not a map. The run page
 - T7-spoken-names (to harness, about yard/packages/protocol/src/names.ts): S. The cold read (words.cold-read-list, the stage's last read at 1440x900) fails lines the shell says for every game from the p
 - T7-presence-shift (to harness, about yard/packages/shell/src/stage/director.ts): At Light and 1024x768, a play that moved standing figures a short way (Maren 11 px outward, three kin as the fall moved
+- T7-webgl-context (to harness, about yard/packages/shell/src/cinema/available.ts): S. LN2038: in a browser with WebGL switched off (not ?nowebgl) the fight's stage is blank (the slice's p1 looker-rules
+- T7-tip-tap (to harness, about yard/packages/shell/src/ui/Tip.tsx): S. LN2009, B5.4: on a phone a tap that closes a pinned tip does nothing else (yard/packages/shell/src/ui/Tip.tsx). The slice's p1 fir
+- T7-behind-click (to harness, about yard/packages/shell/gfx/run.ts): S. LN2089, LN539: the shop's removal list is shown only on a click, with a way back, as the owner asked; the shell's frames pass sti
+- T7-you-label (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. The run map's here-word (RunMap.tsx Stop `hereWord`, "You") is drawn in the map's lime on the slope's light green and half un
+- T7-small-window (to harness, about yard/packages/shell/src/layout/screens.ts): S. Below the smallest desk box (900x620, 700x500) the page is drawn scaled down and says nothing about it (the slice's p1
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-kit-held (to gameplay, about yard/games/pelagic/mechanics/fall/run.ts): S. LN2016: the kit (who comes to the whale) is shown as the things held, never as a count. The run's observation carries the 
@@ -87,3 +92,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-hard-same (to gameplay, about yard/games/pelagic/content/index.ts): S. B5.29-page-says: on Pelagic's map, Hard changes one thing, the Silt card in the starter deck. No foe has hardBaseHp or a hardE
 - T7-pile-terms (to gameplay, about yard/games/pelagic/content/terms.ts): S. LN2064a, LN617: each pile of the fight now draws its own mark (client/fight.tsx PileMark), and every thing with a meaning car
 - T7-cold-content (to gameplay, about yard/games/pelagic/content/): S. The cold read (words.cold-read-list, the stage's last read at 1440x900; advisory) fails lines of the content's and the module's own
+- T7-pay-short (to gameplay, about yard/games/pelagic/mechanics/fall/mana.ts): S. B5.29-page-says: a card's refusal names only half its shortfall. Bosun costs 1 mana + 1 Drift; with no source laid its t
+- T7-same-fight (to gameplay, about yard/games/pelagic/content/fights.ts): M. The run reads as one fight three times (the slice's p1 lookers, all three): on the dev seeds every row-1 fight was Straggler
+- T7-scenes (to gameplay, about yard/games/pelagic/content/fights.ts): S. B5.14: the story plays no scene but the intro. Every fight's `opening` is null (content/fights.ts), no act has an opening or a c
+- T7-boss-one (to gameplay, about yard/games/pelagic/content/): S. B5.21-one-way-board: the boss keepsake page offers one keepsake and no other control (frame boss-relic at 1440x900 and at every phone s

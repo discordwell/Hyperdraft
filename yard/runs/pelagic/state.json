@@ -300,18 +300,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: rules \"floor\" are drawn at 11.89 px, under the phone's 12 px)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_3427ffe6-73e",
-      "started": "2026-12-20T02:00:20.154Z",
-      "progress": "2026-12-20T16:46:12.128Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T20:35:46.212Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,7 +318,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -328,9 +327,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
+        "since": "2026-12-20T02:00:20.154Z",
+        "cost": "due",
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -592,7 +591,8 @@
             }
           }
         }
-      }
+      },
+      "follow": null
     },
     "T8": {
       "status": "pending",
