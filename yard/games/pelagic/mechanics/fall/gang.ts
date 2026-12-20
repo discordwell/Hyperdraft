@@ -411,6 +411,24 @@ function menu(game: Game, run: RunState, r: FallRun | null, at?: HubAt): readonl
   return b === null ? [] : [b];
 }
 
+/**
+ * A card put in the run's deck between fights, said as a reward's is (`cardGained`): the screen folds each step's events
+ * into the deck it shows, so a card that comes or goes unsaid leaves the screen on the old deck (ask T7-setting-events,
+ * 2026-12-20: the shell reported "fold mismatch" after every basic set by hand, every press of the button, and every
+ * card an Unknown's way gave or took).
+ */
+function gainCard(sim: Sim, card: CardId, tier: number): void {
+  const run = sim.state.run;
+  const uid = createCard(run, card, tier, "run", gainPlace(sim.state, run.nextCardUid));
+  sim.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
+}
+
+/** A card taken out of the run's deck between fights, said as a removal's is (`cardRemoved`). */
+function loseCard(sim: Sim, uid: CardUid): void {
+  delete sim.state.run.deck[uid];
+  sim.log.emit({ e: "cardRemoved", card: uid });
+}
+
 /** Sets the deck's basics to the button's answer: basics added or taken out, the newest first; nothing else changes. */
 export function pressButton(sim: Sim): void {
   const run = sim.state.run;
@@ -418,8 +436,8 @@ export function pressButton(sim: Sim): void {
   for (const c of COLOURS) {
     const id = cardId(idOf(BASIC[c]));
     const held = deckOf(run).filter((inst) => inst.card === id);
-    for (let k = held.length; k < a.basics[c]; k++) createCard(run, id, 0, "run", gainPlace(sim.state, run.nextCardUid));
-    for (const inst of held.slice(a.basics[c]).reverse()) delete run.deck[inst.uid];
+    for (let k = held.length; k < a.basics[c]; k++) gainCard(sim, id, 0);
+    for (const inst of held.slice(a.basics[c]).reverse()) loseCard(sim, inst.uid);
   }
 }
 
@@ -492,7 +510,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
   switch (verb) {
     case "give": {
       if (p.step !== "give" || run.deck[uid] === undefined) throw new Error(`${payload}: not a card to give up`);
-      delete run.deck[uid];
+      loseCard(sim, uid);
       const w = UNKNOWN_WAYS[p.piece]?.[p.way];
       if (w?.gain.get !== "pick") return done(r);
       return withPending(r, { ...p, step: "take", options: pickThree(game, run, p.stop, w.gain.colour, w.gain.kind) });
@@ -500,7 +518,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
     case "take": {
       const card = rest.join(":");
       if (p.step !== "take" || !(p.options ?? []).includes(card)) throw new Error(`${payload}: not a card offered`);
-      createCard(run, card as CardId, foundTier(game), "run", gainPlace(sim.state, run.nextCardUid));
+      gainCard(sim, card as CardId, foundTier(game));
       return done(r);
     }
     case "practise":
@@ -509,7 +527,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
       return done(r);
     case "out":
       if (p.step !== "out" || !outable(game, run).includes(uid)) throw new Error(`${payload}: not a card to take out`);
-      delete run.deck[uid];
+      loseCard(sim, uid);
       return done(r);
     default:
       throw new Error(`${payload} is not the Gang page's`);
@@ -559,11 +577,11 @@ export const fallSettings: Settings<FallRun> = {
     const run = sim.state.run;
     const [verb, colour] = payload.split(":") as [string, Colour];
     if (!COLOURS.includes(colour)) throw new Error(`${payload}: no such colour`);
-    if (verb === "add") createCard(run, cardId(idOf(BASIC[colour])), 0, "run", gainPlace(sim.state, run.nextCardUid));
+    if (verb === "add") gainCard(sim, cardId(idOf(BASIC[colour])), 0);
     else if (verb === "remove") {
       const newest = basicsOf(run, colour).at(-1);
       if (newest === undefined) throw new Error(`${payload}: no ${COLOUR_WORD[colour]} basic to take out`);
-      delete run.deck[newest.uid];
+      loseCard(sim, newest.uid);
     } else throw new Error(`${payload} is not a setting of the basics`);
     return kitOf(r);
   },
