@@ -2146,3 +2146,8 @@
 {"at":"2026-12-20T21:51:42.233Z","key":"round|W1|r2","event":"round","stage":"W1","round":2,"role":"look-fix","why":"open items name what is not there: Frames with no final stay empty (120 of 123 cards, every trophy, 37 of 42 things), and wiki.pages still passes a frame with no source. Also, in a checkout without the LFS art pulled, even the 25 filled finals drop to the drawn ground. (names band wiki.pages, which is not a band check at this stage); The credits page shows the client's CC BY-SA 3.0 setting line beside the wiki's 4.0 Licence part. (names band page.credits-shown, which is not a band check at this stage)"}
 {"at":"2026-12-20T21:51:42.233Z","key":"ready|W1|r2|p0","event":"ready","stage":"W1","round":2,"part":0,"work":"look-fix","role":"look-fix"}
 {"at":"2026-12-20T22:01:18.183Z","key":"started|W1|r2|p0|wf_f17abdbb-590","event":"started","stage":"W1","round":2,"part":0,"work":"look-fix","run":"wf_f17abdbb-590"}
+{"at":"2026-12-20T23:07:43.726Z","key":"note|LN690","event":"note","row":"LN690","by":"maintainer","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T23:07:44.989Z","key":"note|LN691","event":"note","row":"LN691","by":"maintainer","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T23:07:46.261Z","key":"note|LN692","event":"note","row":"LN692","by":"maintainer","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T23:07:47.408Z","key":"note|LN693","event":"note","row":"LN693","by":"maintainer","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T23:07:48.577Z","key":"note|LN694","event":"note","row":"LN694","by":"maintainer","what":"appended to late-notes.md","placed":"G3"}
