@@ -126,12 +126,16 @@ describe("the fight page", () => {
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 10): the figures on the stage had no tooltip; only their plates did.
+  // ADDENDUM-16 item 2 (2026-12-20): by the one name its fight gives it, as the log does: the first fight's two wolves
+  // are "Starving Wolf 1" and "Starving Wolf 2" (foe-names.test.tsx holds the class).
   it("gives Wren and each foe a hover over the figure, naming it", () => {
     const s = firstFight();
     const page = render(s);
     expect(tagsWith(page, { "data-figure-tip": HERO, "data-tip": "Wren" })).toHaveLength(1);
-    for (const e of s.inner.screen.screen === "encounter" ? s.inner.screen.enc.enemies : []) {
-      const name = game.content.enemies[e.enemy]!.name;
+    const enemies = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.enemies : [];
+    expect(enemies.length, "the first fight's foes").toBeGreaterThan(1);
+    for (const e of enemies) {
+      const name = `${game.content.enemies[e.enemy]!.name} ${e.uid as unknown as number}`;
       expect(tagsWith(page, { "data-figure-tip": foeFigure(e.uid as unknown as number), "data-tip": html(name) }), name).toHaveLength(1);
     }
   });

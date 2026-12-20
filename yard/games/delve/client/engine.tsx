@@ -19,6 +19,8 @@ import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../p
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
+import type { Came } from "../mechanics/course/names.ts";
+import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
@@ -327,6 +329,27 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
+/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
+const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+
+/**
+ * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
+ * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
+ * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ */
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
+  let foes = after.foes ?? before.foes ?? [];
+  if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
+    const came: Came[] = [...before.foes];
+    walk(blocksOf(log), (e) => {
+      if (e.e === "arrived" && !came.some((c) => c.uid === (e.enemy as number))) came.push({ uid: e.enemy, enemy: e.def, cast: e.cast });
+      return false;
+    });
+    foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
+  }
+  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -460,7 +483,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -487,7 +510,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),

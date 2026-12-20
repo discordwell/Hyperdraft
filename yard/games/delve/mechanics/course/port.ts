@@ -7,6 +7,7 @@ import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
+import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
 import { courseTuning } from "./tuning.ts";
 import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
@@ -17,10 +18,9 @@ export function cardName(es: EncSim, card: number): string {
   return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
 }
 
-/** A foe by its name and number, as the screen names it ("Starving Wolf 2"). */
+/** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
-  const e = enemyByUid(es, foe as EnemyUid);
-  return e === null ? `foe ${foe}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${foe}`;
+  return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
 }
 
 /**

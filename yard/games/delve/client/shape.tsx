@@ -25,6 +25,7 @@
 import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire, Struck } from "../mechanics/course/forecast.ts";
+import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
@@ -131,6 +132,12 @@ export type DelveObs = {
    * as it is gained, by its name and what it does (A4 r3, 2026-12-19; LN470, LN481); absent on every other page.
    */
   readonly kit?: string;
+  /**
+   * In a fight: every foe that has come into it, the fallen too, with the one name it keeps there from the fight's first
+   * line to its last (mechanics/course/names.ts; ADDENDUM-16 item 2): the log's, its plate's and its figure's hover's.
+   * Absent off a fight.
+   */
+  readonly foes?: readonly FoeName[];
 };
 
 /**
