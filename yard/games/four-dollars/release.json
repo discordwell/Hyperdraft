@@ -1,5 +1,10 @@
 {
- "commit": "6add46fc4ea23a6def30f72b05c9960e5308bcfd",
- "art": "art-runs/yard-noir/final/B-frozen-story3",
- "note": "Early access, still being tuned"
+ "commit": "f116bd26be2fc10631e55a081b5121362747e887",
+ "art": "art-runs/yard-noir/final/B-frozen-words3",
+ "note": "Early access, still being tuned",
+ "yes": {
+  "said": "Saves I'm not concerned about! New story is fine!",
+  "at": "2026-12-20T18:00:08Z"
+ },
+ "moved": "2026-12-20T18:00:08Z"
 }
