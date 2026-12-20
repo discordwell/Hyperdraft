@@ -17,7 +17,7 @@ import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
 import type { PolicyTable } from "./policy.ts";
-import { RUN_TABLE, checkLine, loadTable } from "./run-policy.ts";
+import { LINE_WEIGHTS, RUN_TABLE, checkLine, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
@@ -124,7 +124,7 @@ export function botOptions(spec: BotSpec): BotOptions {
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
+    run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...LINE_WEIGHTS, ...table.weights }, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []), ...(spec.line === undefined ? {} : { line: spec.line }) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,

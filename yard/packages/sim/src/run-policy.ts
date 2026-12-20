@@ -46,10 +46,16 @@ export const PRIOR_WEIGHTS: RunWeights = {
   eliteDeath: -130, eliteCost: -10,
   restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
   // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none. A line arm (`--line`)
-  // reads `home` and `off` per card of its line or of another, `neutral` for a card of no line, and `even` per card a
-  // card's line is under the deck's mean line.
-  home: 5, off: -6, neutral: 0, even: 5,
+  // reads them per card of its line or of another, and LINE_WEIGHTS beside them.
+  home: 5, off: -6,
 };
+
+/**
+ * The weights only a line arm reads (lineBonus), added to its table's by botOptions, so `--run neutral=-1000` can set
+ * one: `neutral` for a card of no line, `even` per card a card's line is under the deck's mean line. Kept out of the
+ * tables, whose names a frozen expert pins (content-anchor's anchor.test.ts).
+ */
+export const LINE_WEIGHTS: RunWeights = { neutral: 0, even: 5 };
 
 /** The play rates before any census (guesses from the rules' numbers); the fit measures them. */
 export const PRIOR_RATES: PlayRates = {

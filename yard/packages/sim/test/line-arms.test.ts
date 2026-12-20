@@ -8,7 +8,7 @@ import type { Action, GameState, Observation } from "@yard/core";
 import { actionKey, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { RunRow, RunVariant } from "../src/index.ts";
-import { BOT_DEFAULTS, EVEN_LINE, NO_VARIANT, flat, RUN_POLICY, SearchBot, lineBonus, lineShares, linesOf, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, runChoice, seedsOf, summarise } from "../src/index.ts";
+import { BOT_DEFAULTS, EVEN_LINE, NO_VARIANT, botOptions, flat, RUN_POLICY, SearchBot, lineBonus, lineShares, linesOf, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, runChoice, seedsOf, summarise } from "../src/index.ts";
 
 const W = RUN_POLICY.weights;
 
@@ -75,8 +75,12 @@ describe("a line arm drafts", () => {
     expect(pick(neutral, { ...NO_VARIANT, line: "bruiser" }, { ...W, neutral: -1000 })).toEqual({ t: "skipCard" });
   });
 
-  it("is a flag: --line names a line of the game or even, never beside --archetype", () => {
+  it("is a flag: --line names a line of the game or even, never beside --archetype; its weights are set with --run", () => {
     expect(parseFlags(["--skill", "expert", "--line", "grifter"]).spec.line).toBe("grifter");
+    const mono = botOptions(parseFlags(["--skill", "expert", "--line", "grifter", "--run", "off=-1000", "--run", "neutral=-1000"]).spec);
+    expect([mono.run.weights["off"], mono.run.weights["neutral"], mono.run.weights["even"], mono.variant.line]).toEqual([-1000, -1000, 5, "grifter"]);
+    // Without a line arm the table's weights are its own: a frozen expert's names stay the trunk's.
+    expect(botOptions(parseFlags(["--skill", "expert"]).spec).run.weights["neutral"]).toBeUndefined();
     expect(() => parseFlags(["--line", "bruiser", "--archetype", "boot"])).toThrow(/give one/);
     expect(() => makeBot(noir, { bot: "greedy", line: "fisticuffs" })).toThrow(/lines are bruiser/);
     expect(() => makeBot(noir, { bot: "greedy", line: "even" })).not.toThrow();
