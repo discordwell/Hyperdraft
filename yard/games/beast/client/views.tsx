@@ -885,7 +885,7 @@ function OwnCaption() {
 function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonly w: number; readonly h: number }) {
   const c = props.c;
   if (c.sold) return <SoldSpace w={props.w} h={props.h + PRICE_H + 4} what={c.card.name} />;
-  const button = <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold)} under={<Price n={c.price} full={c.full} />} />;
+  const button = <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold, c.price, props.o.run.gold)} under={<Price n={c.price} full={c.full} />} />;
   if (c.full === undefined) return button;
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
@@ -907,31 +907,36 @@ function HalfMark() {
 }
 
 /** Why a thing for sale cannot be bought now. */
-const notNow = (sold: boolean): string => (sold ? "Sold." : "Not enough prize money.");
+/**
+ * Why a thing for sale cannot be bought now: sold, or out of reach, said as what it costs and what he has (LN538, LN541,
+ * 2026-12-19: three trophies, each drawn with its price; one out of reach says what it costs and what the player has).
+ */
+export const notNow = (sold: boolean, price: number, gold: number): string => (sold ? "Sold." : `It costs ${price} prize money, and you have ${gold}.`);
 
 /** A trophy for sale: its picture, name and price, what it does when pointed at; the button that buys it. */
-function TrophySale(props: { readonly t: TrophyForSale }) {
+function TrophySale(props: { readonly t: TrophyForSale; readonly gold: number }) {
   const t = props.t;
+  const short = notNow(t.sold, t.price, props.gold);
   const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
-  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${notNow(t.sold)} ${t.text}` });
+  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${short} ${t.text}` });
   // One that cannot be bought says why behind a hover on it, as a card for sale does: a disabled button takes no hover in
   // some browsers. Regression (the first-timer, T7 r2, 2026-12-11): a trophy he could not afford was dashed, and its
   // hover said nothing of why. The button inside says the same, since the shell opens the innermost tooltip under the
   // pointer: the looker-rules and the first-timer (T7 r6, 2026-12-12) read only "Not enough prize money." there.
   if (t.k === null)
     return (
-      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${notNow(t.sold)} ${t.text}`}>
-        <TrophySaleButton t={t} tip={why} />
+      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${short} ${t.text}`}>
+        <TrophySaleButton t={t} tip={why} reason={short} />
       </NotNow>
     );
-  return <TrophySaleButton t={t} tip={tip} />;
+  return <TrophySaleButton t={t} tip={tip} reason={short} />;
 }
 
-function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined }) {
+function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined; readonly reason: string }) {
   const t = props.t;
   const tip = props.tip;
   return (
-    <ActionButton actionKey={t.k} reason={notNow(t.sold)} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={props.reason} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
         <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
       </span>
@@ -948,6 +953,9 @@ function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: Retu
 /** The goods' cards at most this wide, and the room under each for its price. */
 const GOODS_W = 128;
 const PRICE_H = 24;
+/** A trophy for sale's height, and its column's for `n` of them. */
+const TROPHY_H = 64;
+const trophiesH = (n: number): number => (n === 0 ? 0 : n * TROPHY_H + (n - 1) * 10);
 
 /**
  * A card or a trophy sold: its place on the shelf left empty, with SOLD chalked in it, so it never looks like one he only
@@ -1039,7 +1047,9 @@ function Shop(props: Dressed) {
         const goods = goodsSize(room.h, fixed + DECK_ROOM, own ? 2 : 1);
         // A take-out done keeps its place: the deck row stands as it did, the card it took counted (`TakenOut`).
         const taken = o.screen.view === "fence" && o.screen.removalUsed;
-        const left = room.h - (own ? 2 : 1) * (goods.h + PRICE_H) - fixed;
+        // The first row is as tall as its trophies' column where that is taller than its cards (three trophies, LN541).
+        const first = Math.max(goods.h + PRICE_H, trophiesH(parts.trophies.length));
+        const left = room.h - first - (own ? goods.h + PRICE_H : 0) - fixed;
         const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP, taken ? o.run.deck.length + 1 : 0);
         return (
           <>
@@ -1056,7 +1066,7 @@ function Shop(props: Dressed) {
               </div>
               {parts.trophies.length > 0 && (
                 <div data-region="options" className="col" style={{ gap: 10 }}>
-                  {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={64} what={t.name} /> : <TrophySale key={t.relic} t={t} />))}
+                  {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={TROPHY_H} what={t.name} /> : <TrophySale key={t.relic} t={t} gold={o.run.gold} />))}
                 </div>
               )}
             </div>

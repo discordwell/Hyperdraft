@@ -1016,8 +1016,8 @@ describe("the pages between fights", () => {
     // the pointer, and the button inside said only "Not enough prize money.": what each thing does is said there too.
     const buttons = markup.split('data-not-now=""').slice(1).map((x) => x.slice(x.indexOf("<button"), x.indexOf(">", x.indexOf("<button")) + 1));
     const lineOf = (b: string): string => html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "");
-    for (const x of parts.trophies.filter((y) => !y.sold)) expect(buttons.map(lineOf)).toContain(`Not enough prize money. ${x.text}`);
-    expect(buttons.map(lineOf).filter((l) => l === "Not enough prize money." || l === "")).toEqual([]);
+    for (const x of parts.trophies.filter((y) => !y.sold)) expect(buttons.map(lineOf)).toContain(`It costs ${x.price} prize money, and you have 0. ${x.text}`);
+    expect(buttons.map(lineOf).filter((l) => /^It costs \d+ prize money, and you have \d+\.$/.test(l) || l === "")).toEqual([]);
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     rich.run.gold = 999;
     expect(renderPage(rich)).not.toContain('data-not-now=""');
@@ -1137,6 +1137,33 @@ describe("the pages between fights", () => {
     const slot = sold.screen.stock.cards.find((c) => c.offer.card === half[0]!.card.card)!;
     slot.sold = true;
     expect(renderPage(sold)).not.toContain("data-half-price");
+  });
+
+  // LN538, LN541 (2026-12-19; Spire's shop holds three relics): three trophies, each drawn with its price whether or not
+  // he can pay it; one out of reach says what it costs and what he has, and one in reach is his to buy.
+  it("lays three trophies, each with its price, one out of reach saying what it costs and what he has", () => {
+    const fence = PAGES.get("fence")!;
+    const o = obsOf(fence);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    expect(o.screen.relics.length).toBe(3);
+    const prices = o.screen.relics.map((r) => r.price).sort((a, b) => a - b);
+    // A purse between the cheapest trophy and the dearest: some in reach, some not.
+    const gold = prices[0]!;
+    const at = JSON.parse(JSON.stringify(fence)) as GameState & { run: { gold: number } };
+    at.run.gold = gold;
+    const parts = shopParts(modelOf(obsOf(at)));
+    const markup = renderPage(at);
+    const text = html2text(markup.replace(/<[^>]+>/g, ""));
+    for (const t of parts.trophies) {
+      expect(text, t.name).toContain(`${t.name}, for ${t.price}`);
+      if (t.price <= gold) expect(t.k, t.name).not.toBeNull();
+      else {
+        expect(t.k, t.name).toBeNull();
+        expect(markup, t.name).toContain(`data-tip-line="${html(`It costs ${t.price} prize money, and you have ${gold}. ${t.text}`)}"`);
+      }
+    }
+    if (prices[2]! === gold) return;
+    expect(parts.trophies.some((t) => t.k === null)).toBe(true);
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): each card of the deck in Nan's hatch was the button that took
