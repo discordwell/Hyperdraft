@@ -1,4 +1,5 @@
 import { receiver } from './receiver.ts';
+import { heroGodsOf, KINDS } from '../shape.tsx';
 import { sign } from './signs.ts';
 import { changes } from './changes.ts';
 import type { TrickMark } from './ui.ts';
@@ -127,7 +128,11 @@ export function makeCast(key: string, rank = 0, step: Step = defaultStep, close 
   return buildAt(close ? 'close' : 'stage', () => buildCast(key,rank,step,gods));
 }
 function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMark[]) {
-  const raw = key.split('/').pop()!, name = aliases[raw] ?? raw;
+  const blessings = heroGodsOf(key);
+  const raw = blessings ? 'player' : key.split('/').pop()!, name = aliases[raw] ?? raw;
+  // The prints pass their marks separately. In a fight they travel on the art key.
+  if (blessings?.length) gods = blessings;
+  if (name === 'bailiff' && raw !== 'bailiff') gods = KINDS.filter(kind => raw === 'bailiff_' + kind);
   if(name==='receiver') return receiver(key);
   if (raw === 'pay_wagon') return wagonRig(step);
   const id = dyes[name] !== undefined ? name : 'plain';

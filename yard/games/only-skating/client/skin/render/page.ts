@@ -12,7 +12,8 @@ import * as T from 'three';
 import { stage, expose, portrait, portraitWindow } from '../stage.ts';
 import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
-type Kind = 'figure' | 'place' | 'card' | 'relic' | 'panel' | 'screen' | 'scene';
+import { drawTheatre, theatreShots } from './theatre.ts';
+type Kind = 'figure' | 'place' | 'card' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
 function add(id: string, kind: Kind, width = 2560, height = 1440) {
@@ -49,6 +50,8 @@ for(const [w,h] of SCREEN_SIZES) {
   // A scene is drawn on a page 768 high at every size, so the sizes shown for reading add no scene.
   if (!SHOWN_ONLY.includes(w+'x'+h)) for(const name of ['1-intro-the-city','2-the-wagon-gate']) add(name+suffix,'scene',w,h);
 }
+// The Theatre on the client's own layout, through the shell's 3D stage route (render/theatre.ts): read, never kept.
+for (const t of theatreShots()) add(t.id, 'theatre', t.width, t.height);
 const root = document.getElementById('root')!;
 const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
 const pics: Record<string, string> = {};
@@ -74,6 +77,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
 async function draw(id: string, { mask }: { mask: boolean }) {
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
+  if (shot.kind === 'theatre') { await drawTheatre(root, id); await frame(); await frame(); return; }
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
   if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
