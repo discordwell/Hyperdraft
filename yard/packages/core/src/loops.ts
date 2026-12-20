@@ -4,8 +4,8 @@
 // A loop is a set of plays that can repeat: each play costs its energy and
 // the card itself, and gives back the energy and cards its text gives, plus
 // what relics and Habits add when it is played (a Drink card's drinkPlayed,
-// a scry's scried, each draw's cardDrawn, and the scry a relic's drinkScries
-// adds to a Drink card's play, form F6). A play's yield is read at its
+// each scry's scried, each draw's cardDrawn, and the scry a relic's
+// drinkScries adds to a Drink card's play, form F6). A play's yield is read at its
 // best: every `if` takes its better branch and every count its largest
 // value, so the lint can only find too much, never miss a loop. Exhaust
 // cards never repeat; a Habit or a relic is a passive, never a play. Drinks
@@ -30,7 +30,8 @@ type PlayYield = {
   readonly drink: number;
   /** Drunk this play sets, or null (Black Coffee's 0). */
   readonly setsDrunk: number | null;
-  readonly scries: boolean;
+  /** Scries the play makes (T5 of the doubled pool): each sets off "whenever you scry" once. */
+  readonly scries: number;
   readonly statuses: number;
 };
 
@@ -71,11 +72,11 @@ function amountBound(content: Content, a: Amount): number {
   return a.base + Math.max(0, a.per) * countBound(content, a.of);
 }
 
-type Sum = { energy: number; cards: number; drink: number; setsDrunk: number | null; scries: boolean; statuses: number };
+type Sum = { energy: number; cards: number; drink: number; setsDrunk: number | null; scries: number; statuses: number };
 
 /** An effect's best yield, `if` taking whichever branch gives more of each. */
 function effectYield(content: Content, effect: Effect): Sum {
-  const s: Sum = { energy: 0, cards: 0, drink: 0, setsDrunk: null, scries: false, statuses: 0 };
+  const s: Sum = { energy: 0, cards: 0, drink: 0, setsDrunk: null, scries: 0, statuses: 0 };
   for (const op of effect) {
     switch (op.op) {
       case "gainEnergy":
@@ -94,7 +95,7 @@ function effectYield(content: Content, effect: Effect): Sum {
         s.setsDrunk = op.n;
         break;
       case "scry":
-        s.scries = s.scries || amountBound(content, op.n) > 0;
+        if (amountBound(content, op.n) > 0) s.scries += 1;
         break;
       case "applyStatus":
         s.statuses += 1;
@@ -106,7 +107,7 @@ function effectYield(content: Content, effect: Effect): Sum {
         s.cards += Math.max(a.cards, b.cards);
         s.drink += Math.min(a.drink, b.drink);
         s.setsDrunk = a.setsDrunk ?? b.setsDrunk ?? s.setsDrunk;
-        s.scries = s.scries || a.scries || b.scries;
+        s.scries += Math.max(a.scries, b.scries);
         s.statuses += Math.max(a.statuses, b.statuses);
         break;
       }
@@ -120,7 +121,7 @@ function effectYield(content: Content, effect: Effect): Sum {
 /** One play of a face with these passives in force; `drinkScries`: a relic's static makes a Drink card's play scry (F6). */
 function playYield(content: Content, face: CardFace, passives: readonly Trigger[], drinkScries = false): PlayYield {
   const base = effectYield(content, face.effect);
-  const own = drinkScries && base.drink > 0 ? { ...base, scries: true } : base;
+  const own = drinkScries && base.drink > 0 ? { ...base, scries: base.scries + 1 } : base;
   let energy = own.energy - face.cost;
   let cards = own.cards - 1;
   const add = (effect: Effect, times: number): void => {
@@ -130,7 +131,7 @@ function playYield(content: Content, face: CardFace, passives: readonly Trigger[
   };
   for (const t of passives) {
     if (t.on === "drinkPlayed" && own.drink > 0) add(t.effect, 1);
-    else if (t.on === "scried" && own.scries) add(t.effect, 1);
+    else if (t.on === "scried") add(t.effect, own.scries);
     else if ((t.on === "cardDrawn" || t.on === "cardDrawnPaired") && own.cards > 0) add(t.effect, own.cards);
     else if (t.on === "statusApplied" && t.to === "enemy" && t.by === undefined) add(t.effect, own.statuses);
   }

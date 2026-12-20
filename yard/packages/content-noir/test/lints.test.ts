@@ -855,6 +855,33 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     expect(loopsIn(planted, 3).map((l) => [...l.pieces].sort().join(" + "))).toContain("f6_planted_booth + f6_planted_drink + long_way_round");
   });
 
+  it("T5: counts every scry of a play, so a free face that scries three times draws three beside Long Way Round", () => {
+    const free = (id: string, effect: Effect): CardDef => {
+      const f = { cost: 0, keywords: [], effect } satisfies CardFace;
+      return { id: cardId(id), name: "Planted", rarity: "common", archetype: "neutral", type: "skill", symbols: ["lens"], base: f, upgraded: f };
+    };
+    const cards = [free("t5_three_looks", [{ op: "scry", n: 1 }, { op: "scry", n: 1 }, { op: "scry", n: 1 }]), free("t5_one_look", [{ op: "scry", n: 3 }]), free("t5_cash", [{ op: "gainEnergy", n: 1 }])];
+    const planted: Content = { ...content, cards: { ...content.cards, ...Object.fromEntries(cards.map((d) => [d.id, d])) } };
+    // Three scries draw three: two cards over the card itself, which pays for a free energy card's play (either face).
+    expect(loopOf(planted, ["t5_three_looks", "long_way_round", "t5_cash"])?.cycle.map((x) => x.replace("+", ""))).toEqual(["t5_three_looks x1", "t5_cash x1"]);
+    expect(loopOf(planted, ["t5_one_look", "long_way_round", "t5_cash"])).toBe(null);
+    expect(loopOf(planted, ["t5_three_looks", "t5_cash"])).toBe(null);
+  });
+
+  it("T5: a Drink face that scries by its own text, beside a relic's drinkScries, scries twice for Long Way Round", () => {
+    const f = { cost: 0, keywords: [], effect: [{ op: "drink", n: 1 }, { op: "setDrunk", n: 0 }, { op: "scry", n: 1 }, { op: "gainEnergy", n: 1 }] } satisfies CardFace;
+    const royale: CardDef = { id: cardId("t5_planted_drink"), name: "Planted", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"], base: f, upgraded: f };
+    const booth = relicId("t5_planted_booth");
+    const planted: Content = {
+      ...content,
+      cards: { ...content.cards, [royale.id]: royale },
+      relics: { ...content.relics, [booth]: { id: booth, name: "Planted Booth", rarity: "uncommon", passives: { triggers: [], statics: [{ mod: "drinkScries", n: 2 }] } } },
+    };
+    // Its own scry draws back the card itself; the relic's draws one more, so each play gains an energy and a card.
+    expect(loopOf(planted, ["t5_planted_drink", "long_way_round", "t5_planted_booth"])?.cycle.map((x) => x.replace("+", ""))).toEqual(["t5_planted_drink x2"]);
+    expect(loopOf(planted, ["t5_planted_drink", "long_way_round"])).toBe(null);
+  });
+
   it("leaves loops that only break even to rule 160: the free draw cards", () => {
     const even = loopsIn(content, 3, true).map((l) => [...l.pieces].sort().join(" + "));
     expect(even).toEqual(expect.arrayContaining(["pick_the_lock", "night_owl", "loose_thread"]));
