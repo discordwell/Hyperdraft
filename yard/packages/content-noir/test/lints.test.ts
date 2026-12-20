@@ -1,10 +1,10 @@
 // Part 1 section 5's authoring lints over every case, card and relic the game
 // holds: lints 3, 8, 11, 12 and 14 to 20 here (encounter v2's 15 to 20 read by
-// encounter-lints.ts). Lint 1 (a one-symbol deck closes each case) and 2, 4, 6
-// and 9 run in act1-leads.test.ts, act1-enemies-spine.test.ts and
-// content.test.ts, lint 1's Tier 0 bots in sim/test/stalemate.test.ts, and
-// lint 13 (upgrades) in upgrades.test.ts; lint 10 is the wiki's
-// (packages/wiki, `pnpm wiki:check`).
+// encounter-lints.ts), with the doubled pool's T1, T2 and T5. Lint 1 (a
+// one-symbol deck closes each case) and 2, 4, 6 and 9 run in act1-leads.test.ts,
+// act1-enemies-spine.test.ts and content.test.ts, lint 1's Tier 0 bots in
+// sim/test/stalemate.test.ts, lint 13 (upgrades) in upgrades.test.ts, and T3 in
+// content-plan.test.ts; lint 10 is the wiki's (packages/wiki, `pnpm wiki:check`).
 //
 // Encounter v2's lints ask for things only a case staged by hand can have (an
 // opening line, a bystander, a last wave that is harder). Batches B1 to B4
@@ -795,6 +795,50 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
     expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
     expect(rings(planted([chain[0]!, chain[1]!, enemysOnly]))).toEqual([]);
+  });
+});
+
+describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
+  // The engine treats a boss as any enemy (core ops/changeIntent.ts), and lint 16 says no enemy is harmless. A card face
+  // that changes an intent has Exhaust (rule 6), its Spent: text never changes one (a spent card is not Exhausted), and a
+  // relic's or Habit's trigger changes one only on turn 1.
+  const turnOnly = (cond: { readonly cond: string }) => cond.cond === "turnIs";
+  /** Whether an effect can change an intent on a turn after the first; `once`, whether it runs on one turn only. */
+  const later = (e: Effect, once: boolean): boolean =>
+    !once && e.some((op) => op.op === "changeIntent" || (op.op === "if" && (later(op.then, turnOnly(op.cond)) || later(op.else, false))) || (op.op === "delay" && later(op.effect, false)));
+  const hesitates = (e: Effect | undefined) => e !== undefined && opsIn(e).some((op) => op.op === "changeIntent");
+  const faults = (c: Content): string[] => [
+    ...Object.values(c.cards).flatMap((d) =>
+      d.type === "junk"
+        ? []
+        : [d.base, d.upgraded].flatMap((f, i) => {
+            const face = `${d.name}${i === 1 ? "+" : ""}`;
+            return [...(hesitates(f.effect) && !f.keywords.includes("exhaust") ? [`${face}: no Exhaust`] : []), ...(hesitates(f.spent) ? [`${face}: Spent:`] : [])];
+          }),
+    ),
+    ...passiveTriggers(c).flatMap(({ name, trigger: t }) => (later(t.effect, t.on === "encounterStart" || (t.when !== null && turnOnly(t.when))) ? [`${name}: after turn 1`] : [])),
+  ];
+
+  it("every card, Habit and relic: Bluff and Everybody Freeze Exhaust, and Forged Warrant acts on turn 1", () => {
+    expect(faults(content)).toEqual([]);
+  });
+
+  it("catches a Hesitate with no Exhaust, one in a Spent: text, and a relic or Habit that changes an intent every turn", () => {
+    const bluff = content.cards[cardId("bluff")]!;
+    if (bluff.type !== "skill") throw new Error("Bluff is not a Skill");
+    const hesitate: Effect = [{ op: "changeIntent", target: allEnemies, to: "hesitate" }];
+    const warrant = relicId("t2_planted_warrant");
+    const stare: CardDef = {
+      id: cardId("t2_planted_stare"), name: "Hard Stare", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips"],
+      base: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: hesitate }], statics: [] } },
+      upgraded: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "if", cond: { cond: "turnIs", turn: 1 }, then: hesitate, else: [] }, { op: "delay", effect: hesitate }] }], statics: [] } },
+    };
+    const planted: Content = {
+      ...content,
+      cards: { ...content.cards, [bluff.id]: { ...bluff, upgraded: { ...bluff.upgraded, keywords: [] }, base: { ...bluff.base, spent: hesitate } }, [stare.id]: stare },
+      relics: { ...content.relics, [warrant]: { id: warrant, name: "Planted Warrant", rarity: "rare", passives: { triggers: [{ on: "turnStart", when: null, effect: hesitate }], statics: [] } } },
+    };
+    expect(faults(planted).sort()).toEqual(["Bluff+: no Exhaust", "Bluff: Spent:", "Hard Stare: after turn 1", "Planted Warrant: after turn 1"]);
   });
 });
 
