@@ -48,8 +48,10 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 
 ## Measures running
 
-- A4's gate's measures (round 3) (process 2119338, since 2026-12-20T01:37:16.877Z; its log jobs/A4/r3/gate/a9769fa3e7b6.log)
-  no progress file yet
+- A4's gate's measures (round 3) (process 2120197, since 2026-12-20T01:38:18.961Z; its log jobs/A4/r3/gate/a9769fa3e7b6.log)
+  job:A4: 0 of 3 chunks done; FAILED: 0 of 3 chunks done when this start ended
+    sim:cause: 0 of 4 chunks done; oldest running cause 0 (cause, seeds 1000003 to 1000031) for 54 s
+      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
 
 ## Measured gates
 

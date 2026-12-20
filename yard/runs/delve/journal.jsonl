@@ -2005,3 +2005,4 @@
 {"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN482","event":"note","row":"LN482","state":"taken","by":["A4 r3 p0"]}
 {"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN490","event":"note","row":"LN490","state":"taken","by":["A4 r3 p0"]}
 {"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN491","event":"note","row":"LN491","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:38:18.961Z","key":"measures|A4|r3|a9769fa3e7b6|2","event":"gate","stage":"A4","round":3,"pid":2120197,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
