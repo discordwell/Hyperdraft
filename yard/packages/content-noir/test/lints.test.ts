@@ -13,7 +13,7 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, StaticModKind, Trigger, WaveTurn } from "@yard/core";
+import type { CardDef, CardFace, CaseDef, CaseId, Condition, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, StaticModKind, Trigger, WaveTurn } from "@yard/core";
 import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId, triggerRings } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, allEnemies, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
@@ -802,7 +802,7 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
   // The engine treats a boss as any enemy (core ops/changeIntent.ts), and lint 16 says no enemy is harmless. A card face
   // that changes an intent has Exhaust (rule 6), its Spent: text never changes one (a spent card is not Exhausted), and a
   // relic's or Habit's trigger changes one only on turn 1.
-  const turnOnly = (cond: { readonly cond: string }) => cond.cond === "turnIs";
+  const turnOnly = (cond: Condition) => cond.cond === "turnIs" && cond.turn === 1;
   /** Whether an effect can change an intent on a turn after the first; `once`, whether it runs on turn 1 only. Next turn is never turn 1. */
   const later = (e: Effect, once: boolean): boolean =>
     e.some((op) => (op.op === "changeIntent" && !once) || (op.op === "if" && (later(op.then, once || turnOnly(op.cond)) || later(op.else, once))) || (op.op === "delay" && later(op.effect, false)));
@@ -828,6 +828,9 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
     if (bluff.type !== "skill") throw new Error("Bluff is not a Skill");
     const hesitate: Effect = [{ op: "changeIntent", target: allEnemies, to: "hesitate" }];
     const warrant = relicId("t2_planted_warrant");
+    // A turn named by its hook or by an `if` is turn 1 only when it says 1: these two act on turns 3 and 2.
+    const lateWarrant = relicId("t2_planted_late_warrant");
+    const secondLook = relicId("t2_planted_second_look");
     const stare: CardDef = {
       id: cardId("t2_planted_stare"), name: "Hard Stare", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips"],
       // Turn 1 only, by its hook or by an `if` inside it, on the base face; next turn from turn 1, upgraded.
@@ -837,9 +840,14 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
     const planted: Content = {
       ...content,
       cards: { ...content.cards, [bluff.id]: { ...bluff, upgraded: { ...bluff.upgraded, keywords: [] }, base: { ...bluff.base, spent: hesitate } }, [stare.id]: stare },
-      relics: { ...content.relics, [warrant]: { id: warrant, name: "Planted Warrant", rarity: "rare", passives: { triggers: [{ on: "turnStart", when: null, effect: hesitate }], statics: [] } } },
+      relics: {
+        ...content.relics,
+        [warrant]: { id: warrant, name: "Planted Warrant", rarity: "rare", passives: { triggers: [{ on: "turnStart", when: null, effect: hesitate }], statics: [] } },
+        [lateWarrant]: { id: lateWarrant, name: "Late Warrant", rarity: "rare", passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 3 }, effect: hesitate }], statics: [] } },
+        [secondLook]: { id: secondLook, name: "Second Look", rarity: "rare", passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "if", cond: { cond: "turnIs", turn: 2 }, then: hesitate, else: [] }] }], statics: [] } },
+      },
     };
-    expect(faults(planted).sort()).toEqual(["Bluff+: no Exhaust", "Bluff: Spent:", "Hard Stare: after turn 1", "Planted Warrant: after turn 1"]);
+    expect(faults(planted).sort()).toEqual(["Bluff+: no Exhaust", "Bluff: Spent:", "Hard Stare: after turn 1", "Late Warrant: after turn 1", "Planted Warrant: after turn 1", "Second Look: after turn 1"]);
   });
 });
 
