@@ -329,13 +329,12 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, paidTier: o.paid?.tier !== undefined, story, opening, ways: parts.plain.length });
+  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
-      {o.paid?.tier !== undefined && rectOf(l, "paid tier") !== null && <PhonePaidTier paid={o.paid} r={rectOf(l, "paid tier")!} />}
       {close !== null && rectOf(l, "story") !== null && <PhoneStory line={close} r={rectOf(l, "story")!} />}
       {opening && rectOf(l, "nan") !== null && (
         <div style={{ ...box(rectOf(l, "nan")!), display: "flex" }}>
@@ -413,12 +412,17 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
   );
 }
 
-/** What the fight's cells paid, in the column: each cell's heads squared and the pay; the sentence a tap away. */
+/**
+ * What the fight's cells paid, in the column: each cell's heads squared and the pay; the sentence a tap away. Under it,
+ * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
+ * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
+ * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
+ */
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
-  return (
-    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
+  const cells = (
+    <>
       {p.cells.map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           {i > 0 && <span style={{ marginRight: 4 }}>+</span>}
@@ -433,23 +437,22 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2, color: CHALK }}>
         <Glyph name="prize" size={14} />+<span data-value-of={VALUE.paid}>{p.pay}</span>
       </span>
-    </div>
+    </>
   );
-}
-
-/**
- * What a Hard fight or a floor's boss paid on top of the cells, a row under theirs (the desk's `CellsPaid` draws it in its
- * own row's end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2): the phone drew the cells'
- * pay alone, so after a Hard fight the money rose by more than the page said.
- */
-function PhonePaidTier(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
-  const p = props.paid;
-  const t = p.tier!;
-  const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   return (
-    <div {...tip} data-paid-tier={t.of} role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: CHALK }}>
-      <span style={{ marginRight: 4 }}>{TIER_SAID[t.of].label}</span>
-      <Glyph name="prize" size={14} />+<span data-value-of={VALUE.paidTier}>{t.n}</span>
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(p.tier === undefined ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
+      {p.tier === undefined ? (
+        cells
+      ) : (
+        <>
+          <span style={row}>{cells}</span>
+          <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 2, maxWidth: "100%", color: CHALK }}>
+            <span style={{ marginRight: 4, overflow: "hidden", textOverflow: "ellipsis" }}>{TIER_SAID[p.tier.of].label}</span>
+            <Glyph name="prize" size={14} />+<span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
+          </span>
+        </>
+      )}
     </div>
   );
 }
