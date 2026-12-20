@@ -8,7 +8,7 @@ import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
 import { actionId, cardText, cardUid, enemyId, enemyUid, legalActions, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
-import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
+import { accepted, act, ADVANCER, attackCard, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // Content
@@ -29,6 +29,7 @@ const testCards: CardDef[] = [
   skill("n_lips", ["lips"], []),
   skill("n_key", ["key"], []),
   skill("n_one", ["book"], [], 1),
+  attackCard("n_jab", ["boot"], [{ op: "damage", amount: 3, times: 1, target: { sel: "chosen" } }]),
 ];
 
 const game = gameWith({
@@ -49,6 +50,9 @@ const game = gameWith({
     caseOf("n_rags", { enemies: [RAGS], steps: [oneOf("a", "lips")] }),
     caseOf("n_chalk", { enemies: [CHALK], steps: [oneOf("a", "lips")] }),
     caseOf("n_posts", { enemies: [POST, POST], steps: [big] }),
+    caseOf("n_biter", { enemies: [BITER], steps: [big] }),
+    // Only books are asked for, so a spent lips card places nothing and the Floor gives its wild (rule 29).
+    caseOf("n_books", { enemies: [POST], steps: [{ key: "books", goals: [symbolsGoal(40, "book")] as never }] }),
   ],
 });
 
@@ -134,23 +138,56 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink."],
     ["Last Call", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust.", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink."],
     ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 2 cards. Drink. Exhaust."],
+    ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
+    ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. Exhaust up to 1 card from your hand. Exhaust."],
+    ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
+    ["Run For It", "Gain 12 Block. Exhaust.", "Gain 12 Block. Next turn, gain 6 Block. Exhaust."],
+    ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
+    ["The Hard Way", "Deal 8 damage. If this defeats the target, Exhaust up to 2 cards from your hand.", "Exhaust up to 2 cards from your hand. Deal 9 damage, plus 3 for each card Exhausted this encounter."],
+    [
+      "Settle the Score",
+      "Exhaust up to 2 cards from your hand. Apply Bleeding equal to the number of cards Exhausted this encounter.",
+      "Exhaust up to 2 cards from your hand. Apply Bleeding equal to the number of cards Exhausted this encounter to all enemies.",
+    ],
+    ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
+    ["Morning Edition", "Draw 1 card. Spent: Fill 1.", "Draw 1 card. Spent: Fill 1 and next turn, draw 1 card."],
+    ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and gain 6 Block."],
+    ["Knock Down, Drag Out", "Deal 4 damage twice, plus once for each filled step.", "Deal 4 damage twice, plus once for each filled step. If this defeats the target, Fill 1."],
+    ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
+    [
+      "Ricochet",
+      "Gain 6 Block. Whenever an Attack card misses, apply 3 Bleeding to all enemies.",
+      "Gain 6 Block. Apply 1 Shaken to all enemies. Whenever an Attack card misses, apply 3 Bleeding and 1 Shaken to all enemies.",
+    ],
+    ["Wade In", "Deal 4 damage to all enemies once, plus once for each enemy on the board.", "Deal 4 damage to all enemies twice, plus once for each enemy on the board."],
+    [
+      "Up in Smoke",
+      "At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter.",
+      "Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter.",
+    ],
+    ["Big Score", "Your spend limit is 1 higher this encounter. Exhaust.", "Your spend limit is 1 higher this encounter. Draw 2 cards. Exhaust."],
+    [
+      "Desk Job",
+      "Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards.",
+      "Draw 1 card. Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards and gain 1 energy.",
+    ],
   ])("%s", (name, text, upgraded) => {
     const def = byName(name);
     expect(cardText(tc, def, false)).toBe(text);
     expect(upgradeText(tc, def)).toBe(upgraded);
   });
 
-  it("the section's 33 with its three samples: 14 common, 13 uncommon, 6 rare, 16 drinks, 37 symbols, 12 wild", () => {
+  it("the section's 50 with its three samples: 18 common, 23 uncommon, 9 rare, 16 drinks, 59 symbols, 16 wild", () => {
     const all = neutralCards;
-    expect(neutralCards).toHaveLength(33);
+    expect(neutralCards).toHaveLength(50);
     const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
-    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([14, 13, 6]);
+    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([18, 23, 9]);
     expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual([
       "Absinthe", "Applejack", "Bathtub Gin", "Bender", "Bourbon", "Chaser", "Coffee Royale", "Firewater",
       "Gin Rickey", "Hot Toddy", "Last Call", "Moonshine", "Needle Beer", "Red Eye", "Rotgut", "Sacramental Wine",
     ]);
     const symbols = all.flatMap((c) => (c.type === "junk" ? [] : c.symbols));
-    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([37, 12]);
+    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([59, 16]);
   });
 
   it("lint 3 over each of the doubled pool's drinks: one Drink on every face, of 1 or 2, and each is a drink card", () => {
@@ -514,6 +551,7 @@ describe("Junk", () => {
 
 const me = (s: GameState) => e(s).player;
 const status = (s: GameState, uid: number, st: "exposed" | "shaken" | "bleeding") => e(s).enemies.find((x) => x.uid === uid)?.statuses[st] ?? 0;
+const withBlock = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.block = n));
 const choose = (s: GameState, ...uids: number[]) => uids.reduce((x, u) => act(game, x, { t: "chooseCard", card: cardUid(u) }).state, s);
 const done = (s: GameState) => act(game, s, { t: "doneChoosing" }).state;
 /** Every hit the play deals, in order, as the events show them. */
@@ -610,5 +648,223 @@ describe("the doubled pool's drinks", () => {
     expect(me(play(game, begin("n_post", ["moonshine"]), 1)).energy).toBe(3);
     const u = play(game, setDrunk(begin("n_post", [up("moonshine")]), 4), 1);
     expect([me(u).energy, me(u).drunk, e(u).piles.exhausted]).toEqual([7, 5, [1]]);
+  });
+});
+
+describe("the doubled pool's other neutral cards", () => {
+  it("Roundhouse deals 6 to every enemy; upgraded, then 1 Exposed on every enemy left", () => {
+    const s = play(game, begin("n_three", ["roundhouse"]), 1);
+    expect([e(s).enemies.map((x) => x.uid as number), enemyHp(s, 3), status(s, 3, "exposed"), me(s).energy]).toEqual([[3], 194, 0, 2]);
+    const u = play(game, begin("n_three", [up("roundhouse")]), 1);
+    expect([e(u).enemies.map((x) => x.uid as number), enemyHp(u, 3), status(u, 3, "exposed")]).toEqual([[3], 194, 1]);
+  });
+
+  it.each([false, true])("Roundhouse (upgraded %s) spent gains 4 Block, which takes the Biter's 3", (u) => {
+    const spent = end(game, begin("n_biter", [u ? up("roundhouse") : "roundhouse"]), [1]);
+    const other = end(game, begin("n_biter", [u ? up("roundhouse") : "roundhouse"]), [2]);
+    expect([spent.run.hp, other.run.hp]).toEqual([70, 67]);
+  });
+
+  it("Burn the Letter draws 3 and Exhausts itself, one more for the count of cards Exhausted", () => {
+    const s = play(game, begin("n_post", ["burn_the_letter"]), 1);
+    expect([handSize(s), me(s).energy, e(s).piles.exhausted, e(s).pending]).toEqual([4 + 3, 2, [1], null]);
+  });
+
+  it("Burn the Letter upgraded Exhausts up to 1 card from your hand after its draw, then itself", () => {
+    let u = play(game, begin("n_post", [up("burn_the_letter"), "bruise"]), 1);
+    expect([handSize(u), e(u).pending?.choice]).toEqual([4 + 3, { choice: "exhaustFromHand", remaining: 1 }]);
+    u = choose(u, 2);
+    expect([handSize(u), e(u).piles.exhausted, e(u).pending]).toEqual([4 + 2, [2, 1], null]);
+  });
+
+  it("Clipping puts a chosen card on top of your draw pile, which the next turn draws, and gains 5 Block for no energy", () => {
+    let s = play(game, begin("n_post", ["clipping", "n_lips"]), 1);
+    expect(e(s).pending?.choice).toEqual({ choice: "topdeck", remaining: 1 });
+    s = choose(s, 2);
+    expect([e(s).piles.window[0], me(s).block, me(s).energy, e(s).piles.hand.some((h) => h.uid === 2)]).toEqual([2, 5, 3, false]);
+    s = end(game, s);
+    expect(e(s).piles.hand.some((h) => h.uid === 2)).toBe(true);
+  });
+
+  it("Clipping upgraded spent gains 8 Block, which takes the Biter's 3; the base spent gains none", () => {
+    expect(end(game, begin("n_biter", [up("clipping")]), [1]).run.hp).toBe(70);
+    expect(end(game, begin("n_biter", ["clipping"]), [1]).run.hp).toBe(67);
+  });
+
+  it("Run For It gains 12 Block and Exhausts itself; upgraded, 6 Block more as the next turn starts", () => {
+    const s = play(game, begin("n_post", ["run_for_it"]), 1);
+    expect([me(s).block, me(s).energy, e(s).piles.exhausted]).toEqual([12, 2, [1]]);
+    expect(me(end(game, s)).block).toBe(0);
+    const u = end(game, play(game, begin("n_post", [up("run_for_it")]), 1));
+    expect([e(u).turn, me(u).block, e(u).piles.exhausted]).toEqual([2, 6, [1]]);
+  });
+
+  it("Dig In doubles your Block; upgraded, it gains 5 first and then doubles", () => {
+    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", ["dig_in"]), b), 1)).block)).toEqual([0, 14]);
+    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", [up("dig_in")]), b), 1)).block)).toEqual([10, 24]);
+  });
+
+  it("The Hard Way: a kill pauses for up to 2 cards to Exhaust, and the play finishes once they are chosen (a pause inside 'If this defeats the target')", () => {
+    let s = play(game, begin("n_dummy", ["the_hard_way", "n_lips", "n_key", "snap_judgment"]), 1, 1);
+    expect([e(s).enemies.map((x) => x.uid as number), e(s).pending?.choice]).toEqual([[2], { choice: "exhaustFromHand", remaining: 2 }]);
+    s = choose(s, 2, 3);
+    expect([e(s).pending, e(s).piles.resolving, e(s).piles.exhausted, e(s).piles.discard, me(s).energy]).toEqual([null, null, [2, 3], [1], 2]);
+    // The play has finished (V2): Snap Judgment counts it.
+    expect(me(play(game, s, 4)).energy).toBe(2 - 1 + 1);
+  });
+
+  it("The Hard Way: ended early with nothing chosen, the play still finishes; a target that lives asks for nothing", () => {
+    const early = done(play(game, begin("n_dummy", ["the_hard_way", "n_lips"]), 1, 1));
+    expect([e(early).pending, e(early).piles.resolving, e(early).piles.exhausted, e(early).piles.discard]).toEqual([null, null, [], [1]]);
+    const lives = play(game, begin("n_dummy", ["the_hard_way", "n_lips"]), 1, 2);
+    expect([enemyHp(lives, 2), e(lives).pending, e(lives).piles.discard]).toEqual([192, null, [1]]);
+  });
+
+  it("The Hard Way upgraded Exhausts up to 2 first, then deals 9 plus 3 for each card Exhausted this encounter, earlier ones counted", () => {
+    const u = choose(play(game, begin("n_post", [up("the_hard_way"), "n_lips", "n_key"]), 1, 1), 2, 3);
+    expect([enemyHp(u, 1), e(u).piles.exhausted]).toEqual([200 - 15, [2, 3]]);
+    const earlier = play(game, begin("n_post", ["run_for_it", up("the_hard_way"), "n_lips"]), 1);
+    expect(enemyHp(done(play(game, earlier, 2, 1)), 1)).toBe(200 - 12);
+  });
+
+  it("Settle the Score Exhausts up to 2, then applies Bleeding equal to the cards Exhausted this encounter to the target; upgraded, to every enemy", () => {
+    const s = choose(play(game, begin("n_posts", ["settle_the_score", "n_lips", "bruise"]), 1, 2), 2, 3);
+    expect([status(s, 1, "bleeding"), status(s, 2, "bleeding"), e(s).piles.exhausted]).toEqual([0, 2, [2, 3]]);
+    const earlier = done(play(game, play(game, begin("n_posts", ["run_for_it", "settle_the_score"]), 1), 2, 1));
+    expect(status(earlier, 1, "bleeding")).toBe(1);
+    const u = done(choose(play(game, begin("n_posts", [up("settle_the_score"), "n_lips"]), 1), 2));
+    expect([status(u, 1, "bleeding"), status(u, 2, "bleeding")]).toEqual([1, 1]);
+  });
+
+  it("Clean Slate Exhausts up to 2 and raises this turn's spend limit by 1, for no energy; upgraded, it draws 1 between", () => {
+    const s = choose(play(game, begin("n_post", ["clean_slate", "bruise", "n_lips", "n_key", "n_book"]), 1), 2);
+    const afterOne = done(s);
+    expect([spendLimit(afterOne), widestSpend(afterOne), e(afterOne).piles.exhausted, me(afterOne).energy, handSize(afterOne)]).toEqual([3, 3, [2], 3, 3]);
+    const u = done(choose(play(game, begin("n_post", [up("clean_slate"), "bruise"]), 1), 2));
+    expect([spendLimit(u), handSize(u)]).toEqual([3, 3 + 1]);
+  });
+
+  it("Morning Edition played draws 1; spent it Fills 1 beside its own symbol", () => {
+    const s = play(game, begin("n_post", ["morning_edition"]), 1);
+    expect([handSize(s), me(s).energy, caseShape(s)]).toEqual([4 + 1, 2, ["0/40"]]);
+    const spent = end(game, begin("n_post", ["morning_edition"]), [1]);
+    const plain = end(game, begin("n_post", ["morning_edition"]), [2]);
+    expect([caseShape(spent), caseShape(plain), handSize(spent)]).toEqual([["2/40"], ["1/40"], 5]);
+  });
+
+  it("Morning Edition upgraded spent Fills 1 and draws 1 more card as the next turn starts", () => {
+    const u = end(game, begin("n_post", [up("morning_edition")]), [1]);
+    expect([caseShape(u), handSize(u)]).toEqual([["2/40"], 5 + 1]);
+  });
+
+  it("Forty Winks played gains 6 Block; spent, the Drunk the next turn reads is 2 lower", () => {
+    expect(me(play(game, begin("n_post", ["forty_winks"]), 1)).block).toBe(6);
+    const drunk = (spend: number) => end(game, setDrunk(begin("n_post", ["forty_winks"]), 5), [spend]);
+    // Read as the turn starts, then down 1 (rule 13): 5 reads 5 and drops to 4; spent, 3 reads 3 and drops to 2.
+    expect([me(drunk(2)).drunk, me(drunk(1)).drunk]).toEqual([4, 2]);
+    expect(me(end(game, setDrunk(begin("n_post", ["forty_winks"]), 1), [1])).drunk).toBe(0);
+  });
+
+  it("Forty Winks upgraded spent gains 6 Block as well, which takes the Biter's 3", () => {
+    expect(end(game, begin("n_biter", [up("forty_winks")]), [1]).run.hp).toBe(70);
+    expect(end(game, begin("n_biter", ["forty_winks"]), [1]).run.hp).toBe(67);
+  });
+
+  it("Knock Down, Drag Out hits 4 twice, plus once for each filled step", () => {
+    expect(hitsOf(begin("n_post", ["knock_down_drag_out"]), 1, 1)).toEqual([[1, 4], [1, 4]]);
+    const twoFilled = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", "knock_down_drag_out", ...pad] });
+    const s = end(game, twoFilled, [1, 2]);
+    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
+    expect(hitsOf(s, 6, 1)).toEqual([[1, 4], [1, 4], [1, 4], [1, 4]]);
+  });
+
+  it("Knock Down, Drag Out upgraded Fills 1 when it defeats the target, its later hits landing on the next enemy (F0)", () => {
+    const u = play(game, begin("n_dummy", [up("knock_down_drag_out")]), 1, 1);
+    expect([e(u).enemies.map((x) => x.uid as number), caseShape(u)]).toEqual([[2], ["1/40"]]);
+    const base = play(game, begin("n_dummy", ["knock_down_drag_out"]), 1, 1);
+    expect([e(base).enemies.map((x) => x.uid as number), caseShape(base)]).toEqual([[2], ["0/40"]]);
+    expect(caseShape(play(game, begin("n_dummy", [up("knock_down_drag_out")]), 1, 2))).toEqual(["0/40"]);
+  });
+
+  it("On a Roll gains 1 energy and draws 2 once you played 3 or more cards this turn, and nothing before", () => {
+    const alone = play(game, begin("n_post", ["on_a_roll"]), 1);
+    expect([me(alone).energy, handSize(alone)]).toEqual([2, 4]);
+    const third = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "n_book", "on_a_roll"]), 1), 2), 3);
+    const fourth = play(game, third, 4);
+    expect([me(fourth).energy, handSize(fourth)]).toEqual([3 - 1 + 1, 1 + 2]);
+  });
+
+  it("On a Roll upgraded draws 1 first, whatever was played", () => {
+    const u = play(game, begin("n_post", [up("on_a_roll")]), 1);
+    expect([me(u).energy, handSize(u)]).toEqual([2, 4 + 1]);
+  });
+
+  it("Ricochet gains 6 Block as it lands, and an Attack card that misses then applies 3 Bleeding to every enemy", () => {
+    let s = play(game, begin("n_posts", ["ricochet", "n_jab", "n_jab"]), 1);
+    expect([e(s).piles.habits, me(s).block, status(s, 1, "shaken")]).toEqual([[1], 6, 0]);
+    s = edit(s, (c) => void (e(c).piles.hand.find((h) => h.uid === 2)!.miss = true));
+    s = play(game, s, 2, 1);
+    expect([enemyHp(s, 1), status(s, 1, "bleeding"), status(s, 2, "bleeding")]).toEqual([200, 3, 3]);
+    // A hit is no miss.
+    s = play(game, s, 3, 1);
+    expect([enemyHp(s, 1), status(s, 1, "bleeding"), status(s, 2, "bleeding")]).toEqual([197, 3, 3]);
+  });
+
+  it("Ricochet upgraded applies 1 Shaken to every enemy as it lands, and a miss applies 1 Shaken with the 3 Bleeding", () => {
+    let u = play(game, begin("n_posts", [up("ricochet"), "n_jab"]), 1);
+    expect([me(u).block, status(u, 1, "shaken"), status(u, 2, "shaken")]).toEqual([6, 1, 1]);
+    u = play(game, edit(u, (c) => void (e(c).piles.hand.find((h) => h.uid === 2)!.miss = true)), 2, 1);
+    expect([status(u, 1, "bleeding"), status(u, 2, "bleeding"), status(u, 1, "shaken"), status(u, 2, "shaken")]).toEqual([3, 3, 2, 2]);
+  });
+
+  it("Wade In hits every enemy 4, once plus once for each enemy on the board as it starts; upgraded, twice plus", () => {
+    expect(enemyHp(play(game, begin("n_post", ["wade_in"]), 1), 1)).toBe(200 - 8);
+    const s = play(game, begin("n_three", ["wade_in"]), 1);
+    expect([e(s).enemies.map((x) => x.uid as number), enemyHp(s, 3)]).toEqual([[3], 200 - 16]);
+    expect(enemyHp(play(game, begin("n_post", [up("wade_in")]), 1), 1)).toBe(200 - 12);
+    expect(enemyHp(play(game, begin("n_three", [up("wade_in")]), 1), 3)).toBe(200 - 20);
+  });
+
+  it("Up in Smoke deals 2 to every enemy at the start of each turn for each card Exhausted this encounter", () => {
+    let s = play(game, play(game, begin("n_posts", ["up_in_smoke", "run_for_it"]), 1), 2);
+    expect([e(s).piles.habits, e(s).piles.exhausted, enemyHp(s, 1)]).toEqual([[1], [2], 200]);
+    s = end(game, s);
+    expect([enemyHp(s, 1), enemyHp(s, 2)]).toEqual([198, 198]);
+    s = end(game, edit(s, (c) => void e(c).piles.exhausted.push(...([3, 4] as never[]))));
+    expect([enemyHp(s, 1), enemyHp(s, 2)]).toEqual([198 - 6, 198 - 6]);
+  });
+
+  it("Up in Smoke upgraded Exhausts up to 3 cards as it lands, and those count from the next turn", () => {
+    let u = play(game, begin("n_posts", [up("up_in_smoke"), "n_lips", "n_key", "bruise"]), 1);
+    expect(e(u).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 3 });
+    u = choose(u, 2, 3, 4);
+    expect([e(u).piles.habits, e(u).piles.exhausted, enemyHp(u, 1)]).toEqual([[1], [2, 3, 4], 200]);
+    u = end(game, u);
+    expect([enemyHp(u, 1), enemyHp(u, 2)]).toEqual([194, 194]);
+  });
+
+  it("Big Score raises your spend limit by 1 for the encounter and Exhausts; upgraded, it draws 2 as well", () => {
+    let s = play(game, begin("n_post", ["big_score", "n_lips", "n_key", "n_book", "n_book"]), 1);
+    expect([spendLimit(s), widestSpend(s), e(s).piles.exhausted, me(s).energy, handSize(s)]).toEqual([3, 3, [1], 1, 4]);
+    s = end(game, s);
+    expect(spendLimit(s)).toBe(3);
+    const u = play(game, begin("n_post", [up("big_score")]), 1);
+    expect([spendLimit(u), handSize(u), e(u).piles.exhausted]).toEqual([3, 4 + 2, [1]]);
+  });
+
+  it("Desk Job lowers your spend limit to 1, so one spent card that places nothing brings the Floor's wild, and 3 more cards next turn", () => {
+    let s = play(game, begin("n_books", ["desk_job", "n_lips"]), 1);
+    expect([e(s).piles.habits, spendLimit(s), widestSpend(s), handSize(s)]).toEqual([[1], 1, 1, 4]);
+    s = end(game, s, [2]);
+    expect([caseShape(s), handSize(s), me(s).energy]).toEqual([["1/40"], 5 + 3, 3]);
+    // Without it one spent card is no Floor (rule 29).
+    expect(caseShape(end(game, begin("n_books", ["n_lips"]), [1]))).toEqual(["0/40"]);
+  });
+
+  it("Desk Job upgraded draws 1 as it lands, and the Floor's next turn gains 1 energy with the 3 cards", () => {
+    let u = play(game, begin("n_books", [up("desk_job"), "n_lips"]), 1);
+    expect([spendLimit(u), handSize(u), me(u).energy]).toEqual([1, 4 + 1, 2]);
+    u = end(game, u, [2]);
+    expect([caseShape(u), handSize(u), me(u).energy]).toEqual([["1/40"], 5 + 3, 3 + 1]);
   });
 });
