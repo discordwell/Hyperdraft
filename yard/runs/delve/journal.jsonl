@@ -2106,9 +2106,9 @@
 {"at":"2026-12-20T19:36:37.515Z","key":"carried|A4|r4|content.counts-explained","event":"listed","stage":"A4","round":4,"check":"content.counts-explained","cls":"band","note":"LN680","placed":"A6"}
 {"at":"2026-12-20T19:36:37.515Z","key":"ready|A4|r5|p0","event":"ready","stage":"A4","round":5,"part":0,"work":"author","role":"fix"}
 {"at":"2026-12-20T20:57:17.395Z","key":"by-hand|regate|A4|r4|1","event":"by hand","stage":"A4","round":4,"what":"read A4's round 4 end again, on the reading of its checks it made, at the trunk 28196bd87884, without spending a round of its ceiling (round 5, which that gate opened, was not launched and is withdrawn): the shared code the end was refused for (15 paths outside the lane, two of them check files) is on the trunk now (dd13952e3), and the lane took the trunk by hand (a7de2b180): no file of the game changed, so only the end is read again"}
-{"at":"2026-12-20T20:57:17.395Z","key":"note|LN684","event":"note","row":"LN684","by":"maintainer","what":"appended to late-notes.md","placed":"F3"}
-{"at":"2026-12-20T20:57:17.395Z","key":"note|LN685","event":"note","row":"LN685","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
-{"at":"2026-12-20T20:57:17.395Z","key":"note|LN686","event":"note","row":"LN686","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-20T20:57:17.395Z","key":"note|LN687","event":"note","row":"LN687","by":"maintainer","what":"appended to late-notes.md","placed":"F3"}
+{"at":"2026-12-20T20:57:17.395Z","key":"note|LN688","event":"note","row":"LN688","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-20T20:57:17.395Z","key":"note|LN689","event":"note","row":"LN689","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
 {"at":"2026-12-20T20:57:17.395Z","key":"load|A4|r4|regate1","event":"load","stage":"A4","round":4,"load":4.45}
 {"at":"2026-12-20T20:57:17.395Z","key":"cell|A4|r4|content.act-seams|regate1","event":"cell","stage":"A4","round":4,"check":"content.act-seams","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
 {"at":"2026-12-20T20:57:17.395Z","key":"cell|A4|r4|content.board-ways|regate1","event":"cell","stage":"A4","round":4,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
@@ -2147,9 +2147,9 @@
 {"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|regate1","event":"listed","stage":"A4","round":4,"carried":[{"check":"content.act-seams","cls":"gate","to":"F1"},{"check":"content.core-share","cls":"band","to":"A6"},{"check":"content.counts-explained","cls":"band","to":"A6"},{"check":"content.boss-threatens","cls":"band","to":"F3"},{"check":"story.seams","cls":"advisory","to":"A6"},{"check":"words.cold-read-list","cls":"advisory","to":"A6"}],"why":"its measured gate's fix round is spent (LN377): what is still open is the tuning stages' work, and the stage passes"}
 {"at":"2026-12-20T20:57:17.395Z","key":"merge|A4|r4|regate1","event":"merge","stage":"A4","round":4,"commit":"a7de2b180e8378c0bff6db23fde964c0d7f4aefb","outcome":"listed"}
 {"at":"2026-12-20T20:57:17.395Z","key":"sent-back-done|back|A4|keep:|LN464,LN465,LN466,LN467,LN468,LN469,LN470|A4|r4|regate1","event":"listed","stage":"A4","round":4,"what":"every stage the owner's send-back moved is done: its words leave the briefs"}
-{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|content.boss-threatens|regate1","event":"listed","stage":"A4","round":4,"check":"content.boss-threatens","cls":"band","note":"LN684","placed":"F3"}
-{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|story.seams|regate1","event":"listed","stage":"A4","round":4,"check":"story.seams","cls":"advisory","note":"LN685","placed":"A6"}
-{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|words.cold-read-list|regate1","event":"listed","stage":"A4","round":4,"check":"words.cold-read-list","cls":"advisory","note":"LN686","placed":"A6"}
+{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|content.boss-threatens|regate1","event":"listed","stage":"A4","round":4,"check":"content.boss-threatens","cls":"band","note":"LN687","placed":"F3"}
+{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|story.seams|regate1","event":"listed","stage":"A4","round":4,"check":"story.seams","cls":"advisory","note":"LN688","placed":"A6"}
+{"at":"2026-12-20T20:57:17.395Z","key":"carried|A4|r4|words.cold-read-list|regate1","event":"listed","stage":"A4","round":4,"check":"words.cold-read-list","cls":"advisory","note":"LN689","placed":"A6"}
 {"at":"2026-12-20T20:57:17.395Z","key":"ready|A5|r1|p0","event":"ready","stage":"A5","round":1,"part":0,"work":"job","role":"first"}
 {"at":"2026-12-20T20:57:17.395Z","key":"ready|G3|r1|p0","event":"ready","stage":"G3","round":1,"part":0,"work":"art-batch","role":"first"}
 {"at":"2026-12-20T20:57:17.395Z","key":"ready|W1|r1|p0","event":"ready","stage":"W1","round":1,"part":0,"work":"solo","role":"first"}
@@ -2157,3 +2157,8 @@
 {"at":"2026-12-20T21:37:53.133Z","key":"started|A5|r1|p0|job","event":"started","stage":"A5","round":1,"part":0,"work":"job","run":"job"}
 {"at":"2026-12-20T21:37:53.133Z","key":"trunk|G3|r1|p0|launch","event":"trunk","stage":"G3","round":1,"part":0,"when":"launch","from":"a7de2b180e8378c0bff6db23fde964c0d7f4aefb","to":"e52e17d11c54b3689c88f294b377334f09417626"}
 {"at":"2026-12-20T21:37:53.133Z","key":"trunk|W1|r1|p0|launch","event":"trunk","stage":"W1","round":1,"part":0,"when":"launch","from":"a7de2b180e8378c0bff6db23fde964c0d7f4aefb","to":"154413f6541da66fcaed2a3bc0b9911f2a963acc"}
+{"at":"2026-12-20T23:05:43.264Z","key":"job-ended|A5|r1|p0|2989531","event":"ready","stage":"A5","round":1,"part":0,"work":"job","role":"first","what":"the job (process 2989531) ended with no result; its output is in results/A5/r1/p0.job.log, and it is launched again"}
+{"at":"2026-12-20T23:06:54.072Z","key":"result|A5|r1|p0","event":"result","stage":"A5","round":1,"part":0,"work":"job","result":"results/A5/r1/p0.json"}
+{"at":"2026-12-20T23:06:54.072Z","key":"hours|A5|r1|p0","event":"agent-hours","stage":"A5","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-20T23:06:54.072Z","key":"ready|A5|r1|p1","event":"ready","stage":"A5","round":1,"part":1,"work":"solo","role":"first"}
+{"at":"2026-12-20T23:07:15.906Z","key":"started|A5|r1|p1|wf_63aade45-ec7","event":"started","stage":"A5","round":1,"part":1,"work":"solo","run":"wf_63aade45-ec7"}

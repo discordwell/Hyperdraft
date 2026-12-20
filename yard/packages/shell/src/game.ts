@@ -11,6 +11,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SortCardView, SortChoice } from "./ui/sort.ts";
 
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -1178,6 +1179,28 @@ export type GameClient<G extends GameShape> = {
    * card shows upgrades.
    */
   readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
+  /**
+   * How the shared look at the draw pile (ui/Sort.tsx, which the shell draws whenever the chassis's engine waits on one)
+   * reads the game's observation, what it says and how its cards are dressed: absent, the game's observation is the
+   * chassis's, the line is the shell's, and its cards are drawn in the shell's plain faces under the game's card frame.
+   */
+  readonly sort?: SortParts<G>;
+};
+
+/** What a game says of the shared look (`GameClient.sort`). */
+export type SortParts<G extends GameShape = GameShape> = {
+  /**
+   * The chassis's observation inside the game's, for a game whose observation wraps it (one that holds the pack's as a
+   * field): the look is read off it. Absent, the game's observation is the chassis's.
+   */
+  observation?(obs: ObsOf<G>): unknown;
+  /** A card the look shows, as the game draws it in hand. */
+  face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
+  /**
+   * The look's one line, for a game whose draw does not take the kept cards first (one whose card's draw takes from
+   * under them, so they wait for the next hand). Absent, the shell's (ui/sort.ts `sortLine`).
+   */
+  line?(choice: SortChoice, obs: ObsOf<G> | null): string;
 };
 
 /** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */

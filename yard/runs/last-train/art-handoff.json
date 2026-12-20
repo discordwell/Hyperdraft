@@ -1,8 +1,8 @@
 {
  "game": "last-train",
  "title": "Last Train",
- "at": "2026-12-20T19:16:58.364Z",
- "commit": "e1312b6a3",
+ "at": "2026-12-20T20:42:07.680Z",
+ "commit": "0354f7853",
  "style": "night-line",
  "packet": "docs/yard/last-train/style/packet-night-line.md",
  "finals": "art-runs/yard-last-train/final/night-line",
@@ -5693,18 +5693,10 @@
  "since": {
   "from": {
    "file": "../../../yard-trunk/yard/runs/last-train/art-handoff.json",
-   "at": "2026-12-16T11:51:32.883Z",
-   "commit": "0ffc3a445"
+   "at": "2026-12-20T19:16:58.364Z",
+   "commit": "e1312b6a3"
   },
-  "added": [
-   "bust.ox",
-   "bust.stoker",
-   "bust.yokemate",
-   "scene.a1-close",
-   "scene.a2-close",
-   "scene.a2-open",
-   "scene.a3-open"
-  ],
+  "added": [],
   "dropped": [],
   "renamed": [],
   "reworded": [],

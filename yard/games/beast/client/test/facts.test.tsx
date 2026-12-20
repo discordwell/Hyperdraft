@@ -519,10 +519,11 @@ describe("the facts", () => {
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
   });
 
-  it("name the pending choice only where the hand waits on one: Read Me the Rules' card back on top", () => {
+  it("name the pending choice only where the engine waits on one: Read Me the Rules' card back on top, and Sneak Peek's look", () => {
     const pending = saved.filter((f) => facts.pending(engine.observe(f.save as BeastState)) !== null).map((f) => f.id);
-    expect(pending).toEqual(["fight-choice"]);
+    expect(pending).toEqual(["fight-choice", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
+    expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
   });
 
   it("stage the Beast acting on the loose things by their kinds' names, on every frame the staging question reads", () => {
