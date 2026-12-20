@@ -3493,3 +3493,29 @@ Said about 17:50 UTC.
 - **Everybody Back In's trunk build is hosted on his word** (`2fed09d51`,
   pin on `main` at `38ad1ac83`).
 - **The title is "Delve!"**, and may change again: it lives in one place.
+
+### 5.66 The site keeps the latest stable build; higher gear on the build server and boat (2026-12-20)
+
+> Saves I'm not concerned about! New story is fine!
+
+> and status on Last Train? We really should keep the site updated to
+> the latest stable build!
+
+> to kick it into higher gear, check the remote build server; use a boat
+> machine (you can coordinate the working agents) if that's full too!
+> Polish on the card games can wait for a bit
+
+Said between about 17:58 and 18:10 UTC.
+
+- **The site always carries each game's latest stable build.** A build
+  whose own loop passed and that plays is pinned and deployed without
+  being asked for; the browser check runs beside it.
+- **Old saves need not carry**, and a rewritten story is no reason to
+  hold a build. A refused save says so in plain words.
+- **Heavy work goes to the build server, and to boat when that is full.**
+  The Mac coordinates. The gameplay coordinator's handover is set aside
+  and it carries on with the next stages (its ADDENDUM-20).
+- **The card games' wave 6 waits.**
+- Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
+  (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
+  (`0418b3dd1`).
