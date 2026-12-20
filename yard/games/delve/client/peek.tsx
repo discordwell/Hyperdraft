@@ -82,15 +82,28 @@ export function inertBeside(layers: readonly Layer[], sheet: Layer): () => void 
   return () => made.forEach((el) => el.removeAttribute("inert"));
 }
 
+/** What befalls a card's hold: the hold opens its peek, a press starts on the card or anywhere else, or a click comes. */
+export type HoldEvent = "held" | "down-on-card" | "down-elsewhere" | "click";
+
 /**
- * Whether a click is the release of the hold that opened the peek, which clicks nothing (`pressed`: a hold opened it, and
- * no click has been taken since). On a phone only a click on the card itself is: the sheet the hold opened is drawn
- * through a portal, so React passes its clicks by the card's wrapper too, and where the release clicked nothing (a laid
- * card on the fight) the sheet's close took the next tap for the release (delve-merge, 2026-12-20: after a hold on a laid
- * card, the close shut the sheet only at its second tap, in Chromium and WebKit). The desk's is as the lane has it.
+ * The hold's release, which clicks nothing: `held`, a hold opened the peek and its release has not clicked; `takes`, this
+ * click is that release, and is taken. On a phone a press anywhere after the hold ends it, so only the lift's own click is
+ * taken, wherever it lands: the sheet the hold opens may cover the card, and where the lift clicked nothing (a laid card
+ * on the fight, under its words) the sheet's close took the next tap for the release (delve-merge, 2026-12-20: in
+ * Chromium and WebKit at 844 by 390 the close shut the sheet only at its second tap; and a ware's sheet, over the card,
+ * shut at the lift once only a click on the card was taken). The desk's is as the lane has it.
  */
-export function holdsClick(pressed: boolean, phone: boolean, onCard: boolean): boolean {
-  return pressed && (!phone || onCard);
+export function holdStep(held: boolean, ev: HoldEvent, phone: boolean): { readonly held: boolean; readonly takes: boolean } {
+  switch (ev) {
+    case "held":
+      return { held: true, takes: false };
+    case "down-on-card":
+      return { held: false, takes: false };
+    case "down-elsewhere":
+      return { held: held && !phone, takes: false };
+    case "click":
+      return { held: false, takes: held };
+  }
 }
 
 /** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
@@ -377,14 +390,20 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (pressed.current) return;
     send(open ? null : props.uid);
   };
+  const step = (ev: HoldEvent): boolean => {
+    const s = holdStep(pressed.current, ev, phone);
+    pressed.current = s.held;
+    return s.takes;
+  };
   const onPointerDown = (e: PointerEvent<HTMLElement>): void => {
     stop();
-    pressed.current = false;
+    step("down-on-card");
     if (e.pointerType === "mouse" || e.button !== 0) return;
     from.current = { x: e.clientX, y: e.clientY };
     timer.current = setTimeout(() => {
       timer.current = null;
-      pressed.current = true;
+      step("held");
+      if (phone) window.addEventListener("pointerdown", () => step("down-elsewhere"), { capture: true, once: true });
       // The card's own tooltip, timed by the same press, gives way to the peek (Tip.tsx `takePress`). On a phone it opens
       // with the sheet instead (`keep`, below).
       if (!phone) {
@@ -399,8 +418,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
   };
   const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
-    if (!holdsClick(pressed.current, phone, wrap.current?.contains(e.target as Node) ?? false)) return;
-    pressed.current = false;
+    if (!step("click")) return;
     e.stopPropagation();
     e.preventDefault();
   };

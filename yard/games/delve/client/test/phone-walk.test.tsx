@@ -15,7 +15,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { frames, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Layer } from "../peek.tsx";
-import { KEPT_LIVE, holdsClick, inertBeside } from "../peek.tsx";
+import { KEPT_LIVE, holdStep, inertBeside } from "../peek.tsx";
+import type { HoldEvent } from "../peek.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 
 const frame = (id: string): { readonly save: DelveState; readonly tags: readonly string[] } => {
@@ -170,11 +171,24 @@ describe("a sheet over the whole box (delve-merge)", () => {
 describe("the click after a hold (delve-merge)", () => {
   // Regression (2026-12-20, by touch in Chromium and WebKit at 844 by 390): after a hold on a laid card on the fight, whose
   // release clicks nothing, the sheet's close shut it only at its second tap; the first was taken for the hold's release.
-  it("takes only a click on the held card for the hold's release on a phone; a click in its sheet is the sheet's", () => {
-    expect(holdsClick(true, true, true)).toBe(true);
-    expect(holdsClick(true, true, false)).toBe(false);
-    expect(holdsClick(false, true, true)).toBe(false);
-    // The desk's as the lane has it: any click through the card's wrapper after a hold.
-    expect(holdsClick(true, false, false)).toBe(true);
+  // And a ware's sheet on the trader, drawn over the held card, shut at the lift itself once only a click on the card was
+  // taken for the release.
+  it("takes the lift's own click for a hold's release on a phone, wherever it lands, and no click after a new press", () => {
+    const run = (events: readonly HoldEvent[], phone: boolean): boolean[] => {
+      let held = false;
+      return events.map((ev) => {
+        const s = holdStep(held, ev, phone);
+        held = s.held;
+        return s.takes;
+      });
+    };
+    // A ware held: the lift's click lands on its sheet, and is the release.
+    expect(run(["down-on-card", "held", "click"], true)).toEqual([false, false, true]);
+    // A laid card held, the lift clicking nothing: the next tap, on the sheet's close, is the close's.
+    expect(run(["down-on-card", "held", "down-elsewhere", "click"], true)).toEqual([false, false, false, false]);
+    // A tap with no hold is never taken.
+    expect(run(["down-on-card", "click"], true)).toEqual([false, false]);
+    // The desk's as the lane has it: the first click through the card's wrapper after a hold, a press elsewhere or not.
+    expect(run(["down-on-card", "held", "down-elsewhere", "click", "click"], false)).toEqual([false, false, false, true, false]);
   });
 });
