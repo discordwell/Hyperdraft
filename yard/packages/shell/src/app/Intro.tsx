@@ -12,10 +12,12 @@ import type { DesignBox, Intro, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
 import { TipButton } from "../ui/Button.tsx";
+import { RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
 import { Words } from "../ui/Words.tsx";
+import { useStore } from "./context.tsx";
 
 /** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
 const PICTURE_ASPECT = 1672 / 941;
@@ -52,6 +54,8 @@ const KEYFRAMES = "@keyframes yard-intro-in { from { opacity: 0; transform: tran
 export function IntroPanel(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip: () => void; readonly frame?: WindowAt | null }) {
   const go = useRef<HTMLButtonElement>(null);
   const lines = useRef<HTMLDivElement>(null);
+  // The introduction covers the run bar: its Rules control stands among its own (RunBar.tsx `RulesControl`).
+  const terms = useStore().game.words.terms !== undefined;
   // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
   // its controls in the window at 1024 by 768).
   const room = linesRoom(props.intro);
@@ -79,15 +83,26 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         <TipButton buttonRef={go} focusOpens={false} words={INTRO_GO_LAST} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
           CONTINUE
         </TipButton>
+        <RulesControl stop />
       </div>
     );
   const at = Math.max(0, Math.min(screens.length - 1, props.at));
   const screen = screens[at]!;
+  const skip = (
+    <TipButton words={INTRO_SKIP} data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
+      SKIP
+    </TipButton>
+  );
   const controls = (
     <>
-      <TipButton words={INTRO_SKIP} data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
-        SKIP
-      </TipButton>
+      {terms ? (
+        <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
+          {skip}
+          <RulesControl stop />
+        </div>
+      ) : (
+        skip
+      )}
       <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
         {screens.map((_, i) => (
           <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />

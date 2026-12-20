@@ -17,6 +17,7 @@ import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
+import { TipButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -68,15 +69,45 @@ export const RULES_TIP = { title: "Rules", line: "What the game's words mean. As
 
 /**
  * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
- * for a player who never points at a word, and the keys' way to every term.
+ * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
+ * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
+ * press from the layer under it (the introduction goes on at a press anywhere).
  */
-function RulesButton() {
+export function RulesButton(props: { readonly stop?: boolean }) {
   const tip = useTip(RULES_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={() => openWiki()} aria-label="Rules">
+    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
       ?
     </button>
+  );
+}
+
+/**
+ * The Rules control where the game gives its terms, none where it does not. Regression (shell-mend, 2026-12-20; the
+ * owner: "I should be able to ask it to explain how a particular mechanic works"): on 5 of bench-wiki's 28 frames (the
+ * introduction's three pages, the fight's deck drawer, the ending) no Rules control was one press away.
+ */
+export function RulesControl(props: { readonly stop?: boolean }) {
+  const store = useStore();
+  return store.game.words.terms === undefined ? null : <RulesButton {...props} />;
+}
+
+/**
+ * The ending's Rules control: the ending is the game's own page, with no run bar, so the shell stands one at its top
+ * right (`RulesControl`), labelled as the title page's.
+ */
+export function EndingRules() {
+  const store = useStore();
+  const phone = useForm() === "phone";
+  if (store.game.words.terms === undefined) return null;
+  const m = phone ? PHONE.edge : 12;
+  return (
+    <div data-region="ending-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
+      <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+        RULES
+      </TipButton>
+    </div>
   );
 }
 
