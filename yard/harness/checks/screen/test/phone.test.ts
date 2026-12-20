@@ -22,6 +22,7 @@ import wordsBelowFold from "../../../plants/screen/phone-words-below-fold.plant.
 import rowInPanel from "../../../plants/screen/phone-row-in-panel.plant.ts";
 import nameCut from "../../../plants/screen/phone-name-cut.plant.ts";
 import pictureFramed from "../../../plants/screen/phone-picture-framed.plant.ts";
+import pictureFramedInList from "../../../plants/screen/phone-picture-framed-in-list.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
 
@@ -63,6 +64,7 @@ describe("each plant", () => {
     [fits, rowInPanel, "screen.phone-outside"],
     [fits, nameCut, "screen.phone-name-cut"],
     [fits, pictureFramed, "screen.phone-clipped"],
+    [fits, pictureFramedInList, "screen.phone-clipped"],
     [turn, remount, "screen.phone-turn-remounted"],
   ];
   for (const [check, plant, code] of cases)

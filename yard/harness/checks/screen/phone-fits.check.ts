@@ -81,7 +81,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut", "screen.phone-picture-framed"],
+  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut", "screen.phone-picture-framed", "screen.phone-picture-framed-in-list"],
   reads: ["facts"],
   needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box or cut by a list it stands in, nothing that scrolls sideways, and words at the phone's floors",
   async run(_game, ctx) {
