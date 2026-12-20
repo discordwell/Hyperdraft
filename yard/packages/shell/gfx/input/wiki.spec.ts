@@ -43,8 +43,8 @@ async function termFight(page: Page, query?: string): Promise<Term> {
 
 /**
  * Opens a term's page by the mouse: a click on it, where it stands in nothing that acts; in a card (a hand card), whose
- * click is the card's (the kit's GRAMMAR.md rule 6, LN503), a right click holds its popout and a click in it opens the
- * page (rules 2 and 4).
+ * click and right click are the card's (the kit's GRAMMAR.md rule 6, LN503, LN528), a right click holds the card's
+ * explanation and a click on the term there opens its page (rules 2 and 4).
  */
 async function clickToPage(page: Page, t: Term): Promise<void> {
   if (t.card === null) {
@@ -52,11 +52,12 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
     return;
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
-  const title = await page.evaluate(() => {
-    const r = document.querySelector('#yard-tip[data-pinned="true"] .display')!.getBoundingClientRect();
-    return { x: r.left + 10, y: r.top + r.height / 2 };
-  });
-  await page.mouse.click(title.x, title.y);
+  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  const word = await page.evaluate((id) => {
+    const r = document.querySelector(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, t.id);
+  await page.mouse.click(word.x, word.y);
 }
 
 test("a term rested on opens its popout, its name and short; a click opens its page over the fight, which closes to the same moment", async ({ page }) => {

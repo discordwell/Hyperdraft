@@ -20,7 +20,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
-import { InWord, TermWord } from "../Words.tsx";
+import { InWord, TermWord, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
@@ -106,19 +106,12 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
   return <LegacyKeyword {...props} />;
 }
 
-/** A keyword says, as it is drawn, whether it stands in a card or a control: there it acts, as they do (`actsOf`). */
-function actsWhereDrawn(el: HTMLSpanElement | null): void {
-  el?.setAttribute("data-tip-acts", String(el.parentElement?.closest(`[data-card], ${ACTING}`) != null));
-}
-
 /**
  * A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn, but that inside a card or
- * a control a finger's tap on it is the card's or the control's (the kit's GRAMMAR.md rule 6), while its hold opens its
- * own words (the innermost anchor under the finger takes the press: DESIGN 1.1 rule 4). It claims the press as an
- * anchor that acts there (Tip.tsx `actsOf`, `data-tip-acts`), so a tap on it while an explanation is held only closes
- * that (rule 5). Regression (the kit's shell-things census, 2026-12-20): on the stub a tap on "Block" in a hand card
- * opened Block's words and took the tap from the card. Inside a held explanation it goes on in, as a term does
- * (ui/Words.tsx `InWord`); it has no wiki page.
+ * a control it takes no press, as a term does (ui/Words.tsx `wordOnPage`): a finger's tap and hold and a right click are
+ * the card's or the control's (the kit's GRAMMAR.md rule 6; LN528). Regression (the kit's shell-things census,
+ * 2026-12-20): on the stub a tap on "Block" in a hand card opened Block's words and took the tap from the card. Inside a
+ * held explanation it goes on in, as a term does (`InWord`); it has no wiki page.
  */
 function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
   const at = useContext(ExplainContext);
@@ -132,12 +125,7 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
       </span>
     );
   return (
-    <span
-      ref={props.tips ? actsWhereDrawn : undefined}
-      className="kw"
-      data-keyword={props.keyword.name}
-      {...(props.tips ? tip : {})}
-    >
+    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? wordOnPage(tip) : {})}>
       {props.text}
     </span>
   );

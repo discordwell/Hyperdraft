@@ -86,6 +86,24 @@ async function pointOf(page: Page, s: Spot): Promise<Point | null> {
   );
 }
 
+/** A word in a card's text where the pointer reaches it (the card offered `s`), or null where it says none. */
+async function wordPointOf(page: Page, s: Spot): Promise<Point | null> {
+  return page.evaluate(
+    ({ sel, i }) => {
+      const el = document.querySelectorAll<HTMLElement>(sel)[i];
+      if (el === undefined || !el.isConnected) return null;
+      for (const w of el.querySelectorAll<HTMLElement>("[data-keyword], [data-term]")) {
+        const r = w.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (r.width > 1 && document.elementFromPoint(x, y)?.closest("[data-keyword], [data-term]") === w) return { x, y };
+      }
+      return null;
+    },
+    { sel: SELECTOR[s.kind], i: s.i },
+  );
+}
+
 /** A spot in sight where nothing is (no thing, word, card or control): where the walk rests the mouse and clicks outside. */
 async function emptyPoint(page: Page): Promise<Point | null> {
   return page.evaluate((acting) => {
@@ -206,6 +224,8 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
       faults.push({ rule: 2, at: label(s), what: "a right click held no explanation" });
       continue;
     }
+    // A word in a card or a control takes no right click of its own: theirs holds, with the word in it to go in to (rule 6).
+    if (s.kind === "word" && !s.alone && root.title === s.name) faults.push({ rule: 6, at: label(s), what: "a right click on it, in a card or a control, held its own explanation, not the card's or the control's" });
     if (!root.mark || root.edge === "none") faults.push({ rule: 2, at: label(s), what: "its held explanation is not marked held (a pin, a firmer edge)" });
     if ((await menuShut()) !== true) faults.push({ rule: 2, at: label(s), what: "the browser's menu was not kept shut on it" });
     if (empty !== null) {
@@ -360,38 +380,47 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
 /**
  * Rule 7: a right click on each card offered or chosen holds its explanation, one for the card, with its upgrades as
  * faces (rules text at the phone's 12 px floor at least), or "No further upgrade."; where the game gives none, nothing.
+ * The same where the right click lands on a word in the card's text (the owner, LN528: no part of an offered card takes
+ * its right click for anything else).
  */
 export async function rightClickShowsUpgrades(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
   const faults: ExplainFault[] = [];
   const empty = await emptyPoint(page);
   const view = page.viewportSize() ?? { width: 1e6, height: 1e6 };
   for (const s of await spotsOf(page, "pick", opts.limit ?? 6)) {
-    await rest(page, empty);
-    const p = await pointOf(page, s);
-    if (p === null) continue;
-    await page.mouse.click(p.x, p.y, { button: "right" });
-    await page.waitForTimeout(200);
-    const got = await page.evaluate(() => {
-      const all = document.querySelectorAll('[data-explain="1"]');
-      const e = all[0];
-      if (e === undefined) return null;
-      const r = e.getBoundingClientRect();
-      const faces = [...e.querySelectorAll("[data-upgrade]")];
-      const small = faces.flatMap((f) => [...f.querySelectorAll<HTMLElement>("[data-words=rules]")].map((t) => parseFloat(getComputedStyle(t).fontSize))).filter((px) => px < 12);
-      return { n: all.length, held: e.getAttribute("data-pinned") === "true", card: e.querySelector("[data-explain-card]") !== null, ups: e.querySelector("[data-upgrades]") !== null, faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
-    });
-    if (got === null || !got.held) {
-      faults.push({ rule: 7, at: label(s), what: "a right click held no explanation" });
-      continue;
+    for (const on of ["card", "word"] as const) {
+      await rest(page, empty);
+      const p = on === "card" ? await pointOf(page, s) : await wordPointOf(page, s);
+      if (p === null) continue;
+      const at = on === "card" ? label(s) : `a word in ${label(s)}`;
+      faults.push(...(await upgradesShown(page, p, at, view, opts)));
     }
-    if (!got.card) faults.push({ rule: 7, at: label(s), what: "its held explanation is not the card's" });
-    if (opts.upgrades === false) {
-      if (got.ups) faults.push({ rule: 7, at: label(s), what: "it shows upgrades the game does not give" });
-    } else if (!got.ups || (got.faces === 0 && !got.none)) faults.push({ rule: 7, at: label(s), what: "its held explanation shows no upgrade and does not say it has none" });
-    if (got.small > 0) faults.push({ rule: 7, at: label(s), what: `${got.small} upgrade face(s) print rules text under 12 px` });
-    if (got.box.x < -1 || got.box.y < -1 || got.box.x + got.box.w > view.width + 1 || got.box.y + got.box.h > view.height + 1) faults.push({ rule: 7, at: label(s), what: "its explanation stands past the window's edge" });
   }
   await rest(page, empty);
+  return faults;
+}
+
+/** One right click at `p` on a card offered, and what its held explanation shows against rule 7. */
+async function upgradesShown(page: Page, p: Point, at: string, view: { readonly width: number; readonly height: number }, opts: ExplainOpts): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  await page.mouse.click(p.x, p.y, { button: "right" });
+  await page.waitForTimeout(200);
+  const got = await page.evaluate(() => {
+    const all = document.querySelectorAll('[data-explain="1"]');
+    const e = all[0];
+    if (e === undefined) return null;
+    const r = e.getBoundingClientRect();
+    const faces = [...e.querySelectorAll("[data-upgrade]")];
+    const small = faces.flatMap((f) => [...f.querySelectorAll<HTMLElement>("[data-words=rules]")].map((t) => parseFloat(getComputedStyle(t).fontSize))).filter((px) => px < 12);
+    return { n: all.length, held: e.getAttribute("data-pinned") === "true", card: e.querySelector("[data-explain-card]") !== null, ups: e.querySelector("[data-upgrades]") !== null, faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+  });
+  if (got === null || !got.held) return [{ rule: 7, at, what: "a right click held no explanation" }];
+  if (!got.card) faults.push({ rule: 7, at, what: "its held explanation is not the card's" });
+  if (opts.upgrades === false) {
+    if (got.ups) faults.push({ rule: 7, at, what: "it shows upgrades the game does not give" });
+  } else if (!got.ups || (got.faces === 0 && !got.none)) faults.push({ rule: 7, at, what: "its held explanation shows no upgrade and does not say it has none" });
+  if (got.small > 0) faults.push({ rule: 7, at, what: `${got.small} upgrade face(s) print rules text under 12 px` });
+  if (got.box.x < -1 || got.box.y < -1 || got.box.x + got.box.w > view.width + 1 || got.box.y + got.box.h > view.height + 1) faults.push({ rule: 7, at, what: "its explanation stands past the window's edge" });
   return faults;
 }
 

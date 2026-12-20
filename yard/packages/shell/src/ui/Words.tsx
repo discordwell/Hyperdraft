@@ -16,7 +16,7 @@
 //   hold key holds the explanation of the thing focused, whose words are tab stops; the Rules control (RunBar.tsx,
 //   Settings.tsx, Title.tsx) opens the panel, where every term is a button to its page.
 
-import type { PointerEvent, ReactNode } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { useContext, useRef, useSyncExternalStore } from "react";
 import type { CompiledTerm } from "../../../wiki/src/registry.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
@@ -25,7 +25,7 @@ import { openWiki } from "../wiki/store.ts";
 import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
-import type { Held, TipWords } from "./Tip.tsx";
+import type { Held, TipProps, TipWords } from "./Tip.tsx";
 import { ACTING, tips, useTip } from "./Tip.tsx";
 
 /** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`), or marked alone (`mark`). */
@@ -33,6 +33,29 @@ export type TermWay = "tip" | "link" | "mark";
 
 /** What a finger's press on a term inside it is: the card's, or the control's (read when pressed: Tip.tsx imports this file). */
 const pressedBy = (): string => `[data-card], ${ACTING}`;
+
+/** Whether a word on the page stands in a card or a control. */
+const inActing = (el: Element): boolean => el.parentElement?.closest(pressedBy()) != null;
+
+/**
+ * A word's own handlers on the page (a term's, a keyword's), from its anchor's (`useTip`): where it stands in a card or a
+ * control it takes no press of its own, no click, no finger's tap or hold and no right click; they are the card's or
+ * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6). The owner,
+ * LN528: the right click and the hold on an offered card are for its upgrades, and no unit takes them for anything else.
+ * Only the mouse resting on it shows its own explanation there (rule 1). As it is drawn it says so (`data-tip-acts`,
+ * Tip.tsx `actsOf`): a tap on it while an explanation is held closes that and presses nothing (rule 5).
+ */
+export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointerUp" | "onContextMenu">>(tip: T): T & { readonly ref: (el: HTMLElement | null) => void } {
+  return {
+    ...tip,
+    ref: (el: HTMLElement | null) => {
+      if (el !== null) el.setAttribute("data-tip-acts", String(inActing(el)));
+    },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerDown(e)),
+    onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),
+    onContextMenu: (e: MouseEvent<HTMLElement>) => void (inActing(e.currentTarget) ? undefined : tip.onContextMenu(e)),
+  };
+}
 
 const LINK_CSS = `
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; min-height: 0; min-width: 0; }
@@ -86,23 +109,9 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
 function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) {
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
-  const tip = useTip({ title: props.term.name, line: props.term.short }, { focusable: false, acts: false });
-  const pressedByOuter = (el: Element): boolean => el.parentElement?.closest(pressedBy()) != null;
+  const tip = wordOnPage(useTip({ title: props.term.name, line: props.term.short }, { focusable: false }));
   return (
-    <span
-      className="kw"
-      data-keyword={props.term.name}
-      data-term={props.term.id}
-      {...tip}
-      onPointerDown={(e: PointerEvent<HTMLElement>) => {
-        if (e.pointerType !== "mouse" && pressedByOuter(e.currentTarget)) return;
-        tip.onPointerDown(e);
-      }}
-      onPointerUp={(e: PointerEvent<HTMLElement>) => {
-        if (e.pointerType !== "mouse" && pressedByOuter(e.currentTarget)) return;
-        tip.onPointerUp(e);
-      }}
-    >
+    <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
       {props.text}
     </span>
   );
