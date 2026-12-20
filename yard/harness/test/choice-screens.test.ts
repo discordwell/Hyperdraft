@@ -30,13 +30,14 @@ describe("every choice a game's engine can wait on has an answer", () => {
       expect(out.blind).toBeNull();
       expect(out.unreached, "a choice the pack raises that no fight reached").toEqual([]);
       for (const f of out.findings) {
-        const line = `${id}: ${f.choice} (${f.from}): page ${f.page.ok}, ${f.page.why}; text ${f.text.ok}, ${f.text.why}; sim ${f.sim.ok}, ${f.sim.why}`;
+        const pile = f.pile === null ? "none" : f.pile.ok;
+        const line = `${id}: ${f.choice} (${f.from}): page ${f.page.ok}, ${f.page.why}; text ${f.text.ok}, ${f.text.why}; sim ${f.sim.ok}, ${f.sim.why}; pile ${pile}${f.pile === null ? "" : `, ${f.pile.why}`}`;
         // What nothing of the game raises yet is read and written out, and holds no one up.
         if (f.from === "none") {
-          if (f.page.ok !== "answers") console.log(`latent: ${line}`);
+          if (f.page.ok !== "answers" || (f.pile !== null && f.pile.ok !== "answers")) console.log(`latent: ${line}`);
           continue;
         }
-        expect([f.page.ok, f.text.ok, f.sim.ok], line).toEqual(["answers", "answers", "answers"]);
+        expect([f.page.ok, f.text.ok, f.sim.ok, f.pile?.ok ?? "answers"], line).toEqual(["answers", "answers", "answers", "answers"]);
       }
     });
   }

@@ -11,7 +11,10 @@
 //   look, the game's gesture table for the rest), all of it, or the choice has no screen;
 // - the text game: the screen the protocol prints names the choice and lists an answer its parser takes;
 // - the sim: the reference player (the search bot, which reasons its order) and the greedy policy each give an answer
-//   the engine takes.
+//   the engine takes;
+// - the pile: once a look or a put-back is answered, the draw pile's count on the page counts the cards it left on top
+//   (core's window) with the rest. Regression (the check of Beast's look, 2026-12-20): every client counted the unseen
+//   cards alone, so the cards Sneak Peek kept on top were counted nowhere and a pile of five read 0.
 //
 // It lives with the page checks, beside the sweep: it builds the pack's states with the chassis, which the shell never
 // imports. A client's unit test reads it (games/beast/client/test/choices.test.tsx), and so does the harness's test
@@ -161,6 +164,37 @@ function pageReads<G extends GameShape>(client: GameClient<G>, state: StateOf<G>
   return { ok: missing.length === legal.length ? "no" : "partly", why: `${missing.length} of ${legal.length} answers have no control on the page (the first: ${missing[0]})` };
 }
 
+/** The whole number a page shows for an engine value (page.ts `ATTR.valueOf`: its text's first whole number), or null. */
+export function valueOnMarkup(markup: string, field: string): number | null {
+  const open = new RegExp(`<([a-zA-Z][\\w-]*)[^>]*\\sdata-value-of="${field}"[^>]*>`).exec(markup);
+  if (open === null) return null;
+  const from = open.index + open[0].length;
+  const to = markup.indexOf(`</${open[1]!}>`, from);
+  const text = markup.slice(from, to < 0 ? undefined : to).replace(/<[^>]*>/g, " ");
+  const m = /\d+/.exec(text);
+  return m === null ? null : Number(m[0]);
+}
+
+/** The choices whose answer leaves cards on top of the draw pile. */
+const ON_PILE: ReadonlySet<ChoiceKind> = new Set(["scryPlace", "topdeck"]);
+
+function pileReads<G extends GameShape>(client: GameClient<G>, state: StateOf<G>, choice: ChoiceKind): Answered | null {
+  if (!ON_PILE.has(choice)) return null;
+  const engine = client.engine;
+  const first = engine.legal(engine.observe(state))[0];
+  if (first === undefined) return null;
+  const r = engine.step(state, first.key);
+  if (!r.ok) return { ok: "no", why: `the client's engine refused the answer it lists first, ${first.key as string}` };
+  const after = engine.observe(r.state);
+  const chassis = (client.sort?.observation?.(after) ?? after) as { readonly screen?: { readonly view?: unknown; readonly window?: unknown; readonly unseenCount?: unknown } } | null;
+  const sc = chassis?.screen;
+  if (sc?.view !== "encounter" || !Array.isArray(sc.window) || typeof sc.unseenCount !== "number") return null;
+  const holds = sc.window.length + sc.unseenCount;
+  const shown = valueOnMarkup(renderState(client, r.state, SIZE), "draw");
+  if (shown === null) return null;
+  return shown === holds ? { ok: "answers", why: `after ${first.key as string} the draw pile reads ${shown}, ${sc.window.length} of them on top` } : { ok: "no", why: `after ${first.key as string} the draw pile reads ${shown} while it holds ${holds}, ${sc.window.length} of them kept on top` };
+}
+
 function textReads(game: Game, s: GameState, choice: ChoiceKind): Answered {
   const o = observe(game, s);
   const screen = renderObservation(o);
@@ -221,15 +255,18 @@ export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: 
       continue;
     }
     let page: Answered;
+    let pile: Answered | null = null;
     if (enter === null) page = { ok: "blind", why: "the client's engine keeps a state of its own and names no way in from the pack's (PackBridge.enter)" };
     else {
       try {
-        page = pageReads(client, enter(raised.s));
+        const held = enter(raised.s);
+        page = pageReads(client, held);
+        pile = pileReads(client, held, choice);
       } catch (e) {
         page = { ok: "no", why: `the client's engine could not hold the waiting fight: ${e instanceof Error ? e.message : String(e)}` };
       }
     }
-    findings.push({ choice, from: raised.from, page, text: textReads(game, raised.s, choice), sim: simReads(game, raised.s) });
+    findings.push({ choice, from: raised.from, page, text: textReads(game, raised.s, choice), sim: simReads(game, raised.s), pile });
   }
   return { blind: null, unreached, findings };
 }
