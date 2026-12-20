@@ -1265,7 +1265,7 @@ export function TradeCard(props: { readonly face: CardFaceView; readonly uid: nu
  * price the full one struck out before it; in the removal's rose while the gold does not reach it. A ware bought keeps
  * its price's room, so nothing in her row moves (B5.13).
  */
-function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly reach: boolean; readonly claims: Readonly<Record<string, string>>; readonly out?: boolean; readonly full?: number | undefined }) {
+export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly reach: boolean; readonly claims: Readonly<Record<string, string>>; readonly out?: boolean; readonly full?: number | undefined }) {
   const { price, stock, reach, out, full } = props;
   return (
     <span className="display" {...props.claims} {...(out === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: reach ? 1 : 0.75, color: stock === "short" ? "var(--hot)" : undefined, visibility: stock === "sold" ? "hidden" : undefined }}>
@@ -1294,7 +1294,7 @@ function HalfMark() {
 export type Stock = "open" | "sold" | "short";
 
 /** How strongly a card she sells is inked, by what it is now. */
-const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
+export const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
 
 /**
  * The tooltip's first line on a ware she sells, by what it is now: a card, or a keepsake (`thing`). `full`: a card at her
@@ -1307,7 +1307,7 @@ export function stockLine(stock: Stock, price: number, gold: number, thing: "car
 }
 
 /** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake; the removal's over her removal, used. A picture, never a control. */
-function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
+export function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
   return (
     <span aria-hidden="true" data-sold-mark="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
       <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--ink)" }}>

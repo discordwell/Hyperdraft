@@ -422,37 +422,120 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 // ---- the trader -----------------------------------------------------------------------------------------------------
 
-/** The trader: the three cards with their prices, and in the column Tansy's line, the removal and Leave. */
-export function phoneTraderLayout(size: Size, need: { readonly cards: number; readonly removal: boolean; readonly gone: boolean; readonly leftover: number }): Page & { readonly face: { readonly w: number; readonly h: number } } {
+/** The room over the trader's wares for their slips: her own shelf's caption at 12 px, a half price's mark. */
+export const WARE_CAP = lineH(12) + 2;
+/** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
+export const WARE_PRICE = 26;
+/** The gap between the trader's groups of wares (her first shelf, her own, her keepsakes) along her shelf. */
+export const WARE_GROUP_GAP = 18;
+/** A keepsake she sells is a fifth wider than a card: its picture, its name and its words at 12 px stand in it at rest. */
+export const KEEPSAKE_WIDER = 1.2;
+/** A keepsake's picture in its ware on a phone. */
+export const KEEPSAKE_PIC = 40;
+
+/** What the trader's page holds on a phone: her wares by group, her line, why her removal cannot be opened, and the ways on. */
+export type TraderNeeds = {
+  readonly first: number;
+  readonly own: number;
+  readonly keepsakes: number;
+  /** Tansy's line (views.tsx `traderLine`), or "" for none. */
+  readonly line: string;
+  /** Why her removal's offer cannot be opened now (views.tsx `removalLine`), at rest under it; null while it can. */
+  readonly why: string | null;
+  /** The card she took out stands in her removal's place. */
+  readonly gone: boolean;
+  readonly leftover: number;
+};
+
+/** One of her wares on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
+export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r: Rect; readonly price: Rect };
+
+/**
+ * The trader on a phone (the lane's shelves, ADDENDUM-12; LN538, LN539, LN541): in the column Tansy's line, her
+ * removal's offer (or the card she took out, in its place) with why it cannot be opened at rest under it, and Leave;
+ * on her shelf, one row across the room, her first shelf's five cards, her own two under their caption and her three
+ * keepsakes, each with its price under it. Cards stand at the read face (12 px rules); a keepsake a fifth wider, its
+ * words in it. A shelf wider than the room scrolls across (`shelfScrolls`), every ware a finger's press. `wares` holds
+ * every ware's place, the parts only those the room shows unscrolled.
+ */
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
   const parts: Part[] = [...ways.parts];
-  // Tansy's line heads the column (stage 2: over the cards it left a phone's Chrome, 300 tall, too short for a card at
-  // the read face's least and its price).
-  const y = col.y + TRADER_LINE_H + GAP;
-  parts.push(part("line", "words", { x: col.x, y: col.y, w: col.w, h: TRADER_LINE_H }, { px: 12 }));
-  // The card she took out stands where the removal was (views.tsx: `gone` only once nothing is left to take out).
-  if (need.gone) parts.push(part("gone", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 12 }));
-  else if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: TAP + 8 }, { px: 13 }));
-  const c = content(size, true);
-  const priceH = lineH(12) + 4;
-  const room: Rect = c;
-  const n = Math.max(1, need.cards);
-  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((room.h - priceH - 2) / 1.4), Math.floor((room.w - (n - 1) * GAP) / n)));
-  const face = { w, h: Math.round(w * 1.4) };
-  const span = n * w + (n - 1) * GAP;
-  const x0 = Math.round(room.x + (room.w - span) / 2);
-  const y0 = Math.round(room.y + Math.max(0, (room.h - face.h - 2 - priceH) / 2));
-  parts.push(part("shop", "area", room));
-  for (let i = 0; i < need.cards; i++) {
-    parts.push(part(`card ${i + 1}`, "control", { x: x0 + i * (w + GAP), y: y0, w, h: face.h }, { in: "shop" }));
-    parts.push(part(`price ${i + 1}`, "words", { x: x0 + i * (w + GAP), y: y0 + face.h + 2, w, h: priceH }, { in: "shop", px: 12 }));
+  let y = col.y;
+  if (need.line !== "") {
+    const h = wrap(need.line, 12, col.w).lines * lineH(12);
+    parts.push(part("line", "words", { x: col.x, y, w: col.w, h }, { px: 12 }));
+    y += h + GAP;
   }
-  return { size, parts, face };
+  // The card she took out stands where her removal's offer was (views.tsx `RemovalOffer`).
+  if (need.gone) parts.push(part("gone", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 12 }));
+  else {
+    parts.push(part("remove", "control", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
+    y += TAP + 2;
+    if (need.why !== null) parts.push(part("remove why", "words", { x: col.x, y, w: col.w, h: wrap(need.why, 12, col.w).lines * lineH(12) }, { px: 12, rules: true }));
+  }
+  const c = content(size, true);
+  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((c.h - WARE_CAP - WARE_PRICE) / 1.4)));
+  const face = { w, h: Math.round(w * 1.4) };
+  const keepsake = { w: Math.round(w * KEEPSAKE_WIDER), h: face.h };
+  const band = WARE_CAP + face.h + WARE_PRICE;
+  const top = Math.round(c.y + Math.max(0, (c.h - band) / 2));
+  const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
+  let x = 0;
+  let caption: { readonly x: number; readonly w: number } | null = null;
+  for (const [group, n] of [["first", need.first], ["own", need.own], ["keepsake", need.keepsakes]] as const) {
+    if (n === 0) continue;
+    if (laid.length > 0) x += WARE_GROUP_GAP;
+    const ww = group === "keepsake" ? keepsake.w : w;
+    const from = x;
+    for (let i = 0; i < n; i++) {
+      laid.push({ group, x, w: ww });
+      x += ww + (i < n - 1 ? GAP : 0);
+    }
+    if (group === "own") caption = { x: from, w: x - from };
+  }
+  const span = x;
+  const shelfScrolls = span > c.w + 0.5;
+  const x0 = shelfScrolls ? c.x : Math.round(c.x + (c.w - span) / 2);
+  const wares: WareAt[] = laid.map((l) => ({ group: l.group, r: { x: x0 + l.x, y: top + WARE_CAP, w: l.w, h: face.h }, price: { x: x0 + l.x, y: top + WARE_CAP + face.h, w: l.w, h: WARE_PRICE } }));
+  parts.push(part("shop", "area", c));
+  const shown = (r: Rect) => r.x + r.w <= c.x + c.w + 0.5;
+  const count = { first: 0, own: 0, keepsake: 0 };
+  for (const ware of wares) {
+    const name = `${ware.group} ${++count[ware.group]}`;
+    if (!shown(ware.r)) continue;
+    parts.push(part(name, "control", ware.r, { in: "shop" }));
+    parts.push(part(`${name} price`, "words", ware.price, { in: "shop", px: 16 }));
+  }
+  const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
+  if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
+  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls };
 }
 
-/** Tansy's line at the column's head (traderLine, 70 letters at most): four lines at 12 px across the column. */
-export const TRADER_LINE_H = 4 * lineH(12);
+/** Her removal's deck opened on a phone: what to do and Back on its head row, the deck's cards in tabs under it, scrolling. */
+export function phoneRemovalLayout(size: Size, need: { readonly cards: number }): Page & { readonly cols: number; readonly tab: Size; readonly scrolls: boolean } {
+  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
+  const head = { h: TAP + 8 };
+  const backW = REMOVAL_BACK_W;
+  const parts: Part[] = [part("removal", "area", room)];
+  parts.push(part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - backW - GAP, h: head.h - 8 }, { in: "removal", px: 14 }));
+  parts.push(part("back", "control", { x: room.w - SIDE - backW, y: room.y + 4, w: backW, h: TAP }, { in: "removal", px: 14 }));
+  const list: Rect = { x: SIDE, y: room.y + head.h + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head.h + 4) };
+  parts.push(part("deck", "area", list, { in: "removal" }));
+  const tab = REMOVAL_TAB;
+  const cols = Math.max(1, Math.floor((list.w + GAP) / (tab.w + GAP)));
+  const rows = Math.ceil(need.cards / cols);
+  const fit = Math.max(1, Math.floor((list.h + GAP) / (tab.h + GAP)));
+  for (let i = 0; i < Math.min(need.cards, cols * fit); i++)
+    parts.push(part(`card ${i + 1}`, "control", { x: list.x + (i % cols) * (tab.w + GAP), y: list.y + Math.floor(i / cols) * (tab.h + GAP), w: tab.w, h: tab.h }, { in: "deck", px: 13 }));
+  return { size, parts, cols, tab, scrolls: rows > fit };
+}
+
+/** A card of the deck in her removal's list on a phone: its name in a finger's tab; a hold reads it, a tap takes it out. */
+export const REMOVAL_TAB = { w: 150, h: TAP + 8 } as const;
+/** Her removal's Back on a phone. */
+export const REMOVAL_BACK_W = 96;
 
 // ---- the ending, the title ------------------------------------------------------------------------------------------
 

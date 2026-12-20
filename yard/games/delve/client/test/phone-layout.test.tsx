@@ -14,13 +14,13 @@ import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
-import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
+import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -328,14 +328,36 @@ describe("the pages on a phone", () => {
           }
   });
 
-  it("keeps the trader whole, her three cards at the read face's least", () => {
+  it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
+    // delve-merge (ADDENDUM-5): the lane's shelves (five cards, her own two, three keepsakes) and her removal's offer,
+    // with why it cannot be opened under it, her line over it as each state says it and a way on more than Leave.
+    const price = 175;
+    const states = [true, false].flatMap((card) =>
+      [false, true].flatMap((keepsake) => {
+        const buy = card ? 1 : 0;
+        const keeps = keepsake ? 1 : 0;
+        const line = (used: boolean, removals: number) => traderLine({ removalUsed: used, removalPrice: price }, removals, buy, keeps) ?? "";
+        return [
+          { line: line(false, 3), why: null, gone: false },
+          { line: line(false, 0), why: removalLine("short", price, 40), gone: false },
+          { line: line(false, 0), why: removalLine("none", price, 400), gone: false },
+          { line: line(true, 0), why: removalLine("used", price, 40), gone: false },
+          { line: line(true, 0), why: null, gone: true },
+        ];
+      }),
+    );
     for (const s of SIZES)
-      for (const removal of [false, true])
-        for (const gone of [false, true]) {
-          const t = phoneTraderLayout(s, { cards: 3, removal, gone, leftover: 1 });
-          keep(t, "the trader");
-          expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
-        }
+      for (const st of states) {
+        const t = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, ...st, leftover: 1 });
+        keep(t, `the trader, "${st.line}", why "${st.why}", gone ${st.gone}`);
+        expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+        for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
+      }
+  });
+
+  it("keeps her removal's deck whole, Back and every card a finger's press", () => {
+    for (const s of SIZES)
+      for (const cards of [1, 10, 30]) keep(phoneRemovalLayout(s, { cards }), `her deck of ${cards}`);
   });
 
   it("keeps the ending, the title and the drawers whole", () => {
