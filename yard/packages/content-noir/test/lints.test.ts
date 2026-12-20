@@ -803,9 +803,9 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
   // that changes an intent has Exhaust (rule 6), its Spent: text never changes one (a spent card is not Exhausted), and a
   // relic's or Habit's trigger changes one only on turn 1.
   const turnOnly = (cond: { readonly cond: string }) => cond.cond === "turnIs";
-  /** Whether an effect can change an intent on a turn after the first; `once`, whether it runs on one turn only. */
+  /** Whether an effect can change an intent on a turn after the first; `once`, whether it runs on turn 1 only. Next turn is never turn 1. */
   const later = (e: Effect, once: boolean): boolean =>
-    !once && e.some((op) => op.op === "changeIntent" || (op.op === "if" && (later(op.then, turnOnly(op.cond)) || later(op.else, false))) || (op.op === "delay" && later(op.effect, false)));
+    e.some((op) => (op.op === "changeIntent" && !once) || (op.op === "if" && (later(op.then, once || turnOnly(op.cond)) || later(op.else, once))) || (op.op === "delay" && later(op.effect, false)));
   const hesitates = (e: Effect | undefined) => e !== undefined && opsIn(e).some((op) => op.op === "changeIntent");
   const faults = (c: Content): string[] => [
     ...Object.values(c.cards).flatMap((d) =>
@@ -830,8 +830,9 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
     const warrant = relicId("t2_planted_warrant");
     const stare: CardDef = {
       id: cardId("t2_planted_stare"), name: "Hard Stare", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips"],
-      base: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: hesitate }], statics: [] } },
-      upgraded: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "if", cond: { cond: "turnIs", turn: 1 }, then: hesitate, else: [] }, { op: "delay", effect: hesitate }] }], statics: [] } },
+      // Turn 1 only, by its hook or by an `if` inside it, on the base face; next turn from turn 1, upgraded.
+      base: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "if", cond: { cond: "turnIs", turn: 1 }, then: hesitate, else: [] }] }, { on: "encounterStart", when: null, effect: hesitate }], statics: [] } },
+      upgraded: { cost: 1, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: [{ op: "delay", effect: hesitate }] }], statics: [] } },
     };
     const planted: Content = {
       ...content,
