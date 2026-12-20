@@ -480,6 +480,13 @@ describe("doubled pool: Legwork", () => {
     expect(hp(s([7, 8]))).toEqual([1, 1, 196]);
     expect([hp(s([])), enc(s([])).player.statuses.grit]).toEqual([[5, 5, 200], 2]);
   });
+
+  it("Range Finder: another status put on you deals nothing (the Grabber's 2 Exposed, 3 cards in the window)", () => {
+    const { state, events } = endTurn(withWindow(begin("x_grab", ["x_boot"], ["range_finder"]), [7, 8, 9]));
+    const onYou = flatEvents(events).filter((e) => e.e === "status" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0);
+    expect(onYou.map((e) => [e["status"], e["delta"]])).toEqual([["exposed", 2]]);
+    expect(hp(state)).toEqual([100]);
+  });
 });
 
 describe("doubled pool: Grifter", () => {
