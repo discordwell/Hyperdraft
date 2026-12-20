@@ -496,6 +496,17 @@ function spentShares(game: Game, state: GameState, cards: readonly CardUid[], su
   }
 }
 
+/**
+ * The cards left in hand as a turn ends, and the Paired ones among them: the hand less the cards spent (the endTurn
+ * payload's uids, "4,9" or "4,9:opt"). What a static that keeps cards at the turn's end keeps (policy.ts endOfTurnKeep).
+ */
+export function heldAtEnd(game: Game, state: GameState, payload: string, sums: CensusSums): void {
+  const spent = new Set(payload.split(":")[0]!.split(",").filter((u) => u.length > 0).map(Number));
+  const held = simIn(game, state).enc.piles.hand.filter((h) => !spent.has(h.uid as number));
+  mean(sums.counts, "heldAtTurnEnd", held.length);
+  mean(sums.counts, "pairedHeldAtTurnEnd", held.filter((h) => h.paired).length);
+}
+
 /** Plays whole runs with events and adds up what the census reads. */
 export function censusRuns(game: Game, job: CensusJob): CensusSums {
   const sums = newSums();
@@ -529,6 +540,7 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
           if (face !== null && hasOp(playedEffect(simIn(game, state), face), "scry")) bump(sums.hooks, "scried");
         }
       }
+      if (action.t === "endTurn" && state.screen.screen === "encounter") heldAtEnd(game, state, action.payload, sums);
       const r = step(game, state, action, { events: true });
       if (!r.ok) throw new Error("census: a legal action was rejected");
       const events: GameEvent[] = flat(r.events);
@@ -567,7 +579,12 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
             spentShares(game, state, e.cards, sums);
             break;
           case "status":
-            if (e.delta > 0) bump(sums.hooks, e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player");
+            if (e.delta > 0) {
+              // By unit, and by unit and status (policy.ts hookKey: a trigger that names its status, form F4's "Whenever you gain Grit").
+              const unit = e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player";
+              bump(sums.hooks, unit);
+              bump(sums.hooks, `${unit}.${e.status}`);
+            }
             break;
           case "hunch":
             bump(sums.hooks, "hunch");
@@ -956,14 +973,14 @@ export function fitWeights(
   const fitOn = (ls: readonly FitLabel[], lambda: number): RunWeights => {
     let w = start.weights;
     for (let pass = 0; pass < opts.passes; pass++) {
-      const p = { weights: w, rates: start.rates };
+      const p = { ...start, weights: w };
       w = ridge(decisionsOf(game, ls, p, benchActs), names, prior, lambda, opts.minPresent);
     }
     return w;
   };
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
-    const p = { weights: w, rates: start.rates };
+    const p = { ...start, weights: w };
     const ds = decisionsOf(game, test, p, benchActs);
     const a = agreement(ds, w);
     return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w, losses: pickLosses(ds, w) };
@@ -973,7 +990,7 @@ export function fitWeights(
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
     if (ls.length === 0) continue;
-    const fitted = { weights: bestTry.w, rates: start.rates };
+    const fitted = { ...start, weights: bestTry.w };
     heldOutReport[kind] = {
       start: agreement(decisionsOf(game, ls, start, benchActs), start.weights),
       fitted: agreement(decisionsOf(game, ls, fitted, benchActs), bestTry.w),

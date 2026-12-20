@@ -145,7 +145,9 @@ const rates = ratesOf(sums, PRIOR_RATES);
 log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
 
 // 2 and 3. Rounds of labels and fits.
-let policy: RunPolicy = { weights: start.weights, rates };
+// A table that prices in the deck (PolicyTable.readsDeck) is fitted and written so.
+const reads = start.readsDeck === true ? ({ readsDeck: true } as const) : {};
+let policy: RunPolicy = { weights: start.weights, rates, ...reads };
 const labels: FitLabel[] = [];
 let result: FitResult | null = null;
 for (let r = 1; r <= rounds; r++) {
@@ -167,15 +169,15 @@ for (let r = 1; r <= rounds; r++) {
   const tablePath = join(rdir, "table.json");
   if (existsSync(tablePath)) {
     const saved = JSON.parse(readFileSync(tablePath, "utf8")) as PolicyTable & { fit: FitResult };
-    policy = { weights: saved.weights, rates };
+    policy = { weights: saved.weights, rates, ...reads };
     result = saved.fit;
     log(`round ${r}: fitted table already saved`);
     continue;
   }
   const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
   // A card its module fires is fitted by a weight of its own (policy.ts priorWeights; A2, 2026-12-12, LN164).
-  result = fitWeights(game, labels, { weights: start.weights, rates }, priorWeights(game, PRIOR_WEIGHTS), (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
-  policy = { weights: result.weights, rates };
+  result = fitWeights(game, labels, { weights: start.weights, rates, ...reads }, priorWeights(game, PRIOR_WEIGHTS), (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
+  policy = { weights: result.weights, rates, ...reads };
   writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
   log(`round ${r}: fitted (lambda ${result.lambda})`);
 }
@@ -191,9 +193,9 @@ if (result !== null) {
     console.log(line(`${kind} fit`, h.fitted));
   }
   // The labels' own repeatability over every label, not only the held-out fifth.
-  const whole = agreement(decisionsOf(game, labels, { weights: result.weights, rates }, benchActs), result.weights);
+  const whole = agreement(decisionsOf(game, labels, { weights: result.weights, rates, ...reads }, benchActs), result.weights);
   const byKind = (["card", "board", "fence"] as const).map((k) => {
-    const a = agreement(decisionsOf(game, labels.filter((l) => l.kind === k), { weights: result!.weights, rates }, benchActs), result!.weights);
+    const a = agreement(decisionsOf(game, labels.filter((l) => l.kind === k), { weights: result!.weights, rates, ...reads }, benchActs), result!.weights);
     return `${k} ${pc(a.splitHalf)} (where it matters ${pc(a.splitHalfMatters)} of ${a.matters})`;
   });
   console.log(`every label's split-half: ${pc(whole.splitHalf)} of ${whole.n}; where the decision matters (its best ${MATTERS} paired SEs past its second) ${pc(whole.splitHalfMatters)} of ${whole.matters}; ${byKind.join(", ")}`);
@@ -215,11 +217,11 @@ if (result !== null) {
     heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
   };
   // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.
-  const fitted: RunPolicy = { weights: result.weights, rates };
+  const fitted: RunPolicy = { weights: result.weights, rates, ...reads };
   // The labels as the fit read them: the act's result plus the bench's.
   const objective = withBench(labels, benchActs);
   const raw = new Map(cardVerdicts(game, labels, {}).map((c) => [c.card, c]));
-  const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
+  const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates, ...reads }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
   const tsv = [
     "card\toffers\ttake-skip\tse\ttake-skip, act damage only\tse\tlookahead best\tstart picks\tfit picks",
     ...cards.map((c) => `${c.card}\t${c.offers}\t${c.takeLessSkip.toFixed(2)}\t${c.se.toFixed(2)}\t${raw.get(c.card)?.takeLessSkip.toFixed(2)}\t${raw.get(c.card)?.se.toFixed(2)}\t${pc(c.lookaheadBest)}\t${pc(c.picked["start"] ?? 0)}\t${pc(c.picked["fit"] ?? 0)}`),
@@ -230,7 +232,7 @@ if (result !== null) {
   console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage plus ${benchActs} act(s) of the STAND-IN bench, + is better), by day and HP:`);
   for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
   console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
-  const table: PolicyTable = { version: 1, about, weights: result.weights, rates };
+  const table: PolicyTable = { version: 1, about, weights: result.weights, rates, ...reads };
   mkdirSync(dirname(write), { recursive: true });
   writeFileSync(write, JSON.stringify(table, null, 1) + "\n");
   log(`wrote ${write}`);

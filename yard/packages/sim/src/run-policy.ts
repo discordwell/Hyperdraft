@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import type { Game, HubActs, Observation, Sym } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { cardFeatures, deckShares, dot, optionFeatures } from "./policy.ts";
+import { cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 
@@ -23,7 +23,7 @@ import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 /** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
-export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {} };
+export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {}, ...(RUN_TABLE.readsDeck === true ? { readsDeck: true } : {}) };
 
 /**
  * The weights the fit pulls toward where its labels say little (so a feature
@@ -123,14 +123,16 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
   const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
-    // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade.
+    // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade. Each is priced in
+    // the deck the run holds (policy.ts deckRates).
     const shares = deckShares(obs);
+    const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
     return obs.legal.map((legal) => {
       const a = legal.action;
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
-      const diff = dot(w, cardFeatures(game, card.card, true, p.rates, shares)) - dot(w, cardFeatures(game, card.card, false, p.rates, shares));
+      const diff = dot(w, cardFeatures(game, card.card, true, rates, shares)) - dot(w, cardFeatures(game, card.card, false, rates, shares));
       const first = v.upgradeFirst !== undefined && (v.upgradeFirst.has(card.card) || v.upgradeFirst.has(card.type));
       return { legal, score: 1000 + diff + (first ? UPGRADE_FIRST : 0) };
     });

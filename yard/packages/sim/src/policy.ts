@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym, Trigger } from "@yard/core";
 import { LAST_STOP, SYMBOLS, kindPools, modulesOf, removableAt } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -39,6 +39,13 @@ export type PlayRates = {
    * a death counting the HP going in): what an elite lead risks at the HP a run has (eliteRisk). Absent before a census.
    */
   readonly loss?: Readonly<Record<string, readonly number[]>>;
+  /**
+   * What one firing of each hook gives the deck being read (deckRates; never in a table): the features of the deck's
+   * relics' and Habits' triggers on that hook, so a card that sets the hook off is worth what the deck pays for it.
+   * "paired" is what a card made Paired adds, "optionalFilled" what filling the optional step pays. Absent, a card is
+   * worth only what its own text does.
+   */
+  readonly pays?: Readonly<Record<string, Features>>;
 };
 
 /** What the refit says about the table it wrote. */
@@ -49,13 +56,24 @@ export type PolicyTable = {
   readonly about: TableAbout;
   readonly weights: RunWeights;
   readonly rates: PlayRates;
+  /**
+   * Its weights price a card or relic in the deck it would join (deckRates; the doubled pool's U4, 2026-12-19). A table
+   * without it was fitted on each card's face alone and is read so (the newcomer's, fitted to the players' own picks).
+   */
+  readonly readsDeck?: true;
 };
 
 /**
  * The policy a bot plays: the table's weights (with any overrides) and rates. `removesNone`: the player removes no card
- * at the Fence (BotSpec.removesNone), so a Fence visit is priced with no removal.
+ * at the Fence (BotSpec.removesNone), so a Fence visit is priced with no removal. `readsDeck`: as its table says
+ * (PolicyTable.readsDeck).
  */
-export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights; readonly removesNone?: boolean };
+export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights; readonly removesNone?: boolean; readonly readsDeck?: true };
+
+/** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
+export function ratesIn(game: Game, p: RunPolicy, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
+  return p.readsDeck === true ? deckRates(game, p.rates, deck, relics) : p.rates;
+}
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -146,29 +164,58 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
 
 const SELF = new Set(["player", "self"]);
 
-/** Adds what `effect` does, times `mult`, to `x`. */
+/** Each card a topdeck puts back is a card of next turn's hand chosen, not drawn: a guess at half a draw. */
+const TOPDECK_SHARE = 0.5;
+
+/** The rates with a count's mean moved to `mean` (a card's own scry opens its own window, effectFeatures). */
+function withCount(rates: PlayRates, key: string, mean: number): PlayRates {
+  return { ...rates, counts: { ...rates.counts, [key]: Math.max(0, mean) } };
+}
+
+/**
+ * Adds what `effect` does, times `mult`, to `x`. Read in order: a scry, or a card put on top of the draw pile, adds to
+ * the window the operations after it read (Eyes Open's own Scry 3 opens its "If your window holds 2 or more"), and a
+ * draw takes from it. Each operation that sets a hook off adds what the deck being read pays for it (PlayRates.pays).
+ */
 export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
+  // Read in a deck (deckRates), an operation is priced by what it does; a table fitted on faces alone keeps the
+  // features it was fitted on (an unnamed operation as `misc`, no window of the card's own).
+  const taught = rates.pays !== undefined;
+  const base = rates.counts["windowSize"] ?? 0;
+  let own = 0;
+  let r = rates;
+  const opened = (delta: number) => {
+    if (!taught) return;
+    own = Math.max(0, own + delta);
+    r = withCount(rates, "windowSize", base + own);
+  };
   for (const op of effect) {
     switch (op.op) {
       case "damage": {
-        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, rates);
-        const n = amountOf(op.amount, rates) * hits * mult;
+        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r);
+        const n = amountOf(op.amount, r) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
         else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
         break;
       }
       case "block":
-        add(x, "block", amountOf(op.amount, rates) * mult);
+        add(x, "block", amountOf(op.amount, r) * mult);
         break;
-      case "draw":
-        add(x, "draw", amountOf(op.n, rates) * mult);
+      case "draw": {
+        const n = amountOf(op.n, r);
+        add(x, "draw", n * mult);
+        if (own > 0) opened(-n);
         break;
-      case "scry":
-        add(x, "scry", amountOf(op.n, rates) * mult);
+      }
+      case "scry": {
+        const n = amountOf(op.n, r);
+        add(x, "scry", n * mult);
+        opened(n);
         break;
+      }
       case "gainEnergy":
-        add(x, "energy", amountOf(op.n, rates) * mult);
+        add(x, "energy", amountOf(op.n, r) * mult);
         break;
       case "drink":
         add(x, "drink", op.n * mult);
@@ -177,7 +224,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "drink", op.n * mult);
         break;
       case "applyStatus": {
-        const stacks = amountOf(op.stacks, rates);
+        const stacks = amountOf(op.stacks, r);
         const n = stacks * mult;
         const targets = op.target.sel === "allEnemies" ? enemies : 1;
         if (SELF.has(op.target.sel)) add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
@@ -188,41 +235,134 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       }
       case "gainGrit":
-        add(x, "grit", amountOf(op.n, rates) * mult);
+        add(x, "grit", amountOf(op.n, r) * mult);
         break;
       case "changeIntent":
         add(x, "intent", (op.target.sel === "allEnemies" ? enemies : 1) * mult);
         break;
       case "fill":
-        add(x, op.on === "optional" ? "fillOptional" : "fill", amountOf(op.n, rates) * mult);
+        add(x, op.on === "optional" ? "fillOptional" : "fill", amountOf(op.n, r) * mult);
         break;
       case "spendLimit":
         // An encounter-long change counts for the turns an encounter has left, about half of them.
-        add(x, "spend", op.delta * (op.lasts === "encounter" ? Math.max(1, rates.turns / 2) : 1) * mult);
+        add(x, "spend", op.delta * (op.lasts === "encounter" ? Math.max(1, r.turns / 2) : 1) * mult);
+        break;
+      case "giveBoth":
+        // The next card played is spent as well (rule 7): one spend more, which the table prices as a spend limit of one.
+        add(x, taught ? "spend" : "misc", mult);
+        break;
+      case "topdeck":
+        if (taught) add(x, "draw", op.n * TOPDECK_SHARE * DELAY_SHARE * mult);
+        else add(x, "misc", mult);
+        opened(op.n);
         break;
       case "heal":
-        add(x, "heal", amountOf(op.amount, rates) * mult);
+        add(x, "heal", amountOf(op.amount, r) * mult);
         break;
       case "reward":
         if (op.grant.grant === "gold") add(x, "gold", op.grant.amount * mult);
         else add(x, "misc", 2 * mult);
         break;
       case "if": {
-        const p = condShare(op.cond, rates);
-        effectFeatures(op.then, mult * p, rates, x);
-        effectFeatures(op.else, mult * (1 - p), rates, x);
+        const p = condShare(op.cond, r);
+        effectFeatures(op.then, mult * p, r, x);
+        effectFeatures(op.else, mult * (1 - p), r, x);
         break;
       }
       case "delay":
         effectFeatures(op.effect, mult * DELAY_SHARE, rates, x);
         break;
       case "setPaired":
-        // Guess: a card made Paired is worth about a fifth of an unnamed effect (its Paired: text, rule 94, fires only on some cards).
-        add(x, "misc", 0.2 * mult);
+        // What a card made Paired adds in the deck being read (deckRates "paired", added below). On a face alone, a guess:
+        // about a fifth of an unnamed effect (its Paired: text, rule 94, fires only on some cards).
+        if (!taught) add(x, "misc", 0.2 * mult);
         break;
       default:
         add(x, "misc", mult);
     }
+    if (rates.pays !== undefined && op.op !== "if" && op.op !== "delay") paysOf([op], mult, r, x);
+  }
+}
+
+/**
+ * The hooks an effect sets off, times `mult`, added to `out` under the keys hookKey reads: a scry once, a Drink card
+ * once, each status put on a unit under its unit and under its unit and status, each card drawn, a fill of the optional
+ * step, a card made Paired. Branches count at their condition's share, a delayed effect at DELAY_SHARE.
+ */
+export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Record<string, number>): void {
+  const enemies = rates.counts["enemies"] ?? 1.5;
+  const bump = (k: string, v: number) => void (out[k] = (out[k] ?? 0) + v);
+  for (const op of effect) {
+    switch (op.op) {
+      case "scry": {
+        // One scry, and the cards it reveals for the counts the deck's cards read: each scried this encounter, and
+        // about half kept in the window (rule 86).
+        const n = amountOf(op.n, rates);
+        bump("scried", mult);
+        bump("count.scriedThisEncounter", n * mult);
+        bump("count.windowSize", (n / 2) * mult);
+        break;
+      }
+      case "topdeck":
+        bump("count.windowSize", op.n * mult);
+        break;
+      case "exhaustFromHand":
+        bump("count.exhausted", op.n * mult);
+        break;
+      case "drink":
+        bump("drinkPlayed", mult);
+        bump("count.playedThisTurn.drink", mult);
+        break;
+      case "gainGrit":
+        bump("statusApplied.player", mult);
+        bump("statusApplied.player.grit", mult);
+        break;
+      case "applyStatus": {
+        const self = SELF.has(op.target.sel);
+        const unit = self ? "statusApplied.player" : "statusApplied.enemy";
+        const n = mult * (op.target.sel === "allEnemies" ? enemies : 1);
+        bump(unit, n);
+        bump(`${unit}.${op.status}`, n);
+        break;
+      }
+      case "draw":
+        bump("cardDrawn", amountOf(op.n, rates) * mult);
+        break;
+      case "fill":
+        if (op.on === "optional") bump("optionalFilled", mult);
+        break;
+      case "setPaired":
+        bump("paired", mult);
+        break;
+      case "if": {
+        const p = condShare(op.cond, rates);
+        firesOf(op.then, mult * p, rates, out);
+        firesOf(op.else, mult * (1 - p), rates, out);
+        break;
+      }
+      case "delay":
+        firesOf(op.effect, mult * DELAY_SHARE, rates, out);
+        break;
+      default:
+    }
+  }
+}
+
+/** What the deck being read pays (PlayRates.pays) for the hooks `effect` sets off, times `mult`, added to `x`. */
+function paysOf(effect: Effect, mult: number, rates: PlayRates, x: Features): void {
+  if (rates.pays === undefined) return;
+  const fires: Record<string, number> = {};
+  firesOf(effect, mult, rates, fires);
+  paysFor(rates, fires, x);
+}
+
+/** What the deck being read pays for these fires of each hook (firesOf's keys), added to `x`; nothing outside a deck. */
+function paysFor(rates: PlayRates, fires: Readonly<Record<string, number>>, x: Features): void {
+  const pays = rates.pays;
+  if (pays === undefined) return;
+  for (const [k, n] of Object.entries(fires)) {
+    const per = pays[k];
+    if (per !== undefined) for (const f in per) add(x, f, per[f]! * n);
   }
 }
 
@@ -234,7 +374,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
  */
 function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features, healBase: number): void {
   const turns = Math.max(1, rates.turns);
-  const hook = (h: string) => (rates.hooks[h] ?? 0) / turns;
+  const hook = (h: string) => (hookRate(rates, h) ?? 0) / turns;
   switch (s.mod) {
     case "drawPerTurn":
       return add(x, "draw", s.delta * perTurn);
@@ -252,11 +392,18 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
     case "symbolIsWild":
       // Guess: about one spent card a turn shows the symbol, and a wild fills where it does not.
       return add(x, "fill", 0.3 * perTurn);
-    case "scryBonus":
-      return add(x, "scry", s.n * hook("scried") * perTurn * condShare(s.when ?? null, rates));
-    case "drinkScries":
-      // F6: a scry of n with each Drink card played.
-      return add(x, "scry", s.n * hook("drinkPlayed") * perTurn);
+    case "scryBonus": {
+      const n = s.n * hook("scried") * perTurn * condShare(s.when ?? null, rates);
+      add(x, "scry", n);
+      // Read in a deck: the cards it adds to each scry, for the counts the deck's cards read (firesOf's "count.*").
+      return paysFor(rates, { "count.scriedThisEncounter": n, "count.windowSize": n / 2 }, x);
+    }
+    case "drinkScries": {
+      // F6: a scry of n with each Drink card played; read in a deck, each is a scry the deck's scry triggers pay for.
+      const fires = hook("drinkPlayed") * perTurn;
+      add(x, "scry", s.n * fires);
+      return paysFor(rates, { scried: fires, "count.scriedThisEncounter": s.n * fires, "count.windowSize": (s.n * fires) / 2 }, x);
+    }
     case "economy":
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
@@ -268,8 +415,14 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "energy", 0.3 * perTurn);
     case "spendFromWindow":
       return add(x, "spend", 0.3 * perTurn);
-    case "endOfTurnKeep":
-      return add(x, "misc", (s.which === "all" ? 2 : 1) * perTurn);
+    case "endOfTurnKeep": {
+      if (rates.pays === undefined) return add(x, "misc", (s.which === "all" ? 2 : 1) * perTurn);
+      // Read in a deck: the cards it keeps a turn, from the census's hands as turns end: kept in hand, each is a card of
+      // next turn's hand beyond its draw; put on the draw pile, a card of it chosen, not drawn (TOPDECK_SHARE).
+      const held = rates.counts["heldAtTurnEnd"] ?? 1.5;
+      const kept = s.which === "all" ? held : s.which === "paired" ? (rates.counts["pairedHeldAtTurnEnd"] ?? 0.5) : Math.min(1, held);
+      return add(x, "draw", kept * (s.to === "hand" ? 1 : TOPDECK_SHARE) * DELAY_SHARE * perTurn);
+    }
     case "hideIntents":
       return add(x, "misc", -2 * perTurn);
     case "firstDrinkFree":
@@ -282,14 +435,29 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
 }
 
 /**
+ * The key a trigger's hook is read under, in the census's rates and in a deck's pays (deckRates): a status trigger by
+ * its unit and the status it names ("statusApplied.player.grit": form F4's "Whenever you gain Grit" fires on Grit
+ * alone, not on every status an enemy puts on you), and one that counts only an enemy's statuses apart.
+ */
+export function hookKey(t: Trigger): string {
+  if (t.on === "statusApplied") return t.by === "enemy" ? `statusApplied.${t.to}.byEnemy` : t.status === undefined ? `statusApplied.${t.to}` : `statusApplied.${t.to}.${t.status}`;
+  if (t.on === "playerStepFilled" && t.optional) return "playerStepFilled.optional";
+  return t.on;
+}
+
+/** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
+export function hookRate(rates: PlayRates, key: string): number | undefined {
+  const own = rates.hooks[key];
+  if (own !== undefined || !key.startsWith("statusApplied.")) return own;
+  return rates.hooks[key.split(".").slice(0, 2).join(".")];
+}
+
+/**
  * Passives as card features. `perFire(hook)` is what one fire of a trigger on
  * that hook counts as; statics count `perTurn` a turn.
  */
 function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0): void {
-  for (const t of p.triggers) {
-    const hook = t.on === "statusApplied" ? `statusApplied.${t.to}` : t.on === "playerStepFilled" && t.optional ? "playerStepFilled.optional" : t.on;
-    effectFeatures(t.effect, perFire(hook) * condShare(t.when, rates), rates, x);
-  }
+  for (const t of p.triggers) effectFeatures(t.effect, perFire(hookKey(t)) * condShare(t.when, rates), rates, x);
   for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase);
 }
 
@@ -331,7 +499,11 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
     effectFeatures(face.effect, 1, rates, x);
     if (face.spent !== undefined) effectFeatures(face.spent, SPENT_SHARE, rates, x);
     add(x, "cost", face.cost);
-    if (face.keywords.includes("exhaust")) add(x, "exhaust", 1);
+    if (face.keywords.includes("exhaust")) {
+      add(x, "exhaust", 1);
+      // A card Exhausted by its play adds one to the count of cards Exhausted the deck's cards may read.
+      for (const [k, v] of Object.entries(rates.pays?.["count.exhausted"] ?? {})) add(x, k, v);
+    }
     if (face.keywords.includes("pocket") || face.keywords.includes("both")) add(x, "misc", 0.5);
     for (const s of def.symbols) add(x, s === "wild" ? "wild" : "sym", 1);
     if (def.type === "habit") {
@@ -340,7 +512,7 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
       const turns = Math.max(1, rates.turns);
       const half = turns / 2;
       const passives = (upgraded ? def.upgraded : def.base).passives;
-      passiveFeatures(passives, (h) => (h === "encounterStart" ? 0 : ((rates.hooks[h] ?? 0) / turns) * half), half, rates, x);
+      passiveFeatures(passives, (h) => (h === "encounterStart" ? 0 : ((hookRate(rates, h) ?? 0) / turns) * half), half, rates, x);
     }
   }
   if (upgraded) entry.upgraded = x;
@@ -387,6 +559,7 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   if (def === undefined) return { junk: 1 };
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
+  if (def.type === "habit" && game.content.tuning.habitInPlayFirst === true && rates.pays !== undefined) ownTextFires(upgraded ? def.upgraded : def.base, rates, x);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
   // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind; last-train
   // T5 r1 finding 1), weighed as a relic's worth is.
@@ -405,13 +578,224 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
   const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  passiveFeatures(def.passives, (h) => (rates.hooks[h] ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase);
+  passiveFeatures(def.passives, (h) => (hookRate(rates, h) ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase);
   // A relic a module reads by its id is worth what the module says a fight (Mechanic.relicWorth), weighed as a passive's
   // health a fight is (ask beast T5-relic-value).
   const worth = game === undefined ? 0 : modulesOf(game).reduce((n, m) => n + (m.relicWorth?.(game, def.id) ?? 0), 0);
   if (worth !== 0) add(x, "misc", worth * perEncounter);
   return x;
 }
+
+/**
+ * Form F5 (Tuning.habitInPlayFirst): a Habit is in play before its own text happens, so each hook its text sets off
+ * fires its own triggers on that hook once more (Short Fuse's own Grit deals its damage).
+ */
+function ownTextFires(face: CardFace & { readonly passives: Passives }, rates: PlayRates, x: Features): void {
+  const fires: Record<string, number> = {};
+  firesOf(face.effect, 1, rates, fires);
+  for (const t of face.passives.triggers) {
+    const n = fires[hookKey(t)] ?? 0;
+    if (n > 0) effectFeatures(t.effect, n * condShare(t.when, rates), rates, x);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The deck a card or relic would join
+
+/** A Habit in the deck is in play from the turn it is played: about half an encounter's turns (faceFeatures). */
+const HABIT_IN_PLAY = 0.5;
+
+/** A card the deck holds, and whether it is upgraded. */
+export type DeckCard = { readonly card: string; readonly upgraded: boolean };
+
+const deckMemo = new WeakMap<Game, WeakMap<PlayRates, Map<string, PlayRates>>>();
+/** How many decks' readings are kept per game and rates before the memo starts again. */
+const DECK_MEMO = 512;
+
+/**
+ * The play rates as the deck a card or relic would join plays them (the doubled pool's plan, U4: a scry, a Drink card,
+ * a status or a pair is worth what the deck does with it, and a payoff is worth what the deck makes for it; a fitted
+ * scalar cannot say either, since scry alone measures about nothing in the starter's slot and a drink costs only where
+ * the deck drinks). From the census's rates:
+ *
+ * - `pays`: what one firing of each hook gives through the triggers and statics of the relics held (whole) and the
+ *   Habits in the deck (HABIT_IN_PLAY); what a card made Paired adds, the mean over the deck's cards of their Paired
+ *   text and the deck's spent-while-Paired triggers at the census's spends a draw; and what filling the optional step
+ *   pays, its reward over the game's cases that have one.
+ * - `hooks`: each hook's fires an encounter, raised to what the deck's own cards set off at the census's plays a card
+ *   (never lowered: the census counts what the run's enemies and relics set off too).
+ * - `cond`: the share of spent cards that show each symbol (a wild counting) or are Drink cards, as the deck's cards do.
+ * - `counts`: the window, the cards scried this encounter, the cards Exhausted and the drinks this turn the deck's own
+ *   cards build where a card is played, where above the census's.
+ */
+export function deckRates(game: Game, rates: PlayRates, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
+  let byRates = deckMemo.get(game);
+  if (byRates === undefined) deckMemo.set(game, (byRates = new WeakMap()));
+  let memo = byRates.get(rates);
+  if (memo === undefined) byRates.set(rates, (memo = new Map()));
+  const key = `${[...relics].sort().join(",")}|${deck.map((c) => `${c.card}${c.upgraded ? "+" : ""}`).sort().join(",")}`;
+  const known = memo.get(key);
+  if (known !== undefined) return known;
+  if (memo.size >= DECK_MEMO) memo.clear();
+  const read = readDeck(game, rates, deck, relics);
+  memo.set(key, read);
+  return read;
+}
+
+function addInto(into: Record<string, Features>, k: string, x: Features, m: number): void {
+  const f = (into[k] ??= {});
+  for (const n in x) add(f, n, x[n]! * m);
+}
+
+function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
+  // The deck's own passives are read as a deck reads them, with nothing paid on top (no pays: no chain of payoffs).
+  const rates: PlayRates = { ...census, pays: {} };
+  const pays: Record<string, Features> = {};
+  const faces: { readonly def: CardDef; readonly face: CardFace; readonly symbols: readonly CardSymbol[] }[] = [];
+  for (const c of deck) {
+    const def = game.content.cards[c.card as keyof typeof game.content.cards];
+    if (def === undefined || def.type === "junk") continue;
+    faces.push({ def, face: c.upgraded ? def.upgraded : def.base, symbols: def.symbols });
+  }
+  // What each hook's firing pays through the passives in play.
+  let drinkScries = 0;
+  const passives = (p: Passives, share: number) => {
+    for (const t of p.triggers) {
+      const x: Features = {};
+      effectFeatures(t.effect, share * condShare(t.when, rates), rates, x);
+      addInto(pays, hookKey(t), x, 1);
+    }
+    for (const st of p.statics) {
+      if (st.mod === "scryBonus") addInto(pays, "scried", { scry: st.n }, share * condShare(st.when ?? null, rates));
+      if (st.mod === "drinkScries") {
+        addInto(pays, "drinkPlayed", { scry: st.n }, share);
+        drinkScries += share;
+      }
+    }
+  };
+  for (const r of relics) {
+    const def = game.content.relics[r as keyof typeof game.content.relics];
+    if (def !== undefined) passives(def.passives, 1);
+  }
+  for (const { def, face } of faces) if (def.type === "habit") passives((face as CardFace & { readonly passives: Passives }).passives, HABIT_IN_PLAY);
+  // Form F6: with a relic that makes a Drink card scry, each Drink card played is a scry too.
+  if (drinkScries > 0 && pays["scried"] !== undefined) addInto(pays, "drinkPlayed", pays["scried"], Math.min(1, drinkScries));
+  // A card made Paired: the deck's Paired text, a card's worth paired less unpaired, over the deck; and the deck's
+  // triggers on a Paired card spent, at the census's spends a card drawn.
+  if (faces.length > 0) {
+    const at = (p: number): PlayRates => ({ ...rates, cond: { ...rates.cond, paired: p } });
+    const lift: Features = {};
+    for (const { face } of faces) {
+      const on: Features = {};
+      const off: Features = {};
+      effectFeatures(face.effect, 1, at(1), on);
+      effectFeatures(face.effect, 1, at(0), off);
+      if (face.spent !== undefined) {
+        effectFeatures(face.spent, SPENT_SHARE, at(1), on);
+        effectFeatures(face.spent, SPENT_SHARE, at(0), off);
+      }
+      for (const k in on) add(lift, k, on[k]! / faces.length);
+      for (const k in off) add(lift, k, -off[k]! / faces.length);
+    }
+    addInto(pays, "paired", lift, 1);
+    const spentPerDrawn = (rates.hooks["cardSpent"] ?? 0) / Math.max(1, rates.hooks["cardDrawn"] ?? 1);
+    const pairedSpent = (p: Passives, share: number) => {
+      for (const t of p.triggers) {
+        if (t.on !== "cardSpent" || t.when?.cond !== "paired") continue;
+        const x: Features = {};
+        effectFeatures(t.effect, share * spentPerDrawn, rates, x);
+        addInto(pays, "paired", x, 1);
+      }
+    };
+    for (const r of relics) {
+      const def = game.content.relics[r as keyof typeof game.content.relics];
+      if (def !== undefined) pairedSpent(def.passives, 1);
+    }
+    for (const { def, face } of faces) if (def.type === "habit") pairedSpent((face as CardFace & { readonly passives: Passives }).passives, HABIT_IN_PLAY);
+  }
+  const optional = optionalPays(game, census);
+  if (optional !== null) pays["optionalFilled"] = optional;
+
+  // What the deck's own cards set off and build, at the census's plays a card.
+  const perCard = rates.plays / Math.max(1, deck.length);
+  const turns = Math.max(1, rates.turns);
+  const fires: Record<string, number> = {};
+  let scry = 0;
+  let exhausted = 0;
+  for (const { face } of faces) {
+    firesOf(face.effect, perCard, rates, fires);
+    scry += scryOf(face.effect, rates) * perCard;
+    if (face.keywords.includes("exhaust")) exhausted += Math.min(1, perCard);
+    exhausted += exhaustOf(face.effect) * perCard;
+  }
+  if (drinkScries > 0) fires["scried"] = (fires["scried"] ?? 0) + (fires["drinkPlayed"] ?? 0) * Math.min(1, drinkScries);
+  const hooks: Record<string, number> = { ...rates.hooks };
+  for (const [k, n] of Object.entries(fires)) if (n > (hookRate(rates, k) ?? 0)) hooks[k] = n;
+  // A count at a play: half of what the deck builds over its span (an encounter, or a turn for the window and the
+  // drinks this turn), and of a turn's scry about half is kept to be read (the rest discarded, rule 86).
+  const counts: Record<string, number> = { ...rates.counts };
+  const over = (k: string, v: number) => void (v > (counts[k] ?? 0) && (counts[k] = v));
+  over("scriedThisEncounter", scry / 2);
+  over("windowSize", scry / turns / 4);
+  over("exhausted", exhausted / 2);
+  over("playedThisTurn.drink", (fires["drinkPlayed"] ?? 0) / turns / 2);
+  // What one more of a count the deck's cards read pays them: each reader's worth at the count's mean plus one less at
+  // its mean, over its plays an encounter that come after (the window and the drinks this turn last the turn, the
+  // others the encounter). A card that adds to the count is worth that much for each it adds (firesOf "count.*").
+  const read: PlayRates = { ...rates, counts };
+  for (const [k, span] of [["windowSize", 1 / turns], ["playedThisTurn.drink", 1 / turns], ["scriedThisEncounter", 1], ["exhausted", 1]] as const) {
+    const up: PlayRates = { ...read, counts: { ...counts, [k]: (counts[k] ?? 0) + 1 } };
+    const lift: Features = {};
+    for (const { face } of faces) {
+      const on: Features = {};
+      const off: Features = {};
+      effectFeatures(face.effect, 1, up, on);
+      effectFeatures(face.effect, 1, read, off);
+      for (const f in on) add(lift, f, on[f]! * perCard * span / 2);
+      for (const f in off) add(lift, f, -off[f]! * perCard * span / 2);
+    }
+    for (const f in lift) if (Math.abs(lift[f]!) < 1e-9) delete lift[f];
+    if (Object.keys(lift).length > 0) pays[`count.${k}`] = lift;
+  }
+  const cond: Record<string, number> = { ...rates.cond };
+  if (faces.length > 0) {
+    for (const sym of SYMBOLS) cond[`spent.${sym}`] = faces.filter(({ symbols }) => symbols.includes(sym) || symbols.includes("wild")).length / faces.length;
+    cond["spent.drink"] = faces.filter(({ face }) => hasDrink(face.effect)).length / faces.length;
+  }
+  return { ...census, hooks, counts, cond, pays };
+}
+
+function hasDrink(effect: Effect): boolean {
+  return effect.some((op) => op.op === "drink" || (op.op === "if" && (hasDrink(op.then) || hasDrink(op.else))));
+}
+
+/** The cards an effect scries, its branches at half. */
+function scryOf(effect: Effect, rates: PlayRates): number {
+  return effect.reduce((n, op) => n + (op.op === "scry" ? amountOf(op.n, rates) : op.op === "if" ? (scryOf(op.then, rates) + scryOf(op.else, rates)) / 2 : 0), 0);
+}
+
+/** The cards an effect Exhausts from the hand. */
+function exhaustOf(effect: Effect): number {
+  return effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : op.op === "if" ? (exhaustOf(op.then) + exhaustOf(op.else)) / 2 : 0), 0);
+}
+
+const optionalMemo = new WeakMap<Game, WeakMap<PlayRates, Features | null>>();
+
+/** What filling the optional step pays: its reward, over the game's cases, a case without one paying nothing. */
+function optionalPays(game: Game, rates: PlayRates): Features | null {
+  let byRates = optionalMemo.get(game);
+  if (byRates === undefined) optionalMemo.set(game, (byRates = new WeakMap()));
+  if (byRates.has(rates)) return byRates.get(rates)!;
+  const cases = Object.values(game.content.cases);
+  const x: Features = {};
+  for (const c of cases) if (c.optional !== null) effectFeatures(c.optional.reward, 1 / Math.max(1, cases.length), rates, x);
+  const out = Object.keys(x).length === 0 ? null : x;
+  byRates.set(rates, out);
+  return out;
+}
+
+/** The deck an observation's run holds, for deckRates. */
+export const deckOf = (obs: Observation): DeckCard[] => obs.run.deck.map((c) => ({ card: c.card, upgraded: c.upgraded }));
 
 export function dot(w: RunWeights, x: Features): number {
   let s = 0;
@@ -468,7 +852,9 @@ export function boardInput(obs: Observation): BoardInput {
 const isJunk = (game: Game, card: string): boolean => game.content.cards[card as keyof typeof game.content.cards]?.type === "junk";
 
 /** The features of each board action (follow a lead, go off duty, walk the beat; anything else empty). */
-export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], p: RunPolicy): Features[] {
+export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], policy: RunPolicy): Features[] {
+  // Study's upgrades, the Fence's shelf and an elite's relic, each priced in the deck the run holds (ratesIn).
+  const p = { ...policy, rates: ratesIn(game, policy, b.deck, b.relics) };
   const left = Math.max(0, game.content.economy.daysPerAct - b.day);
   const actShare = b.day / Math.max(1, game.content.economy.daysPerAct);
   const urgency = b.offDutyLeft / Math.max(1, left + 1);
@@ -793,9 +1179,10 @@ export function printedShares(game: Game, deck: readonly (readonly [string, bool
  * reward someone else saw, such as a model player's (players.ts), is scored
  * as the bot would score it.
  */
-export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates): Features[] {
+export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates, readsDeck = false): Features[] {
   const shares = printedShares(game, deck);
-  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, rates, shares)), {}];
+  const read = readsDeck ? deckRates(game, rates, deck.map(([card, upgraded]) => ({ card, upgraded })), []) : rates;
+  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, read, shares)), {}];
 }
 
 /** The value Study's upgrades add: the `left` best upgrade differences (only those that add value). */
@@ -939,7 +1326,8 @@ export function caseHp(game: Game, lead: string, route: number | null, difficult
  */
 export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { legal: LegalAction; x: Features }[] {
   const screen = obs.screen;
-  const rates = p.rates;
+  // Each card and relic priced in the deck the run holds (ratesIn); the board reads it in boardFeatures.
+  const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
   const shares = deckShares(obs);
   switch (screen.view) {
     case "board": {
