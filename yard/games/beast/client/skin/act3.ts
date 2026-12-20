@@ -230,7 +230,8 @@ const fenceWalker: Build = kit => {
   }
   const net = joint(dome, 0, 11.6);
   chainLink(net);
-  net.scale.setScalar(.78);
+  net.scale.setScalar(.96);
+  net.position.z = 8;
   const neck = joint(dome, -8, 4, 7);
   neck.scale.setScalar(1 / dome.scale.x);
   neck.cord(wet, 2.3, [0, 0, 0], [-6, 7, 4], [-8, 21, 4], [-13, 31, 6]);
@@ -589,21 +590,23 @@ const shutterCrawler: Build = kit => {
   }
 };
 
-const mothLilac = coat(0xcbb8df, .08, .16), mothViolet = coat(0x4b2f73, .24, .1);
+const mothLilac = coat(0xcbb8df, .08, .16), mothDeepLilac = coat(0xa58abd, .12, .12);
+const mothViolet = coat(0x4b2f73, .24, .1);
 const mothUltramarine = coat(0x2f4f9d, .2, .12), mothBody = coat(0x728096, .28, .08);
 const ash = mothLilac, down = mothBody, bandTeal = mothViolet, mothEye = mothUltramarine;
 
 // A broad, rounded powder wing. The forewing is the tall upper lobe and the
 // hindwing is the smaller lower lobe tucked behind it.
 function powderWing(wing: Piece, side: number, fore: boolean) {
-  const height = fore ? 66 : 43, width = fore ? 35 : 25;
-  const centerX = fore ? 6 : 5, centerY = fore ? 45 : 26, tilt = side * (fore ? .08 : .05);
+  const height = fore ? 66 : 43, width = fore ? 28 : 20;
+  const centerX = fore ? 30 : 22, centerY = fore ? 45 : 26, tilt = side * (fore ? .08 : .05);
   wing.ball(ash, side * centerX, centerY, 0, width, height, 4.2, tilt);
   // A second soft cap keeps the top rounded when the wing beats.
   wing.ball(ash, side * (centerX + 1.4), centerY + height * .33, .2, width * .72, height * .34, 3.7, tilt);
   const spotX = side * (centerX + 1.5), spotY = centerY + height * .12;
-  wing.ball(mothViolet, spotX, spotY, 4.7, width * .22, width * .22, 1.2);
-  wing.ball(mothUltramarine, spotX - side * .35, spotY, 5.7, width * .105, width * .105, .8);
+  wing.ball(cream, spotX, spotY, 4.5, width * .28, width * .28, 1.1);
+  wing.ball(mothViolet, spotX, spotY, 5.5, width * .22, width * .22, .95);
+  wing.ball(mothUltramarine, spotX - side * .35, spotY, 6.2, width * .105, width * .105, .65);
   const front = (x: number, y: number, z = 4.4): Point => [side * x, y, z];
   wing.cord(cream, .72, front(centerX - 1, centerY - height * .4), front(centerX + 2, centerY - height * .08),
     front(centerX + 2, centerY + height * .26), front(centerX + 1, centerY + height * .42));
@@ -611,6 +614,10 @@ function powderWing(wing: Piece, side: number, fore: boolean) {
     front(centerX + 10, centerY + height * .18));
   wing.cord(cream, .5, front(centerX - 1, centerY - height * .2), front(centerX - 7, centerY + height * .04),
     front(centerX - 10, centerY + height * .25));
+  wing.cord(mothDeepLilac, 1.8, front(centerX + width * .78, centerY - height * .34, 4.8),
+    front(centerX + width * .98, centerY - height * .05, 4.8),
+    front(centerX + width * .92, centerY + height * .27, 4.8),
+    front(centerX + width * .6, centerY + height * .42, 4.8));
 }
 
 function fern(feeler: Piece, side: number) {
@@ -764,7 +771,7 @@ const stormArm: Build = kit => {
 
 // The cloth is caught at the hoist, with two waves and a sag towards the free edge.
 function tangledFlag(flag: Piece) {
-  const flagSlate = coat(0x384d73, .32, .08), flagHazard = coat(0xd0c34d, .08, .12);
+  const flagSlate = coat(0x5a7194, .32, .08), flagHazard = coat(0xd0c34d, .08, .12);
   for (const half of sides) for (const face of sides) {
     const cloth = new THREE.PlaneGeometry(46, 11, 24, 5);
     if (face < 0) cloth.rotateY(PI);
@@ -777,8 +784,9 @@ function tangledFlag(flag: Piece) {
     cloth.computeVertexNormals();
     flag.shape(flagSlate, cloth, 0, 0, 0);
   }
-  // A small hazard-yellow hoist stripe is the only bright warning colour.
-  flag.box(flagHazard, 7, 0, .7, 7, 1.6, .7);
+  // Narrow hazard-yellow stripes break the slate cloth without turning the
+  // small flag into a second large shape.
+  for (const x of [7, 21, 35]) flag.box(flagHazard, x, 0, .8, 4.2, 8.2, .75);
 }
 
 const cling = 0xb7c0c6, underside = coat(0x8294a4, .12, .06);
@@ -789,11 +797,12 @@ const polePale = coat(0xaab7d5, .12, .16);
 function wraps(knot: Piece, side: number) {
   for (let i = 0; i < 3; i++) {
     const color = i % 2 ? underside : polePale;
-    const start = 6.4 + i * 3.8, radius = 4.05 + i * .49;
-    const arc: Point[] = [[13, side * 5, 0], [20 + i * 2, side * (5.5 + i * 3.2), 4], [11, side * start, 7]];
-    for (let j = 0; j <= 9; j++) {
-      const a = .54 * j;
-      arc.push([-sin(a) * radius, side * (start + j * .22), cos(a) * radius]);
+    const start = 5 + i * 5, radius = 4.6 + i * .6, slope = i === 0 ? -.7 : i === 1 ? .35 : 1.05;
+    const arc: Point[] = [[side * (12 + i * 2), side * (start - 8), -2],
+      [side * (18 - i * 2), side * (start - 2), 4], [side * (7 + i), side * (start + 5), 7]];
+    for (let j = 0; j <= 10; j++) {
+      const a = .45 * j + slope;
+      arc.push([side * (Math.cos(a) * radius + (i - 1) * 2), side * (start + (j - 5) * 2.05), Math.sin(a) * radius]);
     }
     knot.cord(color, 1.55, ...arc);
     knot.ball(color, ...arc[arc.length - 1]!, 2.08);
@@ -816,7 +825,7 @@ const flagpole: Build = kit => {
   pole.ring(grateSteel, 0, 205, 0, 4.33, 1.18, PI / 2);
   pole.ball(silver, 0, 209, 0, 6.21);
   const flag = joint(pole, 0, 186, -3);
-  flag.scale.set(.72, 1.1, 1.05);
+  flag.scale.set(.9, 1.15, 1.05);
   tangledFlag(flag);
   for (const side of sides) pole.ring(silver, 0, 186 + side * 16, 0, 3.88, .9, PI / 2);
   const knot = joint(pole, 0, 177.5);
@@ -835,13 +844,14 @@ const flagpole: Build = kit => {
       knot.cord(shade, 2.36, [8, side * 4, 0], [2, y - side, z * 2.4], anchor);
       knot.ball(shade, ...anchor, 2.54);
       const arm = joint(knot, ...anchor);
-      const curl = side * (6 + 1.52 * i);
-      arm.cord(shade, 2.05, [0, 0, 0], [-6, -curl * .78, -z], [-11, -curl * .56, -z * 1.7],
-        [-15, side * 2, -z * 2.2], [-18, side * 5, -z * 2.5]);
-      arm.ball(shade, -18, side * 5, -z * 2.5, 2.25);
+      const endX = side * (15 + 4 * i), endY = -12 - i * 7, endZ = -z * 2.5;
+      arm.cord(shade, 2.05, [0, 0, 0], [side * 4, -4, -z], [side * 8, endY * .55, endZ * .62],
+        [side * 12, endY * .82, endZ * .86], [endX, endY, endZ]);
+      arm.ball(shade, endX, endY, endZ, 2.25);
       for (const finger of sides) {
-        arm.cord(shade, .55, [-18, side * 5, -z * 2.5], [-21, side * (5 + finger * 1.7), -z * (2.55 + .12 * finger)]);
-        arm.ball(shade, -21, side * (5 + finger * 1.7), -z * (2.55 + .12 * finger), .72);
+        const fingerX = endX + side * finger * 2.1, fingerY = endY - 3 - (finger > 0 ? 2 : 0), fingerZ = endZ + finger * 1.4;
+        arm.cord(shade, .55, [endX, endY, endZ], [fingerX, fingerY, fingerZ]);
+        arm.ball(shade, fingerX, fingerY, fingerZ, .72);
       }
       move((time, attack, hit) => {
         const flick = sin(time * 7 + i * 1.7 + side);
