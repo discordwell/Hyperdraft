@@ -36,6 +36,13 @@ const find = (key: string, act: number, day: number, title: string, opening: Lin
 /** The house is the hook's object: every scene whose words say "house" carries it (default 11). */
 const HOUSE = { objects: ["obj.hook"] } as const;
 
+// The owner, 2026-12-20 (LN671): "The mountain can be named "Slop Mountain"". The high ground the house is dug into the
+// foot of, with the Great Tor on its top, is that mountain (the story called it the hill). A line a player reads names
+// it by this name wherever it may be the first to speak of it; a line after one that named it, in the same fight, may
+// say "the mountain". No other name for it stands. test/mountain.test.ts holds it.
+/** The mountain's name. */
+export const MOUNTAIN = "Slop Mountain";
+
 // ---- 4. The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
@@ -56,7 +63,7 @@ const facts: Bible["facts"] = [
   { id: "villain.wants", says: "The valley is the King's roof, and he wants nothing built on it." },
   { id: "boss-1.harm", says: "On the first night the Great Tor walked over Keld's cottage.", harm: { by: "boss-1", to: "smith" } },
   { id: "boss-1.tie", says: "The Great Tor is the King's.", tie: { from: "boss-1", to: "villain", how: "serves" } },
-  { id: "boss-1.way", says: "The only way down is the hole in the hill, and the Great Tor stands in it." },
+  { id: "boss-1.way", says: "The only way down is the hole in the mountain, and the Great Tor stands in it." },
   { id: "world.under", says: "Under the meadow are caves, and under the caves is the King's country." },
   { id: "boss-2.stair", says: "A stair is being built up through the caves, toward the meadow and the house." },
   { id: "boss-2.tie", says: "The Mason is building that stair for the King.", tie: { from: "boss-2", to: "villain", how: "serves" } },
@@ -77,23 +84,23 @@ const act1: Scene[] = [
     meets: meet(["player", "narrator"]), objects: ["obj.hook"],
     lines: [
       n("You're Wren. You came into this valley this morning with nothing."),
-      n("By dark you have a pick, a door, and a house dug into the foot of the hill."),
+      n(`By dark you have a pick, a door, and a house dug into the foot of ${MOUNTAIN}.`),
     ],
   },
   {
     key: "a1.call", act: 1, day: 0.5, slot: "call", title: "The First Night",
     meets: meet(["villain", "narrator"], ["boss-1", "narrator"]), states: ["villain.wants"],
     lines: [
-      n("That night the big rock on top of the hill gets up, and a king climbs out of the hole it was standing in."),
+      n("That night the big rock on top of the mountain gets up, and a king climbs out of the hole it was standing in."),
       say("villain", "You're building on my roof."),
-      n("His miners come up out of the ground behind him and start down the hill toward your door."),
+      n("His miners come up out of the ground behind him and start down the mountain toward your door."),
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
   // A4 r1 (2026-12-18, the act-one author; ask G2-piece-lines): every Act 1 fight's opening is said over its stage
   // (content/act1/index.ts reads it here), so each is 12 words or fewer (core content.ts `Line`, lint 20).
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
-    opening: n("Wolves come down off the hill, straight for your door."), close: n("The last of them runs back up the hill.") },
+    opening: n(`Wolves come down off ${MOUNTAIN}, straight for your door.`), close: n("The last of them runs back up the mountain.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
     opening: n("The rocks in the meadow get up and walk toward your light."), close: n("They fall apart in front of your door.") },
   { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Under the Floor", fight: true, names: HOUSE,
@@ -103,7 +110,7 @@ const act1: Scene[] = [
     meets: meet(["smith", "narrator"]), names: { people: ["boss-1", "villain"] },
     states: ["hook.night", "boss-1.harm", "boss-1.tie"],
     lines: [
-      n("In the morning an old woman comes down the hill with a hammer in her belt."),
+      n("In the morning an old woman comes down the mountain with a hammer in her belt."),
       say("smith", "You held the night. Nobody's done that here since I was a girl."),
       say("smith", "That rock up there got up last night and walked over my cottage. That's the Great Tor. It's the King's."),
       // 9, the reference's run start: the run's opening choice, three things she saved from the cottage.
@@ -129,7 +136,7 @@ const act1: Scene[] = [
     lines: [
       say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
       say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
-      say("surveyor", "The only way down is the hole in the hill, and that rock stands in it all day like a plug.", { when: "after the fight" }),
+      say("surveyor", "The only way down is the hole in the mountain, and that rock stands in it all day like a plug.", { when: "after the fight" }),
     ],
     close: n("Marl points down his tunnel, toward the hole."),
   },
@@ -164,9 +171,9 @@ const act1: Scene[] = [
     { optional: { name: "Pen them by your door", pays: [{ kind: "heal", amount: 8 }] } }),
   fight("a1.orchard", 1, 2, "The Orchard", n("Something is digging under the trees of an old orchard."), n("The digging stops, and the apples are ripe."),
     { optional: { name: "Fill your pack", pays: [{ kind: "heal", amount: 6 }] } }),
-  fight("a1.bear", 1, 3, "Bear in the Hill", n("Your pick breaks into a cave, and a bear wakes up."), n("The bear lies down and doesn't get up."),
+  fight("a1.bear", 1, 3, `Bear in ${MOUNTAIN}`, n("Your pick breaks into a cave, and a bear wakes up."), n("The bear lies down and doesn't get up."),
     { optional: { name: "Light the back of the cave", pays: [{ kind: "card" }] } }),
-  fight("a1.vein", 1, 3, "Bluesilver", n("Your pick rings on bluesilver, loud enough for the hill to hear."), n("The rocks that came to the noise lie in pieces, and the vein is yours."),
+  fight("a1.vein", 1, 3, "Bluesilver", n(`Your pick rings on bluesilver, loud enough for ${MOUNTAIN} to hear.`), n("The rocks that came to the noise lie in pieces, and the vein is yours."),
     { optional: { name: "Dig out the whole vein", pays: [{ kind: "gold", amount: 25 }] } }),
   find("a1.cottage", 1, 4, "Keld's Cottage", n("Keld's cottage lies flat to the ground, with one footprint across it as long as a cart."), n("Under the stones is her old anvil, still in one piece."),
     { names: { people: ["smith"] }, optional: { name: "Carry the anvil home", pays: [{ kind: "card" }] } }),
@@ -178,7 +185,7 @@ const act1: Scene[] = [
     { names: HOUSE, optional: { name: "Follow it a way", pays: [{ kind: "tip" }] } }),
   { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true, names: HOUSE,
     opening: n("Diggers as big as carts are tunnelling toward your house."), close: n("They pile up in the tunnel, and the rest turn back.") },
-  elite("a1.ring", 1, 6, "The Stone Ring", n("Rocks stand in a ring on the hill, all facing in."), n("The ring is broken, and the hill is quieter.")),
+  elite("a1.ring", 1, 6, "The Stone Ring", n(`Rocks stand in a ring on ${MOUNTAIN}, all facing in.`), n("The ring is broken, and the mountain is quieter.")),
   fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.

@@ -378,10 +378,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * that commit's tree by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the
  * head's own hash opens as stored (the shell asks no migration for it), so a head's listing changes nothing until its
  * content moves.
+ * ADDENDUM-16 and -17 (2026-12-20): the hosted 0418b3dd1's content was f3793bc54's (0528…, 023e…), already listed.
+ * ADDENDUM-18 (2026-12-20): the head eb09ef6e1, whose words name the mountain (239f…, and f9db… its ring-and-a-half);
+ * its saves are test/fixtures/hosted-eb09ef6e1.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d"]],
 ];
 
 /**

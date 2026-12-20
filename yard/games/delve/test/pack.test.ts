@@ -10,6 +10,7 @@ import { actionNames, narrate, parseCommand, renderObservation } from "../../../
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
+import { MOUNTAIN } from "../bible/story.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -186,6 +187,7 @@ describe("the probe pack ports the simulation", () => {
 // T4 round 3 (synthesis 16.1 item 1; story section 12, "The foes, kind for kind"; LN48, LN50): the pack's names are
 // this world's, and its keys keep the last story's words (LN12). Written out here, so a name that drifts fails.
 // A4 (2026-12-18): each act's new kinds, and the probe pack's fights 2 and 3 named for the story's pieces they now are.
+// ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
   pebble: "Fieldstone", ringstone: "Standing Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
@@ -195,7 +197,7 @@ const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   hound: "Stone Hound", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
 };
 const STORY_FIGHTS: readonly string[] = [
-  "Wolves at the Door", "An Old Tunnel", "The Burrow", "Bear in the Hill", "Three Wolves", "The Ice Cave", "The Great Tor",
+  "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
   "The Miners", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
 ];

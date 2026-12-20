@@ -174,7 +174,9 @@ export const sel = {
 export type Gesture =
   | { readonly kind: "click"; readonly at: string; readonly via?: readonly string[] }
   | { readonly kind: "drag"; readonly from: string; readonly to: string }
-  | { readonly kind: "key"; readonly key: string };
+  | { readonly kind: "key"; readonly key: string }
+  /** Several gestures in turn, the action made by the last: the shared look's cards sorted, then DONE (ui/sort.ts `sortGesture`). */
+  | { readonly kind: "steps"; readonly steps: readonly Gesture[] };
 
 /**
  * The control a player presses first to make `g` on the page as it is drawn now (`drawn`: whether the page holds an
@@ -182,6 +184,7 @@ export type Gesture =
  * a key. The frames runner holds the page to draw it (gfx/run.ts `controlsMissing`, which runs this rule in the page).
  */
 export function firstControl(g: Gesture, drawn: (at: string) => boolean): string | null {
+  if (g.kind === "steps") return g.steps.length === 0 ? null : firstControl(g.steps[0]!, drawn);
   if (g.kind === "drag") return g.from;
   if (g.kind === "key") return null;
   return g.via === undefined || g.via.length === 0 || drawn(g.at) ? g.at : g.via[0]!;

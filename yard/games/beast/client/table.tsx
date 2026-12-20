@@ -25,12 +25,12 @@ import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { DARE } from "../mechanics/types.ts";
-import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
-import { HERO, thingFigure } from "./shape.tsx";
+import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
 
@@ -289,8 +289,13 @@ export function weightOf(def: string, g: Game = game): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** A thing's figure's size, by its content id: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
-export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium", drawn: reachDrawn(look.figureArt(enemy)) });
+/**
+ * A thing's figure's size, by its content id: its height beside the Beast's as the style stood it, and its reach (art.tsx).
+ * It keeps its size (`keep`) as a boss, an elite or an old thing (a Keter: packet section 9, "never an old thing").
+ * Regression (the cast-3d looker, 2026-12-20): the Thing from the Bottom, the biggest and oldest thing, kept by its role
+ * alone, gave way to two Floodlight Moths and stood the smallest in the room, at 0.27 of the Beast.
+ */
+export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium" || thingDataOf(g, enemy)?.cls === "keter", drawn: reachDrawn(look.figureArt(enemy)) });
 
 /**
  * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
@@ -339,6 +344,8 @@ export type LayoutInput = {
   readonly fallen: readonly Fallen[];
   /** How each body lies, carried from the reference floor (`layoutWith`); absent, found here. */
   readonly fallenShares?: ReadonlyMap<FigureId, Lain>;
+  /** The case's Scene that acts, standing in the picture and not in the fight (`sceneAsideOf`); absent, none. */
+  readonly aside?: AsideSize | null;
 };
 
 /**
@@ -363,16 +370,28 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
-  const from = win.x + w * ACROSS.things;
+  // The Scene that acts (the gate's Porter) stands in a room of its own at the start of the room's side, at the back:
+  // its feet lifted toward the back by `lift` of the stage's height and smaller for it (`BACK_SHRINK`), the things'
+  // homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
+  // and under its intent, in front of its oval, so the boss's numbers and blows read as his.
+  // It takes only the room the things' lines leave over, each at least `PLATE_LEAST`, and stands smaller in less.
   const to = win.x + w - EDGE;
+  const asideHalf = Math.max(i.aside?.reach ?? 0, BOX_HALF);
+  const asideWant = i.aside ? 2 * asideHalf * heroH * i.aside.scale * (1 - BACK_SHRINK * i.aside.lift) + GAP : 0;
+  const asideW = Math.max(0, Math.min(asideWant, to - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
+  const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
+  const from = win.x + w * ACROSS.things + asideW;
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
   const heroPlate: Rect = { x: Math.round(heroX - heroPlateW / 2), y: ground + UNDER_FEET, w: heroPlateW, h: PILL_H };
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: PLATE_W / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
-  // Every home on the room's side, in roster order.
-  const wants = i.roster.map((uid) => 2 * size(uid).reach * styled(uid) + GAP);
+  // Every home on the room's side, in roster order, each as wide as its box at its style's height, the measure its share
+  // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
+  // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
+  // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
+  const wants = i.roster.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
   const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, i.roster.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
@@ -426,6 +445,12 @@ export function layoutFrom(i: LayoutInput): FightLayout {
       const t = things.findIndex((x) => x.uid === uid);
       if (t >= 0) things[t] = { ...things[t]!, box: boxOf(st, size(uid).reach) };
     });
+  }
+  if (i.aside && asideH > 0) {
+    const y = ground - i.aside.lift * stage.h;
+    const s: Stand = { id: SCENE_FIGURE, feet: { x: from - GAP / 2 - asideW / 2, y }, height: asideH, intent: { x: from - GAP / 2 - asideW / 2, y: y - asideH - 12 } };
+    stands.set(s.id, s);
+    homes.push(boxOf(s, i.aside.reach));
   }
   // The things in the cage, huddled inside its bars: each at its style's height, neighbours overlapping by `HUDDLE` of
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
@@ -538,7 +563,8 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const o = pageObs(m);
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m) };
+    const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
     if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return layoutFrom(input);
     const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
     return layoutFrom({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
@@ -589,8 +615,32 @@ export function sceneWith(dress: Dress | null): SceneOf {
       else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
+    const aside = sceneAsideOf(g, enc.case.id as string);
+    const at = l.stands.get(SCENE_FIGURE);
+    // At the back, behind the things on the 2D stage, which draws in this order.
+    if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string), figures, acting: null, bandTop: l.bandTop };
   };
+}
+
+/** How much smaller a figure stands for each share of the stage's height its feet are lifted toward the back. */
+const BACK_SHRINK = 2.5;
+
+/** A figure in the picture and not in the fight, as the layout keeps room for it: its art, size and lift toward the back. */
+export type AsideSize = FigureSize & { readonly art: string; readonly lift: number };
+
+/**
+ * The case's Scene that acts, in the picture and not in the fight (beast cast-3d, 2026-12-20; ask A4-gate-porter): the
+ * front gate's Porter (content/act3 `GATE_SCENE`), small and neat in the gateway at the back of the yard, his feet lifted
+ * toward the back by the Scene's `at` (the layout stands him, `layoutFrom`). Regression: the gate's caption names him
+ * "standing in the open gate", and the stage showed nobody there but SCP-3125's pale oval. Null for a case with no Scene
+ * that acts, or one with no figure (art.tsx `SCENE_ART`).
+ */
+export function sceneAsideOf(g: Game, caseId: string): AsideSize | null {
+  const scene = (g.content.cases as Readonly<Record<string, { readonly scene?: { readonly name: string; readonly pattern: unknown; readonly at?: { readonly lift: number } } } | undefined>>)[caseId]?.scene;
+  const art = scene?.pattern ? SCENE_ART[scene.name] : undefined;
+  if (scene === undefined || art === undefined) return null;
+  return { art, scale: figureScale(art), reach: figureReach(art), lift: scene.at?.lift ?? 0 };
 }
 
 /** The contract's `sceneOf`: the stage in the game's own dress (dress.tsx `DRESS`, handed in by fight.tsx). */
