@@ -34,7 +34,9 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { LINE_LEAST, afterLine, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
+import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
 import type { Waiting } from "../table.tsx";
@@ -786,11 +788,15 @@ describe("Names on a foe's plate", () => {
 
 const modelOfObs = (o: DelveObs, st: DelveState): Model => ({ obs: o, shown: null, view: engine.present(st), legal: o.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
 
+// Script every encounter once per suite. Give each layout test its own
+// isolated save, including tests that exercise several widths of the same fight.
+let frames: ReturnType<typeof script>["frames"] | undefined;
+
 /** A scripted frame's saved state. */
 function frameState(id: string): DelveState {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (frames ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 }
 
 // ---- T7 r1 fixer, 2026-12-09 ------------------------------------------------------------------------------------------
@@ -1040,7 +1046,10 @@ describe("a fight's opening", () => {
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.
-      const l = fightLayout(box, [1, 2], 0, 5, 8, {}, 2);
+      // Reproduce the old collision with tall actors. A square placeholder
+      // now shrinks to clear the next figure and misses the old opening.
+      const tall = figureAspect(look.figureArt("delve_tender"));
+      const l = fightLayout(box, [1, 2], 0, 5, 8, { foes: [tall, tall] }, 2);
       expect(l.stage.y + l.stage.h * 0.16 + 60).toBeGreaterThan(Math.min(...l.figures.slice(1).map((f) => f.intent.y - 30)));
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
@@ -1051,12 +1060,16 @@ describe("an after tag's words", () => {
   // "Its move then hits you for 12"; (looker-rules 5) a row that ends the fight said "The foes act after that."
   it("says a move of several hits as its hits, and a winning row as the fight's end", () => {
     const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }] };
-    expect(afterLine(foeFigure(2), a, 0)).toBe("50 health left. Its move then hits you 2 times for 6.");
-    const hero = { hp: 47, block: 0, down: false, lost: false, hit: null };
-    expect(afterLine("hero", hero, 1, true)).not.toContain("foes act");
-    expect(afterLine("hero", hero, 1, true)).toContain("This Work ends the fight.");
-    expect(afterLine(foeFigure(2), { ...hero, hp: 0, down: true }, 0, true)).not.toContain("foes act");
-    expect(afterLine("hero", hero, 0, false)).toContain("The foes act after that.");
+    expect(afterLine(a)).toBe("50 health left. Its move then hits you 2 times for 6.");
+    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null };
+    expect(afterLine(foe, true)).not.toContain("foes act");
+    expect(afterLine(foe, true)).toContain("This Work ends the fight.");
+    expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
+    expect(afterLine(foe, false)).toContain("The foes act after that.");
+    // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
+    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47 };
+    expect(nextLine(hero, 0, true)).not.toContain("foes");
+    expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
   });
 });
 
@@ -1100,6 +1113,42 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: "Drystone Wall is already on block 1.", at: 0, n: 1 });
     refuser((f) => (shown = f(shown)))("block 3 is frozen", 2);
     expect(shown).toEqual({ why: "Block 3 is frozen.", at: 2, n: 2 });
+  });
+
+  // ADDENDUM-12 part 4 (2026-12-19; ADDENDUM-11's gap): a card dragged off the hand and let go away from every block flew
+  // back with no word (the shell never asks the page about a drop on no target, drag.ts `startDrag`). It says why where
+  // it was let go; a drop a block refused says the block's words alone, and a card put back on the hand says nothing.
+  it("says why a card let go away from every block flies back, where it was let go", () => {
+    const store = new DragStore();
+    const said: [number, { readonly x: number; readonly y: number }][] = [];
+    const hand: Rect = { x: 200, y: 600, w: 800, h: 160 };
+    const stop = watchAway(store, () => hand, (uid, point) => said.push([uid, point]));
+    const card = (over: string | null, x: number, y: number): DragState => ({ uid: 7, from: "hand", x, y, grab: { x: 10, y: 10 }, w: 96, h: 134, over });
+    const letGo = (s: DragState, back: boolean) => {
+      store.set(s);
+      store.set(null);
+      if (back) store.springBack(s);
+    };
+    letGo(card(null, 640, 240), true);
+    expect(said).toEqual([[7, { x: 640, y: 240 }]]);
+    // Put back on the hand, refused by a block, laid on one: no word here.
+    letGo(card(null, 400, 680), true);
+    letGo(card("block:2", 520, 420), true);
+    letGo(card("block:1", 480, 420), false);
+    expect(said).toHaveLength(1);
+    // Another card from the course, not the hand: not this page's hand card.
+    letGo({ ...card(null, 640, 240), from: "block:0" }, true);
+    expect(said).toHaveLength(1);
+    stop();
+    letGo(card(null, 640, 240), true);
+    expect(said).toHaveLength(1);
+    // Its words: where it goes, or the course's own where it can be laid on no block this turn.
+    expect(awayWords(turnOf() as CourseTurn, 1)).toBe(AWAY_LINE);
+    expect(awayWords({ ...turnOf(), spots: { 1: [{ why: "It can't be laid this turn" }] } } as unknown as CourseTurn, 1)).toBe("It can't be laid this turn");
+    // Said as a refusal is, a whole sentence, its line over the point it was let go at.
+    let shown: Refusal | null = null;
+    refuser((f) => (shown = f(shown)))(AWAY_LINE, 0, { x: 640, y: 240 });
+    expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
   it("works the row on W while Work is legal, and only then (M32)", () => {
@@ -1223,7 +1272,7 @@ describe("a card's line of glyphs, op by op", () => {
     topple: { op: "topple", who: "front" },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
-    edgeTier: { op: "edgeTier", count: "worked" },
+    edgeTier: { op: "edgeTier", count: "edges" },
     foldMend: { op: "foldMend", who: "front", count: "wall", from: 2 },
     loose: { op: "loose", n: 1 },
     oreHits: { op: "oreHits", who: "every", per: 3 },
@@ -1287,11 +1336,7 @@ function pageOf(store: Store<Shape>): string {
   const b = boxes[2]!.box;
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b })));
 }
-const scripted = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
-  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
-};
+const scripted = frameState;
 
 describe("a refused lay (ask A1-refusal-stop)", () => {
   // The course words a refusal as a clause, as every refusal in the engine is, and the page drew it as it came: "Mattock
@@ -1428,9 +1473,10 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
 
   // The G2 gate (screen.dress at every size): the King's opening, 12 words, read 14 with his name inside the caption.
   it("captions the line alone, its speaker on a tab over it, inside the caption's words", () => {
-    const s = scripted(FRAME.rewardBoss);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
+    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
+    const s = scripted(FRAME.bossWay);
+    const boss = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!;
+    const r = engine.step(s, boss.key);
     if (!r.ok) throw new Error(r.reason);
     const enc = engine.observe(r.state).inner.screen;
     if (enc.view !== "encounter" || enc.stage.line === null) throw new Error("no boss line");
@@ -1487,42 +1533,56 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
 
   // Regression (G2 r1 p1, looker-screen 4): the line stood at the foot of the opening's room, centred, and the Mason's
   // and the King's lines stood across their own lower legs at every size.
+  /** Whether frame `id`'s line stands clear of every figure at the grid's size `name`: what is wrong, or nothing. */
+  function lineClear(id: string, only?: string): string[] {
+    const wrong: string[] = [];
+    const s = scripted(id);
+    const o = engine.observe(s);
+    if (o.inner.screen.view !== "encounter" || o.inner.screen.stage.line === null) throw new Error(`${id} holds no line`);
+    const enc = o.inner.screen;
+    for (const { name, box } of boxes) {
+      if (only !== undefined && name !== only) continue;
+      const l = layoutOfModel({ obs: o, shown: o, view: engine.present(s) }, box);
+      const figure = (id2: string) => l.figures.find((f) => f.id === id2)!;
+      const bodies = [figureBox(figure(HERO), figureAspect("hero")), ...enc.enemies.map((e) => figureBox(figure(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
+      const r = lineRoom(l, bodies);
+      if (r.w < LINE_LEAST) wrong.push(`${id} at ${name}: no stretch clear of every figure`);
+      for (const b of bodies) if (!(r.x >= b.x + b.w || r.x + r.w <= b.x)) wrong.push(`${id} at ${name}: the line stands across a figure`);
+    }
+    return wrong;
+  }
+
   it("stands a boss's line where no figure stands, at every size of the grid", () => {
     const withLine = ["salt-mason", "encounter-delve_fight_14", "encounter-delve_fight_20", "encounter-delve_fight_7", FRAME.piece];
-    for (const id of withLine) {
-      const s = scripted(id);
-      const o = engine.observe(s);
-      if (o.inner.screen.view !== "encounter" || o.inner.screen.stage.line === null) throw new Error(`${id} holds no line`);
-      const enc = o.inner.screen;
-      for (const { name, box } of boxes) {
-        const l = layoutOfModel({ obs: o, shown: o, view: engine.present(s) }, box);
-        const figure = (id2: string) => l.figures.find((f) => f.id === id2)!;
-        const bodies = [figureBox(figure(HERO), figureAspect("hero")), ...enc.enemies.map((e) => figureBox(figure(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
-        const r = lineRoom(l, bodies);
-        expect(r.w, `${id} at ${name}: a stretch clear of every figure`).toBeGreaterThanOrEqual(LINE_LEAST);
-        for (const b of bodies) expect(r.x >= b.x + b.w || r.x + r.w <= b.x, `${id} at ${name}`).toBe(true);
-      }
-    }
+    expect(withLine.flatMap((id) => lineClear(id))).toEqual([]);
+  });
+
+  it("stands the King's line clear of his rank at 1024x768 (ask A4-king-line-room)", () => {
+    expect(lineClear("encounter-delve_fight_20", "1024x768")).toEqual([]);
   });
 
   // G2 verifier, finding 1: on `piece-opening` the tab read "Wren" over "Your pick breaks into a cave, and a bear wakes
   // up.", the narrator's line (bible/story.ts `n(...)`), since the core's line has a speaker and the hero's stood in.
   it("captions a pool piece's narrated line with no speaker's tab, and keeps the hero's own spoken line hers", () => {
     const piece = scripted(FRAME.piece);
-    expect(engine.observe(piece).narrated).toBe(true);
+    const lineOf = (s: DelveState) => {
+      const e = engine.observe(s).inner.screen;
+      return e.view === "encounter" ? e.stage.line : null;
+    };
+    expect(lineOf(piece)?.narrated).toBe(true);
     const page = pageOf(storeOf(piece));
     expect(page).toContain("data-stage-line");
     expect(page).not.toContain("data-stage-by");
     const at = page.indexOf("data-caption");
     expect(page.slice(at, page.indexOf("</p>", at)).replaceAll("&#x27;", "'")).toContain(PIECE.says);
     // The Great Tor's opening is the hero's too, and said by her: it keeps her tab.
-    const tor = Object.values(game.content.cases).find((c) => c.opening?.who.by === "augie");
+    const tor = Object.values(game.content.cases).find((c) => c.opening?.who.by === "augie" && c.opening.narrated !== true);
     if (tor === undefined) throw new Error("no fight opens on the hero's line");
     const inner = newRun(game, { seed: seed(1), difficulty: "regular" });
     inner.run.act = tor.act;
     startEncounter({ game, state: inner, log: createLog(false) }, { caseId: tor.id, soured: false, street: null });
     const said: DelveState = { inner, row: [] };
-    expect(engine.observe(said).narrated).toBeUndefined();
+    expect(lineOf(said)?.narrated).toBeUndefined();
     const hers = pageOf(storeOf(said));
     const by = hers.indexOf("data-stage-by");
     expect(by).toBeGreaterThan(0);

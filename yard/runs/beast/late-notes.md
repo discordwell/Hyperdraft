@@ -1184,3 +1184,28 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: From the Mac's browser check of the hosted build of 2026-12-20: the Unknown room's man reading the paper is drawn lying flat on the floor; if the pose is the client's it is mended with a test, and if it is the model's it is an ask to graphics for the 3D cast, which the Mac builds.
 - placed: A5
+
+## LN681
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: The engine never waits on a choice that the game's screen gives the player no way to answer: every choice an op can open has a screen in every game's client that can reach it, answerable by mouse, touch and keyboard.
+- quote: the card with scry mechanic doesn't work and instead soft-locked my game, at least AFAIK
+- mark: complaint, kept
+- placed: A5
+
+## LN683
+
+- at: 2026-12-20T20:08:21.784Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast's Sneak Peek (look at the next 3, then draw 1) on the hosted build 2fed09d51: the engine waits on the look's choice and the screen offers nothing to press; the Mac is fixing it on the hosted line (branch fix/beast-scry) and it is merged from there, not mended a second time in the lane (from LN681).
+- placed: A5
+
+## LN682
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: Looking at the next X cards of the pile and sorting them is shared code: one op and choice in the engine and one screen in the shared client that shows the next X cards and lets the player sort them; a game that uses it gets its screen with no code of its own.
+- quote: Scry is something that is shared across many deckbuilders; we should have common code for "show the next X cards and let you sort them"
+- mark: instruction, kept
+- placed: A5

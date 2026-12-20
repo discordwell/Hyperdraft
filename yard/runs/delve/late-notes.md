@@ -1980,3 +1980,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Let's compromise and make the title "Delve!" I will probably change it a couple more times :-/
 - mark: instruction, kept
 - placed: A5
+
+## LN678
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.act-seams still failed at A4's gate after its one fix round (round 4), and its failure leaves the game playable: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row. It was carried here (LN385), not sent round again at A4: take it with this stage's work, or say why it stands.
+- placed: F1
+
+## LN679
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.core-share still failed at A4's gate after its fix round (round 4, a band): cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN680
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.counts-explained still failed at A4's gate after its fix round (round 4, a band): noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: "Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and someth. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN684
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: content.boss-threatens still failed at A4's gate after its fix round (round 4, a band): the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 61 of 1631 turns (3.7%, over the line of 2.0%), by 34.03 HP on average; runs/delve/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the pla. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN685
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: story.seams still failed at A4's gate after its fix round (round 4, a advisory): story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place. bible: examined 2, found 0 seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case seam 2-3: boss-clo. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN686
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: words.cold-read-list still failed at A4's gate after its fix round (round 4, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6

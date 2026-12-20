@@ -88,7 +88,7 @@ describe("F5: Raise the Fold's words say it lies flat, and the rule and the keyw
   });
 });
 
-// Player first-timer-b ([86]): a Pick laid on the seam's face digs and hits nothing, yet it is one of the worked edges
+// Player first-timer-b ([86]): a Pick laid on the seam's face digs and hits nothing, yet it is one of the edges
 // Temper counts in that Work; moving it lost 120 damage, and the words "when one of them is bluesilver or better" did not
 // say it. Players first-timer-a and model-d read the count twice too.
 describe("F6: Temper's words say that an edge laid to dig counts", () => {
@@ -97,13 +97,13 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
     const s0 = fightOf("salttor", ["temper", ["mattock", 2], ["pick", 2], "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
     const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
-    // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one worked edge a single tier).
+    // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one counted edge a single tier).
     const line = workLines(s, row).find((l) => /Mattock fires (\d+|a) tiers? up/.test(l)) ?? "";
     const n = /Mattock fires (\d+|a) tiers? up/.exec(line)?.[1];
     return n === undefined ? -1 : n === "a" ? 1 : Number(n);
   };
 
-  it("F6's guard: with Temper on its block, a worked Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {
+  it("F6's guard: with Temper on its block, a bluesilver Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {
     const t = courseTuning(fixture);
     expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false), temperTiers(t, 2, false)]);
   });

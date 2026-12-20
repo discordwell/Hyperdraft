@@ -364,7 +364,7 @@ describe("the forge raises the Raise the Fold that counts, never the other (rule
     const offered = folds.map((c) => ({ key: `mech:${COURSE}:raise:${c.uid}`, action: { t: "mech", id: COURSE, payload: `raise:${c.uid}` } }) as unknown as LegalAction);
     return { run: s.run, offered };
   }
-  const plan: RunPlan = { road: "mason", grants: [], forge: ["fold", "wall"], workedCap: null };
+  const plan: RunPlan = { road: "mason", grants: [], forge: ["fold", "wall"], raisedCap: null };
 
   it("plainly right: the forks' run player raises the Fold at bluesilver, the one the Work counts", () => {
     const { run, offered } = twoFolds();
