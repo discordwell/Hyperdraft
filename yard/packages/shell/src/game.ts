@@ -644,6 +644,12 @@ export type StageTable = {
   backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
   readonly pool: "glow" | "rings" | null;
+  /**
+   * The shadow under each figure's feet on the stage drawn without WebGL (stage/fallback.tsx): an oval, as the WebGL
+   * stage draws it (absent: the oval), or square, for figures that stand on a square foot (asked by the trunk's
+   * block-world builder, 2026-12-19: ovals stood under its cubes).
+   */
+  readonly shadow?: "oval" | "square";
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
