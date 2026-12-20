@@ -1308,3 +1308,4 @@
 {"at":"2026-12-20T23:28:30.901Z","key":"hours|T5|r7|p0","event":"agent-hours","stage":"T5","round":7,"hours":0,"from":"no agents"}
 {"at":"2026-12-20T23:28:30.901Z","key":"ready|T5|r7|p1","event":"ready","stage":"T5","round":7,"part":1,"work":"play","role":"again"}
 {"at":"2026-12-20T23:28:30.901Z","key":"trunk|T5|r7|p1|launch","event":"trunk","stage":"T5","round":7,"part":1,"when":"launch","from":"b970a9691bf5d2819a8bcee82efde3cf6a88420e","to":"aea93f0b5e0583195d5e790ace08df205a8dd757"}
+{"at":"2026-12-20T23:29:04.788Z","key":"started|T5|r7|p1|wf_9a1a5be6-370","event":"started","stage":"T5","round":7,"part":1,"work":"play","run":"wf_9a1a5be6-370"}
