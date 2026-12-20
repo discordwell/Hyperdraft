@@ -65,11 +65,16 @@ export function framing(fit: BoxResult, last: DesignBox | null): { readonly box:
   return fit.ok ? { box: fit.box, ask: null } : { box: last, ask: fit.reason };
 }
 
-/** What each ask says: the desk's as it always was; a phone-form game's, to the phone. */
+/**
+ * What each ask says. The two that ask for a turn are shown only to a window held upright that would fit turned
+ * (layout/screens.ts `boxOf`); `small` is every other window that fits nothing, a phone already on its side under a
+ * desk-only game among them, so it never names a turn (the YARD kit, 2026-12-20: the hosted King Below told a phone
+ * held sideways to turn to landscape).
+ */
 export const ASK_WORDS: Readonly<Record<Ask, string>> = {
   landscape: "Turn the device to landscape, or widen the window.",
   turn: "Turn the phone.",
-  small: "The window is too small. Make it bigger.",
+  small: "This game needs a bigger window or a bigger screen.",
 };
 
 /**
