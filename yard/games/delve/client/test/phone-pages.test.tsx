@@ -106,6 +106,19 @@ const footOf = (tag: string): { readonly x: number; readonly foot: number; reado
   return { x: n("left"), foot: n("top"), w: n("max-width") };
 };
 
+/** The inner markup of the div whose opening tag starts at `from`. */
+const innerDiv = (markup: string, from: number): string => {
+  const start = markup.indexOf(">", from) + 1;
+  let depth = 1;
+  const re = /<div[\s>]|<\/div>/g;
+  re.lastIndex = start;
+  for (let m = re.exec(markup); m !== null; m = re.exec(markup)) {
+    depth += m[0] === "</div>" ? -1 : 1;
+    if (depth === 0) return markup.slice(start, m.index);
+  }
+  throw new Error("an unclosed div");
+};
+
 const near = (a: Rect, b: Rect, what: string): void => {
   for (const k of ["x", "y", "w", "h"] as const) expect(Math.abs(a[k] - b[k]), `${what}: ${k} ${a[k]} against ${b[k]}`).toBeLessThanOrEqual(1);
 };
@@ -916,6 +929,27 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       const r = boxOf(`"${h2[0]![1]}"`);
       const text = h2[0]![2]!.replaceAll("&#x27;", "'");
       expect(r.h, `${at(s)} "${text}"`).toBeGreaterThanOrEqual(wrap(text, 12, r.w, "display").lines * lineH(12));
+    }
+  });
+
+  // Regression (verify-r1, blocking): with a wall standing on the seam's face, a phone's block (a finger wide) wrapped the
+  // wall's after chip under its health, and the seam's chip at the face's foot stood over its number ("6"), at 750, 800
+  // and 844 in both browsers.
+  it("stands the seam's chip in the row of marks over a face a thing stands on, the block's own chips alone in it", () => {
+    for (const s of PHONES) {
+      const { markup } = onPhone(frame("fell-face-wall"), s);
+      const blockAt = markup.indexOf('data-block="3"');
+      expect(blockAt, at(s)).toBeGreaterThan(0);
+      const cell = innerDiv(markup, markup.lastIndexOf("<div", blockAt));
+      expect(cell, at(s)).toContain('data-value-of="wall-after:3"');
+      expect(cell, at(s)).not.toContain("data-seam-row");
+      expect(cell, at(s)).not.toContain('data-value-of="seam"');
+      const rowAt = markup.indexOf('data-marks-at="3"');
+      expect(rowAt, `${at(s)}: no row of marks over the face`).toBeGreaterThan(0);
+      const row = innerDiv(markup, markup.lastIndexOf("<div", rowAt));
+      expect(row, at(s)).toContain('data-value-of="seam"');
+      // One seam chip on the page.
+      expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
     }
   });
 });

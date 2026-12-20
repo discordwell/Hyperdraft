@@ -107,6 +107,8 @@ function Block(props: {
   readonly listed: readonly Listed[];
   /** The name of the card laid over this block, if one is. */
   readonly coveredBy: string | null;
+  /** On a phone, the seam's chip of this block stands in the row of marks over it (Course `seamOver`), not in its cell. */
+  readonly seamOver?: boolean;
   readonly act: (key: ActionKey) => void;
   readonly say: Say;
 }) {
@@ -155,9 +157,10 @@ function Block(props: {
       ) : (
         <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4 }} />
       ))}
-      {seamHere !== null && (
+      {seamHere !== null && props.seamOver !== true && (
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
-        // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player).
+        // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
+        // thing standing on the face it stands in that row's marks (Course `seamOver`).
         <div data-seam-row={b.at} aria-hidden={phone || undefined} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
         </div>
@@ -822,6 +825,10 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   const idle = fired === 0 ? (shownTurn?.idle ?? []) : [];
   // The face, when a laid card covers it: its marks stand over it in the forecast's row.
   const face = course.blocks.find((b) => b.face && course.seam.ore > 0 && under.has(b.at)) ?? null;
+  // On a phone, the face a thing stands on: the seam's chip stands in the row of marks over its block, as a laid card's
+  // face's does. Regression (delve-merge verify-r1, fell-face-wall at 750, 800 and 844): in a phone's block, a finger
+  // wide, the wall's after chip wrapped under its health, and the seam's chip at the face's foot stood over its number.
+  const seamOver = isPhone(l) ? (course.blocks.find((b) => b.at === course.len - 1 && b.stands !== null && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
   const wakes = fired === 0 ? wakesOf(shownTurn?.after) : null;
   const floor = digFloor(o, course);
   const diggers = faceDiggers(o);
@@ -848,7 +855,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const name = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid)?.name;
     return op === undefined || op.op !== "loose" || name === undefined ? null : { at: now.at, n: op.n, name };
   })();
-  const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
+  const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
   const wallLine = (wall: { readonly name: string; readonly health: number }): string => `${wall.name} stands with ${wall.health} health.${then}`;
   // On a phone the marks over a block take no press: the block lists them, in the row's order.
@@ -874,7 +881,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
+    return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
   };
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
@@ -903,7 +910,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       {phone && <style>{PHONE_MARKS_CSS}</style>}
       <CourseWindow l={l}>
       {course.blocks.map((b) => (
-        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} />
+        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
       {rowAt.map((at) => {
         const mark = marks.get(at);
@@ -920,6 +927,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={unfiredAt(at)} floor={floor} diggers={diggers} soft={soft} />}
+            {seamOver?.at === at && seamOver.stands !== null && <SeamChip course={course} cover={seamOver.face ? null : { name: seamOver.stands.name, now: true }} floor={floor} diggers={diggers} />}
           </RowMarks>
         );
       })}
