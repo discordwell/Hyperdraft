@@ -4,31 +4,31 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Title and character select",
       "mark": "changed",
-      "why": "One skater, Scuff, so no character select. The title screen is the zine's cover with the title lettered on it, and under it new run, continue, Regular or Hard (the only selector) and the run's seed. Her starting board and its parts are shown. No ascension ladder: Hard is the only step up."
+      "why": "One skater, Scuff, so no character select. The title screen is the zine's cover with the title lettered on it and the game's description under it, the owner's sentence and nothing more (LN535); then new run, continue, Regular or Hard (the only selector) and the run's seed. No ascension ladder: Hard is the only step up."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Neow (run start)",
       "mark": "changed",
-      "why": "The stash under the oldest rail in the city, at Act 1's home, after the first fight (synthesis 6.4): two things left by earlier skaters, of which she takes one, and beside them a third wrapped in a page with DON'T written on it, which she may take as well or leave. The wrapped one is the dark gods' gift, power now and paid later, which is the blessing with a cost. No blessing-giver: Velvet sits on the rail, and the gods speak from under it."
+      "why": "The stash under the oldest rail in the city, at Act 1's home, after the first fight (synthesis 6.4): two things left by earlier skaters, of which she takes one, and beside them a third wrapped in a page with DON'T written on it, which she may take as well or leave. The wrapped one is the dark gods' gift, power now and paid later, which is the blessing with a cost. No blessing-giver: Velvet sits on the rail, and the gods make their offer from under it."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Map",
       "mark": "changed",
-      "why": "The zine's page (synthesis 6.1): a hand-drawn double page of the act's place, in many skaters' inks, with her own pen line on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, drawn by its kind with a key of plain words (Fight, Hard fight, Stash, Rest, Shop, Boss); each fight named by its spot and drawn with its party's face and the spot's shape; the boss drawn big at the far edge; the way taken in her pen, the ways open in dotted pencil, the ways shut scribbled over or marked BUST; opened from any screen. Drawing on the map is left out: the page is already drawn on by everyone who had it."
+      "why": "The zine's page (synthesis 6.1): a hand-drawn double page of the act's place, in many skaters' inks, with her own pen line on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, drawn by its kind with a key of plain words (Fight, Hard fight, Stash, Rest, Shop, Boss); each fight named by its spot and drawn with its party's face and the spot's shape; the boss drawn big at the far edge; the way taken in her pen, the ways open in dotted pencil, the ways shut scribbled over; opened from any screen. Drawing on the map is left out: the page is already drawn on by everyone who had it."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Top bar (every screen)",
       "mark": "changed",
-      "why": "Skin (her health), coin, cans, board parts, the act, the deck and the zine. One count is the game's own: what she owes the dark gods, shown as the cracks of dark light in her board. No ascension and no keys."
+      "why": "Her health, coin, cans, board parts, the act, the deck and the zine. One count is the game's own: what she owes the dark gods, shown as the cracks of dark light in her board. No ascension and no keys."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat",
       "mark": "changed",
-      "why": "A fight is a session at a spot: tricks played as a line, landed or bailed, with the spin toward a 720 shown, foes' intents over them, and the spot's optional trick with what it pays. No timer (L75). Its rules are T3's; the reference's intents, hover text, piles, statuses under each body and the end turn control are kept."
+      "why": "A fight is a session at a spot: tricks played into one line, which she lands on a foe or rides on through the foes' turn. Riding on keeps every trick and costs her their hits (LN501). The line shows how far each kind of trick has built toward its Ultimate (spin's is the 720; LN509, LN533), foes show their intents, and the spot shows its optional trick with what it pays. No timer (L75). Its rules are T3's; the reference's intents, piles, statuses under each body and the end turn control are kept, and every rule word and marked thing shows its explanation when pointed at and opens its wiki page on a click (LN496, LN536, LN537)."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -38,13 +38,14 @@
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat rewards",
-      "mark": "ours"
+      "mark": "changed",
+      "why": "Coin within a range, more after a hard fight and more again after a boss (LN540), sometimes a can, and a pick of tricks; a board part after a hard fight or a boss. No keys: there is no fourth act to unlock."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Rest site",
       "mark": "changed",
-      "why": "The Rest stop, a squat skaters have used for years: rest, or fix the board, which improves one trick. The dark gods make their offer here too, from the dark, and it can be refused."
+      "why": "The Rest stop, a squat skaters have used for years: rest, or fix the board, which upgrades one trick. The dark gods make their offer here too, from the dark, and it can be refused."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -55,7 +56,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Event (? room)",
       "mark": "changed",
-      "why": "No room of its own. A spot's story is the way into its fight (the zine's note on it, or the first thing someone there says), and its choice is the fight's optional trick, which says what it pays and pays at once. The one offer with a cost and a gain, the dark gods', is made at the stash and at every Rest, with yes and no."
+      "why": "No room of its own. A spot's story is the way into its fight (its picture, the first thing someone there says, or a note in the zine), and its choice is the fight's optional trick, which says what it pays and pays at once. The one offer with a cost and a gain, the dark gods', is made at the stash and at every Rest, and can be refused."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -76,7 +77,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Death and victory",
       "mark": "changed",
-      "why": "The loss is one picture by act and one line (synthesis 8.5); the win is the ending (8.4), whose fourth picture reads what the run did. Then the run summary, which lists every bargain with the dark gods as declined, paid or let off. No score and no unlocks."
+      "why": "The loss is one picture by act, Act 3's with an Attendant's line, then Wheels picking up the zine with no words (synthesis 8.5). The win is the ending (8.4), whose fourth picture reads whether the gods let a debt go this run, by an Ultimate of any kind. Then the run summary, which lists every gift of the dark gods as refused, paid or let go. No score and no unlocks."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -141,19 +142,19 @@
       "table": "docs/yard/only-skating/research/parity.json",
       "screen": "The session: the skating screen and its display",
       "mark": "changed",
-      "why": "The fight screen shows the line as it is built, the spin toward a 720 and what a bail would lose. No two-minute timer (L75; the owner's ask T1-session-clock): a session ends when the fight does."
+      "why": "The fight screen shows the line as it is built, how far each kind of trick has built toward its Ultimate, and what riding on will cost her. No two-minute timer (L75; the owner's ask T1-session-clock): a session ends when the fight does."
     },
     {
       "table": "docs/yard/only-skating/research/parity.json",
       "screen": "The chain: how a combo scores and ends",
       "mark": "changed",
-      "why": "T3's: what the line counts, how it is cashed on landing and how a bail loses it. The story asks only that the count is something the player arranges, never cards played."
+      "why": "T3's: what the line counts, what combining kinds of trick pays (LN510), and how it is cashed on landing. Riding on keeps it (LN501). The story asks only that the count is something the player arranges, never cards played."
     },
     {
       "table": "docs/yard/only-skating/research/parity.json",
       "screen": "A bail",
       "mark": "changed",
-      "why": "Skating's own fall, in a fight, costing the line. No rewind effect and none of the founder's bail lines: a foe's reaction is its own."
+      "why": "No fall loses the line: riding on keeps every trick and costs her the foes' hits (LN500 to LN502). Her one fall is the run's end, when her health runs out. No rewind effect and none of the founder's bail lines."
     },
     {
       "table": "docs/yard/only-skating/research/parity.json",
@@ -165,7 +166,7 @@
       "table": "docs/yard/only-skating/research/parity.json",
       "screen": "The end of a session",
       "mark": "changed",
-      "why": "The fight's rewards: coin, a can, a part, a pick of tricks, each taken or left. No going again: a fight is skated once."
+      "why": "The fight's rewards: coin, sometimes a can, a part after a hard fight or a boss, a pick of tricks, each taken or left. No going again: a fight is skated once."
     },
     {
       "table": "docs/yard/only-skating/research/parity.json",
@@ -225,7 +226,7 @@
       "table": "docs/yard/only-skating/research/parity.json",
       "screen": "Options and Game Mods",
       "mark": "changed",
-      "why": "The shell's options. Regular or Hard is the only difficulty choice, and no assist removes a bail."
+      "why": "The shell's options. Regular or Hard is the only difficulty choice."
     }
   ]
 }

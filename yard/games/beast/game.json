@@ -22,6 +22,7 @@
       "yard/games/beast/tsconfig.json",
       "yard/games/beast/game.json",
       "yard/games/beast/audio/cues.ts",
+      "yard/games/beast/audio/audio.test.ts",
       "yard/games/beast/art/subjects/**",
       "yard/games/beast/art/tables.ts"
     ],

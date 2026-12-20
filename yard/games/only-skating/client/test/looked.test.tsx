@@ -333,12 +333,22 @@ describe("the pages between fights", () => {
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
-  it("draw the ending over the act's place, with Wheels's line on a loss", () => {
+  // T2 r3 (2026-12-19): the story keeps no line for a lost run (story 8.5; LN494: the build's "She got further than
+  // most." is cut), so this holds the picture on both endings, and a line of Wheels's on a loss only where the bible
+  // holds one. It no longer asks the bible for a line: it failed T2's end on the line the story cut.
+  it("draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one", () => {
     const lost = page(frame("ending-lost"));
-    expect(tagsWith(lost, "data-region").map((t) => t.value)).toContain("ending-picture");
-    expect(LOSS_LINE).not.toBeNull();
-    expect(words(lost)).toContain(LOSS_LINE!);
-    expect(words(page(frame("ending-won")))).not.toContain(LOSS_LINE!);
+    const won = page(frame("ending-won"));
+    const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
+    expect(regions(lost)).toContain("ending-picture");
+    expect(regions(won)).toContain("ending-picture");
+    expect(regions(won)).not.toContain("captions");
+    expect(LOSS_LINE).toBe(story.strings?.find((x) => x.path === "loss/line")?.text ?? null);
+    if (LOSS_LINE === null) expect(regions(lost)).not.toContain("captions");
+    else {
+      expect(words(lost)).toContain(LOSS_LINE);
+      expect(words(won)).not.toContain(LOSS_LINE);
+    }
   });
 
   // Screen 4: the key named Fight by a star most fights do not wear.

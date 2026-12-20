@@ -26,7 +26,7 @@ import { CORNERED, PREFIX, STARSTRUCK, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
@@ -671,13 +671,16 @@ describe("Hype in a deck that reads none", () => {
     s = play(s, "wait_for_it");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    expect(o.hype).toBe(2);
+    // The Hype Wait For It gives, by its own card (A3 r1: 3, where it gave 2).
+    const raised = KINDS.wait_for_it.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    expect(raised).toBeGreaterThan(0);
+    expect(o.hype).toBe(raised);
     const { markup } = render(s);
-    expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>2<`));
+    expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
     // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
     for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toContain("cards drawn");
-    expect(client.facts.truth(o)[VALUE.hype]).toBe(2);
+    expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
   });
@@ -849,11 +852,21 @@ describe("a card's face on the cage", () => {
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
   // push where it frightens by half of it; Turn It Up's dropped its draw; Buffering's was blank under its picture.
+  // A3 r2 (ask A3-r2-client-moved item 1): Peer Pressure is aimed and reads heads in the cage, 3 a head, and no longer
+  // frightens by a share of the push; the shares are the pool's converters', Carry the Set's half of his Block as bars
+  // and Cage Match's bars as Fright on one thing. Its face drew its 2 and dropped its 3 a head.
   it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
-    const peer = cardNumbers(o, face("peer_pressure"));
-    expect(peer).toEqual([{ glyph: "scare", n: 50, per: "push", scaled: true, as: "share" }]);
-    expect(chipNumber(peer[0]!)).toBe("½×");
-    expect(chipNumber(cardNumbers(o, { card: kindId("peer_pressure"), tier: 1 })[0]!)).toBe("¾×");
+    const carry = cardNumbers(o, face("carry_set"));
+    expect(carry).toEqual([
+      { glyph: "bars", n: 7 },
+      { glyph: "bars", n: 50, per: "block", scaled: true, as: "share" },
+    ]);
+    expect(chipNumber(carry[1]!)).toBe("½×");
+    expect(chipNumber(cardNumbers(o, { card: kindId("cage_match"), tier: 1 })[0]!)).toBe("1½×");
+    expect(cardNumbers(o, face("peer_pressure"))).toEqual([
+      { glyph: "scare", n: 2 },
+      { glyph: "scare", n: 3, per: "cage", scaled: true },
+    ]);
     const turn = cardNumbers(o, face("turn_it_up"));
     expect(turn.map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([
       ["hype", "3", null],
@@ -938,12 +951,15 @@ describe("a thing's hover", () => {
   });
 });
 
-// LN399 (screen.glyphs, carried from T7): Starstruck is on or off (the words' statusCounts "none", LN229), so its chip is
-// its glyph alone, on a thing's line and on any plate; the check's want of a count waits on ask T7-onoff-starstruck.
-describe("a status that is on or off", () => {
-  it("is its glyph alone: Starstruck carries shown none, Cornered what it adds", () => {
-    const chips = statusChips({ [STARSTRUCK]: 1, [CORNERED]: 2 } as never);
-    expect(chips.find((c) => c.glyph === STARSTRUCK)?.shown).toBe("none");
+// LN399 (screen.glyphs, carried from T7): a status's chip draws its count as the words' statusCounts say it (LN229).
+// Starstruck was on or off ("none"), its chip its glyph alone. A3 r1 (synthesis 3, B6; ask A3-r2-client-moved item 2):
+// Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so content/index.ts no longer says it
+// "none" and its chip carries its count as the chassis draws a count; Cornered still says what it adds.
+describe("a status's count on its chip", () => {
+  it("is the count as the words say it: Starstruck carries its stacks, Cornered what it adds", () => {
+    const chips = statusChips({ [STARSTRUCK]: 3, [CORNERED]: 2 } as never);
+    const star = chips.find((c) => c.glyph === STARSTRUCK)!;
+    expect([star.n, star.shown]).toEqual([3, undefined]);
     expect(chips.find((c) => c.glyph === "cornered")?.shown).toBe("adds");
   });
 });

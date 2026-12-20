@@ -6936,8 +6936,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: the coordinating session on the branch yard-kit"
+      "kind": "check",
+      "id": "wiki.rule-word"
     },
     "proposed": []
   },
@@ -6966,6 +6966,1637 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the coordinating session on the branch pelagic-trunk"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4001",
+    "date": "2026-12-19",
+    "quote": "I should be able to ask it to explain how a particular mechanic works and get a clean answer",
+    "rule": "What a game's wiki says of a mechanic is what its engine does: every figure a term gives is one its rules or its note state, or the thing its sentence names, and the cards and trophies it lists as making it are the ones the engine's fights see make it, giving it to whom and in the way the term says.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "wiki.term-makers"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4011",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "On a phone, everything a finger presses (a control, an anchor of words, a card) gives a press area at least the phone's press floor (targets.ts `screen.phone-press`) on its smaller side, on every page at every size of the phone grid.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.phone-press-size"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4012",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "On a phone, no words are given to a resting pointer alone: every anchor of words opens by a finger (a tap, or a hold on what acts), and no title or hover rule shows what a finger cannot.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.phone-no-hover-only"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4013",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "A game drawn in the phone form fits a phone held on its side at every size of the phone grid: the phone box drawn no smaller than the phone form allows, with no ask over it, nothing past the box, no sideways scroll, and words at the phone's floors (targets.ts `screen.phone-text`, `screen.phone-rules`).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.phone-fits"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4014",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "Held upright, a phone-form game asks to be turned, and turned back its run is where it was, the page never drawn again from nothing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.phone-turn"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN492",
+    "date": "2026-12-19",
+    "quote": "We have stable internet back so you can use the local machine. You don't need to use that if it's under load. Use Boat and go ahead and keep the things on Boat but we can start new builds on the local machine.",
+    "rule": "New builds may start on the Mac when it is not under load, and what is on Boat stays on Boat.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this week's machines, not about a game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN493",
+    "date": "2026-12-19",
+    "quote": "You're going to want to send it to codex to do the graphics.",
+    "rule": "Only Skating's graphics are made by the Codex agent, to whom its slice is handed for the visuals.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it names this game's handoff; the every-game rule that a slice goes to Codex for its visuals already stands (5.44)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "Only Skating's graphics are made by the Codex agent, to whom its slice is handed for the visuals."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN494",
+    "date": "2026-12-19",
+    "quote": "a lot of the text is claudeslop. I'll give you an example when I see it but stuff like \"the undecided men live there, and no one has seen them return, and a seeing is not a knowing.\" would be an example.",
+    "rule": "Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.text-reads-as-claudeslop-census",
+      "told": "Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN495",
+    "date": "2026-12-19",
+    "quote": "You don't need to explain a mechanic on a card",
+    "rule": "A card's text says what the card does in the rule's own words and need not explain the mechanic, whose explanation lives in the tooltip and the wiki.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T4's verifier, A1's verifier, A3's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "A card's text says what the card does in the rule's own words and need not explain the mechanic, whose explanation lives in the tooltip and the wiki."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN496",
+    "date": "2026-12-19",
+    "quote": "like every other game, hovering over something should bring up a tooltip and clicking should bring up the wiki.",
+    "rule": "Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.hover-tooltip-click-wiki",
+      "told": "Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN497",
+    "date": "2026-12-19",
+    "quote": "I like the tricks",
+    "rule": "The tricks stand as built: the owner likes them.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it judges this game's own mechanic",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN498",
+    "date": "2026-12-19",
+    "quote": "with multiple types of trick, hitting a 4-of-anything (maybe needs an upgrade?) should be considered enough to satisfy a debt to the dark gods.",
+    "rule": "Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic: kinds of trick and debts to the gods",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.four-of-a-kind-pays-a-debt",
+      "told": "Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN499",
+    "date": "2026-12-19",
+    "quote": "(maybe needs an upgrade?)",
+    "rule": "Whether four of a kind lets a debt go from the start or only once something is upgraded is the designer's to settle on measurement.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN500",
+    "date": "2026-12-19",
+    "quote": "given that you can see damage previews, bailing becomes less of a thing--there's no reason other than poor play that you'll end up bailing; if you can see that you'd bail you just land what you have. If you're going to lose all your tricks there's no real reason to keep riding.",
+    "rule": "The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's bail rule",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.bail-is-no-decision-census",
+      "told": "The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN501",
+    "date": "2026-12-19",
+    "quote": "Like you should keep your tricks you just take damage so it becomes a continue-or-drop mechanic.",
+    "rule": "Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.ride-is-continue-or-drop",
+      "told": "Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN502",
+    "date": "2026-12-19",
+    "quote": "given that you can see damage previews, bailing becomes less of a thing--there's no reason other than poor play that you'll end up bailing",
+    "rule": "Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A1's verifier and A6's mid-check read their stage's result against it, row by row",
+      "told": "Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN503",
+    "date": "2026-12-19",
+    "quote": "also I can't seem to play pressure flip!",
+    "rule": "A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:engine.pressure-flip-unplayable",
+      "told": "A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN504",
+    "date": "2026-12-19",
+    "quote": "and 540 is really good",
+    "rule": "The 540 is a very strong card in the build of 2026-12-16, which is data for tuning and no fault while it does not win a run alone.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it judges one card of this game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN509",
+    "date": "2026-12-19",
+    "quote": "so 4 of any trick is an Ultimate, and that pays a debt.",
+    "rule": "A line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen and in the wiki, and landing an Ultimate pays a debt to the gods.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic and its own word",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.ultimate-pays-a-debt",
+      "told": "A line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen and in the wiki, and landing an Ultimate pays a debt to the gods."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN510",
+    "date": "2026-12-19",
+    "quote": "You should also get bonuses for comboing tricks; you are incentivized to splash a bit but focus on one",
+    "rule": "A line pays a bonus for combining kinds of trick, sized so that the strongest deck focuses on one kind and splashes a little of the others, and neither a one-kind deck nor an even mix is best.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A1's verifier, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A line pays a bonus for combining kinds of trick, sized so that the strongest deck focuses on one kind and splashes a little of the others, and neither a one-kind deck nor an even mix is best."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN511",
+    "date": "2026-12-19",
+    "quote": "you are incentivized to splash a bit but focus on one",
+    "rule": "Where a game has several strategy lines, its rewards make a deck that focuses on one line and splashes a little of the others stronger than a deck of one line alone, and this is measured.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Where a game has several strategy lines, its rewards make a deck that focuses on one line and splashes a little of the others stronger than a deck of one line alone, and this is measured."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN512",
+    "date": "2026-12-19",
+    "quote": "540 is really, really, really good that card is going to carry me solo",
+    "rule": "The 540 carries a run by itself in the build of 2026-12-16, which breaks the rule that no one card wins a run alone, so it is measured alone and brought back until it does not.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about one card of this game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.five-forty-carries-solo-census",
+      "told": "The 540 carries a run by itself in the build of 2026-12-16, which breaks the rule that no one card wins a run alone, so it is measured alone and brought back until it does not."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN513",
+    "date": "2026-12-19",
+    "quote": "because there aren't a lot of trick benefits I'm seeing otherwise",
+    "rule": "Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the only one worth taking.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's kinds of trick",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.other-tricks-pay-too-little-census",
+      "told": "Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the only one worth taking."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN516",
+    "date": "2026-12-19",
+    "quote": "haiku is fine; we have a haiku api key check my other projects.",
+    "rule": "The hosted ask runs on Haiku with an Anthropic key taken from the owner's other projects.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about the site's hosting",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN517",
+    "date": "2026-12-19",
+    "quote": "You can drive a codex 6.3 agent.",
+    "rule": "The session drives a Codex 6.3 agent itself for the graphics, without waiting for the owner's own Codex.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this session works",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN518",
+    "date": "2026-12-19",
+    "quote": "Tell it to make the graphics grimdark",
+    "rule": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN519",
+    "date": "2026-12-19",
+    "quote": "pass on that it should be evoke 40k more directly",
+    "rule": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look and setting",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN520",
+    "date": "2026-12-19",
+    "quote": "(the necrons look like they're weilding fucking plungers FFS)",
+    "rule": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.weapons-read-as-plungers-census",
+      "told": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN521",
+    "date": "2026-12-19",
+    "quote": "Other tricks should have similar mechanics to spins",
+    "rule": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN522",
+    "date": "2026-12-19",
+    "quote": "I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "The 720 is one god trick among several, and each kind of trick has a god trick of its own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "The 720 is one god trick among several, and each kind of trick has a god trick of its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN523",
+    "date": "2026-12-19",
+    "quote": "this is a fault of agents hewing too closely to my description I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.example-built-class-not-built-census",
+      "told": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN528",
+    "date": "2026-12-19",
+    "quote": "some rules for every game--right clicking on a card selection should show upgrades",
+    "rule": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.right-click-shows-upgrades",
+      "told": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN529",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's cards",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upgrades-kinda-suck-census",
+      "told": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN530",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.an-upgrade-is-worth-wanting-census",
+      "told": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN534",
+    "date": "2026-12-19",
+    "quote": "So here's a prime example of claudeslop. It looks like you're trying to fit everything in while making the description terse, like a freshman writing his resume!",
+    "rule": "A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.description-crams-everything-census",
+      "told": "A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN535",
+    "date": "2026-12-19",
+    "quote": "\"In the grim darkness of the far future, there is only skating\" is perfectly sufficient.",
+    "rule": "Only Skating's description, on its title, its page and the shelf, is exactly \"In the grim darkness of the far future, there is only skating\".",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own line",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.hook-there-is-only-skating",
+      "told": "Only Skating's description, on its title, its page and the shelf, is exactly \"In the grim darkness of the far future, there is only skating\"."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN536",
+    "date": "2026-12-19",
+    "quote": "Provide explanations on demand (hover over, right click when in a hover menu holds a description so you can click through.",
+    "rule": "Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.right-click-holds-the-explanation",
+      "told": "Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN537",
+    "date": "2026-12-19",
+    "quote": "Only skating example: if a description of an artifact includes tricks then you can right click to hold that description static (until you click somewhere outside of it) and then hover over other things. so you basically can do like a whole lil nested menu (not infinite recursive forever; a click once you're inside the menu takes you to the wiki).",
+    "rule": "Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.nested-explanations-click-to-wiki",
+      "told": "Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN538",
+    "date": "2026-12-19",
+    "quote": "Shops should offer more cards in general; a problem with these games is that the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight but you're also paying money",
+    "rule": "A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier, A3's fixer, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN539",
+    "date": "2026-12-19",
+    "quote": "card removal (should only show your deck when you click and should allow you to back out)",
+    "rule": "A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:engine.card-removal-on-click-with-back",
+      "told": "A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN540",
+    "date": "2026-12-19",
+    "quote": "Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh; we should be like spire and be a bit random.",
+    "rule": "A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN541",
+    "date": "2026-12-19",
+    "quote": "different games can also have different economies but for now I guess that doing everything spirelike when it comes to eco is fine.",
+    "rule": "For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T3's referee, A1's verifier, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN542",
+    "date": "2026-12-19",
+    "quote": "Honestly the main weakness of Only Skating so far is that it's undercooked; there simply aren't enough cards.",
+    "rule": "Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's pool; the every-game rule on pool breadth already stands (5.43)",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.only-skating-too-few-cards-census",
+      "told": "Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN545",
+    "date": "2026-12-19",
+    "quote": "Only Skating: the first selection should have 3 random artifacts, pick 1.",
+    "rule": "Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's opening",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.first-pick-three-random-artifacts",
+      "told": "Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN546",
+    "date": "2026-12-19",
+    "quote": "I'd like you to try doubling the number of cards! There is going to be some tension re: number of mechanics & card variety. One approach is to look for things that are synergystic in similar ways without being the same, or things that enable multi-strat (e.g. an artifact that makes it so that every time you drink you scry 2).",
+    "rule": "A pool grows without growing its count of mechanics by cards that work together in like ways without being the same card, and by cards and artifacts that join two strategies.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A3's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "A pool grows without growing its count of mechanics by cards that work together in like ways without being the same card, and by cards and artifacts that join two strategies."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN558",
+    "date": "2026-12-19",
+    "quote": "Yeah, Only Skating has the same issues as Her Mark did originally: not enough cards, one mechanic is clearly dominant.",
+    "rule": "Only Skating has too few cards and one mechanic, spin, clearly dominates it, as Her Mark's first pool did.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's pool; the every-game rules on pool breadth and depth already stand (5.38)",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.too-few-cards-one-mechanic-dominant-census",
+      "told": "Only Skating has too few cards and one mechanic, spin, clearly dominates it, as Her Mark's first pool did."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN559",
+    "date": "2026-12-19",
+    "quote": "I want to have you try at this and also have a Codex 6.3 Astra try at this.",
+    "rule": "The fix of the gifts and of the tricks is attempted twice, whole and apart, once by the session's own agents and once by a Codex 6.3 Astra agent, and both attempts are kept and shown.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this game's mechanic round is run",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "The fix of the gifts and of the tricks is attempted twice, whole and apart, once by the session's own agents and once by a Codex 6.3 Astra agent, and both attempts are kept and shown."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN560",
+    "date": "2026-12-19",
+    "quote": "None of them are game winners. They are kind of nice. They are nice to have throughout the act and then they come due at the absolute worst possible time in the boss fight. If you land the 720 it's pure upside. If you have the ability to land a 720 consistently, it is pure upside to take it near the beginning, to even seek out campfires.",
+    "rule": "A gift as built is solved before it is offered: for a deck that lands a 720 at will it is pure upside to take early, and for any other deck it is a small help all act that comes due at the worst time, the boss.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.gifts-solved-upside-or-trap-census",
+      "told": "A gift as built is solved before it is offered: for a deck that lands a 720 at will it is pure upside to take early, and for any other deck it is a small help all act that comes due at the worst time, the boss."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN561",
+    "date": "2026-12-19",
+    "quote": "The thing is, unless you crash out and lose your streak, which is completely avoidable because you can always choose to land it, you basically never have to pay that debt until the very end so it comes due at the worst possible time.",
+    "rule": "A debt as built never comes due before the boss, because its only earlier trigger, a bail, is always avoidable.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.debt-never-due-before-the-boss-census",
+      "told": "A debt as built never comes due before the boss, because its only earlier trigger, a bail, is always avoidable."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN562",
+    "date": "2026-12-19",
+    "quote": "If you have a deck that has that ability, even if you have one 540, you can find some easy enemy and just burn a little bit of health against them to stack it up and eventually just get there.",
+    "rule": "A debt cannot be cleared by dragging out a fight against an easy enemy, burning a little health to stack a line until the feat lands.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.debt-cleared-by-stalling-census",
+      "told": "A debt cannot be cleared by dragging out a fight against an easy enemy, burning a little health to stack a line until the feat lands."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN563",
+    "date": "2026-12-19",
+    "quote": "The problem is we also don't want to force a situation where players are incentivized to just stall on weak enemies.",
+    "rule": "No rule rewards stalling on a weak enemy, so nothing a player wants is earned by prolonging a fight that is already won.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A1's verifier and A6's mid-check read their stage's result against it, row by row",
+      "told": "No rule rewards stalling on a weak enemy, so nothing a player wants is earned by prolonging a fight that is already won."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN564",
+    "date": "2026-12-19",
+    "quote": "The thing is I love the theming so I want you to fix the mechanic and not get rid of it.",
+    "rule": "The gifts of the dark gods stay, theme and all, and the mechanic under them is fixed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee and T4's verifier read their stage's result against it, row by row",
+      "told": "The gifts of the dark gods stay, theme and all, and the mechanic under them is fixed."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN565",
+    "date": "2026-12-19",
+    "quote": "Also the cards that give you a debt are generally kind of shit. Honestly they would not be bad in a deck that was consistently able to pay off. The problem is, there's like an \"Oh, gain 2 energy and draw 2 cards.\" Okay that's cool. The problem is that that lets you play the thing that gets you out from the debt that you just took. If you don't have the ability to pay debt consistently, you're kind of fucked taking those. It's a big hit and it's not a very good power.",
+    "rule": "A gift's power is worth its price to a deck that will have to pay the debt, and a gift is more than the fuel for clearing the debt it brings.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.gifts-weak-for-their-debt-census",
+      "told": "A gift's power is worth its price to a deck that will have to pay the debt, and a gift is more than the fuel for clearing the debt it brings."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"generally\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN566",
+    "date": "2026-12-19",
+    "quote": "Also the way that if you beat the bailiff, he takes the gift away. Again that really just reinforces that either you're in the golden \"pay it off consistently\" mode or you'd better not be a heretic.",
+    "rule": "Beating the Bailiff does not simply take the gift away, since that leaves only two sorts of player, the one who clears every debt and the one who never takes a gift.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.bailiff-takes-the-gift-census",
+      "told": "Beating the Bailiff does not simply take the gift away, since that leaves only two sorts of player, the one who clears every debt and the one who never takes a gift."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN567",
+    "date": "2026-12-19",
+    "quote": "The more I talk about it that way, this is kind of appealing to me because, yeah, in 40k you're an absolute dipshit if you're praying to the dark gods. Chaos just never works out well. So it's like you really do have to have your shit together before you go beseeching chaos. I don't know. The problem is, then, it becomes like a mechanic that's just solved.",
+    "rule": "Dealing with the dark gods rarely ends well and asks a player to have her deck in order first, yet the choice stays a live one from run to run and is never solved.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T5's players and A6's mid-check read their stage's result against it, row by row",
+      "told": "Dealing with the dark gods rarely ends well and asks a player to have her deck in order first, yet the choice stays a live one from run to run and is never solved."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN568",
+    "date": "2026-12-19",
+    "quote": "I do want more with other tricks. I want them to have more, like, parody. Right now it's just all about the spins",
+    "rule": "Grabs, flips and grinds stand level with spins in what they do and what they are worth.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A1's verifier, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Grabs, flips and grinds stand level with spins in what they do and what they are worth."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN569",
+    "date": "2026-12-19",
+    "quote": "it's possible that after the first gift, forcing more difficult clear conditions (or something where you force them to do a clear condition that they haven't done to clear the next gift) is worth it. So, like, each of 4 grabs, 4 flips, 4 spins, and 4 grinds.",
+    "rule": "A later debt may ask more than the first to be let off, for example an Ultimate of a kind not yet used to clear one, across four grabs, four flips, four spins and four grinds.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN570",
+    "date": "2026-12-19",
+    "quote": "I'm going to play maybe once more but check my play.",
+    "rule": "The session reads the owner's recorded runs of Only Skating and tells him what they show.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is a request to the session",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN571",
+    "date": "2026-12-19",
+    "quote": "I did something very risky last time where I took it at the campfire before the act boss, which meant I was forced to face the bailiffs. I was honestly not playing very well, basically just freaking gambling. This is unfortunately the problem with balancing around myself: I tend to play greedy and play risky, as opposed to an actual roguelike streak player.",
+    "rule": "The owner plays greedy and risky, so his runs are read as one player's, and a game is balanced against a careful strong player who plays for a streak as well.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A5's seat, A6's mid-check and A7's players read their stage's result against it, row by row",
+      "told": "The owner plays greedy and risky, so his runs are read as one player's, and a game is balanced against a careful strong player who plays for a streak as well."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN572",
+    "date": "2026-12-19",
+    "quote": "But essentially all my runs went the same way: I either hit the consistent 720 ability and took off or I just got wrecked.",
+    "rule": "A run does not come down to the one question of whether the deck lands a 720 at will, so a run without it has other ways to win and a run with it is still tested.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.runs-720-or-wrecked-census",
+      "told": "A run does not come down to the one question of whether the deck lands a 720 at will, so a run without it has other ways to win and a run with it is still tested."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN573",
+    "date": "2026-12-19",
+    "quote": "Some of the gifts are also significantly better than others.",
+    "rule": "The gifts are near enough in worth that each is taken by some deck, and none is plainly better than the rest.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.gifts-uneven-census",
+      "told": "The gifts are near enough in worth that each is taken by some deck, and none is plainly better than the rest."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN574",
+    "date": "2026-12-19",
+    "quote": "when you hit that 720, you just do so much damage because it goes from x2 to x4, that Once you have a deck that can consistently clear debt to the Dark Gods, it's also a deck you can just win the game with.",
+    "rule": "The feat that lets a debt go is not also the strongest damage in the game, so a deck that can clear its debts has not thereby won the run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.debt-clearer-is-the-run-winner-census",
+      "told": "The feat that lets a debt go is not also the strongest damage in the game, so a deck that can clear its debts has not thereby won the run."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN575",
+    "date": "2026-12-19",
+    "quote": "Clearly the test players were not able to get those decks consistently and this is why the later enemies have a little bit more health but not that much.",
+    "rule": "The measuring players find the strong deck a person finds in his first runs, and a game whose players miss it is tuned to the wrong strength.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.test-players-missed-the-720-deck-census",
+      "told": "The measuring players find the strong deck a person finds in his first runs, and a game whose players miss it is tuned to the wrong strength."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN576",
+    "date": "2026-12-19",
+    "quote": "Honestly the later enemies will probably just fuck your shit up because, other than the spins, there just aren't a lot of consistent  damage-stacking mechanics.",
+    "rule": "Every kind of trick has a consistent way to stack damage, so later enemies can be beaten by a deck that is not built on spin.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Every kind of trick has a consistent way to stack damage, so later enemies can be beaten by a deck that is not built on spin."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN577",
+    "date": "2026-12-19",
+    "quote": "The problem is, the thing that's going to make this hard is that, thematically, I like it. I like the idea of you taking on. It needs to be a bit more sinister.",
+    "rule": "The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T6's referee and T7's lookers read their stage's result against it, row by row",
+      "told": "The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN578",
+    "date": "2026-12-19",
+    "quote": "I like the sort of intro at the beginning. I basically like the story although it is a bit incoherent unfortunately.",
+    "rule": "The intro and the story are liked and stand, and the story is made to hang together where it does not.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's story",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.story-liked-a-bit-incoherent-census",
+      "told": "The intro and the story are liked and stand, and the story is made to hang together where it does not."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN579",
+    "date": "2026-12-19",
+    "quote": "The skater who's cursed to never, never touch the ground is actually a well-done story beat.",
+    "rule": "The skater cursed never to touch the ground is a story beat that stands.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's story",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN580",
+    "date": "2026-12-19",
+    "quote": "I think it'd be cool for a final Act 4 if there's a redemption arc where she uses this power. The problem is, if she can never touch the ground, she can never land a trick but you can still have a scenario where she's absolutely doing cool tricks.",
+    "rule": "A final Act 4 could hold a redemption arc in which the skater who can never touch the ground uses that curse as a power, never landing a trick and doing tricks all the same.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's story",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN593",
+    "date": "2026-12-19",
+    "quote": "What is \"walk\"? I don't even see the \"walk\" opeion!",
+    "rule": "A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.walk-on-not-seen",
+      "told": "A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN594",
+    "date": "2026-12-19",
+    "quote": "okay you don't need an actual \"walk on\" button; once you move to the next zone the dark gods offers disappear!",
+    "rule": "The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own offer",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.no-walk-on-moving-on-refuses",
+      "told": "The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN595",
+    "date": "2026-12-19",
+    "quote": "What's the reference player doing that I'm not? Is it literally just that they are better at not being super super greedy?",
+    "rule": "The reading of the owner's play says what the reference player did differently on his own starts, choice by choice, and not only how far it got.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN597",
+    "date": "2026-12-19",
+    "quote": "I see walk on; that's fine.",
+    "rule": "The Walk on control at the gods' offer stays as built, and the owner's earlier word that it is not needed (LN594) and that he could not see it (LN593, for this game) are withdrawn.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own offer",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN598",
+    "date": "2026-12-19",
+    "quote": "Eventually I want every trick to have a slightly different identity. There should be cards that are synergistic with different types of tricks.",
+    "rule": "Each kind of trick has its own identity, and the pool holds cards and relics that work with each kind.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Each kind of trick has its own identity, and the pool holds cards and relics that work with each kind."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN599",
+    "date": "2026-12-19",
+    "quote": "The primary challenge of stacking all trick types at once is that you basically lose out: you lose one of each trick type you have. Every turn if you stay, you lose one flip, you lose a grip, you lose a spin, and you lose a grind.",
+    "rule": "Every turn she stays on the board, the line loses one trick of each kind it holds, so holding every kind at once is the hard thing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Every turn she stays on the board, the line loses one trick of each kind it holds, so holding every kind at once is the hard thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN600",
+    "date": "2026-12-19",
+    "quote": "there are grip tricks and then grip strength. If you land a grip trick it shows up in the trick bar but the grip strength shows up to the side. These are separate things. Actually we're going to call the trick hands. Instead of grip we're going to call it hands. Every time you do a hands trick, you land one grip and grip works the same way that it does now. It basically protects you if you're taking damage from wiping out.",
+    "rule": "The kind of trick called grab is named Hands, each Hands trick landed gives one Grip, and Grip is a count of its own, shown beside the trick bar, that lets her take a hit without wiping out as it does now.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier, A3's fixer, W1's lookers and G2's lookers read their stage's result against it, row by row",
+      "told": "The kind of trick called grab is named Hands, each Hands trick landed gives one Grip, and Grip is a count of its own, shown beside the trick bar, that lets her take a hit without wiping out as it does now."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN601",
+    "date": "2026-12-19",
+    "quote": "Ultimately I want you to make a lot more cards. I want it to scale harder, with basically more powerful enemies at the end.",
+    "rule": "The game has many more cards, scales harder and ends on much more powerful enemies.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer, A4's fixer, A6's mid-check, F1's lookers and F3's mid-check read their stage's result against it, row by row",
+      "told": "The game has many more cards, scales harder and ends on much more powerful enemies."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN602",
+    "date": "2026-12-19",
+    "quote": "It's kind of the spire-style design where you have to greed a little bit. You can't just play it safe the whole way throughout. Otherwise you're kind of screwed at the very end. You have to build a strong deck, which promotes greed: basic roguelike mechanics.",
+    "rule": "A run that plays safe the whole way loses at the end, so a player has to take risks along the way to build a deck strong enough to finish.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A5's seat, A6's mid-check and F3's mid-check read their stage's result against it, row by row",
+      "told": "A run that plays safe the whole way loses at the end, so a player has to take risks along the way to build a deck strong enough to finish."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN603",
+    "date": "2026-12-19",
+    "quote": "Relics and Dark God's gifts should be slightly more impactful. Compare these with other games. None of these relics really feel okay. The Dark God's Wheels actually is really powerful. The one that gives you more damage for every Dark God's blessing, that one actually is strong.",
+    "rule": "Relics and the gods' gifts are stronger than they are, held against other games' relics, with the Dark God's Wheels and the one that adds damage for every blessing as the two that already feel right.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.relics-and-gifts-more-impactful-census",
+      "told": "Relics and the gods' gifts are stronger than they are, held against other games' relics, with the Dark God's Wheels and the one that adds damage for every blessing as the two that already feel right."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN604",
+    "date": "2026-12-19",
+    "quote": "So trick identities: Spin is the one that helps you the most with damage.",
+    "rule": "Spin is the kind that does the most for damage.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Spin is the kind that does the most for damage."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN605",
+    "date": "2026-12-19",
+    "quote": "Every trick that you land gives you a +0.25 multiplier or every trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin it jumps to a 0.5 multiplier. Landing that 720 immediately should give you an extra 2x and then after that it is +0.5 for everything of Spin.",
+    "rule": "Spin's figures as he gave them are a quarter more for each trick, an immediate extra two times at a 720 and a half more for each spin after it.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN606",
+    "date": "2026-12-19",
+    "quote": "This should be like a little tutorial. I don't know. Maybe if you hover over the trick it'll explain. It of course should link to the wiki but there it says Spin is the best for dealing large damage.",
+    "rule": "Hovering a kind of trick says in a line what that kind is for, as a small tutorial would, and links to its wiki page.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G2's lookers, G4's lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "Hovering a kind of trick says in a line what that kind is for, as a small tutorial would, and links to its wiki page."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN607",
+    "date": "2026-12-19",
+    "quote": "Grind is the block one. Say a grind by itself isn't anything special but grind will often help you block; most of the grind cards I've noticed have block as well. Keep amping up the cards and relics that do block with grind.",
+    "rule": "Grind is the kind that blocks, and more cards and relics give Block through grinds.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Grind is the kind that blocks, and more cards and relics give Block through grinds."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN608",
+    "date": "2026-12-19",
+    "quote": "You could have a card that gives you block based on how many grinds you landed.",
+    "rule": "A card could give Block by how many grinds the line holds.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN609",
+    "date": "2026-12-19",
+    "quote": "I think I explained hands. Say Each hands trick landed gives you one grip; grip lets you take damage without wiping out.",
+    "rule": "Hands is the kind that keeps her on the board, since each Hands trick gives a Grip and a Grip takes a hit that would wipe her out.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Hands is the kind that keeps her on the board, since each Hands trick gives a Grip and a Grip takes a hit that would wipe her out."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN610",
+    "date": "2026-12-19",
+    "quote": "Flip is kind of the meta one. Every flip landed prevents one decay.",
+    "rule": "Flip is the kind that protects the line, since every flip landed prevents one decay.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Flip is the kind that protects the line, since every flip landed prevents one decay."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN611",
+    "date": "2026-12-19",
+    "quote": "So if we want to make things hard for the player: maybe at first to impress the dark gods you need to get either a four-of-a-kind or a Hat trick (3 different types of trick). So that's Act 1. In Act 2 you need the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you need the Emperor's Own Groove: 4 of each!",
+    "rule": "The feat that clears a debt grows by act, a four of a kind or a Hat Trick of three different kinds in Act 1, the 4x4 of four of a kind and one each of the others in Act 2, and the Emperor's Own Groove of four of each in Act 3.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier, A4's fixer, A6's mid-check and F1's lookers read their stage's result against it, row by row",
+      "told": "The feat that clears a debt grows by act, a four of a kind or a Hat Trick of three different kinds in Act 1, the 4x4 of four of a kind and one each of the others in Act 2, and the Emperor's Own Groove of four of each in Act 3."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN612",
+    "date": "2026-12-19",
+    "quote": "There should be 8 dark blessings total, or at least in a single playthrough you can get up to eight. This means that we will need stronger relics, more cards, and more powerful trick-based cards. So you can get up to two Dark God blessings per act so your last Dark God's blessings come in Act Four.",
+    "rule": "A run can take up to eight blessings of the dark gods, two an act across four acts.",
+    "mark": "owner-number",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.owner-numbers",
+      "told": "A run can take up to eight blessings of the dark gods, two an act across four acts."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN613",
+    "date": "2026-12-19",
+    "quote": "There is a secret ending: an Act 4. You normally can get to Act 4. Act 4 is just a fire, and the final skate park (the one that Trazyn is hiding), which has a boss fight with Velvet.",
+    "rule": "There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own story",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer, F1's lookers and F5's lookers read their stage's result against it, row by row",
+      "told": "There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN614",
+    "date": "2026-12-19",
+    "quote": "The skate park has you fighting Velvet, but she has such low HP that you're basically just going to clobber her in one turn, so the implication is that you need to be doing tricks. And since you can get the final two blessings of the Dark Gods at the campfire right beforehand (and when I say campfire it doesn't actually mean campfire), I'm just doing the Dark Souls thing of calling any rest area a campfire or bonfire.",
+    "rule": "Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN615",
+    "date": "2026-12-19",
+    "quote": "You have to clear them in a single turn because you're going to be doing so much damage that you just wipe Velvet and the Bailiff off the board. But basically you have to do the Emperor a double Emperor's Own, which will clear two debt. The game shouldn't say this 100% but in Act One if you ever have two debts and you have the 720 or multi-trick equivalent from other tricks, then it says, \"Land X more to clear debt, to clear both debts.\" And of course if you have three deaths, you can land a triple.",
+    "rule": "One feat clears one debt, a double feat in one line clears two and a triple three, and the screen says how many more to land to clear the next debt without the rule being spelled out up front.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and G2's lookers read their stage's result against it, row by row",
+      "told": "One feat clears one debt, a double feat in one line clears two and a triple three, and the screen says how many more to land to clear the next debt without the rule being spelled out up front."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN616",
+    "date": "2026-12-19",
+    "quote": "The final skate park has bonuses for every type of skate area. Also more skate parks should be double.",
+    "rule": "A skate area gives a bonus to its kind of trick, more of them carry two kinds, and the last park carries every kind.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers, A4's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "A skate area gives a bonus to its kind of trick, more of them carry two kinds, and the last park carries every kind."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN617",
+    "date": "2026-12-19",
+    "quote": "The symbols should be clear. The symbols should be the same symbol as the trick: a flip could be a halfpipe symbol and a spin could be a little circle or an arrow circle. It needs to be visually less confusing.",
+    "rule": "A skate area's symbol is the same symbol as its kind of trick, and each kind has one clear symbol everywhere it is shown.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.one-symbol-a-kind-everywhere",
+      "told": "A skate area's symbol is the same symbol as its kind of trick, and each kind has one clear symbol everywhere it is shown."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN618",
+    "date": "2026-12-19",
+    "quote": "I'm thinking the bonuses are just like: the grip bonus would be that every grip reduces the additional damage that enemies do for being on your board",
+    "rule": "The spot bonuses as he sketched them are Grip cutting the riding damage, three Block a grind, each flip protecting one more symbol, spin's step a third and two thirds after the 720, and an Ultimate park where two tricks of a kind in a turn give one more trick that turn.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN619",
+    "date": "2026-12-19",
+    "quote": "the additional damage that enemies do for being on your board , which should be exponential. The first turn it's 2, then 4, then 8, then 16. It really pushes you to not be on your board forever.",
+    "rule": "Foes do extra damage for every turn she stays on her board, and it doubles each turn, so no ride goes on forever.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A6's mid-check read their stage's result against it, row by row",
+      "told": "Foes do extra damage for every turn she stays on her board, and it doubles each turn, so no ride goes on forever."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN620",
+    "date": "2026-12-19",
+    "quote": "So Velvet, once you beat her the first time, she goes down to 1HP. Then when you hit her again basically a demon comes out because She's a demon host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you have a normal boss fight With the final, actual final, true boss",
+    "rule": "Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own story",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN621",
+    "date": "2026-12-19",
+    "quote": "if you have all eight blessings of the Dark Gods free and clear (and that requires that you have them when she has 1 HP), you have to hit the Emperor's own twice. You have to hit the 8x4. The bailiffs are, of course, attacking you and doing the typical bailiff things Kind of weak but they scale very quickly, basically punishing you for sticking around too long, and then you still have the turn scaling.",
+    "rule": "With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T5's players, A4's fixer, F1's lookers and F3's mid-check read their stage's result against it, row by row",
+      "told": "With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN622",
+    "date": "2026-12-19",
+    "quote": "But if you can land the double Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her. Basically because you just kicked the shit out of the Dark Gods, okay? You are the equivalent of Grok and Mork beating up Nurgle. You skated that hard. This is mostly convincing her that Chaos absolutely let her off easy with an ironic gift instead of just the usual horrible mutations And she absolutely should make use of it. And then you make out with her and then it shows her in a naval officer's uniform as a drop pod ship pilot, ferrying space marines to the battlefield.",
+    "rule": "The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own story",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, A4's fixer, F1's lookers, F5's lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN624",
+    "date": "2026-12-19",
+    "quote": "Oh and each type of trick corresponds to a different chaos god. Khorn is spins, of course, because damage. Grind is nurgle because tanky. Flips are slaanesh because it's the pursuit of sensation (they're the meta one that helps you land more tricks). Hands are tzeentch; the grip mechanic allows you to keep chasing tricks kind of like a doomed sorcerer's pursit of forbidden knowledge.",
+    "rule": "Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own world",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T4's verifier, T6's referee, T7's lookers, A3's fixer, G1's art lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN625",
+    "date": "2026-12-19",
+    "quote": "Taking a blessing is *usually* a trap. The secret ending is for if you specifically build around it and have a strong deck.",
+    "rule": "Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A6's mid-check and F3's mid-check read their stage's result against it, row by row",
+      "told": "Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN626",
+    "date": "2026-12-19",
+    "quote": "Agreed on the test; you can have a test player for the endgame that is simply placed at the endgame as though it played greedily and successfully.",
+    "rule": "The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
+      "told": "The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN627",
+    "date": "2026-12-19",
+    "quote": "I think you can build off of the completed & nearly completed designs because those are still going to be improvements over the current game!",
+    "rule": "The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this game's mechanic round is run",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee reads its stage's result against it",
+      "told": "The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN628",
+    "date": "2026-12-19",
+    "quote": "My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.",
+    "rule": "What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts."
     },
     "proposed": []
   }

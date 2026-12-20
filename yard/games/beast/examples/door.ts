@@ -8,9 +8,9 @@
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5;
 // the thing with a thousand eyes' 29 and 11 (content/things.ts). The cards are the pack's (mechanics/cage/cards.ts):
-// Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Steel Bars 10, Hello, Everybody! frightens
-// every loose thing 2 and is Loud 2, Lights Out is Loud 5, Bump in the Night frightens every loose thing 3, Duck and
-// Take Cover are 5 and 8 Block. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
+// Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Hello, Everybody! frightens every loose thing 2
+// and is Loud 2, Duck is 5 Block. A3 r1: a find's numbers are its pool part's, so an example reads them from the card
+// (`n`, `loudOf`): Steel Bars' bars, Jump Scare's and Found You!'s Fright and Loud, Lights Out's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
 // holds a quiet Block card has one among its first five, so the first hand's rule (promise 13) moves nothing. A cage's
 // state is read as the screen shows it (`observed`, cage/words.ts `CageView`): `things.<n>` in board order, `door` the
 // end of the turn's forecast.
@@ -18,13 +18,24 @@
 import type { CaseId, DeckEntry, ExampleSetup, Json, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
-import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import type { DoorForecast } from "../mechanics/cage/words.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 /** A deck card: its label and its kind, at its base face. */
 const card = (label: string, key: KindKey): DeckEntry => ({ label, card: kindId(key), upgraded: false });
+
+/** A kind's number for a cage word at its base face, or 0 where it has none (A3 r1: the finds' numbers are their parts'). */
+const n = (k: KindKey, word: string): number => ((KINDS[k] as Kind).base.ops.find((o) => "cage" in o && o.cage === word) as { readonly n: number } | undefined)?.n ?? 0;
+/** A kind's Loud at its base face. */
+const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
+/** Steel Bars' bars, and the cell of Steel Bars and Put Up Bars. */
+const STEEL = n("steel_bars", "bars");
+const STEEL_AND_BARS = STEEL + 6;
+/** Jump Scare then Found You! on the Rat Swarm (nerve 19): what lands on it, and on the Hall Moth beside it. */
+const RATS = n("jump_scare", "scare") + n("jump_scare", "scareLoose") + loudOf("jump_scare") + n("found_you", "scare") + loudOf("found_you");
+const BESIDE = n("jump_scare", "scareLoose") + loudOf("jump_scare") + loudOf("found_you");
 
 /** A fight of the pack on Regular, the Beast whole (70) with no prize money, the deck drawn in its listed order. */
 function fight(room: CaseId, deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): ExampleSetup {
@@ -79,13 +90,17 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     title: "The Keter thing pushes 11 and the Safe moth 4; in the cage the moth pushes the bars with its own 4",
     teaches: [],
     // A Thousand Eyes: the eyes (Keter) and a Hall Moth (Safe).
-    setup: fight(fightId("eyes"), [card("LightsOut", "lights_out"), card("Bump", "bump"), card("BarsA", "put_up_bars")], { enemies: { Eyes: 1, Moth: 2 } }),
+    // A3 r1: four Surprise! on the eyes, so the starter's numbers alone bring the moth to its nerve exactly.
+    setup: fight(fightId("eyes"), [card("Hello", "hello"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: { Eyes: 1, Moth: 2 } }),
     script: [
       { expect: [seen("things.0.cls", "keter"), ...thing(0, { push: 11 }), seen("things.1.cls", "safe"), ...thing(1, { push: 4 }), seen("push", 0)] },
-      // Loud 5 on both, then 3 on every loose thing: the moth at its nerve exactly, with no panic.
-      play("LightsOut"),
-      play("Bump"),
-      { expect: [...thing(1, { fright: 8, panic: 0, push: 4, inCage: true }), ...thing(0, { fright: 8, inCage: false }), seen("push", 4)] },
+      // 2 and Loud 2 on both, then four Surprise! on the eyes, Loud 1 each: the moth at its nerve exactly, with no panic.
+      play("Hello"),
+      play("SurpriseA", "Eyes"),
+      play("SurpriseB", "Eyes"),
+      play("SurpriseC", "Eyes"),
+      play("SurpriseD", "Eyes"),
+      { expect: [...thing(1, { fright: 8, panic: 0, push: 4, inCage: true }), ...thing(0, { fright: 4 + 4 * 6, inCage: false }), seen("push", 4)] },
     ],
   },
 
@@ -170,10 +185,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [...thing(0, { panic: 3, push: 7, inCage: true }), ...thing(1, { panic: 3, push: 7, inCage: true }), ...thing(2, { fright: 6, inCage: false }), seen("push", 14)] },
       play("Steel"),
       play("BarsA"),
-      { expect: [seen("bars", 16)] },
+      { expect: [seen("bars", STEEL_AND_BARS)] },
       end(),
-      // One cell of two, which takes all 16 bars, though they pushed 14. Moth3 hits for 4.
-      { expect: [events("shut:2", "taken:16"), { check: "enemies", are: ["Moth3"] }, seen("cells", 1), seen("caged", 2), seen("bars", 0), seen("push", 0), seen("things.0.inCage", false), { check: "hp", is: 66 }] },
+      // One cell of two, which takes every bar, though they pushed 14. Moth3 hits for 4.
+      { expect: [events("shut:2", `taken:${STEEL_AND_BARS}`), { check: "enemies", are: ["Moth3"] }, seen("cells", 1), seen("caged", 2), seen("bars", 0), seen("push", 0), seen("things.0.inCage", false), { check: "hp", is: 66 }] },
     ],
   },
   {
@@ -282,12 +297,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       enemies: { Rats: 1, Moth: 2 },
     }),
     script: [
-      // 12 and Loud 3: the swarm at 15 of 19, the moth at 3.
+      // Jump Scare on the swarm, its splash and Loud on both; Found You! runs it in, past its nerve, pushing its 7 and its
+      // panic against no bars.
       play("Jump", "Rats"),
-      // 9 more runs the swarm in at 24, and Loud 2 takes it to 26: 7 past its nerve, pushing 7 and 7 against no bars.
       play("Found", "Rats"),
       play("Cover"),
-      { expect: [...thing(0, { fright: 26, panic: 7, push: 14, inCage: true }), ...thing(1, { fright: 5, inCage: false }), seen("door.press", "burst")] },
+      { expect: [...thing(0, { fright: RATS, panic: RATS - 19, push: 7 + RATS - 19, inCage: true }), ...thing(1, { fright: BESIDE, inCage: false }), seen("door.press", "burst")] },
       end(),
       { expect: [...thing(0, { fright: 9, panic: 0, inCage: false, out: 1 })] },
     ],
@@ -504,10 +519,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("SurpriseC", "Guard1"),
       play("Steel"),
       play("BarsA"),
-      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", 16)] },
+      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", STEEL_AND_BARS)] },
       end(),
       // Guard2's Baton lands; the fight goes on.
-      { expect: [events("shut:1", "taken:16"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
+      { expect: [events("shut:1", `taken:${STEEL_AND_BARS}`), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 64 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),
@@ -533,7 +548,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Steel"),
       play("BarsA"),
       end(),
-      { expect: [events("shut:2", "taken:16"), { check: "gold", is: 0 }] },
+      { expect: [events("shut:2", `taken:${STEEL_AND_BARS}`), { check: "gold", is: 0 }] },
       // Moth3 at 6: 5 and Loud 1 send it in, 4 past its nerve, pushing 8 against 12 bars.
       play("SurpriseC", "Moth3"),
       play("BarsB"),

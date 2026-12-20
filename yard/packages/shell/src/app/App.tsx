@@ -17,6 +17,7 @@ import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
 import { swallowReleaseClick } from "../ui/click.ts";
+import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -320,7 +321,8 @@ export function App() {
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         e.preventDefault();
-        if (e.pointerType === "mouse") {
+        // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
+        if (kindOfPointer(e.pointerType) !== "touch") {
           e.stopPropagation();
           swallowClick.current = true;
           store.skip();

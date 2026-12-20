@@ -5,7 +5,7 @@ import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Gam
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CardData, CardGroup, CaseData, Route, RouteRole, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, TROPHY_KEYS } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 
@@ -17,7 +17,8 @@ const extra = (o: Obj, known: readonly string[]): string | null => {
   const k = Object.keys(o).find((x) => !known.includes(x));
   return k === undefined ? null : `has a key the cage does not read: ${k}`;
 };
-const ROLES: readonly RouteRole[] = ["reader", "maker"];
+/** A route card's parts in its route (A3 r1: the fixer's F2 roles). */
+const ROLES: readonly RouteRole[] = ROUTE_ROLES;
 
 /** A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number, and nothing else. */
 export function readThing(raw: Json | undefined): ThingData | string {

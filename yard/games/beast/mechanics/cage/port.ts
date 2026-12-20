@@ -3,14 +3,15 @@
 //
 // Fright lowers a thing's health through core's `loseHp` with the card as its source (LN36, LN115); a burst's half nerve
 // is core's `healEnemy`; a door is one `defeatEnemies(es, uids, "caged")`; Cornered is core's `hitBonus` status
-// (content/keys.ts `CORNERED`), Starstruck core's `dealsLess` for one move (`STARSTRUCK`), a prize core's `hesitate`;
+// (content/keys.ts `CORNERED`), Starstruck core's `dealsLess` (`STARSTRUCK`; A3 r1, B6: each one stacks, until it is
+// caged), a prize core's `hesitate`;
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, changeStacks, defeatEnemies, drawCards, emitMech, enemyDef, healEnemy, hesitate, loseHp } from "../../../../packages/core/src/index.ts";
+import { addBlock, changeStacks, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, loseBlock, loseHp, toExhausted } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import type { CagePort, CageState, ThingData, ThingView } from "../types.ts";
+import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
@@ -57,7 +58,18 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     hit,
     times,
     star: stacksOf(e, STARSTRUCK) > 0,
+    stars: stacksOf(e, STARSTRUCK),
   };
+}
+
+/** The card a port is made for, as the rules read it (types.ts `CardInfo`), or null. A3 r1 contract. */
+export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
+  if (card === null) return null;
+  const def = defOf(es.game, es.run, card);
+  if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
+  const tier = es.run.deck[card]?.tier ?? 0;
+  const face = tier > 0 ? def.upgraded : def.base;
+  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust"), aimed: def.type === "attack" };
 }
 
 /**
@@ -78,6 +90,17 @@ export function drawBelowPutBack(es: EncSim, n: number): number {
     // Anything put back during the draw (none of this game's cards does) is newer, so it stays above.
     piles.window.push(...putBack);
   }
+}
+
+/** Whether a card is kept (core `kept`): the means LN153 asks every deck to hold, which no give-away of the cage's takes. */
+const isKept = (es: EncSim, uid: CardUid): boolean => (defOf(es.game, es.run, uid) as { readonly kept?: true }).kept === true;
+
+/**
+ * The first n cards a draw would take next that are not kept, none shuffled in: below the cards put back, which wait for
+ * the next hand (`drawBelowPutBack`), from the top down. Everything Must Go's (`useUpTop`).
+ */
+function nextDrawn(es: EncSim, n: number): CardUid[] {
+  return n <= 0 ? [] : es.enc.piles.unseen.filter((uid) => !isKept(es, uid)).slice(0, n);
 }
 
 /**
@@ -111,10 +134,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       const e = find(uid);
       touch(e !== undefined && Math.max(0, stacks) !== stacksOf(e, CORNERED));
     },
-    star: (uid) => {
-      const e = find(uid);
-      touch(e !== undefined && stacksOf(e, STARSTRUCK) === 0);
-    },
+    star: (uid) => touch(find(uid) !== undefined),
     hesitate: () => {
       touched = true;
       return true;
@@ -127,6 +147,35 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     block: (n) => touch(n > 0),
     hurt: (n) => touch(n > 0),
     emit: () => undefined,
+    card: real.card,
+    loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
+    setStars: (uid, n) => {
+      const e = find(uid);
+      touch(e !== undefined && Math.max(0, n) !== stacksOf(e, STARSTRUCK));
+    },
+    counted: real.counted,
+    uncount: (uid, n) => {
+      const e = find(uid);
+      touch(e !== undefined && n > 0 && stacksOf(e, COUNTED) > 0);
+    },
+    blockNow: real.blockNow,
+    loseBlock: (n) => {
+      const took = Math.min(Math.max(0, n), real.blockNow());
+      touch(took > 0);
+      return took;
+    },
+    usedUp: real.usedUp,
+    handSize: real.handSize,
+    useUpHand: () => {
+      const n = real.handSize();
+      touch(n > 0);
+      return n;
+    },
+    useUpTop: (n) => {
+      const k = nextDrawn(es, n).length;
+      touch(k > 0);
+      return k;
+    },
   };
   return { port, touched: () => touched };
 }
@@ -140,6 +189,13 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
 export function cagePort(es: EncSim, card: CardUid | null): CagePort {
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
+  const lose = (uid: number, n: number, from: EffectSource | undefined): number => {
+    const e = find(uid);
+    if (e === undefined || n <= 0) return 0;
+    const took = Math.min(n, e.hp);
+    if (took > 0) loseHp(es, enemyUnit(uid), took, from);
+    return took;
+  };
   const setStacks = (uid: number, status: StatusKey, n: number): void => {
     const e = find(uid);
     if (e === undefined) return;
@@ -151,23 +207,17 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const hiders = hidersIn(es.game, es.enc.caseId);
       return es.enc.enemies.map((e) => viewOf(es, e, hiders));
     },
-    loseNerve: (uid, n) => {
-      const e = find(uid);
-      if (e === undefined || n <= 0) return 0;
-      const took = Math.min(n, e.hp);
-      if (took > 0) loseHp(es, enemyUnit(uid), took, by);
-      return took;
-    },
+    loseNerve: (uid, n) => lose(uid, n, by),
     restoreNerve: (uid, left) => {
       const e = find(uid);
       if (e !== undefined && left > e.hp) healEnemy(es, asUid(uid), left - e.hp);
     },
     cage: (uids) => void defeatEnemies(es, uids.map(asUid), "caged"),
     corner: (uid, stacks) => setStacks(uid, CORNERED, Math.max(0, stacks)),
-    // One move (promise 25): a thing already Starstruck is not Starstruck twice.
+    // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Short Circuit and counted by Never Seen This Before; it
+    // lasts until the thing is caged (content/statuses.ts: no tick, no cap).
     star: (uid) => {
-      const e = find(uid);
-      if (e !== undefined && stacksOf(e, STARSTRUCK) === 0) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
+      if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
     count: (uid, n) => {
@@ -194,6 +244,36 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
         return s === undefined ? null : cageSay(es, s, ev, n, foe);
       };
       emitMech(es, CAGE, ev, n, say, Object.keys(about).length === 0 ? undefined : about);
+    },
+    // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
+    card: () => cardInfo(es, card),
+    loseNerveFrom: (uid, n, from) => lose(uid, n, from === null ? undefined : { src: "card", card: from as CardUid, attack: false }),
+    setStars: (uid, n) => setStacks(uid, STARSTRUCK, Math.max(0, n)),
+    counted: (uid) => {
+      const e = find(uid);
+      return e === undefined ? 0 : stacksOf(e, COUNTED);
+    },
+    uncount: (uid, n) => {
+      const e = find(uid);
+      if (e !== undefined && n > 0) setStacks(uid, COUNTED, Math.max(0, stacksOf(e, COUNTED) - n));
+    },
+    blockNow: () => es.enc.player.block,
+    loseBlock: (n) => (n > 0 ? loseBlock(es, PLAYER, n) : 0),
+    usedUp: () => es.enc.piles.exhausted.length,
+    handSize: () => es.enc.piles.hand.length,
+    // Every card of the hand but a kept one (core `kept`: the means LN153 asks every deck to hold stays his; synthesis 9.7).
+    // Core's `toExhausted` takes a card from wherever it is: the hand, while the card that gives it away resolves (core's
+    // `removeFromHand` is a play's, and refuses while one resolves).
+    useUpHand: () => {
+      const gone = es.enc.piles.hand.filter((h) => !isKept(es, h.uid)).map((h) => h.uid);
+      for (const uid of gone) toExhausted(es, uid);
+      return gone.length;
+    },
+    // A3 r2 referee (G2): the next cards a draw would take, not kept, from the draw pile alone (no shuffle).
+    useUpTop: (n) => {
+      const gone = nextDrawn(es, n);
+      for (const uid of gone) toExhausted(es, uid);
+      return gone.length;
     },
   };
 }

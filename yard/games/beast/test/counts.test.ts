@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, GameState, Json, StatusStacks } from "../../../packages/core/src/index.ts";
 import { COUNT_GATES, COUNT_MOVES, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { CountRef } from "../../../packages/sim/src/index.ts";
-import { countRefs, makeBot, movesOf, publicModel, readCount, withCount } from "../../../packages/sim/src/index.ts";
+import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
+import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -74,6 +75,11 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
     const s = edit(fightOf("moth", []), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid));
     return { s, action: "endTurn:press" };
   },
+  // A3 r1 (B7): Lights Out on the eyes, Spooked twice: its Loud lands three times on it.
+  spooked: () => {
+    const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "lights_out"]), ["lights_out"]), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));
+    return { s, action: `play:${inHand(s, "lights_out")[0]}` };
+  },
   // Air Horn after a big noise of 4.
   noise: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
@@ -83,9 +89,12 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
 
 describe("the cage's counts: one for each count a fight shows", () => {
   it("LN232: one count for each id, in order, each with the sentence a player would say, claims in core's terms, and a core mechanic", () => {
-    const counts = cageCounts();
+    // A3 r1: the cage's own seven first, in order, then each pool family's (ops/family.ts `counts`), which its part tests.
+    const all = cageCounts();
+    const counts = all.slice(0, CAGE_COUNT_IDS.length);
     expect(counts.map((c) => c.id)).toEqual([...CAGE_COUNT_IDS]);
-    expect(cage.counts!.map((c) => c.id)).toEqual([...CAGE_COUNT_IDS]);
+    expect(cage.counts!.map((c) => c.id)).toEqual(all.map((c) => c.id));
+    expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
     for (const c of counts) {
       expect(c.says, c.id).toMatch(/^[A-Z].*\.$/);
       expect(c.claims.raisedBy.length, c.id).toBeGreaterThan(0);
@@ -228,7 +237,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -237,6 +246,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
       step1(id, "turn", panicky, endTurn(panicky, "press").state, 0);
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
+    // A3 r1 (B7): Creepy Mask puts a Spooked on its thing.
+    const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
+    step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
     // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
     const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
@@ -245,6 +257,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("noise", "card", inside, playOf(inside, "lights_out"));
     const loud = playOf(inside, "lights_out");
     step1("noise", "turn", loud, endTurn(loud, "press").state);
+    // A3 r1 fixer: Echo Chamber carries a share of the big noise into the next turn, as that turn starts.
+    const echo = handOf(edit(fightOf("eyes", deck, { trophies: ["echo_chamber"] }), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
+    const echoed = playOf(echo, "lights_out");
+    const next = endTurn(echoed, "press").state;
+    step1("noise", "turn", edit(next, (_es, c) => void (c.noise = 0)), next);
     const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     step1("bars", "card", bars, playOf(bars, "put_up_bars"));
     step1("bars", "card", bars, playOf(bars, "rattle"));
@@ -265,6 +282,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const out = endTurn(corner, "press").state;
     step1("cornered", "turn", corner, out, 0);
     step1("cornered", "turn", out, endTurn(out, "press").state, 0);
+    // A3 r1: There, There takes it off a thing that got out (P-marks).
+    const calmed = handOf(edit(fightOf("moths", [...STARTER_DECK, "there_there"]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), ["there_there"]);
+    step1("cornered", "card", calmed, playOf(calmed, "there_there", 0), 0);
 
     for (const id of CAGE_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;
@@ -303,5 +323,17 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // An empty cage keeps its bars into the next turn.
     const kept = endTurn(edit(fightOf("moths", []), (_es, c) => void (c.bars = 9)), "press").state;
     expect(total(count(kept, "bars"))).toBe(9);
+  });
+});
+
+// A3 r1 fixer: the counts reading (sim counts.ts) read every step but a card's play as the turn, so Give It Away's pick
+// from the hand, a choice its play pauses for, read as the turn raising Used up (content.counts-explained: "the turn
+// raised it in 10 fights, and its sentence does not say so").
+describe("the counts reading reads a choice a card's play pauses for as that card's", () => {
+  it("Give It Away's pick raises Used up as a card, never as the turn", () => {
+    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds: [1, 2], difficulty: "hard", steps: 40, fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] });
+    const used = r.counts.find((c) => c.key === "cage.used")!;
+    expect(used.raised.turn).toBe(0);
+    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
   });
 });

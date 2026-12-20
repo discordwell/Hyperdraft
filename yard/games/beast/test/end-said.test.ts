@@ -3,7 +3,8 @@
 // health and not that its cell takes every bar (examples-door, forecast-hold), and the dare's line said a forfeit lost
 // in the middle of the turn lands next turn where the held door would clear the room and leave it owed at the next
 // fight (examples-dare). Played on the pack's The Mirror: a dare of two, a door of one in the middle of the turn that
-// loses it, and the last thing run into a cage its bars are short of.
+// loses it, and the last thing run into a cage its bars are short of. A3 r1: the dare is Double Dare, which puts up no
+// bars (Last to Leave's 14 bars, the pool's number, held the cage).
 
 import { describe, expect, it } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../packages/core/src/index.ts";
@@ -16,8 +17,11 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState, DareState } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import { dareTuning } from "../mechanics/dare/tuning.ts";
 
 const card = (label: string, k: KindKey): DeckEntry => ({ label, card: kindId(k), upgraded: false });
+/** A lost dare's forfeit with none open beside it: the dare's tuning (P-dares' numbers). */
+const FORFEIT = dareTuning(game).forfeit;
 
 const setup: ExampleSetup = {
   case: pieceCaseId({ key: "mirror" }),
@@ -28,15 +32,15 @@ const setup: ExampleSetup = {
   flags: [],
   picks: [],
   enemies: { M1: 1, M2: 2 },
-  deck: [card("LtL", "last_to_leave"), card("Found", "found_you"), card("Hundred", "hundred_days"), card("Jump", "jump_scare"), card("Bars", "put_up_bars")],
+  deck: [card("LtL", "double_dare"), card("Found", "found_you"), card("Hundred", "hundred_days"), card("Jump", "jump_scare"), card("Bars", "put_up_bars")],
   shuffles: [["LtL", "Found", "Hundred", "Jump", "Bars"]],
 };
 
-/** The fight after Last to Leave, Found You! on M1, A Hundred Days (a door of one: the dare is lost) and Jump Scare on M2. */
+/** The fight after Double Dare, Found You! on M1, A Hundred Days (a door of one: the dare is lost), Jump Scare on M2 and Put Up Bars, short of its push. */
 function shortWithHold(): GameState {
   const labels = labelsOf(setup);
   let s = buildExampleState(game, setup);
-  for (const [label, target] of [["LtL", null], ["Found", "M1"], ["Hundred", null], ["Jump", "M2"]] as const) {
+  for (const [label, target] of [["LtL", null], ["Found", "M1"], ["Hundred", null], ["Jump", "M2"], ["Bars", null]] as const) {
     const r = step(game, s, { t: "play", card: labels.cards.get(label)!, target: target === null ? null : labels.enemies.get(target)! });
     if (!r.ok) throw new Error(`${label} was refused`);
     s = r.state;
@@ -70,10 +74,10 @@ describe("what the screen says before the end of the turn, on a short cage he ma
 
   it("the dare lost in the middle of the turn says where its forfeit lands on each end: next turn on a burst, owed at the next fight on a hold", () => {
     expect(said(s, DARE)).toEqual([
-      "Dare lost: a forfeit of 7 health lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room.",
+      `Dare lost: a forfeit of ${FORFEIT} health lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room.`,
     ]);
     const owed = (x: GameState): unknown => (x.run.mech?.[DARE] as { readonly owed: readonly number[] }).owed;
-    expect(owed(ended(s, "hold"))).toEqual([7]);
+    expect(owed(ended(s, "hold"))).toEqual([FORFEIT]);
     const burst = ended(s, "press");
     expect(owed(burst)).toEqual([]);
     expect(burst.screen.screen).toBe("encounter");

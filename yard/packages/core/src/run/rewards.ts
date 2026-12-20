@@ -311,20 +311,21 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   if (of === "cards") {
     const listed = rs?.cards ?? [];
     for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
-    const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw);
+    const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw, rngKeys.firstChoice());
     return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
-  return { choice: "prizeRelic", options: relics.filter((r) => !run.relics.includes(r)), opening: true };
+  const held = relics.filter((r) => !run.relics.includes(r));
+  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
 }
 
-/** `n` of `listed` by the run's key, each the lowest item roll of what is left (rule 129), in their listed order. */
-function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number): T[] {
+/** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
+function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number, stream: RngKey): T[] {
   const left = [...listed];
   const drawn = new Set<T>();
   for (let i = 0; i < n && left.length > 0; i++) {
-    const pick = drawFrom(run.seed, rngKeys.firstChoice(), 0, left, (c) => c)!;
+    const pick = drawFrom(run.seed, stream, 0, left, (c) => c)!;
     drawn.add(pick);
     left.splice(left.indexOf(pick), 1);
   }
