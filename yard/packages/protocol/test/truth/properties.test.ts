@@ -317,8 +317,10 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
   if (intent.nothing !== null) {
     // One that falls before it acts may go by its own reaction (Act 3's Guest from Below flees as a step fills at the end
-    // of your turn, rule 140): its going is the falling, not its intent.
-    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated") : by;
+    // of your turn, rule 140): its going is the falling, not its intent, and so is what its going settles inside that
+    // operation: the last one's going clears the room, and the next wave comes in (rules 180 to 182).
+    const going = intent.nothing === "falls" ? by.find((t) => t.e.e === "defeated" && t.e.enemy === self)?.op ?? null : null;
+    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated" && (going === null || t.op !== going)) : by;
     if (did.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${did.map((t) => t.e.e).join(", ")}`);
     if (!zeroes) bad.push(`${who} showed "${intent.text}" doing nothing with numbers ${JSON.stringify(parts)}`);
     return bad;
