@@ -5,10 +5,10 @@ Play now: the text game, `pnpm yard play --game pelagic --text`; the screen come
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 21 of 250 agent-hours planned; 9 model runs (not planned); most: T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9
+Bill: 35.7 of 250 agent-hours planned; 12 model runs (not planned); most: T7 14.7 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 85 rows; 73 taken, 12 placed, 0 open, 0 red.
+Late notes: 93 rows; 83 taken, 10 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | ready | 1 | first |  |  |  |  |
+| T7 | running | 1 | first | 14.8 h (over 3 h) |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes read last: 93 rows, LN2001..LN2093, n |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 24 to the harness, 0 a stage must close, 6 with no stage named, 0 to the owner
+## Open asks: 29 to the harness, 0 a stage must close, 7 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -58,26 +58,32 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T1-titles-items-scope (to harness, about yard/tools/research/titles.py): titles.py fill --of reads more than a catalogue's names and loses some. With --take items, an item holding a nested list loses 
 - T1-refs-originals (to harness, about yard/tools/research/refs.py): refs.py fetches a Wikimedia Commons file 1920 px wide or narrower as its original file (Fetcher.picture_url takes info['url'] unless 
 - T1-tags-tail-clause (to harness, about yard/tools/research/readers.py): tags.py's tail rule (readers.py untagged_tail) reads a block's text after its last tag as a tail only when it opens with a capit
-- T1-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T1 end carried as slow, not a fault of the stage's: pnpm game green in 578 s at d95bbd549c37, past its budget of 120 s, with 5.9 s m
-- T2-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T2 end carried as slow, not a fault of the stage's: pnpm game green in 571.7 s at 0f2407a481ba, past its budget of 127.2 s (120 s, s
-- T3-reward-weight (to harness, about yard/packages/core/src/run/rewards.ts): Rewards weighted toward the deck's colours (LN2008, LN2031; engine-costs K10, core S): rollOffer draws each slot's card at e
-- T3-settings (to harness, about yard/packages/core/src/mechanic.ts): M. Support a repeatable validated basic-source composition setting between fights, including before forced travel. Keep it outside f
-- T3-weights (to harness, about yard/packages/core/src/run/rewards.ts): S. Allow a pack-supplied positive weight per eligible reward card while preserving keyed rolls, pity and neutral-weight behaviour.
 - T3-ways (to harness, about yard/packages/core/src/content.ts): M. Support two or three legal priced event alternatives, exchanges, immediate fights and priced keepsake choices, including the opening d
 - T3-page (to harness, about yard/packages/core/src/run/map.ts): M. Support counted stop placement in separate row ranges, fresh case availability by route history and an optional next-row fight opened 
-- T3-button-screens (to harness, about yard/packages/core/src/mechanic.ts): S. HubAt names two screens, the board and the reward. Pelagic's balance button (LN2030, LN2062e) is offered wherever the deck 
 - T3-follower-aim (to harness, about yard/packages/core/src/mechanic.ts): M. Not blocking. A card's aim reaches a chassis foe only, so no card of Pelagic's first pool aims at one of Maren's followers (t
-- T3-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T3 end carried as slow, not a fault of the stage's: pnpm game green in 830.3 s at 00d47e05779d, past its budget of 145.2 s (120 s, s
 - T4-event-route (to harness, about yard/packages/sim/src/policy.ts): S. Core now has an event stop (yard/packages/core/src/run/map.ts eventAt; ask T3-ways in its smallest form): a prize stop that pays 
-- T4-basic-study (to harness, about yard/packages/sim/src/policy.ts): S. Core's content gains `basic` (yard/packages/core/src/content.ts CardCommon; ask T3-settings): a basic card is a setting's to add 
 - T4-grow-orders (to harness, about yard/packages/sim/src/grow-order.ts): S. The growth contract's check (yard/packages/sim/src/grow-order.ts setupMisses and growthOrderFaults, run as search.one-order b
 - T4-promise-title (to harness, about yard/harness/checks/engine/promise-examples.check.ts): S. engine.promise-examples (yard/harness/checks/engine/promise-examples.check.ts) reads the whole text of eac
-- T4-one-form-study (to harness, about yard/packages/sim/src/policy.ts): S. With ask T4-basic-study: core's content gains `oneForm` (yard/packages/core/src/content.ts CardCommon): a card of one form, wh
+- T7-face-head (to harness, about yard/packages/shell/src/game.ts): The shell's CardFace (yard/packages/shell/src/game.ts) carries one cost number, and a game's card slots are handed the face alone. Pel
+- T7-stop-thing (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. LN2064a: a map's stop is a thing with a meaning, so it carries data-thing with its wiki page. The shell's RunMap draws each 
+- T7-keyword-case (to harness, about yard/packages/shell/src/ui/card/keywords.ts): S. LN2011, LN2087: the shell marks a game's keyword in any case with a plural s (packages/shell/src/ui/card/keywords.ts
+- T7-cinema-mask (to harness, about yard/packages/shell/src/cinema/stage.tsx): M. art.screens reads each composed screen's figure mask for its outline part, and the games' screens tools draw that mask f
+- T7-webkit (to harness, about yard/packages/shell/gfx/playwright.config.ts): S. pnpm gfx's phone run (loops/client.ts phoneRun; packages/shell/gfx/playwright.config.ts project touch-webkit) runs every 
+- T7-hand-rule-jump (to harness, about yard/packages/shell/src/ui/hand.ts): S. B5.13-resize: the shell's handRow (yard/packages/shell/src/ui/hand.ts) jumps where rule 2 (side by side smaller, down to WH
+- T7-wide-card-face (to harness, about yard/packages/shell/gfx/input/wide-card.spec.ts): S. The shell's wide-card spec (yard/packages/shell/gfx/input/wide-card.spec.ts) reads `.card-text` inside every `
+- T7-ink-face (to harness, about yard/packages/shell/gfx/input/ink.spec.ts): S. The shell's ink spec (yard/packages/shell/gfx/input/ink.spec.ts line 46) guards its planted old line box with document.fon
+- T7-start-flow (to harness, about yard/packages/shell/gfx/input/start.spec.ts): S. The shell's start spec 'the first turn's cards flow' (yard/packages/shell/gfx/input/start.spec.ts line 184) presses th
+- T7-walker-scale (to harness, about yard/packages/shell/gfx/facts.ts): S. LN4013: the walker's scaleOf (yard/packages/shell/gfx/facts.ts, scaleOf) divides an element's getBoundingClientRect().width by 
+- T7-scroll-picture (to harness, about yard/harness/checks/screen/clipping.check.ts): S. screen.clipping and screen.phone-fits let a control stand cut by its scroller's frame, but not a picture (clippin
+- T7-run-slope (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. The packet's look-14 row (docs/yard/pelagic/style/packet-lime-mat.md): Pelagic's run is the slope and not a map. The run page
+- T7-spoken-names (to harness, about yard/packages/protocol/src/names.ts): S. The cold read (words.cold-read-list, the stage's last read at 1440x900) fails lines the shell says for every game from the p
+- T7-presence-shift (to harness, about yard/packages/shell/src/stage/director.ts): At Light and 1024x768, a play that moved standing figures a short way (Maren 11 px outward, three kin as the fall moved
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
-- T4-terms (to words, about yard/games/pelagic/wiki/terms.ts): Make yard/games/pelagic/wiki/terms.ts export `terms` by re-exporting it from yard/games/pelagic/content/terms.ts, which the gameplay lane's
-- T4-snow-word (to graphics, about yard/games/pelagic/skin/ui.ts): LN2053: the stand-in card 'Falling snow' (id 'snow') in yard/games/pelagic/skin/ui.ts carries 'snow', a word on the voice page's list o
-- T4-settings-client (to graphics, about yard/packages/client/src): M. Core now lists a module's settings between fights (yard/packages/core/src/mechanic.ts Settings; ask T3-settings): the observation's
-- T4-terms-reading (to words, about yard/games/pelagic/wiki/terms.ts): S. With ask T4-terms, make yard/games/pelagic/wiki/terms.ts re-export `reading` beside `terms` from yard/games/pelagic/content/term
-- T4-fall-view (to graphics, about yard/packages/client/src): M. The fight screen's fall is `mech.fall` in the encounter observation, typed `FallView` in yard/games/pelagic/mechanics/fall/observe.ts; ya
-- T4-card-head (to graphics, about yard/packages/client/src): S. Pelagic has no energy, so core's `cost` on every card face is null. A face now carries `head` (yard/packages/core/src/observe.ts CardFace
+- T7-kit-held (to gameplay, about yard/games/pelagic/mechanics/fall/run.ts): S. LN2016: the kit (who comes to the whale) is shown as the things held, never as a count. The run's observation carries the 
+- T7-run-terms (to gameplay, about yard/games/pelagic/content/terms.ts): S. LN2064a: every thing with a meaning on the run's pages carries data-thing with its wiki page. The wiki has no term for Maren's
+- T7-ending (to gameplay, about yard/games/pelagic/content/index.ts): S. A won run's ending plays the last act's ending pictures (story 8.4, the bible's a3-end 'Somewhere Soft', three pictures) before t
+- T7-intro-lines (to gameplay, about yard/games/pelagic/content/index.ts): S. LN2045, LN2061a: the client's intro (yard/games/pelagic/client/intro.ts SAID) is three screens of the bible's own sentences,
+- T7-hard-same (to gameplay, about yard/games/pelagic/content/index.ts): S. B5.29-page-says: on Pelagic's map, Hard changes one thing, the Silt card in the starter deck. No foe has hardBaseHp or a hardE
+- T7-pile-terms (to gameplay, about yard/games/pelagic/content/terms.ts): S. LN2064a, LN617: each pile of the fight now draws its own mark (client/fight.tsx PileMark), and every thing with a meaning car
+- T7-cold-content (to gameplay, about yard/games/pelagic/content/): S. The cold read (words.cold-read-list, the stage's last read at 1440x900; advisory) fails lines of the content's and the module's own

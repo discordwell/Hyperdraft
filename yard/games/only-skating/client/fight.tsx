@@ -2,8 +2,10 @@
 // shell draws from table.tsx `sceneOf`. The packet's section 4 and the mechanic page's sections 2 to 4:
 //
 // - the run bar (bar.tsx), Scuff's plate under her feet with her marks and the debts' crack, each foe's plate with its
-//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing mark at its feet;
-// - the line under her plate (line.tsx), dragged onto a foe to land it;
+//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing mark at its feet
+//   (at the Last Park, Skate with her beside Velvet's while it is listed);
+// - the line under her plate (line.tsx): the bar of four kinds, Grip and the counter; dragged onto a foe to land it, every
+//   foe it can land on ringed while it is held (LN503);
 // - the band: Energy as a skate wheel, the piles, the hand of taped cut-outs, UNDO and the kicktail sticker.
 //
 // A card with no target is dragged onto the stage; a card with a target onto its foe, or onto the stage when one foe is
@@ -29,11 +31,13 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
-import { GIFT_NAMES } from "../mechanics/debt/fight.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { cardLineOf } from "../mechanics/line/data.ts";
 import { RunBar } from "./bar.tsx";
-import { LINE_UID, LandMark, Line, Sticker, landings, lineFace, offWords } from "./line.tsx";
-import type { FightLayout, FightMech, Keys, LineView, Said, Shape } from "./shape.tsx";
+import type { LineChip } from "./line.tsx";
+import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { godName } from "./offer.tsx";
+import type { FightLayout, FightMech, Keys, Kind, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, layoutFor, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
@@ -93,6 +97,12 @@ const foeDropRect = (f: FightLayout["foes"][number]): Rect => ({ x: f.plate.x, y
 function draggedFromHand(): number | null {
   const d = drags.get();
   return d !== null && d.from === ZONE.hand ? d.uid : null;
+}
+
+/** Whether the line is being dragged now (LN503: every foe it can land on is ringed while it is). */
+function draggingLine(): boolean {
+  const d = drags.get();
+  return d !== null && d.from === ZONE.line;
 }
 
 /**
@@ -198,29 +208,45 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   );
 }
 
-/** The line as a bail leaves it, drawn from the blow that makes it until the replay settles: no trick, no spin, no ride. */
-export function lostLine(v: LineView): LineView {
-  return { ...v, line: 0, raw: 0, tricks: [], half: 0, degrees: 0, times: 1, seven20: false, ridden: 0, windUps: 0, lands: {} };
+/** The cards of the line as its chips draw them, each with the kind its card is filed under (line/data.ts `cardLineOf`). */
+export function lineChips(v: LineView, o: SkateObs): LineChip[] {
+  return v.cards.map((c) => {
+    const card = o.run.deck.find((d) => (d.uid as number) === c.uid)?.card;
+    const def = card === undefined ? undefined : game.content.cards[card as keyof typeof game.content.cards];
+    let kind: Kind | null = null;
+    try {
+      kind = def === undefined ? null : (cardLineOf(game, def)?.kind ?? null);
+    } catch {
+      kind = null;
+    }
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind };
+  });
 }
 
-/** Who says the debt's moments: the dark gods say the owner's line; the rest is the telling's own. */
+/** Who says the gods' moments: the dark gods say their own lines; the rest is the telling's own. */
 export const GODS = "The dark gods";
 
+/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
+export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
+
 /**
- * A debt's moment as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers' found
- * 1, 2 and 7). A 720 that lets a debt go is the owner's line to the letter (LN264, 2026-12-13: OWNER_LINE, the bible's
- * `gods/let-off`); a debt paid names the gift the Bailiff takes, from the page's own debts.
+ * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
+ * found 1, 2 and 7). A feat that lets a debt go is the owner's line to the letter (LN264, 2026-12-13: OWNER_LINE, the
+ * bible's `gods/let-off`); a feat they have seen is their `gods/seen`; a Bailiff come in names his god, from the page's
+ * own debts; most health cut says how much.
  */
 export function saidLine(said: Said, mech: FightMech | null): Line_ {
   switch (said.ev) {
-    case "letOff":
+    case "letGo":
       return { by: GODS, text: OWNER_LINE };
-    case "told":
-      return { by: null, text: "You bailed while you owe. A Bailiff is coming." };
-    case "paid": {
-      const gift = mech?.debt.owed.find((d) => d.id === said.n)?.gift ?? null;
-      return { by: null, text: gift === null ? "Debt paid. The Bailiff goes." : `Debt paid. The Bailiff takes ${GIFT_NAMES[gift]} with him.` };
+    case "seen":
+      return { by: GODS, text: SEEN_LINE };
+    case "bailiff": {
+      const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
+      return { by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` };
     }
+    case "cut":
+      return { by: null, text: `The gods take ${said.n} of your most health for what you left unpaid.` };
   }
 }
 
@@ -238,6 +264,7 @@ export function Fight(props: Props) {
   const [peek, setPeek] = useState<number | null>(null);
   const touched = useRef(false);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
+  const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -249,12 +276,13 @@ export function Fight(props: Props) {
   const foes = standing(laid, v);
   const l = layoutFor(box, laid);
   const mech = mechOf(o);
-  const name = (uid: number): string => mech?.line.foes[String(uid)] ?? laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
+  const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
   // The landing marks are the page's turn, drawn while their keys are legal now; the sticker is the newest turn's.
   const legal = new Set(m.legal.map((x) => x.key as string));
   const lands = landings(o.turn);
+  const skate = skateEnd(o.turn);
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const aimName = aim === null ? "" : (presentedHand(m)?.hand.find((x) => x.uid === aim)?.name ?? "the card");
@@ -304,19 +332,18 @@ export function Fight(props: Props) {
       <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
       {/* The stage takes a card dropped on no one: a play with no target. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
-      <Plate plate={heroPlate(o, enc, v, mech, o.owed)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
+      <Plate plate={heroPlate(o, enc, v, mech, o.gods)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
-        const plate = foePlate(e, enc, v, mech);
+        const plate = foePlate(e, enc, v, mech, o.gods, o.seized);
         const end = lands.get(uid);
-        const deals = mech?.line.lands[String(uid)] ?? end?.deals ?? null;
         const dropRect = foeDropRect(f);
         // A card picked up marks every foe it can be played on, and each one's tooltip says the press plays it there
         // (T7 r1 p1 fixer, 2026-12-15; the screen looker's found 2: the targets were drawn as at rest); a card dragged
         // marks them too, since nothing said where Pressure Flip could go while it was held (the owner's play, 2026-12-19).
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
-        const ringed = heldFor.some((x) => x.target === uid);
+        const ringed = heldFor.some((x) => x.target === uid) || (lineHeld && end !== undefined);
         const aimed = k === null ? plate : { ...plate, tip: `Press to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
           <div key={uid}>
@@ -326,11 +353,12 @@ export function Fight(props: Props) {
             <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             <Plate plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
-            {end !== undefined && deals !== null && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} at={f.land} deals={deals} name={name} hp={m.obs?.run.hp ?? null} />}
+            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} at={f.land} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} />}
+            {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} />}
           </div>
         );
       })}
-      {mech !== null && <Line line={m.lost === true ? lostLine(mech.line) : mech.line} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={[saidLine(m.said, mech)]} />
@@ -413,7 +441,7 @@ export function Fight(props: Props) {
           ) : (
             // The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it
             // stood disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15).
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.tricks.length ?? 0) > 0} name={name} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} owes={(m.obs?.owed.owed.length ?? 0) > 0} hp={m.obs?.run.hp ?? null} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} hp={m.obs?.run.hp ?? null} />
           )}
         </div>
       </div>

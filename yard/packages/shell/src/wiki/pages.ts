@@ -1,0 +1,94 @@
+// The wiki pages the game's build holds, for an explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx):
+// the ids of `wiki/ask.json` once it is read (wiki/ask.ts `askFile`, asked for when an explanation is first held), and
+// before that, or where no file stands beside the page, the pages of the game's terms (wiki/search.ts `termPages`), the
+// pages the panel draws then. A thing or a word whose page is not among them has no Wiki control and a click inside its
+// explanation does nothing: never a dead link or an empty page. One for the page, as the tooltips' store is.
+
+import type { AskFile, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
+import type { CardFace } from "../game.ts";
+import { askFile } from "./ask.ts";
+import { termPages } from "./search.ts";
+import { compiledTerms, termNamed, termPage } from "./terms.ts";
+
+/** The pages known now: their ids, and each card page's id by its title in lower case. */
+export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: ReadonlyMap<string, string> };
+
+const NONE: Pages = { ids: new Set(), cards: new Map() };
+
+/** The pages of a wiki file, else of the game's terms alone. */
+export function pagesOf(file: AskFile | null, terms: GameTerms | undefined): Pages {
+  const pages = file?.pages ?? (terms === undefined ? [] : termPages(terms));
+  return { ids: new Set(pages.map((p) => p.id)), cards: new Map(pages.filter((p) => p.kind === "card").map((p) => [p.title.toLowerCase(), p.id])) };
+}
+
+let file: AskFile | null = null;
+let asking = false;
+let terms: GameTerms | undefined;
+let title: string | undefined;
+let now: Pages = NONE;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  now = pagesOf(file, terms);
+  for (const l of [...listeners]) l();
+}
+
+/** The game's terms, handed in by the page's tooltip layer (ui/Tip.tsx `TipLayer`), and its title. */
+export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): void {
+  if (next === terms && gameTitle === title) return;
+  terms = next;
+  title = gameTitle;
+  emit();
+}
+
+/** Reads the wiki file if it is not read yet (once; a read lost on the way is asked again next time). */
+export function wantPages(): void {
+  if (file !== null || asking || typeof fetch !== "function") return;
+  asking = true;
+  void askFile().then((f) => {
+    asking = false;
+    if (f === null) return;
+    file = f;
+    emit();
+  });
+}
+
+/** The pages known now. */
+export const pagesNow = (): Pages => now;
+
+export const subscribePages = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** Whether the build holds a page of this id. */
+export const hasPage = (id: string | null | undefined): id is string => id != null && now.ids.has(id);
+
+/** A card's page: `c:<id>` where the face names its id, else the card page of its title (an upgrade's "+" left off). */
+export function cardPage(face: CardFace, pages: Pages = now): string | null {
+  if (face.id !== undefined) return `c:${face.id}`;
+  const t = face.title.trim().toLowerCase();
+  return pages.cards.get(t) ?? pages.cards.get(t.replace(/\s*\++$/, "")) ?? null;
+}
+
+/** The term a thing's title names whole ("Cracks 2"), as its page, or null. */
+export function termPageNamed(word: string): string | null {
+  const c: CompiledTerms | null = compiledTerms(terms, title);
+  const t = termNamed(c, word);
+  return t === null ? null : termPage(t.id);
+}
+
+/** Forgets the file and the terms, for tests. */
+export function forgetPages(): void {
+  file = null;
+  asking = false;
+  terms = undefined;
+  title = undefined;
+  now = NONE;
+}
+
+/** Sets the file read, for tests. */
+export function setPagesFile(f: AskFile | null): void {
+  file = f;
+  emit();
+}

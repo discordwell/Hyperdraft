@@ -29,6 +29,12 @@ describe("Her Mark player guide", () => {
     expect(html("differ.html")).toContain("<h1>Quick start</h1>");
   });
 
+  // The home page's tab read "Harrow, 1931 · Harrow, 1931" (2026-12-20): a page titled as the site names it once.
+  it("names the game once in the home page's tab, and a page with its own title before the game's", () => {
+    expect(/<title>(.*?)<\/title>/.exec(html("index.html"))![1]).toBe("Harrow, 1931");
+    expect(/<title>(.*?)<\/title>/.exec(html("differ.html"))![1]).toBe("Quick start · Harrow, 1931");
+  });
+
   it("keeps guides reachable from nested pages without repeated glossary filler", () => {
     const cards = html("cards/index.html");
     expect(cards).toContain('href="../glossary.html">Glossary</a>');

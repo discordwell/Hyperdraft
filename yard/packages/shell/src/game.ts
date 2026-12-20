@@ -10,6 +10,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Form } from "./layout/screens.ts";
+import type { GameTerms } from "../../wiki/src/registry.ts";
 
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -700,6 +701,14 @@ export type CardFace = {
   /** Null draws no cost mark. */
   readonly cost: number | null;
   readonly upgraded: boolean;
+  /**
+   * The card's id in the game's pack, where the game gives it: its wiki page is `c:<id>` (an explanation's Wiki
+   * control, a click inside it), and `GameClient.upgradesOf` reads it back. Absent, the page is the wiki file's card
+   * page of the face's title, if it has one.
+   */
+  readonly id?: string;
+  /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
+  readonly tier?: number;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -763,6 +772,8 @@ export type PlateModel = {
    * T6-train-stage). Absent: none.
    */
   readonly mark?: string;
+  /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
+  readonly page?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -921,8 +932,16 @@ export type GameWords = {
   readonly hook: string | null;
   /** The drawers' names, for their buttons' tooltips and titles. */
   readonly drawers: Readonly<Record<string, string>>;
-  /** A keyword of rules text and what it means: its tooltip. */
+  /** A keyword of rules text and what it means: its tooltip. A game that gives `terms` has its words marked by them instead. */
   readonly keywords: Readonly<Record<string, string>>;
+  /**
+   * The game's terms (the YARD kit's design 2.1): its `wiki/terms.ts`, imported by its client and handed in here, with
+   * the names of its things (`GameTerms.names`, registry.ts `thingNames`) so a term's word inside a name is not marked.
+   * Given, every sentence the shell draws marks its terms by them (ui/Words.tsx: `[data-term]`, a popout of the term's
+   * name and `short`, a page of its own in the game's wiki panel), and the wiki panel, its Rules control and its ask box
+   * are drawn. Absent: `keywords` mark card text as before, and nothing else changes.
+   */
+  readonly terms?: GameTerms;
   /**
    * The plate's shield (ui/plate/Plate.tsx): the game's word for Block and its tooltip's line (ask T7-plate-guard: delve's
    * is Guard on every screen). Absent: "Block", "Taken off a hit before health."
@@ -1118,6 +1137,61 @@ export type GameClient<G extends GameShape> = {
    * in every view, its stage, its frame's window and its layout functions.
    */
   readonly forms?: readonly Form[];
+  /**
+   * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
+   * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
+   * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
+   */
+  readonly tutorial?: readonly TutorialStep<G>[];
+  /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
+  readonly wiki?: WikiParts<G>;
+  /**
+   * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
+   * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
+   * clicking on a card selection should show upgrades"; the kit's GRAMMAR.md rule 7). `face` is the card as drawn
+   * (its `id` and `tier` where the game gives them), `model` the page's model now. [] for a card at its top: its held
+   * explanation says "No further upgrade.". Null where the game cannot say for this face: it says nothing. Absent: no
+   * card shows upgrades.
+   */
+  readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
+};
+
+/** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */
+export type TutorialSeen<G extends GameShape = GameShape> = {
+  readonly model: ModelOf<G>;
+  readonly obs: ObsOf<G> | null;
+  readonly page: PageKind;
+  /** The last step the player took on this fight's page (its action and what it did), or null before one. */
+  readonly step: Committed<G> | null;
+  /** The input in use (app/input.ts): a step's words name its gesture ("Tap", not "Click"). */
+  readonly input: "mouse" | "touch" | "keys";
+};
+
+/**
+ * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
+ * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
+ * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes; the first element
+ * it names that is drawn (a step whose thing is not drawn waits unshown). `when`: whether this is its moment (absent:
+ * always); a step not done waits for it, and the steps after it wait too. `done`: whether the player has done it, read
+ * as the fight is drawn and after every step they take.
+ */
+export type TutorialStep<G extends GameShape = GameShape> = {
+  readonly id: string;
+  says(seen: TutorialSeen<G>): string;
+  readonly at: string;
+  when?(seen: TutorialSeen<G>): boolean;
+  done(seen: TutorialSeen<G>): boolean;
+};
+
+/** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */
+export type WhyState = { readonly hand?: readonly string[]; readonly table?: unknown };
+
+/** The game's parts the in-game wiki draws with (`GameClient.wiki`). */
+export type WikiParts<G extends GameShape = GameShape> = {
+  /** A card's face by its id (the wiki's page `c:<id>`), as the game draws it: a term's "Makes it" and "Reads it" and a card's page show it small; null for none. */
+  cardFace?(id: string): CardFace | null;
+  /** The fight's state for a refused action's Why: the hand's names, the table, in the game's words; null for none. */
+  why?(model: ModelOf<G>): WhyState | null;
 };
 
 // ---------------------------------------------------------------------------

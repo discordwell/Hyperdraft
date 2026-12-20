@@ -28,12 +28,14 @@ const byId = (id: string): FrameRecord => {
 const obsOf = (f: FrameRecord) => client.engine.observe(f.save as Shape["state"]);
 
 /**
- * The moments the plan's frames unit names, by frame: the title and the new run; the intro's screens; the cold open, its
- * line of three, its landing at each motion level, its deck, its map and a hand of ten; Hard's first hand; the line
- * spinning, ridden, held; a bail held where it lands and the Bailiff it brings, Scuff Winded; section 9's opening, its
- * 720 before and as it lands, and the let-off; Grabbed, Whistled, Roped; the Unbending Captain; the cold open's reward,
- * the opening stash with the wrapped gift, the map; a Rest with two gifts, its rest and its fix; a Stash; the Shop; the
- * map with the harder way and the part it pays; a scene by row (a1-home); Act 1's boss; the ending won and lost.
+ * The moments the plan's frames unit names, by frame (T4 r4 unit client, 2026-12-20: the line of four kinds): the title
+ * and the new run; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
+ * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
+ * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
+ * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
+ * a trick seized; the sand; the Unbending Captain; the cold open's reward, the opening stash with the gods' offer, the
+ * map; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
+ * a scene by row (a1-home); Act 1's boss; the ending won and lost.
  */
 const NAMED = [
   "title",
@@ -51,18 +53,16 @@ const NAMED = [
   "fight-map",
   "fight-hand-10",
   "fight-hard",
-  "fight-aim",
-  "fight-statuses",
-  "line-spin",
+  "line-bar",
+  "line-open",
   "line-ridden",
   "line-held",
-  "ride-bail",
-  "ride-bail-moment",
-  "bailiff-winded",
+  "line-counter",
+  "bailiff-in",
   "boss-bailiff",
   "boss-720",
   "boss-720-land",
-  "boss-let-off",
+  "boss-let-go",
   "grabbed",
   "whistled",
   "roped",
@@ -114,10 +114,10 @@ describe("the scripted frames", () => {
     expect(of("home").id).toBe("stash");
   });
 
-  it("draw the gods' offer where it stands: the opening stash's wrapped gift, and two gifts and a way past at a Rest", () => {
+  it("draw the gods' offer where it stands: beside the opening stash's parts, and blessings and a way past at a Rest", () => {
     const takes = (id: string) => offerOf(obsOf(byId(id))).filter((h) => readHub(h.key as string)?.t === "take").length;
     expect(takes("stash")).toBeGreaterThanOrEqual(1);
-    expect(takes("rest-offer")).toBeGreaterThanOrEqual(2);
+    expect(takes("rest-offer")).toBeGreaterThanOrEqual(1);
     expect(offerOf(obsOf(byId("rest-offer"))).some((h) => readHub(h.key as string)?.t === "walk")).toBe(true);
   });
 
@@ -177,8 +177,8 @@ describe("the facts", () => {
     expect(hero("whistled")["whistled"]).toBe(1);
     expect(hero("roped")["roped"]).toBe(1);
     expect(hero("grabbed")["grabbed"]).toBe(1);
-    expect(hero("bailiff-winded")).toMatchObject({ winded: 1, debt: 1 });
-    expect(hero("boss-let-off")["debt"]).toBeUndefined();
+    expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
+    expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
     const foes = client.facts.figures!(obsOf(byId("seized"))).filter((x) => x.figure !== "hero");
     expect(foes.some((x) => (x.statuses["seized"] ?? 0) > 0)).toBe(true);
   });

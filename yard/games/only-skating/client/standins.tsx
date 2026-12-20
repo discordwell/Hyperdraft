@@ -774,7 +774,7 @@ function payWagon(pose: Pose): string {
   return figureSvg(400, `<g transform="translate(60 0)">${body}</g>`);
 }
 
-/** Scuff, if her finals were missing: a small girl in a rose parka on her board, facing right. */
+/** Scuff, if her finals were missing: a small, slight woman in a rose parka on her board, facing right. */
 const SCUFF: Person = {
   h: 170,
   wide: 0.14,
@@ -853,14 +853,24 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Teeming (swarm) ----
   crawler: { w: 320, draw: (p) => teeming(p, false, "crawler") },
   swarm_mother: { w: 320, draw: (p) => teeming(p, true, "swarm_mother") },
-  // ---- the Owing (debtors), the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs ----
-  owing: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OWING, p, PERSON_W / 2)) },
+  // ---- the Bought (debtors), the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs ----
+  bought: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OWING, p, PERSON_W / 2)) },
   privateer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PRIVATEER, p, PERSON_W / 2)) },
   huntsman: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(HUNTSMAN, p, PERSON_W / 2)) },
   mummer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(MUMMER, p, PERSON_W / 2)) },
   oathless: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OATHLESS, p, PERSON_W / 2)) },
   seer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SEER, p, PERSON_W / 2)) },
   bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  // T4 r4 (2026-12-20): one Bailiff a god (LN617) and the rails' Bailiffs on Velvet's account (LN633) draw as the Bailiff;
+  // Velvet at the Last Park as she is drawn in the story's scenes; the Receiver who stands up out of her as the Bailiff
+  // until the look draws him (the 3D look's own figure is client/skin/receiver.ts).
+  bailiff_spin: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_grind: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_hands: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  bailiff_flip: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  rails_bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
+  velvet: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(VELVET, p, PERSON_W / 2)) },
+  receiver: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
   // ---- the bosses' own ----
   pay_wagon: { w: 400, draw: payWagon },
   // ---- her side, if their finals were missing ----
@@ -991,7 +1001,7 @@ export const CAST_FIGURE: Readonly<Record<string, string>> = {
   plated: "knight",
   scout: "brute",
   raider: "privateer",
-  restless: "owing",
+  restless: "bought",
   hunter: "huntsman",
   clown: "mummer",
   turncoat: "oathless",
@@ -1090,11 +1100,11 @@ export function mapPage(act: number, w = 1600, h = 1000): string {
 function cardPicture(id: string): string {
   const w = 400;
   const h = 200;
-  const line = (game.content.cards as Readonly<Record<string, { readonly mech?: { readonly line?: { readonly kind?: string | null; readonly half?: number } } }>>)[id]?.mech?.line;
+  const line = (game.content.cards as Readonly<Record<string, { readonly mech?: { readonly line?: { readonly kind?: string | null; readonly symbols?: readonly [Readonly<Record<string, number>>, unknown] } } }>>)[id]?.mech?.line;
   const kind = line?.kind ?? null;
-  const half = line?.half ?? 0;
+  const half = line?.symbols?.[0]["spin"] ?? 0;
   const sky = `<rect width="${w}" height="${h}" fill="${P.cobalt}"/><rect y="${h * 0.7}" width="${w}" height="${h * 0.3}" fill="${P.key}"/>`;
-  const her = at(w * 0.5, h * 0.7 - 236 * 0.36, kind === "spin" ? -20 : 0, person(SCUFF, kind === "grab" ? "attack" : "idle", 0, 1), 0.36);
+  const her = at(w * 0.5, h * 0.7 - 236 * 0.36, kind === "spin" ? -20 : 0, person(SCUFF, kind === "hands" ? "attack" : "idle", 0, 1), 0.36);
   let mark = "";
   if (kind === "grind") mark = limb([[w * 0.15, h * 0.66], [w * 0.85, h * 0.6]], P.concrete, 5);
   else if (kind === "flip") mark = stroke(`M${n(w * 0.38)} ${n(h * 0.75)}q${n(w * 0.12)} 24 ${n(w * 0.24)} 0`, P.paper, 4) + stroke(`M${n(w * 0.6)} ${n(h * 0.68)}l8 8l-10 4`, P.paper, 4);
@@ -1117,6 +1127,10 @@ function material(id: string): { readonly ink: string; readonly mark: string } {
   if (id.startsWith("shrine")) return { ink: P.verdigris, mark: path("M44 52v-8a6 6 0 0 1 12 0v8z", P.paper, 2) };
   if (id.startsWith("patchwork")) return { ink: P.concrete, mark: rect(26, 42, 14, 10, P.rose, 1.5) + rect(52, 44, 16, 9, P.cobaltLight, 1.5) };
   if (id.startsWith("cracked")) return { ink: P.concrete2, mark: "" };
+  // T4 r4's parts (2026-12-20): the gods' wheels in their violet, the night's dark, the trench's mud.
+  if (id.startsWith("gods")) return { ink: P.uv, mark: "" };
+  if (id.startsWith("night")) return { ink: P.keyDeep, mark: "" };
+  if (id.startsWith("trench")) return { ink: P.olive, mark: "" };
   return { ink: P.silver, mark: "" };
 }
 
@@ -1125,11 +1139,13 @@ function partPicture(id: string): string {
   const m = material(id);
   let body: string;
   if (/bearings/.test(id)) body = circle(50, 50, 34, m.ink) + circle(50, 50, 16, P.paper3) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(50 + Math.cos((i * 45) * DEG) * 25, 50 + Math.sin((i * 45) * DEG) * 25, 5, P.paper, 2)).join("") + m.mark;
-  else if (/wheels/.test(id)) body = circle(36, 52, 24, P.paper3) + circle(36, 52, 8, P.concrete2) + circle(66, 48, 24, P.paper) + circle(66, 48, 8, P.concrete2);
+  else if (/wheels/.test(id)) body = circle(36, 52, 24, P.paper3) + circle(36, 52, 8, P.concrete2) + circle(66, 48, 24, m.ink === P.silver ? P.paper : m.ink) + circle(66, 48, 8, P.concrete2);
   else if (/trucks/.test(id)) body = path("M14 46h72l-8 12h-56z", P.concrete) + rect(42, 30, 16, 18, P.concrete2) + circle(16, 64, 10, P.paper) + circle(84, 64, 10, P.paper);
-  else if (/grip/.test(id)) body = path("M18 22h64v56h-64z", P.slate) + Array.from({ length: 12 }, (_, i) => `<circle cx="${26 + (i % 4) * 16}" cy="${32 + Math.floor(i / 4) * 16}" r="1.8" fill="${P.paper3}"/>`).join("");
+  else if (/grip|tape/.test(id)) body = path("M18 22h64v56h-64z", P.slate) + Array.from({ length: 12 }, (_, i) => `<circle cx="${26 + (i % 4) * 16}" cy="${32 + Math.floor(i / 4) * 16}" r="1.8" fill="${P.paper3}"/>`).join("");
   else if (/deck|kicktail|nose/.test(id)) body = path("M10 60q0 -20 20 -20h40q20 0 20 20z", /brass/.test(id) ? P.lemon : m.ink) + crack(30, 44, 70, 58, id, /cracked/.test(id) ? 0.8 : 0) + m.mark;
   else if (/pads/.test(id)) body = path("M30 20h40q8 30 0 60h-40q-8 -30 0 -60z", P.concrete) + stroke("M30 40h40M30 60h40", K, 2);
+  // A pair of steel toe caps.
+  else if (/caps/.test(id)) body = path("M14 66q0 -26 22 -26h4v26z", P.silver) + path("M52 66q0 -26 22 -26h4v26z", P.silver) + stroke("M18 58h20M56 58h20", K, 2);
   else if (/receipt/.test(id)) body = path("M30 14h40v72l-6 -5l-7 5l-7 -5l-7 5l-7 -5l-6 5z", P.paper) + stroke("M38 28h24M38 38h24M38 48h18", P.pencil, 2) + crack(52, 58, 64, 74, id, 0.5);
   else body = circle(50, 50, 30, P.concrete);
   return pictureSvg(s, s, body);

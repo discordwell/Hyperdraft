@@ -761,17 +761,17 @@
       ]
     },
     "A4": {
-      "status": "running",
-      "round": 3,
+      "status": "ready",
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN464, LN465, LN466, LN467, LN468, LN469, LN470): The owner's asks of 2026-12-19 (5.51, ask 4, items 1 to 6) are mechanic and content work of this stage; one measure then reads both rounds.",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: is outside A4's declared paths (the gameplay lane)); carried, not this round's work: content.act-seams, content.core-share, content.counts-explained",
       "work": [
         "author"
       ],
-      "run": "wf_ccc8486c-8e7",
-      "started": "2026-12-19T08:05:34.755Z",
-      "progress": "2026-12-19T08:05:34.755Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T19:36:37.515Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -779,7 +779,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -788,9 +788,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T08:05:34.755Z",
         "cost": null,
-        "read": null
+        "read": 3
       },
       "listed": {
         "bands": [],
@@ -798,7 +798,92 @@
         "pictures": [],
         "advisories": []
       },
-      "follow": null
+      "follow": null,
+      "measured": {
+        "full": 3,
+        "reads": [
+          {
+            "round": 3,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "full",
+                "made": 9,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 4,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 9,
+                "stood": 0,
+                "why": "the engine changed (2c0327c3fb86ef48 to a34f59c696f60be1)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "carried": [
+        {
+          "check": "content.act-seams",
+          "cls": "gate",
+          "round": 4,
+          "what": "act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row",
+          "to": "F1",
+          "note": "LN678"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 4,
+          "what": "cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it",
+          "to": "A6",
+          "note": "LN679"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 4,
+          "what": "noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: \"Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and something heavier comes for me a turn or two later.\"",
+          "to": "A6",
+          "note": "LN680"
+        }
+      ]
     },
     "A5": {
       "status": "pending",

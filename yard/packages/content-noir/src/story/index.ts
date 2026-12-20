@@ -12,7 +12,7 @@ import { act3StreetLeads as act3StreetLeadDefs } from "../act3/street.ts";
 import { act1Cases, act1DaysOff, act1Leads, act1Story } from "./act1.ts";
 import { act2Cases, act2DaysOff, act2Leads, act2Story } from "./act2.ts";
 import { act3Cases, act3DaysOff, act3Leads, act3Story } from "./act3.ts";
-import { channels, intro } from "./channels.ts";
+import { channels, intro, opening } from "./channels.ts";
 import type { Story } from "./types.ts";
 
 const targets: Partial<Record<LeadId, readonly CaseId[]>> = {};
@@ -27,6 +27,7 @@ export const noirStory: Story = {
   channels,
   daysOff: [...act1DaysOff, ...act2DaysOff, ...act3DaysOff],
   acts: [act1Story, act2Story, act3Story],
+  opening,
   intro,
   targets,
 };

@@ -1135,3 +1135,77 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: players.growth-use still failed at A3's gate after its fix round (round 2, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN667
+
+- at: 2026-12-20T15:04:53.042Z
+- by: maintainer
+- rule: story.seams still failed at A4's gate after its fix round (round 2, a advisory): story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place. bible: examined 2, found 0 seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case seam 2-3: boss-clo. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN668
+
+- at: 2026-12-20T15:04:53.042Z
+- by: maintainer
+- rule: words.cold-read-list still failed at A4's gate after its fix round (round 2, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loops/.cache/beast/facts/index.json). It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN673
+
+- at: 2026-12-20T18:11:28.040Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the first press downloads all seven music beds, about 15 MB; load the bed that plays and the next one only when it is about to be needed, as block world does (the shell's GameAudio.loads set to wanted), with a test on what the title requests.
+- placed: A5
+
+## LN674
+
+- at: 2026-12-20T18:11:29.070Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: after Fetch it a blanket in an Unknown room the overlay reads YOU SLEPT with the health and GO ON though no rest happened; an overlay says what happened, with a test.
+- placed: A5
+
+## LN675
+
+- at: 2026-12-20T18:11:30.087Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: a card that adds Hype does not show the Hype in its preview; a card's preview shows every count the card changes, with a test over the pool.
+- placed: A5
+
+## LN676
+
+- at: 2026-12-20T18:11:31.108Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: with only one way on, the game walks into the next room without showing the map, twice in Act 1; the player sees the map before each room (core's MapRules.waits is the way block world did it).
+- placed: A5
+
+## LN677
+
+- at: 2026-12-20T18:11:32.173Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the Unknown room's man reading the paper is drawn lying flat on the floor; if the pose is the client's it is mended with a test, and if it is the model's it is an ask to graphics for the 3D cast, which the Mac builds.
+- placed: A5
+
+## LN681
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: The engine never waits on a choice that the game's screen gives the player no way to answer: every choice an op can open has a screen in every game's client that can reach it, answerable by mouse, touch and keyboard.
+- quote: the card with scry mechanic doesn't work and instead soft-locked my game, at least AFAIK
+- mark: complaint, kept
+- placed: A5
+
+## LN683
+
+- at: 2026-12-20T20:08:21.784Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast's Sneak Peek (look at the next 3, then draw 1) on the hosted build 2fed09d51: the engine waits on the look's choice and the screen offers nothing to press; the Mac is fixing it on the hosted line (branch fix/beast-scry) and it is merged from there, not mended a second time in the lane (from LN681).
+- placed: A5
+
+## LN682
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: Looking at the next X cards of the pile and sorting them is shared code: one op and choice in the engine and one screen in the shared client that shows the next X cards and lets the player sort them; a game that uses it gets its screen with no code of its own.
+- quote: Scry is something that is shared across many deckbuilders; we should have common code for "show the next X cards and let you sort them"
+- mark: instruction, kept
+- placed: A5

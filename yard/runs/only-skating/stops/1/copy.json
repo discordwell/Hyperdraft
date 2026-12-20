@@ -1,12 +1,12 @@
 {
   "game": "only-skating",
   "stop": 1,
-  "stage": "T2",
-  "commit": "a9570bf1ab9bfc742b266af139c48e63013c2b8b",
+  "stage": "T4",
+  "commit": "b970a9691bf5d2819a8bcee82efde3cf6a88420e",
   "lane": "gameplay",
-  "built": "2026-12-19T19:03:26.107Z",
+  "built": "2026-12-20T17:06:51.768Z",
   "folder": "play/only-skating/stop-1",
-  "bytes": 12404420,
+  "bytes": 12842838,
   "imports": [
     "art-runs/yard-only-skating/final/hot-rose"
   ]

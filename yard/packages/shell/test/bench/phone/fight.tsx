@@ -17,6 +17,7 @@ import { UndoButton } from "../../../src/ui/UndoButton.tsx";
 import { PHONE } from "../../../src/theme/css.ts";
 import { HERO, enemyId, enemyPlate, faceOf, heroPlate } from "../../../../../harness/scaffold/client/table.tsx";
 import type { Shape } from "../engine.tsx";
+import { HeldThings } from "../held.tsx";
 import { SLOTS, widthOf } from "../engine.tsx";
 import { Counter, benchFight } from "../fight.tsx";
 import { END_W, PLATE_U, phoneTable } from "./table.ts";
@@ -56,7 +57,7 @@ export function PhoneFight(props: Props) {
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(t.bar) }}
-        left={<BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<><BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} /><HeldThings /></>}
         middle={middle}
         right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />}
         variant={null}
@@ -84,7 +85,7 @@ export function PhoneFight(props: Props) {
             const r = t.well(i, widthOf(c.cost));
             return (
               <ActionButton key={`b-${uid}`} actionKey={f.lift(i)} control={`lift-${i}`} style={{ position: "absolute", ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-                <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
+                <Card face={{ ...faceOf(c), id: c.card, cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
               </ActionButton>
             );
           })}
@@ -94,7 +95,7 @@ export function PhoneFight(props: Props) {
             const uid = c.uid as unknown as number;
             const r = row[k]!;
             const placeable = f.placeable(uid);
-            const face = <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
+            const face = <Card face={{ ...faceOf(c), id: c.card, cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
             const style = { position: "absolute", left: r.x, top: r.y, zIndex: k + 1, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const hover = { onPointerEnter: () => setPeek(uid), onPointerLeave: () => setPeek((p) => (p === uid ? null : p)) };
             return choice === null ? (
@@ -123,13 +124,13 @@ export function PhoneFight(props: Props) {
       </div>
       {peekCard !== null && (
         <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: Math.max(PHONE.edge, Math.min(box.size.w - pw - PHONE.edge, t.hand.x + row[peekAt]!.x)), top: box.size.h - PHONE.gap - ph, width: pw, height: ph, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-          <Card face={{ ...faceOf(peekCard), cost: null }} w={pw} h={ph} zone="peek" kindWord={false} />
+          <Card face={{ ...faceOf(peekCard), id: peekCard.card, cost: null }} w={pw} h={ph} zone="peek" kindWord={false} />
         </div>
       )}
       <DragLayer
         faceOf={(uid) => {
           const c = deck.get(uid);
-          return c === undefined ? null : { ...faceOf(c), cost: null };
+          return c === undefined ? null : { ...faceOf(c), id: c.card, cost: null };
         }}
       />
     </div>

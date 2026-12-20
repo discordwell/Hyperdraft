@@ -15,6 +15,7 @@ import { leanWeight } from "../mechanics/fall/lean.ts";
 import { FALL } from "../mechanics/types.ts";
 import { inHand, read } from "./helpers/fight.ts";
 import { HUNT, deal, game, withFall, withFallModule } from "./helpers/fixture.ts";
+import { takeAddingUp } from "./helpers/fold.ts";
 
 /** A deck by card key, each at tier 0. */
 const deckOf = (keys: readonly string[]): ButtonDeck => keys.map((k) => ({ card: cardId(idOf(k)) }));
@@ -33,13 +34,8 @@ const mapped: Game = (() => {
 const PRESS = `mech:${FALL}:button`;
 const keys = (s: GameState): string[] => legalActions(mapped, s).map((l) => l.key as string);
 
-function take(s: GameState, key: string): GameState {
-  const l = legalAction(mapped, s, key);
-  if (l === null) throw new Error(`${key} is not taken here`);
-  const r = step(mapped, s, l.action, { events: false });
-  if (!r.ok) throw new Error(`${key} was refused: ${r.rejected.reason}`);
-  return r.state;
-}
+/** Every act these tests take is checked to say what it did: its events fold to the new state (ask T7-setting-events). */
+const take = (s: GameState, key: string): GameState => takeAddingUp(mapped, s, key);
 
 /** The button's line on a screen, as the observation shows its offer, or null where it is not offered. */
 function lineOn(s: GameState): string | null {

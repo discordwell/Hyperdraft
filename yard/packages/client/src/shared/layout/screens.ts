@@ -6,6 +6,19 @@
 // or 768 high. Only a viewport the box would shrink below 60% of itself in asks
 // for landscape. React and Pixi both place from these rectangles, so a sprite
 // and its plate never disagree.
+//
+// On a phone (the YARD kit, DESIGN 1.1-1.2): a second box, the phone's, beside the desk's. Her Mark lays its pages out
+// in both (`CLIENT_FORMS`); a window the desk's box fits gets it exactly as before (`frameFor`, unchanged to the bit:
+// test/shared/forms.test.ts holds it to a frozen copy), and a phone held landscape gets the phone's, the viewport
+// itself at scale 1 between 712 by 300 and 932 by 430, so a design pixel is a CSS pixel there. The forms' ranges and
+// the choice between them are the shell's own (packages/shell/src/layout/screens.ts, imported whole: it holds no
+// more than pure functions and types), so the harness's phone checks read both clients alike.
+
+import type { Form, FormRange, Insets } from "../../../../shell/src/layout/screens.ts";
+import { FORMS, NO_INSETS, boxOf, smallestFor } from "../../../../shell/src/layout/screens.ts";
+
+export type { Form, FormRange, Insets };
+export { FORMS, NO_INSETS, smallestFor };
 
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type Point = { readonly x: number; readonly y: number };
@@ -28,9 +41,42 @@ export type Frame = {
   readonly fx: number;
   /** 0 at 768 high, 1 at 900 (clamped), for y and height. */
   readonly fy: number;
+  /**
+   * The box's form: "phone" for a phone held landscape (its own layouts), absent or "desk" for the desk's. Optional, so
+   * a frame written before the phone form (a test's literal) is the desk's.
+   */
+  readonly form?: Form;
 };
 
 export type FrameResult = { readonly ok: true; readonly frame: Frame } | { readonly ok: false; readonly reason: "landscape" };
+
+/**
+ * The forms Her Mark lays its pages out in: the desk's, then the phone's (the YARD kit; owner, 2026-12-19: "I want to
+ * play them on my phone").
+ */
+export const CLIENT_FORMS: readonly Form[] = ["desk", "phone"];
+
+/**
+ * Why no box is drawn (the shell's `BoxResult` reasons): `landscape`, a window too small for the desk's box in a client
+ * without the phone's; `turn`, a phone held upright that would fit turned; `small`, a window too small either way.
+ */
+export type Ask = "landscape" | "turn" | "small";
+
+export type FormResult = { readonly ok: true; readonly frame: Frame } | { readonly ok: false; readonly reason: Ask };
+
+/**
+ * The frame for a window in the first of `forms` that fits it inside the device's insets (the shell's `boxOf`). For a
+ * window the desk's box fits, the frame is `frameFor`'s with `form: "desk"`.
+ */
+export function frameOf(viewport: Size, forms: readonly Form[] = CLIENT_FORMS, insets: Insets = NO_INSETS): FormResult {
+  const r = boxOf(viewport, forms, insets);
+  if (!r.ok) return { ok: false, reason: r.reason };
+  const b = r.box;
+  return { ok: true, frame: { size: b.size, scale: b.scale, offset: b.offset, fx: b.fx, fy: b.fy, form: b.form ?? "desk" } };
+}
+
+/** Whether a frame is the phone's. */
+export const isPhone = (f: { readonly form?: Form } | null | undefined): boolean => f?.form === "phone";
 
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));

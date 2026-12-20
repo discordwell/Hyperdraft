@@ -20,7 +20,7 @@
 // - The run state the Unknowns need beside the kit (`met`, `pending`) is `FallRun`'s, and their amounts are the fall's
 //   tuning (`unknown`), read over field by field by `tuning.mech.fall.unknown` (types.ts; joined by the integrator).
 
-import type { CardId, CardUid, Game, HubActs, HubAt, HubOffer, RelicId, RunState, Settings, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, Game, HubActs, HubAt, HubOffer, RelicId, RunState, Seed, Settings, Sim } from "../../../../packages/core/src/index.ts";
 import {
   cardId,
   createCard,
@@ -38,6 +38,7 @@ import {
   removableAt,
   rewardCards,
   rngKeys,
+  seed,
   shuffled,
   topTier,
 } from "../../../../packages/core/src/index.ts";
@@ -182,6 +183,29 @@ export function unknownPool(act: number): readonly string[] {
   return Object.keys(chart).filter((k) => chart[k]?.stop === "unknown" && k.startsWith(`a${act}-`) && (UNKNOWN_WAYS[k] ?? []).filter(built).length >= 2);
 }
 
+/**
+ * A seed read from the act's map as the run holds it. The map is on the page and is kept by every copy of the state
+ * that draws its hidden parts again (core `publicSample`, which gives the copy another `run.seed`).
+ */
+function mapSeed(run: RunState): Seed {
+  let h = 0x811c9dc5;
+  for (const stop of run.map?.stops ?? []) {
+    const text = `${stop.id}|${stop.kind}|${stop.case ?? ""}|${stop.to.join(",")};`;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  }
+  return seed(h >>> 0);
+}
+
+/**
+ * The order an act deals its Unknowns in: the act's pool shuffled by the act's map, never by the run's seed. The
+ * Unknown a stop shows is on the page, so a copy of the state with its hidden parts drawn again must show the same
+ * one. Keyed by `run.seed`, a copy showed another Unknown and refused the way the page listed: the sim's lookahead
+ * player stopped there with "lookahead option mech was rejected", and T5's job with it (2026-12-20).
+ */
+export function unknownOrder(run: RunState): readonly string[] {
+  return shuffled(mapSeed(run), rngKeys.mapCases(run.act, "unknown"), unknownPool(run.act));
+}
+
 /** The Unknown dealt at an event stop: the act's pool in the map's keyed order, the next one this act has not met. */
 export function unknownAt(game: Game, run: RunState, r: FallRun | null): { readonly stop: string; readonly piece: string } | null {
   const e = eventAt(game, run);
@@ -189,7 +213,7 @@ export function unknownAt(game: Game, run: RunState, r: FallRun | null): { reado
   const pending = pendingOf(r);
   if (pending !== undefined && pending.act === run.act && pending.stop === e.stop.id) return { stop: e.stop.id, piece: pending.piece };
   if (metOf(r).some((m) => m.act === run.act && m.stop === e.stop.id)) return null;
-  const order = shuffled(run.seed, rngKeys.mapCases(run.act, "unknown"), unknownPool(run.act));
+  const order = unknownOrder(run);
   const piece = order[metOf(r).filter((m) => m.act === run.act).length];
   return piece === undefined ? null : { stop: e.stop.id, piece };
 }
@@ -387,6 +411,24 @@ function menu(game: Game, run: RunState, r: FallRun | null, at?: HubAt): readonl
   return b === null ? [] : [b];
 }
 
+/**
+ * A card put in the run's deck between fights, said as a reward's is (`cardGained`): the screen folds each step's events
+ * into the deck it shows, so a card that comes or goes unsaid leaves the screen on the old deck (ask T7-setting-events,
+ * 2026-12-20: the shell reported "fold mismatch" after every basic set by hand, every press of the button, and every
+ * card an Unknown's way gave or took).
+ */
+function gainCard(sim: Sim, card: CardId, tier: number): void {
+  const run = sim.state.run;
+  const uid = createCard(run, card, tier, "run", gainPlace(sim.state, run.nextCardUid));
+  sim.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
+}
+
+/** A card taken out of the run's deck between fights, said as a removal's is (`cardRemoved`). */
+function loseCard(sim: Sim, uid: CardUid): void {
+  delete sim.state.run.deck[uid];
+  sim.log.emit({ e: "cardRemoved", card: uid });
+}
+
 /** Sets the deck's basics to the button's answer: basics added or taken out, the newest first; nothing else changes. */
 export function pressButton(sim: Sim): void {
   const run = sim.state.run;
@@ -394,8 +436,8 @@ export function pressButton(sim: Sim): void {
   for (const c of COLOURS) {
     const id = cardId(idOf(BASIC[c]));
     const held = deckOf(run).filter((inst) => inst.card === id);
-    for (let k = held.length; k < a.basics[c]; k++) createCard(run, id, 0, "run", gainPlace(sim.state, run.nextCardUid));
-    for (const inst of held.slice(a.basics[c]).reverse()) delete run.deck[inst.uid];
+    for (let k = held.length; k < a.basics[c]; k++) gainCard(sim, id, 0);
+    for (const inst of held.slice(a.basics[c]).reverse()) loseCard(sim, inst.uid);
   }
 }
 
@@ -468,7 +510,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
   switch (verb) {
     case "give": {
       if (p.step !== "give" || run.deck[uid] === undefined) throw new Error(`${payload}: not a card to give up`);
-      delete run.deck[uid];
+      loseCard(sim, uid);
       const w = UNKNOWN_WAYS[p.piece]?.[p.way];
       if (w?.gain.get !== "pick") return done(r);
       return withPending(r, { ...p, step: "take", options: pickThree(game, run, p.stop, w.gain.colour, w.gain.kind) });
@@ -476,7 +518,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
     case "take": {
       const card = rest.join(":");
       if (p.step !== "take" || !(p.options ?? []).includes(card)) throw new Error(`${payload}: not a card offered`);
-      createCard(run, card as CardId, foundTier(game), "run", gainPlace(sim.state, run.nextCardUid));
+      gainCard(sim, card as CardId, foundTier(game));
       return done(r);
     }
     case "practise":
@@ -485,7 +527,7 @@ function apply(sim: Sim, r0: FallRun | null, payload: string): FallRun {
       return done(r);
     case "out":
       if (p.step !== "out" || !outable(game, run).includes(uid)) throw new Error(`${payload}: not a card to take out`);
-      delete run.deck[uid];
+      loseCard(sim, uid);
       return done(r);
     default:
       throw new Error(`${payload} is not the Gang page's`);
@@ -535,11 +577,11 @@ export const fallSettings: Settings<FallRun> = {
     const run = sim.state.run;
     const [verb, colour] = payload.split(":") as [string, Colour];
     if (!COLOURS.includes(colour)) throw new Error(`${payload}: no such colour`);
-    if (verb === "add") createCard(run, cardId(idOf(BASIC[colour])), 0, "run", gainPlace(sim.state, run.nextCardUid));
+    if (verb === "add") gainCard(sim, cardId(idOf(BASIC[colour])), 0);
     else if (verb === "remove") {
       const newest = basicsOf(run, colour).at(-1);
       if (newest === undefined) throw new Error(`${payload}: no ${COLOUR_WORD[colour]} basic to take out`);
-      delete run.deck[newest.uid];
+      loseCard(sim, newest.uid);
     } else throw new Error(`${payload} is not a setting of the basics`);
     return kitOf(r);
   },

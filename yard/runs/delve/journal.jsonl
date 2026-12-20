@@ -1962,3 +1962,146 @@
 {"at":"2026-12-19T08:05:05.200Z","key":"ready|A4|r3|p0","event":"ready","stage":"A4","round":3,"part":0,"work":"author","role":"again"}
 {"at":"2026-12-19T08:05:05.200Z","key":"trunk|A4|r3|p0|launch","event":"trunk","stage":"A4","round":3,"part":0,"when":"launch","from":"76f867abf29a942f3040774be3517c79fff763d6","to":"4306f935faa929a9f16546d9321b99e979bb611f"}
 {"at":"2026-12-19T08:05:34.755Z","key":"started|A4|r3|p0|wf_ccc8486c-8e7","event":"started","stage":"A4","round":3,"part":0,"work":"author","run":"wf_ccc8486c-8e7"}
+{"at":"2026-12-20T01:37:16.877Z","key":"result|A4|r3|p0","event":"result","stage":"A4","round":3,"part":0,"work":"author","result":"results/A4/r3/p0.json"}
+{"at":"2026-12-20T01:37:16.877Z","key":"hours|A4|r3|p0","event":"agent-hours","stage":"A4","round":3,"hours":8.550888333333333,"from":"the workflow's wall time"}
+{"at":"2026-12-20T01:37:16.877Z","key":"measures|A4|r3|a9769fa3e7b6|1","event":"gate","stage":"A4","round":3,"pid":2119338,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN227","event":"note","row":"LN227","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN433","event":"note","row":"LN433","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN439","event":"note","row":"LN439","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN440","event":"note","row":"LN440","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN442","event":"note","row":"LN442","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN443","event":"note","row":"LN443","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN448","event":"note","row":"LN448","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN444","event":"note","row":"LN444","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN445","event":"note","row":"LN445","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN446","event":"note","row":"LN446","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN447","event":"note","row":"LN447","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN449","event":"note","row":"LN449","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN450","event":"note","row":"LN450","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN451","event":"note","row":"LN451","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN452","event":"note","row":"LN452","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN453","event":"note","row":"LN453","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN456","event":"note","row":"LN456","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN457","event":"note","row":"LN457","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN458","event":"note","row":"LN458","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN459","event":"note","row":"LN459","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN460","event":"note","row":"LN460","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN461","event":"note","row":"LN461","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN462","event":"note","row":"LN462","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN464","event":"note","row":"LN464","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN465","event":"note","row":"LN465","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN466","event":"note","row":"LN466","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN467","event":"note","row":"LN467","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN468","event":"note","row":"LN468","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN469","event":"note","row":"LN469","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN470","event":"note","row":"LN470","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN471","event":"note","row":"LN471","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN476","event":"note","row":"LN476","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN477","event":"note","row":"LN477","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN478","event":"note","row":"LN478","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN479","event":"note","row":"LN479","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN480","event":"note","row":"LN480","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN481","event":"note","row":"LN481","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN482","event":"note","row":"LN482","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN490","event":"note","row":"LN490","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN491","event":"note","row":"LN491","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:38:18.961Z","key":"measures|A4|r3|a9769fa3e7b6|2","event":"gate","stage":"A4","round":3,"pid":2120197,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-20T06:56:31.221Z","key":"measured|A4|r3|player-cause","event":"gate","stage":"A4","round":3,"lab":"player-cause","asked":"full","made":"full","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"its first full measure"}
+{"at":"2026-12-20T06:56:31.221Z","key":"measured|A4|r3|boss","event":"gate","stage":"A4","round":3,"lab":"boss","asked":"full","made":"full","remade":9,"stood":0,"said":"no earlier result","why":"its first full measure"}
+{"at":"2026-12-20T06:56:31.221Z","key":"measured|A4|r3|fight-ends","event":"gate","stage":"A4","round":3,"lab":"fight-ends","asked":"full","made":"full","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"its first full measure"}
+{"at":"2026-12-20T06:56:31.221Z","key":"load|A4|r3","event":"load","stage":"A4","round":3,"load":2.6}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.act-seams","event":"cell","stage":"A4","round":3,"check":"content.act-seams","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.board-ways","event":"cell","stage":"A4","round":3,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.boss-threatens","event":"cell","stage":"A4","round":3,"check":"content.boss-threatens","cls":"band","state":"untrusted","then":"The number is shown as untrusted. No change may be made from it."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.core-share","event":"cell","stage":"A4","round":3,"check":"content.core-share","cls":"band","state":"fail","then":"Another round. At the ceiling the gap is listed and the run goes on."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.count-twice","event":"cell","stage":"A4","round":3,"check":"content.count-twice","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.counts-explained","event":"cell","stage":"A4","round":3,"check":"content.counts-explained","cls":"band","state":"fail","then":"Another round. At the ceiling the gap is listed and the run goes on."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.map-made","event":"cell","stage":"A4","round":3,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.owner-numbers","event":"cell","stage":"A4","round":3,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.rare-pity","event":"cell","stage":"A4","round":3,"check":"content.rare-pity","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|content.summons-census","event":"cell","stage":"A4","round":3,"check":"content.summons-census","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|engine.player-text-words","event":"cell","stage":"A4","round":3,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|fights.boss-acts","event":"cell","stage":"A4","round":3,"check":"fights.boss-acts","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|fights.every-fight-ends","event":"cell","stage":"A4","round":3,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|fights.first-turn","event":"cell","stage":"A4","round":3,"check":"fights.first-turn","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|fights.harder-pays","event":"cell","stage":"A4","round":3,"check":"fights.harder-pays","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|fights.safe-wait","event":"cell","stage":"A4","round":3,"check":"fights.safe-wait","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|research.entries-list","event":"cell","stage":"A4","round":3,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|research.names-list","event":"cell","stage":"A4","round":3,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.boss-reason-felt","event":"cell","stage":"A4","round":3,"check":"story.boss-reason-felt","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.cast-wants","event":"cell","stage":"A4","round":3,"check":"story.cast-wants","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.collectible","event":"cell","stage":"A4","round":3,"check":"story.collectible","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.dates-agree","event":"cell","stage":"A4","round":3,"check":"story.dates-agree","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.hook-object","event":"cell","stage":"A4","round":3,"check":"story.hook-object","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.no-text-says-no-effect","event":"cell","stage":"A4","round":3,"check":"story.no-text-says-no-effect","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.optional-step-pays","event":"cell","stage":"A4","round":3,"check":"story.optional-step-pays","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.pieces-read-as-intended","event":"cell","stage":"A4","round":3,"check":"story.pieces-read-as-intended","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.refrains","event":"cell","stage":"A4","round":3,"check":"story.refrains","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.seams","event":"cell","stage":"A4","round":3,"check":"story.seams","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.spine-must","event":"cell","stage":"A4","round":3,"check":"story.spine-must","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.turn-on-spine","event":"cell","stage":"A4","round":3,"check":"story.turn-on-spine","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.turn-teased","event":"cell","stage":"A4","round":3,"check":"story.turn-teased","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|story.villain-graph","event":"cell","stage":"A4","round":3,"check":"story.villain-graph","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T06:56:31.221Z","key":"cell|A4|r3|words.cold-read-list","event":"cell","stage":"A4","round":3,"check":"words.cold-read-list","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-20T06:56:31.221Z","key":"gate|A4|r3","event":"gate","stage":"A4","round":3,"blocking":[],"soft":["content.act-seams"],"bands":["content.core-share","content.counts-explained"],"frozen":["content.boss-threatens"],"verdicts":"verdicts/A4.json"}
+{"at":"2026-12-20T06:56:31.221Z","key":"round|A4|r4","event":"round","stage":"A4","round":4,"role":"fix","why":"the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)"}
+{"at":"2026-12-20T06:56:31.221Z","key":"ready|A4|r4|p0","event":"ready","stage":"A4","round":4,"part":0,"work":"author","role":"fix"}
+{"at":"2026-12-20T07:15:53.640Z","key":"started|A4|r4|p0|wf_7c8a7568-4b0","event":"started","stage":"A4","round":4,"part":0,"work":"author","run":"wf_7c8a7568-4b0"}
+{"at":"2026-12-20T15:31:52.181Z","key":"result|A4|r4|p0","event":"result","stage":"A4","round":4,"part":0,"work":"author","result":"results/A4/r4/p0.json"}
+{"at":"2026-12-20T15:31:52.181Z","key":"hours|A4|r4|p0","event":"agent-hours","stage":"A4","round":4,"hours":6.393206111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-20T15:31:52.181Z","key":"trunk|A4|r4|gate","event":"trunk","stage":"A4","round":4,"when":"gate","from":"c2ed5c82d7b71302f387f6ff66266077e958d6d8","to":"bba36f1c56bdcbf090c61ddc40d7bf6d4d604795"}
+{"at":"2026-12-20T15:31:52.181Z","key":"measures|A4|r4|179beb2f8d51|1","event":"gate","stage":"A4","round":4,"pid":2671391,"measures":["player-cause","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-20T15:31:52.181Z","key":"note-taken|LN370","event":"note","row":"LN370","state":"taken","by":["A4 r4 p0"]}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN670","event":"note","row":"LN670","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN671","event":"note","row":"LN671","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"intake|2026-12-20T17:31:33.155Z","event":"note","what":"intake","rows":["LN670","LN671"],"fixes":[]}
+{"at":"2026-12-20T17:54:11.548Z","key":"note|LN672","event":"note","row":"LN672","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:54:11.548Z","key":"intake|2026-12-20T17:54:11.548Z","event":"note","what":"intake","rows":["LN672"],"fixes":[]}
+{"at":"2026-12-20T19:36:37.515Z","key":"note|LN678","event":"note","row":"LN678","by":"maintainer","what":"appended to late-notes.md","placed":"F1"}
+{"at":"2026-12-20T19:36:37.515Z","key":"note|LN679","event":"note","row":"LN679","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-20T19:36:37.515Z","key":"note|LN680","event":"note","row":"LN680","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-20T19:36:37.515Z","key":"measured|A4|r4|player-cause","event":"gate","stage":"A4","round":4,"lab":"player-cause","asked":"changed","made":"changed","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"after its fix round, only what the round changed (LN378)"}
+{"at":"2026-12-20T19:36:37.515Z","key":"measured|A4|r4|boss","event":"gate","stage":"A4","round":4,"lab":"boss","asked":"changed","made":"changed","remade":9,"stood":0,"said":"the engine changed (2c0327c3fb86ef48 to a34f59c696f60be1)","why":"after its fix round, only what the round changed (LN378)"}
+{"at":"2026-12-20T19:36:37.515Z","key":"measured|A4|r4|fight-ends","event":"gate","stage":"A4","round":4,"lab":"fight-ends","asked":"changed","made":"changed","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"after its fix round, only what the round changed (LN378)"}
+{"at":"2026-12-20T19:36:37.515Z","key":"load|A4|r4","event":"load","stage":"A4","round":4,"load":5.13}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.act-seams","event":"cell","stage":"A4","round":4,"check":"content.act-seams","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.board-ways","event":"cell","stage":"A4","round":4,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.boss-threatens","event":"cell","stage":"A4","round":4,"check":"content.boss-threatens","cls":"band","state":"untrusted","then":"The number is shown as untrusted. No change may be made from it."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.core-share","event":"cell","stage":"A4","round":4,"check":"content.core-share","cls":"band","state":"fail","then":"Another round. At the ceiling the gap is listed and the run goes on."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.count-twice","event":"cell","stage":"A4","round":4,"check":"content.count-twice","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.counts-explained","event":"cell","stage":"A4","round":4,"check":"content.counts-explained","cls":"band","state":"fail","then":"Another round. At the ceiling the gap is listed and the run goes on."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.map-made","event":"cell","stage":"A4","round":4,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.owner-numbers","event":"cell","stage":"A4","round":4,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.rare-pity","event":"cell","stage":"A4","round":4,"check":"content.rare-pity","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|content.summons-census","event":"cell","stage":"A4","round":4,"check":"content.summons-census","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|engine.player-text-words","event":"cell","stage":"A4","round":4,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|fights.boss-acts","event":"cell","stage":"A4","round":4,"check":"fights.boss-acts","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|fights.every-fight-ends","event":"cell","stage":"A4","round":4,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|fights.first-turn","event":"cell","stage":"A4","round":4,"check":"fights.first-turn","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|fights.harder-pays","event":"cell","stage":"A4","round":4,"check":"fights.harder-pays","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|fights.safe-wait","event":"cell","stage":"A4","round":4,"check":"fights.safe-wait","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|research.entries-list","event":"cell","stage":"A4","round":4,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|research.names-list","event":"cell","stage":"A4","round":4,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.boss-reason-felt","event":"cell","stage":"A4","round":4,"check":"story.boss-reason-felt","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.cast-wants","event":"cell","stage":"A4","round":4,"check":"story.cast-wants","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.collectible","event":"cell","stage":"A4","round":4,"check":"story.collectible","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.dates-agree","event":"cell","stage":"A4","round":4,"check":"story.dates-agree","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.hook-object","event":"cell","stage":"A4","round":4,"check":"story.hook-object","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.no-text-says-no-effect","event":"cell","stage":"A4","round":4,"check":"story.no-text-says-no-effect","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.optional-step-pays","event":"cell","stage":"A4","round":4,"check":"story.optional-step-pays","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.pieces-read-as-intended","event":"cell","stage":"A4","round":4,"check":"story.pieces-read-as-intended","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.refrains","event":"cell","stage":"A4","round":4,"check":"story.refrains","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.seams","event":"cell","stage":"A4","round":4,"check":"story.seams","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.spine-must","event":"cell","stage":"A4","round":4,"check":"story.spine-must","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.turn-on-spine","event":"cell","stage":"A4","round":4,"check":"story.turn-on-spine","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.turn-teased","event":"cell","stage":"A4","round":4,"check":"story.turn-teased","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|story.villain-graph","event":"cell","stage":"A4","round":4,"check":"story.villain-graph","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|words.cold-read-list","event":"cell","stage":"A4","round":4,"check":"words.cold-read-list","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-20T19:36:37.515Z","key":"cell|A4|r4|run.stage-end","event":"cell","stage":"A4","round":4,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-20T19:36:37.515Z","key":"gate|A4|r4","event":"gate","stage":"A4","round":4,"blocking":["run.stage-end"],"soft":["content.act-seams"],"bands":["content.core-share","content.counts-explained"],"frozen":["content.boss-threatens"],"verdicts":"verdicts/A4.json"}
+{"at":"2026-12-20T19:36:37.515Z","key":"carried|A4|r4","event":"listed","stage":"A4","round":4,"carried":[{"check":"content.act-seams","cls":"gate","to":"F1"},{"check":"content.core-share","cls":"band","to":"A6"},{"check":"content.counts-explained","cls":"band","to":"A6"}],"why":"its one fix round is spent (LN385): what still fails and does not hold the game is carried to the stage that owns it, while a failure that holds keeps the stage in rounds"}
+{"at":"2026-12-20T19:36:37.515Z","key":"round|A4|r5","event":"round","stage":"A4","round":5,"role":"fix","why":"the gate failed: run.stage-end (fail: is outside A4's declared paths (the gameplay lane)); carried, not this round's work: content.act-seams, content.core-share, content.counts-explained"}
+{"at":"2026-12-20T19:36:37.515Z","key":"carried|A4|r4|content.act-seams","event":"listed","stage":"A4","round":4,"check":"content.act-seams","cls":"gate","note":"LN678","placed":"F1"}
+{"at":"2026-12-20T19:36:37.515Z","key":"carried|A4|r4|content.core-share","event":"listed","stage":"A4","round":4,"check":"content.core-share","cls":"band","note":"LN679","placed":"A6"}
+{"at":"2026-12-20T19:36:37.515Z","key":"carried|A4|r4|content.counts-explained","event":"listed","stage":"A4","round":4,"check":"content.counts-explained","cls":"band","note":"LN680","placed":"A6"}
+{"at":"2026-12-20T19:36:37.515Z","key":"ready|A4|r5|p0","event":"ready","stage":"A4","round":5,"part":0,"work":"author","role":"fix"}

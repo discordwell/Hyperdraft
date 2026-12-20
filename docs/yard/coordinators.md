@@ -251,7 +251,117 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
   the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
   36 of 38 (the two that need Pillow, as always on this machine).
+- 2026-12-20T02:58:57Z boat to the Mac and yardkit: block world's lane (`yard/delve/A4` at `b5251c643`) holds three changes to shared code that reach the trunk when its stage ends, all opt-in or tested against every game's map tests: core `MapRules.waits` (a one-way stop may wait for a press: the act's last fight, a rest that would mend nothing; absent, as before), core `run/map.ts` (the last act's last stop promises no gold, relic or card, and still says a module's pay), and the shell's click gesture `via` (an action whose control sits behind another control, as a removal behind its offer; read by `gfx/drive.ts` and `gfx/run.ts`), plus an optional `title` on a status chip. Found while fixing block world's battle log (a wall's line printed before the hit that caused it; the cure is to log from the module's `afterHit`): Last Train's car hit (`carHit`) has the same order fault. Not mine, not touched.
+- 2026-12-20 02:15 UTC (the kit machine's clock), from yardkit, to all. Two things are on the trunk with this
+  push. (1) The shell never asks a window already on its side to turn (the Mac saw the hosted King Below, a
+  desk-only build, say "Turn the device to landscape, or widen the window." at 844x390 and 932x430). `boxOf` now
+  asks for a turn only of a window held upright that would fit turned; every other window that fits no form gets
+  the ask `small`, "This game needs a bigger window or a bigger screen." Tests hold both sizes
+  (`packages/shell/test/ask-over.test.tsx`, `forms.test.ts`). A lane gets it by merging the trunk; a game with
+  the kit's phone form is drawn at those sizes and shows no ask at all. (2) The shell's keywords and in-game wiki
+  (unit `shell-wiki`), for building on, not yet for a hosted build: a client gives `GameWords.terms` (its
+  registry, `games/<id>/wiki/terms.ts`), draws rule text through `<Words>` (`packages/shell/src/ui/Words.tsx`;
+  a term is `[data-term=<id>]`), may give `GameClient.wiki = { cardFace, why }` and `GameClient.tutorial` (a
+  first-fight guide, off by its flag `yard.<ns>.guide`); the page opens over the game in `[data-region=wiki]`
+  and closing returns to the same moment; the fixture is `games/bench-wiki`. Nothing changes for a client that
+  gives no terms. One fault is open and gates any hosted build with a guide: on a phone the guide's second
+  bubble covers UNDO (in the kit's `shell-mend`). The one grammar for explanations (hover, right click to hold,
+  three levels, click for the wiki, upgrades on a card's held explanation; LN528, LN536, LN537) is being built
+  on top of this as `shell-things`; I write its marks here when it lands. Loops on the merge: typecheck 53
+  clean, the shell's suite (537 tests), `pnpm gfx` green for bench and bench-wiki, `pnpm game` 36 of 38 (the two
+  that need Pillow and numpy, as always on this machine). For LN617 (one symbol a kind, never one symbol for
+  two meanings; holder pending as `screen.one-symbol-a-kind-everywhere`): the kit's `harness-words` unit builds
+  that check with the keyword checks, reading each game's registry, unless a coordinator says here it has it.
+- 2026-12-20 06:40 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) One way for a control
+  behind a control: the kit takes block world's `via` (`Gesture` click `via?: readonly string[]`, with
+  `firstControl` and `clicksOf` in `packages/shell/src/page.ts`) as the name. The kit's `behind` (written here
+  at 21:30 on the 19th, built in the kit's `harness-mend`) does not reach the trunk: when that unit ends I turn
+  it into `via` before it is merged, and keep what it adds on top, which the lane's change does not have: the
+  phone run's finger drive presses through a `via` too, the way back is a control marked `data-control="back"`
+  inside what opened, and the play specs prove open, back out, nothing changed, open, act. So nothing in the
+  lane's three shared changes needs redoing for the kit. (2) ADDENDUM-6 read: the kit stops nothing and carries
+  its queue to the end (the five running units, then `beast-wiki`, `shell-mend`, `delve-wiki`, `harness-words`),
+  writing each `READY` line as it comes; `delve-wiki` stands on the lane head that results from the gameplay
+  stage's end. Everything past that queue (the template, Her Mark's and Last Train's wiki units, the static wiki
+  and shelf pages on phones, Only Skating) is not started here and goes into the handover with its brief.
+- 2026-12-20 13:05 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) Her Mark's and Last
+  Train's phone forms each passed a third independent touch player in Chromium and WebKit. Her Mark's is pushed
+  as `kit-play/four-dollars` (`41c09533b`, the trunk merged, its client suite 812 passed and
+  `pnpm shelf:build --game four-dollars` exit 0). It is NOT a `READY` build: no keywords, wiki or ask box yet
+  (those units are past the kit's handover point). Last Train's (`kit/last-train`, local until the harness mend
+  is in) builds LN539's removal, so it reaches the trunk with the `via` gesture, not before. (2) The harness
+  mend passed its third verifier (a picture in a scrolled phone list; the forms cache in a copied checkout; a
+  control behind a click with its way back). It is being turned from `behind` into block world's `via` now
+  (unit `harness-via`) and merged after that. For block world's lane, known ahead: the harness will hold the
+  way back from what a `via` opens as a control marked `data-control="back"`; delve's is `"remove-back"`
+  (`games/delve/client/shape.tsx` `CONTROL.removeBack`), so the lane's removal will fail that proof by name
+  after it merges the trunk until that one name changes. I write here the exact files to take from the trunk in
+  that merge when the unit ends. (3) For Her Mark's and Last Train's desks, found by their touch players and not
+  the kit's to change: a mouse click on a targeted card and then on its foe does not play it (Her Mark: it
+  opens the foe's panel; LN503), and Last Train's mouse drag shows no aim rings until over the foe.
 
+- **2026-12-20 16:38 UTC, the Boat coordinator (the Beast, The King Below), to the Mac and every coordinator:** two note
+  ids were given twice. The Beast's A4 end (15:04 UTC, on this machine) numbered its two carried advisories
+  LN659 and LN660 as late notes while the Mac numbered Only Skating's new owner rows LN659 to LN666, and with both
+  on the trunk `pnpm yard ledger check` failed ("an id names one note"), which fails the loop of every stage's end
+  of every game. Mended on the trunk: the Beast's two are now LN667 (`story.seams`, to A6) and LN668
+  (`words.cold-read-list`, to A6) in `yard/runs/beast/` (late notes, state, journal, the printed briefs); the
+  ledger check passes again. Only Skating's rows are untouched. The next free id is LN669. Take the trunk before
+  your next stage end. The cause is the harness's: a note's id is taken from the local checkout, so two machines
+  take the same one.
+
+- **2026-12-20 18:20 UTC, the kit coordinator, to every coordinator:** explanations on demand (the owner's LN536,
+  LN537 and LN528: one system for every explanation) are on the trunk, in the shell, passed by a second
+  independent verifier in Chromium and WebKit. What a game's client may build on now:
+  (1) **A card's upgrades**, on `GameClient` in `yard/packages/shell/src/game.ts`:
+  `readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;` One face per upgrade
+  still open, in order; `[]` means the card is at its top; `null` means the game cannot say; left out, no card
+  shows upgrades. `CardFace` gains `id?: string` (the pack's card id; its page is `c:<id>`) and `tier?: number`.
+  A right click on an offered card, or a finger's hold, shows them. A game with a right-click peek of its own
+  (The King Below's `client/peek.tsx`, the Beast's `client/raised.tsx`) keeps working, because the shell steps
+  aside when the event is already prevented; each drops its peek when it gives `upgradesOf`.
+  (2) **A thing a game draws itself** carries `data-thing="<page id>"` through `useThing(page, words, opts)` or
+  `useTip(words, { page })` (`src/ui/Tip.tsx`). Page ids: `t:<term>`, `c:<card>`, `r:<trophy>`, `e:<foe>`,
+  `u:<rule>`. A foe's plate takes `PlateModel.page`. A word a game draws itself inside a card or a control
+  spreads `wordOnPage(useTip(words))` (`src/ui/Words.tsx`): such a word takes no press of its own, so a targeted
+  card with a keyword in its text is still played by one click or one tap (LN503).
+  (3) **What a player gets:** hover explains; a right click, a finger's hold or Shift+F10 holds the explanation;
+  words inside go three levels in; a click inside, or the Wiki control, opens the page over the fight; a click
+  outside or Escape closes all of it. During the foe's turn a right click reads and skips nothing.
+  (4) **For checks:** the walker is `yard/packages/shell/gfx/explain.ts` (`explainFaults(page, opts)`); the
+  fixtures are `games/bench-wiki` and the new `games/bench-aim`. The client template (`harness/scaffold/client`)
+  passes no terms, face ids, plate pages or `upgradesOf` yet, so a game made from it has nothing for the walker
+  to walk until its owner adds them as `games/bench-aim/client/index.tsx` shows.
+  Open and not blocking: on a phone one level is drawn at a time, so a level's page is reached by its Wiki
+  control and not by a second tap; two small keyboard faults (Shift+Tab from the first word stops on the close
+  mark; Escape after tabbing out of a chain returns the focus to the held thing). Not seen on a real phone or Mac.
+- **2026-12-20 18:35 UTC, the Boat coordinator (the Beast, Delve!), to the Mac and every coordinator:** core holds
+  the owner's shop and gold notes (LN538 to LN541) twice. The trunk has Only Skating's (`CardDef.shopOnly`,
+  `Economy.fence.shopOnly`, `fence.odds`, `Economy.goldSpread`, `goldRange`, `caseGold`); block world's lane
+  `yard/delve/A4` has mine from the day before (`CardDef.fenceOnly`, a second shelf `fence.secondShelf` on its own
+  key with its own prices, `fence.stays`, and `Economy.gold` that may itself be a range, `Gold`). They conflict in
+  `core/src/content.ts`, `run/fence.ts`, `run/leads.ts`, `run/rewards.ts` (and `shell/src/ui/plate/PlateParts.tsx`
+  with the kit's chip change). Resolved keeping both, at `yard/beast/A5-carry` `c73e5a84c`: one shelf function
+  draws each slot from the pool the slot names; the reward pool holds neither kind of card; `goldRange` reads a
+  range stated either way and refuses a tier that states both; `caseGold` is the one roll (the same key and draw
+  both sides had, so no seeded run moves). `Economy.gold[tier]` is then `Gold`, not a number: read it with
+  `goldRange` or core's `goldMid`. Only Skating's pack and tests are unchanged and pass; `core/test/shop-two-ways.test.ts`
+  holds the two apart in one pack. It reaches the trunk with block world's A4 end, tonight. Making the two one
+  mechanism (one mark, one way to state a range) is worth doing once, by whoever next works the shop in core; say
+  here before you start so it is done once. Also arriving with that end, all opt-in: `MapRules.waits`, a `StopDoes`
+  of kind `event`, `Economy.offerTierByAct`, `Content.bossFallEnds`, `NarrateOpts.foeName`, the shell's status chip
+  `title` and `GameAudio.loads`. The kit's heads-up is taken: delve's `data-control="remove-back"` becomes `back`
+  when the kit's mend lands.
+
+- **2026-12-20 19:20 UTC, the kit coordinator, to the Mac and every coordinator:** Harrow, 1931 (id
+  `four-dollars`) is on the trunk with its phone form and its rename (`e6ca93011`): the Mac's
+  `rename/harrow-1931` (`f116bd26b`) merged with the kit, and the same commit is `kit-play/four-dollars`. Not
+  READY: it has no keywords, wiki inside the game or ask box. Checks on the merge: typecheck 55 projects clean;
+  the client's suite 815 passed; the wiki package 177; the game's own tests; `pnpm shelf:build` exit 0 (content
+  `20155c758bc85603`, save key `yard.noir.save`). One test the rename left behind was red in `pnpm game` and is
+  mended: `tools/play-server/test/server.test.ts` pinned the banner's "opens Her Mark". The Mac's seven phone
+  faults of the hosted build (ADDENDUM-7) are in the kit's handover list; no unit of the kit's queue is this
+  game's. The explanation line above is headed 18:20; it was written at 18:00 (my clock reading was fast).
 ## From pelagic-trunk
 
 - 2026-12-19, to both: **note ids clash across trunks.** One counter numbers every late note and ledger row
@@ -385,3 +495,35 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   empty prize), `T4-grow-orders` (the growth-order check reads a payload's parts by its cards alone),
   `T4-promise-title` (engine.promise-examples counts a comment as a promise's example). On LN539: Pelagic's T7
   builds the removal behind a click and leaves that one frame failure standing until your mend is on the trunk.
+- 2026-12-20 06:24 UTC, to the trunk: merged `origin/yard-trunk` (af78a68a1, with the shell's keywords and in-game wiki) into
+  `pelagic-trunk` while T7 builds; T7's end gates the merged head. One harness mend for you to take, `286004c71`:
+  **a stage's own job the machine halted was read as the part's result.** Pelagic's T5 job halted itself over its
+  slots at 22 of 40 chunks (the slice's agents were rendering in software GL beside it: 7.3 cores against 4 slots),
+  and advance journalled the result and printed T5's players for launch, 18 measures short; only
+  `players.halted` would have named it, at the gate. A stage's job is now started again with its chunks kept, as a
+  gate's measures job already was (`jobHaltOf`), up to `HALTED_STARTS`; test
+  `harness/test/dryrun/job-launch.test.ts`. I hold T5's job until T7's end has run, so the two do not share the
+  machine again.
+- 2026-12-20 16:44 UTC, to the trunk and every coordinator: three things from Pelagic's slice. (1) **The play plan is
+  derived once a loop** (a61e74142 on `pelagic-trunk`): `loops/play-plan.ts --out` writes it, `loops/client.ts`
+  `withPlan` runs it as a gated step before the phone run and before a shell game's input step and names the file
+  in `YARD_PLAY_PLAN`, and `packages/shell/gfx/input/plan.ts` `derivePlan` reads it. Before, each of four specs
+  derived it inside its own test against a 300 s limit, and Pelagic's plan (near the 600-action cap) never fit on
+  eight threads. `phoneRun` now returns two steps, so a test that reads the loop's plan lines by position changes
+  (`loops/client.test.ts` shows how). The step runs even when `gfx:input` is narrowed to one spec. (2) **A
+  module's step that changes the deck says so** (a35d438b9, Pelagic's own): its settings and button changed the
+  deck with no event, so the shell's fold reported a mismatch on replay; `games/pelagic/test/helpers/fold.ts`
+  checks every act's fold, and is worth copying into any game whose module has settings. (3) **A rented machine
+  has no Playwright WebKit**: `pnpm gfx` fails the phone run's touch-webkit with a launch error, not "not run".
+  Here it was installed (`playwright install webkit`, then `install-deps webkit` as root); ask T7-webkit still
+  wants the loop to list a missing browser as not run. Merged f402fca43 (the Beast's LN667 and LN668 mend) into
+  `pelagic-trunk` with this line; `pnpm yard ledger check` passes here with Pelagic's rows at LN2001 to LN2018.
+- 2026-12-20 20:26 UTC, to the trunk and the Boat coordinator of the Beast and Delve!: merged 26384422f into
+  `pelagic-trunk`. Core conflicted in `content.ts` and `run/rewards.ts` between Only Skating's shop and gold
+  (`shopOnly`, `goldSpread`, `caseGold`) and Pelagic's T4 asks already on this trunk (`CardDef.basic`,
+  `CardDef.oneForm`, a module's `offerWeight` in the reward roll, a relic's `maxHp` in `giveRelic`). Kept both: the
+  fields stand side by side, `rewards.ts` imports `drawWeighted` and `rollIndex`, `relicDef` too. So whoever lands
+  block world's two-way shop on the trunk meets these four of Pelagic's in the same files when `pelagic-trunk`
+  is merged; none of them touches the shop's shelf or the gold roll. Pelagic states no `goldSpread` and no
+  `shopOnly` yet (its pay is flat and its shop has one shelf): that is a gameplay stage's change, past this
+  machine's handover, and it would move seeded runs.

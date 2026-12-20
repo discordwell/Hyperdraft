@@ -8,16 +8,18 @@
 // over the stage, and the run's introduction drawn in the window.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
+import { EXPLANATION } from "../ui/explain.ts";
+import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { kindOfPointer } from "./input.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -36,6 +38,15 @@ import { routeKey } from "./keys.ts";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { IntroPanel } from "./Intro.tsx";
+import { WikiLayer } from "../wiki/Panel.tsx";
+import { wiki } from "../wiki/store.ts";
+import { TutorialLayer } from "../wiki/Tutorial.tsx";
+
+// A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
+setDragging(() => drags.get() !== null);
+// An explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx `Tips.wiki`): the chain closes, the panel
+// opens. Handed in here: the wiki's store imports the tooltips'.
+tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
@@ -62,11 +73,16 @@ export function framing(fit: BoxResult, last: DesignBox | null): { readonly box:
   return fit.ok ? { box: fit.box, ask: null } : { box: last, ask: fit.reason };
 }
 
-/** What each ask says: the desk's as it always was; a phone-form game's, to the phone. */
+/**
+ * What each ask says. The two that ask for a turn are shown only to a window held upright that would fit turned
+ * (layout/screens.ts `boxOf`); `small` is every other window that fits nothing, a phone already on its side under a
+ * desk-only game among them, so it never names a turn (the YARD kit, 2026-12-20: the hosted King Below told a phone
+ * held sideways to turn to landscape).
+ */
 export const ASK_WORDS: Readonly<Record<Ask, string>> = {
   landscape: "Turn the device to landscape, or widen the window.",
   turn: "Turn the phone.",
-  small: "The window is too small. Make it bigger.",
+  small: "This game needs a bigger window or a bigger screen.",
 };
 
 /**
@@ -208,12 +224,14 @@ export function App() {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
+  const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fit = useBox(store.game.forms ?? DESK_ONLY);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: f, ask } = framing(fit, lastBox.get(store) ?? null);
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
+  /** The click of the mouse's press that skipped a replay goes nowhere: armed by that press, dropped by the next press. */
   const swallowClick = useRef(false);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
@@ -254,7 +272,8 @@ export function App() {
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
-      if (!asking.current) void routeKey(store, e);
+      // Nor while the game's wiki is open over the page: its keys are its own (wiki/Panel.tsx).
+      if (!asking.current && !wiki.isOpen()) void routeKey(store, e);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -272,7 +291,9 @@ export function App() {
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
-  const inert = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
+  const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
+  // The game's wiki open over all of it leaves every layer under it inert (wiki/Panel.tsx).
+  const inert = { page: under.page || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
@@ -296,11 +317,20 @@ export function App() {
         </div>
       )}
       {intro !== null && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={wikiOpen} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} frame={frame} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
-      {s.drawer !== null && <DrawerLayer box={f} name={s.drawer} />}
+      {s.drawer !== null && (
+        <div inert={wikiOpen} style={{ display: "contents" }}>
+          <DrawerLayer box={f} name={s.drawer} />
+        </div>
+      )}
+      {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
+          screen, so it sees its fight left for the title. */}
+      <TutorialLayer page={kind} covered={inert.page} />
+      {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
+      <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
       <LiveRegion lines={s.announce} status={s.status} />
@@ -317,13 +347,25 @@ export function App() {
       aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
+        // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
+        // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right
+        // click during the foe's turn armed the swallow and no click came to spend it, so the next click, on a word in the
+        // explanation it held or on END TURN once the turn was over, did nothing.
+        swallowClick.current = false;
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
+        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment) and the first fight's
+        // guide: reading them during the foe's turn skips nothing.
+        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-control=rules]") !== null) return;
         e.preventDefault();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           e.stopPropagation();
+          // A press of any button but the first reads or is the browser's: a right click holds the explanation of what it
+          // lands on (the kit's GRAMMAR.md rule 2) and skips nothing, as a finger's hold reads a chip during the foe's turn.
+          // Regression (shell-things verify r1): the right click that held the trophy's explanation also skipped the turn.
+          if (e.button !== 0) return;
           swallowClick.current = true;
           store.skip();
           return;
@@ -353,7 +395,13 @@ export function App() {
         e.preventDefault();
         e.stopPropagation();
       }}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={(e) => {
+        // The browser's menu stays shut under a finger (a long press calls it up on some phones) and on a thing, a word or
+        // an explanation, whose right click holds an explanation (the kit's GRAMMAR.md rule 2: "A right click anywhere
+        // else is the browser's").
+        const t = e.target instanceof Element ? e.target : null;
+        if (inputKind() === "touch" || t?.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) != null) e.preventDefault();
+      }}
     >
       {layers}
     </div>

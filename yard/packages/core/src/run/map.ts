@@ -102,6 +102,20 @@ export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<
   return out;
 }
 
+/**
+ * How many stops a row every path runs through holds in this act: one, but for the first row of an act after the first
+ * where the game forks its opens (`MapRules.opens`) and the row's kind deals the act's cold opens, which holds one for
+ * each of them, up to the widest row.
+ */
+export function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: number): number {
+  if (rules.opens !== "fork" || row !== 0 || act === game.content.acts[0].act) return 1;
+  const kind = spacingOf(rules).through[0];
+  const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
+  const pool = kind === undefined ? [] : (kindPools(game, act, rules).get(kind) ?? []);
+  if (pool.length === 0 || !pool.every((c) => opens.includes(c))) return 1;
+  return Math.max(1, Math.min(pool.length, rules.width[1]));
+}
+
 /** The fewest forks every route of a map of this many rows meets (the start counts): one at least every three rows. */
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
@@ -135,7 +149,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   const roll = (bound: number) => rollBelow(run.seed, key, n++, bound);
   const sp = spacingOf(rules);
   const [fewest, most] = rules.width;
-  const widths = Array.from({ length: rules.rows }, (_, r) => (sp.through[r] !== undefined ? 1 : fewest + roll(Math.max(1, most - fewest + 1))));
+  const widths = Array.from({ length: rules.rows }, (_, r) => (sp.through[r] !== undefined ? stopsThrough(game, rules, act, r) : fewest + roll(Math.max(1, most - fewest + 1))));
   // Paths between row r and r+1: a walk from the left stops to the right stops, a step at a time on one row or both, each
   // place it stands a path. The walk never goes back on either row, so no two paths cross.
   const to: number[][][] = widths.map((w) => Array.from({ length: w }, () => []));
@@ -375,7 +389,8 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
   for (const s of map.stops) {
     if (s.kind === LAST_STOP) continue;
     const r = s.row;
-    if (sp.through[r] !== undefined && (s.kind !== sp.through[r] || rowOf(map, r).length !== 1)) out.push(`row ${r + 1} is one ${sp.through[r]} every path runs through, and holds ${rowOf(map, r).map((x) => x.kind).join(", ")}`);
+    const held = sp.through[r] === undefined ? 0 : stopsThrough(game, rules, act, r);
+    if (sp.through[r] !== undefined && (s.kind !== sp.through[r] || rowOf(map, r).length !== held)) out.push(`row ${r + 1} is ${held === 1 ? "one" : held} ${sp.through[r]} every path runs through, and holds ${rowOf(map, r).map((x) => x.kind).join(", ")}`);
     else if (r === 0 && sp.through[0] === undefined && sp.first.length > 0 && !sp.first.includes(s.kind)) out.push(`${s.id} is a ${s.kind} in the first row (${sp.first.join(", ")} only)`);
     else if (r === rules.rows - 1 && sp.through[r] === undefined && sp.beforeLast.length > 0 && !sp.beforeLast.includes(s.kind)) out.push(`${s.id} is a ${s.kind} before the last fight (${sp.beforeLast.join(", ")} only)`);
     if ((sp.from[s.kind] ?? 0) > r && sp.through[r] === undefined) out.push(`${s.id} is a ${s.kind} before row ${(sp.from[s.kind] ?? 0) + 1}`);
@@ -590,7 +605,8 @@ export function travel(sim: Sim, stop: StopId): void {
   if (d === undefined) throw new Error(`${s.id} is of no kind the game names (${s.kind})`);
   switch (d.does.does) {
     case "fight": {
-      if (d.dealt === "entered" && s.case === null) {
+      // A fight a module dealt onto the stop before it was entered (beast's tip, A4 r1) keeps the fight the plan named.
+      if (d.dealt === "entered" && s.case === null && map.dealt?.[s.id] === undefined) {
         const dealt = dealOnEntry(game, run, map, s);
         if (dealt !== null) map.dealt = { ...map.dealt, [s.id]: dealt };
       }
@@ -775,7 +791,9 @@ export function mapView(game: Game, run: RunState): MapView | null {
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
-    const named = kase !== null && (d?.named === true || been !== undefined) ? { name: caseDef(game.content, kase).name } : {};
+    // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
+    const told = been === undefined && map.dealt?.[s.id] !== undefined;
+    const named = kase !== null && (d?.named === true || been !== undefined || told) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
     return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules) };
   });

@@ -2,13 +2,14 @@
 
 import type { Action } from "../actions.ts";
 import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import { goldRange } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
-import type { RngKey } from "../rng-keys.ts";
+import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
+import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
@@ -74,15 +75,31 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
  */
 export const foundTier = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
-/** The reward pool: playable cards that are common, uncommon or rare. */
-export function rewardCards(game: Game): RewardCard[] {
+/** Playable cards that are common, uncommon or rare, sold only at the shop (content `shopOnly`) or not. */
+function foundCards(game: Game, shopOnly: boolean): RewardCard[] {
   const out: RewardCard[] = [];
   for (const def of Object.values(game.content.cards)) {
-    if (def.type === "junk") continue;
+    if (def.type === "junk" || (def.shopOnly === true) !== shopOnly) continue;
     const rarity = def.rarity;
     if (rarity === "common" || rarity === "uncommon" || rarity === "rare") out.push({ ...def, rarity });
   }
   return out;
+}
+
+/** The reward pool: playable cards that are common, uncommon or rare, less those sold only at the shop. */
+export function rewardCards(game: Game): RewardCard[] {
+  return foundCards(game, false);
+}
+
+/** The cards sold only at the shop (content `shopOnly`; ask only-skating T3-coin-shop): what its last `fence.shopOnly` slots draw. */
+export function shopOnlyCards(game: Game): RewardCard[] {
+  return foundCards(game, true);
+}
+
+/** Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`), each as likely, drawn on its own stream. */
+export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey): number {
+  const { lo, hi } = goldRange(game.content.economy, tier);
+  return hi === lo ? lo : lo + rollIndex(run, rngKeys.gold(enc), hi - lo + 1);
 }
 
 /** Relics of these rarities the player does not own, of the run's act where a relic names its acts (RelicDef.acts), in content order. */
@@ -220,7 +237,6 @@ function fireCaseClosed(es: EncSim, heals: boolean): void {
  */
 export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
-  const eco = game.content.economy;
   const def = caseDef(game.content, enc.caseId);
   const soured = enc.soured;
   // Rule 101 names the Act 1 and Act 2 bosses, whatever act the content ends
@@ -242,7 +258,7 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, eco.gold[def.tier]);
+  gainGold(es, caseGold(game, run, def.tier, enc.key));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We
