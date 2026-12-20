@@ -14,19 +14,22 @@ const shoeBlue = coat(0x627fa1, .1, .06);
 const shoeTeal = coat(0x2d9d98, .08, .12);
 const shoePaleBlue = coat(0x9ccbe2, .04, .1);
 const shoeCream = coat(0xf3e7c4, .02, .1);
+const shoeInside = coat(0x173b4a, .12, .03);
+const shoeSole = coat(0xc7d9d2, .06, .08);
 const plaster = coat(0xb2cfb1, .02, .1);
 const plasterShade = coat(0x86b59e, .03, .07);
 const plasterFlake = coat(0xd0dfbf, .02, .1);
 const plasterInside = coat(0x617b7b, .04, .03);
-const gilt = coat(0xf2d675, .25, .18);
-const giltShade = coat(0xd4b24f, .18, .08);
-const oldSkin = coat(0x71818c, .08, .03);
+const gilt = coat(0xd8d9a2, .2, .13);
+const giltShade = coat(0xaebc9d, .15, .06);
+const oldSkin = coat(0xb4c2bb, .07, .03);
+const goldVerdigris = coat(0x1d6266, .16, .05);
 const twinGrey = coat(0x91a6af, .1, .04);
 const twinLight = coat(0xa8bbc0, .07, .06);
 const twinDark = coat(0x617783, .16, .03);
 const ash = coat(0xb8c1c4, .05, .04);
 const ashDark = coat(0x82969c, .08, .03);
-const verdigris = coat(0x5da89c, .08, .07);
+const wingIndigo = coat(0x4b3d7c, .14, .05);
 
 const { sin, cos, PI } = Math;
 
@@ -98,91 +101,87 @@ const thirdChair: Build = kit => {
   });
 };
 
-type ShoeStyle = 'brogue' | 'slipper' | 'trainer' | 'boot' | 'heel' | 'sandal' | 'loafer' | 'canvas';
+type ShoeStyle = 'boot' | 'heel' | 'sandal' | 'brogue' | 'slipper';
 
-/** Shapes one empty left shoe. The front of every shoe points toward -x, while the style changes its upper and sole. */
-function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: number) {
-  // A broad sole, a rounded toe at -x and a raised heel at +x keep each one legible as footwear.
-  shoe.box(navy, 0, 0, 0, 27, 3.6, 12);
-  shoe.ball(color, -7, 5, 0, 14, 6.5, 10);
-  shoe.box(color, 7, 6.5, 0, 8, 10, 10);
-  shoe.ball(ink, 2, 9, 6, 3.8, 1.8, 2.6);
+/** Shapes one side-on left shoe. Soles and heels are bevelled boxes, while the dark top is a small opening behind the upper. */
+function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: number, sole: number) {
+  const opening = (left: number, up: number) => shoe.ball(shoeInside, left, up, 6.4, 4.5, 1.05, 2.2);
   switch (style) {
-    case 'brogue':
-      shoe.box(color, -4, 6, 0, 16, 7, 10, -.02);
-      shoe.box(color, 7, 8, 0, 8, 12, 10);
-      shoe.box(cream, -1, 9.2, 6.2, 12, 1.1, 1.1, -.08);
-      for (const left of [-6, -2, 2]) shoe.ball(steel, left, 10.3, 6.7, .7);
-      break;
-    case 'slipper':
-      shoe.ball(color, -8, 5.4, 0, 16, 6.8, 10);
-      shoe.box(color, 7, 5, 0, 7, 7, 10);
-      shoe.box(cream, -10, 6.3, 6, 8, 1.1, 1);
-      break;
-    case 'trainer':
-      shoe.box(white, -1, 2.2, 6.2, 26, 3, 1.4);
-      shoe.box(color, -3, 6, 0, 17, 8, 10, -.06);
-      shoe.box(color, 7, 8, 0, 8, 12, 10);
-      shoe.cord(white, .7, [-9, 9, 6.4], [-3, 11, 7], [4, 9, 6.6]);
-      shoe.cord(white, .7, [-7, 11, 6.5], [-1, 13, 7], [5, 11, 6.6]);
-      shoe.ball(pool, 8, 12, 6.2, 2.1, 2.7, 1.2);
-      break;
     case 'boot':
-      shoe.box(color, -3, 6, 0, 14, 8, 10);
-      shoe.ball(color, -8, 5.2, 0, 15, 6.6, 10);
-      shoe.box(color, 7, 17, 0, 11, 31, 11);
-      shoe.box(plasterShade, 7, 32.7, 6, 9, 1.3, 1.2);
-      shoe.box(cream, 7, 25, 6, 9, 1.1, 1.1);
+      shoe.box(sole, 0, 1.4, 0, 24, 2.8, 11);
+      shoe.box(sole, 8, 4, 0, 5, 5.5, 10);
+      shoe.box(color, -7, 6, 0, 14, 8, 10.5, -.04);
+      shoe.box(color, 6, 33.5, 0, 10, 61, 11);
+      shoe.box(sole, 6, 64, 5.5, 10, 1.3, 1.3);
+      opening(6, 63.2);
       break;
     case 'heel':
-      // The pointed toe is tipped up, with a narrow spike heel at the rear.
-      shoe.box(color, -7, 6, 0, 17, 5.5, 8, -.24);
-      shoe.box(color, 5, 8, 0, 8, 7, 8, -.08);
-      shoe.box(color, 9, -1.5, 0, 2.4, 12, 2.6, .12);
-      shoe.ball(cream, -10, 10, 5, 1.1, 1.3, .7);
+      // A pointed toe, arched sole and narrow back spike give the high heel its S-curve side silhouette.
+      shoe.box(sole, -1, 1.4, 0, 22, 2.8, 9);
+      shoe.box(sole, -8, 2.7, 0, 12, 2.5, 8, -.18);
+      shoe.box(sole, 8, 3.8, 0, 5, 5.2, 5);
+      shoe.box(color, -8.5, 7, 0, 13, 8, 8, -.22);
+      shoe.box(color, 4, 25, 0, 9, 40, 8, -.08);
+      opening(4, 44);
+      shoe.box(color, 9, -6, 0, 2.4, 15, 2.7, .04);
+      shoe.box(sole, 9, -14, 0, 3.4, 1.4, 3.6);
       break;
     case 'sandal':
-      shoe.box(color, 0, 0, 0, 28, 3.2, 10);
-      shoe.cord(white, 1.1, [-11, 5, 5], [-4, 11, 6], [3, 5, 5]);
-      shoe.cord(white, .9, [-5, 5, 5], [3, 10, 5], [11, 5, 5]);
-      shoe.cord(white, .75, [-4, 5, 5], [-1, 12, 5], [3, 5, 5]);
+      shoe.box(sole, 0, 1.5, 0, 26, 3, 10);
+      shoe.box(color, 0, 4.2, 0, 23, 1.7, 9);
+      opening(0, 5.2);
+      shoe.cord(white, .78, [-10, 5, 5.5], [-5, 13, 6.3], [1, 5, 5.5]);
+      shoe.cord(white, .72, [-4, 5, 5.6], [3, 12, 6.3], [10, 5, 5.5]);
+      shoe.cord(white, .62, [3, 5, 5.8], [8, 10, 6.4], [12, 6, 5.8]);
       break;
-    case 'loafer':
-      shoe.ball(color, -7, 5.2, 0, 15, 6.5, 10);
-      shoe.box(color, 7, 7, 0, 8, 11, 10);
-      shoe.box(cream, -1, 9, 6.2, 10, 1.1, 1.1);
+    case 'brogue':
+      shoe.box(sole, 0, 1.7, 0, 27, 3.4, 11);
+      shoe.box(sole, 9, 4.2, 0, 5, 5, 10);
+      shoe.box(color, -7, 6.7, 0, 16, 9, 10.5, -.04);
+      shoe.box(color, 6, 11, 0, 9, 18, 10.5, -.06);
+      shoe.box(color, 1, 12, 5, 9, 11, 1.6, -.06);
+      opening(5, 20);
+      for (const left of [-7, -3, 1]) {
+        shoe.cord(cream, .78, [left - 3, 9, 6.5], [left, 12, 7], [left + 3, 9, 6.5]);
+        shoe.ball(steel, left, 10.3, 7, .78);
+      }
+      shoe.cord(cream, .72, [2, 11, 7], [7, 15, 7], [12, 11.8, 7]);
+      shoe.cord(cream, .72, [2, 11, 7], [8, 8.2, 7], [13, 7.5, 7]);
       break;
-    case 'canvas':
-      shoe.box(white, -4, 5.6, 0, 15, 7, 10);
-      shoe.box(color, 7, 8, 0, 8, 12, 10);
-      shoe.cord(steel, .75, [-9, 9, 6], [-2, 11, 6], [5, 9, 6]);
+    case 'slipper':
+      shoe.box(sole, 0, 1.5, 0, 26, 3, 11);
+      shoe.box(sole, 9, 4, 0, 5, 5, 10);
+      shoe.tuft(color, -2, 10, 0, 12, 18, -.03);
+      opening(1, 17);
+      shoe.ball(color, -10, 22, 6, 4.2, 4.2, 3.6);
       break;
   }
 }
 
-/** Left Shoes — a compact mound of eight empty left shoes, each with its own sole, toe, heel and open top.
- * Idle hops fall out of step; attack kicks toward -x and one boot stamps; hit scatters the shoes up and tumbling. */
+/** Left Shoes — five large side-on shoes with gaps between their silhouettes.
+ * Idle passes one hop from shoe to shoe; attack lifts two or three while the heel and boot stay readable. */
 const shoes: Build = kit => {
   kit.turn(.16);
-  const styles: readonly ShoeStyle[] = ['brogue', 'slipper', 'trainer', 'boot', 'heel', 'sandal', 'loafer', 'canvas'];
-  const colours: readonly number[] = [slate, shoeCream, shoeTeal, shoeSage, shoeLilac, shoePaleBlue, navy, cream];
+  const styles: readonly ShoeStyle[] = ['boot', 'sandal', 'brogue', 'heel', 'slipper'];
+  const colours: readonly number[] = [shoeSage, shoePaleBlue, slate, shoeLilac, shoeCream];
+  const soles: readonly number[] = [white, slate, shoeCream, steel, navy];
   const positions: readonly [number, number, number][] = [
-    [-23, -30, -4], [-11, -31, 4], [0, -20, 13], [4, -17, -8],
-    [-7, -12, 16], [13, -18, 11], [21, -30, 2], [-17, -18, 9],
+    [-23, -41, -7], [0, -42, 15], [22, -41, -11], [46, -40, 6], [69, -42, 4],
   ];
   positions.forEach(([left, up, depth], index) => {
     const shoe = kit.joint(kit.body, left, up, depth);
-    shapeShoe(shoe, styles[index]!, colours[index]!);
+    shapeShoe(shoe, styles[index]!, colours[index]!, soles[index]!);
     kit.move((time, attack, hit) => {
-      const hop = Math.max(0, sin(time * 5.1 + index * 1.87));
-      const raised = index === 2 || index === 4 || index === 7 ? 5 : 0;
-      const stamp = index === 3 ? attack * 10 : 0;
-      shoe.position.x = left - attack * (6 + index % 3 * 1.2) + hit * (index % 2 ? 3 : -2.5);
-      shoe.position.y = up + hop * 4.5 + raised + attack * (index === 3 ? -3 : 4) + hit * (19 + index % 3 * 2) - stamp;
-      shoe.position.z = depth + sin(time * 3.4 + index) * .8;
-      shoe.rotation.z = .05 * sin(time * 4 + index) + attack * (index % 2 ? .25 : -.16) + hit * (index % 2 ? .5 : -.42);
-      shoe.rotation.y = .04 * cos(time * 3 + index) + attack * .08 + hit * (index % 2 ? -.35 : .3);
-      shoe.rotation.x = hit * (index % 2 ? .6 : -.52);
+      const phase = (time * 1.05 + index * .2) % 1;
+      const hop = phase < .2 ? sin(phase / .2 * PI) * 14 : 0;
+      const attackLift = index === 1 ? 22 : index === 3 ? 16 : index === 4 ? 10 : index === 0 ? -20 : 3;
+      const kick = index === 1 ? 2 : index === 3 ? 2 : index === 4 ? 1 : 0;
+      shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2);
+      shoe.position.y = up + hop + attack * attackLift + hit * (16 + index % 2 * 3);
+      shoe.position.z = depth + sin(time * 3.1 + index) * .8;
+      shoe.rotation.z = .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16);
+      shoe.rotation.y = .03 * cos(time * 3 + index) + attack * .05 + hit * (index % 2 ? -.16 : .14);
+      shoe.rotation.x = hit * (index % 2 ? .28 : -.25);
     });
   });
 };
@@ -247,7 +246,7 @@ const tapper: Build = kit => {
 };
 
 /** The Thing in Gold — a hunched child-size gilt thing with a round head, dark eyes and long fingers by its face.
- * Idle trembles and peeks; attack reaches toward -x on tiptoe; hit curls up with its shoulders to its ears. */
+ * Idle and hit stay frightened; attack rises into a hard, silent reach with both hands toward -x. */
 const gold: Build = kit => {
   kit.turn(.1);
   const legs: readonly [number, number][] = [[-7, -1], [7, 1]];
@@ -258,61 +257,74 @@ const gold: Build = kit => {
   }
 
   const torso = kit.joint(kit.body, 0, -15, 0);
-  torso.ball(giltShade, 0, -1, 0, 17, 17, 13);
+  torso.ball(oldSkin, 0, -1, 0, 17, 17, 13);
   torso.ball(gilt, -4, 4, 6, 16, 15, 12);
   torso.cord(gilt, 4.2, [-7, -8, 8], [-10, 0, 8], [-8, 9, 8]);
   torso.cord(giltShade, 4.4, [7, -8, 8], [10, 0, 8], [7, 9, 8]);
-  torso.ball(oldSkin, 8, -4, 12, 4.2, 5.8, 1.8);
-  torso.box(oldSkin, -8, 5, 12, 4, 5, 1.4, -.18);
+  torso.ball(goldVerdigris, 8, -4, 12, 4.2, 5.8, 1.8);
+  torso.box(goldVerdigris, -8, 5, 12, 4, 5, 1.4, -.18);
   torso.box(oldSkin, 4, -8, 11, 4, 4, 1.4, .22);
 
   const head = kit.joint(torso, -1, 24, 5);
-  head.ball(giltShade, 0, 0, 0, 23, 22, 15);
+  head.ball(oldSkin, 0, 0, 0, 23, 22, 15);
   head.ball(gilt, -2, 1, 5, 21, 20, 14);
-  head.ball(oldSkin, 9, 6, 16, 4.3, 5.2, 1.6);
+  head.ball(goldVerdigris, 9, 6, 16, 4.3, 5.2, 1.6);
   head.box(oldSkin, -8, -3, 14, 4.5, 5.5, 1.5, -.18);
   kit.eyes(head, 2, 18, 6, 4.8);
   const face = kit.joint(head, 0, 0, 0);
   for (const side of [-1, 1]) {
-    face.ball(navy, side * 6, 2, 20, 4.4, 5, 1.6);
+    face.ball(ink, side * 6, 2, 20, 4.4, 5, 1.6);
     face.ball(white, side * 5.2, 3.5, 21.3, 1.05, 1.25, .45);
   }
   face.cord(ink, .75, [-5, -7, 21], [0, -5.7, 21], [5, -7, 21]);
+  const hardFace = kit.joint(head, 0, 0, 0);
+  for (const side of [-1, 1]) {
+    hardFace.box(ink, side * 6, 4.7, 24, 8.4, 3.2, 1.1, side * .18);
+    hardFace.box(ink, side * 6, 7.4, 24, 8.2, 1.35, 1.1, side * .28);
+    hardFace.ball(ink, side * 6 - 1.2, 1.8, 25, .72, 1.05, .5);
+  }
+  hardFace.box(ink, 0, -5.7, 24.6, 10, 1.15, 1.05);
 
   const flakes = kit.joint(torso, 0, 0, 0);
-  flakes.ball(gilt, -12, 7, 8, 2.2, 3.5, 1.2);
+  flakes.ball(goldVerdigris, -12, 7, 8, 2.2, 3.5, 1.2);
   flakes.ball(giltShade, 11, -2, 8, 2.3, 3.2, 1.2);
-  flakes.box(gilt, -8, -10, 8, 3, 1.5, 1, -.32);
+  flakes.box(goldVerdigris, -8, -10, 8, 3, 1.5, 1, -.32);
   flakes.box(gilt, 8, 9, 8, 3, 1.5, 1, .25);
 
   const arms = [-1, 1].map(side => {
-    const arm = kit.joint(torso, side * 11, 7, 10);
+    const arm = kit.joint(torso, side * 11, 7, side > 0 ? 13 : 10);
     arm.cord(giltShade, 2.5, [0, 0, 0], [side * 2, 8, 2], [side, 15, 3]);
-    arm.cord(gilt, 1.8, [0, 0, 8], [side * 2, 8, 9], [side, 16, 10]);
-    const palm = kit.hand(arm, [side * 5, 16, 11], .48, gilt, -side, 5);
+    arm.cord(goldVerdigris, 1.8, [0, 0, 8], [side * 2, 8, 9], [side, 16, 10]);
+    const palm = kit.hand(arm, [side * 5, 16, 11], .48, goldVerdigris, -side, 5);
     palm.rotation.z = -side * .8;
     return { arm, palm, side };
   });
 
   kit.move((time, attack, hit) => {
     const tremble = sin(time * 9) * .045;
-    kit.body.position.y = attack * 3 - hit * 1.5;
-    torso.position.y = -15 + sin(time * 2.2) * .8 - hit * 1.5;
-    torso.rotation.z = .09 * sin(time * 1.8) + .04 + attack * .08 + hit * .24;
-    head.position.x = -1 + sin(time * 1.55) * 1.4 - attack * 2.5;
-    head.position.y = 24 + sin(time * 2.1) * .8 - hit * 5;
-    head.rotation.z = tremble + .07 * sin(time * 1.3) + hit * .24;
+    kit.body.position.y = attack * 4 - hit * 1.5;
+    torso.position.y = -15 + sin(time * 2.2) * .8 + attack * 1.5 - hit * 1.5;
+    torso.scale.y = (1 + .15 * attack) * (1 - .08 * hit);
+    torso.rotation.z = .09 * sin(time * 1.8) + .04 + attack * .3 + hit * .24;
+    torso.position.x = -attack * 4;
+    head.position.x = -1 + sin(time * 1.55) * 1.4 - attack * 5;
+    head.position.y = 24 + sin(time * 2.1) * .8 + attack * 8 - hit * 5;
+    head.rotation.z = tremble + .07 * sin(time * 1.3) + attack * .08 + hit * .24;
     face.scale.y = 1 - .9 * hit;
     face.position.z = attack * 1.2;
+    hardFace.scale.setScalar(attack);
     flakes.position.x = sin(time * 2.4) * .6;
     flakes.position.y = sin(time * 3.7) * 1.1 + attack * 2;
     flakes.rotation.z = .08 * sin(time * 4.1);
     for (const { arm, palm, side } of arms) {
-      arm.position.x = side * 11 - attack * 11 + hit * side * 2;
-      arm.position.y = 8 + attack * 4 - hit * 5;
-      arm.rotation.z = side * (.12 + .04 * sin(time * 2 + side)) - attack * .12 + hit * side * .35;
-      palm.rotation.z = -side * .8 + attack * (side < 0 ? -.18 : .12) + hit * side * .2;
-      palm.rotation.x = attack * .9 + hit * .7;
+      const high = side < 0;
+      arm.position.x = side * 11 - attack * 8 + hit * side * 2;
+      arm.position.y = 8 + attack * (high ? 12 : 2) - hit * 5;
+      arm.position.z = 10 + attack * (high ? 2 : 14) + hit * 2;
+      const reachTilt = high ? .95 : 1.35;
+      arm.rotation.z = side * (.12 + .04 * sin(time * 2 + side)) + attack * reachTilt + hit * side * .35;
+      palm.rotation.z = -side * .8 - attack * reachTilt + hit * side * .2;
+      palm.rotation.x = attack * .35 + hit * .7;
     }
   });
 };
@@ -373,7 +385,7 @@ const twin: Build = kit => {
 };
 
 /** The Thing in the Old Wing — a bent ash-grey tree-shape with a small-eyed head and seven root-fingered arms.
- * Idle arms sway like branches and the head turns; attack fans the arms toward -x; hit draws them round the trunk. */
+ * Idle arms sway like branches; attack pitches forward into a chest-high indigo grab; hit draws them round the trunk. */
 const oldWing: Build = kit => {
   kit.turn(.18);
   const trunk = kit.joint(kit.body, 0, -2, 0);
@@ -382,15 +394,20 @@ const oldWing: Build = kit => {
   trunk.cord(ash, 5.8, [1, -39, 5], [3, -14, 5], [0, 18, 6], [-11, 46, 7]);
   trunk.ball(ash, -4, 20, 2, 19, 17, 10);
   trunk.ball(ashDark, -12, 30, 3, 10, 17, 9);
-  trunk.cord(verdigris, .72, [-7, -22, 9], [-2, -7, 9], [-5, 8, 9], [-11, 19, 9]);
-  trunk.cord(verdigris, .65, [4, -10, 8], [1, 2, 9], [5, 14, 9], [1, 28, 9]);
-  trunk.cord(verdigris, .62, [-1, 25, 9], [-9, 31, 9], [-13, 39, 8.5]);
+  trunk.cord(ink, .62, [-7, -22, 9], [-2, -7, 9], [-5, 8, 9], [-11, 19, 9]);
+  trunk.cord(ink, .56, [4, -10, 8], [1, 2, 9], [5, 14, 9], [1, 28, 9]);
+  trunk.cord(ink, .52, [-1, 25, 9], [-9, 31, 9], [-13, 39, 8.5]);
 
   const head = kit.joint(trunk, -13, 50, 5);
   head.ball(ash, 0, 0, 0, 10, 12, 9);
   kit.eyes(head, 1, 10, 3, .8);
-  const eyeDots = kit.joint(head, 0, 0, 0);
-  for (const side of [-1, 1]) eyeDots.ball(ink, side * 2.5, 1, 14, 1.5, 1.7, .7);
+  for (const side of [-1, 1]) head.ball(ink, side * 2.5, 1, 14, 1.5, 1.7, .7);
+  const hardEyes = kit.joint(head, 0, 0, 0);
+  for (const side of [-1, 1]) {
+    hardEyes.box(ink, side * 2.5, 2.4, 15, 3.8, 1.35, .9, side * .18);
+    hardEyes.box(ink, side * 2.5, 3.7, 15, 3.6, .75, .9, side * .24);
+    hardEyes.ball(ink, side * 2.5, .9, 16, .42, .52, .3);
+  }
 
   for (const side of [-1, 1]) {
     kit.body.cord(ashDark, 2.7, [side * 3, -38, -1], [side * 5, -45, 0]);
@@ -404,31 +421,32 @@ const oldWing: Build = kit => {
   const arms = shoulderData.map(([shoulderX, shoulderY, depth, reach], index) => {
     const arm = kit.joint(trunk, shoulderX, shoulderY, depth);
     const bend = index % 2 ? -2 : 2;
-    arm.cord(ashDark, 2.35, [0, 0, 0], [bend, -18, 0], [reach * .55, -34, 1], [reach, -45, 2]);
-    arm.cord(verdigris, .45, [bend, -11, 3], [reach * .42, -26, 4], [reach * .72, -38, 4]);
-    arm.ball(ash, reach, -45, 3, 3.4, 4.2, 3);
+    arm.cord(ashDark, 2.35, [0, 0, 0], [bend, -18, 0]);
+    arm.cord(wingIndigo, 2.35, [bend, -18, 0], [reach * .55, -34, 1], [reach, -45, 2]);
+    arm.ball(wingIndigo, reach, -45, 3, 3.4, 4.2, 3);
     for (const finger of [-1, 0, 1]) {
       const start = reach + finger * 1.4;
-      arm.cord(verdigris, .52, [start, -45, 4], [start + finger * 1.3, -49, 4], [start + finger * 1.8, -52, 4]);
+      arm.cord(wingIndigo, .62, [start, -45, 4], [start + finger * 1.3, -49, 4], [start + finger * 1.8, -52, 4]);
     }
     return { arm, shoulderX, shoulderY, index };
   });
 
   kit.move((time, attack, hit) => {
-    trunk.rotation.z = .035 * sin(time * 1.2) + .16 * attack - .12 * hit;
+    trunk.position.x = -5.5 * attack + 2 * hit;
+    trunk.rotation.z = .035 * sin(time * 1.2) + .3 * attack - .12 * hit;
     trunk.rotation.y = .06 * sin(time * 1.1);
     trunk.scale.y = 1 + .05 * attack - .08 * hit;
     head.position.x = -13 - attack * 5;
     head.position.y = 50 - hit * 5;
-    head.rotation.z = .08 * sin(time * 1.4) + .1 * attack + .22 * hit;
+    head.rotation.z = .08 * sin(time * 1.4) + .18 * attack + .22 * hit;
     head.rotation.y = .16 * sin(time * 1.25);
-    eyeDots.scale.y = 1 - .9 * hit;
+    hardEyes.scale.setScalar(attack);
     for (const { arm, shoulderX, shoulderY, index } of arms) {
       const sway = .06 * sin(time * 1.25 + index * .9);
       arm.position.x = shoulderX * (1 - .45 * hit) - attack * (2 + index * .9);
-      arm.position.y = shoulderY + attack * (index % 2 ? 10 : 13) + hit * 3;
-      arm.rotation.z = sway - attack * (.1 + index * .035) - Math.sign(shoulderX || 1) * .34 * hit;
-      arm.rotation.x = .04 * cos(time * 1.7 + index) + attack * .12;
+      arm.position.y = shoulderY + attack * (index % 2 ? 3 : 5) + hit * 3;
+      arm.rotation.z = sway - attack * (1.04 + index * .025) - Math.sign(shoulderX || 1) * .34 * hit;
+      arm.rotation.x = .04 * cos(time * 1.7 + index) + attack * .18;
       arm.scale.y = 1 - .24 * hit;
     }
   });
