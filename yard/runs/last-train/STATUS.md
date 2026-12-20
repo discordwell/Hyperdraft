@@ -1,15 +1,15 @@
-# last-train: at a stop
+# last-train: launches printed
 
-Play now: `pnpm yard play --game last-train` serves the copy T5's end built at 04f9db8390b5, of 2026-12-17, 0 minutes old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game last-train` serves the copy T5's end built at 04f9db8390b5, of 2026-12-17, 3 days old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
-Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
+Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-23T01:27:12.133Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 43.5 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 64 rows; 58 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics free, words free, harness not made yet.
+Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -22,14 +22,14 @@ Lanes: gameplay free, graphics free, words free, harness not made yet.
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | held | 1 | first |  | stop 1 |  |  |
+| A1 | ready | 1 | first |  |  |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | held | 1 | first |  | stop 1 |  |  |
+| G1 | ready | 1 | first |  |  |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
