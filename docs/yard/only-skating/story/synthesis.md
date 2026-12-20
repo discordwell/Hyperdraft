@@ -1,7 +1,8 @@
 # Only Skating: the story, decided
 
 Story, cast and world for the sixth YARD game (id `only-skating`). Stage T2, round 4 (sent back), the synthesis,
-decided on 2026-12-19 from five drafts and three judges. Paths are from the lane's root or the run folder. The story
+decided on 2026-12-19 from five drafts and three judges. Round 5 (2026-12-20) changed one thing: the pack now opens
+Acts 2 and 3 on their page, as 6.3 and 8.2 write it. Paths are from the lane's root or the run folder. The story
 as data is `yard/games/only-skating/bible/story.ts`; the voice page is `docs/yard/only-skating/words/VOICE.md`; the
 screen marks are `yard/games/only-skating/bible/screens.json`. Sections 13 and 14 say what was taken from each draft
 and how the judges' disagreements were settled.
@@ -423,7 +424,7 @@ Act 4's home, so it has a few.
 | Row | Acts 1 to 3 | Act 4 |
 |---|---|---|
 | 0 | The act's opening: the intro and the call in Act 1, a cutscene in Acts 2 and 3 | The opening, *Not That One* |
-| 1 | The first fight, one of two or three | The pump room: a Rest, with the act's home talk |
+| 1 | The first fight. Act 1: the run's own, one of three, straight after the call. Acts 2 and 3: a fork on the page, one stop for each of the act's two | The pump room: a Rest, with the act's home talk |
 | 1.5 | Home: a few words, once an act. No service | |
 | 2 to 5 | The pool's stops | The Last Park: Velvet, then what is in her |
 | 6 | The midpoint, which every road crosses | |
@@ -433,8 +434,14 @@ Act 4's home, so it has a few.
 | 12 | The boss | |
 | 13 | The closing cutscene | The ending |
 
-Round 3's referee found that the pack deals Acts 2 and 3 straight into their first fight (LN547). The mend is row 1 as
-a fork of two or three first fights on the page, which the bible already writes; it is T4's to build.
+**Acts 2 and 3 open on the page.** After the act's opening the zine lies open on the act's page, and each of the
+act's first fights is a stop of row 1. The fight starts when the player sets out for one, so no fight is forced after a
+boss (B5.14-seams), and the whole road can be planned before the first step. Round 3's referee found the pack dealing
+these acts straight into a fight (LN547): row 1 was one stop, and a page with one way on is skipped. Round 5 built the
+fork in the pack (`content/map.ts`, `opens`), with a rule in core that any game can turn on (`MapRules.opens`).
+
+**Act 1 stands as played.** The intro and the call lead straight into the run's first fight, one of three, and the
+page is first seen after it, at home. Nothing is forced after a boss there, and the owner liked this opening (LN578).
 
 ### 6.4 Home, and the stash
 
@@ -613,7 +620,7 @@ still reach it; where she cannot, the tip pays a little coin (LN549; `tips` in t
 
 The board that breaks at home is one off Wheels's cart. Scuff's own board is whole all run (LN283).
 
-**The first fights** (a run sees one).
+**The first fights** (both stand on the page as the fork of row 1; a run plays one).
 
 | Key | Title | On the page | Way in | Way out |
 |---|---|---|---|---|
@@ -658,7 +665,7 @@ pool, under the 720, with the sand coming in because she rolled in and never on 
 session, with no second drop. Round 3's ending pictures 1 to 3 are now Act 3's closing, so the hook's promise is kept
 at the end of Act 3 on every run that gets there.
 
-**The first fights** (a run sees one).
+**The first fights** (both stand on the page as the fork of row 1; a run plays one).
 
 | Key | Title | On the page | Way in | Way out |
 |---|---|---|---|---|
@@ -1031,7 +1038,7 @@ Hand, for the Receiver.
 | L32 | Built on T1's research: its frames, names, spent stories, belongs lists |
 | L80 | The reference's map, services, scene rooms, shop and fourth act read for why (6.7) |
 | L111 | Every encounter has a way in, now always in words, and a way out; a seam joins each act to the next (8.2 to 8.4) |
-| B5.14-seams | Three seams, each closing what ended, healing, and opening on the next goal; Act 4 opens on its Rest, so no fight follows the boss |
+| B5.14-seams | Three seams, each closing what ended, healing, and opening on the next goal; Acts 2 and 3 open on their page, in the story and in the pack, and Act 4 on its Rest, so no fight follows a boss |
 | B5.14-outline | One outline; eleven recurring people and powers, each with a want, a fear and a line (section 4) |
 | B5.14-boss-reason | Each reason is seen before its fight (3.5), Velvet's in her own words, the Receiver's in Scuff's |
 | B5.14-pieces | Pieces name only what the spine has shown; every way out is true whatever was done; Act 4 has no pool |
@@ -1080,7 +1087,7 @@ Hand, for the Receiver.
 | LN625 | Nobody in the story says a blessing is a good idea; the secret ending is the one road that makes taking all eight right |
 | LN629 | Scuff in her twenties, small and slight; Velvet a woman; "kid", "child" and "young lady" gone; a test holds it |
 | LN545, LN551 | The opening stash is told at the pack's count, and changes with it at T3 (6.4) |
-| LN547, LN548, LN549 | Row 1 a fork; every way in is words; tips by reach (6.3, 7, `tips`) |
+| LN547, LN548, LN549 | Row 1 of Acts 2 and 3 a fork, built in the pack in round 5; every way in is words; tips by reach (6.3, 7, `tips`) |
 | LN553, LN554 | Three glances moved (5.3); "bowl" and "ledge" off the voice page's list |
 | LN615, LN616, LN617 | One feat a debt, a double two; the Last Park favours every kind; a kind, its god and its spot share one sign (6.5, 6.9, 3.2) |
 
@@ -1173,7 +1180,8 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   missing when the acts are built is why a player would still call the story incoherent.
 - Every fight's way in is one line (7); `CaseDef.opening` takes it. Six fights hold more lines after the first, which
   are A1's to place or drop.
-- Acts 2 and 3 open on a fork of first fights, with the page between (LN547).
+- Acts 2 and 3 open on a fork of first fights, with the page between (LN547). Built in round 5: `opens: "fork"` in
+  `content/map.ts`, held by `test/map.test.ts` and `test/pack.test.ts`. Act 1 keeps its one first stop.
 - The follow-ups: *Sisters on the Stair* after *The Holy Stair*, *Pressed Men Again* after *Pressed Men*, *The Bought*
   after *The Floating Man*, *More Licences* after *The Licensed*, *More Attendants* after *The Plaza*, *The Play,
   Again* after *The Play*.
@@ -1238,6 +1246,7 @@ missed the intro's margin still learns which god is whose kind (LN624).
 | `T7-story-ids` | gameplay | The `gods/...` string paths renamed with their readers | open, not taken here: the client reads the paths |
 | `T7-home-order` | gameplay | The home scene before the opening stash | open; the scene reads in either order |
 | `T7-act-seams`, `T7-act3-ending` | gameplay | The seams' cutscenes and the ending placed in the pack | The seams are placed, and Act 3 closes on *One Session* since this round; the run's ending waits for Act 4 |
+| `T2-seams-safe` | harness | `story.seams` reads a pack's seams with no safe place, whatever the pack shows before an act's first fight | filed in round 5 |
 
 The session clock stays the owner's (`T1-session-clock`); the story keeps L75's default.
 
@@ -1384,14 +1393,18 @@ Each is a choice the owner might have been asked. Each can be undone as said.
   the pack, 6.4, the mark and the test together.
 - **"bowl" and "ledge" come off the voice page's list** (LN554). Alternative: leave them and risk the cold read
   refusing the list. To overrule: put them back when the page's stops no longer say them.
+- **Acts 2 and 3 open on a fork of their first fights; Act 1 keeps its one first fight after the call** (round 5).
+  Alternative: fork every act, as the reference game's map does. Evidence: the fault is a forced fight after a boss,
+  which Act 1 cannot have, and the owner liked its opening as played (LN578); the fork changes no map of Act 1 on
+  any seed. To overrule: one rule in core (`stopsThrough` in `packages/core/src/run/map.ts`) forks the first act too.
 
 ## 16. Left for later stages
 
 - **T3:** the rules of the blessings by god, the debt's price in its own coin, the feats by act, the Last Park's
   fight and its secret, what "free and clear" counts, the two hard fights and the Lantern Men, the opening choice's
   count.
-- **T4:** Act 4 itself (ask `T2-fourth-act`), each fight's way in, the fork on row 1 of Acts 2 and 3, the tips by
-  reach, the call and the ending wired.
+- **T4:** Act 4 itself (ask `T2-fourth-act`), each fight's way in, the tips by reach, the call and the ending wired.
+  The fork on row 1 of Acts 2 and 3 is built (round 5).
 - **T6 and G1:** Scuff and Velvet as women, the four gods' shapes and signs, the changes on her body, the Receiver, the
   Last Park, the drop ship.
 - **T7:** the answers by kind (ask `T2-gods-answer`), the control, the endings' captions, the cold read of every new

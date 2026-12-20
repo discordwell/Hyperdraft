@@ -22,7 +22,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, foldEvents, initialRun, legalAction, makeMap, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Log, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -35,7 +35,9 @@ import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { firstsOf } from "../../content/act1.ts";
 import { FOES, STARTER, fight } from "../../content/keys.ts";
+import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
@@ -348,6 +350,34 @@ describe("the pages between fights", () => {
     else {
       expect(words(lost)).toContain(LOSS_LINE);
       expect(words(won)).not.toContain(LOSS_LINE);
+    }
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, story 8.2 and 8.3): Acts 2 and 3 open on their page, with each of the act's
+  // first fights a stop to set out for. The page had never been drawn before its first stop was taken, since every act
+  // went straight on to its one first fight.
+  it("draw the page of Acts 2 and 3 as the act starts, with both first fights open and Scuff on no stop yet", () => {
+    for (const from of [1, 2] as const) {
+      const run = initialRun(game, { seed: seed(SEED), difficulty: "regular" });
+      run.act = from;
+      const made = makeMap(game, run, from);
+      const boss = made.stops.find((x) => x.kind === LAST_STOP)!;
+      run.map = { ...made, at: boss.id, taken: [boss.id] };
+      run.day = MAP.rows + 1;
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+      endDay({ game, state, log: createLog(false) });
+      const at = `the seam from act ${from}`;
+      expect(state.run.act, at).toBe(from + 1);
+      const m = page(state);
+      expect(tagsWith(m, "data-region").map((t) => t.value), at).toContain("map");
+      const stops = tagsWith(m, "data-stop");
+      const open = stops.filter((t) => /data-stop-been="next"/.test(t.tag));
+      const firsts = state.run.map!.stops.filter((x) => x.row === 0);
+      expect(open.map((t) => t.value).sort(), at).toEqual(firsts.map((x) => x.id).sort());
+      expect(firsts.map((x) => x.case).sort(), at).toEqual([...firstsOf((from + 1) as 2 | 3)].sort());
+      for (const t of open) expect(t.tag, at).toMatch(/^<button/);
+      expect(m, at).not.toMatch(/aria-current="location"/);
+      expect(stops.length, at).toBe(state.run.map!.stops.length);
     }
   });
 
