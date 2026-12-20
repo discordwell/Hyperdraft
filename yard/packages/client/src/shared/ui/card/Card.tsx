@@ -26,6 +26,7 @@ import { words } from "../../theme/symbols.ts";
 import { Sym, chipColours } from "../Sym.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { useTapPad } from "../TapPad.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
@@ -139,9 +140,14 @@ function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt"
 function PairedTab(props: { readonly bottom: number; readonly size: number }) {
   const w = words("link");
   const tip = useTip(w, { focusable: false });
+  // On a phone, where the face takes no tap of its own (a raised card), the mark is tapped as a tap's size; inside a hand
+  // card the pad is not drawn (theme/css.ts). Regression (unit hermark-phone, verify r2): pressed in 23 by 17. The mark
+  // is placed already (.enc-paired), so only the pad is added.
+  const pad = useTapPad(true);
   return (
     <span {...tip} className="enc-paired" data-paired-tab="true" role="img" aria-label={`${w.title}. ${w.line}`} style={{ bottom: props.bottom, ...({ "--cut": "var(--band)" } as object) }}>
       <Sym name="link" size={props.size} />
+      {pad.node}
     </span>
   );
 }
