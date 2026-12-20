@@ -14,7 +14,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopsIn, opsIn, relicId } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
 import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -743,6 +743,17 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     const before: Content = { ...content, cards, relics: { ...content.relics, [hair.id]: oldHair } };
     const found = loopsIn(before, 3).map((l) => [...l.pieces].sort().join(" + "));
     expect(found).toEqual(expect.arrayContaining(["under_the_table", "black_coffee + bourbon", "black_coffee + shot_of_rye", "absinthe + black_coffee + hair_of_the_dog"]));
+  });
+
+  it("F3: reads a count of your Block at its best, so a face that gains energy for your Block loops beside Case File", () => {
+    const cashIn: CardDef = {
+      id: cardId("f3_cash_in"), name: "Planted", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"],
+      base: { cost: 0, keywords: [], effect: [{ op: "gainEnergy", n: { base: 0, per: 1, of: { count: "block" } } }] },
+      upgraded: { cost: 0, keywords: [], effect: [{ op: "gainEnergy", n: { base: 0, per: 1, of: { count: "block" } } }] },
+    };
+    const planted: Content = { ...content, cards: { ...content.cards, [cashIn.id]: cashIn } };
+    expect(loopOf(planted, ["f3_cash_in", "case_file"])?.pieces).toEqual(["f3_cash_in", "case_file"]);
+    expect(loopOf(planted, ["f3_cash_in"])).toBe(null);
   });
 
   it("leaves loops that only break even to rule 160: the free draw cards", () => {

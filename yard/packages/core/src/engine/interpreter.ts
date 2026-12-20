@@ -172,6 +172,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.scried;
     case "spendLimit":
       return spendLimit(es);
+    case "block":
+      return enc.player.block;
   }
 }
 

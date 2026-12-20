@@ -186,6 +186,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "card you have scried this encounter";
     case "spendLimit":
       return "point of your spend limit";
+    case "block":
+      return "Block you have";
   }
 }
 
@@ -224,6 +226,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of cards you have scried this encounter";
     case "spendLimit":
       return "your spend limit";
+    case "block":
+      return "your Block";
   }
 }
 
@@ -243,6 +247,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your Drunk is ${n} ${less}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
+    case "block":
+      return `if you have ${n} ${less} Block`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;

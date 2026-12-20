@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { RelicDef, RelicId, StaticMod, Trigger } from "@yard/core";
-import { PRIOR_RATES, relicFeatures } from "../src/index.ts";
+import type { Features } from "../src/index.ts";
+import { PRIOR_RATES, effectFeatures, relicFeatures } from "../src/index.ts";
 
 const relic = (statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: "forms_relic" as RelicId, name: "Planted", rarity: "common", passives: { triggers, statics } });
 
@@ -26,5 +27,13 @@ describe("F2: a trigger on a spent card that shows a symbol, or is a Drink card"
     expect(drink).toBeGreaterThan(0);
     expect(boot).toBeGreaterThan(drink);
     expect(every).toBeGreaterThan(boot);
+  });
+});
+
+describe("F3: your Block as a count", () => {
+  it("is read at the census's mean Block where a card is played (a prior of 6 until the census counts it)", () => {
+    const x: Features = {};
+    effectFeatures([{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }], 1, PRIOR_RATES, x);
+    expect(x["dmg"]).toBe(6);
   });
 });

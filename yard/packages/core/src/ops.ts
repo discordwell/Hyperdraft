@@ -54,7 +54,9 @@ export type Count =
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
   | { readonly count: "meterFilled" }
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
-  | { readonly count: "spendLimit" };
+  | { readonly count: "spendLimit" }
+  /** Form F3 of the doubled pool: your Block now (rule 72), the number on screen (Stiff-Arm: "Deal damage equal to your Block."). */
+  | { readonly count: "block" };
 
 /** A constant, or `base + per × count`. Integers only. */
 export type Amount = number | { readonly base: number; readonly per: number; readonly of: Count };

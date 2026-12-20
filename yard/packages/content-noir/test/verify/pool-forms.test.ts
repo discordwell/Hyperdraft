@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, observe, relicId } from "@yard/core";
-import { POST, caseOf, edit, end, enc, gameWith, play, setHand, start, sym, symbolsGoal } from "./helpers.ts";
+import { DUMMY, POST, attackCard, caseOf, edit, end, enc, gameWith, play, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const relic = (id: string, statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } });
@@ -102,5 +102,47 @@ describe("F2: a trigger on a spent card that shows a symbol, or is a Drink card"
     const next = (spend: number) => enc(end(g, start(g, { case: "forms_post", deck: deck("shot_of_rye", "sweet_talk"), relics: ["f2_corkscrew"] }), [spend])).player.energy;
     expect(next(1)).toBe(5);
     expect(next(2)).toBe(3);
+  });
+});
+
+describe("F3: your Block as a count", () => {
+  const yourBlock = { base: 0, per: 1, of: { count: "block" } } as const;
+  const allEnemies = { sel: "allEnemies" } as const;
+  /** Stiff-Arm, from the plan: "Deal damage equal to your Block." */
+  const STIFF_ARM = attackCard("f3_stiff_arm", ["key"], [{ op: "damage", amount: yourBlock, times: 1, target: { sel: "chosen" } }], 1);
+  /** Dig In, from the plan: "Gain Block equal to your Block." */
+  const DIG_IN = skill("f3_dig_in", ["key"], [{ op: "block", amount: yourBlock }], 1);
+  /** Last Man Standing, from the plan: at the end of your turn, damage equal to your Block to all enemies. */
+  const LAST_MAN = habit("f3_last_man", { triggers: [{ on: "turnEnd", when: null, effect: [{ op: "damage", amount: yourBlock, times: 1, target: allEnemies }] }], statics: [] });
+  /** Sap Gloves, from the plan: "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies." */
+  const SAP_GLOVES = relic("f3_sap_gloves", [], [{ on: "turnEnd", when: atLeast({ count: "block" }, 10), effect: [{ op: "damage", amount: 5, times: 1, target: allEnemies }] }]);
+  const DUMMY_POST = caseOf("forms_dummy_post", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+  const g = gameWith({ cases: [POST_CASE, DUMMY_POST], cards: [STIFF_ARM, DIG_IN, LAST_MAN], relics: [SAP_GLOVES] });
+  const block = (s: GameState, n: number) => edit(s, (c) => void (enc(c).player.block = n));
+  const hp = (s: GameState) => enc(s).enemies.map((e) => [e.uid as number, e.hp]);
+
+  it("Stiff-Arm deals your Block, and the hand shows the number; with none it says what it waits on", () => {
+    const s = start(g, { case: "forms_post", deck: deck("f3_stiff_arm") });
+    expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage.");
+    expect(hp(play(g, block(s, 7), 1, 1))).toEqual([[1, 193]]);
+    expect(handText(g, s, 1)).toBe("Deal damage equal to your Block.");
+  });
+
+  it("Dig In doubles your Block", () => {
+    expect(enc(play(g, block(start(g, { case: "forms_post", deck: deck("f3_dig_in") }), 6), 1)).player.block).toBe(12);
+  });
+
+  it("Sap Gloves: 5 damage to all enemies at the end of a turn with 10 Block or more, none with 9", () => {
+    const s = start(g, { case: "forms_post", deck: deck(), relics: ["f3_sap_gloves"] });
+    expect(hp(end(g, block(s, 10)))).toEqual([[1, 195]]);
+    expect(hp(end(g, block(s, 9)))).toEqual([[1, 200]]);
+  });
+
+  it("a kill on the turn-end stack settles: the enemy is defeated, and what watches for a defeat fires (Lead Pipe: 2 Grit)", () => {
+    const s = play(g, start(g, { case: "forms_dummy_post", deck: deck("f3_last_man"), relics: ["lead_pipe"] }), 1);
+    const after = end(g, block(s, 6));
+    expect(hp(after)).toEqual([[2, 194]]);
+    expect(enc(after).defeated.length).toBe(1);
+    expect(enc(after).player.statuses.grit).toBe(2);
   });
 });

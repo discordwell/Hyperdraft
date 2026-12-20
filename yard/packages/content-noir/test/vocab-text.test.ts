@@ -104,6 +104,10 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ["Night Owl (V18, V11)", card([draw(1)], { spent: [delay(energy(1), draw(1))] }), "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Crowd Control (V4)", card([block(per({ count: "enemies" }, 3))]), "Gain 3 Block for each enemy on the board."],
     ["Snap Judgment (V2)", card([energy(per({ count: "playedThisTurn" }))], { keywords: ["exhaust"] }), "Gain energy equal to the number of cards you played this turn. Exhaust."],
+    // The doubled pool's forms (its plan, section 5), on the plan's cards.
+    ["Stiff-Arm (F3)", card([dmg(per({ count: "block" }))]), "Deal damage equal to your Block."],
+    ["Dig In (F3)", card([block(per({ count: "block" }))]), "Gain Block equal to your Block."],
+    ["F3's 'for each'", card([dmg(per({ count: "block" }, 2))]), "Deal 2 damage for each Block you have."],
   ])("%s", (_name, def, text) => {
     expect(T(def)).toBe(text);
   });
@@ -128,6 +132,8 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ["Filing System (V19)", { triggers: [on("cardSpent", [block(2)])], statics: [] }, "Whenever you spend a card, gain 2 Block."],
     ["Old Partner (V1, V8, V20)", { triggers: [cond("turnEnd", atLeast({ count: "energy" }, 1), [fill(1)])], statics: [] }, "At the end of your turn, if you have 1 or more energy, Fill 1."],
     // The doubled pool's forms (its plan, section 5), on the plan's cards.
+    // The plan wrote "deal damage equal to your Block to all enemies"; the renderer puts the target first.
+    ["Last Man Standing (F3, V20)", { triggers: [on("turnEnd", [dmg(per({ count: "block" }), 1, allEnemies)])], statics: [] }, "At the end of your turn, deal damage to all enemies equal to your Block."],
     ["Working Stiff (F2, V19)", { triggers: [cond("cardSpent", { cond: "subjectHas", has: "boot" }, [{ op: "gainGrit", n: 2 }])], statics: [] }, "Whenever you spend a boot card, gain 2 Grit."],
   ])("Habit %s", (_name, passives, text) => {
     const def = habit(passives);
@@ -224,6 +230,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
     ],
     // The doubled pool's forms (its plan, section 5), on the plan's relics.
     ["Shot Glass (F1, V8)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]), "If your Drunk is 2 or more, whenever you scry, scry 2 more."],
+    ["Sap Gloves (F3, V20, V8)", relic([cond("turnEnd", atLeast({ count: "block" }, 10), [dmg(5, 1, allEnemies)])]), "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies."],
     ["Corkscrew (F2, V19, V11)", relic([cond("cardSpent", { cond: "subjectHas", has: "drink" }, [delay(energy(2))])]), "Whenever you spend a Drink card, next turn, gain 2 energy."],
     ["Monocle (F2, V19, V11)", relic([cond("cardSpent", { cond: "subjectHas", has: "lens" }, [delay(draw(1))])]), "Whenever you spend a lens card, next turn, draw 1 card."],
     ["F2 on a drawn card", relic([cond("cardDrawn", { cond: "subjectHas", has: "boot" }, [{ op: "gainGrit", n: 1 }])]), "Whenever you draw a card, if it is a boot card, gain 1 Grit."],

@@ -451,6 +451,7 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   mean(sums.counts, "enemies", enc.enemies.length);
   mean(sums.counts, "enemiesNamed", 1);
   mean(sums.counts, "energy", Math.max(0, enc.player.energy - (face?.cost ?? 0)));
+  mean(sums.counts, "block", enc.player.block);
   mean(sums.counts, "playedThisTurn", enc.turnState.played);
   mean(sums.counts, "playedThisTurn.drink", enc.turnState.drinksPlayed);
   mean(sums.counts, "pairedInHand", enc.piles.hand.filter((h) => h.paired && h.uid !== card).length);

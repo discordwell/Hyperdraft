@@ -54,6 +54,9 @@ function countBound(content: Content, c: Count): number {
       return content.economy.playsPerTurn.limit;
     case "filledSteps":
       return 5;
+    case "block":
+      // Your Block has no cap (rule 72): read as more than any loop could use, so the lint never misses one on it.
+      return 99;
     default:
       return 10;
   }
