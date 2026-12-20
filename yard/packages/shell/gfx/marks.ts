@@ -1,0 +1,405 @@
+// What a page marks and what it leaves plain, read in the page (the kit's GRAMMAR.md; the harness's explanation pass,
+// loops/explain-facts.ts): the words it draws, sentence by sentence, with the runs a term's mark covers; the things that
+// look like they mean something and carry no mark; the symbols it draws and what each stands for; and the cards it shows
+// to pick from. `collectMarks` runs in the page (it is handed to `page.evaluate` whole, so it reads nothing outside
+// itself); the checks it feeds read its record in Node:
+//   screen.keyword-marked                 `sentences` against the game's registry (packages/wiki/src/registry.ts)
+//   screen.hover-tooltip-click-wiki       `unmarked`, the census of things with no mark
+//   screen.right-click-shows-upgrades     `cards`, the faces shown and those marked as a pick
+//   screen.one-symbol-a-kind-everywhere   `symbols`, each drawing with the anchor it stands in
+
+import type { ExplainFault, ExplainSpot } from "./explain.ts";
+
+/** Bumped when what `collectMarks` reads changes: a record read by another reads again. */
+export const MARKS_VERSION = 1;
+
+/** A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, or `[data-thing="t:<id>"]`. */
+export type MarkedRun = { readonly from: number; readonly to: number; readonly term: string };
+
+/**
+ * One sentence as drawn: the words of a block (the nearest element laid out as a block, flex or grid, not inline), its
+ * runs under a term's mark, and the page it stands in, where it stands in one: the wiki's page open (`[data-wiki-page]`)
+ * or an explanation's (`[data-explain-page]`), which excuse their own term.
+ */
+export type Sentence = { readonly text: string; readonly marks: readonly MarkedRun[]; readonly within: string | null; readonly region: string | null };
+
+/**
+ * A thing that looks like it means something and carries no mark (no `[data-term]`, `[data-thing]` or `[data-term-of]`
+ * on it or round it): a card face, a glyph or an image, an element with a `title` or an `aria-label`, or an anchor of
+ * words (`[data-tip]`) that is no control. A control (a button, a link, a `data-control`) is the control's own: its icon
+ * and its label are not counted.
+ */
+export type Unmarked = { readonly what: "card" | "glyph" | "image" | "titled" | "explained"; readonly name: string; readonly region: string | null };
+
+/** What a drawn symbol stands in: the nearest anchor round it, by its mark. */
+export type SymbolAnchor =
+  | { readonly by: "term"; readonly term: string }
+  | { readonly by: "thing"; readonly page: string }
+  | { readonly by: "card"; readonly kind: string }
+  | { readonly by: "intent"; readonly title: string }
+  | { readonly by: "tip"; readonly title: string }
+  | { readonly by: "none" };
+
+/**
+ * A symbol as drawn: what is drawn (`drawing`, a hash of the glyph's SVG markup, the image's source or the picture's
+ * url; `how` says which), a name to say it by (the glyph's name, the file), and the anchor it stands in.
+ */
+export type SymbolRead = { readonly drawing: string; readonly how: "svg" | "img" | "background"; readonly name: string; readonly anchor: SymbolAnchor };
+
+/** The cards a page shows outside the hand: faces in sight, and how many of them are marked as a pick (`[data-pick]`). */
+export type CardsShown = { readonly faces: number; readonly picks: number };
+
+/** A spot the walks may take, by `spotKey` (explain.ts): what is in sight to explain on the page. */
+export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string };
+
+export type MarksRead = {
+  readonly version: number;
+  readonly sentences: readonly Sentence[];
+  readonly unmarked: readonly Unmarked[];
+  readonly symbols: readonly SymbolRead[];
+  readonly cards: CardsShown;
+  readonly spots: readonly SpotSeen[];
+  /** Canvases drawn in the app: what they draw is no element, and no symbol in them is read. */
+  readonly canvases: number;
+};
+
+/** The marks a page draws (runs in the page). */
+export function collectMarks(): MarksRead {
+  const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+  const MARK = "[data-term], [data-thing], [data-term-of]";
+  const OFF = "[data-region=wiki], [data-explain]";
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TITLE", "TEXTAREA", "INPUT", "SELECT", "OPTION", "svg", "title", "desc"]);
+  const app = document.querySelector("[data-region=app]") ?? document.body;
+  const styles = new Map<Element, CSSStyleDeclaration>();
+  const style = (el: Element): CSSStyleDeclaration => {
+    let s = styles.get(el);
+    if (s === undefined) {
+      s = getComputedStyle(el);
+      styles.set(el, s);
+    }
+    return s;
+  };
+  const shown = (el: Element): boolean => {
+    if (el.closest('[aria-hidden="true"]') !== null) return false;
+    const v = (el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true });
+    if (v === false) return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= 1 && r.height >= 1;
+  };
+  const regionOf = (el: Element): string | null => el.closest("[data-region]:not([data-region=app])")?.getAttribute("data-region") ?? null;
+  const termOf = (el: Element): string | null => {
+    const m = el.closest("[data-term], [data-term-of], [data-thing^='t:']");
+    if (m === null) return null;
+    return m.getAttribute("data-term") ?? m.getAttribute("data-term-of") ?? (m.getAttribute("data-thing") ?? "").slice(2);
+  };
+  const blockOf = (el: Element): Element => {
+    for (let at: Element | null = el; at !== null; at = at.parentElement) {
+      const d = style(at).display;
+      if (!d.startsWith("inline") && d !== "contents") return at;
+    }
+    return document.body;
+  };
+  const hash = (s: string): string => {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+
+  // The words, block by block, in the page's order.
+  type Run = { text: string; term: string | null };
+  const blocks = new Map<Element, Run[]>();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seenShown = new Map<Element, boolean>();
+  for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+    const parent = n.parentElement;
+    const data = n.nodeValue ?? "";
+    if (parent === null || data.trim() === "") continue;
+    if (SKIP_TAGS.has(parent.tagName) || parent.closest("svg") !== null) continue;
+    let vis = seenShown.get(parent);
+    if (vis === undefined) {
+      vis = shown(parent);
+      seenShown.set(parent, vis);
+    }
+    if (!vis) continue;
+    const b = blockOf(parent);
+    let runs = blocks.get(b);
+    if (runs === undefined) {
+      runs = [];
+      blocks.set(b, runs);
+    }
+    runs.push({ text: data, term: termOf(parent) });
+  }
+  const sentences: Sentence[] = [];
+  const said = new Set<string>();
+  for (const [b, runs] of blocks) {
+    let text = "";
+    const marks: MarkedRun[] = [];
+    for (const r of runs) {
+      let t = r.text.replace(/\s+/g, " ");
+      if (text.endsWith(" ") && t.startsWith(" ")) t = t.slice(1);
+      if (t === "") continue;
+      if (r.term !== null) marks.push({ from: text.length, to: text.length + t.length, term: r.term });
+      text += t;
+    }
+    const lead = text.length - text.trimStart().length;
+    const trimmed = text.trim();
+    if (!/[\p{L}]/u.test(trimmed)) continue;
+    const within = b.closest("[data-wiki-page]")?.getAttribute("data-wiki-page") ?? b.closest("[data-explain-page]")?.getAttribute("data-explain-page") ?? null;
+    const key = `${within ?? ""}\u0000${trimmed}`;
+    if (said.has(key)) continue;
+    said.add(key);
+    sentences.push({ text: trimmed, marks: marks.map((m) => ({ from: Math.max(0, m.from - lead), to: Math.min(trimmed.length, m.to - lead), term: m.term })).filter((m) => m.to > m.from), within, region: regionOf(b) });
+  }
+
+  // The census: what looks like it means something and carries no mark.
+  const unmarked: Unmarked[] = [];
+  const counted = new Set<string>();
+  const count = (what: Unmarked["what"], name: string, el: Element) => {
+    const key = `${what}\u0000${name}`;
+    if (counted.has(key)) return;
+    counted.add(key);
+    unmarked.push({ what, name: name.slice(0, 60), region: regionOf(el) });
+  };
+  const free = (el: Element): boolean => el.closest(OFF) === null && el.closest(MARK) === null && shown(el);
+  for (const el of app.querySelectorAll("[data-card]")) if (free(el)) count("card", el.getAttribute("data-card") ?? "", el);
+  for (const el of app.querySelectorAll("svg[data-glyph], img, [role=img]")) {
+    if (!free(el) || el.closest("[data-card]") !== null || el.closest(ACTING) !== null) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    const name = el.getAttribute("data-glyph") ?? el.getAttribute("aria-label") ?? el.getAttribute("alt") ?? (el.getAttribute("src") ?? "").split("/").pop()?.slice(0, 40) ?? "";
+    count(el.tagName === "IMG" ? "image" : "glyph", name, el);
+  }
+  for (const el of app.querySelectorAll("[title], [aria-label]")) {
+    if (!free(el) || el.matches(ACTING) || el.closest(ACTING) !== null || el.hasAttribute("data-region")) continue;
+    if (el.matches("svg[data-glyph], img, [role=img], [data-card]")) continue;
+    const role = el.getAttribute("role");
+    if (role !== null && ["group", "region", "dialog", "navigation", "main", "list", "listitem", "toolbar", "status", "log", "alert", "progressbar", "presentation", "none"].includes(role)) continue;
+    count("titled", el.getAttribute("title") ?? el.getAttribute("aria-label") ?? "", el);
+  }
+  for (const el of app.querySelectorAll("[data-tip]")) {
+    if (!free(el) || el.matches(ACTING) || el.closest(ACTING) !== null || el.matches("[data-card]")) continue;
+    count("explained", el.getAttribute("data-tip") ?? "", el);
+  }
+
+  // The symbols, each with the anchor it stands in.
+  const symbols: SymbolRead[] = [];
+  const drawn = new Set<string>();
+  const anchorOf = (el: Element): SymbolAnchor => {
+    const a = el.closest("[data-term], [data-term-of], [data-thing], [data-chip-glyph], [data-tip], [data-card]");
+    if (a === null) return { by: "none" };
+    const term = a.getAttribute("data-term") ?? a.getAttribute("data-term-of");
+    if (term !== null) return { by: "term", term };
+    const thing = a.getAttribute("data-thing");
+    // A glyph on a card face, in no word of its text, is the card's kind's.
+    if (thing !== null && !(a.hasAttribute("data-card") && thing.startsWith("c:"))) return { by: "thing", page: thing };
+    if (a.hasAttribute("data-card")) return { by: "card", kind: a.getAttribute("data-card-kind") ?? "" };
+    if (a.hasAttribute("data-chip-glyph")) return { by: "intent", title: a.getAttribute("data-tip") ?? a.getAttribute("data-chip-glyph") ?? "" };
+    return { by: "tip", title: a.getAttribute("data-tip") ?? "" };
+  };
+  const keep = (s: SymbolRead) => {
+    const k = `${s.drawing}\u0000${JSON.stringify(s.anchor)}`;
+    if (drawn.has(k)) return;
+    drawn.add(k);
+    symbols.push(s);
+  };
+  for (const el of app.querySelectorAll("svg[data-glyph]")) {
+    if (el.closest(OFF) !== null || !shown(el)) continue;
+    // What is drawn: the shapes inside, without their names (ids, titles) and their paint (a glyph greyed out or tinted
+    // is the same glyph).
+    const body = el.innerHTML
+      .replace(/<title>[\s\S]*?<\/title>/g, "")
+      .replace(/\s(id|aria-[a-z]+|class|style|fill|stroke|stroke-[a-z]+|opacity|fill-opacity|color)="[^"]*"/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    keep({ drawing: `svg:${hash(body)}`, how: "svg", name: el.getAttribute("data-glyph") ?? "", anchor: anchorOf(el) });
+  }
+  for (const el of app.querySelectorAll("img")) {
+    if (el.closest(OFF) !== null || !shown(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (Math.max(r.width, r.height) > 64) continue;
+    const src = el.getAttribute("src") ?? "";
+    keep({ drawing: `img:${hash(src)}`, how: "img", name: src.startsWith("data:") ? "an inline picture" : (src.split("/").pop() ?? src).slice(0, 40), anchor: anchorOf(el) });
+  }
+  for (const el of app.querySelectorAll("[data-term], [data-term-of], [data-thing], [data-chip-glyph], [data-tip] *")) {
+    if (el.closest(OFF) !== null) continue;
+    const bg = style(el).backgroundImage;
+    if (!bg.startsWith("url(")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || Math.max(r.width, r.height) > 64 || !shown(el)) continue;
+    // A sprite of a sheet is its place on the sheet.
+    keep({ drawing: `background:${hash(`${bg} ${style(el).backgroundPosition}`)}`, how: "background", name: (bg.slice(4, -1).replace(/["']/g, "").split("/").pop() ?? "").slice(0, 40), anchor: anchorOf(el) });
+  }
+
+  // The cards shown outside the hand, and those marked as a pick.
+  let faces = 0;
+  let picks = 0;
+  for (const el of app.querySelectorAll("[data-card]")) {
+    if (el.closest(OFF) !== null || el.closest('[data-card-zone="hand"]') !== null || el.getAttribute("data-card-zone") === "hand" || !shown(el)) continue;
+    faces++;
+    if (el.hasAttribute("data-pick")) picks++;
+  }
+
+  // The spots in sight, as the walks key them (explain.ts `spotKey`, run here as `spotsOf` runs it).
+  const spots: SpotSeen[] = [];
+  const keys = new Set<string>();
+  for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"]] as const)
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      if (el.closest(OFF) !== null || !shown(el)) continue;
+      const term = el.getAttribute("data-term") ?? el.getAttribute("data-term-of");
+      const page = el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`);
+      const name = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "";
+      const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}`;
+      if (keys.has(key)) continue;
+      keys.add(key);
+      spots.push({ key, kind, page, name });
+    }
+
+  return { version: 1, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
+}
+
+// ---------------------------------------------------------------------------
+// The record the explanation pass writes (loops/explain-facts.ts), as the checks read it.
+
+/** The ways a page is walked: the mouse on the desk, and a finger in Chromium and in WebKit. */
+export const WAYS = ["mouse", "finger-chromium", "finger-webkit"] as const;
+export type Way = (typeof WAYS)[number];
+
+/**
+ * The walks, each by the rules it holds (GRAMMAR.md): `show` rules 1 and 6 (a hover or a tap shows; a click on a thing
+ * that does nothing else opens its page), `wiki` the way to the page and back to the same moment, `hold` rules 2 and 5,
+ * `keys` the same by the keys, `nested` rules 3 and 4, `upgrades` rule 7.
+ */
+export type Walk = "show" | "wiki" | "hold" | "keys" | "nested" | "upgrades";
+
+/** An upgrade face drawn in a held explanation, as the pack is held to it. */
+export type FaceDrawn = { readonly title: string; readonly cost: string | null; readonly text: string; readonly page: string | null };
+
+/** What a held card's explanation drew: the card (its page, title, whether drawn upgraded) and its upgrade faces, or none said. */
+export type UpgradesDrawn = { readonly card: FaceDrawn & { readonly upgraded: boolean }; readonly faces: readonly FaceDrawn[]; readonly none: boolean };
+
+/** A spot one walk took, and what it found against its rules; `inner`: words inside its held explanation, where the walk read them. */
+export type WalkedSpot = {
+  readonly frame: string;
+  readonly walk: Walk;
+  readonly spot: ExplainSpot;
+  readonly faults: readonly ExplainFault[];
+  readonly inner?: number;
+  readonly upgrades?: UpgradesDrawn;
+};
+
+/** A plain click or tap on a card offered, once a page: whether it picked (the game moved, or the page did). */
+export type PickTry = { readonly frame: string; readonly kind: string; readonly card: string; readonly picked: boolean };
+
+/** One way's walk over the frames it took. */
+export type WayRead = {
+  readonly way: Way;
+  readonly size: string;
+  /** The frames walked, in order. */
+  readonly frames: readonly string[];
+  readonly spots: readonly WalkedSpot[];
+  readonly picks: readonly PickTry[];
+  /** Spots in sight past the sample (`SAMPLE` in loops/explain-facts.ts): by kind, how many were passed over. */
+  readonly sampledOut: Readonly<Record<string, number>>;
+  /** Why the way walked nothing, where it could not (WebKit would not start, a frame would not load). */
+  readonly blind: string | null;
+  readonly failed: readonly string[];
+};
+
+/** A frame's marks, read at the desk's full size. */
+export type MarksFrame = { readonly frame: string; readonly kind: string | null; readonly tags: readonly string[]; readonly marks: MarksRead };
+
+/** The facts index's `explain`: the marks of every frame and the ways' walks over the frames at rest. */
+export type ExplainIndex = {
+  readonly walker: string;
+  /** The form the finger ways walked: the phone's, at the first phone size, or the desk's on a touch screen. */
+  readonly form: "phone" | "desk";
+  readonly desk: string;
+  readonly rule: string;
+  readonly frames: readonly MarksFrame[];
+  readonly ways: readonly WayRead[];
+  /** The pages the build's wiki file holds (none where it has no file). */
+  readonly pages: readonly string[];
+  readonly ms: number;
+};
+
+// ---------------------------------------------------------------------------
+// What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).
+
+/**
+ * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
+ * an intent or a tip whose title names a term), a thing's page, else the word a card's kind or a foe's intent says
+ * (`word:attack` for an Attack card and a foe's "Attack": one meaning). `strong`: it names what the symbol means by a
+ * mark; a tip's title that names no term is weak, held to one drawing but never counted as a second meaning (its
+ * words say more than the symbol: "Gold 99" and "Costs 50 gold" are both the coin). Null: no anchor says.
+ */
+export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null): { readonly meaning: string; readonly strong: boolean } | null {
+  const word = (s: string) => s.replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  switch (a.by) {
+    case "term":
+      return { meaning: `t:${a.term}`, strong: true };
+    case "thing":
+      return { meaning: a.page, strong: true };
+    case "card": {
+      if (a.kind === "") return null;
+      const t = termNamed(a.kind);
+      return { meaning: t === null ? `word:${word(a.kind)}` : `t:${t}`, strong: true };
+    }
+    case "intent": {
+      const t = termNamed(a.title);
+      return word(a.title) === "" ? null : { meaning: t === null ? `word:${word(a.title)}` : `t:${t}`, strong: true };
+    }
+    case "tip": {
+      const t = termNamed(a.title);
+      if (t !== null) return { meaning: `t:${t}`, strong: true };
+      return word(a.title) === "" ? null : { meaning: `word:${word(a.title)}`, strong: false };
+    }
+    case "none":
+      return null;
+  }
+}
+
+/** One drawing of a meaning, where it was drawn. */
+export type Drawn = { readonly drawing: string; readonly name: string; readonly how: SymbolRead["how"]; readonly frames: readonly string[] };
+export type SymbolClashes = {
+  /** A meaning drawn two ways or more. */
+  readonly meanings: readonly { readonly meaning: string; readonly drawn: readonly Drawn[] }[];
+  /** A drawing standing for two meanings or more (strong meanings only). */
+  readonly drawings: readonly { readonly drawing: string; readonly name: string; readonly meanings: readonly { readonly meaning: string; readonly frames: readonly string[] }[] }[];
+  /** How many symbols were read with a meaning, and with none. */
+  readonly read: { readonly meant: number; readonly unmeant: number; readonly hows: Readonly<Record<string, number>> };
+};
+
+/** Over the frames' symbols, the meanings drawn two ways and the drawings with two meanings. */
+export function symbolClashes(frames: readonly { readonly frame: string; readonly symbols: readonly SymbolRead[] }[], termNamed: (title: string) => string | null): SymbolClashes {
+  const byMeaning = new Map<string, Map<string, { name: string; how: SymbolRead["how"]; frames: string[] }>>();
+  const byDrawing = new Map<string, { name: string; meanings: Map<string, string[]> }>();
+  let meant = 0;
+  let unmeant = 0;
+  const hows: Record<string, number> = {};
+  for (const f of frames)
+    for (const s of f.symbols) {
+      hows[s.how] = (hows[s.how] ?? 0) + 1;
+      const m = symbolMeaning(s.anchor, termNamed);
+      if (m === null) {
+        unmeant++;
+        continue;
+      }
+      meant++;
+      const ds = byMeaning.get(m.meaning) ?? new Map();
+      byMeaning.set(m.meaning, ds);
+      const d = ds.get(s.drawing) ?? { name: s.name, how: s.how, frames: [] };
+      ds.set(s.drawing, d);
+      if (!d.frames.includes(f.frame)) d.frames.push(f.frame);
+      if (!m.strong) continue;
+      const g = byDrawing.get(s.drawing) ?? { name: s.name, meanings: new Map() };
+      byDrawing.set(s.drawing, g);
+      const fs = g.meanings.get(m.meaning) ?? [];
+      g.meanings.set(m.meaning, fs);
+      if (!fs.includes(f.frame)) fs.push(f.frame);
+    }
+  return {
+    meanings: [...byMeaning].filter(([, ds]) => ds.size > 1).map(([meaning, ds]) => ({ meaning, drawn: [...ds].map(([drawing, d]) => ({ drawing, name: d.name, how: d.how, frames: d.frames })) })),
+    drawings: [...byDrawing].filter(([, g]) => g.meanings.size > 1).map(([drawing, g]) => ({ drawing, name: g.name, meanings: [...g.meanings].map(([meaning, frames]) => ({ meaning, frames })) })),
+    read: { meant, unmeant, hows },
+  };
+}
