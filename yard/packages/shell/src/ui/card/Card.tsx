@@ -440,7 +440,8 @@ export function Card(props: CardProps) {
   const artH = windowHeight(artW, h, pad, now.art);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
+  // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost =

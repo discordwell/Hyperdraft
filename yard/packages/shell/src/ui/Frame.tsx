@@ -88,7 +88,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
 }
 
 /** The share of a scene's window its picture takes on a phone, at the window's left. */
-const PHONE_PICTURE = 0.58;
+export const PHONE_PICTURE = 0.58;
 
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;
