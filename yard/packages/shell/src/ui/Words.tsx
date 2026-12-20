@@ -87,7 +87,7 @@ function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) 
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
   const tip = useTip({ title: props.term.name, line: props.term.short }, { focusable: false, acts: false });
-  const pressedByOuter = (el: Element): boolean => el.parentElement?.closest(PRESSED_BY) != null;
+  const pressedByOuter = (el: Element): boolean => el.parentElement?.closest(pressedBy()) != null;
   return (
     <span
       className="kw"
@@ -107,9 +107,6 @@ function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) 
     </span>
   );
 }
-
-/** What a finger's press on a term inside it is: the card's, or the control's. */
-const PRESSED_BY = `[data-card], ${ACTING}`;
 
 /**
  * A word inside a held explanation of `depth` (the kit's GRAMMAR.md rules 3 and 4): marked, and a tab stop. The mouse
