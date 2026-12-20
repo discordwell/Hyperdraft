@@ -186,7 +186,7 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
   const { expects, unchecked } = promisesOf(card);
   const { events, started, after } = playTagged(state, card.uid, target, r);
   const def = game.content.cards[card.card]!;
-  const printed = new Set<Op>(opsIn((card.upgraded ? def.upgraded : def.base).effect));
+  const printed = new Set<Op>(def.type === "junk" ? [] : opsIn((card.upgraded ? def.upgraded : def.base).effect));
   // A play that ends the encounter stops there (rule 39): what its later parts promised never happens.
   if (after.screen.screen !== "encounter" || after.screen.enc.outcome !== null) return [];
   // The card's own events: its operations', and those outside any operation (its start, its end, a choice answered).
