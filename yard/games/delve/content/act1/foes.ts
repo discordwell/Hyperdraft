@@ -1,0 +1,106 @@
+// Act one's new foes, the Long Meadow (A4, the acts rough, the act-one author, 2026-12-18): the kinds the story's Act 1
+// pieces need beside the six the probe pack built (story 7.1 and 12). The six kept kinds (Starving Wolf, Risen Stone,
+// Digger, Woken Bear, The Thaw, The Great Tor) stay in content/foes.ts at their numbers: LN43 holds Act 1's curve on
+// Hard as the owner approved it, so nothing tuned is reopened.
+//
+// Every number here is a draft, written at the meadow's own size (content/foes.ts sizes the kept kinds to the same
+// band: a plain foe 16 to 47 health with hits of 8 to 17, the elite 70, the boss 123). A plain fight of the act holds 40
+// to 60 health, the Stone Ring 90. Read with the starter's walls and Guard in mind: a meadow deck lays about 16 of them
+// a turn (a Brace's 6 and a Drystone Wall's 10), so a foe whose hits stay under that asks nothing of a deck that walls
+// every turn; these batter walls, reach past them or grow, and the sims set each by what the act's plain fights cost
+// (the run's results/A4/r1/p0/author-act-one.md). A6 tunes them.
+//
+// Each foe cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
+// hides the next move, never the order). Each is its own figure for the art plan:
+//
+// - Fieldstone: a small risen stone, a night thing. It rolls into you twice, battering your walls, then settles and
+//   grows harder. The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
+// - Standing Stone: the Stone Ring, the act's second harder fight. Three stand in the ring and move as one: they face
+//   in (Guard and Rise), lean on you, then topple onto your walls. A Lampstone set down makes every one of them shy.
+// - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
+//   rest of the fight, the noise's wolves too, so she is the one to fell first.
+// - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves,
+//   digs under your walls (its hits reach past them), and digs in. Under the orchard, and at the burrow's end.
+// - Root Gnawer: a small beast of the dark that chews roots and timber props. Its gnaw batters walls. In Marl's old
+//   diggings, and where Tansy's mule is cornered.
+
+import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op } from "../../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import { RISE } from "../statuses.ts";
+
+// ---- the parts of a move -----------------------------------------------------------------------------------------
+
+const hit = (n: number, times = 1, ...flags: HitFlag[]): Op => (flags.length === 0 ? { op: "attack", amount: n, times } : { op: "attack", amount: n, times, flags });
+const guard = (n: number): Op => ({ op: "gainBlock", amount: n, target: { sel: "self" } });
+const rise = (n: number): Op => ({ op: "applyStatus", status: RISE, stacks: n, target: { sel: "self" } });
+/** Rise on every foe of a kind in the room. */
+const riseOn = (n: number, enemy: EnemyId): Op => ({ op: "applyStatus", status: RISE, stacks: n, target: { sel: "named", enemy } });
+
+type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Op[] };
+const move = (name: string, how: HowDone | null, ...does: Op[]): Move => (how === null ? { name, does } : { name, how, does });
+
+/** A foe of the act: its moves once in order (`first`, core's opener), then its cycle. */
+type Foe = {
+  readonly name: string;
+  readonly role: "regular" | "elite";
+  readonly hp: number;
+  readonly night: boolean;
+  /** It snaps back at Wren for this much when a card strikes it while no wall stands (CourseFoeData `snaps`). */
+  readonly snaps?: number;
+  readonly first?: readonly Move[];
+  readonly cycle: readonly [Move, ...Move[]];
+};
+
+/** The Starving Wolf's id, as content/foes.ts keys it (`delve_wolf`): that file joins this one's kinds, so it is not imported. */
+const WOLF: EnemyId = enemyId("delve_wolf");
+
+// ---- the act's new kinds ----------------------------------------------------------------------------------------
+
+const ROLL = move("Roll", "earth", hit(8, 1, "batter"));
+const SETTLE = move("Settle", null, guard(4), rise(1));
+const FACE_IN = move("Face In", null, guard(6), rise(1));
+
+const FOES = {
+  pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
+  // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
+  // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
+  ringstone: { name: "Standing Stone", role: "elite", hp: 30, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
+  dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
+  delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
+  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },
+} as const satisfies Record<string, Foe>;
+
+export type ActOneFoeKey = keyof typeof FOES;
+export const ACT_ONE_FOE_KEYS = Object.keys(FOES) as ActOneFoeKey[];
+
+/** A new foe's content id: `delve_<key>`, as content/foes.ts keys the kept ones. */
+export const actOneFoeId = (key: ActOneFoeKey): EnemyId => enemyId(`delve_${key}`);
+
+/** The enemy definition of a foe: its opener, then its cycle; a move met twice is one action. */
+function defOf(key: ActOneFoeKey): EnemyDef {
+  const f: Foe = FOES[key];
+  const distinct: Move[] = [];
+  const idOf = (m: Move): ActionId => {
+    let i = distinct.indexOf(m);
+    if (i < 0) i = distinct.push(m) - 1;
+    return actionId(`${key}_${i + 1}`);
+  };
+  const opener = (f.first ?? []).map(idOf);
+  const order = f.cycle.map(idOf) as [ActionId, ...ActionId[]];
+  const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i + 1}`), name: m.name, effect: [...m.does], ...(m.how === undefined ? {} : { how: m.how }) })) as [ActionDef, ...ActionDef[]];
+  const course: CourseFoeData = f.snaps === undefined ? { night: f.night } : { night: f.night, snaps: f.snaps };
+  return {
+    id: actOneFoeId(key),
+    name: f.name,
+    acts: [1],
+    role: f.role,
+    hp: f.hp,
+    pattern: { actions, opener, then: { kind: "cycle", order }, swaps: [] },
+    triggers: [],
+    mech: { course },
+  };
+}
+
+/** Act one's new foes, in the order above. */
+export const ACT_ONE_ENEMIES: readonly EnemyDef[] = ACT_ONE_FOE_KEYS.map(defOf);

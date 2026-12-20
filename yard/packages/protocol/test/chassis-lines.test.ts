@@ -309,6 +309,17 @@ describe("the text game's map and board in the game's words (asks beast T7-unkno
     expect(ahead(map("0 gold and a card", 0))).toBe("  Ahead: Fight, a card.");
     expect(ahead(map("40 gold and a card", 40))).toBe("  Ahead: Fight, 40 gold and a card.");
   });
+
+  // A tier's gold as a range (core `LeadPay.goldRange`, LN540): it pays nothing only when its most is 0, though its
+  // middle (`gold`) is 0 for "0 to 1"; and it is said in the game's words as a flat pay is.
+  it("says the money of a range that may pay 0, none of one whose most is 0, and a range in the game's words", () => {
+    const map = (says: string, goldRange: { min: number; max: number }) => ({ ...MAP, stops: [{ id: "1a", kind: "fight", row: 0, col: 0, says, pays: { gold: Math.floor((goldRange.min + goldRange.max) / 2), goldRange, relic: false, card: true, takes: [] } }], hidden: 0 }) as never;
+    const ahead = (m: MapView, w = {}) => mapLines(m, w).find((l) => l.includes("Ahead"));
+    expect(ahead(map("0 to 1 gold and a card", { min: 0, max: 1 }))).toBe("  Ahead: Fight, 0 to 1 gold and a card.");
+    expect(ahead(map("0 to 1 prize money and a card", { min: 0, max: 1 }), { money: "prize money" })).toBe("  Ahead: Fight, 0 to 1 prize money and a card.");
+    expect(ahead(map("0 gold and a card", { min: 0, max: 0 }))).toBe("  Ahead: Fight, a card.");
+    expect(ahead(map("10 to 20 gold, a relic and a card", { min: 10, max: 20 }), { money: "prize money", relic: "trophy" })).toBe("  Ahead: Fight, 10 to 20 prize money, a trophy and a card.");
+  });
 });
 
 describe("the lead board's days ahead and its harder lead, in the game's words (HU check, not held 4)", () => {
