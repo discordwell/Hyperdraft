@@ -1,6 +1,6 @@
 # only-skating: launches printed
 
-Play now: `pnpm yard play --game only-skating` serves the copy T6's end built at f3482e2177b5, of 2026-12-20, 2 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T3's end built at 16dda6b27f88, of 2026-12-20, 0 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -8,8 +8,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 55.7 of 250 agent-hours planned; 123 model runs (not planned); most: T6 16.3 of 8.9, T7 15.2 of 8.9, T2 7 of 8.9, T3 6.4 of 8.9, T5 5.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 211 rows; 200 taken, 8 placed, 3 open, 0 red.
-Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
+Late notes: 230 rows; 200 taken, 27 placed, 3 open, 0 red.
+Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -17,8 +17,8 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, listed | 5 | revise |  |  |  | - Report written: `run/results/T2/r5/p0/revise.md`. Open: `story.seams` (advisory) until ask `T2-sea |
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
-| T3 | ready | 6 | revise |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
-| T4 | pending | 4 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
+| T4 | ready | 4 | again |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | pending | 7 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
 | T7 | pending | 5 | again |  | needs T4 |  | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
