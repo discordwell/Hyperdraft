@@ -993,17 +993,17 @@
       }
     },
     "G1": {
-      "status": "running",
-      "round": 3,
+      "status": "ready",
+      "round": 4,
       "part": 0,
       "role": "amend-packet",
       "why": "the gate failed: run.stage-end (fail: is outside G1's declared paths (the graphics lane)); carried, not this round's work: art.outline, art.screens, art.vibrancy-and-busyness",
       "work": [
         "art-batch"
       ],
-      "run": "wf_4c8d6882-2a6",
-      "started": "2026-12-20T22:21:18.875Z",
-      "progress": "2026-12-20T22:21:18.875Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T22:57:50.084Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1011,7 +1011,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
