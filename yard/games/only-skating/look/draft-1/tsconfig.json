@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "noEmit": true, "strict": true, "skipLibCheck": true,
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "resolveJsonModule": true, "allowArbitraryExtensions": true,
+    "paths": {
+      "three": ["../../../../packages/shell/node_modules/@types/three/index.d.ts"],
+      "three/addons/*": ["../../../../packages/shell/node_modules/@types/three/examples/jsm/*"],
+      "@fontsource/*": ["../../../../packages/client/node_modules/@fontsource/*"]
+    }
+  },
+  "files": ["page.ts", "style.d.ts"]
+}

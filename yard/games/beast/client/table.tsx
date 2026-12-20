@@ -26,7 +26,7 @@ import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { DARE } from "../mechanics/types.ts";
 import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
@@ -46,11 +46,7 @@ export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.s
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
 
-/**
- * The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them), with the
- * three acts where the run is on G2's fixture (fixtures.ts `gameAt`), so a thing only the fixture has (the Director,
- * SCP-3125) is found by its id.
- */
+/** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
 /** The fight's turn the page draws: the presented observation's, else the newest's (a step's first observation is a moment of the replay). */

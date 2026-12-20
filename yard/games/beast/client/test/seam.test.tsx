@@ -17,7 +17,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { DRESS } from "../dress.tsx";
-import { atAct, fixtureRun, gameOf, putOnFixture } from "../fixtures.ts";
+import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
 import { chapterAct, seamActAt, seamAt, seamOf, seamPictures } from "../seam.ts";
 import { slice } from "../slice.tsx";
@@ -105,30 +105,17 @@ describe("the seam that began the act a frame stands in", () => {
     expect(seamAt(obsAt(1, 1), g)).toBeNull();
     expect(seamAt(obsAt(2, 2), g)).toBeNull();
     expect(seamAt(null, g)).toBeNull();
-    // The pack has one act, so no seam anywhere on it.
+    // The pack's first act has no seam before it.
     expect(seamAt(obsAt(1, 1))).toBeNull();
   });
 });
 
-// ---- on the three acts (fixtures.ts) --------------------------------------------------------------------------------
+// ---- on the pack's three acts ------------------------------------------------------------------------------------------
 
-/** The fixture's builders are the fixtures unit's; until they are written they throw, and these tests say so. */
-const built = (() => {
-  try {
-    atAct(putOnFixture(newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE })), 2);
-    return true;
-  } catch {
-    return false;
-  }
-})();
-
-/**
- * The step that ends Act 1 on the fixture: a run put on the fixture from its start (Act 1 is the pack's on it), played
- * by the greedy player at full health until a step tells the act's end.
- */
+/** The step that ends Act 1: a run of the pack from its start, played by the greedy player at full health until a step tells the act's end. */
 function actOneEnds(): { readonly after: GameState; readonly shown: readonly unknown[] } {
   const r0 = rand(3);
-  let s = putOnFixture(newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE }));
+  let s: GameState = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
   for (let i = 0; i < 4000; i++) {
     const g = gameOf(s);
     const legal = legalActions(g, s);
@@ -137,10 +124,10 @@ function actOneEnds(): { readonly after: GameState; readonly shown: readonly unk
     if (JSON.stringify(r.events).includes('"e":"actEnded"')) return { after: r.state, shown: r.events };
     s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
   }
-  throw new Error("no step ended Act 1 on the fixture");
+  throw new Error("no step ended Act 1");
 }
 
-describe.runIf(built)("the seam on the fixture's acts", () => {
+describe("the seam on the pack's acts", () => {
   it("is the same told by the step that ends Act 1 as read from the state it leaves", () => {
     const { after, shown } = actOneEnds();
     const told = seamOf(shown as never);
@@ -148,12 +135,6 @@ describe.runIf(built)("the seam on the fixture's acts", () => {
     expect(told!.pictures.length).toBeGreaterThan(0);
     const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
     expect(seamAt(o)).toEqual(told);
-  });
-});
-
-describe("the fixture's builders", () => {
-  it("are written, so the seam is read on the fixture's own acts", () => {
-    expect(built, "fixtures.ts `putOnFixture` and `atAct` still throw: the seam is proved on a hand-made second act only").toBe(true);
   });
 });
 
@@ -184,8 +165,8 @@ describe("the chapter while a seam plays", () => {
     expect(chapterAct({ scene: 0 })).toBeUndefined();
   });
 
-  it.runIf(built)("draws the bar's chapter by that act over the fixture's seams, on the page each seam stands over", () => {
-    const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+  it("draws the bar's chapter by that act over the seams, on the page each seam stands over", () => {
+    const start = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const act of [2, 3] as const) {
       const s = atAct(start, act);
       const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
