@@ -19,7 +19,7 @@ import { HERO, enemyId, enemyPlate, faceOf, heroPlate } from "../../../../../har
 import type { Shape } from "../engine.tsx";
 import { SLOTS, widthOf } from "../engine.tsx";
 import { Counter, benchFight } from "../fight.tsx";
-import { END_W, PLATE_U, phoneTable } from "./table.ts";
+import { END_W, PLATE_U, phoneHand, phoneTable } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -30,15 +30,30 @@ const COUNTER = { glyph: 22, font: "var(--fs-lg)", least: PHONE.tap } as const;
 
 export function PhoneFight(props: Props) {
   const [peek, setPeek] = useState<number | null>(null);
+  const [first, setFirst] = useState(0);
   const { model: m, send, box } = props;
   const f = benchFight(m, send);
   if (f === null) return null;
   const { o, enc, v, bench, enemies, hp, deck, hand, dealt, drag, choice, chosen, done, fire } = f;
   const t = phoneTable(box, enemies.map((e) => e.uid), SLOTS);
   const placed = (id: string) => t.figures.find((x) => x.id === id)!;
-  const row = handRow(hand.length, t.hand.w, t.card, 6);
-  const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
-  const peekCard = peekAt >= 0 && row[peekAt]?.spine === true ? hand[peekAt]! : null;
+  const part = phoneHand(hand.length, t.hand.w, t.card, first);
+  const held = hand.slice(part.from, part.from + part.shown);
+  const row = handRow(held.length, part.w, t.card, 6);
+  const peekAt = peek === null ? -1 : held.findIndex((c) => (c.uid as unknown as number) === peek);
+  const peekCard = peekAt >= 0 && row[peekAt]?.spine === true ? held[peekAt]! : null;
+  const pageButton = (dir: -1 | 1) => (
+    <button
+      type="button"
+      data-control={dir < 0 ? "hand-earlier" : "hand-later"}
+      aria-label={dir < 0 ? "Earlier cards" : "Later cards"}
+      disabled={dir < 0 ? part.from === 0 : part.from + part.shown >= hand.length}
+      onClick={() => setFirst(part.from + dir * part.shown)}
+      style={{ position: "absolute", top: t.hand.y, ...(dir < 0 ? { left: t.hand.x } : { left: t.hand.x + t.hand.w - PHONE.tap }), width: PHONE.tap, height: t.card.h, minWidth: 0, minHeight: 0, padding: 0, fontSize: "var(--fs-lg)" }}
+    >
+      {dir < 0 ? "‹" : "›"}
+    </button>
+  );
   const ph = Math.min(PEEK.h, box.size.h - t.bar.h - 2 * PHONE.gap);
   const pw = Math.round((ph * PEEK.w) / PEEK.h);
   const middle =
@@ -89,8 +104,10 @@ export function PhoneFight(props: Props) {
             );
           })}
         </div>
-        <div data-zone="hand" style={{ position: "absolute", ...at(t.hand), isolation: "isolate" }}>
-          {hand.map((c, k) => {
+        {part.paged && pageButton(-1)}
+        {part.paged && pageButton(1)}
+        <div data-zone="hand" style={{ position: "absolute", ...at({ ...t.hand, x: t.hand.x + part.x, w: part.w }), isolation: "isolate" }}>
+          {held.map((c, k) => {
             const uid = c.uid as unknown as number;
             const r = row[k]!;
             const placeable = f.placeable(uid);
@@ -122,7 +139,7 @@ export function PhoneFight(props: Props) {
         </div>
       </div>
       {peekCard !== null && (
-        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: Math.max(PHONE.edge, Math.min(box.size.w - pw - PHONE.edge, t.hand.x + row[peekAt]!.x)), top: box.size.h - PHONE.gap - ph, width: pw, height: ph, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: Math.max(PHONE.edge, Math.min(box.size.w - pw - PHONE.edge, t.hand.x + part.x + row[peekAt]!.x)), top: box.size.h - PHONE.gap - ph, width: pw, height: ph, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
           <Card face={{ ...faceOf(peekCard), cost: null }} w={pw} h={ph} zone="peek" kindWord={false} />
         </div>
       )}
