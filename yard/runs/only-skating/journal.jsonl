@@ -934,3 +934,20 @@
 {"at":"2026-12-19T23:26:42.146Z","key":"note|LN627","event":"note","row":"LN627","by":"owner","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-19T23:26:42.146Z","key":"note|LN628","event":"note","row":"LN628","by":"owner","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-19T23:26:42.146Z","key":"intake|2026-12-19T23:26:42.146Z","event":"note","what":"intake","rows":["LN624","LN625","LN626","LN627","LN628"],"fixes":[]}
+{"at":"2026-12-20T00:26:14.140Z","key":"ask|T6-finish-pick|closed","event":"ask","ask":"T6-finish-pick","to":"owner","status":"closed","by":"T6 r3 synthesis, on the owner's row LN518","how":"The owner answered it on 2026-12-19: 'Tell it to make the graphics grimdark' (LN518: dark, heavy and menacing, and no longer the bright 1980s ink). The 1980s ink, hot-rose, is retired, and the ask's default no longer stands. T6 r3 keeps the style vigil, the grimdark look on the fan film's finish (LN267), drawn in code (docs/yard/only-skating/style/packet-vigil.md)."}
+{"at":"2026-12-20T01:34:07.486Z","key":"result|T6|r3|p0","event":"result","stage":"T6","round":3,"part":0,"work":"several","result":"results/T6/r3/p0.json"}
+{"at":"2026-12-20T01:34:07.486Z","key":"hours|T6|r3|p0","event":"agent-hours","stage":"T6","round":3,"hours":6.332292222222223,"from":"the workflow's wall time"}
+{"at":"2026-12-20T01:34:07.486Z","key":"model-runs|T6|r3|p0","event":"model-runs","stage":"T6","round":3,"runs":15}
+{"at":"2026-12-20T01:34:07.486Z","key":"ready|T6|r3|p1","event":"ready","stage":"T6","round":3,"part":1,"work":"job","role":"again"}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN492","event":"note","row":"LN492","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN493","event":"note","row":"LN493","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN517","event":"note","row":"LN517","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN545","event":"note","row":"LN545","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN553","event":"note","row":"LN553","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN577","event":"note","row":"LN577","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN579","event":"note","row":"LN579","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN600","event":"note","row":"LN600","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN614","event":"note","row":"LN614","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN617","event":"note","row":"LN617","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN620","event":"note","row":"LN620","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN622","event":"note","row":"LN622","state":"taken","by":["T6 r3 p0"]}
