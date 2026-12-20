@@ -380,6 +380,13 @@ export type Trigger =
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
   | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }
+  /**
+   * Rule 54 (2026-12-19, LN466: "Artifact that makes everything cracked doesn't fire on new entrants"): once for each
+   * enemy that comes in after the encounter started (a wave, a summon, a module's arrival), as it comes in, and before
+   * it shows an intent. Not for the enemies the encounter starts with. Subject: the enemy. What a relic gives every
+   * enemy as the encounter starts, it gives here too, so a later arrival is not missed.
+   */
+  | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
   /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */

@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, midSentence, observe, opsIn, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -499,7 +499,7 @@ export function paysText(game: Game, c: CaseDef): string {
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
-    return `${eco.gold.boss} gold; ${heal}; 1 of ${n} boss relics; 1 of ${n} rare cards; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+    return `${goldText(eco.gold.boss)} gold; ${heal}; 1 of ${n} boss relics; 1 of ${n} rare cards; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
   const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
   // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
@@ -509,10 +509,10 @@ export function paysText(game: Game, c: CaseDef): string {
   const first = (t: "rare" | "power") => (t === "power" ? "a power" : "a rare");
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
-    return `${eco.gold[c.tier]} gold; ${heal}${relics}; its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip${more} (rules 96 and 100)`;
+    return `${goldText(eco.gold[c.tier])} gold; ${heal}${relics}; its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
+  return `${goldText(eco.gold[c.tier])} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
 }
 
 /** The tier as a word for the case list, a fight by the game's word for it (the first game's "case"). */

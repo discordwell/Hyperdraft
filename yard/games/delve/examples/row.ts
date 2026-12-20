@@ -275,30 +275,28 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Mason: Spear (a reach of 14, twice), Call the Watch, Stand (Rise 3), Break (a batter of 31). The Watch he calls
-    // strikes for 14, then thrusts.
-    setup: fight(14, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Mason: 1, Watch: 2 } }),
+    // The Mason (A4, 2026-12-18): Set a Stone (Guard 16 and Rise 3), Break (a batter of 31, 34 with the Rise), Spear (a
+    // reach of 14 twice, 17 with the Rise), then Call the Watch.
+    setup: fight(14, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Mason: 1 } }),
     script: [
-      // Guard 6 meets the first reach; both reaches pass the walls, which keep 10 each.
+      // He sets his stone and strikes nothing; the walls stand at 10 each.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 48 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
-      // The Mason calls the Watch; the walls mend to 15.
-      work("{BraceA}@2"),
-      { expect: [{ check: "enemies", are: ["Mason", "Watch"] }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 15)] },
-      // The walls mend to 20. The Watch's 14: Guard 6, then 8 on the nearer wall, WallB.
-      work("{BraceA}@2"),
-      { expect: [events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:8@1/WallB"), { check: "hp", is: 48 }, seen("blocks.0.stands.health", 20), seen("blocks.1.stands.health", 12)] },
-      // The Break of 34 (Rise 3): Guard 6, then 28 battering WallB's 17 and WallA's 25 down at twice the strike, and 6 on
-      // Wren; the Watch's reach lands 16.
+      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
+      // The walls mend to 15. The Break of 34: Guard 6, then 28 battering WallB's 15 and WallA's 15 down at twice the
+      // strike (8 of it each), and 12 on Wren.
       work("{BraceA}@2"),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:17@1/WallB", "broke:1@1/WallB", "walled:25@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 26 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 58 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
       },
+      // The walls built again. The Spear's two reaches of 17: Guard 6 meets the first, and both pass the walls, which
+      // keep 10 each.
+      work("{WallA}@0,{WallB}@1,{BraceA}@2"),
+      { expect: [{ check: "hp", is: 30 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
     ],
   },
 
@@ -437,10 +435,10 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "first-hand-shuffle",
-    title: "Temper opens the first hand of a deck with more worked edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
+    title: "Temper opens the first hand of a deck with more edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
     teaches: [],
-    // Two bluesilver Keld's Heirlooms are worked edges, which Temper counts (A3 r2: under the bar "card" a card works an
-    // edge and no metal does); one drystone wall is what the Fold counts.
+    // Two bluesilver Keld's Heirlooms, a Pick and the Mattock are edges, which Temper counts (A4 r2, LN456: every edge
+    // counts, whatever its metal); one drystone wall is what the Fold counts.
     setup: fight(
       4,
       [card("PickA", "heirloom", 2), card("PickB", "heirloom", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],

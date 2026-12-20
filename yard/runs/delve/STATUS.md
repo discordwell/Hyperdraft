@@ -1,15 +1,15 @@
-# delve: waiting
+# delve: launches printed
 
-Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 46 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 48 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; the go line was not read in this run)
+Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at A4: content.counts-explained: 1 out, carried to A6; content.core-share: 0.02 out, carried to A6; content.boss-threatens: no change may be made from its reading, carried to F3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 131.1 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 252 rows; 220 taken, 32 placed, 0 open, 0 red.
-Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness not made yet.
+Late notes: 255 rows; 220 taken, 35 placed, 0 open, 0 red.
+Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -25,16 +25,16 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
-| A4 | ready | 5 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
-| A5 | pending | 1 | first |  | needs A4 |  |  |
-| A6 | pending | 1 | first |  | needs A5, A4 |  |  |
+| A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
+| A5 | running | 1 | first |  |  |  |  |
+| A6 | pending | 1 | first |  | needs A5 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
 | G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
-| G3 | pending | 1 | first |  | needs A4 |  |  |
+| G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | pending | 1 | first |  | needs A4 |  |  |
+| W1 | ready | 1 | first |  |  |  |  |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -45,6 +45,12 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- A5's job (round 1) (process 2989531, since 2026-12-20T21:37:53.133Z; its log results/A5/r1/p0.job.log)
+  job:A5: 1 of 30 chunks done; oldest running random-50 (random-50, seeds 50 to 99) for 0 s
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
 
@@ -67,8 +73,11 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 - A4 carried content.act-seams (gate, round 4) to F1 as late note LN678: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row
 - A4 carried content.core-share (band, round 4) to A6 as late note LN679: cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood
 - A4 carried content.counts-explained (band, round 4) to A6 as late note LN680: noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed w
+- A4 carried content.boss-threatens (band, round 4) to F3 as late note LN684: the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat th
+- A4 carried story.seams (advisory, round 4) to A6 as late note LN685: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
+- A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN686: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
 
-## Open asks: 39 to the harness, 0 a stage must close, 18 with no stage named, 3 to the owner
+## Open asks: 40 to the harness, 0 a stage must close, 18 with no stage named, 3 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
@@ -115,6 +124,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A4-story-row (to harness, about yard/harness/ledger/schema.ts): Four checks hold every-game rows that the owner set aside for block world when he had Codex take its story interruptions out (6664a59af;
 - A4-walker-covered (to harness, about yard/packages/shell/gfx/facts.ts): The words at rest of a page that is not a fight (packages/shell/gfx/facts.ts wordsProblems) count words the player cannot see: t
 - A4-fence-says (to harness, about yard/packages/core/src/run/map.ts): A map's shop stop says only cards: core run/map.ts doesSays gives a fence 'spend gold on cards, or pay to remove one', which delve'
+- A4-client-slow (to harness, about yard/harness/targets.ts): delve's A4 end carried as slow, not a fault of the stage's: the delve client's typecheck and suite ran 324.3 s at the merged head, past thei
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 
