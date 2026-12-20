@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym, Trigger } from "@yard/core";
-import { LAST_STOP, SYMBOLS, kindPools, modulesOf, removableAt } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import { LAST_STOP, SYMBOLS, drunkChances, kindPools, modulesOf, removableAt } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -46,6 +46,27 @@ export type PlayRates = {
    * worth only what its own text does.
    */
   readonly pays?: Readonly<Record<string, Features>>;
+  /** What Drunk takes from the deck being read (deckRates; never in a table). Absent, Drunk is read as the table's `drink` weight alone. */
+  readonly drunk?: DrunkRead;
+};
+
+/**
+ * What Drunk takes from the deck being read each turn (rules 165-168), from the Drunk its own drinks build (drunkTurns):
+ * the chances a card drawn is marked to miss (an Attack card) or has dead symbols, over an encounter's turns; the
+ * Attack cards and cards played a turn, at the census's plays; what one missed Attack card loses (its damage, rule 167,
+ * or the energy a relic charges for the hit) and one card with dead symbols (its symbols, rule 168, less any wild a
+ * relic spends it as); the Drunk one Drink card adds, the deck's mean; and the cards a turn's draw rolls.
+ */
+export type DrunkRead = {
+  readonly miss: number;
+  readonly dead: number;
+  readonly attacks: number;
+  readonly plays: number;
+  readonly missLoss: Features;
+  readonly deadLoss: Features;
+  readonly each: number;
+  /** The cards drawn as a turn starts (rule 13), each rolled for its marks. */
+  readonly hand: number;
 };
 
 /** What the refit says about the table it wrote. */
@@ -183,7 +204,7 @@ function withCount(rates: PlayRates, key: string, mean: number): PlayRates {
  * the window the operations after it read (Eyes Open's own Scry 3 opens its "If your window holds 2 or more"), and a
  * draw takes from it. Each operation that sets a hook off adds what the deck being read pays for it (PlayRates.pays).
  */
-export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features): void {
+export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play"): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
   // Read in a deck (deckRates), an operation is priced by what it does; a table fitted on faces alone keeps the
   // features it was fitted on (an unnamed operation as `misc`, no window of the card's own).
@@ -274,8 +295,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       case "if": {
         const p = condShare(op.cond, r);
-        effectFeatures(op.then, mult * p, r, x);
-        effectFeatures(op.else, mult * (1 - p), r, x);
+        effectFeatures(op.then, mult * p, r, x, at);
+        effectFeatures(op.else, mult * (1 - p), r, x, at);
         break;
       }
       case "delay":
@@ -286,10 +307,25 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // about a fifth of an unnamed effect (its Paired: text, rule 94, fires only on some cards).
         if (!taught) add(x, "misc", 0.2 * mult);
         break;
+      case "setDrunk":
+        // Read in a deck: what the Drunk set costs or saves the deck (deckRates "drunkSet.n", added below).
+        if (!taught) add(x, "misc", mult);
+        break;
+      case "restoreSymbols": {
+        // Read in a deck: the leftmost card in hand with dead symbols gets them back, when the hand holds one.
+        const d = rates.drunk;
+        if (d === undefined) {
+          add(x, "misc", mult);
+          break;
+        }
+        const held = 1 - (1 - d.dead) ** d.hand;
+        for (const f in d.deadLoss) add(x, f, d.deadLoss[f]! * held * mult);
+        break;
+      }
       default:
         add(x, "misc", mult);
     }
-    if (rates.pays !== undefined && op.op !== "if" && op.op !== "delay") paysOf([op], mult, r, x);
+    if (rates.pays !== undefined && op.op !== "if" && op.op !== "delay") paysOf([op], mult, r, x, at);
   }
   // Crime Scene puts 5 back and draws 5: none is left for next turn. Stack the Deck's one is.
   if (putBack > 0) add(x, "draw", putBack * TOPDECK_SHARE * DELAY_SHARE * mult);
@@ -300,7 +336,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
  * once, each status put on a unit under its unit and under its unit and status, each card drawn, a fill of the optional
  * step, a card made Paired. Branches count at their condition's share, a delayed effect at DELAY_SHARE.
  */
-export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Record<string, number>): void {
+export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Record<string, number>, at: When = "play"): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
   const bump = (k: string, v: number) => void (out[k] = (out[k] ?? 0) + v);
   for (const op of effect) {
@@ -325,6 +361,12 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
         bump("count.playedThisTurn.drink", mult);
         bump("count.drunk", op.n * mult);
         break;
+      case "addDrunk":
+        bump("count.drunk", op.n * mult);
+        break;
+      case "setDrunk":
+        bump(drunkSetKey(op.n, at), mult);
+        break;
       case "gainGrit":
         bump("statusApplied.player", mult);
         bump("statusApplied.player.grit", mult);
@@ -348,23 +390,32 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
         break;
       case "if": {
         const p = condShare(op.cond, rates);
-        firesOf(op.then, mult * p, rates, out);
-        firesOf(op.else, mult * (1 - p), rates, out);
+        firesOf(op.then, mult * p, rates, out, at);
+        firesOf(op.else, mult * (1 - p), rates, out, at);
         break;
       }
       case "delay":
-        firesOf(op.effect, mult * DELAY_SHARE, rates, out);
+        firesOf(op.effect, mult * DELAY_SHARE, rates, out, at);
         break;
       default:
     }
   }
 }
 
+/**
+ * When an effect happens in its encounter: at a play (a card's text, a trigger), or as the encounter starts (an
+ * `encounterStart` trigger), where Drunk set is read from the first turn on.
+ */
+export type When = "play" | "start";
+
+/** The key of setting Drunk to n in a deck's pays (deckRates): as the encounter starts, or at a play. */
+export const drunkSetKey = (n: number, at: When): string => `drunkSet.${n}${at === "start" ? "@start" : ""}`;
+
 /** What the deck being read pays (PlayRates.pays) for the hooks `effect` sets off, times `mult`, added to `x`. */
-function paysOf(effect: Effect, mult: number, rates: PlayRates, x: Features): void {
+function paysOf(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play"): void {
   if (rates.pays === undefined) return;
   const fires: Record<string, number> = {};
-  firesOf(effect, mult, rates, fires);
+  firesOf(effect, mult, rates, fires, at);
   paysFor(rates, fires, x);
 }
 
@@ -437,12 +488,25 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
     }
     case "hideIntents":
       return add(x, "misc", -2 * perTurn);
-    case "firstDrinkFree":
-      return add(x, "drink", -Math.min(1, rates.hooks["drinkPlayed"] ?? 0) * perTurn / turns);
+    case "firstDrinkFree": {
+      const free = Math.min(1, rates.hooks["drinkPlayed"] ?? 0) * perTurn / turns;
+      add(x, "drink", -free);
+      // Read in a deck: the Drunk of the encounter's first Drink card, which the deck no longer pays for.
+      return paysFor(rates, { "count.drunk": -free * (rates.drunk?.each ?? 1) }, x);
+    }
     case "deadSpendWild":
-    case "missPaid":
-      // Guess: they act only on a turn read at Drunk 3 or more, as rare as the bill's turns were (drunk verify, 2.7%).
-      return add(x, "misc", 0.1 * perTurn);
+    case "missPaid": {
+      const d = rates.drunk;
+      // Guess, on a face alone: they act only on a turn read at Drunk 3 or more, as rare as the bill's turns were (drunk
+      // verify, 2.7%).
+      if (d === undefined) return add(x, "misc", 0.1 * perTurn);
+      // Read in a deck: each card with dead symbols spends as 1 wild (rule 168); each Attack card marked to miss hits for
+      // the energy (rule 167), giving back what the miss took from the deck.
+      if (s.mod === "deadSpendWild") return add(x, "wild", d.dead * d.plays * perTurn);
+      const misses = d.miss * d.attacks * perTurn;
+      for (const f in d.missLoss) add(x, f, d.missLoss[f]! * misses);
+      return add(x, "energy", -s.extraCost * misses);
+    }
   }
 }
 
@@ -469,7 +533,7 @@ export function hookRate(rates: PlayRates, key: string): number | undefined {
  * that hook counts as; statics count `perTurn` a turn.
  */
 function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0): void {
-  for (const t of p.triggers) effectFeatures(t.effect, perFire(hookKey(t)) * condShare(t.when, rates), rates, x);
+  for (const t of p.triggers) effectFeatures(t.effect, perFire(hookKey(t)) * condShare(t.when, rates), rates, x, t.on === "encounterStart" ? "start" : "play");
   for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase);
 }
 
@@ -641,6 +705,10 @@ const DECK_MEMO = 512;
  * - `cond`: the share of spent cards that show each symbol (a wild counting) or are Drink cards, as the deck's cards do.
  * - `counts`: the window, the cards scried this encounter, the cards Exhausted and the drinks this turn the deck's own
  *   cards build where a card is played, where above the census's.
+ * - `drunk`: what Drunk takes from the deck a turn, from the Drunk its own drinks build (drunkPlan); in `pays`, what one
+ *   more Drunk and Drunk set to n cost it ("count.drunk", "drunkSet.n"), and in `hooks` its misses (drunkCosts). Read
+ *   so since the U4 verifier's reading (2026-12-20): with the table's drink weight at 0 and nothing else, the drinking
+ *   relics were worth nothing to the drafter.
  */
 export function deckRates(game: Game, rates: PlayRates, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
   let byRates = deckMemo.get(game);
@@ -662,15 +730,17 @@ function addInto(into: Record<string, Features>, k: string, x: Features, m: numb
 }
 
 function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
-  // The deck's own passives are read as a deck reads them, with nothing paid on top (no pays: no chain of payoffs).
-  const rates: PlayRates = { ...census, pays: {} };
   const pays: Record<string, Features> = {};
-  const faces: { readonly def: CardDef; readonly face: CardFace; readonly symbols: readonly CardSymbol[] }[] = [];
+  const faces: DeckFace[] = [];
   for (const c of deck) {
     const def = game.content.cards[c.card as keyof typeof game.content.cards];
     if (def === undefined || def.type === "junk") continue;
     faces.push({ def, face: c.upgraded ? def.upgraded : def.base, symbols: def.symbols });
   }
+  // What Drunk takes from the deck, from the Drunk its own drinks build; the deck's own passives are read as a deck
+  // reads them, with nothing paid on top (no pays: no chain of payoffs).
+  const drunk = drunkPlan(game, census, faces, relics);
+  const rates: PlayRates = { ...census, pays: {}, drunk: drunk.read };
   // What each hook's firing pays through the passives in play.
   let drinkScries = 0;
   const passives = (p: Passives, share: number) => {
@@ -804,12 +874,242 @@ function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], reli
     for (const f in lift) if (Math.abs(lift[f]!) < 1e-9) delete lift[f];
     if (Object.keys(lift).length > 0) pays[`count.${k}`] = lift;
   }
+  // Drunk's own cost: what one more Drunk, or Drunk set to n, takes in misses and dead symbols, less what the deck's
+  // relics pay for a miss (Bootlegger's Truck); and the misses an encounter, for what pays on a miss.
+  const costs = drunkCosts(game, drunk, pays["cardMissed"] ?? {});
+  addInto(pays, "count.drunk", costs.more, 1);
+  for (const [k, x] of Object.entries(costs.set)) pays[k] = x;
+  if (costs.missed > (hooks["cardMissed"] ?? 0)) hooks["cardMissed"] = costs.missed;
   const cond: Record<string, number> = { ...rates.cond };
   if (faces.length > 0) {
     for (const sym of SYMBOLS) cond[`spent.${sym}`] = faces.filter(({ symbols }) => symbols.includes(sym) || symbols.includes("wild")).length / faces.length;
     cond["spent.drink"] = faces.filter(({ face }) => hasDrink(face.effect)).length / faces.length;
   }
-  return { ...census, hooks, counts, cond, pays };
+  return { ...census, hooks, counts, cond, pays, drunk: drunk.read };
+}
+
+type DeckFace = { readonly def: CardDef; readonly face: CardFace; readonly symbols: readonly CardSymbol[] };
+
+/** A deck's drinking: what Drunk takes from it a turn (PlayRates.drunk), and the Drunk it builds over an encounter (drunkTurns). */
+type DrunkPlan = {
+  readonly read: DrunkRead;
+  /** The encounter's turns, its Drink cards a turn, and the Drunk a relic sets as it starts. */
+  readonly turns: number;
+  readonly perTurn: number;
+  readonly start: number;
+};
+
+/**
+ * The Drunk a deck builds and what each mark costs it (rules 13, 80, 165-168): its Drink cards played at the census's
+ * plays a card, each its mean Drunk; the Drunk a relic sets as each encounter starts (Gin Mill's 5); an Attack card's
+ * damage, the mean over the deck's, lost to a miss, or the energy Iron Liver's static charges for the hit; a card's
+ * symbols, the mean over the deck's, lost to dead symbols, less the wild Rosa's Tab's static spends it as.
+ */
+function drunkPlan(game: Game, census: PlayRates, faces: readonly DeckFace[], relics: readonly string[]): DrunkPlan {
+  const { tuning } = game.content;
+  const turns = Math.max(1, census.turns);
+  const perCard = census.plays / Math.max(1, faces.length);
+  let drinks = 0;
+  let drunk = 0;
+  for (const { face } of faces) {
+    const d = drinksOf(face.effect, census);
+    drinks += d.drinks * perCard;
+    drunk += d.drunk * perCard;
+  }
+  const held = relics.flatMap((r) => {
+    const def = game.content.relics[r as keyof typeof game.content.relics];
+    return def === undefined ? [] : [def.passives];
+  });
+  let start = 0;
+  for (const p of held) for (const t of p.triggers) if (t.on === "encounterStart") for (const op of t.effect) if (op.op === "setDrunk") start = Math.max(start, op.n);
+  const missPaid = held.flatMap((p) => p.statics.flatMap((st) => (st.mod === "missPaid" ? [st.extraCost] : [])));
+  const deadWild = held.some((p) => p.statics.some((st) => st.mod === "deadSpendWild"));
+  const attacks = faces.filter(({ def }) => def.type === "attack");
+  const missLoss: Features = {};
+  if (missPaid.length > 0) missLoss["energy"] = Math.min(...missPaid);
+  else for (const { face } of attacks) effectFeatures(damageOnly(face.effect), 1 / attacks.length, census, missLoss);
+  const deadLoss: Features = {};
+  const shares = sharesOf(faces.map(({ symbols }) => symbols));
+  for (const { symbols } of faces) {
+    for (const sym of symbols) {
+      if (sym === "wild") add(deadLoss, "wild", 1 / faces.length);
+      else {
+        add(deadLoss, "sym", 1 / faces.length);
+        add(deadLoss, "symFit", shares[sym] / faces.length);
+      }
+    }
+  }
+  if (deadWild) add(deadLoss, "wild", -1);
+  const perTurn = drinks / turns;
+  const plan = { turns: Math.max(1, Math.round(turns)), perTurn, start };
+  const marks = drunkTurns(tuning, plan.turns, perTurn, drinks > 0 ? drunk / drinks : 1, start, null);
+  const mean = (k: "miss" | "dead") => marks.reduce((a, m) => a + m[k], 0) / marks.length;
+  const plays = census.plays / turns;
+  const read: DrunkRead = {
+    miss: mean("miss"),
+    dead: mean("dead"),
+    attacks: faces.length === 0 ? 0 : (plays * attacks.length) / faces.length,
+    plays,
+    missLoss,
+    deadLoss,
+    each: drinks > 0 ? drunk / drinks : 1,
+    hand: Math.max(1, tuning.draw),
+  };
+  return { read, ...plan };
+}
+
+/** The Drink cards an effect plays and the Drunk they add, its branches at their shares. */
+function drinksOf(effect: Effect, rates: PlayRates): { drinks: number; drunk: number } {
+  let drinks = 0;
+  let drunk = 0;
+  for (const op of effect) {
+    if (op.op === "drink") {
+      drinks += 1;
+      drunk += op.n;
+    } else if (op.op === "if") {
+      const p = condShare(op.cond, rates);
+      const a = drinksOf(op.then, rates);
+      const b = drinksOf(op.else, rates);
+      drinks += p * a.drinks + (1 - p) * b.drinks;
+      drunk += p * a.drunk + (1 - p) * b.drunk;
+    }
+  }
+  return { drinks, drunk };
+}
+
+/** An effect's damage operations alone, its branches kept: what a miss takes (rule 167: the rest of its text happens). */
+function damageOnly(effect: Effect): Effect {
+  return effect.flatMap((op): Effect => {
+    if (op.op === "damage") return [op];
+    if (op.op === "if") return [{ ...op, then: damageOnly(op.then), else: damageOnly(op.else) }];
+    return [];
+  });
+}
+
+/** Drink cards in a turn: a Poisson count of mean `mean`, up to `most` (the rest of the tail at `most`). */
+function drinkCounts(mean: number, most = 8): number[] {
+  const p: number[] = [];
+  let term = Math.exp(-mean);
+  for (let k = 0; k < most; k++) {
+    p.push(term);
+    term *= mean / (k + 1);
+  }
+  p.push(Math.max(0, 1 - p.reduce((a, b) => a + b, 0)));
+  return p;
+}
+
+/**
+ * The chances each turn of an encounter gives a card drawn (rule 165), read from the Drunk as the turn starts: it starts
+ * at `start`; each turn it is read, drops by 1 (rule 13), and the turn's Drink cards add `each` Drunk apiece, as many
+ * as drinkCounts says, up to the cap; `change` adds Drunk to a turn's, or sets it, after that turn's drinks (index 0 the
+ * first turn). The Drunk is a distribution over 0 to the cap, a fraction of a Drunk split between its two neighbours.
+ */
+export function drunkTurns(tuning: Tuning, turns: number, perTurn: number, each: number, start: number, change: { readonly at: number; readonly add?: number; readonly set?: number } | null): { miss: number; dead: number }[] {
+  const cap = tuning.drunkCap;
+  const counts = drinkCounts(perTurn);
+  const clamp = (d: number) => Math.max(0, Math.min(cap, d));
+  const put = (into: number[], d: number, p: number) => {
+    const lo = Math.floor(d);
+    into[clamp(lo)]! += p * (1 - (d - lo));
+    if (d > lo) into[clamp(lo + 1)]! += p * (d - lo);
+  };
+  let dist = new Array<number>(cap + 1).fill(0);
+  put(dist, start, 1);
+  const out: { miss: number; dead: number }[] = [];
+  for (let t = 0; t < turns; t++) {
+    let miss = 0;
+    let dead = 0;
+    dist.forEach((p, d) => {
+      const c = drunkChances(d, tuning);
+      miss += (p * c.miss) / 10000;
+      dead += (p * c.dead) / 10000;
+    });
+    out.push({ miss, dead });
+    const next = new Array<number>(cap + 1).fill(0);
+    dist.forEach((p, d) => {
+      if (p > 0) counts.forEach((q, k) => put(next, Math.max(0, d - 1) + k * each, p * q));
+    });
+    if (change !== null && change.at === t) {
+      if (change.set !== undefined) {
+        next.fill(0);
+        put(next, change.set, 1);
+      } else if (change.add !== undefined) {
+        const moved = new Array<number>(cap + 1).fill(0);
+        next.forEach((p, d) => put(moved, d + change.add!, p));
+        next.splice(0, next.length, ...moved);
+      }
+    }
+    dist = next;
+  }
+  return out;
+}
+
+/**
+ * What Drunk costs a deck, in card features (negative: lost): one more Drunk added at a play, at a turn of the encounter
+ * taken evenly (deckRates' "count.drunk"); Drunk set to each n the game's cards and relics set it to, at a play and as
+ * the encounter starts ("drunkSet.n"); each the difference it makes to the misses and dead symbols of the turns after
+ * it. A miss also pays what the deck's relics pay on one (`perMiss`). `missed`: the deck's misses an encounter.
+ */
+function drunkCosts(game: Game, plan: DrunkPlan, perMiss: Features): { readonly more: Features; readonly set: Record<string, Features>; readonly missed: number } {
+  const { tuning } = game.content;
+  const d = plan.read;
+  const base = drunkTurns(tuning, plan.turns, plan.perTurn, d.each, plan.start, null);
+  const total = (m: readonly { miss: number; dead: number }[]) => m.reduce((a, x) => ({ miss: a.miss + x.miss, dead: a.dead + x.dead }), { miss: 0, dead: 0 });
+  const was = total(base);
+  const priced = (m: { miss: number; dead: number }): Features => {
+    const x: Features = {};
+    const misses = (m.miss - was.miss) * d.attacks;
+    for (const f in d.missLoss) add(x, f, -d.missLoss[f]! * misses);
+    for (const f in perMiss) add(x, f, perMiss[f]! * misses);
+    const dead = (m.dead - was.dead) * d.plays;
+    for (const f in d.deadLoss) add(x, f, -d.deadLoss[f]! * dead);
+    return x;
+  };
+  // A play's change happens in one of the encounter's turns, each as likely.
+  const atAPlay = (change: { readonly add?: number; readonly set?: number }): Features => {
+    const x: Features = {};
+    for (let t = 0; t < plan.turns; t++) {
+      const m = priced(total(drunkTurns(tuning, plan.turns, plan.perTurn, d.each, plan.start, { at: t, ...change })));
+      for (const f in m) add(x, f, m[f]! / plan.turns);
+    }
+    return x;
+  };
+  const set: Record<string, Features> = {};
+  for (const n of drunkSets(game)) {
+    set[drunkSetKey(n, "play")] = atAPlay({ set: n });
+    set[drunkSetKey(n, "start")] = priced(total(drunkTurns(tuning, plan.turns, plan.perTurn, d.each, n, null)));
+  }
+  return { more: atAPlay({ add: 1 }), set, missed: was.miss * d.attacks };
+}
+
+const setsMemo = new WeakMap<Game, readonly number[]>();
+
+/** Every Drunk the game's cards and relics set it to (Black Coffee's 0, Gin Mill's 5). */
+function drunkSets(game: Game): readonly number[] {
+  const known = setsMemo.get(game);
+  if (known !== undefined) return known;
+  const ns = new Set<number>();
+  const walk = (effect: Effect): void => {
+    for (const op of effect) {
+      if (op.op === "setDrunk") ns.add(op.n);
+      else if (op.op === "if") {
+        walk(op.then);
+        walk(op.else);
+      } else if (op.op === "delay") walk(op.effect);
+    }
+  };
+  for (const c of Object.values(game.content.cards)) {
+    if (c.type === "junk") continue;
+    for (const f of [c.base, c.upgraded]) {
+      walk(f.effect);
+      if (f.spent !== undefined) walk(f.spent);
+      if (c.type === "habit") for (const t of (f as CardFace & { readonly passives: Passives }).passives.triggers) walk(t.effect);
+    }
+  }
+  for (const r of Object.values(game.content.relics)) for (const t of r.passives.triggers) walk(t.effect);
+  const out = [...ns].sort((a, b) => a - b);
+  setsMemo.set(game, out);
+  return out;
 }
 
 function hasDrink(effect: Effect): boolean {

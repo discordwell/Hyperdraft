@@ -8,7 +8,7 @@ import type { CardDef, CardId, Effect, Game, GameState, Passives, RelicDef, Reli
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { DeckCard, Features, PlayRates } from "../src/index.ts";
-import { RUN_POLICY, RUN_TABLE, SearchBot, BOT_DEFAULTS, botOptions, cardFeatures, deckRates, dot, effectFeatures, heldAtEnd, hookKey, newSums, parseFlags, publicModel, relicFeatures, rewardFeatures, seedsOf } from "../src/index.ts";
+import { RUN_POLICY, RUN_TABLE, SearchBot, BOT_DEFAULTS, botOptions, cardFeatures, deckRates, dot, drunkTurns, effectFeatures, heldAtEnd, hookKey, newSums, parseFlags, publicModel, relicFeatures, rewardFeatures, seedsOf } from "../src/index.ts";
 import { gameWith } from "../../content-noir/test/verify/helpers.ts";
 
 const STARTER = ["jab", "jab", "duck", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe"];
@@ -129,12 +129,95 @@ describe("a card's own text, read in order", () => {
   // The U4 anchor's first read (2026-12-19): a kept card priced as a whole draw made Desk Drawer (keep every card, draw
   // one fewer) a boss relic taken at every offer over the energy relics, and Crime Scene's five cards put back counted
   // as next turn's though its own Draw 5 takes them back; the reference won 15 points fewer runs on the confirm seeds.
-  it("a kept card is worth a fraction of a draw: Desk Drawer below nothing, below Gin Mill; a card drawn back is no card of next turn's", () => {
+  // An energy boss relic with no Drunk: Gin Mill's Drunk 5 as each encounter starts is priced since the U4 verifier's
+  // reading (2026-12-20), so it no longer stands for the energy relics here.
+  it("a kept card is worth a fraction of a draw: Desk Drawer below nothing, below an energy boss relic; a card drawn back is no card of next turn's", () => {
     const read = deckRates(noir, rates, deck("bad_temper", "the_long_con", "haymaker", "flurry", "bluff", "index_cards"), []);
     const worth = (id: string) => dot(W, relicFeatures(noir.content.relics[id as never]!, 16, read, 0, noir));
     expect(worth("desk_drawer")).toBeLessThan(0);
-    expect(worth("gin_mill")).toBeGreaterThan(worth("sleeve_holdout"));
+    expect(worth("smoked_glasses")).toBeGreaterThan(worth("sleeve_holdout"));
     expect(inDeck(noir, "crime_scene")["draw"]).toBe(5);
+  });
+});
+
+// The U4 verifier's reading (2026-12-20): the drink weight held at 0 and nothing priced what Drunk takes, so Hip Flask,
+// Breath Mints, Iron Liver and Hair of the Dog were worth nothing to the drafter beside any card of the pool. Drunk's
+// cost is a deck's (rules 165-168): nothing up to the free line, then marks on the cards drawn, so it is read from the
+// Drunk the deck's own drinks build over an encounter, and priced in what a miss and dead symbols take.
+describe("Drunk costs what the deck's drinks build", () => {
+  const DRINKS = ["rotgut", "bourbon", "needle_beer", "applejack", "coffee_royale"];
+  const DRY = ["jab", "jab", "duck", "duck", "rough_up", "snoop", "sweet_talk", "case_file", "gumshoe"].map((card) => ({ card, upgraded: false }));
+  const readOf = (more: string[], relics: string[] = []) => deckRates(noir, rates, deck(...more), relics);
+  const relicWorth = (id: string, read: PlayRates, size = 15) => dot(W, relicFeatures(noir.content.relics[id as never]!, size, read, 0, noir));
+  const oneMore = (read: PlayRates) => dot(W, read.pays?.["count.drunk"] ?? {});
+
+  it("Drunk as each turn starts: read, then down by 1, the turn's drinks added; each turn's chances are rule 165's", () => {
+    const t = noir.content.tuning;
+    // Gin Mill's 5, no drinks: read at 5, 4, 3, 2, 1.
+    const marks = drunkTurns(t, 5, 0, 1, 5, null);
+    expect(marks.map((m) => m.miss)).toEqual([5, 4, 3, 2, 1].map((d) => t.missByDrunk[d]! / 10000));
+    expect(marks.map((m) => m.dead)).toEqual([5, 4, 3, 2, 1].map((d) => t.deadByDrunk[d]! / 10000));
+    // No drinks and nothing set: no marks. One Drunk added in turn 1 is read in turn 2, under the free line.
+    expect(drunkTurns(t, 5, 0, 1, 0, { at: 0, add: 1 }).every((m) => m.miss === 0 && m.dead === 0)).toBe(true);
+    // Drunk set to 4 in turn 2 is read from turn 3.
+    expect(drunkTurns(t, 4, 0, 1, 0, { at: 1, set: 4 }).map((m) => m.miss)).toEqual([0, 0, t.missByDrunk[4]! / 10000, t.missByDrunk[3]! / 10000]);
+    // More drinks a turn, more marks.
+    const total = (perTurn: number) => drunkTurns(t, 5, perTurn, 1, 0, null).reduce((a, m) => a + m.miss + m.dead, 0);
+    expect(total(1.5)).toBeGreaterThan(total(0.8));
+    expect(total(0.8)).toBeGreaterThan(total(0.2));
+  });
+
+  it("one more Drunk costs a deck nearly nothing where it barely drinks, and more the more it drinks", () => {
+    expect(oneMore(deckRates(noir, rates, DRY, []))).toBeCloseTo(0, 6);
+    const costs = [[], DRINKS.slice(0, 2), DRINKS, [...DRINKS, "rotgut", "bourbon", "rotgut"]].map((more) => oneMore(readOf(more)));
+    expect(costs[0]).toBeGreaterThan(-1);
+    for (let i = 1; i < costs.length; i++) expect(costs[i]).toBeLessThan(costs[i - 1]!);
+    expect(costs[3]).toBeLessThan(-5);
+  });
+
+  it("each drinking relic is worth nothing to a dry deck and something to a drinking one", () => {
+    const dry = deckRates(noir, rates, DRY, []);
+    const drinking = readOf(DRINKS);
+    for (const id of ["hip_flask", "breath_mints", "iron_liver", "hair_of_the_dog", "rosas_tab"]) {
+      expect(relicWorth(id, dry, 9), id).toBeCloseTo(0, 6);
+      expect(relicWorth(id, drinking), id).toBeGreaterThan(5);
+      expect(relicWorth(id, readOf([...DRINKS, "rotgut", "bourbon", "rotgut"]), 18), id).toBeGreaterThan(relicWorth(id, drinking));
+    }
+  });
+
+  it("Iron Liver and Rosa's Tab held make a drink cheaper; Hair of the Dog held pays a Drink card the symbols it gives back", () => {
+    const heavy = [...DRINKS, "rotgut", "bourbon", "rotgut"];
+    expect(oneMore(readOf(heavy, ["iron_liver"]))).toBeGreaterThan(oneMore(readOf(heavy)));
+    expect(oneMore(readOf(heavy, ["rosas_tab"]))).toBeGreaterThan(oneMore(readOf(heavy)));
+    const sym = (relics: string[]) => cardFeatures(noir, "rotgut", false, readOf(heavy, relics), EVEN)["sym"] ?? 0;
+    expect(sym(["hair_of_the_dog"])).toBeGreaterThan(sym([]));
+  });
+
+  it("Bootlegger's Truck: the deck's misses are its hook's fires, and a miss pays what it deals", () => {
+    const heavy = [...DRINKS, "rotgut", "bourbon", "rotgut"];
+    expect(readOf(heavy).hooks["cardMissed"]).toBeGreaterThan(readOf([]).hooks["cardMissed"]!);
+    expect(relicWorth("bootleggers_truck", readOf(heavy), 18)).toBeGreaterThan(relicWorth("bootleggers_truck", readOf([]), 10));
+    expect(oneMore(readOf(heavy, ["bootleggers_truck"]))).toBeGreaterThan(oneMore(readOf(heavy)));
+  });
+
+  it("Gin Mill's Drunk 5 as each encounter starts costs three turns of marks; Black Coffee's sobering saves a drinking deck's", () => {
+    // Gin Mill is Smoked Glasses' energy with Drunk 5 for a price where Smoked Glasses hides the intents, which the
+    // table prices at nothing: Gin Mill is worth less, and less again to a deck of Attack cards that drinks.
+    const starter = readOf([]);
+    const heavy = readOf([...DRINKS, "haymaker", "flurry", "rotgut"]);
+    expect(relicWorth("gin_mill", starter, 10)).toBeLessThan(relicWorth("smoked_glasses", starter, 10));
+    expect(relicWorth("smoked_glasses", heavy, 18) - relicWorth("gin_mill", heavy, 18)).toBeGreaterThan(relicWorth("smoked_glasses", starter, 10) - relicWorth("gin_mill", starter, 10));
+    // Held, it makes each drink cost more.
+    expect(oneMore(readOf(DRINKS, ["gin_mill"]))).toBeLessThan(oneMore(readOf(DRINKS)));
+    const coffee = (read: PlayRates) => dot(W, cardFeatures(noir, "black_coffee", false, read, EVEN));
+    expect(coffee(readOf(DRINKS))).toBeGreaterThan(coffee(starter));
+    expect(coffee(readOf(DRINKS, ["gin_mill"]))).toBeGreaterThan(coffee(readOf(DRINKS)));
+  });
+
+  it("on a face alone Drunk is read as the table's drink weight, as the face tables were fitted", () => {
+    const x: Features = {};
+    effectFeatures([{ op: "setDrunk", n: 0 }, { op: "restoreSymbols" }, { op: "drink", n: 1 }], 1, rates, x);
+    expect(x).toEqual({ misc: 2, drink: 1 });
   });
 });
 
