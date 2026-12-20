@@ -110,7 +110,6 @@ const fingerHow = (s: Pick<Spot, "alone" | "kind">): "tap" | "hold" => (s.alone 
  */
 export async function fingerShowsAndCloses(page: Page, browser: string, spots: readonly Spot[], took: (t: Took, walk: "show" | "hold") => void): Promise<void> {
   const f = await finger(page, browser);
-  const empty = await emptyPoint(page);
   for (const s of spots) {
     const shows: WalkFault[] = [];
     const closes: WalkFault[] = [];
@@ -125,9 +124,11 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
     else {
       if (!root.held) closes.push({ rule: 2, at: label(s), what: `the explanation a ${how} showed is not held (a finger's always is)`, code: "screen.hold-finger-unheld" });
       if (!samePlace(before, await placeOf(page))) shows.push({ rule: 6, at: label(s), what: how === "tap" ? "a tap on a thing that does nothing else acted" : "a hold to read its explanation played it", code: "screen.tip-acted" });
-      if (empty !== null) {
+      // Where nothing is with the explanation open (on a phone its sheet may cover the place found before it opened).
+      const out = await emptyPoint(page);
+      if (out !== null) {
         const at = await placeOf(page);
-        await press(page, f, empty, "tap");
+        await press(page, f, out, "tap");
         if ((await chain(page)).length > 0) closes.push({ rule: 5, at: label(s), what: "a tap where nothing is left the chain open", code: "screen.close-left-open" });
         if (!samePlace(at, await placeOf(page)) || (await wikiOpen(page)) !== null) closes.push({ rule: 5, at: label(s), what: "a tap where nothing is did more than close the chain", code: "screen.close-acted" });
       }

@@ -262,15 +262,19 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
     if (s.kind === "word" && !s.alone && root.title === s.name) faults.push({ rule: 6, at: label(s), what: "a right click on it, in a card or a control, held its own explanation, not the card's or the control's" });
     if (!root.mark || root.edge === "none") faults.push({ rule: 2, at: label(s), what: "its held explanation is not marked held (a pin, a firmer edge)" });
     if ((await menuShut()) !== true) faults.push({ rule: 2, at: label(s), what: "the browser's menu was not kept shut on it" });
-    if (empty !== null) {
-      await page.mouse.move(empty.x, empty.y, { steps: 4 });
+    // Where nothing is with the explanation open: the place found before it opened may be under it now, and a click there
+    // is a click inside, which opens the wiki (rule 4). Regression (harness-words, 2026-12-20): on bench-wiki's intro and
+    // reward the walk clicked inside the held explanation and called it a click outside that did more than close.
+    const out = await emptyPoint(page);
+    if (out !== null) {
+      await page.mouse.move(out.x, out.y, { steps: 4 });
       await page.waitForTimeout(PAST_GRACE);
       if ((await chain(page)).find((x) => x.depth === 1)?.held !== true) faults.push({ rule: 2, at: label(s), what: "its held explanation closed as the mouse rested elsewhere" });
       await page.mouse.move(root.box.x + 6, root.box.y + 6, { steps: 4 });
       await page.waitForTimeout(150);
       if ((await chain(page)).find((x) => x.depth === 1)?.held !== true) faults.push({ rule: 2, at: label(s), what: "its held explanation closed as the mouse came into it" });
       const before = await revision(page);
-      await page.mouse.click(empty.x, empty.y);
+      await page.mouse.click(out.x, out.y);
       await page.waitForTimeout(150);
       if ((await chain(page)).length > 0) faults.push({ rule: 5, at: label(s), what: "a click outside left the chain open" });
       if ((await revision(page)) !== before || (await wikiOpen(page)) !== null) faults.push({ rule: 5, at: label(s), what: "a click outside did more than close the chain" });
