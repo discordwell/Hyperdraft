@@ -1,8 +1,22 @@
 // What a card's rules text marks (game.ts `CardFace.text`): each keyword the game defines (`GameWords.keywords`)
 // prints in small caps with its meaning a tooltip away, and each `{glyph:<name>}` is drawn as the game's glyph, its
 // title the tooltip. Pure, so a test reads it without a browser.
+//
+// A game that gives its terms (game.ts `GameWords.terms`; the YARD kit's design 2.1) has every marked word found by its
+// registry (packages/wiki/src/registry.ts `findTerms`: the wiki's case and form rules, its things' names read first, no
+// plural a form does not write), each a term with its page's id. A game that gives none has its keywords found as
+// always: any case, a plural s.
 
-export type Keyword = { readonly name: string; readonly meaning: string };
+import type { CompiledTerms } from "../../../../wiki/src/registry.ts";
+import { findTerms } from "../../../../wiki/src/registry.ts";
+
+/** A marked word: its name, what it means, and for a game's term its id (the wiki page's address, `t:<term>`). */
+export type Keyword = { readonly name: string; readonly meaning: string; readonly term?: string };
+
+/** Where a text's marked words come from: the game's keywords (name to meaning), or its compiled terms. */
+export type WordSource = Readonly<Record<string, string>> | CompiledTerms;
+
+const isTerms = (s: WordSource): s is CompiledTerms => typeof (s as Partial<CompiledTerms>).byId === "object" && Array.isArray((s as Partial<CompiledTerms>).terms);
 
 export type TextPart =
   | { readonly t: "text"; readonly text: string }
@@ -30,8 +44,14 @@ export function keywordsIn(text: string, keywords: Readonly<Record<string, strin
   return hits.sort((a, b) => a.start - b.start);
 }
 
+/** The marked words of a run of text, from either source: a game's terms by its registry, else its keywords. */
+export function markedIn(text: string, source: WordSource): { readonly start: number; readonly end: number; readonly keyword: Keyword }[] {
+  if (!isTerms(source)) return keywordsIn(text, source);
+  return findTerms(source, text).map((h) => ({ start: h.start, end: h.end, keyword: { name: h.term.name, meaning: h.term.short, term: h.term.id } }));
+}
+
 /** Rules text as parts to draw: plain runs, keywords and glyphs, in reading order. */
-export function textParts(text: string, keywords: Readonly<Record<string, string>>): TextPart[] {
+export function textParts(text: string, keywords: WordSource): TextPart[] {
   const out: TextPart[] = [];
   let at = 0;
   for (const m of text.matchAll(GLYPH)) {
@@ -51,8 +71,8 @@ const NBSP = "\u00a0";
  * ("Gain 4 Block") or after it ("Loud 2"), so a card's number is never read alone (ask T7-keyword-break: "LOUD / 2." and
  * "Gain 4 / BLOCK." on a reward card).
  */
-function wordParts(text: string, keywords: Readonly<Record<string, string>>): TextPart[] {
-  const hits = keywordsIn(text, keywords);
+function wordParts(text: string, keywords: WordSource): TextPart[] {
+  const hits = markedIn(text, keywords);
   const joined = text.split("");
   for (const h of hits) {
     if (/\d $/.test(text.slice(0, h.start))) joined[h.start - 1] = NBSP;

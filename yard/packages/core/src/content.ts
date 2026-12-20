@@ -912,7 +912,7 @@ export type MapRules = {
   readonly unknown?: string;
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** How many stops a row holds, fewest and most (a `through` row holds one). */
+  /** How many stops a row holds, fewest and most (a `through` row holds one, but for a later act's forked first row: `opens`). */
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
@@ -943,6 +943,14 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
+   * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
+   * the act's cold opens holds one stop for each of them, up to `width[1]`: the act's page is shown after its opening
+   * cutscene, and its first fight starts when the player sets out for one. The first act's first row stays one stop,
+   * the run's own cold open (rule 150). Absent: one stop in every act, which the run goes straight on to.
+   */
+  readonly opens?: "fork";
 };
 
 /**

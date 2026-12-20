@@ -761,7 +761,7 @@
       ]
     },
     "A4": {
-      "status": "running",
+      "status": "gating",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -771,13 +771,13 @@
       ],
       "run": "wf_ccc8486c-8e7",
       "started": "2026-12-19T08:05:34.755Z",
-      "progress": "2026-12-19T08:05:34.755Z",
+      "progress": "2026-12-20T01:37:16.877Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,

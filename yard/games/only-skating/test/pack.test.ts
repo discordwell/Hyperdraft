@@ -3,9 +3,11 @@
 // what happened, until the run is over, on both difficulties.
 
 import { describe, expect, it } from "vitest";
-import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, initialRun, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { isScaffold } from "../../../harness/scaffold/mark.ts";
+import { firstsOf } from "../content/act1.ts";
 import * as pack from "../content/index.ts";
 import { PACK_NAME, PEBBLE, STATUSES, game } from "../content/index.ts";
 import { CARD_KEYS, PART_KEYS, STARTER, STATUS, card, part } from "../content/keys.ts";
@@ -129,6 +131,37 @@ describe("the probe pack", () => {
     ]);
     expect(c.firstChoice).toEqual({ at: "firstFight", relics: [part("shrine_nose"), part("slate_grip_tape")] });
     expect(c.oneWay).toBe("on");
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, B5.14-seams; story 8.2 and 8.3): Acts 2 and 3 started their first fight
+  // straight after the act's opening, with no page between the boss and it, since row 0 of the page was one stop and
+  // core goes straight on from a page with one way on. Each seam is played here from the boss's last reward.
+  it("comes out of each seam on the next act's page, healed, with each of the act's first fights a way on, and fights only once one is taken", () => {
+    for (const from of [1, 2] as const) {
+      for (const n of [1, 2, 3, 4, 5]) {
+        const at = `seed ${n}, the seam from act ${from}`;
+        const run = initialRun(game, { seed: seed(n), difficulty: "regular" });
+        run.act = from;
+        run.hp = 9;
+        const map = makeMap(game, run, from);
+        const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
+        run.map = { ...map, at: boss.id, taken: [boss.id] };
+        run.day = MAP.rows + 1;
+        const state: GameState = { schema: SCHEMA, contentHash: contentHash(c), run, screen: { screen: "board" } };
+        endDay({ game, state, log: createLog(false) });
+        expect(state.run.act, at).toBe(from + 1);
+        expect(state.run.hp, at).toBe(c.economy.maxHp);
+        expect(state.screen.screen, at).toBe("board");
+        const ways = legalActions(game, state).map((l) => l.action).filter((a) => a.t === "travel");
+        const stops = ways.map((a) => state.run.map!.stops.find((x) => a.t === "travel" && x.id === a.stop)!);
+        expect(stops.map((x) => x.case).sort(), at).toEqual([...firstsOf((from + 1) as 2 | 3)].sort());
+        for (const way of ways) {
+          const r = step(game, state, way, { events: false });
+          if (!r.ok) throw new Error(`${at}: refused`);
+          expect(r.state.screen.screen, at).toBe("encounter");
+        }
+      }
+    }
   });
 
   it("plays whole runs in the text game to their end, on both difficulties", () => {
