@@ -1,0 +1,176 @@
+// Act 3's fights, the Old Country (key `hall`), rough at draft numbers (stage A4, the acts; the author of act three),
+// written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
+// is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
+// one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
+// (rule 180), on no turn of its own, so nothing comes on an announced turn and nothing counts down (the brief's trap).
+//
+// The act's shape:
+// - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
+//   the middle (The Keystone, the bible's midpoint, a row of one every road runs through), the late fight (The King's
+//   Gate, on the row before the bunk at the earliest) and the boss (The King);
+// - the pool: The Menders' Yard, The Horn Hall, A Dry Fountain and Stone Hounds, and the two elites, The Lamp-thief and
+//   The Shield-bearer;
+// - the kit (story 7.4): four fights give a keeper's thing as they close, the two plain ones and the two elites, and
+//   each says so on its stop of the map before it is chosen (`marks`). So the kit is a road a player picks through the
+//   act, and a run reaches the King holding what its road took, not all four (LN54: "every run reaches him holding the
+//   whole kit, so none of his moves is ever live"); every piece but the horn lies behind a harder fight or a crowd
+//   (LN325: what is mostly upside has a hard fight in front of it).
+//
+// Fights 15 to 20 keep their numbers (saves, plates, traces); new fights take numbers from 301, so no act's new fight
+// shares an id. The Old Country's noise wakes Stone Hounds in every fight but the King's, where it wakes his Hall
+// Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
+
+import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
+import type { Piece } from "../kit.ts";
+import { KIT, gives } from "../kit.ts";
+import { bossOpening } from "../told.ts";
+import type { Act3Key } from "./foes.ts";
+import { KING, act3FoeId } from "./foes.ts";
+import { ACT3_SCENES } from "./scenes.ts";
+
+/** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
+export const ACT3_PLACE_NAME = "The Old Country";
+
+/** Where a fight stands in the act. */
+export type Act3Slot = "cold-open" | "middle" | "late" | "pool" | "boss";
+
+/** One Act 3 fight, as fights.ts `Fight` writes one, with what this act adds to it. */
+export type Act3Fight = {
+  readonly n: number;
+  readonly slot: Act3Slot;
+  readonly kind: CaseTier;
+  readonly name: string;
+  /** The bible's scene for it (bible/story.ts act 3), whose opening and close are its way in and out (L111). */
+  readonly scene: string;
+  /** The first wave: those standing as the fight opens, front first ("together"). */
+  readonly foes: readonly Act3Key[];
+  /** A second wave the cleared room brings in, once ("in order"). */
+  readonly then?: readonly Act3Key[];
+  /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
+  readonly gives?: Piece;
+};
+
+export const ACT3_FIGHTS: readonly Act3Fight[] = [
+  // Cold opens: a run meets one (the profile's pick, rule 150).
+  // Three of the King's Miners together: the crowd.
+  { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
+  // One Mender alone: the heavy one who breaks walls.
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["tender"] },
+  // Two Lamp-eaters in order: reach past every wall. The second comes in as the room is cleared (A4 r1, the fixer):
+  // together, from the decks the reference player brought into act three (Hard dev seeds), this ordinary cold open took
+  // 38.5 health on a win (90th percentile 60) and ended 2 of 16 decks' runs, more than either elite (the Lamp-thief
+  // 24.7, the Shield-bearer 24.6); in order it takes 12.4 and ends none (L7: one ordinary fight does not end a healthy run).
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry"], then: ["hungry"] },
+  // The middle: two of the King's Miners come for the keystone, and a Mender after them, in order.
+  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household", "household"], then: ["tender"] },
+  // The pool.
+  // A Mender and two Miners together, in the menders' yard; their bucket is the King's mend.
+  { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["tender", "household", "household"], gives: "dew" },
+  // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more.
+  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song" },
+  // The fountain's guard, in order: a Miner and a Lamp-eater, then two Miners more.
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "hungry"], then: ["household", "household"] },
+  // Three Stone Hounds together: many small bites.
+  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
+  // The late fight: his folk in rows before his hall, in order, two ranks of two.
+  { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "household"], then: ["household", "household"] },
+  // The elites, each with a keeper's thing behind it.
+  // The Lamp-thief alone: its sack lights the King's fight.
+  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], gives: "colour" },
+  // The Shield-bearer and his Mender together: the Mender in front, the bearer covering him.
+  { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["tender2", "bearer"], gives: "warmth" },
+  // The boss: his rank of Hall Miners in front of him.
+  { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
+];
+
+/** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
+export const act3FightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
+
+/** What the Old Country's noise wakes (6.2): Stone Hounds, and the King's own Hall Miners in his fight. */
+export const HALL_SENDS: { readonly plain: Act3Key; readonly king: Act3Key } = { plain: "hound", king: "hallminer" };
+
+/**
+ * Each keeper's thing as its map stop says it before the stop is chosen (core `CaseDef.marks`, the case's own marks in
+ * the game's words): the thing, as the kit's flags name it (kit.ts `KIT_FLAGS`).
+ */
+export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
+  dew: "The menders' bucket",
+  song: "The King's horn",
+  colour: "The lamp-thief's sack",
+  warmth: "The shield-bearer's shield",
+};
+
+/** A fight's story piece (scenes.ts), by its key. */
+function sceneOf(key: string): Scene {
+  const s = ACT3_SCENES.find((x) => x.key === key);
+  if (s === undefined) throw new Error(`content/act3/fights.ts: the act has no scene ${key}`);
+  return s;
+}
+
+/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
+function said(l: StoryLine): Line {
+  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
+  if (l.by === "player") return { who: HERO, says: l.text };
+  throw new Error(`content/act3/fights.ts: nobody in the act's fights says the story's ${l.by}`);
+}
+
+/**
+ * A fight's way in (A4 r1, the integrator: as act one's and act two's fights): the King's own line as his fight opens
+ * (ask T7-boss-opening; told.ts `bossOpening(3)`), else its piece's opening, narrated.
+ */
+function openingOf(f: Act3Fight): Line {
+  if (f.kind === "boss") return bossOpening(3);
+  const o = sceneOf(f.scene).opening;
+  if (o === undefined) throw new Error(`content/act3/fights.ts: the piece ${f.scene} has no opening`);
+  return said(o);
+}
+
+const slot = (key: Act3Key): EnemySlot => ({ enemy: act3FoeId(key), cast: null, ownStep: null });
+
+function caseOf(f: Act3Fight): CaseDef {
+  const id = act3FightId(f.n);
+  // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
+  const course: CourseCaseData = f.kind === "boss" ? { place: "hall", litWhen: KIT.colour } : { place: "hall" };
+  const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: f.then.map(slot) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  return {
+    id, name: f.name, act: 3, tier: f.kind, street: false,
+    place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
+    opening: openingOf(f), people: [], enemies: f.foes.map(slot), waves,
+    scene: { name: ACT3_PLACE_NAME, pattern: null },
+    beats: [],
+    optional: null, rival: null,
+    onClose: f.gives === undefined ? [] : gives(f.gives),
+    followUps: [],
+    ...(f.gives === undefined ? {} : { marks: [PIECE_MARKS[f.gives]] }),
+    // Its way out, said in the log as it closes (L111), as act two's fights say theirs.
+    ...(sceneOf(f.scene).close === undefined ? {} : { told: sceneOf(f.scene).close!.text }),
+    mech: { course, noise },
+  };
+}
+
+/** Act 3's cases, as the content's case table takes them. */
+export const ACT3_CASES: readonly CaseDef[] = ACT3_FIGHTS.map(caseOf);
+
+const idsOf = (slotOf: Act3Slot, kind?: CaseTier): CaseId[] => ACT3_FIGHTS.filter((f) => f.slot === slotOf && (kind === undefined || f.kind === kind)).map((f) => act3FightId(f.n));
+
+/**
+ * The act's parts as the act and its map read them (acts.ts `actOf`, map.ts `MAP`): its cold opens, its middle fight,
+ * its elites, its plain pool, its late fight and the lowest row each may stand on, and its boss.
+ */
+export const ACT3_PARTS = {
+  coldOpens: idsOf("cold-open") as [CaseId, ...CaseId[]],
+  middle: idsOf("middle")[0]!,
+  elites: idsOf("pool", "elite") as [CaseId, ...CaseId[]],
+  pool: idsOf("pool", "normal"),
+  late: idsOf("late")[0]!,
+  boss: idsOf("boss")[0]!,
+  /**
+   * The late fight stands no higher than the row before the bunk (map.ts rows count from 0: row 4 of 6), so his folk in
+   * rows before his hall come last before the rest and the King (story a3.late).
+   */
+  caseRows: { [act3FightId(305)]: 4 } as Readonly<Record<CaseId, number>>,
+} as const;

@@ -35,7 +35,8 @@ export function nextFace(c: CardFaceView, uid: number, o: Observation): Faced | 
   if (c.upgrade === null || !raisesTo(c)) return null;
   const tier = c.tier + 1;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + 1 }, upgrade: null };
-  const f = faceOf(up, uid, o);
+  // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
+  const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
   return { face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
 }
 

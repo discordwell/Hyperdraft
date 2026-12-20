@@ -43,10 +43,10 @@ describe("F2: the stage lines do not say the fight ends while something told is 
 describe("R4: each road's count has no top, and its words say what comes past their last number", () => {
   // A3 r1 (LN159): said in the 40 words a card holds, "and more after".
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
-    for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
+    for (const k of ["drive", "fold"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
     expect(words("fold")).toContain("5 more with two other walls, 15 with three, 30 with four, and more after.");
-    // A3 r2 (bold R1): Temper's step is 2 again, with its count arranged.
-    expect(words("temper")).toContain("6 with two, 12 with three, and more after.");
+    // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 for each edge, so "for each edge" has no top to go past.
+    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gains 2 tiers for each edge there")]);
   });
 });
 
@@ -59,10 +59,11 @@ describe("F3: the Fold's words say it is not one of the walls it counts", () => 
 });
 
 describe("F4: Temper's words say whose metal counts: the edges laid in the same Work", () => {
-  // A3 r1 (bold B1; the true-text judge's T3): the worked edges counted are those to its right in the Work, and "worked"
-  // is a keyword whose tooltip says its metal (client/test/words.test.tsx).
+  // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
+  // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toContain("gains 2 tiers with one worked edge there");
+    expect(words("temper")).toMatch(/gains (a tier|\d+ tiers) (with one|for each) edge( of \S+ or better)? there/);
+    expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });
 });

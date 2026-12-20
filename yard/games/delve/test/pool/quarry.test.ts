@@ -156,6 +156,53 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "status")).toEqual([]);
   });
 
+  // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
+  // LN460): three more starters of Cracks, one at each rarity, each on a foe that has none and on more than the front foe.
+  it("Scoring Iron hits the farthest foe for M and gives it M Cracks, a foe with none; the front foe gains none (LN452)", () => {
+    const { f } = packWork([lay(1, "scoring", 0)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], 0, M()]);
+    // At bluesilver both grow with the tier.
+    const up = packWork([lay(1, "scoring", 0, BLUESILVER)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([hitsBy(up.f.calls, 1), cracksOn(up.f, 101)]).toEqual([[M(BLUESILVER)], M(BLUESILVER)]);
+  });
+
+  it("Drill the Line gives every foe M Cracks, foes with none among them (LN452)", () => {
+    const { f } = packWork([lay(1, "drillline", 0)], { foes: [{}, {}, {}] });
+    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([M(), M(), M()]);
+  });
+
+  it("Freeze and Thaw stays on its block and gives every foe M Cracks at every Work, the one it is set in and each after (LN452)", () => {
+    const f = fakeFight([{}, {}]);
+    const c = courseOf("hall");
+    workFn(c, [lay(1, "freezethaw", 0)], f.port, rulesWith("hall", []));
+    expect([c.built.map((b) => [b.uid, b.at]), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[[1, 0]], M(), M()]);
+    workFn(c, [], f.port, rulesWith("hall", []));
+    expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([2 * M(), 2 * M()]);
+  });
+
+  // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478).
+  it("Spalling Hammer hits the front foe for M and gives it M Cracks, a foe with none; the foe behind gains none (LN465)", () => {
+    const { f } = packWork([lay(1, "spalling", 0)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], M(), 0]);
+    const up = packWork([lay(1, "spalling", 0, BLUESILVER)], { foes: [{ hp: 99 }] });
+    expect([hitsBy(up.f.calls, 1), cracksOn(up.f, 100)]).toEqual([[M(BLUESILVER)], M(BLUESILVER)]);
+  });
+
+  it("Spalling Hammer: a hit that fells the front foe leaves its Cracks on the new front foe, as its words read (LN447)", () => {
+    const { f } = packWork([lay(1, "spalling", 0)], { foes: [{ hp: 2 }, { hp: 99 }] });
+    expect([hitsBy(f.calls, 1), cracksOn(f, 101)]).toEqual([[M()], M()]);
+  });
+
+  it("Spalling Hammer cracks the foe for Quarryman's Bar to its right: the Bar's edge adds 2M in the same Work (LN465)", () => {
+    const { f } = packWork([lay(1, "spalling", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
+    expect(cracksOn(f, 100)).toBe(M() + 2 * M());
+  });
+
+  it("the starters let Quarryman's Bar feed in one Work: Drill the Line to its left cracks the foe, and the Bar's edge to its right adds 2M (LN452, LN460)", () => {
+    const { f } = packWork([lay(1, "drillline", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
+    expect(cracksOn(f, 100)).toBe(M() + 2 * M());
+  });
+
   it("Split the Stone: every foe loses its Cracks in health now, past Guard, with the card as the source; the Cracks stay", () => {
     const { f } = packWork([lay(7, "split", 0)], { foes: [{ hp: 50 }, { hp: 50 }], stacks: { [stackKey(100, "cracks")]: 9, [stackKey(101, "cracks")]: 4 } });
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "lose").map((c) => c.args)).toEqual([[100, 9, 7], [101, 4, 7]]);
@@ -202,10 +249,56 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("shatter")).toBe("Hit the front foe once for twice its Cracks. It loses them all.");
     expect(text("runcrack")).toBe("Every other foe gains as many Cracks as the front foe holds.");
     expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
+    // A4 r2 (LN452): the starters of Cracks.
+    expect(text("scoring")).toBe(`Edge. Hit the farthest foe for ${M()}. The farthest foe gains ${M()} Cracks.`);
+    expect(text("drillline")).toBe(`Every foe gains ${M()} Cracks.`);
+    expect(text("freezethaw")).toBe(`Stays on its block. Every foe gains ${M()} Cracks.`);
+    // A4 r3 (LN465): the common that hits and cracks.
+    expect(text("spalling")).toBe(`Edge. Hit the front foe for ${M()}. The front foe gains ${M()} Cracks.`);
   });
 });
 
 // ---- the statuses ---------------------------------------------------------------------------------------------------
+
+// A4 r2 (2026-12-18; the owner's LN452, LN453, LN460): a player offered a card that reads Cracks can expect to find a
+// starter. Before the mend the starters were Wedge (front) and Plug Drill (on the face), both common.
+describe("LN452: the pool's starters of Cracks", () => {
+  /** Who a card starts Cracks on, a foe that has none: a status op of Cracks on a foe, in its ops or on the face. */
+  const startsOn = (d: CourseCardData): string[] =>
+    [...d.ops, ...(d.onFace ?? [])].flatMap((o) => (o.op === "status" && o.status === "cracks" && o.who !== "self" ? [o.who] : o.op === "statusOnHits" && o.status === "cracks" && (o.from ?? 0) === 0 ? ["hit"] : []));
+  const starters = Object.entries(POOL).filter(([k]) => k in KINDS && startsOn(KINDS[k as keyof typeof KINDS].course).length > 0);
+
+  it("starters of Cracks come at more than one rarity, and some start them on more than the front foe", () => {
+    const rarities = new Set(starters.map(([, c]) => c.rarity));
+    const who = new Set(starters.flatMap(([k]) => startsOn(KINDS[k as keyof typeof KINDS].course)));
+    expect([rarities.has("common"), rarities.has("uncommon"), rarities.has("rare")]).toEqual([true, true, true]);
+    expect([...who].some((w) => w !== "front")).toBe(true);
+  });
+
+  // A4 r3 (2026-12-19; the owner's LN465: "Crack needs more common cards that add some crack ... so we need a common that
+  // does damage and cracks"; LN478): several commons start Cracks wherever they are laid, round 2's counted, and one of
+  // them hits the foe it cracks in one card. Before the mend two did (Wedge, Scoring Iron) and Plug Drill only on the face.
+  it("several commons start Cracks wherever they are laid, and a common hits the front foe and cracks it in one card (LN465)", () => {
+    const anywhere = (d: CourseCardData): string[] => d.ops.flatMap((o) => (o.op === "status" && o.status === "cracks" && o.who !== "self" ? [o.who] : []));
+    const commons = starters.filter(([k, c]) => c.rarity === "common" && anywhere(KINDS[k as keyof typeof KINDS].course).length > 0).map(([k]) => k);
+    expect(commons.length).toBeGreaterThanOrEqual(3);
+    const hitsWhatItCracks = commons.filter((k) => {
+      const ops = KINDS[k as keyof typeof KINDS].course.ops;
+      return anywhere(KINDS[k as keyof typeof KINDS].course).some((who) => ops.some((o) => o.op === "hit" && o.who === who));
+    });
+    expect(hitsWhatItCracks).toContain("spalling");
+    expect(hitsWhatItCracks.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("the status table's appliers of Cracks name every starter", () => {
+    for (const [k] of starters) expect([k, (STATUS_POOL.cracks.appliedBy.cards as readonly string[]).includes(k)]).toEqual([k, true]);
+  });
+
+  // A3 r2 (bold R5) kept: the standing appliers add only to a foe already cracked, so the starter's own hits feed neither.
+  it("Quarryman's Bar and Brittle Ground still give Cracks only to a foe already cracked (A3 r2's rule, kept)", () => {
+    for (const k of ["bar", "brittle"] as const) expect([k, startsOn(KINDS[k].course)]).toEqual([k, []]);
+  });
+});
 
 describe("P-quarry: the five statuses' table (synthesis 5)", () => {
   it("holds each status of the skeleton under its id, with its behaviour, its ticks and whether it spares a fresh stack", () => {

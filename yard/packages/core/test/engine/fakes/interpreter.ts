@@ -33,6 +33,12 @@ export function pushTrigger(es: EncSim, effect: Effect, ctx: EffectCtx, gate: No
   es.stack.push({ effect, next: 0, ctx, done: null, gate });
 }
 
+export function runPushed(es: EncSim, push: () => void): void {
+  const floor = es.stack.length;
+  push();
+  driveDownTo(es, floor);
+}
+
 export function drive(es: EncSim): void {
   driveDownTo(es, 0);
 }
