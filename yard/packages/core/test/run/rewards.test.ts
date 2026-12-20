@@ -261,6 +261,29 @@ describe("card offers (rules 123-125)", () => {
     expect([upgradedAt(3, 4999, common), upgradedAt(3, 5000, common), upgradedAt(3, 0, rare)]).toEqual([true, false, false]);
   });
 
+  // A4 r2 (2026-12-18; the second game's LN439, LN440, LN461): a game may give each act the tier its offers arrive at and
+  // the share that arrive one below it; rule 125 as it was holds where it gives none (the test above).
+  it("rule 125 under `offerTierByAct`: a card arrives at the act's tier or one below at the act's share, rares among them, never below the found tier", () => {
+    const base = game2();
+    const game = { ...base, content: { ...base.content, economy: { ...base.content.economy, offerTierByAct: { tier: [1, 3, 4] as const, below: [5000, 0, 5000] as const } } } };
+    const key = rngKeys.offer(encounterKey(C("x"), null));
+    const tierAt = (act: 1 | 2 | 3, tierRoll: number, rarityRoll: number) => {
+      script.clear();
+      const run = sim(game).state.run;
+      run.act = act;
+      run.rarePity = 0;
+      script.set(`${key}#0`, rarityRoll);
+      script.set(`${key}#2`, tierRoll);
+      return rollCardOffer(game, run, key, "normal")[0]!.tier;
+    };
+    const common = 9999;
+    const rare = 0;
+    // Act 1's tier 1, or one below it, the found tier (0 here); Act 2 shares none below.
+    expect([tierAt(1, 0, common), tierAt(1, 9999, common)]).toEqual([0, 1]);
+    expect([tierAt(2, 0, common), tierAt(2, 9999, rare)]).toEqual([3, 3]);
+    expect([tierAt(3, 4999, common), tierAt(3, 5000, common), tierAt(3, 4999, rare), tierAt(3, 5000, rare)]).toEqual([3, 4, 3, 4]);
+  });
+
   it("rule 101: a boss offers 3 rares and leaves the rolls of rarity alone", () => {
     const game = game2();
     const run = sim(game).state.run;
