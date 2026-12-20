@@ -264,7 +264,7 @@ function HomePerson(props: { readonly id: string; readonly pose: string; readonl
 
 /**
  * The opening stash under the rail, Act 1's home (`ART.home`; `compose:home`): its plate under the bar with the dark
- * ground laid over (LN314), Wheels standing at its left and Velvet sitting on his rail at its right, each the art run's
+ * ground laid over (LN314), Wheels standing at its left and Velvet sitting on her rail at its right, each the art run's
  * final, their feet on the ground over the gods' band; the parts, Leave and the offer stand on it. A picture, never a
  * control. The page was a flat panel, the plate and both of them drawn by no view (the T7 verifier's finding 2,
  * 2026-12-15). Each person is held to the room beside the parts, so neither stands behind them at 1024 wide.
