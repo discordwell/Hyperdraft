@@ -286,10 +286,32 @@ export async function fingerUpgrades(page: Page, browser: string, spots: readonl
   await shut(page);
 }
 
-/** A plain click (the mouse) or tap (a finger) on the first card offered: whether it picked, the game or the page moving. The caller loads the frame again after it. */
+/**
+ * A plain click (the mouse) or tap (a finger) on the first card offered that a legal action takes (a click's gesture
+ * names it: a ware the purse cannot pay is no pick): whether it picked, the game or the page moving. Null where no card
+ * offered is a legal click. The caller loads the frame again after it.
+ */
 export async function pickTry(page: Page, hand: Hand): Promise<{ readonly card: string; readonly picked: boolean } | null> {
   await shut(page);
-  const s = (await spotsOf(page, "pick", 1))[0];
+  const i = await page.evaluate(() => {
+    type G = { readonly kind: string; readonly at?: string };
+    const y = (window as unknown as { __yard?: { legal(): readonly { key: string }[]; gesture(k: string): G | null } }).__yard;
+    if (y === undefined) return -1;
+    const ats = y
+      .legal()
+      .map((l) => y.gesture(l.key))
+      .flatMap((g) => (g !== null && g.kind === "click" && g.at !== undefined ? [g.at] : []));
+    const picks = [...document.querySelectorAll("[data-pick]")];
+    const takes = (el: Element, at: string) => {
+      try {
+        return el.matches(at) || el.closest(at) !== null || el.querySelector(at) !== null;
+      } catch {
+        return false;
+      }
+    };
+    return picks.findIndex((el) => ats.some((at) => takes(el, at)));
+  });
+  const s = (await spotsOf(page, "pick", 200)).find((x) => x.i === i);
   if (s === undefined) return null;
   const p = await pointOf(page, s);
   if (p === null) return null;
