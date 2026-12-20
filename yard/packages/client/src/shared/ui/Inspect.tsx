@@ -36,7 +36,9 @@ export function Inspect(props: { readonly title: string; readonly children: Reac
     );
   return (
     <div ref={box} role="dialog" aria-label={props.title} data-region="inspect" className="paper" style={{ position: "absolute", top: 60, right: 24, width: 360, maxHeight: 480, overflowY: "auto", zIndex: "var(--z-inspect)", padding: 12, border: "var(--stroke) solid var(--ink)", ...(phone ? MORE_SHADE : {}), ...props.place }}>
-      <div className="row" style={{ justifyContent: "space-between", ...(phone ? { flexWrap: "nowrap", gap: 8 } : {}) }}>
+      {/* On a phone the head stays at the panel's top while the rest scrolls under it, so its close mark and WIKI are
+          always a tap away (the panel's padding is 12). */}
+      <div className="row" style={{ justifyContent: "space-between", ...(phone ? { flexWrap: "nowrap", gap: 8, position: "sticky", top: -12, margin: "-12px -12px 0", padding: "12px 12px 4px", background: "var(--paper)", zIndex: 1 } : {}) }}>
         <h3 style={phone ? { minWidth: 0 } : undefined}>{props.title}</h3>
         {phone && wiki}
         <button type="button" onClick={() => store.inspect(null)} aria-label="Close">

@@ -566,9 +566,16 @@ test.describe("the fight on a phone", () => {
       });
       expect(wiki, `foe ${uid}'s WIKI`).toEqual(expect.objectContaining({ reached: true }));
       expect(Math.min(wiki.w, wiki.h)).toBeGreaterThanOrEqual(44);
-      // Read to its foot, the panel is left open: a tap on the next foe reads that one in it, from its head (mend r2: it
-      // opened as far down as the last one was read, its WIKI out of sight).
+      // Read to its foot, the panel is left open: a tap on the next foe reads that one in it, its WIKI in sight (mend r2:
+      // it opened as far down as the last one was read, its WIKI out of sight).
       await page.locator("[data-region=inspect]").evaluate((p) => (p.scrollTop = p.scrollHeight));
+      // Its head stays in sight as it scrolls: the close mark is still the part a tap at its middle meets.
+      const close = await page.locator("[data-region=inspect] button[aria-label=Close]").evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at !== null && (at === b || b.contains(at));
+      });
+      expect(close, `foe ${uid}'s panel read to its foot: its close mark`).toBe(true);
     }
     await tap(f, await centre(page, "[data-region=inspect] button[aria-label=Close]"));
     await expect(page.locator("[data-region=inspect]")).toHaveCount(0);
