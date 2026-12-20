@@ -59,7 +59,7 @@ import { byFlags, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
-import { gameAt, ruthHeld } from "./acts.ts";
+import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -593,7 +593,7 @@ function Run(props: Dressed) {
                 <span>+{heal}</span>
               </span>
             )}
-            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} held={ruthHeld(o)} study={gameAt(o).content.economy.studyUpgrades} />}
+            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} held={ruthHeld(o)} study={studyCount(o)} />}
             <Plain legal={choice.plain} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h - over} open legend={props.model.scene >= scenesNow(props.model).length} />
@@ -1247,7 +1247,7 @@ function Study(props: Dressed) {
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
 /** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more. */
-export const studyAll = (o: Observation): number => Math.max(studyLeft(o), gameAt(o).content.economy.studyUpgrades);
+export const studyAll = (o: Observation): number => Math.max(studyLeft(o), studyCount(o));
 
 /**
  * Ruth's page's heading: how many cards she makes better, then how many are left. Regression (G2 r1 p1, the looker-rules

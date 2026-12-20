@@ -25,7 +25,7 @@ import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP, moreTrophiesTip } from "../fight.tsx";
-import { gameAt, ruthHeld } from "../acts.ts";
+import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
@@ -290,7 +290,7 @@ export function PhoneRun(props: Dressed) {
 /** One thing a Rest room offers, its control at its place in the row over the plan. */
 function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o: BeastObs }) {
   const o = props.o;
-  const w = offerWords(props.offer.what, o.screen.view === "board" ? o.screen.restHeals : 0, ruthHeld(o), gameAt(o).content.economy.studyUpgrades);
+  const w = offerWords(props.offer.what, o.screen.view === "board" ? o.screen.restHeals : 0, ruthHeld(o), studyCount(o));
   const tip = useTip(w.tip);
   return (
     <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ ...box(props.r), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", fontSize: 13, whiteSpace: "nowrap" }}>
