@@ -177,6 +177,21 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two cars nea
     runTrain(ctx, "run");
     expect(ctx.s.cars).toEqual({ 1: 1, 2: 2 });
     expect([hp(f), ctx.s.run.repeats]).toEqual([71, 1]);
+    expect(f.log.some((e) => e.e === "mech" && e.ev === "swap")).toBe(false);
+  });
+
+  // Regression (A1 r1 examples-train finding 2): a swap was never told, so the narration said nothing of two cars changing
+  // places and the page's fold kept each car on its old flatcar. Each swap is a `swap` event, about the nearer flatcar,
+  // n the other, before the fires it sets off.
+  it("tells each swap, the nearer flatcar and the other, before the cars it activates fire", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "coupling_rod");
+    car(ctx, f, 3, 3, "headbutt");
+    runTrain(ctx, "run");
+    const told = f.log.flatMap((e) => (e.e === "mech" && (e.ev === "swap" || e.ev === "fire") ? [`${e.ev}:${e.n}@${e.about?.flatcar}`] : []));
+    expect(told.slice(0, 2)).toEqual(["fire:0@1", "swap:3@1"]);
+    expect(ctx.s.cars).toEqual({ 1: 3, 2: 2, 3: 1 });
   });
 });
 

@@ -133,6 +133,8 @@ const fires = (label: string, flatcar: number, did: readonly string[] = [], took
 const heat = (label: string, flatcar: number, n: number): string => `heat:${n}@${flatcar - 1}/${label}`;
 /** A card coupling on a flatcar. */
 const couples = (label: string, flatcar: number): string => `couple:0@${flatcar - 1}/${label}`;
+/** A Coupling Rod's swap of the cars on flatcars a and b, a the nearer the locomotive. */
+const swaps = (a: number, b: number): string => `swap:${b}@${a - 1}`;
 
 export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.cars ---------------------------------------------------------------------------------------------------
@@ -439,16 +441,16 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
             // The whistle. RodA swaps BraceB and RodB, then fires RodB, now on flatcar 2. RodB swaps BraceA and RodA and
             // fires BraceA, but not RodA. Then RodA fires BraceB, now on flatcar 4. (A fire's end names the flatcar the
             // car stands on then: RodB moved RodA to flatcar 1.)
-            ...fires("RodA", 3, [...fires("RodB", 2, fires("BraceA", 3)), ...fires("BraceB", 4)], 0, 1),
+            ...fires("RodA", 3, [swaps(2, 4), ...fires("RodB", 2, [swaps(1, 3), ...fires("BraceA", 3)]), ...fires("BraceB", 4)], 0, 1),
             // RodB, on flatcar 2, fires as it couples: it swaps RodA and BraceA back and fires both. RodA swaps RodB and
             // BraceB back and fires BraceB, but not RodB, so RodB's fire ends on flatcar 4. The train stands as it was laid.
-            ...fires("RodB", 2, [...fires("BraceA", 1), ...fires("RodA", 3, fires("BraceB", 2))], 0, 4),
+            ...fires("RodB", 2, [swaps(1, 3), ...fires("BraceA", 1), ...fires("RodA", 3, [swaps(2, 4), ...fires("BraceB", 2)])], 0, 4),
             // The Town builds its second model.
             "build:2",
             // The next pass: each Brace, then RodA, which fires RodB as at the whistle; RodB fires BraceA but not RodA.
             ...fires("BraceA", 1),
             ...fires("BraceB", 2),
-            ...fires("RodA", 3, [...fires("RodB", 2, fires("BraceA", 3)), ...fires("BraceB", 4)], 0, 1),
+            ...fires("RodA", 3, [swaps(2, 4), ...fires("RodB", 2, [swaps(1, 3), ...fires("BraceA", 3)]), ...fires("BraceB", 4)], 0, 1),
             "run:4",
           ),
           car(1, "coupling_rod"),

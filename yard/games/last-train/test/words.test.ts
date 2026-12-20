@@ -20,7 +20,8 @@ import { ash } from "../mechanics/ash/index.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { train } from "../mechanics/train/index.ts";
 import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
-import { freshRun, freshTurn } from "../mechanics/train/run.ts";
+import { aimOf } from "../mechanics/train/aim.ts";
+import { freshRun, freshTurn, leave, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import {
@@ -46,6 +47,7 @@ import {
 import type { CardData, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { EAR_TAG, words as PACK_WORDS } from "../content/words.ts";
+import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { endTurn, fightOf, fixture, read, trainIn } from "./helpers/train-fixture.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
@@ -247,6 +249,48 @@ describe("the rules, one an entry (3.1 to 3.9, LN286)", () => {
     expect(other).toMatch(/starts with four flatcars.*never costs less than 2.*first fire on the next pass.*pay 1 energy.*10 Hold.*pay you 20 scrip/);
     expect(other).toMatch(/a car a Coupling Rod fired fires no Coupling Rod/);
     expect(other).not.toMatch(/flatcar short/);
+  });
+});
+
+// Regressions (A1 r1, L52: what the text says is what the game does). Three sentences said less than the module plays,
+// each found by an example unit and mended at the integrator: train.leaves named three ways a car leaves and the Devil's
+// pull is a fourth; train.again capped a card's fires of a car at once a pass, and two Double Shifts fire one Coal Shovel
+// twice in one pass, since the cap is a chain's; train.aim named no place for a foe aboard that stands on no car.
+describe("the rules say what the module plays (A1 r1 examples' findings)", () => {
+  const ruleText = (id: string): string => trainRules().find((r) => r.id === id)!.text;
+
+  it("train.leaves names each way run.ts `leave` takes a car off: knocked loose, hooked, pulled off, uncoupled", () => {
+    const said: Readonly<Record<string, string>> = { loose: "knocked loose", hook: "hooked", pull: "pulled off", uncouple: "uncoupled" };
+    const ways = [["discard", undefined], ["hook", undefined], ["discard", "pull"], ["hand", undefined]] as const;
+    for (const [to, told] of ways) {
+      const f = fakeFight();
+      const ctx = fakeCtx(f);
+      onFlatcar(ctx, f, 1, addCard(f, 1, "brace"));
+      leave(ctx, 1, to, undefined, told);
+      const ev = f.log.flatMap((e) => (e.e === "mech" ? [e.ev] : []))[0]!;
+      expect([ev, ruleText("train.leaves")]).toEqual([ev, expect.stringContaining(said[ev]!)]);
+    }
+  });
+
+  it("train.again caps a card's fires of a car in one chain, not in one pass: two Double Shifts fire one Coal Shovel three times a pass", () => {
+    const f = fakeFight();
+    const ctx = fakeCtx(f, { tuning: { chain: "loop" } });
+    onFlatcar(ctx, f, 1, addCard(f, 1, "coal_shovel"));
+    onFlatcar(ctx, f, 2, addCard(f, 2, "double_shift"));
+    onFlatcar(ctx, f, 3, addCard(f, 3, "double_shift"));
+    runTrain(ctx, "run");
+    const shovelFires = f.log.filter((e) => e.e === "mech" && e.ev === "fire" && e.about?.card === 1).length;
+    expect(shovelFires).toBe(3);
+    expect(ruleText("train.again")).toMatch(/at most once in a chain/);
+    expect(ruleText("train.again")).not.toMatch(/once a pass/);
+  });
+
+  it("train.aim: a foe aboard that stands on no car is hit after the foes ahead and alongside, as the rule's last place says", () => {
+    const f = fakeFight([{ key: "inspector", hp: 40, at: "aboard" }, { key: "heeler", hp: 30, at: "alongside" }]);
+    const ctx = fakeCtx(f);
+    expect(aimOf(ctx)).toBe(101);
+    expect(aimOf(ctx, [101])).toBe(100);
+    expect(ruleText("train.aim")).toMatch(/first on a foe standing on a car.*then on the first foe alongside, then on any other foe/);
   });
 });
 

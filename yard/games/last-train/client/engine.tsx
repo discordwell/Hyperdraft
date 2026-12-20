@@ -287,6 +287,16 @@ function trainOn(s: GameState): Pick<LtView, "cars" | "boarders"> {
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
 
+/** `r` with what stands at keys a and b exchanged, either one empty. */
+function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Record<string, number> {
+  const out: Record<string, number> = { ...r };
+  delete out[a];
+  delete out[b];
+  if (r[b] !== undefined) out[a] = r[b];
+  if (r[a] !== undefined) out[b] = r[a];
+  return out;
+}
+
 function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | "lays"> {
   const { cars, boarders, lays } = v;
   if (clearsLays(e)) return e.e === "turnStarted" ? { cars, boarders, lays: [] } : { cars: {}, boarders: {}, lays: [] };
@@ -311,6 +321,10 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
       if (foe === undefined) return { cars, boarders, lays };
       return { cars, boarders: { ...without(boarders, (_, f) => f === foe), [at]: foe }, lays };
     }
+    // A Coupling Rod's swap (acts.ts `swapCars`): the two cars, and a boarder riding either, change flatcars. Regression
+    // (A1 r1 integrator): with no swap told the fold kept each car on its old flatcar, and the replay ended on a mismatch.
+    case "swap":
+      return { cars: swapped(cars, at, String(e.n)), boarders: swapped(boarders, at, String(e.n)), lays };
     default:
       return { cars, boarders, lays };
   }

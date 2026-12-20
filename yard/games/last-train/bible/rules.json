@@ -35,7 +35,7 @@
     {
       "id": "train.leaves",
       "by": "train",
-      "text": "A car leaves the train only when it is knocked loose, hooked, or uncoupled by a card. A car knocked loose goes to your discard pile and comes round again.",
+      "text": "A car leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A car knocked loose or pulled off goes to your discard pile and comes round again.",
       "kind": "pile",
       "examples": [
         "loose-comes-round",
@@ -60,7 +60,7 @@
     {
       "id": "train.again",
       "by": "train",
-      "text": "Activating a car fires it at once. A card fires a given car at most once a pass. A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.",
+      "text": "Activating a car fires it at once. A card fires a given car at most once in a chain: all that one car's own fire, one card you play or one car leaving sets off. A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.",
       "kind": "exact",
       "examples": [
         "double-shift",
@@ -82,7 +82,7 @@
     {
       "id": "train.aim",
       "by": "train",
-      "text": "Your cars' hits land on a foe aboard first, then on a foe ahead, then on the first foe alongside. A card you play hits the foe you aim it at.",
+      "text": "Your cars' hits land first on a foe standing on a car, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at.",
       "kind": "exact",
       "examples": [
         "aim-aboard-first",
@@ -132,7 +132,7 @@
     {
       "id": "train.foes",
       "by": "train",
-      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard stands on a car.",
+      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard climbs onto a car.",
       "kind": "behaviour",
       "examples": [
         "ahead-lays-drag",

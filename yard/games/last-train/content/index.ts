@@ -46,8 +46,11 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // Section 11: Water heals a third, or takes one card a tier.
   restHeal: 3333,
-  // LN286: a plain fight pays 15 scrip, what a Pick-up's riders pay a train at its cap.
+  // LN286: a plain fight pays 15 scrip, what a Pick-up's riders pay a train at its cap, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },
+  // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
+  // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
+  goldSpread: { normal: 5, elite: 5, boss: 5 },
   // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },

@@ -280,6 +280,3 @@ export const trainHub: HubActs<TrainRun> = {
     return "";
   },
 };
-
-/** The train's hub under its old name, which the module's index (mechanics/train/index.ts, unit rules' path) reads. */
-export const berthHub: HubActs<TrainRun> = trainHub;

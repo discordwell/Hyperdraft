@@ -13,8 +13,9 @@
 // Each wins its fight on its first turn or two with one deck (`QUICK`): Bellows+ makes 6 Heat, each Runaway Boiler+
 // doubles it for no energy, and Firebox Blast+ spends it all for 4 damage a Heat. With one Boiler that is 48 damage, the
 // Yard Bull's 44 (Act 1's cold open); with two, 96, the Rail Gang's 75 (Act 2's) or the Hangman Express's engine's 75.
-// The Hook Car's 25 falls to the second turn's 48. A plain fight pays 15 scrip and the Hangman Express 100 (content
-// index.ts `economy.gold`). The run's numbers are the train's tuning (mechanics/train/tuning.ts): three flatcars at the
+// The Hook Car's 25 falls to the second turn's 48. A plain fight pays 10 to 20 scrip and the Hangman Express 95 to 105
+// (content index.ts `economy.gold` and `goldSpread`); each example states its fight's gold roll at the range's middle
+// (`MID_GOLD`), 15 and 100, since a stop, not the fight's pay, is what it shows. The run's numbers are the train's tuning (mechanics/train/tuning.ts): three flatcars at the
 // start, eight at the cap, the riders' fare at the cap. Every check of what the run carries reads `run.mech.train`
 // (types.ts `TrainRun`): `flatcars`, and `backCar`, "home" or "taken".
 
@@ -34,7 +35,10 @@ const QUICK: readonly DeckEntry[] = [
   better("Bellows2", "bellows"), better("Boiler3", "runaway_boiler"), better("Blast2", "firebox_blast"), plain("H2", "headbutt"), plain("H3", "headbutt"),
 ];
 
-const base = { difficulty: "regular", hp: 80, gold: 0, relics: [], flags: [], picks: [], deck: QUICK, shuffles: [QUICK.map((d) => d.label)] } as const;
+/** The fight's gold roll (core rngKeys.gold, `gold/<encounter>`) at index 5 of a range 5 each side of its middle: the middle. */
+const MID_GOLD = { key: "gold/{enc}", index: 5 } as const;
+
+const base = { difficulty: "regular", hp: 80, gold: 0, relics: [], flags: [], picks: [], rolls: [MID_GOLD], deck: QUICK, shuffles: [QUICK.map((d) => d.label)] } as const;
 /** Act 1's cold open, the Yard Bull. */
 const GATE = { ...base, case: fight("a1_gate"), enemies: { Bull: 1 } } as const satisfies ExampleSetup;
 /** Act 2's cold open, the Rail Gang. */

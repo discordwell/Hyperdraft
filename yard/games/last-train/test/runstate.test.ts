@@ -7,7 +7,7 @@ import type { CardUid, Game, GameState, RunState } from "../../../packages/core/
 import { applyHub, cardDef, carriedOf, createLog, hubOffers, relicId, stopId } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { TRAIN_ACTS, berthHub, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
+import { TRAIN_ACTS, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { berthOffer, offerOffer, pickUpOffer, pickUpSays } from "../mechanics/train/words.ts";
@@ -225,21 +225,21 @@ describe("the Berths, chosen between fights", () => {
   it("fills the first Berth first, and asks again when its card has left the deck", () => {
     const s = boardWith(["berth_3", "berth_1"]);
     const onFlatcar = (n: number) => (o: { readonly payload: string }) => o.payload.startsWith(`berth_${n}:`);
-    expect(berthHub.menu(fixture, s.run, trainRunOf(s)).every(onFlatcar(1))).toBe(true);
+    expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every(onFlatcar(1))).toBe(true);
     const shovel = uidsOf(s.run, "coal_shovel")[0]!;
     const r: TrainRun = { ...trainRunOf(s), berths: { berth_1: shovel, berth_3: null } };
-    expect(berthHub.menu(fixture, s.run, r).every(onFlatcar(3))).toBe(true);
-    expect(berthHub.menu(fixture, s.run, r).some((o) => o.payload === `berth_3:${shovel}`)).toBe(false);
+    expect(trainHub.menu(fixture, s.run, r).every(onFlatcar(3))).toBe(true);
+    expect(trainHub.menu(fixture, s.run, r).some((o) => o.payload === `berth_3:${shovel}`)).toBe(false);
     const sold: RunState = structuredClone(s.run);
     delete sold.deck[shovel];
-    expect(berthHub.menu(fixture, sold, r).every(onFlatcar(1))).toBe(true);
+    expect(trainHub.menu(fixture, sold, r).every(onFlatcar(1))).toBe(true);
   });
 
   it("refuses a Berth payload it did not list", () => {
     const s = boardWith(["berth_1"]);
     const sim = { game: fixture, state: structuredClone(s), log: createLog(false) };
-    expect(() => berthHub.apply(sim, trainRunOf(s), "berth_2:1")).toThrow(/no act/);
-    expect(() => berthHub.apply(sim, trainRunOf(s), "berth_1:999")).toThrow(/no act/);
+    expect(() => trainHub.apply(sim, trainRunOf(s), "berth_2:1")).toThrow(/no act/);
+    expect(() => trainHub.apply(sim, trainRunOf(s), "berth_1:999")).toThrow(/no act/);
   });
 
   it("lists a Berth the run starts with", () => {

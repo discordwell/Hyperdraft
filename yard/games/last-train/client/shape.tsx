@@ -193,7 +193,7 @@ export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck
 }
 
 /**
- * A Berth's act read off its payload (the train module's hub, runstate.ts `berthHub`: `berth_2:14`): its fitting, the
+ * A Berth's act read off its payload (the train module's hub, runstate.ts `trainHub`: `berth_2:14`): its fitting, the
  * flatcar the fitting holds (content keys.ts `BERTHS`) and the card's uid; null for any other payload.
  */
 export function berthOfPayload(payload: string): { readonly fitting: string; readonly flatcar: number; readonly card: number } | null {

@@ -25,8 +25,9 @@
 //   a given car firing at most once (`run.ts`). A hearing's `then` fires nothing; a loss's (`on lost`) does.
 // - `swap` (`swapPair`): `ends` swaps the front and rear cars; `sides` the next car ahead of this one and the next behind,
 //   or, at an end of the train, the two cars nearest it (ask T7-early-rod-ends: the owner's "Swap two carriages.
-//   Activate both." then holds wherever two other cars stand). A boarder and a Hold ride with their car. With one car of
-//   the two, nothing swaps and `fire` fires that one. `fire` fires the two cars swapped, the nearer the locomotive
+//   Activate both." then holds wherever two other cars stand). A boarder and a Hold ride with their car, and the swap is
+//   told (port `emit` "swap", `about` the nearer flatcar, n the other: the narration and the page's fold read it; A1
+//   examples-train finding 2). With one car of the two, nothing swaps and `fire` fires that one. `fire` fires the two cars swapped, the nearer the locomotive
 //   first, each on the flatcar it stands on as it fires.
 // - `loose` and `uncouple` take a car off through `run.ts` `leave`; an `uncouple`'s `then` is done only when a car came off. `highball` (a Played face only): `whistle.ts`
 //   `highball`, the hand's; a Coupled face's does nothing (a run starts no run).
@@ -310,7 +311,7 @@ function isRod(ctx: TrainCtx, card: number): boolean {
   return c !== null && [...c.data.played[c.tier], ...c.data.coupled[c.tier]].some((a) => a.do === "swap" && a.fire);
 }
 
-/** Two cars change flatcars; a boarder and a Hold ride with their car. */
+/** Two cars change flatcars, told as `swap` (`about` flatcar a, n flatcar b); a boarder and a Hold ride with their car. */
 function swapCars(ctx: TrainCtx, a: number, b: number): void {
   const s = ctx.s;
   for (const rec of [s.cars, s.boarders, s.holds]) {
@@ -321,6 +322,7 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
     if (x === undefined) delete rec[at(b)];
     else rec[at(b)] = x;
   }
+  ctx.port.emit("swap", b, { flatcar: a });
 }
 
 /** A hit of n on one foe: a Played face's on its target while it stands, a car's where the train aims (carrying on under `overflow: "carry"`). */

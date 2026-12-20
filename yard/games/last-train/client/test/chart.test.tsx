@@ -21,7 +21,7 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { offerPrice } from "../../mechanics/train/runstate.ts";
-import { BAR_LAYER, FITTING_LINE, RunPage, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -168,12 +168,27 @@ describe("the act's chart", () => {
   it("says each fight's pay in money as the reward page does, never the trade's word, and what a fitting is in the key", () => {
     expect(paysLine({ gold: 30, relic: true, card: true })).toBe("pays 30, a fitting and a card");
     expect(paysLine({ gold: 15, relic: false, card: true })).toBe("pays 15 and a card");
+    expect(paysLine({ gold: 15, relic: false, card: true }, [], { lo: 10, hi: 20 })).toBe("pays 10 to 20 and a card");
     for (const s of [ways, water, act2]) {
       const html = draw(modelOf(s));
       const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
       expect(tips.filter((t) => /\bscrip\b/i.test(t))).toEqual([]);
       if (layerOf(modelOf(s)).map!.stops.some((x) => x.been === undefined && x.pays?.relic === true)) expect(unescape(html)).toContain(`data-tip-line="${FITTING_LINE}"`);
     }
+  });
+
+  // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own
+  // words do (`rewardText`), never the middle alone.
+  it("says the range of gold each fight ahead pays, the boss's at the end of the line", () => {
+    const eco = game.content.economy;
+    const map = chartWords(layerOf(modelOf(ways)).map!);
+    const fights = map.stops.filter((x) => x.pays !== undefined && goldOfStop(x.kind) !== null);
+    expect(fights.length).toBeGreaterThan(0);
+    for (const x of fights) {
+      const g = goldOfStop(x.kind)!;
+      expect([x.kind, g.lo < g.hi, x.says]).toEqual([x.kind, true, expect.stringContaining(`pays ${g.lo} to ${g.hi}`)]);
+    }
+    expect(goldOfStop(LAST_STOP)).toEqual({ lo: eco.gold.boss - eco.goldSpread!.boss, hi: eco.gold.boss + eco.goldSpread!.boss });
   });
 
   it("draws Water's choice under the map: the drink with what it heals, the engine shed, each its control", () => {

@@ -322,11 +322,11 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
     { id: "train.cars", text: `Your train is the locomotive, then flatcars numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} flatcars, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card coupled on a flatcar is a car, or carriage.` },
     { id: "train.lay", text: `Each card in your hand can be played, or laid on a free flatcar. Either way it costs its cost${floor}. A laid card couples on when you end your turn.` },
     { id: "train.coupled", text: "A coupled card stays on the train for the rest of the fight and is out of your draw. It goes back into your deck when the fight ends." },
-    { id: "train.leaves", text: "A car leaves the train only when it is knocked loose, hooked, or uncoupled by a card. A car knocked loose goes to your discard pile and comes round again." },
+    { id: "train.leaves", text: "A car leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A car knocked loose or pulled off goes to your discard pile and comes round again." },
     { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose." },
-    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once a pass. ${chain}` },
+    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once in a chain: all that one car's own fire, one card you play or one car leaving sets off. ${chain}` },
     { id: "train.sit-out", text: "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each pass." },
-    { id: "train.aim", text: "Your cars' hits land on a foe aboard first, then on a foe ahead, then on the first foe alongside. A card you play hits the foe you aim it at." },
+    { id: "train.aim", text: "Your cars' hits land first on a foe standing on a car, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at." },
     { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each fires once, in flatcar order." : "When you end your turn, the cards you laid couple on. They first fire on the next pass." },
     {
       id: "train.highball",
@@ -334,7 +334,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
     },
     { id: "train.heat", text: "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends." },
     { id: "train.spend", text: "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without." },
-    { id: "train.foes", text: "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard stands on a car." },
+    { id: "train.foes", text: "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard climbs onto a car." },
     { id: "train.car-hit", text: hitCar },
     { id: "train.smoke", text: "A foe in the smoke hides its intent until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls, or the Company Town does. Coupled and hooked cards go back into your deck." },
@@ -372,6 +372,7 @@ const carOf = (ev: MechEvent): string => {
  *   model (`n` the models built); `sendOff`: the Town falls and its models go (`n` how many). foes.ts emits these and
  *   `board`.
  * - `heat`: a card or a car made Heat (`n` the Heat added; acts.ts), about the card.
+ * - `swap`: two cars change places (`about` the flatcar nearer the locomotive, `n` the other's number; acts.ts).
  * - `pickUp`: a Pick-up as a fight closes (`n` the flatcars after it, 0 at the cap; runstate.ts).
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`, which names the card as the
@@ -402,6 +403,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   // LN213: the train picks up the damned on the way. n: the flatcars after it, 0 when the train was at its cap and the riders paid.
   pickUp: (ev) => (ev.n === 0 ? "A Pick-up: the riders have no room, so they pay their fare." : `A Pick-up: riders climb aboard with a flatcar, and your train has ${ev.n} flatcars.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} makes ${ev.n} Heat.`,
+  swap: (ev) => (flatcarOf(ev) === null ? "Two cars change places." : `Cars ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The Company Town falls, and ${ev.n === 1 ? "its model goes" : "its models go"} with it.`,
 };
 

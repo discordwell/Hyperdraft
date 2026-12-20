@@ -32,7 +32,7 @@
 // Events (port `emit`, `about` the card and its flatcar from 1; `words.ts` `TRAIN_TELLS` tells each): `fire` once a car's
 // fire is done (n: the health it took; its flatcar where it stands then), `run` once the turn's run is done (n: the cars
 // that fired), `loose`, `uncouple` and `hook` (a car left to the discard pile, the hand, the hook; n 0), or `pull` for
-// the Devil's. `whistle.ts` emits
+// the Devil's. `acts.ts` emits `heat` and `swap`; `whistle.ts` emits
 // `couple`, `boiler`, `highball` and `throw`; `foes.ts` emits `drag`, `board`, `drop`, `build` and `sendOff`.
 
 import type { CardData, CarName, RunTally, TrainCtx, TurnTally } from "../types.ts";

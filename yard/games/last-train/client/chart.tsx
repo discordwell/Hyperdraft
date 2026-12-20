@@ -16,7 +16,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, gameForRun, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -137,10 +137,19 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
  * fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip, a
  * fitting and a card", where the bar and the reward say money.
  */
-export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean }, more: readonly string[] = []): string | null {
-  const parts = [...(pay.gold > 0 ? [`${pay.gold}`] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : []), ...more];
+export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean }, more: readonly string[] = [], gold: { readonly lo: number; readonly hi: number } | null = null): string | null {
+  // A tier whose gold is drawn from a range says the range, never its middle alone (LN540; core `rewardText`).
+  const money = gold !== null && gold.lo < gold.hi ? `${gold.lo} to ${gold.hi}` : `${pay.gold}`;
+  const parts = [...(pay.gold > 0 ? [money] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : []), ...more];
   if (parts.length === 0) return null;
   return `pays ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
+}
+
+/** The gold a fight stop pays, as its tier's range (core `goldRange`): the boss's at the end of the line; null for a stop that is no fight. */
+export function goldOfStop(kind: string): { readonly lo: number; readonly hi: number } | null {
+  if (kind === LAST_STOP) return goldRange(game.content.economy, "boss");
+  const does = game.content.map?.kinds[kind]?.does;
+  return does?.does === "fight" ? goldRange(game.content.economy, does.tier) : null;
 }
 
 /** The game's word for its money (content words `money`), which the engine's sentences say and a control never does. */
@@ -155,7 +164,7 @@ export function chartWords(map: MapFacts): MapFacts {
     ...map,
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
-      const says = s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more) ?? "");
+      const says = s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
       return { ...s, says };
     }),
   };
