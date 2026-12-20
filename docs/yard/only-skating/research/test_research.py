@@ -363,7 +363,9 @@ class Join(unittest.TestCase):
         self.assertEqual(lines, ["only skating", "skating", "skate", "skater", "skaters", "skateboard", "skateboarding",
                                  "720", "booty", "lawn", "dark gods", "the dark gods",
                                  "consequences are for other people", "grimdark", "grim dark", "grim dark far future",
-                                 "far future", "the far future"])
+                                 "far future", "the far future",
+                                 # 2026-12-19, LN535: the owner's sentence is the game's description, word for word.
+                                 "grim darkness of the far future", "there is only skating"])
         for name in ("imperial guard", "orks", "trazyn", "chaos"):  # LN274
             self.assertNotIn(name, {ln.lower() for ln in lines})
 

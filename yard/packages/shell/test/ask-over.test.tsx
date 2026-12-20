@@ -74,8 +74,27 @@ describe("the window's asks", () => {
     expect(appAt(store, 1440, 900)).toContain('data-form="desk"');
     const small = appAt(store, 500, 300);
     expect(small).toContain('data-region="fight"');
-    expect(tagsWith(small, { "data-region": "landscape" })).toHaveLength(1);
-    expect(small).toContain("Turn the device to landscape, or widen the window.");
+    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
+    expect(small).toContain(ASK_WORDS.small);
+  });
+
+  // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, said "Turn the device to
+  // landscape, or widen the window." to a phone already held on its side.
+  it.each([[844, 390], [932, 430]])("never tells a phone held on its side at %ix%i to turn, under a desk-only game", (w, h) => {
+    for (const store of [inFight(undefined), inFight(["desk"])]) {
+      const drawn = appAt(store, w, h);
+      expect(tagsWith(drawn, { "data-ask": "small" })).toHaveLength(1);
+      expect(drawn).toContain(ASK_WORDS.small);
+      expect(drawn).not.toContain(ASK_WORDS.landscape);
+      expect(drawn).not.toContain(ASK_WORDS.turn);
+    }
+    expect(ASK_WORDS.small).not.toMatch(/\bturn\b|landscape/i);
+  });
+
+  it("asks a desk game held upright that would fit turned to turn, as it always has", () => {
+    const upright = appAt(inFight(undefined), 500, 900);
+    expect(tagsWith(upright, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(upright).toContain("Turn the device to landscape, or widen the window.");
   });
 
   it("draws the ask alone on a first load that never fitted", () => {

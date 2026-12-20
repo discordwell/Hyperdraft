@@ -21,6 +21,7 @@ from .routes import (
 )
 from . import auto_repair, spectator, strategy_doc
 from .cache_headers import NO_CACHE, HashedFiles
+from .ask import AskSettings
 from .roguelike import mount_roguelikes
 
 # Directories
@@ -302,12 +303,14 @@ if CARD_ART_DIR.exists():
     app.mount("/api/card-art", StaticFiles(directory=str(CARD_ART_DIR)), name="card-art")
 
 # The roguelike shelf's games (YARD builds), before the SPA's catch-all below. Their art is read from the host's
-# art-runs (mounted read-only in production), and their run logs go to the run log service (compose's `runlog`).
+# art-runs (mounted read-only in production), their run logs go to the run log service (compose's `runlog`), and their
+# ask is set by the HYPERDRAFT_YARD_ASK* environment (src/server/ask.py), its day's count kept on the storage volume.
 mount_roguelikes(
     app,
     ROGUELIKE_DIR,
     art_root=Path(os.environ.get("HYPERDRAFT_YARD_ART_ROOT", str(PROJECT_ROOT / "art-runs"))),
     runlog_service=os.environ.get("HYPERDRAFT_YARD_RUNLOG_URL") or None,
+    ask=AskSettings.from_env(os.environ, day_file=PROJECT_ROOT / "storage" / "yard-ask-day.json"),
 )
 
 

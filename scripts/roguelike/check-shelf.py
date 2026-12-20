@@ -11,6 +11,9 @@ log route: a malformed chunk is refused (400: the route reaches the service and
 its parser), and a check run's first chunk is stored and, sent again, appends
 nothing: the record went to the service's volume and was read back from it.
 The check run's id starts with "r-deploy-check-"; deploy.sh deletes its file.
+Last the ask route: a question past the 8 KiB a body may hold is refused 413,
+which needs no key and asks no model (a 405 means the games' files took the
+POST). A server whose code has no ask at all is told (WARN), not failed.
 
 Prints one line a check, OK, WARN or FAIL; exits 1 when any FAIL. Python's
 standard library only: it runs inside the site's container.
@@ -111,5 +114,13 @@ if games:
     ok = first == (200, {"ok": True, "appended": 1}) and again == (200, {"ok": True, "appended": 0})
     say("OK" if ok else "FAIL", f"run log store: a check run {run_id} stored ({first[0]}, {first[1].get('appended')} appended), then sent again ({again[0]}, {again[1].get('appended')} appended)")
     print(f"CHECK-RUN {run_id}")
+    # deploy.sh runs this file from the deploying checkout, which may be newer than the code it deployed: an id no game
+    # can have is answered with the ask's own reason only by a server whose code holds the ask.
+    _, none = post("/roguelike/deploy_check/ask", b"{}")
+    if not isinstance(none.get("reason"), str):
+        say("WARN", "ask route: this server has none (its code is older than this check)")
+    else:
+        status, _ = post(f"/roguelike/{gid}/ask", json.dumps({"q": "x" * 9000}).encode())
+        say("OK" if status == 413 else "FAIL", f"ask route: an oversized question answered {status} (413 expected)")
 
 sys.exit(1 if failed else 0)

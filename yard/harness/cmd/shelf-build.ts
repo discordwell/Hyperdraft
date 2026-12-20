@@ -21,6 +21,8 @@ import type { Difficulty } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, clientOf, needPart, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { buildClient } from "../../packages/shell/bin/build.ts";
+import { formsOf } from "../../packages/shell/node/load.ts";
+import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadGame } from "./check.ts";
 
@@ -79,9 +81,8 @@ export function shelfEntry(m: Manifest, built: { readonly game: string; readonly
 }
 
 /**
- * The client's smallest window: its narrow design size times the smallest scale it draws at (`file`: the first game's
- * packages/client/src/shared/layout/screens.ts, the shell's packages/shell/src/layout/screens.ts), or null for a
- * client that has no such module.
+ * The first game's own client's smallest window: its narrow design size times the smallest scale it draws at (`file`:
+ * its packages/client/src/shared/layout/screens.ts), or null for a client that has no such module.
  */
 async function screenOf(file: string): Promise<ShelfEntry["screen"]> {
   if (!existsSync(file)) return null;
@@ -104,7 +105,6 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   if (m.wiki !== undefined) run("pnpm", ["-s", "wiki:build", "--game", id], yard);
   await buildClient(m);
   const dist = join(m.root, c.dist);
-  const screens = c.kind === "app" ? join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts") : join(yard, "packages", "shell", "src", "layout", "screens.ts");
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);
@@ -115,7 +115,11 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   if (m.cover !== undefined) copyFileSync(pathIn(m, m.cover), join(out, cover!));
   const format = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as SaveFormat;
   const game = c.kind === "shell" ? m.id : (await loadGame(id)).content.name;
-  const entry = shelfEntry(m, { game, format, screen: await screenOf(screens), cover });
+  // A game the shell draws fits the smallest window its forms draw in (the YARD kit, DESIGN 1.1): a phone-form game's
+  // is the phone's, a desk game's the desk's, as before.
+  const forms = c.kind === "shell" ? (await formsOf(m)).filter((f): f is Form => Object.hasOwn(FORMS, f)) : [];
+  const screen = c.kind === "app" ? await screenOf(join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts")) : ((s) => ({ width: s.w, height: s.h }))(smallestFor(forms));
+  const entry = shelfEntry(m, { game, format, screen, cover });
   writeFileSync(join(out, "entry.json"), `${JSON.stringify(entry, null, 1)}\n`);
   return entry;
 }

@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:boss",
  "game": "beast",
- "at": "2026-12-15T04:14:27.904Z",
+ "at": "2026-12-19T18:19:22.469Z",
  "machine": "here",
  "workers": 4,
- "wallSeconds": 6.915,
+ "wallSeconds": 513.647,
  "chunks": {
-  "total": 4,
-  "played": 4,
+  "total": 10,
+  "played": 10,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 12.01617446,
+ "threadSeconds": 1561.454100582,
  "perChunk": {
-  "mean": 3.004043615,
-  "q1": 2.653249209,
-  "median": 3.3402266255000006,
-  "q3": 3.6910210315000005,
-  "max": 4.67154625
+  "mean": 156.14541005819999,
+  "q1": 114.6254255,
+  "median": 135.8198782255001,
+  "q3": 218.9333278255,
+  "max": 262.13624826
  }
 }

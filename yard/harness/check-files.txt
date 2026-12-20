@@ -119,3 +119,16 @@ loops/client.ts
 
 # Frame facts' planted faults (a clipped move-on control, an overlay over the hand, a wall of words).
 loops/facts.ts
+
+# The phone pass of the facts step (the YARD kit, DESIGN 1.1): its touch context, its finger's tries on the anchors of
+# words, its turns, and its five planted faults (a 40 px button, words on hover alone, a row past the window, a row cut
+# by a list laid out to scroll down, a tree that remounts).
+loops/phone-facts.ts
+# The phone walker: what a finger presses and how its press area is measured, what only a hover shows, what is drawn
+# past the box or cut by a list, and its own spec on hand-made pages.
+packages/shell/gfx/phone.ts
+packages/shell/gfx/input/phone-walker.touch.spec.ts
+# The phone run: a whole run by a finger alone with its steps aside to a shop or a rest, the key it refuses, and the
+# phone stand-in's frame record.
+packages/shell/gfx/input/phone-play.touch.spec.ts
+packages/shell/gfx/input/phone-frames.touch.spec.ts
