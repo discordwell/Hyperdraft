@@ -183,7 +183,7 @@ describe("part 4's headings", () => {
 
 describe("T3 (the doubled pool): a spend that lasts past the turn comes only from the items pinned here", () => {
   // The owner's Act 1 break was the fourth spend. A spend lasts past the turn where a spend limit is raised for the
-  // encounter or always, or a raise or a Both comes at the start of every turn. Each source is rare or a boss relic, but
+  // encounter or always, or a raise or a Both comes every turn. Each source is rare or a boss relic, but
   // Index Box, an uncommon relic whose Both waits on all 5 symbols in hand. No source: a limit lowered always (Night
   // Shift, Lamp Pin), a spend from the window (V34a), which raises no limit, and a raise for the turn that a kill or a
   // play sets off (Prize Belt's, as a card's own). `built: false` marks an item the plan adds that its file does not
@@ -199,10 +199,10 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
   };
   const raises = (op: Op) => (op.op === "spendLimit" && op.delta > 0) || op.op === "giveBoth";
   const forTheEncounter = (op: Op) => op.op === "spendLimit" && op.delta > 0 && op.lasts === "encounter";
-  /** The operations a trigger at the start of every turn does every turn: not those inside an `if` on one turn. */
+  /** The operations a trigger at the start or end of every turn does every turn: not those inside an `if` on one turn. */
   const everyTurnOps = (e: Effect): Op[] =>
     e.flatMap((op) => (op.op === "if" ? [op, ...(op.cond.cond === "turnIs" ? [] : everyTurnOps(op.then)), ...everyTurnOps(op.else)] : op.op === "delay" ? [op, ...everyTurnOps(op.effect)] : [op]));
-  const everyTurn = (t: Trigger) => t.on === "turnStart" && t.when?.cond !== "turnIs";
+  const everyTurn = (t: Trigger) => (t.on === "turnStart" || t.on === "turnEnd") && t.when?.cond !== "turnIs";
   const lasts = (p: Passives) =>
     p.statics.some((s) => s.mod === "spendLimitAlways" && s.delta > 0) || p.triggers.some((t) => opsIn(t.effect).some(forTheEncounter) || (everyTurn(t) && everyTurnOps(t.effect).some(raises)));
   /** Every card and relic that gives a spend lasting past the turn, by id, with its rarity. */
@@ -246,6 +246,7 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
           relic("t3_lowered", "boss", { triggers: [], statics: [{ mod: "spendLimitAlways", delta: -1 }] }),
           relic("t3_first_turn", "common", { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: both }, { on: "encounterStart", when: null, effect: [{ op: "delay", effect: turn }] }], statics: [] }),
           relic("t3_on_a_kill", "rare", { triggers: [{ on: "enemyDefeated", when: null, effect: turn }], statics: [] }),
+          relic("t3_each_night", "rare", { triggers: [{ on: "turnEnd", when: null, effect: [{ op: "delay", effect: both }] }], statics: [] }),
         ].map((r) => [r.id, r])),
       },
       cards: {
@@ -258,7 +259,7 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
         ].map((d) => [d.id, d])),
       },
     };
-    expect(sources(planted)).toEqual({ ...built, t3_raised: "common", t3_every_turn: "uncommon", t3_encounter: "common" });
+    expect(sources(planted)).toEqual({ ...built, t3_raised: "common", t3_each_night: "rare", t3_every_turn: "uncommon", t3_encounter: "common" });
   });
 });
 

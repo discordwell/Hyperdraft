@@ -415,7 +415,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 **The doubled pool's lints (2026-12-19).** The build also fails a pool that breaks these.
 - **T1.** No two or more relic or Habit triggers on statuses set each other off in a ring; one that sets off itself is V28's.
 - **T2.** Every card face that changes an intent to Hesitate has Exhaust, no Spent: text changes an intent, and a relic or Habit changes one only on turn 1, so no Hesitate comes twice in a fight.
-- **T3.** A spend that lasts past the turn (a spend limit raised for the encounter or always, or a raise or a Both at the start of every turn) comes only from the seven items `content-plan.test.ts` names, each rare or a boss relic but Index Box.
+- **T3.** A spend that lasts past the turn (a spend limit raised for the encounter or always, or a raise or a Both every turn) comes only from the seven items `content-plan.test.ts` names, each rare or a boss relic but Index Box.
 - **T5.** Lint 12 counts each scry of a play, so a play that scries twice sets off "whenever you scry" twice.
 
 Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today four rats stand from 0.48.
