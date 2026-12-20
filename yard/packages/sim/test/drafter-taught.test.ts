@@ -82,7 +82,7 @@ describe("a payoff is worth what the deck makes for it", () => {
     const any: Trigger = { on: "statusApplied", to: "player", when: null, effect: [{ op: "block", amount: 3 }] };
     expect(hookKey(grit)).toBe("statusApplied.player.grit");
     const split: PlayRates = { ...rates, hooks: { ...rates.hooks, "statusApplied.player": 5, "statusApplied.player.grit": 1 } };
-    const unsplit: PlayRates = { ...rates, hooks: { ...rates.hooks, "statusApplied.player": 5 } };
+    const unsplit: PlayRates = { ...rates, hooks: { ...Object.fromEntries(Object.entries(rates.hooks).filter(([k]) => !k.startsWith("statusApplied.player."))), "statusApplied.player": 5 } };
     const block = (t: Trigger, r: PlayRates) => relicFeatures(relic("u4_status", [t]), 14, r)["block"]!;
     expect(block(grit, split)).toBeCloseTo(block(any, split) / 5);
     // A census that never split the unit's statuses: the unit's rate.
@@ -138,9 +138,11 @@ describe("the census reads what the taught drafter prices", () => {
     const { censusRuns } = await import("../src/index.ts");
     const sums = censusRuns(noir, { game: { module: "@yard/content-noir", export: "noir" }, difficulty: "regular", spec: { bot: "greedy" }, seeds: seedsOf("dev", 1, 4500) });
     for (const unit of ["statusApplied.enemy", "statusApplied.player"]) {
-      const split = Object.entries(sums.hooks).filter(([k]) => k.startsWith(`${unit}.`)).reduce((a, [, v]) => a + v, 0);
+      const split = Object.entries(sums.hooks).filter(([k]) => k.startsWith(`${unit}.`) && !k.endsWith(".byEnemy")).reduce((a, [, v]) => a + v, 0);
       expect(split, unit).toBe(sums.hooks[unit] ?? 0);
     }
+    // An enemy's statuses on the player: every status on the player but the Grit the player's own cards give.
+    expect(sums.hooks["statusApplied.player.byEnemy"] ?? 0).toBe((sums.hooks["statusApplied.player"] ?? 0) - (sums.hooks["statusApplied.player.grit"] ?? 0));
     expect(sums.hooks["statusApplied.enemy"]).toBeGreaterThan(0);
     expect(sums.counts["heldAtTurnEnd"]?.[1]).toBeGreaterThan(0);
   }, 60_000);
@@ -207,5 +209,23 @@ describe("the worth fit", () => {
     const fit = worthFit(noir, worths(-9), starter, RUN_POLICY, ["scry"], 50);
     expect(fit.raw["scry"]).toBeCloseTo(-9, 0);
     expect(fit.weights["scry"]).toBe(0);
+  });
+});
+
+// A hook with no rate is worth nothing to the drafter, which then never takes the card (map/engine.md 3.0, item 2).
+describe("every hook and count the pool and the doubled pool's forms read has a rate in the shipped table", () => {
+  it("each trigger of a relic or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
+    const { hookRate } = await import("../src/index.ts");
+    const triggers: Trigger[] = [
+      ...Object.values(noir.content.relics).flatMap((r) => r.passives.triggers),
+      ...Object.values(noir.content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
+    ];
+    const keys = new Set([...triggers.map(hookKey), "statusApplied.player.grit", "statusApplied.enemy.exposed", "statusApplied.enemy.shaken", "statusApplied.enemy.bleeding", "scried", "drinkPlayed"]);
+    // A hook the census counts only where it can happen: caseClosed and encounterStart are read once a fight.
+    const missing = [...keys].filter((k) => !((hookRate(rates, k) ?? 0) > 0) && k !== "caseClosed" && k !== "encounterStart");
+    expect(missing).toEqual([]);
+    for (const k of ["statusApplied.player.grit", "statusApplied.enemy.exposed"]) expect(rates.hooks[k], k).toBeGreaterThan(0);
+    for (const s of ["boot", "lens", "lips", "key", "book", "drink"]) expect(rates.cond[`spent.${s}`], s).toBeGreaterThan(0);
+    for (const k of ["block", "windowSize", "heldAtTurnEnd"]) expect(rates.counts[k], k).toBeGreaterThan(0);
   });
 });

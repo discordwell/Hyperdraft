@@ -584,6 +584,9 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
               const unit = e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player";
               bump(sums.hooks, unit);
               bump(sums.hooks, `${unit}.${e.status}`);
+              // A trigger that counts only an enemy's statuses on you (`by: "enemy"`): the event names no source, and
+              // the player's own cards put only Grit on the player, so every other status on the player is an enemy's.
+              if (e.unit.unit === "player" && e.status !== "grit") bump(sums.hooks, "statusApplied.player.byEnemy");
             }
             break;
           case "hunch":
