@@ -144,7 +144,7 @@ Each carries both home symbols and does something both decks want, without namin
 
 Bridge symbols: 20, all on their two home symbols.
 
-## 7. Neutral (25: 10 common, 10 uncommon, 5 rare; 8 drinks)
+## 7. Neutral (33: 14 common, 13 uncommon, 6 rare; 16 drinks)
 
 Drinks, plain damage and Block, symbol fixers, and the support for optional steps, rivals, Junk, Exhaust and the end of the turn.
 
@@ -175,8 +175,16 @@ Drinks, plain damage and Block, symbol fixers, and the support for optional step
 | Snap Judgment | Rare | 1 | Skill | lens | Gain energy equal to the number of cards you played this turn. Exhaust. **(V2)** | Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust. | E | The deck plays two cards a turn. | Moves the turn's middle: cheap cards first, then this, then the expensive ones. Combination stays the finisher. "Now I play my cheap cards first and my big ones after." |
 | Old Partner | Rare | 2 | Habit | lips, key | At the end of your turn, if you have 1 or more energy, Fill 1. **(V1, V8, V20)** | Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1. | P | The deck is energy-starved. | A wild a turn for one unspent energy, placed with the turn's spends (V15). "Now I end every turn with one energy left." |
 | Night Shift | Rare | 1 | Habit | boot | Draw 1 more card each turn. Your spend limit is 1 lower. | Costs 0. Draw 1 more card each turn. Your spend limit is 1 lower. | U | The deck needs both spends. | Existing statics, Desk Sergeant's Ledger inverted. "Now I fight every case and let the Floor and Defeat steps do the rest." |
+| Red Eye | Common, drink | 0 | Skill | lens | Scry 2, plus 1 for each Drunk you have. Drink. | Scry 2, plus 1 for each Drunk you have. If your window holds 4 or more cards, gain 1 energy. Drink. | E | The deck does not read its window. | Doubled pool: a drink that scries, further for each Drunk you have, read before its own Drink: the more you have drunk, the more of your draw pile you set. Upgraded, a window of 4 or more gives 1 energy, which a second drink or a scry reaches. |
+| Gin Rickey | Common, drink | 0 | Skill | lips | Apply 3 Bleeding. Drink. | Apply 3 Bleeding to all enemies. Drink. | E | The deck has nothing that reads Bleeding and closes its cases fast. | Doubled pool: the Grifter's drink, 3 Bleeding for one Drunk. Upgraded, every enemy bleeds. |
+| Hot Toddy | Common, drink | 0 | Skill | wild | Gain 1 energy. Next turn, gain 8 Block. Drink. | Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink. | E | The deck has Block enough and no use for a wild. | Doubled pool: a drink for a turn that spends everything: 1 energy now, and 8 Block as the next turn starts. Upgraded, 4 more for each Drunk you have then, read after the turn's drop (rule 13). |
+| Chaser | Common, drink | 0 | Skill | key | Your spend limit is 1 higher this turn. Drink. | Your spend limit is 1 higher this turn. If your Drunk is 3 or more, Fill 1. Drink. | E | The deck seldom holds three useful cards to spend. | Doubled pool: the one common that takes drinking into the spend: a third spend this turn for a Drunk, so a Hunch or the Floor comes easier. Upgraded, from Drunk 3 it Fills 1, as Rotgut pays the deep end. |
+| Bender | Uncommon, drink | 0 | Attack | boot | Deal 4 damage once, plus once for each Drink card you played this turn. Drink. | Deal 4 damage twice, plus once for each Drink card you played this turn. Drink. | P | The deck plays one drink a turn or fewer. | Doubled pool: a hit for every Drink card played before it this turn, each with Grit; Needle Beer reads the Drunk, this the drinks. A hit aimed at a target that is gone lands on the next enemy (F0). Upgraded, one hit more. |
+| Firewater | Uncommon, drink | 0 | Skill | wild | Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2. | Exhaust up to 2 cards from your hand. Gain 2 energy. Drink. | E | The deck has no card it would rather lose. | Doubled pool: a drink that Exhausts up to 2 cards from your hand, so it feeds the count of cards Exhausted (Burned Bridges, Up in Smoke) and takes out Junk. Upgraded, Drink 1 in place of 2: the bill changes, not the card. |
+| Last Call | Uncommon, drink | 0 | Skill | wild | Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust. | Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. | P | The deck holds under three drinks. | Doubled pool: the drinking deck's payoff: the third Drink card of a turn makes it 3 energy. Exhaust, so once a fight; upgraded, every time it is drawn. |
+| Moonshine | Rare, drink | 0 | Skill | wild | Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust. | Gain energy equal to your Drunk. Draw 2 cards. Drink. Exhaust. | P | The deck drinks to 3 or less in a fight. | Doubled pool: energy equal to your Drunk, read before its own Drink 2, once a fight: Drunk 6 is 6 energy and 2 cards. Upgraded, Drink 1. "Now I drink deep and spend it all in one turn." |
 
-Neutral symbols: 29 in all, 8 wild.
+Neutral symbols: 37 in all, 12 wild.
 
 ## 8. Relics
 

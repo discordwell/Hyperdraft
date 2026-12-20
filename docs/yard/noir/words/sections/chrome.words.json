@@ -6450,6 +6450,54 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[red_eye].name",
+  "old": "Red Eye",
+  "new": "Red Eye",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[gin_rickey].name",
+  "old": "Gin Rickey",
+  "new": "Gin Rickey",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hot_toddy].name",
+  "old": "Hot Toddy",
+  "new": "Hot Toddy",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[chaser].name",
+  "old": "Chaser",
+  "new": "Chaser",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bender].name",
+  "old": "Bender",
+  "new": "Bender",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[firewater].name",
+  "old": "Firewater",
+  "new": "Firewater",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[last_call].name",
+  "old": "Last Call",
+  "new": "Last Call",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[moonshine].name",
+  "old": "Moonshine",
+  "new": "Moonshine",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[bruise].name",
   "old": "Bruise",
   "new": "Bruise",

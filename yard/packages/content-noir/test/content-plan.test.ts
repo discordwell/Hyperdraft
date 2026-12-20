@@ -93,7 +93,7 @@ const CARD_FILES: readonly CardFile[] = [
   { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [4, 7, 2], symbols: 20, wild: 2, pocket: 3 },
   { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [4, 7, 2], symbols: 23, wild: 3, pocket: 0 },
   { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [0, 10, 0], symbols: 20, wild: 0, pocket: 0 },
-  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [5, 3, 0], symbols: 9, wild: 2, pocket: 0 },
+  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [9, 6, 1], symbols: 17, wild: 6, pocket: 0 },
   { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [5, 7, 5], symbols: 20, wild: 6, pocket: 0 },
 ];
 

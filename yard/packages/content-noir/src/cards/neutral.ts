@@ -1,14 +1,14 @@
-// Bible part 4 section 7: the 25 neutral reward cards, the 8 drinks among
+// Bible part 4 section 7: the 33 neutral reward cards, the 16 drinks among
 // them, in the section's table order. Bourbon, Bathtub Gin and Smoking Gun are
-// part 1's samples.
+// part 1's samples. The last 8 are the doubled pool's drinks (2026-12-19).
 //
 // Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
 // the plain hits hit harder.
 
-import type { CardDef, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
+import type { CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { block, damage, draw, drink, face, fill, gainEnergy, scry } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, scry } from "../dsl.ts";
 
 const per = (of: Count, p = 1, base = 0) => ({ base, per: p, of });
 const delay = (...effect: Op[]): Op => ({ op: "delay", effect });
@@ -25,6 +25,14 @@ const nightShift: Passives = {
   triggers: [],
   statics: [{ mod: "drawPerTurn", delta: 1 }, { mod: "spendLimitAlways", delta: -1 }],
 };
+
+// The doubled pool's (plan 2026-12-19, section 4, Drinks).
+const drunk: Count = { count: "drunk" };
+const drinksPlayed: Count = { count: "playedThisTurn", only: "drink" };
+const atLeast = (of: Count, n: number): Condition => ({ cond: "compare", of, atLeast: n });
+const when = (cond: Condition, ...then: Op[]): Op => ({ op: "if", cond, then, else: [] });
+const exhaustFromHand = (n: number): Op => ({ op: "exhaustFromHand", n });
+const raiseThisTurn: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
 
 export const neutralCards: readonly CardDef[] = [
   {
@@ -180,4 +188,50 @@ export const neutralCards: readonly CardDef[] = [
     base: habitFace(1, nightShift),
     upgraded: habitFace(0, nightShift),
   },
+  // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The doubled pool's 8 drinks (U11).
+  {
+    id: cardId("red_eye"), name: "Red Eye", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
+    // The Drunk is read before its own Drink; upgraded, the energy waits behind a window of 4, which a second drink or a
+    // scry reaches.
+    base: face(0, [scry(per(drunk, 1, 2)), drink()]),
+    upgraded: face(0, [scry(per(drunk, 1, 2)), when(atLeast({ count: "windowSize" }, 4), gainEnergy(1)), drink()]),
+  },
+  {
+    id: cardId("gin_rickey"), name: "Gin Rickey", rarity: "common", archetype: "drink", type: "skill", symbols: ["lips"],
+    base: face(0, [apply("bleeding", 3), drink()]),
+    upgraded: face(0, [apply("bleeding", 3, allEnemies), drink()]),
+  },
+  {
+    id: cardId("hot_toddy"), name: "Hot Toddy", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],
+    // Upgraded, the Block is read next turn, when the Drunk this turn built is there to read.
+    base: face(0, [gainEnergy(1), delay(block(8)), drink()]),
+    upgraded: face(0, [gainEnergy(1), delay(block(per(drunk, 4, 8))), drink()]),
+  },
+  {
+    id: cardId("chaser"), name: "Chaser", rarity: "common", archetype: "drink", type: "skill", symbols: ["key"],
+    base: face(0, [raiseThisTurn, drink()]),
+    upgraded: face(0, [raiseThisTurn, when(atLeast(drunk, 3), fill(1)), drink()]),
+  },
+  {
+    // Form F0: a hit aimed at an enemy that is gone lands on the next one. It never counts itself (V2).
+    id: cardId("bender"), name: "Bender", rarity: "uncommon", archetype: "drink", type: "attack", symbols: ["boot"],
+    base: face(0, [damage(4, { times: per(drinksPlayed, 1, 1) }), drink()]),
+    upgraded: face(0, [damage(4, { times: per(drinksPlayed, 1, 2) }), drink()]),
+  },
+  {
+    id: cardId("firewater"), name: "Firewater", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
+    base: face(0, [exhaustFromHand(2), gainEnergy(2), drink(2)]),
+    upgraded: face(0, [exhaustFromHand(2), gainEnergy(2), drink()]),
+  },
+  {
+    id: cardId("last_call"), name: "Last Call", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
+    base: face(0, [gainEnergy(per(drinksPlayed, 1, 1)), drink()], ["exhaust"]),
+    upgraded: face(0, [gainEnergy(per(drinksPlayed, 1, 1)), drink()]),
+  },
+  {
+    id: cardId("moonshine"), name: "Moonshine", rarity: "rare", archetype: "drink", type: "skill", symbols: ["wild"],
+    base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
+    upgraded: face(0, [gainEnergy(per(drunk)), draw(2), drink()], ["exhaust"]),
+  },
+
 ];
