@@ -1,102 +1,102 @@
 # The trace gate (packages/sim/src/trace.ts), recorded by bin/trace.ts --write. Never re-record for a speed-up.
-run expert regular 1063003: lost act 3 day 12 actions 541 3abc2a96611f896670e793a3
-run expert regular 1063010: won act 3 day 12 actions 812 3f4406d1b32f3a754ee9e95a
-run expert regular 1063017: won act 3 day 12 actions 633 8acd2f7bb279a30eca47f8aa
-run expert regular 1063024: won act 3 day 12 actions 785 ebb48f8941805a5eb40d5d1e
-run expert regular 1063031: lost act 3 day 11 actions 456 ed82cb02019b697d9f034804
-run expert regular 1063038: lost act 2 day 12 actions 303 8bfede956a6b30721c9fa8f8
-run expert hard 1063045: won act 3 day 12 actions 707 1a6012fa565322a5d23e39cb
-run expert hard 1063052: won act 3 day 12 actions 751 5c6aafcb192405f2108d496b
-encounter expert 7300001: victory actions 11 a1e99b7a2c2af513afc0ff0d
-encounter expert 7300002: victory actions 2 5b739d029583bffaf34b1dc1
-encounter expert 7300003: victory actions 26 86469cdafaae75bffbb60fb5
-encounter expert 7300004: loss actions 45 4850fdd08b161d4a7162d1b7
-encounter expert 7300005: victory actions 18 a857abf740584cad872cf81a
-encounter expert 7300006: loss actions 36 622646d706965e16a57ff239
-encounter expert 7300007: victory actions 14 5121bcc7fb695e9c56628767
-encounter expert 7300008: loss actions 6 3a66ea8a802bcf5925fb1106
-encounter expert 7300009: victory actions 2 063d8f870b22fc1e3295f15f
-encounter expert 7300010: victory actions 53 d86cd2a9819db8a35ef757ba
-encounter expert 7300011: victory actions 16 0ea598f3e4060e8f0e427e9c
-encounter expert 7300012: victory actions 47 0b3650e10635102b3ee2bc95
-run mid regular 1063003: lost act 2 day 12 actions 386 76d672db072ef6478419595c
-run mid regular 1063010: lost act 3 day 12 actions 874 0ca8db1163a2f51e845043c8
-run mid regular 1063017: won act 3 day 12 actions 739 1aa343f692defe200c92d1a6
-run mid regular 1063024: lost act 3 day 12 actions 837 9e5ba1b92ee036c715332409
-run mid regular 1063031: lost act 3 day 11 actions 557 3cf572a842f314d773f9ee4f
-run mid regular 1063038: won act 3 day 12 actions 684 c24b945ef863c99f78722cb0
-run mid hard 1063045: lost act 1 day 12 actions 251 bd959cb2d53a203d6eea0220
-run mid hard 1063052: won act 3 day 12 actions 824 ddcbdaa76d829f99eecc3cc0
-encounter mid 7300001: victory actions 9 ab7303a5c143b298b00af684
-encounter mid 7300002: victory actions 4 ca53f4278d28daa38d80ad9c
-encounter mid 7300003: victory actions 30 4361d9fd2665ab30b758c322
-encounter mid 7300004: loss actions 25 d408a46c26da9a3fba56c9d4
-encounter mid 7300005: victory actions 22 653650b5626c3b1a60855947
-encounter mid 7300006: loss actions 28 4d984e94f69480128d21b1f2
-encounter mid 7300007: victory actions 20 aaf4ee33dd6ed0b7ff873492
-encounter mid 7300008: loss actions 6 3a66ea8a802bcf5925fb1106
-encounter mid 7300009: victory actions 3 3fb0c7dc03dbc112d7006d4e
-encounter mid 7300010: victory actions 73 981b690170b0a1013ec997ab
-encounter mid 7300011: victory actions 18 83c2804cf521b1bcd60abd37
-encounter mid 7300012: victory actions 54 e9170d3f944faab99c2e7049
-run newcomer regular 1063003: lost act 2 day 11 actions 312 a5fa2377ba445dab76a10963
-run newcomer regular 1063010: lost act 1 day 12 actions 269 4b13d89b5c5f106b6eaaab99
-run newcomer regular 1063017: lost act 2 day 12 actions 341 23d1cc8c1529c5a6b6c8c335
-run newcomer regular 1063024: lost act 2 day 9 actions 328 b9f6974c697d67ff7e624b55
-run newcomer regular 1063031: lost act 1 day 8 actions 137 bbe740f91f9c4d0563632e7b
-run newcomer regular 1063038: lost act 2 day 12 actions 433 b3487ba5cda7ac0954b5b198
-run newcomer hard 1063045: lost act 1 day 10 actions 140 00f3873ea8a70893d4b5d3f3
-run newcomer hard 1063052: lost act 1 day 12 actions 192 ffed31dd3e2e63747a24eabb
-encounter newcomer 7300001: victory actions 9 ab7303a5c143b298b00af684
-encounter newcomer 7300002: victory actions 4 ca53f4278d28daa38d80ad9c
-encounter newcomer 7300003: victory actions 30 4361d9fd2665ab30b758c322
-encounter newcomer 7300004: loss actions 48 f9cb5dff52b63dc20c0ed17f
-encounter newcomer 7300005: victory actions 21 814bb7a8ae95bbbe402be65c
-encounter newcomer 7300006: loss actions 28 6d84a5f9756e81f57e611329
-encounter newcomer 7300007: victory actions 24 8b5dd74da9b1a1650b3f0a5f
-encounter newcomer 7300008: loss actions 6 423983c33ec852483a29a657
-encounter newcomer 7300009: victory actions 3 3fb0c7dc03dbc112d7006d4e
-encounter newcomer 7300010: victory actions 112 8b196c92d66a47be81d79653
-encounter newcomer 7300011: victory actions 16 0b432bf7a31592e8a26c772b
-encounter newcomer 7300012: loss actions 19 c5e13cdca432cae320ebd386
-run careless regular 1063003: lost act 2 day 12 actions 265 b6f446fa39a2a9fccf8342ad
-run careless regular 1063010: lost act 1 day 12 actions 206 6fbe5568812c7d3f609d304f
-run careless regular 1063017: lost act 1 day 2 actions 40 06796b54a7d550fbbd06c1f7
-run careless regular 1063024: lost act 2 day 12 actions 368 6e2211fb0a4b99543ff1d3df
-run careless regular 1063031: lost act 1 day 8 actions 142 659875e66a670f39f2f8a6d3
-run careless regular 1063038: lost act 2 day 12 actions 475 dd99f937f161069133a75ee9
-run careless hard 1063045: lost act 1 day 7 actions 79 198d1a9f579d34d8497bc185
-run careless hard 1063052: lost act 1 day 12 actions 176 8dc547c970637c3a3d2db30c
-encounter careless 7300001: victory actions 9 ab7303a5c143b298b00af684
-encounter careless 7300002: victory actions 4 ca53f4278d28daa38d80ad9c
-encounter careless 7300003: victory actions 25 bf0e909e6395cbb8034dd284
-encounter careless 7300004: loss actions 25 2b767a0d5d761e387abad936
-encounter careless 7300005: victory actions 16 42d23f12d4edbd25445c256d
-encounter careless 7300006: loss actions 31 bb14f4a409ee9df5b458d99b
-encounter careless 7300007: victory actions 20 55670d50d7d729cd2df3682c
-encounter careless 7300008: loss actions 6 423983c33ec852483a29a657
-encounter careless 7300009: victory actions 3 3fb0c7dc03dbc112d7006d4e
-encounter careless 7300010: victory actions 62 39e96bdd96547792b763ffce
-encounter careless 7300011: victory actions 15 8426ff4b97df9f6ea9127bbc
-encounter careless 7300012: loss actions 36 f6abd89eb7784fd6c5db1bba
-run greedy regular 1063003: lost act 2 day 12 actions 277 7c8fe26b74cc5f0846eb1067
-run greedy regular 1063010: lost act 1 day 12 actions 130 89e8d9c0ab71d055da61bb54
-run greedy regular 1063017: won act 3 day 12 actions 545 e237d7d8a4452c247971251f
-run greedy regular 1063024: lost act 1 day 12 actions 157 30489ec7f8ae613a1c990141
-run greedy regular 1063031: lost act 2 day 12 actions 209 cf00b75a92c458cde0b5e6cc
-run greedy regular 1063038: lost act 2 day 12 actions 238 d7a6162759104e8d299243f0
-run greedy hard 1063045: lost act 2 day 12 actions 312 22440242b3449c31268090a5
-run greedy hard 1063052: lost act 1 day 8 actions 81 2a8d9563cc6e1f52ec5e834d
-encounter greedy 7300001: victory actions 7 cf4c9e8acc0c5a23813d61a4
-encounter greedy 7300002: victory actions 2 28301902cfd03df6cc51e662
-encounter greedy 7300003: victory actions 28 3696250b00594a31edf97e1c
-encounter greedy 7300004: loss actions 30 f2e5bb3d50feb3bcdc76f7d0
-encounter greedy 7300005: victory actions 13 86424b61bc6a2be497282528
-encounter greedy 7300006: loss actions 22 88110bf3ad6d387669988331
-encounter greedy 7300007: victory actions 25 e22756b7dd6031cea1ca597f
-encounter greedy 7300008: loss actions 2 6b594d8bcffdff01895b1351
-encounter greedy 7300009: victory actions 2 b11d0c2b82623e5bc8e28985
-encounter greedy 7300010: loss actions 28 eaefc444c2e99091d212e410
-encounter greedy 7300011: victory actions 14 baa035c69ad0ba6a0e3fb0ab
-encounter greedy 7300012: loss actions 10 2df70be8e1150bf26c728d91
-bench expert-build 1063003: fights 10 lost 50 09d88946d7b49f8be805db20
+run expert regular 1063003: won act 3 day 12 actions 592 350d79ff0ae96850a9b89421
+run expert regular 1063010: won act 3 day 12 actions 841 512954e6d4aef344b491c7a0
+run expert regular 1063017: won act 3 day 12 actions 774 e558288f83188aef79f64d1a
+run expert regular 1063024: won act 3 day 12 actions 676 74981e1a4f2bc4cb69d29288
+run expert regular 1063031: lost act 3 day 12 actions 502 30124fd9cf85d88ddaa27cbf
+run expert regular 1063038: won act 3 day 12 actions 764 e1f8dfe00cd0aba80ade4e8f
+run expert hard 1063045: lost act 1 day 12 actions 237 ca97ee1d09823191cd340278
+run expert hard 1063052: lost act 1 day 8 actions 130 c45d827722a272b5529441df
+encounter expert 7300001: victory actions 9 5589ed67e4f4983b3645ec91
+encounter expert 7300002: victory actions 6 fea793050193023e7196f749
+encounter expert 7300003: victory actions 13 567c9f39ba3b3e5e5a556143
+encounter expert 7300004: loss actions 116 f42a93009daad82ef7d0aa8a
+encounter expert 7300005: victory actions 15 aa308f74c8d0337af89c7770
+encounter expert 7300006: victory actions 24 821f466743afe8f7ef51edb5
+encounter expert 7300007: victory actions 26 af614a0790b9bc422fdd05f0
+encounter expert 7300008: loss actions 8 bfe766c8bb557dec1aed3758
+encounter expert 7300009: victory actions 9 619c39fc6dfb82df6e1fc102
+encounter expert 7300010: victory actions 46 3e0a2709996f3f604073f89d
+encounter expert 7300011: victory actions 5 786b832f697705ec843fb088
+encounter expert 7300012: victory actions 39 160f531ddc5a3c8273a784f6
+run mid regular 1063003: won act 3 day 12 actions 680 eab98b4d1df9089808753cb7
+run mid regular 1063010: lost act 2 day 12 actions 506 91c73d5e35c30844efc7733a
+run mid regular 1063017: won act 3 day 12 actions 892 792d6617d75a236e61b057b4
+run mid regular 1063024: lost act 3 day 12 actions 871 89f50076564b4a796fc36d69
+run mid regular 1063031: lost act 3 day 11 actions 574 3a689105f8c37d27c2618ca1
+run mid regular 1063038: won act 3 day 12 actions 848 4a9e1fcf47a67e2a51ebc9fe
+run mid hard 1063045: lost act 1 day 12 actions 265 7a9b73230ab4103f13278469
+run mid hard 1063052: lost act 1 day 8 actions 125 813319e3cdc950ba8a196967
+encounter mid 7300001: victory actions 18 79dbcb483a81c9529964197e
+encounter mid 7300002: victory actions 6 b31ba93c37e69d5b90b5cef1
+encounter mid 7300003: victory actions 17 99b12948756871735af96b46
+encounter mid 7300004: loss actions 119 177f8a1a53212329b0896fd6
+encounter mid 7300005: victory actions 16 e5b02da82e52e80ea0d7312d
+encounter mid 7300006: victory actions 31 278a5c002287b314419617f5
+encounter mid 7300007: victory actions 23 b42056ad67015c91f9d804b7
+encounter mid 7300008: loss actions 5 4387fa15f2721785ae10c3bb
+encounter mid 7300009: victory actions 8 f0e8f5f3732482f6e90ceb3c
+encounter mid 7300010: victory actions 37 b53cac544ecbe07cb86b5e22
+encounter mid 7300011: victory actions 18 90aa36deed5f299e49b9c614
+encounter mid 7300012: victory actions 54 d0e7886907f4d283b81ad8ff
+run newcomer regular 1063003: lost act 2 day 12 actions 394 6503c188bc13be7805b6abea
+run newcomer regular 1063010: lost act 1 day 8 actions 230 02a2fba11752e19f8d2d6865
+run newcomer regular 1063017: lost act 3 day 10 actions 415 c28eab6f851289f77d7dae91
+run newcomer regular 1063024: lost act 1 day 12 actions 217 f1ae7fb33eb21c3ca26090d7
+run newcomer regular 1063031: lost act 1 day 8 actions 146 2073fb55d6547b13c364f597
+run newcomer regular 1063038: lost act 1 day 12 actions 239 abb5ce0658bfd076be938d9f
+run newcomer hard 1063045: lost act 1 day 9 actions 112 93947bb97233cc9e45dd6464
+run newcomer hard 1063052: won act 3 day 12 actions 724 b58ca863779617d4e79d4622
+encounter newcomer 7300001: victory actions 18 79dbcb483a81c9529964197e
+encounter newcomer 7300002: victory actions 11 576ecb1edc3f265ee3e14e97
+encounter newcomer 7300003: victory actions 17 a3df6cc0f5c2dde5f2923f3d
+encounter newcomer 7300004: loss actions 139 434b88f13e51855f24af2f3f
+encounter newcomer 7300005: victory actions 15 d3f907dbd3205b8368d8a154
+encounter newcomer 7300006: victory actions 31 ac63630eef3157da7a5fe192
+encounter newcomer 7300007: victory actions 16 f50ae5f1a07adc952b2b0b09
+encounter newcomer 7300008: loss actions 5 25a8c48ef1d502e73bc94f19
+encounter newcomer 7300009: victory actions 12 a7fe43b8486a2470a9c52302
+encounter newcomer 7300010: victory actions 32 b5ff777860ca663e33105ef9
+encounter newcomer 7300011: victory actions 14 9b4874fbbd67aad3459f786f
+encounter newcomer 7300012: victory actions 44 cf4b19d9289350d8d899a5e6
+run careless regular 1063003: lost act 2 day 12 actions 321 1f016eab094c90953db15edb
+run careless regular 1063010: lost act 1 day 8 actions 128 d3019fae04a014e17aff8577
+run careless regular 1063017: lost act 1 day 2 actions 40 3dc5d776dd712868a7e0a410
+run careless regular 1063024: lost act 1 day 7 actions 102 5f07b8690ae738d02d76751b
+run careless regular 1063031: lost act 1 day 8 actions 152 557874f9ea1514b1619b6c0f
+run careless regular 1063038: lost act 1 day 12 actions 191 43fe7f1dc57a640d990ca804
+run careless hard 1063045: lost act 1 day 7 actions 128 2c029566ede27061c66c425e
+run careless hard 1063052: lost act 1 day 7 actions 170 715d7c0856f907082493b18c
+encounter careless 7300001: victory actions 18 79dbcb483a81c9529964197e
+encounter careless 7300002: victory actions 6 b31ba93c37e69d5b90b5cef1
+encounter careless 7300003: victory actions 20 62835431572577219a033f55
+encounter careless 7300004: loss actions 111 f51dd384d9abf5ecc3a51d1c
+encounter careless 7300005: victory actions 15 8cc6456645efbdd659bbe9df
+encounter careless 7300006: victory actions 25 712acc3f1f59dfd5faa233eb
+encounter careless 7300007: victory actions 22 2bf0eccc12958ad599bb5860
+encounter careless 7300008: loss actions 5 ed4a11a6ae9c7182fb79bb94
+encounter careless 7300009: victory actions 15 2969148c1d45eee16483da11
+encounter careless 7300010: victory actions 29 2d60bf1ada8a0843bc9e318c
+encounter careless 7300011: victory actions 12 1b2deb9675158fa3ae717f7b
+encounter careless 7300012: victory actions 40 95287e59b28b422b8cf7023b
+run greedy regular 1063003: won act 3 day 12 actions 477 fc7f2284bd4ae42a703e01fa
+run greedy regular 1063010: lost act 2 day 12 actions 268 569fb8a88a573e69994297ba
+run greedy regular 1063017: lost act 1 day 10 actions 89 b2c65978f21ff2f03cc8dac7
+run greedy regular 1063024: lost act 3 day 11 actions 493 b8de9344be85753035553a2f
+run greedy regular 1063031: lost act 2 day 12 actions 229 0555286b833a5be338802788
+run greedy regular 1063038: lost act 1 day 12 actions 116 5a905d73230b0991aec2388e
+run greedy hard 1063045: lost act 1 day 10 actions 91 90589f1256304d3e2c4b0dde
+run greedy hard 1063052: lost act 1 day 8 actions 83 bd54680f6f6a48297ae1aae7
+encounter greedy 7300001: victory actions 9 c954a70139e911f45f24a798
+encounter greedy 7300002: victory actions 4 a6317a658d5422c253a13f71
+encounter greedy 7300003: victory actions 18 1f874ebf0cc5bbc51f394cc3
+encounter greedy 7300004: loss actions 36 aab86d1b50a9a4ee14b34989
+encounter greedy 7300005: victory actions 13 8010110de0e4ae44d8df88db
+encounter greedy 7300006: victory actions 22 5288d71520bf4de117d399fa
+encounter greedy 7300007: victory actions 15 56eb0feef201d10818fe9f81
+encounter greedy 7300008: loss actions 1 01a09503639b8f1d325bf405
+encounter greedy 7300009: victory actions 6 a1af90070c14ffe1ffdeefbe
+encounter greedy 7300010: victory actions 17 e8e89fa3d37cb49f5e0aad82
+encounter greedy 7300011: victory actions 9 b16792af336c1dac34575b67
+encounter greedy 7300012: victory actions 37 3164c08a532a1f5ede95b7b3
+bench expert-build 1063003: fights 10 lost 31 dfe9e6bb8974caee4d71f6e2
