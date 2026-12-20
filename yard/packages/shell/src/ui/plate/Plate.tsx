@@ -42,7 +42,8 @@ export function Plate(props: {
   const arrived = useArrived(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null });
+  // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const hpRow = (

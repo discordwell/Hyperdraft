@@ -1,69 +1,105 @@
-// The ids the pack, the modules, the forks and the tests name each other by (the T4 architect, round 1, 2026-12-13).
-// Cards and parts are section 8's of docs/yard/only-skating/mechanic/synthesis.md; foes are the T3 simulation's
-// (`sim7.py` `F`, in the T3 r2 revise seat's scratch), each keyed by its role; fights are the story's page
-// (`bible/story.ts` `page`, its key, party and spot) and its three bosses. No key carries a word of the title or a cast
-// name (test/story.test.ts). Owned by the T4 architect.
+// The ids the pack, the modules, the forks and the tests name each other by (the T4 architect, round 1, 2026-12-13;
+// round 4, 2026-12-20). Cards and parts are section 6.3's of docs/yard/only-skating/mechanic/synthesis.md (round 5);
+// foes are round 1's, each keyed by its role, with the Bailiff of each god, the rails' Bailiff, Velvet and the Receiver
+// added; fights are the story's page (`bible/story.ts` `page`, its key, party and spot), its three bosses and the Last
+// Park. No key carries a word of the title or a cast name (test/story.test.ts). Owned by the T4 architect.
 
 import type { CardId, CaseId, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, enemyId, relicId } from "../../../packages/core/src/index.ts";
 import { page, type PartyId, type SpotShape } from "../bible/story.ts";
 
-// ---- cards (section 8: the starter's 3 and 28 found) -----------------------------------------------------------------
+// ---- cards (synthesis 6.3: the probe pack's 54 and the four readers it adds) ------------------------------------------
 
 export const CARD_KEYS = [
+  // The starter (LN77): plain cards, of no kind.
   "ollie",
   "brace",
   "boneless",
-  "kickflip",
-  "heelflip",
-  "pressure_flip",
-  "late_flip",
-  "roll_away",
+  // Plain cards.
+  "scout",
+  "bail_out",
+  "mixtape",
+  // Spin: the Carver's.
+  "frontside_180",
+  "kick_turn",
+  "three_sixty",
+  "revert",
+  "pivot",
+  "body_varial",
+  "wind_up",
+  "five_forty",
+  "inverted_540",
+  "carve",
+  "fakie_360",
+  "nine_hundred",
+  // Grind: the Scab's.
   "fifty_fifty",
   "boardslide",
   "nosegrind",
+  "rail_ride",
+  "smith",
+  "feeble",
   "crooked_grind",
-  "pop_out",
+  "dig_in",
+  "long_rail",
+  "darkslide",
   "lockdown",
+  "scab_over",
+  // Hands: the Catch's. Draft-1's rare was named Dead Hang, the god trick's name now: Handplant, searched by unit pool.
   "tail_grab",
   "melon",
   "stalefish",
   "hang_on",
-  "frontside_180",
-  "kick_turn",
-  "three_sixty",
-  "five_forty",
-  "wind_up",
+  "one_foot",
+  "nosebone",
+  "indy",
+  "hold_tight",
+  "japan",
+  "madonna",
+  "late_grab",
+  "handplant",
+  // Flip: the Kick's.
+  "kickflip",
+  "heelflip",
+  "pop_shove_it",
+  "late_flip",
+  "varial",
+  "pressure_flip",
+  "double_flip",
+  "showboat",
+  "hardflip",
+  "casper",
+  "laser_flip",
+  "triple_flip",
+  // The readers 6.3 adds for the gods' road, the long ride and the mix (5.2).
   "owe_it",
-  "ask_them",
-  "borrowed_air",
-  "everybody_falls",
-  "scout_the_spot",
-  "mixtape",
-  "bail_out",
-  "carve",
+  "pay_them_back",
+  "long_way_round",
+  "lean_on_it",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
 
-/** The starter (LN77; promise 19): five Ollies, four Braces and a Boneless. */
+/** The starter (LN77; promise 18): five Ollies, four Braces and a Boneless. */
 export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
 
-// ---- board parts (section 8's twelve; the run's relics) ------------------------------------------------------------------
+// ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
 
 export const PART_KEYS = [
   "bell_metal_bearings",
-  "slate_grip_tape",
-  "organ_pipe_trucks",
-  "shrine_nose",
-  "trench_wheels",
-  "brass_kicktail",
-  "patchwork_deck",
-  "wire_pads",
-  "marble_bearings",
+  "folded_deck",
+  "slate_tape",
+  "organ_trucks",
+  "gods_wheels",
   "cracked_deck",
-  "bailiffs_receipt",
-  "hook_bearings",
+  "wire_pads",
+  "shrine_nose",
+  "brass_kicktail",
+  "toe_caps",
+  "night_wheels",
+  "marble_bearings",
+  "patchwork_deck",
+  "trench_wheels",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);
@@ -71,8 +107,8 @@ export const part = (k: PartKey): RelicId => relicId(k);
 // ---- foes (sim7.py `F`; 4.1's parties) -------------------------------------------------------------------------------
 
 /** Each foe: its party (the story's), its act, and what it is: a plain foe, a hard fight's, a boss or a Bailiff. */
-export type FoeKind = "plain" | "hard" | "boss" | "bailiff";
-export type FoeSpec = { readonly party: PartyId; readonly act: 1 | 2 | 3; readonly kind: FoeKind; readonly sim: string };
+export type FoeKind = "plain" | "hard" | "boss" | "bailiff" | "park";
+export type FoeSpec = { readonly party: PartyId; readonly act: 1 | 2 | 3 | 4; readonly kind: FoeKind; readonly sim: string };
 
 export const FOES = {
   // Act 1, Holy Ground
@@ -90,7 +126,8 @@ export const FOES = {
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },
-  owing: { party: "debtors", act: 2, kind: "plain", sim: "owing" },
+  // LN550: the Bought, once keyed `owing`.
+  bought: { party: "debtors", act: 2, kind: "plain", sim: "owing" },
   privateer: { party: "privateers", act: 2, kind: "plain", sim: "licensed" },
   front_trooper: { party: "conscripts", act: 2, kind: "plain", sim: "trooper2" },
   crater_attendant: { party: "keepers", act: 2, kind: "plain", sim: "attendant2" },
@@ -104,8 +141,17 @@ export const FOES = {
   deep_trooper: { party: "conscripts", act: 3, kind: "plain", sim: "trooper3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
-  // Every act: the dark gods' collector (2.5). His health and hit are the debt's by act (`DebtTuning.bailiff`).
-  bailiff: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  // Every act: each god's collector (2.8; the session arm's Bailiff, synthesis 3). His health and hit are the debt's by
+  // act and by the blessings she held (`DebtTuning.bailiff`); his manner is his god's (`mech.debt.god`, `dueFlag`).
+  bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
+  // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633): built and fought in tests; the map deals it once
+  // ask T2-fourth-act gives core a fourth act.
+  rails_bailiff: { party: "collectors", act: 4, kind: "park", sim: "rails" },
+  velvet: { party: "collectors", act: 4, kind: "park", sim: "velvet" },
+  receiver: { party: "collectors", act: 4, kind: "park", sim: "receiver" },
 } as const satisfies Readonly<Record<string, FoeSpec>>;
 export type FoeKey = keyof typeof FOES;
 export const FOE_KEYS = Object.keys(FOES) as FoeKey[];
@@ -115,7 +161,7 @@ export const foe = (k: FoeKey): EnemyId => enemyId(k);
 
 /** A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), and whether it is an act's first fight. */
 export type FightSpec = {
-  readonly act: 1 | 2 | 3;
+  readonly act: 1 | 2 | 3 | 4;
   readonly tier: "normal" | "elite" | "boss";
   readonly party: PartyId;
   readonly spot: SpotShape;
@@ -129,6 +175,8 @@ const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
   "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false },
+  // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
+  "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
 
 /** Every fight of the probe, by its key: the story's page, then the bosses. */
@@ -151,10 +199,14 @@ export const fight = (k: string): CaseId => {
 export const STOP_KINDS = ["first", "fight", "hard", "stash", "rest", "shop"] as const;
 export type StopKey = (typeof STOP_KINDS)[number];
 
-// ---- statuses (13.4) -----------------------------------------------------------------------------------------------------------
+// ---- statuses (11.4) -----------------------------------------------------------------------------------------------------------
 
-/** The game's statuses on foes, by id: Rattled, Slowed and closing in (drawn as Ridden). Her marks are the modules' state. */
-export const STATUS = { rattled: "rattled", slowed: "slowed", closing: "closing" } as const;
+/**
+ * The game's statuses on foes, by id. Her marks (sand, the mark, grabbed, whistled, roped) and closing in are the line's
+ * state, not statuses (4.1: round 2's Ridden was a foe status, ask T5-ridden-resets). `dues` is a Bailiff's doubling hit,
+ * the debt's to show on his intent.
+ */
+export const STATUS = { dues: "dues" } as const;
 
 // ---- an act of the pack (content/act1.ts to act3.ts) -------------------------------------------------------------------------
 
