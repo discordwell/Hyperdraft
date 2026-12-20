@@ -993,7 +993,7 @@
       }
     },
     "G1": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "amend-packet",
@@ -1001,9 +1001,9 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T21:34:18.727Z",
+      "run": "wf_4c8d6882-2a6",
+      "started": "2026-12-20T22:21:18.875Z",
+      "progress": "2026-12-20T22:21:18.875Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
