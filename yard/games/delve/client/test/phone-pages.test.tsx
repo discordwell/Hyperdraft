@@ -29,7 +29,8 @@ import { SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
-import { PHONE_MARKS_CSS, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
+import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
+import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
@@ -771,7 +772,9 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
   it("shrinks a row of marks on a phone no further than keeps a chip's number at 11 px where it has the room", () => {
     let shrunk = 0;
     // example-1's second row has the room on the kit's four phones; at 712 by 300 it gives way to the row beside it.
-    for (const [id, sizes] of [["hall-8-row", PHONES], ["example-1", PHONE_SIZES]] as const)
+    // Regression (2026-12-20, screen.phone-fits): example-2's last row had no room before it and drew its "1" at 8.65 px;
+    // it stands on into the room after the course's end.
+    for (const [id, sizes] of [["hall-8-row", PHONES], ["example-1", PHONE_SIZES], ["example-2", PHONES]] as const)
       for (const s of sizes) {
         const { markup } = onPhone(frame(id), s);
         for (const t of tagsWith(markup, { "data-marks-at": null })) {
@@ -788,19 +791,44 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
   it("stands no row over its neighbour's: one that would shrinks as far as clears it, never under the desk's least", () => {
     const c = { block: 50, gap: 4 };
     const room = c.block + c.gap;
-    const ends = (at: number, w: number, k: number, len: number): { readonly l: number; readonly r: number } => {
+    const ends = (at: number, w: number, r: MarksRow): { readonly l: number; readonly r: number } => {
       const x = at * room;
-      const a = marksAnchor(at, len).justifyContent;
+      const a = anchorOf(r.side).justifyContent;
+      const k = r.scale;
       return a === "flex-end" ? { l: x + c.block - w * k, r: x + c.block } : a === "flex-start" ? { l: x, r: x + w * k } : { l: x + c.block / 2 - (w * k) / 2, r: x + c.block / 2 + (w * k) / 2 };
     };
     // Alone, a wide row keeps the floor.
-    expect(phoneMarksScales([{ at: 2, w: 2 * room }], c, 5, PHONE_MARKS_LEAST, MARKS_LEAST, 4).get(2)).toBe(PHONE_MARKS_LEAST);
+    expect(phoneMarksScales([{ at: 2, w: 2 * room }], c, 5, PHONE_MARKS_LEAST, MARKS_LEAST, 4).get(2)!.scale).toBe(PHONE_MARKS_LEAST);
+    expect(marksAnchor(3, 4)).toEqual(anchorOf("right"));
     // Beside a row, it clears it.
     for (const w of [70, 90, 120, 160]) {
       const rows = [{ at: 2, w: 34 }, { at: 3, w }];
       const k = phoneMarksScales(rows, c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4);
-      expect(k.get(3)!, `w ${w}`).toBeGreaterThanOrEqual(MARKS_LEAST);
-      if (k.get(3)! > MARKS_LEAST) expect(ends(3, w, k.get(3)!, 4).l - ends(2, 34, k.get(2)!, 4).r, `w ${w}`).toBeGreaterThanOrEqual(4);
+      expect(k.get(3)!.scale, `w ${w}`).toBeGreaterThanOrEqual(MARKS_LEAST);
+      expect(k.get(3)!.side).toBe("right");
+      if (k.get(3)!.scale > MARKS_LEAST) expect(ends(3, w, k.get(3)!).l - ends(2, 34, k.get(2)!).r, `w ${w}`).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  // Regression (2026-12-20, screen.phone-fits at the kit's four phones): example-2's last row, a fire twice and the face's
+  // take, had no room before it and shrank under the phone's floor, while the course's window had room after its end.
+  it("stands the last block's row on into the room after the course, at the floor or whole, clear of the row before", () => {
+    const c = { block: 50, gap: 4 };
+    const room = c.block + c.gap;
+    for (const w of [70, 90, 120, 160]) {
+      const rows = [{ at: 2, w: 34 }, { at: 3, w }];
+      const k = phoneMarksScales(rows, c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4, 300);
+      expect(k.get(3), `w ${w}`).toEqual({ scale: 1, side: "left" });
+      // It starts at its own block's left edge: the row before ends short of it.
+      expect(3 * room - (2 * room + c.block / 2 + 34 / 2), `w ${w}`).toBeGreaterThanOrEqual(4);
+      // With a short tail, only a row that ends inside it at the floor stands on into it: none stands past the window.
+      const short = phoneMarksScales(rows, c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4, 10).get(3)!;
+      if (short.side === "left") expect(w * short.scale, `w ${w}`).toBeLessThanOrEqual(c.block + 10);
+      if (short.side === "left") expect(short.scale, `w ${w}`).toBeGreaterThanOrEqual(PHONE_MARKS_LEAST);
+      expect(short.side, `w ${w}`).toBe(w <= (c.block + 10) / PHONE_MARKS_LEAST ? "left" : "right");
+    }
+    // A row inside its block, or a course with no room after it, stands as before.
+    expect(phoneMarksScales([{ at: 3, w: 40 }], c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4, 300).get(3)).toEqual({ scale: 1, side: "right" });
+    expect(phoneMarksScales([{ at: 3, w: 160 }], c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4, 0).get(3)!.side).toBe("right");
   });
 });

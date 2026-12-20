@@ -44,31 +44,47 @@ export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; reado
  */
 export const PHONE_MARKS_CSS = '[data-marks-at] [role="img"], [data-seam-row] [role="img"] { min-width: auto !important; min-height: auto !important; margin-top: 0 !important; margin-bottom: 0 !important; }';
 
+/** Which way a phone's row of marks stands from its block: from its left edge, from its right, or centred on it. */
+export type MarksSide = "left" | "right" | "centre";
+
 /**
  * How a phone's row of marks over block `at` of `len` stands against its block: the first's from the block's left edge
  * and the last's from its right, so a row wider than its block never pokes past the course's ends; any other centred.
  */
+export const marksSide = (at: number, len: number): MarksSide => (at === len - 1 && at > 0 ? "right" : at === 0 && len > 1 ? "left" : "centre");
+
+/** A row's flex anchor and its scale's origin for a side. */
+export const anchorOf = (side: MarksSide): { readonly justifyContent: string; readonly transformOrigin: string } =>
+  side === "right" ? { justifyContent: "flex-end", transformOrigin: "right center" } : side === "left" ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
+
+/** `anchorOf` the side a row over block `at` of `len` takes before `phoneMarksScales` moves it. */
 export function marksAnchor(at: number, len: number): { readonly justifyContent: string; readonly transformOrigin: string } {
-  return at === len - 1 && at > 0 ? { justifyContent: "flex-end", transformOrigin: "right center" } : at === 0 && len > 1 ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
+  return anchorOf(marksSide(at, len));
 }
+
+/** A phone's row of marks as `phoneMarksScales` stands it: its scale and the side it stands from. */
+export type MarksRow = { readonly scale: number; readonly side: MarksSide };
 
 /**
  * The scale of each row of marks over the course on a phone, by its block (`at`) and its width unscaled (`w`): whole
  * where it fits its block, else shrunk, never under `least` (the phone's floor for its numbers) while its drawn extent
- * (`marksAnchor`) stays clear of its neighbours' rows; a row the floor would stand over a neighbour's shrinks further,
+ * (`marksSide`) stays clear of its neighbours' rows; a row the floor would stand over a neighbour's shrinks further,
  * as far as clears it, never under `floor` (a row inside its block is never the one that gives way) (delve-merge, 2026-12-20, screen.phone-fits: rows shrunk to the desk's least
- * drew their numbers at 8.65 px; at the phone's floor alone a wide row stood over the next block's).
+ * drew their numbers at 8.65 px; at the phone's floor alone a wide row stood over the next block's). `tail`: the room
+ * the course's window has after its last block, where the course ends short of it. The last block's row, too wide to
+ * stand from its block's right edge clear of the row before, stands from its left edge instead, on into that room, where
+ * it ends inside it at the floor or larger (example-2's last row, a fire twice and the face's take, had no room left of it and drew its numbers at 8.65 px).
  */
-export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number): ReadonlyMap<number, number> {
+export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number, tail = 0): ReadonlyMap<number, MarksRow> {
   const room = c.block + c.gap;
   const down = (k: number): number => Math.floor(k * 100) / 100;
   const sorted = [...rows].sort((a, b) => a.at - b.at);
   const scale = new Map(sorted.map((r) => [r.at, r.w <= room ? 1 : Math.max(least, down(room / r.w))]));
-  const side = (at: number): "left" | "right" | "centre" => (marksAnchor(at, len).justifyContent === "flex-end" ? "right" : marksAnchor(at, len).justifyContent === "flex-start" ? "left" : "centre");
+  const sides = new Map(sorted.map((r) => [r.at, marksSide(r.at, len)]));
   const extent = (r: { readonly at: number; readonly w: number }): { readonly l: number; readonly r: number } => {
     const x = r.at * room;
     const d = r.w * scale.get(r.at)!;
-    const s = side(r.at);
+    const s = sides.get(r.at)!;
     return s === "left" ? { l: x, r: x + d } : s === "right" ? { l: x + c.block - d, r: x + c.block } : { l: x + c.block / 2 - d / 2, r: x + c.block / 2 + d / 2 };
   };
   // Twice: a row shrunk only frees room for the rows beside it.
@@ -80,11 +96,18 @@ export function phoneMarksScales(rows: readonly { readonly at: number; readonly 
       // A row inside its block stands over no other: only one wider than its block gives way.
       if (row.w <= room || (e.l >= before && e.r <= after)) return;
       const x = row.at * room;
-      const s = side(row.at);
+      // Stood from its left edge it ends inside the window, at the floor or larger, or it stays as it was.
+      const onward = down((c.block + tail) / row.w);
+      if (sides.get(row.at) === "right" && row.at === len - 1 && tail > 0 && onward >= least) {
+        sides.set(row.at, "left");
+        scale.set(row.at, Math.min(1, onward));
+        if (extent(row).l >= before) return;
+      }
+      const s = sides.get(row.at)!;
       const most = s === "left" ? after - x : s === "right" ? x + c.block - before : 2 * Math.min(x + c.block / 2 - before, after - x - c.block / 2);
       scale.set(row.at, Math.max(floor, Math.min(scale.get(row.at)!, down(most / row.w))));
     });
-  return scale;
+  return new Map(sorted.map((r) => [r.at, { scale: scale.get(r.at)!, side: sides.get(r.at)! }]));
 }
 
 /** The course's blocks and what lies on them, in a window that scrolls along where the course is longer than it. */

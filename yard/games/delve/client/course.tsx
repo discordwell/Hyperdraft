@@ -36,7 +36,8 @@ import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./ta
 import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, marksAnchor, phoneMarksScales } from "./phone/course.tsx";
+import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
+import type { MarksSide } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -617,11 +618,12 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 }
 
 /** The forecast's row over one block: its fire mark, what changes nothing there, and the face's own marks, on one line. */
-function RowMarks(props: { readonly at: number; readonly len: number; readonly l: FightLayout; readonly scale: number; readonly children: ReactNode }) {
+function RowMarks(props: { readonly at: number; readonly len: number; readonly l: FightLayout; readonly scale: number; readonly side?: MarksSide; readonly children: ReactNode }) {
   // On a phone no mark takes a press: the block under them reaches over their row and lists them (`Block` `listed`); the
-  // first block's row and the last's stand from the course's ends (phone/course.tsx `marksAnchor`).
+  // first block's row and the last's stand from the course's ends (phone/course.tsx `marksSide`), or the last's on into
+  // the room after the course where it has none before it (`phoneMarksScales`).
   const quiet = isPhone(props.l);
-  const anchor = quiet ? marksAnchor(props.at, props.len) : { justifyContent: "center", transformOrigin: "center center" };
+  const anchor = quiet ? anchorOf(props.side ?? marksSide(props.at, props.len)) : { justifyContent: "center", transformOrigin: "center center" };
   return (
     <div data-marks-at={props.at} data-marks-scale={props.scale} aria-hidden={quiet || undefined} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
@@ -874,7 +876,9 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const sc = scaled.get(at) ?? null;
     return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
   };
-  const phoneScales = phone ? phoneMarksScales(rowAt.map((at) => ({ at, w: widthAt(at) })), l.course, course.len, PHONE_MARKS_LEAST, MARKS_LEAST, MARKS_GAP) : null;
+  // The room the course's window has after its last block, where the course ends short of it and does not scroll.
+  const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
+  const phoneRows = phone ? phoneMarksScales(rowAt.map((at) => ({ at, w: widthAt(at) })), l.course, course.len, PHONE_MARKS_LEAST, MARKS_LEAST, MARKS_GAP, Math.max(0, tail)) : null;
   // On a phone a laid card covers its blocks whole, and no finger reaches them: what each would list (its frost, what
   // stands on it, the marks over it) is listed in the card's words instead, block by block.
   const won = fired === 0 && shownTurn?.after.won === true;
@@ -908,7 +912,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const sc = scaled.get(at) ?? null;
         const width = widthAt(at);
         return (
-          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : (phoneScales?.get(at) ?? rowMarksScale(width, l.course))}>
+          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(named || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
