@@ -45,12 +45,19 @@ const solid = cached(12, ink => {
   return surface(r);
 });
 
+/**
+ * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
+ * phone cap for a stage the harness reads as 3D (a canvas[data-cinema], packages/shell/gfx/resize.ts), so the four places
+ * that compute it agree (the YARD kit, delve-merge, 2026-12-20: it took the desk's cap, two pixels a point on a phone of
+ * three). The desk keeps the lane's own call, as it was.
+ */
+export function bufferSize(w: number, h: number, scale: number, form: Form, dpr: number): { readonly width: number; readonly height: number } {
+  const ratio = form === "phone" ? stageResolution(dpr || 1, scale, "phone", "three", w) : stageResolution(dpr || 1, scale);
+  return { width: Math.max(1, Math.round(w*ratio)), height: Math.max(1, Math.round(h*ratio)) };
+}
+
 function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
-  // On a phone the buffer takes the shell's phone cap for a stage the harness reads as 3D (a canvas[data-cinema],
-  // packages/shell/gfx/resize.ts), so the four places that compute it agree (the YARD kit, delve-merge, 2026-12-20).
-  // The desk keeps the lane's own call, as it was.
-  const ratio = form === "phone" ? stageResolution(devicePixelRatio || 1, scale, "phone", "three", w) : stageResolution(devicePixelRatio || 1, scale);
-  const width = Math.max(1, Math.round(w*ratio)), height = Math.max(1, Math.round(h*ratio));
+  const { width, height } = bufferSize(w, h, scale, form, devicePixelRatio);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
