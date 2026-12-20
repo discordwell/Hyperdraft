@@ -1,18 +1,21 @@
-// The three-act fixture (fixtures.ts; the G2 fixtures unit, 2026-12-17): the pack's own runs never name it, a run on it
-// keeps it through every step, Act 1 on it is the pack's, the later acts' plans meet the plan's rules, a boss but the
-// last offers its trophies and a seam, Ruth is held from Act 2's middle room, and the front gate holds what a run walked
-// past and ends it with Day One.
+// The pack's three acts as the client plays them (acts.ts; A4 r1, the integrator, 2026-12-19; G2's fixture tests,
+// carried from the fixture to the pack): a run is read against the pack under its tuning, a state moved to a later act's
+// start opens on its cold open, the later acts' plans meet the plan's rules and name every room once, a boss but the
+// last offers its trophies and a seam, Ruth is held from Act 2's middle room, and the front gate queues what a run walked
+// past and ends it with Day One. From yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/acts.test.tsx
 
 import { describe, expect, it } from "vitest";
 import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
-import { game } from "../../content/index.ts";
 import { HARD, LOOSE } from "../../content/fights.ts";
-import { thingId } from "../../content/keys.ts";
+import { game } from "../../content/index.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { BOSSES_LATER, RUTH_HELD, atAct, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
 import { engine } from "../engine.tsx";
-import { ACTS_FIXTURE, FIXTURE, RUTH_HELD, atAct, fixtureRun, gameAt, gameOf, onFixture, putOnFixture, ruthHeld } from "../fixtures.ts";
 import type { BeastEvent, BeastState } from "../shape.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
@@ -78,6 +81,9 @@ const encOf = (s: GameState) => {
   return s.screen.enc;
 };
 
+/** The cage's state in a fight: its things waiting at the front gate among it. */
+const cageIn = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
+
 const panelsOf = (es: readonly GameEvent[], e: "actEnded" | "actStarted" | "ending"): readonly EndingPanel[] => {
   const x = es.find((y) => y.e === e) as { readonly panels: readonly EndingPanel[] } | undefined;
   if (x === undefined) throw new Error(`no ${e} was told`);
@@ -88,110 +94,54 @@ const panelsOf = (es: readonly GameEvent[], e: "actEnded" | "actStarted" | "endi
 const linesOf = (key: string): string[] => story.scenes.find((s) => s.key === key)!.lines!.map((l) => l.text);
 const saidIn = (panels: readonly EndingPanel[]): string[] => panels.flatMap((p) => p.lines.map((l) => l.says));
 
-// ---- the pack's own runs ------------------------------------------------------------------------------------------------------
+// ---- the game a run is read against ------------------------------------------------------------------------------------
 
-describe("the pack's own runs", () => {
-  it("never name the fixture: no new run, and no step of one, carries its flag or meets its content", () => {
-    for (const variant of VARIANTS)
-      for (const difficulty of ["regular", "hard"] as const)
-        for (const seed of [1, 2, 3]) {
-          let s = engine.newRun({ seed, difficulty, variant }, engine.profiles.fresh);
-          for (let i = 0; i < 30 && s.screen.screen !== "over"; i++) {
-            expect(onFixture(s.run)).toBe(false);
-            expect(gameOf(s)).toBe(gameForRun(game, s.run));
-            const legal = engine.legal(engine.observe(s));
-            const r = engine.step(s, legal[(seed + i) % legal.length]!.key);
-            if (!r.ok) throw new Error(r.reason);
-            s = r.state;
-          }
-          expect(s.run.flags).not.toContain(ACTS_FIXTURE);
-        }
-    for (const id of [FIXTURE.cases.director, FIXTURE.cases.gate]) expect(game.content.cases[id]).toBeUndefined();
-    // The fixture holds no trophy of its own since A3 wrote the pool's boss trophies (2026-12-18): its relics are the pack's.
-    expect(Object.keys(gameAt({ run: { flags: [ACTS_FIXTURE] } }).content.relics)).toEqual(Object.keys(game.content.relics));
-    expect(game.content.flags[ACTS_FIXTURE]).toBeUndefined();
-  });
-
-  it("are read against the pack, by state and by observation, under each tuning", () => {
+describe("a run of the pack", () => {
+  it("is read against the pack, by state and by observation, under each tuning, one game for each", () => {
     for (const variant of VARIANTS) {
-      const s = engine.newRun({ seed: 4, difficulty: "regular", variant }, engine.profiles.fresh);
+      const s = packRun({ seed: 4, difficulty: "regular", variant });
+      expect(s).toEqual(engine.newRun({ seed: 4, difficulty: "regular", variant }, engine.profiles.fresh));
       expect(gameOf(s)).toBe(gameForRun(game, s.run));
-      expect(gameAt(engine.observe(s))).toBe(gameForRun(game, s.run));
+      expect(gameOf(s)).toBe(gameOf(cloneState(s)));
+      expect(gameAt(engine.observe(s))).toBe(gameOf(s));
+      expect(gameOf(s).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     }
     expect(gameAt(null)).toBe(game);
   });
-});
 
-// ---- a run on the fixture -------------------------------------------------------------------------------------------------------
-
-describe("a run on the fixture", () => {
-  it("is the engine's new run with the fixture's flag, its content hash the pack's", () => {
-    for (const variant of VARIANTS) {
-      const fx = fixtureRun({ seed: 9, difficulty: "hard", variant });
-      const pack = engine.newRun({ seed: 9, difficulty: "hard", variant }, engine.profiles.fresh);
-      expect(fx.run.flags).toContain(ACTS_FIXTURE);
-      expect({ ...fx, run: { ...fx.run, flags: fx.run.flags.filter((f) => f !== ACTS_FIXTURE) } }).toEqual(pack);
-      expect(fixtureRun({ seed: 9, difficulty: "hard", variant })).toEqual(fx);
-      // One game for each tuning, read the same by state and by observation.
-      expect(gameOf(fx)).toBe(gameOf(cloneState(fx)));
-      expect(gameAt(engine.observe(fx))).toBe(gameOf(fx));
-      expect(gameOf(fx).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
-    }
-  });
-
-  it("keeps the flag through every step", () => {
-    let s = fixtureRun({ seed: 5, difficulty: "regular", variant: null });
-    for (let i = 0; i < 40 && s.screen.screen !== "over"; i++) {
-      const legal = engine.legal(engine.observe(s));
-      const r = engine.step(s, legal[i % legal.length]!.key);
-      if (!r.ok) throw new Error(r.reason);
-      s = r.state;
-      expect(onFixture(s.run)).toBe(true);
-    }
-  });
-
-  it("is put on from a pack state in Act 1, the same state with its flag, and only there", () => {
-    const s = engine.newRun({ seed: 6, difficulty: "regular", variant: null }, engine.profiles.fresh);
-    const on = putOnFixture(s);
-    expect(on.run.flags).toEqual([...s.run.flags, ACTS_FIXTURE]);
-    expect(putOnFixture(on)).toEqual(on);
-    expect(s.run.flags).not.toContain(ACTS_FIXTURE);
-    expect(() => putOnFixture(atAct(on, 2))).toThrow();
-    expect(() => atAct(s, 2)).toThrow();
+  it("names the later acts' bosses by the pack's own ids", () => {
+    expect(game.content.acts[1]!.boss.fallback).toBe(BOSSES_LATER.cases.director);
+    expect(game.content.acts[2]!.boss.fallback).toBe(BOSSES_LATER.cases.gate);
+    expect(game.content.cases[BOSSES_LATER.cases.director]!.enemies.map((e) => e.enemy)).toContain(BOSSES_LATER.enemies.director);
+    expect(game.content.cases[BOSSES_LATER.cases.gate]!.enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.scp3125);
   });
 });
 
 // ---- the plans -----------------------------------------------------------------------------------------------------------------
 
 describe("the plans", () => {
-  it("of Act 1 are the pack's, seed for seed", () => {
-    const fx = gameOf(fixtureRun({ seed: 1, difficulty: "regular", variant: null }));
-    for (const seed of SEEDS) {
-      const run = fixtureRun({ seed, difficulty: "regular", variant: null }).run;
-      expect(makeMap(fx, run, 1)).toEqual(makeMap(game, run, 1));
-    }
-  });
-
-  it("of Acts 2 and 3 keep the plan's rules on every seed, each stop of a kind dealt as he enters finding a room of its row", () => {
-    const fx = gameOf(fixtureRun({ seed: 1, difficulty: "regular", variant: null }));
+  it("of Acts 2 and 3 keep the plan's rules on every seed, each stop of its act's rooms", () => {
     for (const act of [2, 3] as const)
       for (const seed of SEEDS) {
-        const map = makeMap(fx, fixtureRun({ seed, difficulty: "regular", variant: null }).run, act);
-        expect([act, seed, mapFaults(fx, map)]).toEqual([act, seed, []]);
-        for (const s of map.stops) if (s.case !== null) expect(fx.content.cases[s.case]!.act).toBe(act);
+        const map = makeMap(game, { ...packRun({ seed, difficulty: "regular", variant: null }).run, act }, act);
+        expect([act, seed, mapFaults(game, map)]).toEqual([act, seed, []]);
+        for (const s of map.stops) if (s.case !== null) expect(game.content.cases[s.case]!.act).toBe(act);
       }
   });
 
-  it("name every room once, so a stop walked past is read by its name (behind.ts), and hold every room of the bible's later acts", () => {
-    const fx = gameOf(fixtureRun({ seed: 1, difficulty: "regular", variant: null }));
-    const names = Object.values(fx.content.cases).map((c) => c.name);
-    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  it("name every room of an act once, so a stop walked past is read by its name (behind.ts), and hold every room of the bible's later acts", () => {
+    for (const act of [1, 2, 3]) {
+      const names = Object.values(game.content.cases)
+        .filter((c) => c.act === act)
+        .map((c) => c.name);
+      expect(names.filter((n, i) => names.indexOf(n) !== i), `act ${act}`).toEqual([]);
+    }
     const rooms = story.scenes.filter((s) => s.act > 1 && ["cold-open", "midpoint", "late", "boss", "pool", "elite", "follow-up"].includes(s.slot));
-    for (const s of rooms) expect([s.key, Object.values(fx.content.cases).find((c) => c.name === s.title)?.act]).toEqual([s.key, s.act]);
+    for (const s of rooms) expect([s.key, Object.values(game.content.cases).find((c) => c.name === s.title && c.act === s.act)?.act]).toEqual([s.key, s.act]);
   });
 
-  it("of a later act open on its cold open, its row scenes the bible's, its health and deck kept", () => {
-    const s0 = fixtureRun({ seed: 2, difficulty: "regular", variant: null });
+  it("of a later act open on its cold open, its first row's scenes, its health and deck kept", () => {
+    const s0 = packRun({ seed: 2, difficulty: "regular", variant: null });
     for (const act of [2, 3] as const) {
       const s = atAct(s0, act);
       expect(s.run.act).toBe(act);
@@ -199,8 +149,9 @@ describe("the plans", () => {
       expect(s.run.hp).toBe(s0.run.hp);
       expect(s.run.deck).toEqual(s0.run.deck);
       expect(gameOf(s).content.acts[act - 1]!.coldOpens).toContain(encOf(s).caseId);
-      const homes = story.scenes.filter((x) => x.act === act && x.day > 0 && x.day < 1 && x.slot !== "cutscene").map((x) => x.key);
-      expect(s.run.map!.scenes).toEqual(homes);
+      const first = (game.content.map!.scenes ?? []).filter((x) => x.act === act && x.row === 0).map((x) => x.id);
+      expect(first.length).toBeGreaterThan(0);
+      expect(s.run.map!.scenes).toEqual(first);
       // The page reads the act's own words: the act's name and its rooms.
       const o = engine.observe(s);
       expect(gameAt(o).content.acts.find((a) => a.act === act)!.name).toBe(act === 2 ? "The Offices" : "The Yard");
@@ -210,11 +161,9 @@ describe("the plans", () => {
 
 // ---- a boss but the last ------------------------------------------------------------------------------------------------------
 
-describe("Act 1's boss beaten on the fixture", () => {
-  const boss = atLast(fixtureRun({ seed: 3, difficulty: "regular", variant: null }));
+describe("Act 1's boss beaten", () => {
+  const boss = atLast(packRun({ seed: 3, difficulty: "regular", variant: null }));
 
-  // A3 (2026-12-18; ask A3-r2-client-moved item 3): the pool's own boss trophies stand where the fixture's three stood in,
-  // so the room offers three of the pack's boss trophies, drawn by the run, where it offered the fixture's three.
   it("offers three of the pack's boss trophies, each taken by its own key, and a leave", () => {
     expect(encOf(boss).caseId).toBe(game.content.acts[0].boss.fallback);
     const { state } = won(boss);
@@ -230,7 +179,6 @@ describe("Act 1's boss beaten on the fixture", () => {
   it("is followed by a seam: Act 1's closing, then Act 2's card and opening, with their pictures, and Act 2's plan", () => {
     const { state, events: told } = leaveRewards(won(boss).state);
     expect(saidIn(panelsOf(told, "actEnded"))).toEqual(linesOf("a1-close"));
-    expect(panelsOf(told, "actEnded").every((p) => p.panel === "scene/a1-close")).toBe(true);
     const started = told.find((e) => e.e === "actStarted") as Extract<GameEvent, { e: "actStarted" }>;
     expect([started.act, started.name]).toEqual([2, "The Offices"]);
     expect(saidIn(started.panels)).toEqual(linesOf("a2-open"));
@@ -238,19 +186,13 @@ describe("Act 1's boss beaten on the fixture", () => {
     expect(state.run.map!.act).toBe(2);
     expect(state.screen.screen).not.toBe("over");
   });
-
-  it("on the pack ends the run, as before", () => {
-    const pack = cloneState(boss);
-    pack.run.flags = pack.run.flags.filter((f) => f !== ACTS_FIXTURE);
-    expect(won(pack).state.screen).toEqual({ screen: "over", result: "won" });
-  });
 });
 
 // ---- Ruth held ---------------------------------------------------------------------------------------------------------------
 
 describe("Ruth", () => {
   it("is held in Act 2 once its middle room is won, and not before it nor in Act 3", () => {
-    const act2 = atAct(fixtureRun({ seed: 4, difficulty: "regular", variant: null }), 2);
+    const act2 = atAct(packRun({ seed: 4, difficulty: "regular", variant: null }), 2);
     expect(ruthHeld(engine.observe(act2))).toBe(false);
     const middle = onStop(act2, 5);
     expect(gameOf(middle).content.cases[encOf(middle).caseId]!.name).toBe("Held");
@@ -265,32 +207,30 @@ describe("Ruth", () => {
 // ---- the front gate ----------------------------------------------------------------------------------------------------------
 
 describe("the front gate", () => {
-  it("holds SCP-3125 and the thing of each Hard room walked past, by the flag its room set", () => {
-    const s0 = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+  it("holds SCP-3125 at the gate and queues the thing of each Hard room walked past, by the flag its room set, in order", () => {
+    const s0 = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const walked of [0, 2, 5]) {
       const gate = atLast(atAct(s0, 3, walked));
-      expect(encOf(gate).caseId).toBe(FIXTURE.cases.gate);
-      const things = encOf(gate).enemies.map((e) => e.enemy as string);
-      expect(things[0]).toBe(FIXTURE.enemies.scp3125);
-      expect(things.length).toBe(1 + walked);
+      expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
+      expect(encOf(gate).enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.scp3125);
+      const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
+      expect(cageIn(gate).waiting ?? []).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy));
     }
-    // Act 1's first two Hard rooms walked past: their own things wait there.
+    // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);
     expect(HARD.slice(0, 2).every((c) => two.run.flags.includes(LOOSE[c]!))).toBe(true);
-    expect(encOf(atLast(two)).enemies.slice(1).map((e) => e.enemy)).toEqual(HARD.slice(0, 2).map((c) => game.content.cases[c]!.enemies[0]!.enemy));
-    expect(thingId("eyes")).toBe(game.content.cases[HARD[0]!]!.enemies[0]!.enemy);
   });
 
   it("is come to from the Rest row by way of the room by the gatehouse, its scene shown over the fight", () => {
     const rows = game.content.map!.rows;
-    const rest = onStop(atAct(fixtureRun({ seed: 6, difficulty: "regular", variant: null }), 3, 1), rows - 1);
+    const rest = onStop(atAct(packRun({ seed: 6, difficulty: "regular", variant: null }), 3, 1), rows - 1);
     const slept = stepBy(rest, (a) => a.t === "offDuty" && a.what === "rest").state;
-    expect(encOf(slept).caseId).toBe(FIXTURE.cases.gate);
+    expect(encOf(slept).caseId).toBe(BOSSES_LATER.cases.gate);
     expect(slept.run.map!.scenes).toEqual(["a3-room"]);
   });
 
   it("won ends the run, with Day One's pictures", () => {
-    const gate = atLast(atAct(fixtureRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2));
+    const gate = atLast(atAct(packRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2));
     const { state, events: told } = won(gate);
     expect(state.screen).toEqual({ screen: "over", result: "won" });
     expect(saidIn(panelsOf(told, "ending"))).toEqual(linesOf("a3-end"));

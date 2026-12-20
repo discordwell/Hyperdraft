@@ -18,7 +18,7 @@ import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED } from "../../content/keys.ts";
 import { cues } from "../beats.tsx";
-import { ACTS_FIXTURE, FIXTURE } from "../fixtures.ts";
+import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 
@@ -287,13 +287,13 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played], [ZONE.played, ZONE.exhausted]]);
   });
 
-  // Regression (G2 r1, 2026-12-17): the cue table found a thing's definition in the pack alone, so a boss only G2's
-  // fixture has (SCP-3125 at the front gate, the Director) fell as a medium thing with a plain blow. It reads the game
-  // the run plays (fixtures.ts `gameAt`).
-  it("sits the fixture's own bosses down as bosses, read from the game the run plays", () => {
+  // Regression (G2 r1, 2026-12-17): the cue table found a thing's definition in Act 1 alone, so a later act's boss
+  // (SCP-3125 at the front gate, the Director) fell as a medium thing with a plain blow. It reads the game the run plays
+  // (acts.ts `gameAt`).
+  it("sits the later acts' bosses down as bosses, read from the game the run plays", () => {
     const { view, obs } = handOpen();
-    for (const enemy of [FIXTURE.enemies.scp3125, FIXTURE.enemies.director]) {
-      const boss = { ...obs, run: { ...obs.run, flags: [...obs.run.flags, ACTS_FIXTURE] }, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }] } } as unknown as BeastObs;
+    for (const enemy of [BOSSES_LATER.enemies.scp3125, BOSSES_LATER.enemies.director]) {
+      const boss = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }] } } as unknown as BeastObs;
       const reward = { ...boss, screen: { view: "reward" } } as unknown as BeastObs;
       const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
       const cell = layOut(view, log, reward, boss).find((c) => eventOf(c)?.e === "defeated")!;
