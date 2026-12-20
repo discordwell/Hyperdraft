@@ -1,7 +1,10 @@
 {
- "commit": "be02a0de1cded5aa2fac9960b0d1cc4a3671da22",
+ "commit": "04f9db8390b5584f261d56864752706b257a1ce5",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
- "yes": { "said": "Yes hostless train.", "at": "2026-12-15T09:05:16Z" },
- "moved": "2026-12-15T09:05:16Z"
+ "yes": {
+  "said": "We really should keep the site updated to the latest stable build!",
+  "at": "2026-12-20T18:02:55Z"
+ },
+ "moved": "2026-12-20T18:02:55Z"
 }
