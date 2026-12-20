@@ -382,7 +382,9 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
   it("a game whose only scry is the relic's still has a window to show (X4c)", () => {
     const noScry = (f: CardFace): CardFace => ({ ...f, effect: f.effect.filter((op) => op.op !== "scry") });
     const cards = Object.fromEntries(Object.values(g.content.cards).map((d) => [d.id, d.type === "junk" ? d : ({ ...d, base: noScry(d.base), upgraded: noScry(d.upgraded) } as CardDef)]));
-    const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => keep || r.id !== BOOTH.id).map((r) => [r.id, r]));
+    // The planted relic is the game's one relic with the static, kept or not: the pool's own Corner Booth (U13) is left out.
+    const scries = (r: RelicDef) => r.passives.statics.some((m) => m.mod === "drinkScries");
+    const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => !scries(r) || (keep && r.id === BOOTH.id)).map((r) => [r.id, r]));
     expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(true) } })).not.toContain("window");
     expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(false) } })).toContain("window");
   });
