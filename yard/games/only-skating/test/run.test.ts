@@ -10,7 +10,7 @@ import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { FIRST_PARTS, SHOP_ONLY, game } from "../content/index.ts";
 import { STARTER, card, fight } from "../content/keys.ts";
 import type { LineState } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
+import { LINE, emptyBar } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, read } from "./helpers/fight.ts";
 
 const DEV = seedsOf("dev", 24);
@@ -20,7 +20,7 @@ function withLine(g: Game, s: GameState, n: number): GameState {
   return edit(g, s, (es) => {
     const line = es.enc.mech![LINE] as unknown as LineState;
     const uid = es.enc.piles.hand[0]?.uid ?? 0;
-    line.cards.push({ uid: uid as number, key: "ollie", tier: 0, points: n, plain: true });
+    line.cards.push({ uid: uid as number, key: "ollie", tier: 0, points: n, plain: true, put: emptyBar() });
     line.plainPoints += n;
   });
 }

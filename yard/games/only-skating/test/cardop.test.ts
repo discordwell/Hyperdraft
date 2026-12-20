@@ -59,6 +59,10 @@ function promise18(game: Game): void {
   // Showboat after a Double Flip; Grinder's Due after a Long Rail.
   expect(lastAdded(after(["double_flip", "showboat"], {}, FX.ramp, game).s)).toBe(3 + 5 * 2);
   expect(lastAdded(after(["long_rail", "darkslide"], {}, FX.ramp, game).s)).toBe(2 + 4 * 3);
+  // Lean On It reads the Block of the grind tricks in the line: a plain card's Block (Brace's, Boneless's) is none of it.
+  // T4 r4 verifier, finding 3: it read the Block she held, which the starter gives.
+  expect(lastAdded(after(["brace", "boneless", "lean_on_it"], {}, FX.ramp, game).s), "Lean On It beside the starter's Block").toBe(0);
+  expect(lastAdded(after(["brace", "fifty_fifty", "lean_on_it"], {}, FX.ramp, game).s), "half Fifty-Fifty's 5, none of Brace's").toBe(2);
   // Every reader in hand says what it would add; played, it adds that, its own print never among what it read.
   const all = ["smith", "hang_on", "kickflip", ...readers(game)];
   const st = plantHand(game, plantFight(FX.ramp, [...STARTER, ...all], {}, game), all, 99);
@@ -142,7 +146,7 @@ describe("a card played into the line", () => {
     expect(after(["hang_on", "late_grab"]).es.enc.player.block).toBe(2 * 2);
     expect(lastAdded(after(["smith", FX_MIX]).s), "kinds on the bar").toBe(2 + 3 * 2);
     expect(lastAdded(after(["long_way_round"], {}, FX.ramp, fixture, (s) => void (s.paidRides = 2)).s)).toBe(3 + 8 * 2);
-    expect(lastAdded(after(["bail_out", "lean_on_it"]).s), "half of 11 Block").toBe(5);
+    expect(lastAdded(after(["fifty_fifty", "boardslide", "lean_on_it"]).s), "half the 5 and 6 Block of two grind tricks").toBe(5);
     expect(lastAdded(after(["owe_it"], { debt: holding(["callus", "more"], false) }).s), "a blessing asleep is not counted").toBe(3);
     expect(lastAdded(after(["pay_them_back"], { debt: (r) => ({ ...r, letGo: [1, 2] }) }).s)).toBe(3 + 6 * 2);
   });

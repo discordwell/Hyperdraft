@@ -13,7 +13,7 @@ import { cardLineOf } from "./data.ts";
 
 /**
  * The words a reader's text says its count with (11.6). The Block a reader reads is said inside its own phrase ("plus
- * half the Block you hold"), so its entry is the noun phrase alone.
+ * half the Block of your grind tricks"), so its entry is the noun phrase alone.
  */
 export const SAID: Readonly<Record<ReaderCount, string>> = {
   otherSpins: "for each other spin on the bar",
@@ -22,7 +22,7 @@ export const SAID: Readonly<Record<ReaderCount, string>> = {
   handsWithGrip: "for each other Hands on the bar you hold a Grip for",
   kinds: "for each kind on the bar",
   paidRides: "for each ride you paid for on this line",
-  block: "the Block you hold",
+  grindBlock: "the Block of your grind tricks",
   blessings: "for each blessing you hold",
   debtsLetGo: "for each debt let go this run",
 };

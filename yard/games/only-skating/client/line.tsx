@@ -71,7 +71,7 @@ export const KIND_FOR: Readonly<Record<Kind, string>> = {
 const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
   spin: "Land four spins and it's a 720.",
   grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
-  hands: "Ride with four Hands leading and Dead Hang holds the closing-in hit until you come down.",
+  hands: "Ride with four Hands leading and Dead Hang hangs the closing-in hit over you until you come down.",
   flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
 };
 
@@ -277,7 +277,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         </span>
         <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
         <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
-        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Held" line={`Dead Hang is holding ${v.held}. It all lands on you when you come down, unless your landing ends the fight.`} />}
+        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       {v.counter !== null && (

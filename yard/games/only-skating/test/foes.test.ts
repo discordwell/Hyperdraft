@@ -9,13 +9,14 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EncSim, EnemyUid, EventBlock, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardId, changeStacks, cloneState, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { cardId, changeStacks, cloneState, defOf, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { line } from "../mechanics/line/index.ts";
 import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER, STRONGBOX } from "../mechanics/line/foes.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, LineCard, LineState } from "../mechanics/types.ts";
-import { HIT_FLAGS, LINE, LINE_FOE_EVS } from "../mechanics/types.ts";
+import { HIT_FLAGS, LINE, LINE_FOE_EVS, emptyBar } from "../mechanics/types.ts";
+import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { TestCard, TestFoe } from "./helpers/foes.ts";
@@ -105,11 +106,12 @@ function planted(s: GameState, plant: (l: LineState, es: EncSim) => void, game: 
   return { es, l };
 }
 
-/** A line card of the run's deck by its test key (the first not in `skip`). */
+/** A line card of the run's deck by its test key (the first not in `skip`), as it joined the line: its print put on the bar. */
 function lineCard(es: EncSim, k: TestCard, points: number, skip: readonly number[] = []): LineCard {
   const c = Object.values(es.run.deck).find((x) => x.card === cardId(testCard(k)) && !skip.includes(x.uid as number));
   if (c === undefined) throw new Error(`no ${k} in the deck`);
-  return { uid: c.uid as number, key: testCard(k), tier: 0, points, plain: k === "plain" };
+  const d = cardLineOf(es.game, defOf(es.game, es.run, c.uid));
+  return { uid: c.uid as number, key: testCard(k), tier: 0, points, plain: k === "plain", put: d === null ? emptyBar() : symbolsAt(d, 0) };
 }
 
 const keysOf = (l: LineState): string[] => l.cards.map((c) => c.key);
@@ -169,6 +171,19 @@ describe("each word does what its clause says", () => {
     const l = lineIn(G, s);
     expect(keysOf(l)).toEqual([testCard("spin"), testCard("plain")]);
     expect([l.trickPoints, l.plainPoints, l.bar.grind]).toEqual([TRICK_POINTS, PLAIN_POINTS, 0]);
+  });
+
+  it("polish takes back all a trick put on the bar, a Wind Up's extra spin with it, so no symbol stays with no card that put it", async () => {
+    // T4 r4 verifier, finding 5: polish took the card's own print, so the spin a Wind Up (or a part, a blessing, a spot)
+    // added with it stayed on the bar with no card in the line, counting for the multiplier and the feats.
+    const { handUid, plantHand: plantKeys } = await import("./helpers/fixture.ts");
+    let s = plantKeys(G, start("polish", [...DECK, "wind_up"]), ["wind_up", testCard("spin")]);
+    for (const k of ["wind_up", testCard("spin")]) s = play(G, s, handUid(G, s, k)).state;
+    expect(lineIn(G, s).bar.spin, "the Wind Up's own spin, and the spin trick's two").toBe(3);
+    const l = lineIn(G, endTurn(G, s, "ride").state);
+    expect(keysOf(l)).toEqual(["wind_up"]);
+    // Polish takes the spin trick's two; decay takes the Wind Up's one.
+    expect(l.bar.spin).toBe(0);
   });
 
   /** Polish's example on a game: on a line of two tricks, it takes one off a riding line and none off a line that did not ride or rides under Four Under. */

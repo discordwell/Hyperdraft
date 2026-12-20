@@ -16,7 +16,7 @@ import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { FOES, foe } from "../content/keys.ts";
 import type { LineState } from "../mechanics/types.ts";
-import { DEBT } from "../mechanics/types.ts";
+import { DEBT, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, read } from "./helpers/fight.ts";
 
 type Hub = readonly { readonly key: string; readonly by: string; readonly name: string; readonly price: string }[];
@@ -54,7 +54,7 @@ describe("screen S6: a landing that fells a foe and goes on is told foe by foe, 
     let s = fightOf(game, "a1_first_boots", Array(10).fill("brace"), { hp: 999 });
     s = edit(game, s, (es) => {
       const l = es.enc.mech!["line"] as unknown as LineState;
-      l.cards = [{ uid: 900, key: "ollie", tier: 0, points: 30, plain: true }];
+      l.cards = [{ uid: 900, key: "ollie", tier: 0, points: 30, plain: true, put: emptyBar() }];
       l.plainPoints = 30;
       l.trickPoints = 0;
       for (const e of es.enc.enemies) e.block = 0;

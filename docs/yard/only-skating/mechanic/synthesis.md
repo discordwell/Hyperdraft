@@ -482,7 +482,7 @@ breaks the game a little once arranged, and none reaches its height alone or bes
 | Route | Scaler, and the count it reads | What she arranges | Where it breaks the game a little (P1) | Its late decision (LN137) |
 |---|---|---|---|---|
 | **The Carver's** (spin) | the spin multiplier on trick points; Carve, more for each other spin on the bar | spin makers of every cost, trick points worth multiplying, a spin spot, a flip to carry spins through a ride | eight spins in one line: ×6 in the session arm | land the 720 now, or ride for more at a doubling price |
-| **The Scab's** (grind) | Block for each other grind on the bar (Dig In); Last Rail's kept Block; Block into points (Lean On It) | grinds that lead, a grind spot, a converter | a wall that grows turn to turn under a long line | when to cash the wall in; LN141's double pay is measured as a scaler |
+| **The Scab's** (grind) | Block for each other grind on the bar (Dig In); Last Rail's kept Block; the grind tricks' Block into points (Lean On It) | grinds that lead, a grind spot, a converter | a wall that grows turn to turn under a long line | when to cash the wall in; LN141's double pay is measured as a scaler |
 | **The Catch's** (Hands) | the lesser of Hands on the bar and Grip held (Hold Tight); Dead Hang | Hands that lead, Grip unspent, a landing that ends the fight | a ride of four turns with nothing paid | the turn she comes down |
 | **The Kick's** (flip) | flips on the bar beside the card's own (Showboat); Four Under | flips that lead, a broad bar under them | a bar nothing comes off: the road to the 4x4 and the Groove | which kinds the flips keep; lead with flips or take the 720 |
 | **The long ride** | rides she paid for on this line: a Grip spent or health taken (Long Way Round) | Grip, flips and Block to live through 2, 4, 8 | each paid ride pays more | when the doubling hit outruns her |
@@ -611,7 +611,8 @@ Wind Up, Carve, Rail Ride, Dig In, Darkslide, Hold Tight, Late Grab and Showboat
 - Two readers of the gods join the pack so the gods' road has a payer: **Owe It** (3 more for each blessing she
   holds; session arm: awake) and **Pay Them Back** (6 more for each debt let go this run). Two readers of the ride and
   the mix join it for 5.2's routes: **Long Way Round** (8 more for each ride she paid for on this line) and **Lean On
-  It** (adds half her Block to the line; LN141). That is 58 cards. Fixed, Owe It and Lean On It cost 0, Pay Them
+  It** (adds half the Block of the grind tricks in the line; LN141. T4 r4's fixer: it read the Block she held, which
+  the starter's Brace and Boneless give, against 5.2's readers and LN297). That is 58 cards. Fixed, Owe It and Lean On It cost 0, Pay Them
   Back draws 1, and Long Way Round stays in her hand at the turn's end.
 - **Parts** (14): Bell-Metal Bearings (the first spin trick each turn has one more spin), Folded Deck (a flip saves one
   more), Slate Tape (start each fight with 1 Grip), Organ Trucks (2 Block for each grind symbol played), the Dark
@@ -965,13 +966,16 @@ of turns beyond the next (L75). Round 2's Ridden and Winded are gone, and with W
 | flip (`flip`) | `line` | flip | "A flip saves my other tricks." | a card | the turn | moves a count, in the foes' turn |
 | Grip (`grip`) | `line` | Hands | "Grip keeps me on the board when I get hit." | a card | the turn | guards, in the foes' turn; changes the hand at the next turn's start |
 | closing in (`closing`) | `line` | the line | "Every turn I don't land, they hit harder." | the turn | the turn (a landing) | costs, in the foes' turn |
-| held (`held`) | `line` | the line | "It's all waiting for me when I come down." | the turn | the turn | costs, at the turn's end or in the foes' turn |
+| hanging (`held`) | `line` | the line | "It's all waiting for me when I come down." | the turn | the turn | costs, at the turn's end or in the foes' turn |
 | sand (`sand`) | `line` | none | "Sand takes from my next landing." | the turn | the turn | as the pack has it |
+| tricks this turn (`tricks`) | `line` | the line | "My first trick each turn gets a boost, and the Sisters make me pay for every one." | a card | the turn (none as each turn starts) | costs, in the foes' turn (penance); moves a count as a card is played (Shrine Nose, Again) |
 | debts (`debts`) | `debt` | the gods | "Each crack is a debt they'll come for." | nothing in a fight (the offer raises it) | the turn (a feat) | spurs, at the turn's start (session); costs |
 | blessings (`blessings`) | `debt` | the gods | "Each one changed me." | nothing in a fight (the offer raises it) | nothing in a fight | each blessing's own |
 
-The line states `empties: "turn-end"` as the pack has it: a landing spends it and only a ride keeps it. `held`'s work
-lands a turn or more after it is raised, so it states `lands`.
+The line states `empties: "turn-end"` as the pack has it: a landing spends it and only a ride keeps it. So do the
+tricks this turn, none as every turn starts whatever she did (T4 r4's fixer added the count: the screen showed it and
+no count declared it). `held`'s work lands a turn or more after it is raised, so it states `lands`. The screen says
+what Dead Hang puts off as "hanging", since "hold" is what she has, a Grip or a blessing (LN450).
 
 ### 11.6 `scalesSaid`: the counts a reader may name, and the words
 
@@ -983,7 +987,7 @@ lands a turn or more after it is raised, so it states `lands`.
 | Hands with Grip | "for each other Hands on the bar you hold a Grip for" |
 | kinds | "for each kind on the bar" |
 | paid rides | "for each ride you paid for on this line" |
-| Block held | "for the Block you hold" |
+| Block of the grind tricks in the line | "the Block of your grind tricks" (Lean On It: "Add half the Block of your grind tricks to the line.") |
 | blessings | "for each blessing you hold" (session arm: "awake") |
 | debts let go | "for each debt let go this run" |
 
@@ -1386,6 +1390,10 @@ in `test/`, and a part that waits on an ask is a named todo there.
   she walked on from (LN322, LN594).
 - The board says a fight's coin as its range, "10 to 20 coin", never its middle alone.
 - Up the Sleeve's cheaper first card goes through a cost member core gained in this lane (`T4-cost-less`).
+- T4 r4's fixer: polish takes back what a trick put on the bar as played (`LineCard.put`: a Wind Up's spin, Bell-Metal
+  Bearings', Again's and the Ultimate bonus's with it), so no symbol stays with no card that put it. Lean On It reads
+  the Block of the grind tricks in the line (6.3, 11.6). The tricks this turn are a declared count, and Dead Hang's is
+  said "hanging" (11.5).
 
 **Waits on asks.**
 

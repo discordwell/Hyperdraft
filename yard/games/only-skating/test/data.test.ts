@@ -127,7 +127,7 @@ describe("the line's state", () => {
     const empty = (game: Game) => {
       const st = plantFight(FX.ramp, STARTER, {}, game);
       const s = lineState(game, st);
-      Object.assign(s, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 9, plain: false }], trickPoints: 9, plainPoints: 6, bar: barOf({ flip: 1 }), windUps: 1, paidRides: 2, closing: 3, held: 6, sand: 4, marked: true, grip: 2, keepBlock: true, riding: "deadHang" });
+      Object.assign(s, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 9, plain: false, put: barOf({ flip: 1 }) }], trickPoints: 9, plainPoints: 6, bar: barOf({ flip: 1 }), windUps: 1, paidRides: 2, closing: 3, held: 6, sand: 4, marked: true, grip: 2, keepBlock: true, riding: "deadHang" });
       freshLine(read(game, st), s);
       return s;
     };

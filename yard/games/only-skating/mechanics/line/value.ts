@@ -238,8 +238,8 @@ function symbolWorth(t: LineTuning, k: Kind): number {
   return signature + (RIDE_SHARE * spinWorth(t)) / 2;
 }
 
-/** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block she holds, a blessing, a debt let go. */
-const COUNT_AT_LANDING = { otherSpins: 1.5, otherGrinds: 1.5, otherFlips: 1.5, handsWithGrip: 1, kinds: 2, paidRides: 0.4, block: A_FIGHT.block, blessings: A_FIGHT.blessings, debtsLetGo: 1 } as const;
+/** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block of the grind tricks in the line, a blessing, a debt let go. */
+const COUNT_AT_LANDING = { otherSpins: 1.5, otherGrinds: 1.5, otherFlips: 1.5, handsWithGrip: 1, kinds: 2, paidRides: 0.4, grindBlock: A_FIGHT.block, blessings: A_FIGHT.blessings, debtsLetGo: 1 } as const;
 
 /**
  * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its

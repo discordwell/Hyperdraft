@@ -16,7 +16,7 @@ import { PRIOR_RATES, PRIOR_WEIGHTS } from "../../../packages/sim/src/run-policy
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { card, foe } from "../content/keys.ts";
-import { BLESSINGS_OF, type DebtRun, type LineState } from "../mechanics/types.ts";
+import { BLESSINGS_OF, type DebtRun, type LineState, emptyBar } from "../mechanics/types.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { readStep } from "../players/record.ts";
 import { edit, endTurn, fightOf, inHand, play, read } from "./helpers/fight.ts";
@@ -88,7 +88,7 @@ describe("first-timer 4: with no ride open, the intents are not read over a land
   it("first-timer 4: Whistled, a foe a landing on him would fell is not read as one who will not live to act", () => {
     const s: S = edit(game, fightOf(game, "a1_poster", Array(6).fill("brace"), { hp: 70 }), (es) => {
       const l = es.enc.mech!["line"] as unknown as LineState;
-      l.cards = [{ uid: 900, key: "ollie", tier: 0, points: 10, plain: true }];
+      l.cards = [{ uid: 900, key: "ollie", tier: 0, points: 10, plain: true, put: emptyBar() }];
       l.plainPoints = 10;
       l.whistled = true;
       const [first, second] = es.enc.enemies;

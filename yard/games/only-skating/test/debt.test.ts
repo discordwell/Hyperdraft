@@ -18,7 +18,7 @@ import { lineOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { act, debtIn, endTurn, fightOf, play, read } from "./helpers/fight.ts";
-import { FIXTURE_STATUSES, FOE, FX, fixture, withContent, withTuning } from "./helpers/fixture.ts";
+import { FIXTURE_STATUSES, FOE, FX, fixture, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
 
 // ---- the game, the deck and the debts ------------------------------------------------------------------------------------
 
@@ -193,6 +193,17 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(costs(after)).toEqual(printed(after));
     const next = endTurn(quiet, after, "ride").state;
     expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
+  });
+
+  it("promise 43: Up the Sleeve never makes a card cost less than nothing: a free first card costs 0 and gives no energy", () => {
+    // T4 r4 verifier, finding 7: removing core playCost's floor passed every test, and a free first card under Up the
+    // Sleeve would then give her an energy.
+    const s = plantHand(quiet, fightOf(quiet, FX.rail, [...DECK, "frontside_180"], { debt: awake("upTheSleeve") }), ["frontside_180", "ollie"], 3);
+    const es = read(quiet, s);
+    const free = es.enc.piles.hand.find((h) => faceOf(quiet, es.run, h.uid)!.cost === 0)!;
+    expect(playCost(es, free.uid, faceOf(quiet, es.run, free.uid)!)).toBe(0);
+    const after = play(quiet, s, free.uid as number).state;
+    expect(read(quiet, after).enc.player.energy).toBe(3);
   });
 
   it("in the codex arm a blessing works from the moment it is taken, and no Bailiff comes into her fights (synthesis 3)", () => {

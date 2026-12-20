@@ -11,7 +11,7 @@
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
 import type { Amount, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { addBlock, defOf, emitMech } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, faceOf, opsIn } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks, debtsLetGo } from "../state.ts";
 import type { CardLine, LineState, Reader, ReaderCount } from "../types.ts";
 import { LINE, LINE_EV, barSize, kindsOn } from "../types.ts";
@@ -38,8 +38,8 @@ export function readerCount(es: EncSim, s: LineState, count: ReaderCount): numbe
       return kindsOn(s.bar).length;
     case "paidRides":
       return s.paidRides;
-    case "block":
-      return es.enc.player.block;
+    case "grindBlock":
+      return grindBlockOf(es, s);
     case "blessings":
       return blessingsCounted(es);
     case "debtsLetGo":
@@ -47,7 +47,22 @@ export function readerCount(es: EncSim, s: LineState, count: ReaderCount): numbe
   }
 }
 
-/** What a reader pays now at a tier: its step times its count, rounded down (Lean On It: half her Block). */
+/**
+ * The Block printed on the grind tricks in the line (Lean On It): for each card in it that put a grind, the Block its face
+ * gives at its tier. A card no longer in the run's deck gives none. The starter puts no grind, so none of it counts
+ * (promise 18, LN297).
+ */
+export function grindBlockOf(es: EncSim, s: LineState): number {
+  let n = 0;
+  for (const c of s.cards) {
+    if (c.put.grind <= 0 || es.run.deck[c.uid as CardUid] === undefined) continue;
+    const face = faceOf(es.game, es.run, c.uid as CardUid);
+    for (const op of face === null ? [] : opsIn(face.effect)) if (op.op === "block" && typeof op.amount === "number") n += op.amount;
+  }
+  return n;
+}
+
+/** What a reader pays now at a tier: its step times its count, rounded down (Lean On It: half the Block of the grind tricks in the line). */
 export const readerPays = (es: EncSim, s: LineState, r: Reader, tier: number): number => Math.floor(r.per[tier > 0 ? 1 : 0] * readerCount(es, s, r.count) + 1e-9);
 
 /** A card's line data and tier by its uid, or null for a card that carries none. */
@@ -83,7 +98,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add } });
   if (add.spin > 0) s.windUps = 0;
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);

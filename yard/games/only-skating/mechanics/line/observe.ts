@@ -128,7 +128,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   if (target !== undefined && !landing.fells.includes(foe)) words.push(`${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
-  if (landing.heldLands > 0) words.push(`The held ${landing.heldLands} lands on you.`);
+  if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length };
@@ -207,9 +207,12 @@ function cameOff(before: BarRead, after: BarRead): Bar {
   return out;
 }
 
-/** The god trick's line on the button: "Dead Hang holds 4. 6 held.", "Last Rail keeps your Block.", "Four Under keeps the bar."; "" for none. */
+/**
+ * The god trick's line on the button: "Dead Hang: 4 more hanging, 6 in all.", "Last Rail keeps your Block.", "Four Under
+ * keeps the bar."; "" for none. What Dead Hang puts off is "hanging" (LN450: "hold" is what she has, a Grip, a blessing).
+ */
 function godTrickWords(trick: GodTrick | null, holds: number, held: number): string {
-  if (trick === "deadHang") return holds <= 0 ? `${GOD_TRICK_NAME.deadHang}: ${held} held.` : holds === held ? `${GOD_TRICK_NAME.deadHang} holds ${holds}.` : `${GOD_TRICK_NAME.deadHang} holds ${holds}. ${held} held.`;
+  if (trick === "deadHang") return holds <= 0 || holds === held ? `${GOD_TRICK_NAME.deadHang}: ${held} hanging.` : `${GOD_TRICK_NAME.deadHang}: ${holds} more hanging, ${held} in all.`;
   if (trick === "lastRail") return `${GOD_TRICK_NAME.lastRail} keeps your Block.`;
   if (trick === "fourUnder") return `${GOD_TRICK_NAME.fourUnder} keeps the bar.`;
   return "";
@@ -252,7 +255,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
   if (trick !== "") words.push(trick);
-  if (landed > 0) words.push(`The held ${landed} lands on you.`);
+  if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
   return { payload, words: words.join(" "), takes, grip: taken + spent, wipeOut: wiped, decay, closingHit: closing, held, godTrick: mid.riding };
@@ -304,7 +307,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
   out.push(`  Closing in: the next hit is ${figure(v.closing.next)}${v.closing.turns > 0 ? `, ${v.closing.turns === 1 ? "1 turn" : `${v.closing.turns} turns`} since you landed` : ""}.`);
-  if (v.held > 0) out.push(`  Held: ${v.held}.`);
+  if (v.held > 0) out.push(`  Hanging: ${v.held}.`);
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.marks.grabbedBy !== null) out.push("  Grabbed: you cannot ride, and you land on the grabber.");
@@ -339,9 +342,9 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.held:
-      return `${GOD_TRICK_NAME.deadHang} holds it: ${ev.n} held.`;
+      return `${GOD_TRICK_NAME.deadHang}: ${ev.n} hanging.`;
     case LINE_EV.heldLanded:
-      return `The held ${ev.n} lands on you.`;
+      return `The ${ev.n} hanging lands on you.`;
     case LINE_EV.grip:
       return `A Grip covers their turn. ${ev.n} left.`;
     case LINE_EV.wipedOut:

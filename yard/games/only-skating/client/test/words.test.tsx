@@ -56,7 +56,7 @@ describe("the keywords", () => {
     );
     expect(wrong).toEqual([]);
     // The guard catches such a word: a Hold planted as a keyword marks every text that says "hold" in another sense (the
-    // old Wind Up's "the line holds"; since T4 r4 the readers' "you hold a Grip", "the Block you hold"), and no other.
+    // old Wind Up's "the line holds"; since T4 r4 the readers' "you hold a Grip"), and no other.
     const withHold = { ...words.keywords, Hold: "planted" };
     const oldWindUp = "If the line holds a spin trick when it lands, it turns a half turn more.";
     const caught = [...texts, oldWindUp].filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));

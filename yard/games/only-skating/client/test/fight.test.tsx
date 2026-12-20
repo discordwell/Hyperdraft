@@ -373,7 +373,7 @@ describe("Skate with her", () => {
     return edit(game, s, (es) => {
       const l = es.enc.mech!["line"] as unknown as { bar: Record<string, number>; cards: unknown[]; trickPoints: number };
       l.bar = { spin: 8, grind: 8, hands: 8, flip: 8 };
-      l.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "ollie", tier: 0, points: 200, plain: false });
+      l.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "ollie", tier: 0, points: 200, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
       l.trickPoints = 200;
     });
   };

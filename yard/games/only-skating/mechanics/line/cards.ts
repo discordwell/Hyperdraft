@@ -138,8 +138,9 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), reader: reads("debtsLetGo", "points", 6), draw: adds(1) },
   // Long Way Round reads rides paid for on this line (draft-2's +4); fixed, it stays in her hand until the ride has paid.
   long_way_round: { name: "Long Way Round", rarity: "uncommon", kind: null, cost: same(1), points: same(4), symbols: sym({}), reader: reads("paidRides", "points", 8), pocket: [false, true] },
-  // Lean On It adds half her Block to the line (LN141); fixed, it costs nothing.
-  lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(0), symbols: sym({}), reader: reads("block", "points", 0.5) },
+  // Lean On It adds half the Block of the grind tricks in the line (LN141, LN607); fixed, it costs nothing. 2026-12-20, the
+  // T4 r4 fixer: it read the Block she held, which the starter and the plain Bail Out give (promise 18, LN297).
+  lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(0), symbols: sym({}), reader: reads("grindBlock", "points", 0.5) },
 };
 
 /** A card's line data by its key, or null for a card that carries none (it joins no line). */

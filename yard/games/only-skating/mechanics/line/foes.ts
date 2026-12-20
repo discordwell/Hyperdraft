@@ -375,8 +375,9 @@ export function foesCheck(game: Game): readonly MechFault[] {
 // ---- the words, one at a time --------------------------------------------------------------------------------------------
 
 /**
- * Polish: a riding line loses its last `k` tricks, their points and their print off the bar; a plain card stays. Under
- * Four Under nothing comes off the bar that turn (promise 15).
+ * Polish: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
+ * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. Under Four Under nothing comes
+ * off the bar that turn (promise 15).
  */
 function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
   if (!riding(s) || k === 0 || s.riding === "fourUnder") return;
@@ -390,8 +391,7 @@ function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void 
   if (taken.length === 0) return;
   for (const c of taken) {
     s.trickPoints = Math.max(0, s.trickPoints - c.points);
-    const print = printOfCard(es, c);
-    for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - print[kind]);
+    for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
@@ -512,13 +512,6 @@ function hitWordsOf(game: Game, enemy: EnemyState["enemy"]): Set<string> {
   const out = new Set<string>();
   for (const a of enemyDef(game.content, enemy).pattern.actions) for (const o of flatOps([...a.effect, ...(a.hardEffect ?? [])])) for (const f of o.flags ?? []) out.add(f);
   return out;
-}
-
-/** What a card in the line printed at its tier, as a bar (all zero for a card that carries no line data). */
-function printOfCard(es: EncSim, c: LineCard): Bar {
-  const card = es.run.deck[c.uid as CardUid];
-  const d = card === undefined ? null : cardLineOf(es.game, defOf(es.game, es.run, c.uid as CardUid));
-  return d === null ? { spin: 0, grind: 0, hands: 0, flip: 0 } : symbolsAt(d, c.tier);
 }
 
 /** Whether a card of her deck is a trick at its tier: it prints a symbol. */

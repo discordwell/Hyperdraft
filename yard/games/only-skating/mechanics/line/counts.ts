@@ -1,10 +1,11 @@
 // The counts the line keeps on a fight's screen (synthesis 11.5, 11.8; core `CountDef`): the line, spin, grind, Hands,
-// flip, Grip, closing in, held and sand, each with how to read and set it, its sentence, its claims and its core
-// mechanic. `line` states `empties: "turn-end"`; `held` states `lands`. Unit `line-view`.
+// flip, Grip, closing in, held, sand and the tricks this turn, each with how to read and set it, its sentence, its claims
+// and its core mechanic. `line` and `tricks` state `empties: "turn-end"`; `held` states `lands`. Unit `line-view`; the
+// tricks this turn added by the T4 r4 fixer (verifier, finding 4: the screen shows it and no count declared it).
 //
 // Each count reads what the screen shows (observe.ts `LineView`): the line's points before spin, the bar's four kinds,
 // Grip beside them (LN600: a count of its own, never a Hands symbol), the turns since her last landing, what Dead Hang
-// holds, and the lord's sand. Each `set` leaves a state the rules reach, as a card or a rule would make it: the line's
+// holds, the lord's sand, and the tricks she played this turn (the Sisters' penance; ask T7-penance-sum). Each `set` leaves a state the rules reach, as a card or a rule would make it: the line's
 // points scale with its cards, so a landing still has its cards and the closing-in count is untouched (only a landing
 // sets it back, promise 7); a kind on the bar moves alone, as decay or a card moves it, and Grip never moves with Hands.
 //
@@ -25,7 +26,7 @@ export const CORE_MECHANICS = ["the line", "spin", "grind", "Hands", "flip", "th
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The line's counts by id (11.5). */
-export const LINE_COUNT_IDS = ["line", "spin", "grind", "hands", "flip", "grip", "closing", "held", "sand"] as const;
+export const LINE_COUNT_IDS = ["line", "spin", "grind", "hands", "flip", "grip", "closing", "held", "sand", "tricks"] as const;
 export type LineCountId = (typeof LINE_COUNT_IDS)[number];
 
 /**
@@ -178,7 +179,8 @@ export function lineCounts(): readonly CountDef<LineState>[] {
     },
     {
       id: "held",
-      name: "held",
+      // The screen's word is "hanging" (LN450: "hold" is what she has; T4 r4 fixer, verifier finding 9).
+      name: "hanging",
       on: "fight",
       read: (_es, s) => s.held,
       set: (_es, s, n) => void (s.held = whole(n)),
@@ -197,6 +199,27 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       says: "Sand takes from my next landing.",
       // Thrown in their turn, gone with the landing it takes from; taken away, the landing takes more of the fight.
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "objective", when: "turn-end" }] },
+    },
+    {
+      id: "tricks",
+      name: "tricks this turn",
+      on: "fight",
+      read: (_es, s) => s.tricksThisTurn,
+      set: (_es, s, n) => void (s.tricksThisTurn = whole(n)),
+      says: "My first trick each turn gets a boost, and the Sisters make me pay for every one.",
+      // A trick raises it. Their penance hits her in their turn for each (foes.ts `penance`); Shrine Nose and Again read
+      // the turn's first trick as it is played (cardop.ts, bar.ts `printOf`). It is none as each turn starts (ride.ts
+      // `lineTurnStart`), whatever she did: no work of hers undone, so it states that it empties (the third game's push).
+      claims: {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [
+          { move: "costs", when: "foes" },
+          { move: "count", when: "card" },
+        ],
+      },
+      mechanic: "the line",
+      empties: "turn-end",
     },
   ] satisfies readonly (CountDef<LineState> & { readonly id: LineCountId; readonly mechanic?: CoreMechanic })[];
 }

@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
 import type { LineState } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
+import { LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, lineIn, read } from "./helpers/fight.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
@@ -118,7 +118,7 @@ function withLine(g: Game, s: GameState, n: number): GameState {
   return edit(g, s, (es: EncSim) => {
     const line = es.enc.mech![LINE] as unknown as LineState;
     const uid = es.enc.piles.hand[0]!.uid as number;
-    line.cards.push({ uid, key: "ollie", tier: 0, points: n, plain: true });
+    line.cards.push({ uid, key: "ollie", tier: 0, points: n, plain: true, put: emptyBar() });
     line.plainPoints += n;
   });
 }

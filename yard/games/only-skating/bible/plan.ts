@@ -92,7 +92,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | 
   [SCALE_COUNTS.handsWithGrip]: "for each other Hands on the bar you hold a Grip for",
   [SCALE_COUNTS.kinds]: "for each kind on the bar",
   [SCALE_COUNTS.paidRides]: "for each ride you paid for on this line",
-  [SCALE_COUNTS.block]: /\bthe Block you hold\b/i,
+  [SCALE_COUNTS.grindBlock]: /\bthe Block of your grind tricks\b/i,
   // The session arm counts blessings awake (11.6).
   [SCALE_COUNTS.blessings]: /\bfor each blessing (?:you hold|awake)\b/i,
   [SCALE_COUNTS.debtsLetGo]: "for each debt let go this run",

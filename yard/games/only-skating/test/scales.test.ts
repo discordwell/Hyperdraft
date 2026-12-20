@@ -68,7 +68,7 @@ const GROWS: Readonly<Partial<Record<CardKey, ReaderCount>>> = {
   late_grab: "handsWithGrip",
   showboat: "otherFlips",
   long_way_round: "paidRides",
-  lean_on_it: "block",
+  lean_on_it: "grindBlock",
   owe_it: "blessings",
   pay_them_back: "debtsLetGo",
 };
@@ -94,7 +94,7 @@ describe("scales: what each card the line fires grows with", () => {
   it("a reader states its count, the same at every tier; a card with no reader states nothing", () => {
     expect(line.scales).toBe(lineScales);
     expect(dataScales(benchLine(benchCard(bench, "spin_reader")))).toEqual([SCALE_COUNTS.otherSpins]);
-    expect(dataScales(benchLine(benchCard(bench, "block_reader")))).toEqual([SCALE_COUNTS.block]);
+    expect(dataScales(benchLine(benchCard(bench, "block_reader")))).toEqual([SCALE_COUNTS.grindBlock]);
     expect(dataScales(benchLine(benchCard(bench, "spin_three")))).toEqual([]);
     expect(dataScales(null)).toEqual([]);
   });

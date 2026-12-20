@@ -8,11 +8,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { COUNT_GATES, COUNT_MOVES, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import { COUNT_GATES, COUNT_MOVES, legalAction, observe, payloadsOf, step, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CountRef } from "../../../packages/sim/src/index.ts";
 import { atTurnEnd, countRefs, movesOf, readCount, withCount } from "../../../packages/sim/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { CORE_MECHANICS, HELD_LANDS, LINE_COUNT_IDS, lineCounts } from "../mechanics/line/counts.ts";
+import { lineNarrate } from "../mechanics/line/observe.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { act, edit, fightOf, inHand, play, read } from "./helpers/fight.ts";
@@ -139,6 +140,15 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       return { s, key: `endTurn:land:${foe(s)}`, shows: "costs at turn-end" };
     },
   ],
+  tricks: [
+    // Two tricks ridden into the Sisters' penance: taken away, their turn hits her for none of them.
+    () => ({ s: line(testFight("penance"), ["frontside_180", "kickflip"]), key: "endTurn:ride", shows: "costs at foes" }),
+    // Shrine Nose held, a Kickflip after a Frontside 180: taken away, the Kickflip is the turn's first and takes its points.
+    () => {
+      const s = playAll(plantHand(game, fightOf(game, FX.carry, DECK, { parts: ["shrine_nose"] }), ["frontside_180", "kickflip"], 9), ["frontside_180"]);
+      return { s, key: `play:${inHand(game, s, "kickflip")[0]}`, shows: "count at card" };
+    },
+  ],
   sand: [
     // An Ollie and a Kickflip landed through 4 sand: taken away, the landing takes more of the fight.
     () => {
@@ -149,7 +159,7 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
 };
 
 describe("the line's counts: one for each count a fight shows (11.5)", () => {
-  it("the nine counts, each with its sentence, its core mechanic (11.8), and its claims in core's terms", () => {
+  it("the ten counts, each with its sentence, its core mechanic (11.8), and its claims in core's terms", () => {
     const counts = lineCounts();
     expect(counts.map((c) => c.id)).toEqual([...LINE_COUNT_IDS]);
     const says = Object.fromEntries(counts.map((c) => [c.id, c.says]));
@@ -163,9 +173,10 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
       closing: "Every turn I don't land, they hit harder.",
       held: "It's all waiting for me when I come down.",
       sand: "Sand takes from my next landing.",
+      tricks: "My first trick each turn gets a boost, and the Sisters make me pay for every one.",
     });
     const mechanic = Object.fromEntries(counts.map((c) => [c.id, c.mechanic ?? null]));
-    expect(mechanic).toEqual({ line: "the line", spin: "spin", grind: "grind", hands: "Hands", flip: "flip", grip: "Hands", closing: "the line", held: "the line", sand: null });
+    expect(mechanic).toEqual({ line: "the line", spin: "spin", grind: "grind", hands: "Hands", flip: "flip", grip: "Hands", closing: "the line", held: "the line", sand: null, tricks: "the line" });
     for (const c of counts) {
       if (c.mechanic !== undefined) expect(CORE_MECHANICS).toContain(c.mechanic);
       expect(c.on).toBe("fight");
@@ -177,9 +188,10 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     // LN600: Grip is a count of its own, beside the bar's Hands.
     expect(counts.find((c) => c.id === "grip")!.name).toBe("Grip");
     expect(counts.find((c) => c.id === "hands")!.name).toBe("Hands");
-    // The line is emptied by every landing at the turn's end; what Dead Hang holds lands turns later.
+    // The line is emptied by every landing at the turn's end, and the tricks this turn are none as each turn starts; what
+    // Dead Hang holds lands turns later.
     expect(def("line").empties).toBe("turn-end");
-    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line"]);
+    expect(counts.filter((c) => c.empties !== undefined).map((c) => c.id)).toEqual(["line", "tricks"]);
     expect(def("held").lands).toBe(HELD_LANDS);
     expect(Number.isInteger(HELD_LANDS) && HELD_LANDS >= 1).toBe(true);
   });
@@ -194,7 +206,22 @@ describe("the line's counts: one for each count a fight shows (11.5)", () => {
     expect(count(s, "closing")).toBe(v.closing.turns);
     expect(count(s, "held")).toBe(v.held);
     expect(count(s, "sand")).toBe(v.marks.sand);
+    expect(count(s, "tricks")).toBe(v.tricksThisTurn);
     expect([count(s, "spin"), count(s, "grind"), count(s, "hands"), count(s, "grip"), count(s, "closing"), count(s, "held")]).toEqual([2, 1, 5, 5, 1, 2]);
+  });
+
+  it("every number the text game shows on its own line of the fight's screen is a declared count, by the name the screen says it", () => {
+    // T4 r4 verifier, finding 4: "Tricks this turn: 3." showed with no count declared, so the probes stage's reading of
+    // what each count does read it as unexamined.
+    let s = act(game, line(FX.floor, ["hang_on", "indy"]), "endTurn:ride").state;
+    s = playAll(plantHand(game, s, ["tail_grab", "madonna", "three_sixty"], 4), ["tail_grab", "madonna", "three_sixty"]);
+    const shown = lineNarrate(viewOf(s) as never, wordsOf(game)).flatMap((l) => {
+      const m = /^\s*([A-Z][A-Za-z ]*): (\d+)\.$/.exec(l);
+      return m === null ? [] : [m[1]!.toLowerCase()];
+    });
+    expect(shown).toEqual(["grip", "hanging", "tricks this turn"]);
+    const names = lineCounts().map((c) => c.name.toLowerCase());
+    for (const label of shown) expect(names, label).toContain(label);
   });
 
   it("each count set reads back, leaves the closing-in count and the line's cards as a card or a rule would, and the fight goes on", () => {

@@ -84,9 +84,9 @@ const figure = (x: number): string => String(Number(x.toFixed(2)));
 /** The tier's index in a card's line data: 0 at tier 0, 1 at every tier above (`ByTier`). */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** A share of the Block she holds as a reader reads it: "the Block you hold", "half the Block you hold", "twice the Block you hold". */
+/** A share of the Block of her grind tricks as a reader reads it: "the Block of your grind tricks", "half the Block of your grind tricks", "twice ...". */
 function blockShare(per: number): string {
-  const said = saidIn("block", "session");
+  const said = saidIn("grindBlock", "session");
   if (per === 1) return said;
   if (per === 2) return `twice ${said}`;
   if (per > 1) return `${Number.isInteger(per) ? numberWord(per) : figure(per)} times ${said}`;
@@ -100,12 +100,12 @@ function trickSentences(arm: Arm, d: CardLine, tier: number, n: number): string[
   const per = r?.per[at(tier)] ?? 0;
   const out: string[] = [];
   if (r !== undefined && r.pays === "points") {
-    if (r.count === "block") out.push(n > 0 ? `+${n} to the line, plus ${blockShare(per)}.` : `Add ${blockShare(per)} to the line.`);
+    if (r.count === "grindBlock") out.push(n > 0 ? `+${n} to the line, plus ${blockShare(per)}.` : `Add ${blockShare(per)} to the line.`);
     else out.push(n > 0 ? `+${n} to the line, plus ${figure(per)} ${saidIn(r.count, arm)}.` : `+${figure(per)} to the line ${saidIn(r.count, arm)}.`);
   } else if (n !== 0) out.push(`+${n} to the line.`);
   const symbols = symbolWords(d.symbols[at(tier)], d.kind);
   if (symbols !== "") out.push(`${capitalize(symbols)}.`);
-  if (r !== undefined && r.pays === "block") out.push(r.count === "block" ? `Gain Block equal to ${blockShare(per)}.` : `Gain ${figure(per)} Block ${saidIn(r.count, arm)}.`);
+  if (r !== undefined && r.pays === "block") out.push(r.count === "grindBlock" ? `Gain Block equal to ${blockShare(per)}.` : `Gain ${figure(per)} Block ${saidIn(r.count, arm)}.`);
   return out;
 }
 
@@ -249,7 +249,7 @@ function godTrickRules(t: LineTuning): MechRule[] {
     { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block does not fall at the start of your next turn.` },
     {
       id: "line.dead-hang",
-      text: `${n.deadHang}: ride with Hands leading. The closing-in hit is held, not taken, and keeps doubling. What is held lands on you when you ride without Hands leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
+      text: `${n.deadHang}: ride with Hands leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without Hands leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,
     },
     { id: "line.four-under", text: `${n.fourUnder}: ride with flips leading. Nothing comes off the bar that turn.` },
   ];

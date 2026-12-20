@@ -21,7 +21,7 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   // The long ride: Long Way Round reading rides paid for, with Grip, flips and Block to live through them.
   ride: ["long_way_round", "long_way_round", "tail_grab", "hang_on", "pressure_flip", "late_flip", "boardslide", "fifty_fifty"],
   // Block into points: Lean On It beside cards that give Block.
-  block: ["lean_on_it", "lean_on_it", "bail_out", "fifty_fifty", "boardslide", "crooked_grind", "pivot", "lockdown"],
+  block: ["lean_on_it", "lean_on_it", "nosegrind", "fifty_fifty", "boardslide", "crooked_grind", "long_rail", "lockdown"],
   // The gods' road: Owe It reading blessings held, Pay Them Back reading debts let go, beside spins for Act 1's feat.
   gods: ["owe_it", "owe_it", "pay_them_back", "pay_them_back", "three_sixty", "three_sixty", "kick_turn", "frontside_180"],
   // The joins: two-kind tricks of every pair.

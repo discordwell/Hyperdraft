@@ -76,7 +76,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
   grip: { svg: pen("M6 11V8.5a1.5 1.5 0 0 1 3 0V10M9 9.5V7a1.5 1.5 0 0 1 3 0v2.5M12 9.5V7.5a1.5 1.5 0 0 1 3 0V10M15 10a1.5 1.5 0 0 1 3 0v3.5c0 4-2.6 7-6.6 7S5 17.6 5 14.2V12a1.5 1.5 0 0 1 3 0v1", 1.9), title: "Grip" },
   closing: { svg: pen("M3 5l9 14 9-14", 2.2) + pen("M7 5l5 7.5L17 5", 1.4) + dot(12, 19.5, 1.8), title: "Closing in" },
-  held: { svg: pen("M3 4h18", 2.6) + pen("M12 4v4.5", 2) + fill("M12 10l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Held" },
+  held: { svg: pen("M3 4h18", 2.6) + pen("M12 4v4.5", 2) + fill("M12 10l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Hanging" },
   decay: { svg: pen("M3 7h18", 2.4) + dot(7, 12, 1.4) + dot(12, 14.5, 1.4) + dot(17, 12, 1.4) + dot(9.5, 18.5, 1.2) + dot(14.5, 20, 1.2), title: "Decay" },
   wipeout: { svg: pen("M5 7.5q1-1.5 3-1.5h8q2 0 3 1.5", 2) + dot(9, 3.6, 1.8) + dot(15, 3.6, 1.8) + fill("M12 11l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Wipe-out" },
   ultimate: { svg: fill("M12 1.5l2.5 7 7.5.5-6 4.6 2.2 7.4L12 16.8 5.8 21l2.2-7.4-6-4.6 7.5-.5Z"), title: "Ultimate" },

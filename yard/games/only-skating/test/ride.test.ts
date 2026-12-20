@@ -63,7 +63,7 @@ function plant(game: Game, s: GameState, p: Plant): GameState {
     const l = lineOf(es)!;
     if (p.points !== undefined) {
       const uid = Object.values(es.run.deck)[0]!.uid as number;
-      l.cards = p.points > 0 ? [{ uid, key: "ollie", tier: 0, points: p.points, plain: false }] : [];
+      l.cards = p.points > 0 ? [{ uid, key: "ollie", tier: 0, points: p.points, plain: false, put: emptyBar() }] : [];
       l.trickPoints = p.points;
       l.plainPoints = 0;
     }

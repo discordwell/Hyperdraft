@@ -19,6 +19,7 @@ import type { CardKey, PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, part } from "../content/keys.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { lineDataOf } from "../mechanics/line/cards.ts";
+import { grindBlockOf } from "../mechanics/line/cardop.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { line } from "../mechanics/line/index.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
@@ -82,8 +83,8 @@ const LINE_SENTENCE: readonly RegExp[] = [
   /^\+\d+ to the line\.$/,
   new RegExp(String.raw`^\+\d+ to the line, plus [\d.]+ ${COUNT}\.$`),
   new RegExp(String.raw`^\+[\d.]+ to the line ${COUNT}\.$`),
-  /^\+\d+ to the line, plus (?:half |twice |a \w+ of )?the Block you hold\.$/,
-  /^Add (?:half |twice |a \w+ of )?the Block you hold to the line\.$/,
+  /^\+\d+ to the line, plus (?:half |twice |a \w+ of )?the Block of your grind tricks\.$/,
+  /^Add (?:half |twice |a \w+ of )?the Block of your grind tricks to the line\.$/,
   new RegExp(String.raw`^${SYMBOL}(?:(?:, | and )${SYMBOL})*\.$`, "i"),
   new RegExp(String.raw`^Gain [\d.]+ Block ${COUNT}\.$`),
   /^Your next spin trick this turn puts (?:one more spin|\w+ more spins) on the bar\.$/,
@@ -156,7 +157,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
   ride_reader: ["+2 to the line, plus 8 for each ride you paid for on this line.", "Pocket. +2 to the line, plus 8 for each ride you paid for on this line. A Hands."],
-  block_reader: ["Add half the Block you hold to the line.", "Add half the Block you hold to the line."],
+  block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
   god_reader: ["+3 to the line, plus 3 for each blessing awake.", "+3 to the line, plus 3 for each blessing awake. Draw 1 card."],
   debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
   burst: ["Exhaust. +4 to the line. A flip. Gain 1 energy.", "Exhaust. +4 to the line. A flip. Gain 2 energy."],
@@ -183,7 +184,7 @@ describe("a card's words, from its line data and its face", () => {
     expect(benchText("flip_one", 0, withPath(bench, `cards.${id("flip_one")}.mech.line.symbols`, [{ flip: 2, spin: 1 }, { flip: 1 }]))).toBe("+9 to the line. Two flips and a spin.");
     expect(benchText("spin_reader", 1, withPath(bench, `cards.${id("spin_reader")}.mech.line.reader.per`, [3, 7]))).toBe("+3 to the line, plus 7 for each other spin on the bar. A spin.");
     const share = withPath(bench, `cards.${id("block_reader")}.mech.line.reader.per`, [1, 2]);
-    expect([benchText("block_reader", 0, share), benchText("block_reader", 1, share)]).toEqual(["Add the Block you hold to the line.", "Add twice the Block you hold to the line."]);
+    expect([benchText("block_reader", 0, share), benchText("block_reader", 1, share)]).toEqual(["Add the Block of your grind tricks to the line.", "Add twice the Block of your grind tricks to the line."]);
     expect(benchText("grind_wall", 0, withPath(bench, `cards.${id("grind_wall")}.mech.line.reader.count`, "kinds"))).toBe("A grind. Gain 3 Block for each kind on the bar.");
   });
 
@@ -276,7 +277,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const l = c.mech?.["line"] as { readonly kinds?: readonly string[]; readonly ultimate?: string } | undefined;
       return c.act === 1 && c.tier === "normal" && l?.kinds !== undefined && !l.kinds.includes("grind") && l.ultimate === undefined;
     })!;
-    // Each reader after the feeders that put its count on the bar (and Lean On It after two Braces' Block).
+    // Each reader after the feeders that put its count on the bar (and Lean On It after two grind tricks' Block).
     const cases: readonly { readonly reader: CardKey; readonly before: readonly CardKey[] }[] = [
       { reader: "carve", before: ["three_sixty"] },
       { reader: "darkslide", before: ["fifty_fifty", "long_rail"] },
@@ -284,7 +285,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       { reader: "hold_tight", before: ["tail_grab", "hang_on"] },
       { reader: "dig_in", before: ["fifty_fifty", "long_rail"] },
       { reader: "late_grab", before: ["tail_grab", "hang_on"] },
-      { reader: "lean_on_it", before: ["brace", "brace"] },
+      { reader: "lean_on_it", before: ["fifty_fifty", "boardslide"] },
     ];
     for (const c of cases) {
       const hand = [...c.before, c.reader];
@@ -292,7 +293,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       for (const k of c.before) playIn(g, s, handUid(g, s, k));
       const l = lineState(g, s);
       const block = read(g, s).enc.player.block;
-      const counts: Readonly<Record<string, number>> = { otherSpins: l.bar.spin, otherGrinds: l.bar.grind, otherFlips: l.bar.flip, handsWithGrip: Math.min(l.bar.hands, l.grip), block };
+      const counts: Readonly<Record<string, number>> = { otherSpins: l.bar.spin, otherGrinds: l.bar.grind, otherFlips: l.bar.flip, handsWithGrip: Math.min(l.bar.hands, l.grip), grindBlock: grindBlockOf(read(g, s), l) };
       const points = l.trickPoints + l.plainPoints;
       playIn(g, s, handUid(g, s, c.reader));
       const after = lineState(g, s);
@@ -300,7 +301,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const d = cardDefOfKey(c.reader);
       const n = counts[d.reader!.count]!;
       const said = /^\+(\d+) to the line, plus ([\d.]+) for each /.exec(text);
-      const share = /^Add half the Block you hold to the line\./.test(text) ? 0.5 : null;
+      const share = /^Add half the Block of your grind tricks to the line\./.test(text) ? 0.5 : null;
       const blockSaid = /Gain ([\d.]+) Block for each /.exec(text);
       const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : share !== null ? Math.floor(share * n) : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
       const blockGot = read(g, s).enc.player.block - block;

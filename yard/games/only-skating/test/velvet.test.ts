@@ -15,7 +15,7 @@ import { landPrice } from "../mechanics/line/observe.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Arm, Bar, Blessing, CaseLine, Debt, DebtRun, FoeLine, LineState } from "../mechanics/types.ts";
-import { BLESSINGS_OF, KINDS, LINE, emptyBar } from "../mechanics/types.ts";
+import { BLESSINGS_OF, DEBT, DEBT_EV, KINDS, LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, mechEvents, read } from "./helpers/fight.ts";
 import { fixture, withTuning } from "./helpers/fixture.ts";
 
@@ -46,7 +46,7 @@ const CODEX = gameOf(withTuning({ bargain: "codex" }, fixture, { bargain: "codex
 
 const roleOf = (game: Game, enemy: EnemyId): string | undefined => (game.content.enemies[enemy]?.mech?.[LINE] as unknown as FoeLine | undefined)?.role;
 const foeOf = (game: Game, s: GameState, role: string) => read(game, s).enc.enemies.find((e) => roleOf(game, e.enemy) === role);
-const evs = (events: readonly EventBlock[], ev: string): number[] => mechEvents(events).filter((e) => e.by === LINE && e.ev === ev).map((e) => e.n);
+const evs = (events: readonly EventBlock[], ev: string, by: string = LINE): number[] => mechEvents(events).filter((e) => e.by === by && e.ev === ev).map((e) => e.n);
 const listed = (game: Game, s: GameState): string[] => legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload] : []));
 const all = (n: number): Bar => ({ spin: n, grind: n, hands: n, flip: n });
 
@@ -55,7 +55,7 @@ function plant(game: Game, s: GameState, points: number, bar: Partial<Bar> = {},
   return edit(game, s, (es) => {
     const l = lineOf(es)! as LineState;
     const uid = Object.values(es.run.deck)[0]!.uid as number;
-    l.cards = [{ uid, key: "ollie", tier: 0, points, plain: false }];
+    l.cards = [{ uid, key: "ollie", tier: 0, points, plain: false, put: emptyBar() }];
     l.trickPoints = points;
     l.plainPoints = 0;
     l.bar = { ...emptyBar(), ...bar };
@@ -139,6 +139,32 @@ describe("Skate with her", () => {
     const r = endTurn(G, open, `skate:${velvet}`);
     expect(r.state.screen.screen === "encounter" ? r.state.screen.enc.outcome : "won").not.toBe(null);
     expect(evs(r.events, "skated")).toEqual([velvet]);
+  });
+
+  it("promise 32: in the session arm skate with her is listed while the 8x4 itself wakes the last two blessings; with three asleep it is not", () => {
+    // T4 r4 verifier, finding 2: the session test planted eight blessings all awake, so a skate that read only blessings
+    // already awake (dropping the feats' own debts from `freeAndClearAfter`) passed every test.
+    const two = parkWith(G, gods("session", 8, 2, false));
+    expect(skates(G, plant(G, two, 120, all(8))), "the 8x4 lets the two owed debts go, so all eight wake").toBe(true);
+    const three = parkWith(G, gods("session", 8, 3, false));
+    expect(skates(G, plant(G, three, 120, all(8))), "three asleep: the 8x4 lets two go, one stays asleep").toBe(false);
+  });
+
+  it("promise 32: skating with her lands the line's feats for the gods, so the 8x4 lets the last two debts go and their blessings wake", () => {
+    // T4 r4 verifier, finding 6: dropping the skate's `landed` event, so the 8x4's feats let no debt go, passed every test.
+    for (const [game, arm, owed] of [
+      [G, "session", 2],
+      [CODEX, "codex", 2],
+    ] as const) {
+      const s0 = parkWith(game, gods(arm, 8, owed, arm === "codex"));
+      const open = plant(game, s0, 120, all(8), arm === "codex" ? 1 : undefined);
+      const velvet = foeOf(game, open, "velvet")!.uid as number;
+      expect(skates(game, open), arm).toBe(true);
+      const r = endTurn(game, open, `skate:${velvet}`);
+      expect(evs(r.events, DEBT_EV.letGo, DEBT).sort(), `${arm}: both owed debts go`).toEqual([7, 8]);
+      if (arm === "session") expect(evs(r.events, DEBT_EV.woke, DEBT).sort(), "session: both blessings wake").toEqual([7, 8]);
+      expect(evs(r.events, "skated"), arm).toEqual([velvet]);
+    }
   });
 
   it("promise 32: in the codex arm skate with her is listed while Velvet stands at 1, with the 8x4 letting the last two debts go", () => {

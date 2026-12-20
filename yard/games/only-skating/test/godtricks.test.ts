@@ -7,11 +7,12 @@
 // every turn. The bar is planted (`plant`), so the examples read the god tricks alone; 7.3 is played with its own cards.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameState, Json, Mechanic, Op, TurnEnd } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameState, Json, Mechanic, Op, TurnEnd, WaveDef } from "../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId, indexById } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
+import { landPrice } from "../mechanics/line/observe.ts";
 import { lineTurnEnd } from "../mechanics/line/payload.ts";
 import { lineKeepsBlock, payHeld } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -42,9 +43,13 @@ const FOES: readonly EnemyDef[] = [
   // 7.3's two foes: a sergeant of 70 who hits 9 and a trooper of 30 who hits 6.
   foeDef("god_fx_sergeant", "Sergeant", [hit(9)], 70, { party: "conscripts" }),
   foeDef("god_fx_trooper", "Trooper", [hit(6)], 30, { party: "conscripts" }),
+  // A foe who falls to a small landing, in front of a wave still to come.
+  foeDef("god_fx_runt", "Runt", [hit(3)], 5),
 ];
 const RAIL: CaseLine = { spot: "rail", kinds: ["grind"] };
-const FX = { wall: "god_fx_wall_fight", three: "god_fx_three_fight", polish: "god_fx_polish", floor: "god_fx_floor" } as const;
+/** The wall, as a wave no turn brings: only the cleared room does. */
+const WALL_WAVE: WaveDef = { enemies: [{ enemy: enemyId("god_fx_wall"), cast: null, ownStep: null }], turn: null };
+const FX = { wall: "god_fx_wall_fight", three: "god_fx_three_fight", polish: "god_fx_polish", floor: "god_fx_floor", waved: "god_fx_waved" } as const;
 
 function gameOf(base: Game): Game {
   const cases = [
@@ -53,6 +58,8 @@ function gameOf(base: Game): Game {
     caseDef(base, FX.polish, ["god_fx_polisher"], RAIL),
     // 7.3: Act 2, a floor (a spin spot).
     caseDef(base, FX.floor, ["god_fx_sergeant", "god_fx_trooper"], { spot: "floor", kinds: ["spin"] }),
+    // The runt, and the wall as a wave that only the cleared room brings in.
+    { ...caseDef(base, FX.waved, ["god_fx_runt"], RAIL), waves: [WALL_WAVE] },
   ];
   return { ...base, content: { ...base.content, enemies: { ...base.content.enemies, ...indexById(FOES) }, cases: { ...base.content.cases, ...indexById(cases) } } };
 }
@@ -67,7 +74,7 @@ function plant(game: Game, s: GameState, p: Plant): GameState {
     if (p.points !== undefined) {
       const uids = Object.values(es.run.deck).map((c) => c.uid as number);
       const n = p.cards ?? 1;
-      l.cards = Array.from({ length: n }, (_, i) => ({ uid: uids[i]!, key: "ollie", tier: 0, points: i === 0 ? p.points! - (n - 1) : 1, plain: false }));
+      l.cards = Array.from({ length: n }, (_, i) => ({ uid: uids[i]!, key: "ollie", tier: 0, points: i === 0 ? p.points! - (n - 1) : 1, plain: false, put: emptyBar() }));
       l.trickPoints = p.points;
       l.plainPoints = 0;
     }
@@ -188,6 +195,19 @@ describe("the riding god tricks", () => {
     failsAsExample(() => promise14(paysFirst));
   });
 
+  it("promise 14: a landing that fells every foe on the board with a wave still to come does not end the fight, so the held lands, and the Land button says so", () => {
+    // T4 r4 verifier, finding 8: dropping the waves from `landing.ts` `reckon` passed every test.
+    const s = plant(G, fightOf(G, FX.waved, STARTER), { points: 40, line: (l) => void (l.held = 6) });
+    const es = read(G, s);
+    const [runt] = foesOn(G, s) as [number];
+    const landing = landingOf(es, lineOf(es)!, runt);
+    expect([landing.fells, landing.heldLands]).toEqual([[runt], 6]);
+    expect(landPrice(es, lineOf(es)!, runt).words).toContain("The 6 hanging lands on you.");
+    const r = endTurn(G, s, `land:${runt}`);
+    expect(r.state.screen.screen, "the wave comes in").toBe("encounter");
+    expect([evs(r.events, "heldLanded"), hpOf(s) - hpOf(r.state) >= 6]).toEqual([[6], true]);
+  });
+
   it("promise 15: ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under", () => {
     promise15(G);
   });
@@ -219,7 +239,7 @@ describe("the example fight", () => {
     const t1 = plays(fightOf(G, FX.floor, deck, { act: 2 }), ["hang_on", "indy"]);
     expect([lineIn(G, t1).trickPoints, lineIn(G, t1).bar.hands, lineIn(G, t1).grip]).toEqual([13, 4, 4]);
     const r1 = endTurn(G, t1, "ride");
-    // "Ride on: you take 15 and spend 1 Grip. Dead Hang holds 2. Decay takes a Hands."
+    // "Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a Hands."
     expect(hpOf(t1) - hpOf(r1.state)).toBe(9 + 6);
     expect(lineIn(G, r1.state).grip).toBe(3);
     expect(lineIn(G, r1.state).held).toBe(t.closing.first);
@@ -228,10 +248,10 @@ describe("the example fight", () => {
     // Grip 5.
     const t2 = plays(r1.state, ["tail_grab", "madonna"]);
     expect([lineIn(G, t2).trickPoints, lineIn(G, t2).bar, lineIn(G, t2).grip, blockOf(G, t2)]).toEqual([26, { ...emptyBar(), hands: 5, grind: 1 }, 5, 4]);
-    // "Ride on: you take 11 and spend 1 Grip. Dead Hang holds 4. 6 held."
+    // "Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all."
     const rode = endTurn(G, t2, "ride");
     expect([hpOf(t2) - hpOf(rode.state), lineIn(G, rode.state).grip, lineIn(G, rode.state).held]).toEqual([15 - 4, 4, t.closing.first * 3]);
-    // "Land: 26, signature line a fifth more: 31. The sergeant stands at 39. The held 2 lands on you."
+    // "Land: 26, signature line a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you."
     const [sergeant] = foesOn(G, t2) as [number];
     expect(landingOf(read(G, t2), lineIn(G, t2), sergeant).deals).toBe(31);
     const landed = endTurn(G, t2, `land:${sergeant}`);

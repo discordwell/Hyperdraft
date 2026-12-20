@@ -84,12 +84,14 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
  * - `paidRides`: rides she paid for on this line, a Grip spent or health taken (Long Way Round);
- * - `block`: the Block she holds (Lean On It: half of it);
+ * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
+ *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
+ *   Brace and Boneless and the plain Bail Out give, against this promise and LN297;
  * - `blessings`: blessings she holds (the session arm counts those awake: Owe It);
  * - `debtsLetGo`: debts let go this run (Pay Them Back).
  */
-export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "paidRides" | "block" | "blessings" | "debtsLetGo";
-export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "block", "blessings", "debtsLetGo"];
+export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "paidRides" | "grindBlock" | "blessings" | "debtsLetGo";
+export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "grindBlock", "blessings", "debtsLetGo"];
 
 /**
  * What each count is called by the line's `scales` (11.6; `mechanic.scales-said` reads a card's words against
@@ -102,14 +104,14 @@ export const SCALE_COUNTS: Readonly<Record<ReaderCount, string>> = {
   handsWithGrip: "other Hands on the bar held with Grip",
   kinds: "kinds on the bar",
   paidRides: "rides paid for on this line",
-  block: "Block held",
+  grindBlock: "Block of the grind tricks in the line",
   blessings: "blessings held",
   debtsLetGo: "debts let go this run",
 };
 
 /**
  * A reader on a card: its count, what it pays (points to the line, which are trick points, or Block as it is played) and
- * how much for each at each tier. `per` 0.5 with count `block` is "half your Block" (Lean On It).
+ * how much for each at each tier. `per` 0.5 with count `grindBlock` is "half the Block of your grind tricks" (Lean On It).
  */
 export type Reader = { readonly count: ReaderCount; readonly pays: "points" | "block"; readonly per: ByTier<number> };
 
@@ -198,8 +200,12 @@ export type CaseLine = { readonly spot: SpotShape; readonly kinds: readonly Kind
 
 // ---- the line's fight state (2.1 to 2.6; 9.1) ----------------------------------------------------------------------------
 
-/** One card in the line: its uid, key and tier, its points as played, and whether it is plain. */
-export type LineCard = { readonly uid: number; readonly key: string; readonly tier: number; readonly points: number; readonly plain: boolean };
+/**
+ * One card in the line: its uid, key and tier, its points as played, whether it is plain, and what it put on the bar as
+ * played (`put`: its print with a Wind Up, Bell-Metal Bearings, Again and the Ultimate bonus; bar.ts `printOf`), which
+ * polish takes back off (T4 r4 verifier, finding 5).
+ */
+export type LineCard = { readonly uid: number; readonly key: string; readonly tier: number; readonly points: number; readonly plain: boolean; readonly put: Bar };
 
 /**
  * The line in a fight, `enc.mech.line`. Public: the debt reads `bar` (for the counter's words it never writes), `landedOn`

@@ -164,10 +164,10 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     expect(landsAsShown(fixture, s)).toBe(2);
   });
 
-  it("promise 3: 7.3's bill: 26. Signature line, a fifth more: 31. The sergeant stands at 39. The held 2 lands on you.", () => {
+  it("promise 3: 7.3's bill: 26. Signature line, a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you.", () => {
     const s = floor73b();
     const [sergeant] = viewOf(fixture, s).lands;
-    expect(sergeant!.words).toBe("26. Signature line, a fifth more: 31. Fixture Sergeant stands at 39. The held 2 lands on you.");
+    expect(sergeant!.words).toBe("26. Signature line, a fifth more: 31. Fixture Sergeant stands at 39. The 2 hanging lands on you.");
     landsAsShown(fixture, s);
   });
 
@@ -233,12 +233,12 @@ describe("promise 4: what the Ride on button shows their turn would take is what
     expect(lineState(fixture, after).trickPoints).toBe(13);
   });
 
-  it("promise 4: 7.3's rides: Dead Hang holds the closing-in hit, 2 and then 4, 6 held", () => {
+  it("promise 4: 7.3's rides: Dead Hang hangs the closing-in hit over her, 2 and then 4, 6 hanging", () => {
     const first = ridesAsShown(fixture, floor73());
-    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Dead Hang holds 2. Decay takes a Hands.");
+    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a Hands.");
     expect(first).toMatchObject({ godTrick: "deadHang", held: 2, closingHit: 2 });
     const second = ridesAsShown(fixture, floor73b());
-    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Dead Hang holds 4. 6 held. Decay takes a grind and a Hands.");
+    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all. Decay takes a grind and a Hands.");
   });
 
   it("promise 4: what Dead Hang held lands when she rides without Hands leading, and the button says so", () => {
@@ -246,7 +246,7 @@ describe("promise 4: what the Ride on button shows their turn would take is what
     const s = playAll(fixture, plantHand(fixture, held, ["kickflip"], 3), ["kickflip"]);
     const price = ridesAsShown(fixture, s);
     expect(price.godTrick).toBeNull();
-    expect(price.words).toContain("The held 2 lands on you.");
+    expect(price.words).toContain("The 2 hanging lands on you.");
     expect(price.held).toBe(0);
   });
 
@@ -378,7 +378,7 @@ describe("the view carries the line as the screen shows it", () => {
     const lines = lineNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture));
     expect(lines[0]).toBe("The line: Hang On 3, Indy 10, Tail Grab 5, Madonna 8. 26 in tricks.");
     expect(lines).toContain("  The bar: a grind and five Hands. Hands lead.");
-    expect(lines).toContain("  Held: 2.");
+    expect(lines).toContain("  Hanging: 2.");
     expect(lines.some((x) => x.startsWith("  Ride on: you take 11"))).toBe(true);
   });
 
