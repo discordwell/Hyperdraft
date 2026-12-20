@@ -13,6 +13,10 @@
 //   above the card's to the pack's top, and each one's title, cost and text the pack's for its tier
 //   (`screen.upgrades-differ`);
 // - a plain click and a plain tap on a card offered, once a kind of page, still pick it (`screen.pick-does-nothing`);
+// - cards offered behind a control (a removal's deck behind its offer: a click's `via`, page.ts) are reached by pressing
+//   the via's controls in turn on the first frame of each kind of page that draws one, walked as above, and left by
+//   their ways back (`[data-control="back"]`); the evidence says what each way in opened (holding the way back itself is
+//   the behind proof's, gfx/drive.ts `backOut`);
 // - the census: a page of the run that shows three or more card faces outside the hand on a reward, a service or a rest
 //   page, none marked as a pick, is `screen.pick-unmarked`.
 //
@@ -20,7 +24,7 @@
 // above an unupgraded card. A run that offers no card passes with a plain finding (`screen.no-offer`).
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
-import type { MarksFrame, UpgradesDrawn } from "../../../packages/shell/gfx/marks.ts";
+import type { MarksFrame, UpgradesDrawn, WayRead } from "../../../packages/shell/gfx/marks.ts";
 import type { Check, Fault, Game } from "../types.ts";
 import { tally } from "./facts.ts";
 import { explainVerdict, noExplain, note, openExplain, spotsOf, walkFaults, walkedSaid } from "./explain.ts";
@@ -91,6 +95,12 @@ export async function packFaults(game: Game, drawn: readonly { readonly where: s
   return { faults, held, unknown };
 }
 
+/** The ways in to cards behind a control the ways pressed (a click's `via`): what each opened and whether its ways back left the game where it was. */
+export function behindSaid(ways: readonly Pick<WayRead, "way" | "behind">[]): string {
+  const tries = ways.flatMap((w) => (w.behind ?? []).map((b) => `${b.frame} behind ${b.via.join(", then ")} (${w.way}): ${b.opened} cards offered opened, ${b.back ? "the way back left the game where it was" : "the way back did not leave the game where it was"}`));
+  return tries.length === 0 ? "no card offered behind a control (a click's via)" : `cards behind a control, pressed through the click's via and left by its way back: ${tries.join("; ")}`;
+}
+
 const check: Check = {
   id: "screen.right-click-shows-upgrades",
   rows: [ROW],
@@ -117,6 +127,7 @@ const check: Check = {
       walkedSaid(index.ways, ["upgrades"]),
       game.content?.cards === undefined ? "the pack was not read (no game given)" : `${pack.held} cards held to the pack's faces${pack.unknown.length === 0 ? "" : `; not in the pack: ${[...new Set(pack.unknown)].slice(0, 6).join(", ")}`}`,
       `a plain click or tap tried on ${index.ways.reduce((n, w) => n + w.picks.length, 0)} pages`,
+      behindSaid(index.ways),
       ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`]),
     ];
     return explainVerdict(check, ctx, got.set, spots.length, faults, notes, said);

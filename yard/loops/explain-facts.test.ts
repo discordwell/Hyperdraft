@@ -1,6 +1,7 @@
 // Which frames the explanation pass walks (loops/explain-facts.ts `walkFrames`): the frames at rest in order, each that
-// shows a spot no frame before it showed; never a frame held mid-play, drawn with Names on, or busy; the intro walked.
-// And the sample's rule, said in words as the index says it.
+// shows a spot no frame before it showed, and the first of each kind of page that draws cards behind a control (a click's
+// via); never a frame held mid-play, drawn with Names on, or busy; the intro walked. And the sample's rule, said in words
+// as the index says it.
 
 import { describe, expect, it } from "vitest";
 import type { MarksRead } from "../packages/shell/gfx/marks.ts";
@@ -24,6 +25,21 @@ describe("the frames the ways walk", () => {
       (j) => ({ kind: "fight", busy: j.f.id === "busy", over: null }),
     );
     expect(got.map((j) => j.f.id)).toEqual(["intro"]);
+  });
+
+  // bench-wiki's first pass (harness-words, 2026-12-20): its shop, every card on it seen on the reward before, was not
+  // walked, so the removal behind REMOVE A CARD was never pressed through its via.
+  it("takes the first frame of each kind of page that draws cards behind a control, though it shows no new spot", () => {
+    const jobs = [job("reward"), job("fence"), job("fence-2"), job("forge")];
+    const kind: Record<string, string> = { reward: "reward", fence: "service", "fence-2": "service", forge: "rest" };
+    const behind: Record<string, number> = { reward: 0, fence: 4, "fence-2": 4, forge: 2 };
+    const got = walkFrames(
+      jobs,
+      () => marks("pick:Scaffold Strike"),
+      (j) => ({ kind: kind[j.f.id]!, busy: false, over: null }),
+      (j) => behind[j.f.id]!,
+    );
+    expect(got.map((j) => j.f.id)).toEqual(["reward", "fence", "forge"]);
   });
 
   it("says its sample in the numbers it walks by", () => {

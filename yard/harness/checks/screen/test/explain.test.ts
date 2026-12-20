@@ -11,7 +11,7 @@ import keywordMarked from "../keyword-marked.check.ts";
 import hoverWiki, { pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
 import holds from "../right-click-holds-the-explanation.check.ts";
 import nested from "../nested-explanations-click-to-wiki.check.ts";
-import upgrades from "../right-click-shows-upgrades.check.ts";
+import upgrades, { behindSaid } from "../right-click-shows-upgrades.check.ts";
 import symbols from "../one-symbol-a-kind-everywhere.check.ts";
 import { codeOf } from "../explain.ts";
 import keywordPlain from "../../../plants/screen/keyword-plain.plant.ts";
@@ -228,6 +228,13 @@ describe("the parts", () => {
     expect(symbolMeaning({ by: "part", title: "Remove a card: 75 gold" }, () => null)).toBeNull();
     const c = symbolClashes([{ frame: "fence", symbols: [{ drawing: "svg:junk", how: "svg", name: "junk", anchor: { by: "part", title: "Remove a card: 75 gold" } }, { drawing: "svg:coin", how: "svg", name: "gold", anchor: { by: "part", title: "Remove a card: 75 gold" } }] }], () => null);
     expect({ meanings: c.meanings, unmeant: c.read.unmeant }).toEqual({ meanings: [], unmeant: 2 });
+  });
+
+  it("says what each way in to cards behind a control opened, and where its way back left the game", () => {
+    expect(behindSaid([{ way: "mouse" }])).toBe("no card offered behind a control (a click's via)");
+    expect(behindSaid([{ way: "mouse", behind: [{ frame: "fence", via: ['[data-control="remove-card"]'], opened: 5, back: true }] }, { way: "finger-webkit", behind: [{ frame: "fence", via: ['[data-control="remove-card"]'], opened: 5, back: false }] }])).toBe(
+      'cards behind a control, pressed through the click\'s via and left by its way back: fence behind [data-control="remove-card"] (mouse): 5 cards offered opened, the way back left the game where it was; fence behind [data-control="remove-card"] (finger-webkit): 5 cards offered opened, the way back did not leave the game where it was',
+    );
   });
 
   it("reads an anchor of words with no mark as a fault where the wiki holds its page, and lists it plainly where it holds none", () => {

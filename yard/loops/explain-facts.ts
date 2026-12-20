@@ -30,7 +30,7 @@ import type { ExplainOpts, Kind, Spot } from "../packages/shell/gfx/explain.ts";
 import { hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades, spotKey, spotsOf, wikiPages } from "../packages/shell/gfx/explain.ts";
 import type { Hand, Took } from "../packages/shell/gfx/explain-finger.ts";
 import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
-import type { ExplainIndex, MarksFrame, MarksRead, PickTry, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
+import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PickTry, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
 import { MARKS_VERSION, collectMarks, symbolClashes } from "../packages/shell/gfx/marks.ts";
 import { behindNow, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { finger as fingerOf } from "../packages/shell/gfx/input/finger.ts";
@@ -98,9 +98,14 @@ async function openAt(browser: Browser, url: string, query: string, size: Size, 
 const sizeName = (s: Size): string => `${s.width}x${s.height}`;
 const errLine = (e: unknown): string => (e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e));
 
-/** The frames the ways walk: at rest, in order, each showing a spot no frame before it showed (by the desk's marks). */
-export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: J) => MarksRead | null, desk: (j: J) => DeskRead | null): J[] {
+/**
+ * The frames the ways walk: at rest, in order, each showing a spot no frame before it showed (by the desk's marks), and
+ * the first of each kind of page that draws cards behind a control (`behind`: how many legal actions it draws behind
+ * one, a click's `via`), so each way in is pressed and left once.
+ */
+export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: J) => MarksRead | null, desk: (j: J) => DeskRead | null, behind: (j: J) => number = () => 0): J[] {
   const seen = new Set<string>();
+  const behindKinds = new Set<string>();
   const out: J[] = [];
   for (const j of jobs) {
     if (j.f.tags.some(MID)) continue;
@@ -109,8 +114,11 @@ export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: 
     const m = marks(j);
     if (m === null) continue;
     const fresh = m.spots.filter((s) => !seen.has(s.key));
-    if (fresh.length === 0) continue;
+    const kind = d?.kind ?? "";
+    const way = behind(j) > 0 && !behindKinds.has(kind);
+    if (fresh.length === 0 && !way) continue;
     for (const s of fresh) seen.add(s.key);
+    if (behind(j) > 0) behindKinds.add(kind);
     out.push(j);
   }
   return out;
@@ -120,6 +128,7 @@ export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: 
 class WayWalk {
   readonly spots: WalkedSpot[] = [];
   readonly picks: PickTry[] = [];
+  readonly behind: BehindTry[] = [];
   readonly frames: string[] = [];
   readonly failed: string[] = [];
   readonly out: Record<string, number> = {};
@@ -164,7 +173,7 @@ class WayWalk {
   }
 
   read(blind: string | null): WayRead {
-    return { way: this.way, size: sizeName(this.size), frames: this.frames, spots: this.spots, picks: this.picks, sampledOut: this.out, blind, failed: this.failed };
+    return { way: this.way, size: sizeName(this.size), frames: this.frames, spots: this.spots, picks: this.picks, behind: this.behind, sampledOut: this.out, blind, failed: this.failed };
   }
 }
 
@@ -267,10 +276,13 @@ async function behindVia(page: Page, w: WayWalk, f: Frame, hand: Hand, walk: (la
     const before = await placeOf(page);
     let open = true;
     for (const s of via) if (open) open = await push(s);
+    const opened = open ? (await spotsOf(page, "pick", 200)).length : 0;
     if (open) await walk(`${f.id} behind ${via.join(", then ")}`);
     await shut(page);
     for (let n = 0; n <= via.length && (await push(sel.control(WAY_BACK))); n++);
-    if (!samePlace(before, await placeOf(page))) await loadPhoneFrame(page, f, w.size);
+    const back = samePlace(before, await placeOf(page));
+    w.behind.push({ frame: f.id, via, opened, back });
+    if (!back) await loadPhoneFrame(page, f, w.size);
   }
 }
 
@@ -339,6 +351,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   // The marks of every frame at the desk's full size, on `workers` pages.
   const marks = new Map<string, MarksRead>();
   const kinds = new Map<string, string | null>();
+  const behind = new Map<string, number>();
   const pagesRead = await Promise.all(Array.from({ length: Math.max(1, Math.min(o.workers, o.jobs.length)) }, () => openAt(o.browser, o.url, o.query, DESK, null)));
   const pages = await wikiPages(pagesRead[0]!);
   const titles = await wikiTitles(pagesRead[0]!);
@@ -350,6 +363,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
         try {
           await loadPhoneFrame(page, j.f, DESK);
           marks.set(j.f.id, (await page.evaluate(collectMarks)) as MarksRead);
+          behind.set(j.f.id, (await behindNow(page)).length);
           kinds.set(j.f.id, await page.evaluate(() => document.body.getAttribute("data-page-kind")));
         } catch (e) {
           failed.push(`${j.f.id} @${sizeName(DESK)} marks: ${errLine(e)}`);
@@ -361,9 +375,9 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   lap("marks");
   const frames: MarksFrame[] = o.jobs.flatMap((j) => {
     const m = marks.get(j.f.id);
-    return m === undefined ? [] : [{ frame: j.f.id, kind: o.desk(j)?.kind ?? kinds.get(j.f.id) ?? null, tags: j.f.tags, marks: m }];
+    return m === undefined ? [] : [{ frame: j.f.id, kind: o.desk(j)?.kind ?? kinds.get(j.f.id) ?? null, tags: j.f.tags, marks: m, behind: behind.get(j.f.id) ?? 0 }];
   });
-  const walk = walkFrames(o.jobs, (j) => marks.get(j.f.id) ?? null, o.desk);
+  const walk = walkFrames(o.jobs, (j) => marks.get(j.f.id) ?? null, o.desk, (j) => behind.get(j.f.id) ?? 0);
   const kindOf = (j: ExplainJob) => o.desk(j)?.kind ?? kinds.get(j.f.id) ?? "-";
 
   // The mouse on the desk.

@@ -303,6 +303,12 @@ export type WalkedSpot = {
 /** A plain click or tap on a card offered, once a page: whether it picked (the game moved, or the page did). */
 export type PickTry = { readonly frame: string; readonly kind: string; readonly card: string; readonly picked: boolean };
 
+/**
+ * A way in to cards behind a control (a click's `via`, page.ts) pressed by a way: the controls pressed, how many cards
+ * offered it opened (`opened`), and whether its ways back (`[data-control="back"]`) left the game where it was (`back`).
+ */
+export type BehindTry = { readonly frame: string; readonly via: readonly string[]; readonly opened: number; readonly back: boolean };
+
 /** One way's walk over the frames it took. */
 export type WayRead = {
   readonly way: Way;
@@ -311,6 +317,8 @@ export type WayRead = {
   readonly frames: readonly string[];
   readonly spots: readonly WalkedSpot[];
   readonly picks: readonly PickTry[];
+  /** The ways in to cards behind a control it pressed (absent in a read made before they were). */
+  readonly behind?: readonly BehindTry[];
   /** Spots in sight past the sample (`SAMPLE` in loops/explain-facts.ts): by kind, how many were passed over. */
   readonly sampledOut: Readonly<Record<string, number>>;
   /** Why the way walked nothing, where it could not (WebKit would not start, a frame would not load). */
@@ -318,8 +326,8 @@ export type WayRead = {
   readonly failed: readonly string[];
 };
 
-/** A frame's marks, read at the desk's full size. */
-export type MarksFrame = { readonly frame: string; readonly kind: string | null; readonly tags: readonly string[]; readonly marks: MarksRead };
+/** A frame's marks, read at the desk's full size; `behind`, how many legal actions it draws behind a control (a click's `via`). */
+export type MarksFrame = { readonly frame: string; readonly kind: string | null; readonly tags: readonly string[]; readonly marks: MarksRead; readonly behind?: number };
 
 /** The facts index's `explain`: the marks of every frame and the ways' walks over the frames at rest. */
 export type ExplainIndex = {
