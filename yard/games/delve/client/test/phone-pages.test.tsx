@@ -35,7 +35,7 @@ import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, TRADER_LINE_FACE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
-import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, choiceLine, forgeRaises, forgeShort, offerWords, removalLine, traderLine } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
@@ -405,7 +405,8 @@ describe("the words for the hand that plays", () => {
     const s = { w: 844, h: 390 };
     const touch = onPhone(firstFight(), s, "touch").markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
-    expect(touch).toContain(PEEK_LINE_TOUCH);
+    // A hand card's raised face is a tap away on a phone (delve-merge mend r1: `HAND_PEEK_TOUCH`).
+    expect(touch).toContain(HAND_PEEK_TOUCH);
     expect(touch).not.toContain(PEEK_LINE);
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
@@ -951,5 +952,15 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       // One seam chip on the page.
       expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
     }
+  });
+
+  // Regression (verify-r1): a hand tab's words said "Hold it to see it raised.", and a hold on it opened those words
+  // only; its tap picks it up, and its sheet shows it raised.
+  it("tells a finger that a tap on a hand card shows it raised", () => {
+    const { markup } = onPhone(firstFight(), { w: 844, h: 390 }, "touch");
+    const tabs = tagsWith(markup, { "data-tab": null });
+    const raising = tabs.filter((t) => t.includes(html(HAND_PEEK_TOUCH)));
+    expect(raising.length).toBeGreaterThan(0);
+    for (const t of tabs) expect(t).not.toContain(html(PEEK_LINE_TOUCH));
   });
 });

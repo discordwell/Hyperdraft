@@ -22,7 +22,7 @@ import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD, TAB_PIP, phoneHandSlots } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
-import { useSaid } from "./words.tsx";
+import { HAND_SAYS, useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
 export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced };
@@ -32,7 +32,7 @@ export const TAB_GHOST = { w: 88, h: 123 } as const;
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
 function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
-  const tip = useSaid(props.item.faced.said, { acts: true });
+  const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
   const { item, r } = props;
   const pips = Array.from({ length: Math.max(1, item.width) }, (_, i) => i);
   const style: CSSProperties = {
