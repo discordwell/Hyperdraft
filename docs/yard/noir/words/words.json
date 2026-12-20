@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1536,
+  "kept": 1559,
   "rewritten": 743,
   "cut": 65,
   "added": 7,
-  "before": 12180,
-  "after": 11192
+  "before": 12234,
+  "after": 11246
  },
  "entries": [
   {
@@ -14948,6 +14948,97 @@
    "section": "chrome"
   },
   {
+   "key": "content.cards[shorthand].name",
+   "old": "Shorthand",
+   "new": "Shorthand",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[weed_out].name",
+   "old": "Weed Out",
+   "new": "Weed Out",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[by_the_book].name",
+   "old": "By the Book",
+   "new": "By the Book",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[see_through_him].name",
+   "old": "See Through Him",
+   "new": "See Through Him",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[the_big_picture].name",
+   "old": "The Big Picture",
+   "new": "The Big Picture",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[public_record].name",
+   "old": "Public Record",
+   "new": "Public Record",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[breakthrough].name",
+   "old": "Breakthrough",
+   "new": "Breakthrough",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[blue_pencil].name",
+   "old": "Blue Pencil",
+   "new": "Blue Pencil",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[midnight_oil].name",
+   "old": "Midnight Oil",
+   "new": "Midnight Oil",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[jack_of_all_trades].name",
+   "old": "Jack of All Trades",
+   "new": "Jack of All Trades",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[private_collection].name",
+   "old": "Private Collection",
+   "new": "Private Collection",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[closing_argument].name",
+   "old": "Closing Argument",
+   "new": "Closing Argument",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[the_whole_story].name",
+   "old": "The Whole Story",
+   "new": "The Whole Story",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
    "key": "content.cards[telegraphed].name",
    "old": "Telegraphed",
    "new": "Telegraphed",
@@ -15014,6 +15105,76 @@
    "key": "content.cards[filing_system].name",
    "old": "Filing System",
    "new": "Filing System",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[called_shot].name",
+   "old": "Called Shot",
+   "new": "Called Shot",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[mean_streak].name",
+   "old": "Mean Streak",
+   "new": "Mean Streak",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[knock_heads].name",
+   "old": "Knock Heads",
+   "new": "Knock Heads",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[shake_him_down].name",
+   "old": "Shake Him Down",
+   "new": "Shake Him Down",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[stool_pigeon].name",
+   "old": "Stool Pigeon",
+   "new": "Stool Pigeon",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[spotter].name",
+   "old": "Spotter",
+   "new": "Spotter",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[cast_a_wide_net].name",
+   "old": "Cast a Wide Net",
+   "new": "Cast a Wide Net",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[shell_game].name",
+   "old": "Shell Game",
+   "new": "Shell Game",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[get_it_in_writing].name",
+   "old": "Get It in Writing",
+   "new": "Get It in Writing",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[double_entry].name",
+   "old": "Double Entry",
+   "new": "Double Entry",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },

@@ -6,9 +6,9 @@
 // and the burned cards become damage; Airtight Case is uncommon, and Throw the Book at Him's upgrade no longer
 // Exhausts.
 
-import type { CardDef, Count, Effect, Passives } from "@yard/core";
+import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, block, damage, draw, face, fill, gainEnergy } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy } from "../dsl.ts";
 
 const otherCards: Count = { count: "differentSymbols", in: "otherCards" };
 const exhausted: Count = { count: "exhausted" };
@@ -26,6 +26,19 @@ const airtightCase: Passives = {
 const method: Passives = { triggers: [{ on: "hunch", when: null, effect: [{ op: "gainGrit", n: 3 }] }], statics: [] };
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
+
+// The doubled pool (plan 2026-12-19, section 4, Scholar): a Habit's own play text (form F5: the Habit is in play first,
+// so an upgraded face's own Fill sets off its own "Whenever a step fills").
+const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
+const atLeast = (of: Count, n: number): Condition => ({ cond: "compare", of, atLeast: n });
+const ifThen = (cond: Condition, ...then: Effect): Effect => [{ op: "if", cond, then, else: [] }];
+const filled: Count = { count: "filledSteps" };
+const inHand: Count = { count: "differentSymbols", in: "hand" };
+const perOther = (per: number) => ({ base: 0, per, of: otherCards });
+const onHunch = (...effect: Effect): Passives => ({ triggers: [{ on: "hunch", when: null, effect }], statics: [] });
+const bigPicture = (times: number) => onHunch(damage(10, { times, target: allEnemies }));
+const privateCollection = onHunch(...nextTurn(draw({ base: 0, per: 1, of: filled })));
+const closingArgument: Passives = { triggers: [{ on: "playerStepFilled", optional: false, when: null, effect: [damage(14, { target: allEnemies })] }], statics: [] };
 
 export const scholarCards: readonly CardDef[] = [
   {
@@ -95,5 +108,79 @@ export const scholarCards: readonly CardDef[] = [
     id: cardId("mind_palace"), name: "Mind Palace", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "wild"],
     base: { ...face(2, []), passives: { triggers: [], statics: [{ mod: "hunchThreshold", n: 3 }] } },
     upgraded: { ...face(1, []), passives: { triggers: [], statics: [{ mod: "hunchThreshold", n: 3 }] } },
+  },
+  // The doubled pool (plan 2026-12-19, section 4, Scholar): 13 more, in the plan's order.
+  {
+    // A plain common with three symbols, most of a Hunch spent. Upgraded the next card played has Both (S9).
+    id: cardId("shorthand"), name: "Shorthand", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "key", "book"],
+    base: face(1, [block(5), draw(1)]),
+    upgraded: face(1, [block(5), draw(1), { op: "giveBoth" }]),
+  },
+  {
+    id: cardId("weed_out"), name: "Weed Out", rarity: "common", archetype: "scholar", type: "skill", symbols: ["wild"],
+    base: face(1, [{ op: "exhaustFromHand", n: 1 }, block({ base: 4, per: 2, of: exhausted })]),
+    upgraded: face(1, [{ op: "exhaustFromHand", n: 2 }, block({ base: 4, per: 2, of: exhausted })]),
+  },
+  {
+    // Form F0: the second part lands on the next enemy if the first took the target down.
+    id: cardId("by_the_book"), name: "By the Book", rarity: "common", archetype: "scholar", type: "attack", symbols: ["boot", "lens", "book"],
+    base: face(1, [damage(8), ...ifThen(atLeast(filled, 2), damage(8))]),
+    upgraded: face(1, [damage(8), ...ifThen(atLeast(filled, 2), damage(8, { times: 2 }))]),
+  },
+  {
+    id: cardId("see_through_him"), name: "See Through Him", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips", "key", "book"],
+    base: face(1, [apply("exposed", perOther(1))]),
+    upgraded: face(1, [apply("exposed", perOther(1), allEnemies)]),
+  },
+  {
+    // The Scholar's second power (economy.powers). The upgrade's "Draw 1 card." is not the plan's: with only "twice",
+    // lint 13 found no state that tells the faces apart (no Hunch comes between the Habit landing and the turn's end
+    // with nothing spent). The draw finds a symbol toward this turn's Hunch.
+    id: cardId("the_big_picture"), name: "The Big Picture", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book"],
+    base: habit(1, bigPicture(1)),
+    upgraded: habit(1, bigPicture(2), [draw(1)]),
+  },
+  {
+    // One hit to each enemy, its number grown by the hand's spread, so Grit and Exposed count once on each.
+    id: cardId("public_record"), name: "Public Record", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["book"],
+    base: face(2, [damage({ base: 0, per: 6, of: inHand }, { target: allEnemies })]),
+    upgraded: face(2, [apply("exposed", 1, allEnemies), damage({ base: 0, per: 6, of: inHand }, { target: allEnemies })]),
+  },
+  {
+    id: cardId("breakthrough"), name: "Breakthrough", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["lens"],
+    base: face(1, [gainEnergy({ base: 0, per: 1, of: filled })], ["exhaust"]),
+    upgraded: face(1, [fill(1), gainEnergy({ base: 0, per: 1, of: filled })], ["exhaust"]),
+  },
+  {
+    id: cardId("blue_pencil"), name: "Blue Pencil", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["book"],
+    base: face(1, [{ op: "exhaustFromHand", n: 2 }, ...ifThen(atLeast(exhausted, 4), fill(1))]),
+    upgraded: face(1, [{ op: "exhaustFromHand", n: 2 }, ...ifThen(atLeast(exhausted, 4), fill(2))]),
+  },
+  {
+    // The Scholar's Drink card: three symbols, so spent it is most of a Hunch and adds no Drunk.
+    id: cardId("midnight_oil"), name: "Midnight Oil", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["lens", "lips", "book"],
+    base: face(0, [...nextTurn(draw(2)), drink(1)]),
+    upgraded: face(0, [...nextTurn(draw(2), gainEnergy(1)), drink(1)]),
+  },
+  {
+    id: cardId("jack_of_all_trades"), name: "Jack of All Trades", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["book", "wild"],
+    base: face(0, [gainEnergy(perOther(1))], ["exhaust"]),
+    upgraded: { ...face(0, [gainEnergy(perOther(1))], ["exhaust"]), spent: nextTurn(gainEnergy(1)) },
+  },
+  {
+    id: cardId("private_collection"), name: "Private Collection", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book", "wild"],
+    base: habit(1, privateCollection, [draw(1)]),
+    upgraded: habit(1, privateCollection, [fill(1), draw(1)]),
+  },
+  {
+    // Upgraded its own Fill is a step filling, and the Habit is in play to hear it (F5).
+    id: cardId("closing_argument"), name: "Closing Argument", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["boot", "book"],
+    base: habit(1, closingArgument),
+    upgraded: habit(1, closingArgument, [fill(1)]),
+  },
+  {
+    id: cardId("the_whole_story"), name: "The Whole Story", rarity: "rare", archetype: "scholar", type: "skill", symbols: ["boot", "key", "book"],
+    base: face(2, [draw(3), ...ifThen(atLeast(otherCards, 4), fill(3))], ["exhaust"]),
+    upgraded: face(2, [draw(3), ...ifThen(atLeast(otherCards, 3), fill(3))], ["exhaust"]),
   },
 ];

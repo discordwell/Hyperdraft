@@ -789,16 +789,19 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
     const nowhere = habit("Nowhere to Run+", [onEnemy("shaken", [apply("exposed", 1, { sel: "subject" })])]);
     expect(rings(planted([nowhere]))).toEqual(["Billy Club + Nowhere to Run+"]);
     // Bleeding to Grit to Exposed, and Exposed back to Bleeding through Billy Club's Shaken: a ring of four, no pair. Word
-    // Gets Around, the pool's one edge from a status to another (Exposed to Bleeding), closes a second ring through Hot
-    // Head and Cool Head, so it is read in the same knot.
+    // Gets Around, the pool's edge from a status to another (Exposed to Bleeding), closes a second ring through Hot Head
+    // and Cool Head, and Mean Streak, the pool's edge from your Grit to Bleeding, a third through Hot Head, so both are
+    // read in the same knot.
     const chain = [
       habit("Bleeder", [onEnemy("shaken", [apply("bleeding", 1, { sel: "subject" })])]),
       habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
       habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
     ];
-    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Word Gets Around"]);
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Word Gets Around"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
-    expect(rings(planted([chain[0]!, chain[1]!, enemysOnly]))).toEqual([]);
+    // Cool Head heard only for an enemy's Grit breaks the ring of four; Mean Streak and the planted Hot Head still close
+    // their own, your Grit to Bleeding and back.
+    expect(rings(planted([chain[0]!, chain[1]!, enemysOnly]))).toEqual(["Hot Head + Mean Streak"]);
   });
 });
 

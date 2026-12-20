@@ -53,8 +53,9 @@ const ROWS: readonly Row[] = SECTIONS.flatMap(([heading, section]) =>
   tableUnder(heading).map(([name, rarity, cost, type, symbols, text, upgraded]): Row => ({
     section,
     name: name!,
-    // Bridges print their pair where the others print a rarity: every bridge is uncommon.
-    rarity: section === "bridge" ? "uncommon" : rarity!.split(",")[0]!.trim().toLowerCase(),
+    // The doubled pool's bridges hold a common and a rare too, so their table prints a rarity as the others do, and its
+    // pair further along.
+    rarity: rarity!.split(",")[0]!.trim().toLowerCase(),
     drink: rarity!.includes("drink"),
     cost: Number(cost),
     type: type!.toLowerCase(),
@@ -91,8 +92,8 @@ const CARD_FILES: readonly CardFile[] = [
   { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards, rarity: [8, 14, 4], symbols: 39, wild: 5, pocket: 0 },
   { file: "cards/grifter.ts", archetype: "grifter", cards: grifterCards, rarity: [8, 14, 4], symbols: 39, wild: 4, pocket: 0 },
   { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [8, 14, 4], symbols: 42, wild: 4, pocket: 4 },
-  { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [4, 7, 2], symbols: 23, wild: 3, pocket: 0 },
-  { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [0, 10, 0], symbols: 20, wild: 0, pocket: 0 },
+  { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [8, 14, 4], symbols: 49, wild: 6, pocket: 0 },
+  { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [2, 17, 1], symbols: 40, wild: 0, pocket: 0 },
   { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [5, 3, 0], symbols: 9, wild: 2, pocket: 0 },
   { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [5, 7, 5], symbols: 20, wild: 6, pocket: 0 },
 ];
