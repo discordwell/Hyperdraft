@@ -28,7 +28,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
-5. A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.
+5. A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own "Whenever".
 6. **Exhaust:** after you play this card, or after it is Exhausted from your hand by an effect, it leaves your deck until the encounter ends.
 7. **Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.
 8. **Pocket:** if this card is still in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.
@@ -966,3 +966,4 @@ The engine forms the doubled pool's cards and relics are built on, ahead of the 
 - **Rule 2: a wild counts where a text names a card by its symbol** (F2). "Whenever you spend a boot card" pays for a card that shows a boot or a wild, so a boot an effect made wild still pays it (rule 151), and a card spent with dead symbols under Open Tab shows 1 wild and pays it too. "Whenever you spend a Drink card" pays for a card with a Drink.
 - **Your Block is a count** (F3), the number on screen: "Deal damage equal to your Block.", "if you have 10 or more Block". Damage at the end of your turn that defeats an enemy settles as any other hit does (rule 69), and what watches for a defeat on your turn happens.
 - **"Whenever you gain Grit"** (F4): a trigger on Grit put on you says it as every card does, "gain". It fires however you gain it: a card, a Spent: text, a relic.
+- **Rule 5: a Habit is in play from the moment you play it** (F5). What it does as you play it can set off its own "Whenever": Short Fuse's own 2 Grit deals its 6 damage to all enemies, and a Habit that scries as you play it already listens for the scry. It counts after the Habits already in play (rule 13). Before, a Habit joined play only once its text had finished; no Habit had text of its own to play then.

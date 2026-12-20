@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
-import { cardId, observe, relicId } from "@yard/core";
-import { DUMMY, POST, attackCard, caseOf, edit, end, enc, gameWith, play, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardId, observe, relicId, withTuning } from "@yard/core";
+import { DUMMY, POST, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeepAll, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const relic = (id: string, statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } });
@@ -175,5 +175,93 @@ describe("F4: a trigger on your Grit reads 'Whenever you gain Grit', and fires h
 
   it("another status put on you does not", () => {
     expect(hp(play(g, s0(), 3))).toBe(200);
+  });
+});
+
+describe("F5: a Habit is in play from the moment you play it (rule 5), so its own text can set off its own Whenever", () => {
+  const allEnemies = { sel: "allEnemies" } as const;
+  const both = (id: string, cost: number, base: { effect: Effect; passives: Passives }, upgraded: { effect: Effect; passives: Passives }): CardDef => ({
+    id: cardId(id), name: id, rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"],
+    base: { cost, keywords: [], ...base }, upgraded: { cost, keywords: [], ...upgraded },
+  });
+  const onGrit: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: allEnemies }] };
+  const onDefeat = (effect: Effect): Trigger => ({ on: "enemyDefeated", when: null, effect });
+  /** Short Fuse, from the plan: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies." Upgraded, and "Whenever an enemy is defeated or flees on your turn, gain 1 Grit." */
+  const SHORT_FUSE = both(
+    "f5_short_fuse", 2,
+    { effect: [{ op: "gainGrit", n: 2 }], passives: { triggers: [onGrit], statics: [] } },
+    { effect: [{ op: "gainGrit", n: 2 }], passives: { triggers: [onGrit, onDefeat([{ op: "gainGrit", n: 1 }])], statics: [] } },
+  );
+  /** Keep an Eye Out upgraded, from the plan: "Scry 2. Whenever you scry, gain 3 Block." */
+  const KEEP_AN_EYE_OUT = habit("f5_keep_an_eye_out", { triggers: [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }], statics: [] }, [{ op: "scry", n: 2 }]);
+  /** Word Gets Around upgraded, from the plan: "Apply 2 Exposed to all enemies. Whenever you apply Exposed to an enemy, apply 4 Bleeding to it." */
+  const WORD_GETS_AROUND = habit(
+    "f5_word_gets_around",
+    { triggers: [{ on: "statusApplied", to: "enemy", status: "exposed", when: null, effect: [{ op: "applyStatus", status: "bleeding", stacks: 4, target: { sel: "subject" } }] }], statics: [] },
+    [{ op: "applyStatus", status: "exposed", stacks: 2, target: allEnemies }],
+  );
+  /** Closing Argument upgraded, from the plan: "Fill 1. Whenever a step fills, deal 14 damage to all enemies." */
+  const CLOSING_ARGUMENT = habit("f5_closing_argument", { triggers: [{ on: "playerStepFilled", optional: false, when: null, effect: [{ op: "damage", amount: 14, times: 1, target: allEnemies }] }], statics: [] }, [{ op: "fill", n: 1 }]);
+  /** Master Plan's old upgrade rewritten, from the plan: "Draw 3 cards. Each card you draw is Paired." */
+  const MASTER_PLAN = habit("f5_master_plan", { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] }, [{ op: "draw", n: 3 }]);
+  /** Back Alley Rules' old upgrade rewritten, from the plan: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card." */
+  const BACK_ALLEY_RULES = habit("f5_back_alley_rules", { triggers: [onDefeat([{ op: "gainEnergy", n: 1 }, { op: "draw", n: 1 }])], statics: [] }, [{ op: "damage", amount: 5, times: 1, target: allEnemies }]);
+  const GRIT = skill("f5_grit", ["lens"], [{ op: "gainGrit", n: 1 }]);
+  const STEPS = caseOf("forms_steps", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, ...ALL)] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+  const DUMMY_POST = caseOf("forms_dummy_post", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+  const filler = [sym("f5_lens", "lens"), sym("f5_lips", "lips"), sym("f5_key", "key"), sym("f5_book", "book"), sym("f5_boot", "boot")];
+  const g = gameWith({ cases: [POST_CASE, STEPS, DUMMY_POST], cards: [SHORT_FUSE, KEEP_AN_EYE_OUT, WORD_GETS_AROUND, CLOSING_ARGUMENT, MASTER_PLAN, BACK_ALLEY_RULES, GRIT, ...filler] });
+  /** The game as the other games play rule 5: a Habit in play only once its text has finished. */
+  const off = withTuning(g, { habitInPlayFirst: false });
+  const hp = (s: GameState) => enc(s).enemies.map((e) => [e.uid as number, e.hp]);
+  const both2 = <T>(f: (game: typeof g) => T): [T, T] => [f(g), f(off)];
+
+  it("Short Fuse: its own 2 Grit deals its 6 to all enemies, and a later gain of Grit deals 6 once", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_post", deck: deck("f5_short_fuse", "f5_grit") }), 1));
+    expect([hp(on), enc(on).player.statuses.grit]).toEqual([[[1, 194]], 2]);
+    expect([hp(was), enc(was).player.statuses.grit]).toEqual([[[1, 200]], 2]);
+    expect(enc(on).piles.habits).toEqual([1]);
+    expect(hp(play(g, on, 2))).toEqual([[1, 188]]);
+  });
+
+  it("Short Fuse upgraded: its 6 puts the Dummy down, the defeat gives 1 Grit, and that Grit deals 6 again", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: [{ card: "f5_short_fuse", upgraded: true }, ...NONE] }), 1));
+    expect([hp(on), enc(on).player.statuses.grit]).toEqual([[[2, 188]], 3]);
+    expect([hp(was), enc(was).player.statuses.grit]).toEqual([[[1, 5], [2, 200]], 2]);
+  });
+
+  it("Keep an Eye Out upgraded: it is in play while its own scry waits, so the answer gives its 3 Block", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_post", deck: deck("f5_keep_an_eye_out") }), 1));
+    expect(enc(on).pending?.choice.choice).toBe("scryPlace");
+    expect(enc(on).piles.resolving).toBe(1);
+    const answered = scryKeepAll(g, on);
+    expect([enc(answered).player.block, enc(answered).piles.habits]).toEqual([3, [1]]);
+    expect(enc(scryKeepAll(off, was)).player.block).toBe(0);
+  });
+
+  it("Word Gets Around upgraded: its own Exposed on each enemy brings 4 Bleeding", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_word_gets_around") }), 1));
+    expect(enc(on).enemies.map((e) => [e.statuses.exposed, e.statuses.bleeding])).toEqual([[2, 4], [2, 4]]);
+    expect(enc(was).enemies.map((e) => [e.statuses.exposed, e.statuses.bleeding])).toEqual([[2, 0], [2, 0]]);
+  });
+
+  it("Closing Argument upgraded: its own Fill 1 fills a step, and the step deals its 14", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_steps", deck: deck("f5_closing_argument") }), 1));
+    expect(hp(on)).toEqual([[1, 186]]);
+    expect(hp(was)).toEqual([[1, 200]]);
+  });
+
+  it("Master Plan's rewritten upgrade: the three cards it draws are each Paired", () => {
+    const order = ["f5_master_plan", "f5_lens", "f5_lips", "f5_key", "f5_book", "f5_boot", "f5_lens", "f5_boot", ...NONE];
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_post", deck: order }), 1));
+    const drawn = (s: GameState) => enc(s).piles.hand.filter((h) => h.uid >= 6).map((h) => [h.uid as number, h.paired]);
+    expect(drawn(on)).toEqual([[6, true], [7, true], [8, true]]);
+    expect(drawn(was)).toEqual([[6, false], [7, false], [8, false]]);
+  });
+
+  it("Back Alley Rules' rewritten upgrade: its own 5 puts the Dummy down, which gives 1 energy and a card", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_back_alley_rules") }), 1));
+    expect([enc(on).player.energy, enc(on).piles.hand.length]).toEqual([3, 5]);
+    expect([enc(was).player.energy, enc(was).piles.hand.length]).toEqual([2, 4]);
   });
 });

@@ -133,7 +133,23 @@ function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: Re
 function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
   const can = triggerSourcesOf(es.game.content).get(on);
   if (can === undefined) return false;
-  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) || es.enc.enemies.some((e) => can.enemies.has(e.enemy));
+  const playing = habitPlaying(es);
+  return (
+    es.run.relics.some((r) => can.relics.has(r)) ||
+    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
+    (playing !== null && can.cards.has(cardOf(es.run, playing).card)) ||
+    es.enc.enemies.some((e) => can.enemies.has(e.enemy))
+  );
+}
+
+/**
+ * Rule 5 where the game puts a Habit in play first (Tuning.habitInPlayFirst, form F5): the Habit whose text is running,
+ * already in play; null otherwise, and always where the game does not.
+ */
+function habitPlaying(es: EncSim): CardUid | null {
+  const uid = es.enc.piles.resolving;
+  if (uid === null || es.game.content.tuning.habitInPlayFirst !== true) return null;
+  return defOf(es.game, es.run, uid).type === "habit" ? uid : null;
 }
 
 /** The passives of a Habit in play, at its upgrade level. */
@@ -145,12 +161,15 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
 
 /**
  * Visits passives in rule 13 order: relics in the order got, then Habits in
- * the order played. The source is built only when asked for, because these
- * lookups run on every step of a search (the bot engineer's profile: 14%).
+ * the order played, the one being played last where the game puts it in play
+ * first (F5). The source is built only when asked for, because these lookups
+ * run on every step of a search (the bot engineer's profile: 14%).
  */
 function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
   for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
   for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
+  const playing = habitPlaying(es);
+  if (playing !== null) visit(habitPassives(es, playing), () => ({ src: "habit", card: playing }));
 }
 
 type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
@@ -175,10 +194,15 @@ function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly reli
  * walking every static (Her Mark 5: the trace gate's slowest items spent a tenth of their time walking them).
  */
 function mayHold(es: EncSim, kind: StaticModKind): boolean {
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return false;
+  const playing = habitPlaying(es);
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
   const can = staticSourcesOf(es.game.content).get(kind);
   if (can === undefined) return false;
-  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card));
+  return (
+    es.run.relics.some((r) => can.relics.has(r)) ||
+    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
+    (playing !== null && can.cards.has(cardOf(es.run, playing).card))
+  );
 }
 
 /** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */

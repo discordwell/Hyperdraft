@@ -788,6 +788,13 @@ export type Tuning = {
    */
   readonly repeatHitsRetarget?: boolean;
   /**
+   * Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
+   * as you play it can set off its own "Whenever" (Short Fuse's own 2 Grit deals its 6). While its text runs it is in
+   * `piles.resolving`, read after the Habits already in play (rule 13); it joins `piles.habits` as its text finishes.
+   * Absent or false: a Habit is in play only once its text has finished, as the other games play it.
+   */
+  readonly habitInPlayFirst?: boolean;
+  /**
    * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
    * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
    * in again with no step filled since it last came (its first coming counts), each of its enemies comes with `grit`

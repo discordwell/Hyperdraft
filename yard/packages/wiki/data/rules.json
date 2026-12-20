@@ -321,7 +321,7 @@
     {
       "n": 5,
       "section": "2.1",
-      "text": "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
+      "text": "A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own \"Whenever\".",
       "order": false,
       "terms": [],
       "cites": []

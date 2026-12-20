@@ -13,7 +13,7 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
+import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, Trigger, WaveTurn } from "@yard/core";
 import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
@@ -692,6 +692,59 @@ describe("rule 70 (LN447): a card's later hits at its target are never lost", ()
   it("catches the cards of a game that does not re-aim", () => {
     const planted: Content = { ...content, tuning: { ...content.tuning, repeatHitsRetarget: false } };
     expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Telegraphed", "Double Cross", "Sucker Punch"]));
+  });
+});
+
+describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in play as it is played", () => {
+  // The referee's reading of the doubled pool (M9): a Habit joined play only after its text had finished, so a Habit
+  // whose text is the thing its "Whenever" watches for ("Gain 2 Grit. Whenever you gain Grit, ...") would never set it
+  // off. Tuning.habitInPlayFirst puts it in play first; a game without it must hold no such Habit.
+  const grit = "grit";
+  const enemyAim = new Set(["chosen", "allEnemies", "named"]);
+  /** The operations a play does now: `if` branches included, a delayed effect not (it happens next turn, the Habit in play). */
+  const nowOps = (e: Effect): Op[] => e.flatMap((op) => (op.op === "if" ? [op, ...nowOps(op.then), ...nowOps(op.else)] : [op]));
+  const setsOff = (effect: Effect, t: Trigger): boolean =>
+    nowOps(effect).some((op) => {
+      switch (t.on) {
+        case "statusApplied":
+          if (t.by === "enemy") return false;
+          if (t.to === "player") return (op.op === "gainGrit" && (t.status ?? grit) === grit) || (op.op === "applyStatus" && (op.target.sel === "player" || op.target.sel === "self") && (t.status ?? op.status) === op.status);
+          return op.op === "applyStatus" && enemyAim.has(op.target.sel) && (t.status ?? op.status) === op.status;
+        case "scried":
+          return op.op === "scry";
+        case "cardDrawn":
+        case "cardDrawnPaired":
+          return op.op === "draw";
+        case "enemyDefeated":
+          return op.op === "damage" && op.target.sel !== "player";
+        case "playerStepFilled":
+          return op.op === "fill" && (op.on === "optional") === t.optional;
+        default:
+          return false;
+      }
+    });
+  const lostStarts = (c: Content): string[] =>
+    c.tuning.habitInPlayFirst === true
+      ? []
+      : Object.values(c.cards).flatMap((d) => (d.type === "habit" && [d.base, d.upgraded].some((f) => f.passives.triggers.some((t) => setsOff(f.effect, t))) ? [d.name] : []));
+
+  it("Her Mark puts a Habit in play first, so none is lost", () => {
+    expect(content.tuning.habitInPlayFirst).toBe(true);
+    expect(lostStarts(content)).toEqual([]);
+  });
+
+  it("catches the Habits of a game that does not, and passes a play text its Whenever does not watch for", () => {
+    const habit = (name: string, effect: Effect, triggers: Trigger[]): CardDef => {
+      const f = { cost: 1, keywords: [], effect, passives: { triggers, statics: [] } };
+      return { id: cardId(`f5_${name.toLowerCase().replace(/[^a-z]+/g, "_")}`), name, rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"], base: f, upgraded: f };
+    };
+    const planted = [
+      habit("Short Fuse", [{ op: "gainGrit", n: 2 }], [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: { sel: "allEnemies" } }] }]),
+      habit("Keep an Eye Out+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
+      habit("Block and Draw", [{ op: "block", amount: 3 }], [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }]),
+    ];
+    const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: { ...content.cards, ...Object.fromEntries(planted.map((d) => [d.id, d])) } };
+    expect(lostStarts(off)).toEqual(["Short Fuse", "Keep an Eye Out+"]);
   });
 });
 

@@ -152,6 +152,22 @@ describe("bible part 4: cards that use section 10's additions", () => {
   });
 });
 
+describe("a Habit's own text, before its passives (F5: it is in play as that text happens)", () => {
+  const withText = (effect: Effect, passives: Passives): HabitCardDef => ({ ...habit(passives), base: { cost: 2, keywords: [], effect, passives }, upgraded: { cost: 2, keywords: [], effect, passives } });
+  it.each<[string, Effect, Passives, string]>([
+    [
+      "Short Fuse (F4, F5)",
+      [{ op: "gainGrit", n: 2 }],
+      { triggers: [on("statusApplied", [dmg(6, 1, allEnemies)], { to: "player", status: "grit" })], statics: [] },
+      "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies.",
+    ],
+    ["Keep an Eye Out upgraded (F5, V24)", [{ op: "scry", n: 2 }], { triggers: [on("scried", [block(3)])], statics: [] }, "Scry 2. Whenever you scry, gain 3 Block."],
+    ["Closing Argument upgraded (F5, V26)", [fill(1)], { triggers: [on("playerStepFilled", [dmg(14, 1, allEnemies)], { optional: false })], statics: [] }, "Fill 1. Whenever a step fills, deal 14 damage to all enemies."],
+  ])("%s", (_name, effect, passives, text) => {
+    expect(T(withText(effect, passives))).toBe(text);
+  });
+});
+
 describe("bible part 4: relics that use section 10's additions", () => {
   const sl = (delta: number): Op => ({ op: "spendLimit", delta, lasts: "turn" });
   it.each<[string, RelicDef, string]>([
