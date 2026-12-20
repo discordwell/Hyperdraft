@@ -125,7 +125,7 @@
       "follow": null
     },
     "T6": {
-      "status": "running",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "amend-packet",
@@ -135,9 +135,9 @@
       ],
       "run": "wf_2ef15284-f47",
       "started": "2026-12-20T04:34:23.734Z",
-      "progress": "2026-12-20T04:34:23.734Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-20T10:25:37.399Z",
+      "merged": "f3482e2177b56b7552c3a5309b768aad1e173897",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -159,9 +159,9 @@
       "listed": {
         "bands": [],
         "defects": [
-          "Nearness to the yard's other looks has no harness measure, so LN526 (5) is read by hand, and by hand the kept look is under the line to last-train on both readings. (waits on ask T6-look-near)",
-          "The stage's end will fault the three drafts' code under yard/games/only-skating/look/ as outside the lane's paths. (waits on ask T6-look-paths)",
-          "The look is not on the shell's stage yet: every trick is one blend, the shell's own colours sit over the look, and bloom and grain are left out. (waits on ask T6-cinema-pose, T6-cinema-colours, T6-cinema-pass)"
+          "Findings 1 to 3 wait for the fixer: the Last Park's joint lines, her changes in a fight, the Receiver's outline.",
+          "The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint. (waits on ask T6-kept-result)",
+          "Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens. (waits on ask T6-look-near)"
         ],
         "pictures": [],
         "advisories": []
@@ -170,7 +170,7 @@
       "carried": []
     },
     "T3": {
-      "status": "pending",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "again",
@@ -179,14 +179,14 @@
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:37:31.483Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T12:51:59.428Z",
+      "merged": "16dda6b27f889bf29fd227a358c353e57c7310e0",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -197,20 +197,25 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T10:30:40.497Z",
         "cost": null,
-        "read": null
+        "read": 5
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Core pays one coin figure a tier and has no card sold only at the shop, so promises 34 and 35 (LN540, LN538) cannot be built; the page's table of what core lacks missed both. (waits on ask T3-coin-shop)",
+          "The codex arm cannot be built, so both attempts cannot play as variants (LN636), until the harness answers the Bailiff's line, the Rest's service, the reward's first card and how a check reads an arm. (waits on ask T3-judge-line, T3-rest-service, T3-reward-first, T3-arm-read)",
+          "Act 4 and both arms' prices wait on core: a fourth act and a verb that takes from her most health. (waits on ask T2-fourth-act, T3-most-health)",
+          "Cans, two more hard fights and the Lantern Men wait on their asks. (waits on ask T3-cans, T3-page-adds)"
+        ],
         "pictures": [],
         "advisories": []
       },
       "follow": null
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "again",
@@ -218,15 +223,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:37:31.483Z",
+      "run": "wf_f9833b93-d77",
+      "started": "2026-12-20T12:55:48.589Z",
+      "progress": "2026-12-20T12:55:48.589Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -495,7 +500,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4, T6",
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,

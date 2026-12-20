@@ -2046,3 +2046,4 @@
 {"at":"2026-12-20T06:56:31.221Z","key":"gate|A4|r3","event":"gate","stage":"A4","round":3,"blocking":[],"soft":["content.act-seams"],"bands":["content.core-share","content.counts-explained"],"frozen":["content.boss-threatens"],"verdicts":"verdicts/A4.json"}
 {"at":"2026-12-20T06:56:31.221Z","key":"round|A4|r4","event":"round","stage":"A4","round":4,"role":"fix","why":"the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)"}
 {"at":"2026-12-20T06:56:31.221Z","key":"ready|A4|r4|p0","event":"ready","stage":"A4","round":4,"part":0,"work":"author","role":"fix"}
+{"at":"2026-12-20T07:15:53.640Z","key":"started|A4|r4|p0|wf_7c8a7568-4b0","event":"started","stage":"A4","round":4,"part":0,"work":"author","run":"wf_7c8a7568-4b0"}

@@ -685,8 +685,13 @@ export type SecondShelf = {
   readonly price?: { readonly markup: Bps; readonly byRarity?: never } | { readonly byRarity: ByRarity<number>; readonly markup?: never };
 };
 
-/** The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf where the game gives one. */
-export type FenceDef = { readonly cards: number; readonly relics: number; readonly halfPrice: number; readonly secondShelf?: SecondShelf };
+/**
+ * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
+ * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
+ * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
+ */
+export type FenceDef = { readonly cards: number; readonly relics: number; readonly halfPrice: number; readonly secondShelf?: SecondShelf; readonly stays?: "open" };
 
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)

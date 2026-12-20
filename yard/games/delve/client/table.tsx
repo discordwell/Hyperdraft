@@ -459,6 +459,16 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid))].sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number));
 }
 
+/**
+ * A foe of the page's fight by the one name it keeps there (DelveObs `foes`; ADDENDUM-16 item 2): as the log names it, on
+ * its plate and its figure's hover. The plates named every wolf "Starving Wolf" while the log said "Starving Wolf 2".
+ */
+export function foeNameIn(m: Pick<Model, "obs" | "shown">, e: Pick<EnemyView, "uid" | "name">): string {
+  const o = pageObs(m);
+  const newest = o === null || m.obs === null || !sameFight(o.inner, m.obs.inner) ? null : m.obs;
+  return [...(o?.foes ?? []), ...(newest?.foes ?? [])].find((f) => f.uid === (e.uid as unknown as number))?.name ?? e.name;
+}
+
 /** The foes the replay has brought in (none before the fight's start folds in), in the order they came. */
 export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
   const v = m.view?.inner.encounter ?? null;

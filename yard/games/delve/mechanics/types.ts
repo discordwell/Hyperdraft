@@ -487,6 +487,12 @@ export type CourseState = {
    * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
    */
   due?: CourseDue;
+  /**
+   * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
+   * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
+   * fall is told as it falls, so the Work says it then).
+   */
+  unfired?: number;
 };
 
 /** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */

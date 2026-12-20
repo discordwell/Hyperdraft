@@ -1084,6 +1084,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
   at?(obs: ObsOf<G>): BedAt;
   /** The bed under a page; null for none. */
   bed(page: PageKind, at: BedAt): string | null;
+  /**
+   * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
+   * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
+   * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
+   * played; a bed iOS refuses outside a press starts on the next press.
+   */
+  readonly loads?: "unlock" | "wanted";
 };
 
 /** Whether a client's table is one the shell can play (a `GameAudio`), not the first shape. */

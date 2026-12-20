@@ -18,6 +18,7 @@
 // stays the pack's own. The section "G2" at the end of this file holds the new shapes and names; the units own the
 // files the architect's report names and change this file only by asking for it in their report.
 
+import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -178,9 +179,11 @@ export type BeastObs = Observation & {
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
- * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all.
+ * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
+ * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540); absent after a
+ * plain fight.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean };
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss" } };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -389,8 +392,9 @@ export const VALUE = {
   hitsPast: "hits-past",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
-  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it. */
+  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it, and for its tier. */
   paid: "paid",
+  paidTier: "paid-tier",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,
@@ -592,6 +596,11 @@ export type ThingLineProps = {
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
   readonly pick: "runNow" | "lockOne" | null;
+  /**
+   * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
+   * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
+   */
+  readonly play?: ReactNode;
 };
 
 /**
@@ -633,8 +642,8 @@ export type Look = {
 //
 // What each new file exports (the stubs the architect wrote; each unit fills its own, the signatures stay):
 //
-// fixtures.ts   `ACTS_FIXTURE`, `RUTH_HELD`, `FIXTURE`, `onFixture`, `putOnFixture`, `gameOf`, `gameAt`, `ruthHeld`,
-//               `fixtureRun`, `atAct`: the three acts, carried in a state by a run flag (unit fixtures)
+// acts.ts       `RUTH_HELD`, `BOSSES_LATER`, `gameOf`, `gameAt`, `ruthHeld`, `packRun`, `atAct`: the game a page reads,
+//               and a state moved to a later act's start (G2's fixtures.ts, gone with A4's acts in the pack)
 // raised.tsx    `raisedOf`, `RaisedFace`: a card's raised face, shown anywhere a card is (unit fight)
 // seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
 // history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,

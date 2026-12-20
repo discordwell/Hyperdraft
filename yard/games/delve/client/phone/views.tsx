@@ -346,7 +346,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         </span>
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <WarePrice price={r.price} stock={stock} reach={props.k !== null} claims={costs} />
+        <WarePrice price={r.price} stock={stock} claims={costs} />
       </span>
     </>
   );

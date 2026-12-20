@@ -19,7 +19,7 @@
 // `RestedOver`, ask T7-rest-seen).
 //
 // G2 (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md): the pages read content through the run's game
-// (fixtures.ts `gameAt`), so a page on the three-act fixture finds its acts. A boss's trophies are headed by its room; a
+// (acts.ts `gameAt`), so a page finds its act. A boss's trophies are headed by its room; a
 // Rest room while Ruth is held is his own reading (story 6.4); Nan says her prices are up at Act 2's first hatch (story
 // 6.4); a won run ends on its last act's ending, else Act 1's close, then the video's end card, and either ending's last
 // page pins up the run's block; the deck drawer is sorted and shows raised faces on a toggle; every card a page draws
@@ -28,7 +28,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, caseSlots, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, onMap, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -53,11 +53,11 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { moreAhead } from "./behind.ts";
+import { byFlags, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
-import { gameAt, ruthHeld } from "./fixtures.ts";
+import { gameAt, ruthHeld } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -477,7 +477,7 @@ export function choiceParts(m: Model): { readonly things: readonly Offer[]; read
 
 /**
  * What each thing a stop offers says on its control and behind its hover: sleep and its heal, Ruth's page, the shop.
- * `held`: Ruth is held (fixtures.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
+ * `held`: Ruth is held (acts.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
  * has her book.
  */
 export function offerWords(what: Offer["what"], heal: number, held = false, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
@@ -603,14 +603,41 @@ function Run(props: Dressed) {
 type Offered = { readonly card: CardFaceView; readonly uid: number; readonly k: ActionKey | null };
 type TrophyOffered = { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null };
 
-/** The reward's controls: each card offered, each trophy offered, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly plain: readonly Legal<Shape>[] } {
+/** A room's bonus offered for its prize money (the cage's or-prize step, A4 r1): its name, its price and what it pays. */
+type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
+
+/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ card: f, uid: 1000 + i, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) })) : [];
   const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
-  return { cards, trophies, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k)]) };
+  const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
+  const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
+  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+}
+
+/**
+ * A room's bonus on its reward page (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up,
+ * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
+ * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
+ */
+function BonusOffer(props: { readonly b: BonusOffered }) {
+  const b = props.b;
+  const pays = b.gives === null ? "" : `: ${b.gives}`;
+  const tip = useTip({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${pays}.` });
+  return (
+    <ActionButton actionKey={b.k} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+      <Glyph name="liked" size={30} title="Bonus" />
+      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+          {b.name}
+        </span>
+        <span data-bonus-pays="" className="small">{`For ${b.price}${pays}`}</span>
+      </span>
+    </ActionButton>
+  );
 }
 
 /** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
@@ -702,10 +729,19 @@ const NAN_MOST = 220;
 /** Nan's picture beside her hatch's heading: as tall as the shop's room spares. */
 export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Math.round(roomH * 0.09)));
 
-/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), and what each cell paid. */
+/** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
+const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
+
+/** The pay's title: what the cells paid, and what the fight's tier paid on top. */
+export function paidTitle(p: Paid): string {
+  return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
+}
+
+/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay. */
 export function paidLine(p: Paid): string {
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
-  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.`;
+  const tier = p.tier === undefined ? "" : ` A ${TIER_SAID[p.tier.of].said} pays ${p.tier.n} more.`;
+  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
 /**
@@ -716,9 +752,9 @@ export function paidLine(p: Paid): string {
  */
 export function CellsPaid(props: { readonly paid: Paid }) {
   const p = props.paid;
-  const tip = useTip({ title: `${p.pay} prize money for your cells`, line: paidLine(p) }, { focusable: false });
+  const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   return (
-    <div {...tip} data-paid="" role="img" aria-label={`${p.pay} prize money for your cells`} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
       {p.cells.map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
@@ -735,6 +771,14 @@ export function CellsPaid(props: { readonly paid: Paid }) {
         <span>+</span>
         <span data-value-of={VALUE.paid}>{p.pay}</span>
       </span>
+      {p.tier !== undefined && (
+        <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
+          <span style={{ marginRight: 4 }}>{TIER_SAID[p.tier.of].label}</span>
+          <Glyph name="prize" size={22} />
+          <span>+</span>
+          <span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -762,6 +806,13 @@ function Reward(props: Dressed) {
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
               {parts.trophies.map((t) => (
                 <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
+              ))}
+            </div>
+          )}
+          {parts.bonus.length > 0 && (
+            <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+              {parts.bonus.map((b) => (
+                <BonusOffer key={b.k ?? b.name} b={b} />
               ))}
             </div>
           )}
@@ -1296,7 +1347,7 @@ const panelLines = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by
  * An ending picture's lines as captions (dress.tsx `captionsOf`): each in CAPTION_WORDS with its speaker's name, its
  * speaker named on its first; at most CAPTION_LINES captions a page, whole lines together where they stand in one, and a
  * line carried to a new page named again there. The ending is a page of its own, so `screen.dress` holds its captions to
- * CAPTION_WORDS: the fixture's Day One opens on a line of twenty words (bible a3-end).
+ * CAPTION_WORDS: Day One opens on a line of twenty words (bible a3-end).
  */
 export function pagesOfPicture(picture: string, lines: readonly Said[]): readonly EndingPage[] {
   const pages: Said[][] = [];
@@ -1321,7 +1372,7 @@ export function pagesOfPicture(picture: string, lines: readonly Said[]): readonl
 
 /**
  * The ending's pages, gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run); the last
- * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One on the fixture), each
+ * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One), each
  * picture its captions (`pagesOfPicture`); with none (the pack's one act), Act 1's close two lines a page as a scene says
  * them (content/map.ts `panelsOf`); then the video's end card, which offers the next one (screens.json "Death and
  * victory"). Lost: its report and his line on one page (the video stops before its end, story 8), and where the run
@@ -1345,8 +1396,8 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
  * The things of the hard rooms a run walked past that waited in its last fight and were caught there (story 6.2: "its
  * thing is at the gate in the last fight"; screens.json "Death and victory": "the hard rooms it left behind shown as
  * caught at the gate"), by name: each enemy the last act's last fight holds only by a walked-past room's flag the run
- * holds (content `MapRules.passed`, `EnemySlot.ifFlag`), its boss picked by the run's flags as the core picks it. None
- * where that fight reads no such flag (the pack's one act).
+ * holds (content `MapRules.passed`; behind.ts `byFlags`: a slot's `ifFlag`, or the gate's queue), its boss picked by
+ * the run's flags as the core picks it. None where that fight reads no such flag.
  */
 export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly string[] {
   const held = new Set<string>(o.run.flags);
@@ -1356,7 +1407,7 @@ export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly str
   const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
   const def = kase === undefined ? undefined : g.content.cases[kase];
   if (def === undefined) return [];
-  return caseSlots(def).flatMap((slot) => (slot.ifFlag !== undefined && passed.has(slot.ifFlag) && held.has(slot.ifFlag) ? [g.content.enemies[slot.enemy]?.name ?? String(slot.enemy)] : []));
+  return byFlags(g, def, new Set([...held].filter((f) => passed.has(f))));
 }
 
 /** What the gate's mark on the end card says behind its hover. */

@@ -19,6 +19,8 @@ import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../p
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
+import type { Came } from "../mechanics/course/names.ts";
+import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
@@ -327,6 +329,27 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
+/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
+const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+
+/**
+ * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
+ * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
+ * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ */
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
+  let foes = after.foes ?? before.foes ?? [];
+  if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
+    const came: Came[] = [...before.foes];
+    walk(blocksOf(log), (e) => {
+      if (e.e === "arrived" && !came.some((c) => c.uid === (e.enemy as number))) came.push({ uid: e.enemy, enemy: e.def, cast: e.cast });
+      return false;
+    });
+    foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
+  }
+  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -346,11 +369,27 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * ADDENDUM-12 part 5 (2026-12-19): the lane's pushed head a87f8dc1b (94bd…, and 9b1e… its ring-and-a-half), whose Trader
  * sold three cards and two keepsakes; a visit saved there keeps the stock it had, and the next visit is the head's. Its
  * saves are test/fixtures/lane-a87f8dc1b, made with that commit's own code.
+ * ADDENDUM-15 item 0 (2026-12-20): the hosted pin b5251c643 (9247…, and bad5… its ring-and-a-half). Its content was the
+ * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
+ * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
+ * ADDENDUM-15 (2026-12-20): every PLAYABLE head is hosted as soon as it is written, so a head lists its own hashes
+ * here before the stage moves its content. The hosted f3793bc54's (0528…, and 023e… its ring-and-a-half; the content
+ * of 78954b176, whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-f3793bc54, made at
+ * that commit's tree by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the
+ * head's own hash opens as stored (the shell asks no migration for it), so a head's listing changes nothing until its
+ * content moves.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602"]],
 ];
+
+/**
+ * The listed hashes of the builds whose map's `bench` stop was Keld's bench, a prize stop: the trunk's before the join
+ * (791f…, 31d4…), the shelf's pin (5669…, 2507…) and the hosted 36ecdf9d0 (df76…, efd8…). From a87f8dc1b on the stop is
+ * an event (A4 r3), and a save's own `met` says what its run did at each; only these have `benchBehind` carried.
+ */
+const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022bec6d89", "5669ff00d7cf546b", "25074b7df50055ca", "df7664bd9e0cf6c9", "efd8d8674528b367"]);
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
@@ -379,6 +418,9 @@ function namesHeld(g: Game, inner: GameState): boolean {
  * bench, the event "bench" of the head's pool, and an event is met once a run (course/events.ts `drawable`), so the run
  * does not meet Keld's Bench again at a later stop. A bench of an act before this one is not on the save's map and
  * cannot be read.
+ * ADDENDUM-15 follow-up (2026-12-20): only a save of a build whose bench was Keld's (`KELDS_BENCH`). It ran for every
+ * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
+ * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
  */
 export function benchBehind(inner: GameState): void {
   const map = inner.run.map;
@@ -431,7 +473,7 @@ export const engine: Engine<Shape> = {
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
-    benchBehind(inner);
+    if (KELDS_BENCH.has(previous)) benchBehind(inner);
     stoodCarried(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },
@@ -441,7 +483,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -468,7 +510,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),

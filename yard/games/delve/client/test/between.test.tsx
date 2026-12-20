@@ -89,7 +89,8 @@ const viewOf = (store: Store<Shape>, view: View<Shape>, model: Model = store.get
  * A page's words at rest, as the screen checks count them on a page that is not a fight (packages/shell/gfx/facts.ts
  * `wordsProblems`: its screen's words and its story's): neither rules text nor a tooltip, and story text counted. A4 r3
  * integrator (2026-12-19): the count skipped story text, so an event's page after its choice passed here at 22 and the
- * graphics loop's frame `cache` held 39 words on it, the opening line and what came of the choice both story.
+ * graphics loop's frame `cache` held 39 words on it, the opening line and what came of the choice both story. A4 r4
+ * fixer (2026-12-20): a card's face is the cards' words, as the walker reads `[data-card]`, not the screen's.
  */
 function wordsAtRest(markup: string): string[] {
   const atRest: string[] = [];
@@ -100,7 +101,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (m[1] === "/") skip.pop();
-    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg");
   }
   return atRest;
 }
@@ -435,6 +436,28 @@ describe("a keepsake offered", () => {
       }
     expect(greyed).toBeGreaterThan(5);
     expect(wrong).toEqual([]);
+  });
+});
+
+describe("the trader's page", () => {
+  // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
+  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Half price", "Only at Tansy's", three
+  // keepsakes and her removal's offer beside the line, and the graphics loop's frame `trader` held 32 words of 30.
+  it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
+    const s = frame(FRAME.trader);
+    const o = engine.observe(s);
+    if (s.inner.screen.screen !== "fence" || o.inner.screen.view !== "fence") throw new Error("the trader's frame stands at no trader");
+    const price = o.inner.screen.removalPrice;
+    const used: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, stock: { ...s.inner.screen.stock, removalUsed: true } } } };
+    const short: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: price - 1 } } };
+    const over: string[] = [];
+    for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
+      const page = pageOf(storeOf(at));
+      expect(drawn(page), name).toContain("Buy a card");
+      const words = wordsAtRest(page);
+      if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
+    }
+    expect(over).toEqual([]);
   });
 });
 
