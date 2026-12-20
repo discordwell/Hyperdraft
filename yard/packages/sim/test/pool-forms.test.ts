@@ -2,10 +2,10 @@
 // worth something to the run policy before any refit, and a condition prices it below the same thing without one.
 
 import { describe, expect, it } from "vitest";
-import type { RelicDef, RelicId, StaticMod } from "@yard/core";
+import type { RelicDef, RelicId, StaticMod, Trigger } from "@yard/core";
 import { PRIOR_RATES, relicFeatures } from "../src/index.ts";
 
-const relic = (statics: StaticMod[]): RelicDef => ({ id: "forms_relic" as RelicId, name: "Planted", rarity: "common", passives: { triggers: [], statics } });
+const relic = (statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: "forms_relic" as RelicId, name: "Planted", rarity: "common", passives: { triggers, statics } });
 
 describe("F1: a scry bonus with a condition", () => {
   it("is worth scry to the drafter, less than the same bonus always in force", () => {
@@ -13,5 +13,18 @@ describe("F1: a scry bonus with a condition", () => {
     const drunk = relicFeatures(relic([{ mod: "scryBonus", n: 2, when: { cond: "compare", of: { count: "drunk" }, atLeast: 2 } }]), 12, PRIOR_RATES)["scry"] ?? 0;
     expect(drunk).toBeGreaterThan(0);
     expect(drunk).toBeLessThan(always);
+  });
+});
+
+describe("F2: a trigger on a spent card that shows a symbol, or is a Drink card", () => {
+  const spent = (when: Trigger["when"]): Trigger => ({ on: "cardSpent", when, effect: [{ op: "gainGrit", n: 2 }] });
+  it("is worth its share of spends to the drafter: a symbol's more than a Drink card's, both less than every spend", () => {
+    const grit = (when: Trigger["when"]) => relicFeatures(relic([], [spent(when)]), 12, PRIOR_RATES)["grit"] ?? 0;
+    const every = grit(null);
+    const boot = grit({ cond: "subjectHas", has: "boot" });
+    const drink = grit({ cond: "subjectHas", has: "drink" });
+    expect(drink).toBeGreaterThan(0);
+    expect(boot).toBeGreaterThan(drink);
+    expect(every).toBeGreaterThan(boot);
   });
 });

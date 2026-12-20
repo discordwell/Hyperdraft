@@ -10,7 +10,7 @@ import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, 
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
-import type { Sym } from "./symbols.ts";
+import type { CardSymbol, Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 import type { TuningName } from "./tunings.ts";
 import type { Json, MechanicId } from "./mechanic.ts";
@@ -475,6 +475,11 @@ export type EffectCtx = {
    * and always where the game does not re-aim.
    */
   readonly fixedAim?: true;
+  /**
+   * On a `cardSpent` trigger's frame, the symbols the card was spent with (rule 21 step 1; V34c's 1 wild for a card with
+   * dead symbols), which a `subjectHas` condition reads (form F2). Absent elsewhere.
+   */
+  readonly shows?: readonly CardSymbol[];
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */

@@ -108,6 +108,13 @@ export type Condition =
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
   /**
+   * Form F2 of the doubled pool: the trigger's subject is a card that shows the symbol, a wild counting as any one
+   * (rules 2, 151), or (`drink`) a card with a Drink operation. Only where a card is the subject: Working Stiff's
+   * "Whenever you spend a boot card", Corkscrew's "Whenever you spend a Drink card". A spent card shows what it was
+   * spent with (V34c: a card with dead symbols, 1 wild).
+   */
+  | { readonly cond: "subjectHas"; readonly has: Sym | "drink" }
+  /**
    * Rule 181, read by a case's onClose effect: the case is closing passed by fighting, with a step left unfilled. The
    * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
    */

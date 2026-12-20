@@ -25,7 +25,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.1 Symbols and cards
 
 1. There are five symbols: boot, lens, lips, key and book, always listed in that order.
-2. A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
+2. A wild symbol counts as any one of the five where a step, a pair or a text such as "a boot card" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
 5. A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.
@@ -957,3 +957,10 @@ Measured on Hard against the reference as it now plays (the sim's expert, a boss
 ### 11.31 The doubled pool, form F0: a card's later hits (2026-12-19)
 
 - **Rule 70: the rest of a card's damage moves on.** Once the enemy a card targeted is down, its later hits, and a later damage part of the same card, hit the leftmost enemy instead (the owner, LN447: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well"). A status or an intent change aimed at the dead enemy still does nothing, and a count or condition on the target still reads it: "If this defeats the target" holds, and "if the target has Exposed" reads the enemy that died. Damage on all enemies, and a relic's or a Habit's at the enemy it names, still skips one that has died.
+
+### 11.32 The doubled pool, forms F1 to F6 (2026-12-19)
+
+The engine forms the doubled pool's cards and relics are built on, ahead of the cards.
+
+- **A scry bonus may hold only while a condition does** (F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more." The condition is read as each scry begins.
+- **Rule 2: a wild counts where a text names a card by its symbol** (F2). "Whenever you spend a boot card" pays for a card that shows a boot or a wild, so a boot an effect made wild still pays it (rule 151), and a card spent with dead symbols under Open Tab shows 1 wild and pays it too. "Whenever you spend a Drink card" pays for a card with a Drink.

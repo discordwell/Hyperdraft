@@ -30,8 +30,8 @@ export type HookEvent =
   | { readonly on: "statusApplied"; readonly subject: Subject; readonly status: StatusId; readonly by: EffectSource }
   | { readonly on: "anyStepFilled" }
   | { readonly on: "meterFull" }
-  /** `paired`: whether the card was Paired as it left the hand to be spent (V19). */
-  | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean }
+  /** `paired`: whether the card was Paired as it left the hand to be spent (V19); `shows`: the symbols it was spent with (F2). */
+  | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean; readonly shows: readonly CardSymbol[] }
   | { readonly on: "turnEnd" }
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
@@ -93,8 +93,10 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   const consider = (trigger: Trigger, source: TriggerSource): void => {
     if (!matches(trigger, source, event) || (only !== undefined && !only(source))) return;
-    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
-    firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
+    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand; F2's `subjectHas` reads
+    // the symbols it was spent with.
+    const ctx: EffectCtx = { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired };
+    firing.push({ trigger, source, ctx: event.on === "cardSpent" ? { ...ctx, shows: event.shows } : ctx });
   };
   // activeTriggers' order, with a trigger on another hook passed over before its source is built: a search leaf fires
   // hooks at every step, and building every trigger of every relic and Habit for each was its largest cost (Her Mark 5).

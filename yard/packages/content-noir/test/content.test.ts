@@ -3,8 +3,8 @@
 // Unit: noir content (U6).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, relicId, triggerFeedsItself } from "@yard/core";
+import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
@@ -427,6 +427,53 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     }
     for (const relic of Object.values(content.relics)) for (const t of relic.passives.triggers) triggers.push({ where: `relic ${relic.id}`, trigger: t });
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
+  });
+
+  describe("F2: a condition on the subject's symbols or Drink stands only where a card is the subject", () => {
+    // Hooks whose subject is a card (core triggers.ts subjectOf). Anywhere else `subjectHas` reads no card and never holds.
+    const CARD_HOOKS: ReadonlySet<string> = new Set(["cardSpent", "cardDrawn", "cardDrawnPaired", "drinkPlayed", "cardMissed"]);
+    const readsSubject = (conds: readonly Condition[]) => conds.some((x) => x.cond === "subjectHas");
+    const condsIn = (e: Effect): Condition[] => opsInAll(e).flatMap((op) => (op.op === "if" ? [op.cond] : []));
+    const astray = (c: Content): string[] => {
+      const out: string[] = [];
+      const passives = (where: string, p: Passives) => {
+        for (const t of p.triggers) if (!CARD_HOOKS.has(t.on) && readsSubject([...(t.when === null ? [] : [t.when]), ...condsIn(t.effect)])) out.push(`${where} ${t.on}`);
+        for (const st of p.statics) if ("when" in st && st.when !== undefined && readsSubject([st.when])) out.push(`${where} ${st.mod}`);
+      };
+      for (const d of Object.values(c.cards)) {
+        if (d.type === "junk") continue;
+        for (const [level, f] of [["base", d.base], ["upgraded", d.upgraded]] as const) {
+          if (readsSubject([...condsIn(f.effect), ...(f.spent === undefined ? [] : condsIn(f.spent))])) out.push(`card ${d.id} ${level}`);
+          if ("passives" in f) passives(`card ${d.id} ${level}`, f.passives);
+        }
+      }
+      for (const r of Object.values(c.relics)) passives(`relic ${r.id}`, r.passives);
+      for (const e of Object.values(c.enemies)) passives(`enemy ${e.id}`, { triggers: e.triggers, statics: [] });
+      return out;
+    };
+
+    it("over every card, Habit, relic and enemy", () => {
+      expect(astray(content)).toEqual([]);
+    });
+
+    it("catches it on a hook with no card, in a card's own text and in a static, and passes Working Stiff's", () => {
+      const boot: Condition = { cond: "subjectHas", has: "boot" };
+      const grit: Effect = [{ op: "gainGrit", n: 1 }];
+      const r = (id: string, triggers: Trigger[], statics: Passives["statics"] = []) => [relicId(id), { id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } }] as const;
+      const planted: Content = {
+        ...content,
+        relics: {
+          ...content.relics,
+          ...Object.fromEntries([
+            r("f2_start", [{ on: "turnStart", when: boot, effect: grit }]),
+            r("f2_static", [], [{ mod: "scryBonus", n: 1, when: boot }]),
+            r("f2_stiff", [{ on: "cardSpent", when: boot, effect: grit }]),
+          ]),
+        },
+        cards: { ...content.cards, [cardId("jab")]: { ...content.cards[cardId("jab")]!, base: { cost: 1, keywords: [], effect: [{ op: "if", cond: boot, then: grit, else: [] }] } } as CardDef },
+      };
+      expect(astray(planted)).toEqual(["card jab base", "relic f2_start turnStart", "relic f2_static scryBonus"]);
+    });
   });
 
   it("a card has Drink at most once per face", () => {

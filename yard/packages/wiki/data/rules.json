@@ -297,7 +297,7 @@
     {
       "n": 2,
       "section": "2.1",
-      "text": "A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+      "text": "A wild symbol counts as any one of the five where a step, a pair or a text such as \"a boot card\" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
       "order": false,
       "terms": [],
       "cites": []

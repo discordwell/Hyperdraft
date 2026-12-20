@@ -133,6 +133,9 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return 0.5;
     case "statusesOnEnemies":
       return 0.4 ** c.statuses.length;
+    case "subjectHas":
+      // F2: the share of spent cards that show the symbol (a wild counting) or are Drink cards, counted by the census.
+      return rates.cond[`spent.${c.has}`] ?? (c.has === "drink" ? 0.1 : 0.35);
     case "compare": {
       const m = countMean(c.of, rates);
       // A smooth step around the threshold: the mean is a mean, so a threshold at it holds about half the time.

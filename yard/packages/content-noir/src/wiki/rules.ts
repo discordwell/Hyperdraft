@@ -10,7 +10,7 @@
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
-  2: "A wild counts as any one of the five symbols on a step or for a pair. It adds no kind for Hunch or Theory.",
+  2: "A wild counts as any one of the five symbols on a step, for a pair, and where a text says \"a boot card\" or the like. It adds no kind for Hunch or Theory.",
   3: "Every card shows 0 to 3 symbols; most show 1 or 2.",
   4: "Every card is an Attack, a Skill, a Habit or Junk.",
   5: "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",

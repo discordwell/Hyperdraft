@@ -127,6 +127,8 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ["Mind Palace (V29)", { triggers: [], statics: [{ mod: "hunchThreshold", n: 3 }] }, "Hunch needs 3 different symbols, not 4."],
     ["Filing System (V19)", { triggers: [on("cardSpent", [block(2)])], statics: [] }, "Whenever you spend a card, gain 2 Block."],
     ["Old Partner (V1, V8, V20)", { triggers: [cond("turnEnd", atLeast({ count: "energy" }, 1), [fill(1)])], statics: [] }, "At the end of your turn, if you have 1 or more energy, Fill 1."],
+    // The doubled pool's forms (its plan, section 5), on the plan's cards.
+    ["Working Stiff (F2, V19)", { triggers: [cond("cardSpent", { cond: "subjectHas", has: "boot" }, [{ op: "gainGrit", n: 2 }])], statics: [] }, "Whenever you spend a boot card, gain 2 Grit."],
   ])("Habit %s", (_name, passives, text) => {
     const def = habit(passives);
     expect(T(def)).toBe(text);
@@ -222,6 +224,9 @@ describe("bible part 4: relics that use section 10's additions", () => {
     ],
     // The doubled pool's forms (its plan, section 5), on the plan's relics.
     ["Shot Glass (F1, V8)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]), "If your Drunk is 2 or more, whenever you scry, scry 2 more."],
+    ["Corkscrew (F2, V19, V11)", relic([cond("cardSpent", { cond: "subjectHas", has: "drink" }, [delay(energy(2))])]), "Whenever you spend a Drink card, next turn, gain 2 energy."],
+    ["Monocle (F2, V19, V11)", relic([cond("cardSpent", { cond: "subjectHas", has: "lens" }, [delay(draw(1))])]), "Whenever you spend a lens card, next turn, draw 1 card."],
+    ["F2 on a drawn card", relic([cond("cardDrawn", { cond: "subjectHas", has: "boot" }, [{ op: "gainGrit", n: 1 }])]), "Whenever you draw a card, if it is a boot card, gain 1 Grit."],
     ["Shiner (F1, V8, V5)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]), "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more."],
   ])("%s", (_name, def, text) => {
     expect(R(def)).toBe(text);

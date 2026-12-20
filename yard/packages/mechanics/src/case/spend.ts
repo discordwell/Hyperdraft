@@ -107,6 +107,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   if (block) log.open("spend", "spend");
   // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
   const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? ["wild"] : effectiveSymbols(es, c.uid)));
+  // F2: each spent card's `cardSpent` triggers read the symbols it was spent with.
+  const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) toDiscard(es, c.uid);
@@ -138,7 +140,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     if (enc.outcome !== null) break;
     const text = faceOf(es.game, es.run, c.uid)?.spent ?? [];
     runAtOnce(es, text, { source: { src: "card", card: c.uid, attack: false }, target: null, subject: { subj: "card", uid: c.uid }, paired: c.paired });
-    fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired });
+    fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
   }
   if (block) log.close();
 }

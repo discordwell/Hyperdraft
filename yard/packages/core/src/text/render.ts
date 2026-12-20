@@ -27,6 +27,7 @@ import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
+import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
@@ -196,11 +197,18 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "subjectHas":
+      return `if it is ${subjectCard(cond.has)}`;
     case "passed":
       return "if the case was passed by fighting";
     case "piece":
       return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
   }
+}
+
+/** F2's card: "a boot card", a card that shows a boot (a wild counts, rule 2), or "a Drink card". */
+function subjectCard(has: Sym | "drink"): string {
+  return has === "drink" ? "a Drink card" : `a ${has} card`;
 }
 
 /**
@@ -306,9 +314,9 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
   const vtc = withVoice(tc, enemy ? "it" : "you");
   const body = clauses(vtc, trigger.effect);
-  // "Whenever you spend a Paired card" carries its condition in the lead.
-  const pairedSpend = trigger.on === "cardSpent" && trigger.when?.cond === "paired";
-  const cond = trigger.when === null || pairedSpend ? "" : `${conditionText(vtc, trigger.when)}, `;
+  // "Whenever you spend a Paired card" and (F2) "Whenever you spend a boot card" carry their condition in the lead.
+  const spent = trigger.on !== "cardSpent" ? null : trigger.when?.cond === "paired" ? "a Paired card" : trigger.when?.cond === "subjectHas" ? subjectCard(trigger.when.has) : null;
+  const cond = trigger.when === null || spent !== null ? "" : `${conditionText(vtc, trigger.when)}, `;
   const only = trigger.effect.length === 1 ? trigger.effect[0] : undefined;
   switch (trigger.on) {
     case "encounterStart":
@@ -337,7 +345,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "meterFull":
       return `When the meter fills, ${cond}${body}.`;
     case "cardSpent":
-      return `Whenever you spend ${pairedSpend ? "a Paired card" : "a card"}, ${cond}${body}.`;
+      return `Whenever you spend ${spent ?? "a card"}, ${cond}${body}.`;
     case "turnEnd":
       return `At the end of your turn, ${cond}${body}.`;
     case "hunch":

@@ -24,7 +24,7 @@
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
-import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
 import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
@@ -480,6 +480,21 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   mean(sums.cond, "paired", ctx.paired ? 1 : 0);
 }
 
+/**
+ * F2's shares of spent cards (policy.ts condShare, `subjectHas`): for each symbol, the spent cards that show it or a wild
+ * as printed (rule 2), and the spent cards with a Drink operation.
+ */
+function spentShares(game: Game, state: GameState, cards: readonly CardUid[], sums: CensusSums): void {
+  for (const uid of cards) {
+    const def = defOf(game, state.run, uid);
+    if (def.type === "junk") continue;
+    const shows: readonly CardSymbol[] = def.symbols;
+    for (const s of SYMBOLS) mean(sums.cond, `spent.${s}`, shows.includes(s) || shows.includes("wild") ? 1 : 0);
+    const face = faceOf(game, state.run, uid);
+    mean(sums.cond, "spent.drink", face !== null && hasOp(face.effect, "drink") ? 1 : 0);
+  }
+}
+
 /** Plays whole runs with events and adds up what the census reads. */
 export function censusRuns(game: Game, job: CensusJob): CensusSums {
   const sums = newSums();
@@ -547,6 +562,7 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
             break;
           case "spent":
             bump(sums.hooks, "cardSpent", e.cards.length);
+            spentShares(game, state, e.cards, sums);
             break;
           case "status":
             if (e.delta > 0) bump(sums.hooks, e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player");
