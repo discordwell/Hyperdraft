@@ -7,14 +7,17 @@
 // the game's `FactsTable.truth` names the same way); a status chip says its owner and glyph (`data-status-of`,
 // `data-status`), its count its text.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useRef } from "react";
 import type { FigureId, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
 import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
-import { useTip } from "../Tip.tsx";
+import { ACTING, useTip } from "../Tip.tsx";
+import { openWiki } from "../../wiki/store.ts";
+import { termNamed, termPage, useTerms } from "../../wiki/terms.ts";
 
 /** The fields a plate's numbers show, as the game's `FactsTable.truth` names them. */
 export const valueField = {
@@ -140,12 +143,34 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   const c = props.chip;
   const glyphTitle = useGlyphTitle(c.glyph);
   const title = c.title ?? glyphTitle;
-  const tip = useTip({ title, line: c.tip });
+  // A status the game's terms name (the YARD kit's design 2.2): its popout's `more` and a mouse's click open its page
+  // in the game's wiki (the owner, 2026-12-19: "if I click on the keyword it opens up the wiki page"), but where the
+  // chip stands in a control (a plate that takes an aim), whose click is its own.
+  const terms = useTerms();
+  const term = termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null;
+  const page = term === null ? null : termPage(term.id);
+  const tip = useTip({ title, line: c.tip, ...(page === null ? {} : { more: { label: "More", go: () => openWiki(page) } }) });
+  const by = useRef("");
+  const toPage =
+    page === null
+      ? {}
+      : {
+          "data-term-of": term!.id,
+          onPointerDown: (e: PointerEvent<HTMLElement>) => {
+            by.current = e.pointerType;
+            tip.onPointerDown(e);
+          },
+          onClick: (e: MouseEvent<HTMLElement>) => {
+            if (by.current !== "mouse" || e.currentTarget.parentElement?.closest(ACTING) != null) return;
+            e.stopPropagation();
+            openWiki(page);
+          },
+        };
   // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
+    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, ...toPage, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
       {count !== null && <span>{count}</span>}
     </ChipFace>
   );
