@@ -17,7 +17,7 @@ const aliases: Readonly<Record<string, string>> = {
 };
 
 /** Codex's eight of beast-v0.5 and the Beast, built in `makeCast` below. */
-const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'runner', 'boss_1']);
+const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
 const FIGURES: Readonly<Record<string, Build>> = { ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES };
@@ -364,9 +364,8 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       });
     }
     motions.push((time, attack) => { mask.rotation.z = .19 * sin(time * 1.7) + .46 * attack; });
-  } else if (kind === 'thousand_eyes' || kind === 'runner') {
-    const heap = kind === 'runner';
-    const hide = heap ? 0xa9c9bc : 0xe7f2ee, iris = heap ? pool : emerald;
+  } else if (kind === 'thousand_eyes') {
+    const hide = 0xe7f2ee, iris = emerald;
     const mass = joint(body);
     mass.ball(hide, 0, 0, 0, 22, 49, 21);
     for (let index = 0; index < 11; index++) {
@@ -391,14 +390,14 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
         lids.ball(white, left - 1.6, .9, depth + 6, .5);
       }
       motions.push((time, attack, hit) => {
-        const open = heap ? 1 - .8 * Math.max(0, sin(time * 3 + row)) ** 24 : Math.min(1, attack * (1.4 + row * .13));
+        const open = Math.min(1, attack * (1.4 + row * .13));
         lids.scale.y = .02 + open * (1 - .95 * hit);
         lids.visible = open > .06;
       });
     }
     for (const side of sides) {
       const arm = joint(mass, side * 18, 21, 0);
-      arm.cord(hide, heap ? 6 : 3, [0, 0, 0], [side * 10, -16, 0], [side * 9, -36, 3], [side * 12, -48, 5]);
+      arm.cord(hide, 3, [0, 0, 0], [side * 10, -16, 0], [side * 9, -36, 3], [side * 12, -48, 5]);
       const palm = hand(arm, [side * 12, -50, 5], .58, hide, side, 5);
       palm.rotation.z = PI;
       motions.push((time, attack, hit) => {
@@ -408,7 +407,7 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     }
     motions.push((time, attack, hit) => {
       mass.rotation.z = -.09 + .05 * sin(time * 1.4) + .2 * attack;
-      mass.scale.set(heap ? 1.38 : 1, (heap ? .56 : 1) - .12 * hit, 1);
+      mass.scale.set(1, 1 - .12 * hit, 1);
     });
   } else if (kind === 'boss_1') {
     const bone = 0xf2e5c7;
