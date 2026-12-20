@@ -3,7 +3,7 @@
 // the place of the one before on the phone's form with a way back, and three deep at most; each level's Wiki control
 // opens its page; a tap outside closes the chain and presses nothing; a hold on an offered card shows its upgrades,
 // two or three faces whole with rules text at 12 px, more scrolling inside; no callout and no selection; and a hand
-// card is picked up by a tap on a word in its text and played on a foe, by a second tap or a drag (bench-aim). Nothing
+// card is picked up by a tap on a word in its text and played on a foe, by a second tap or a drag (the aim fixture). Nothing
 // stands past the screen or under 44 px. The mouse's: explain.spec.ts.
 
 import type { Page } from "@playwright/test";
@@ -74,7 +74,7 @@ for (const size of SIZES) {
     test("a tap on a word goes one level in, three at most, each with its Wiki control; a tap outside closes it all and presses nothing", async ({ page, browserName }) => {
       await opened(page);
       await anyFight(page);
-      test.skip((await page.locator('[data-held="relic/bench_bell"]').count()) === 0, "bench-wiki's trophy is not on this game's fight");
+      test.skip((await page.locator('[data-held="relic/bench_bell"]').count()) === 0, "the words fixture's trophy is not on this game's fight");
       const f = await finger(page, browserName);
       await tapOn(page, f, '[data-held="relic/bench_bell"]');
       expect((await chain(page)).at(-1)).toEqual({ depth: 1, title: "Bench Bell", held: true });
@@ -199,7 +199,7 @@ for (const size of SIZES) {
           return null;
         }).catch(() => null);
       const w = await aim();
-      test.skip(w === null, "no hand card with a target says a term here (bench-aim's does)");
+      test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
       const f = await finger(page, browserName);
       // Tap and tap: the word's tap picks the card up (no words open, no wiki), the foe's plays it.
       await tap(f, w!);

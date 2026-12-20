@@ -1,8 +1,8 @@
 // The explanation grammar by the mouse and the keys (the kit's GRAMMAR.md, its seven rules; ui/Tip.tsx, ui/Words.tsx,
 // ui/card/Card.tsx), on the game served: every word, thing and card offered on a fight and a reward keeps the rules
 // (the walker, gfx/explain.ts); a held explanation goes three deep and no further and a click in it opens the wiki
-// (bench-wiki's trophy); a right click on an offered card shows the pack's upgraded faces, and a click still takes it;
-// a hand card is picked up by a click on a word in its text and played on a foe (bench-aim, LN503); the hold key and
+// (the words fixture's trophy); a right click on an offered card shows the pack's upgraded faces, and a click still takes it;
+// a hand card is picked up by a click on a word in its text and played on a foe (the aim fixture, LN503); the hold key and
 // Escape. By a finger: explain.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
@@ -103,7 +103,7 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
 test("a trophy's held explanation goes three deep, each beside the one before, and no further; a click on a word opens its page", async ({ page }) => {
   await opened(page);
   await anyFight(page);
-  test.skip((await page.locator('[data-held="relic/bench_bell"]').count()) === 0, "bench-wiki's trophy is not on this game's fight");
+  test.skip((await page.locator('[data-held="relic/bench_bell"]').count()) === 0, "the words fixture's trophy is not on this game's fight");
   const bell = await centreOf(page, '[data-held="relic/bench_bell"]');
   // Shown on a hover, held by a right click.
   await page.mouse.move(bell.x - 2, bell.y);
@@ -184,7 +184,7 @@ test("by the keys: the hold key holds the focused thing's explanation; Escape cl
   expect(faultLines(await keysHold(page))).toEqual([]);
 });
 
-/** A hand card with a target whose words hold a term (bench-aim's Strike: "Deal 6 damage."): its word's centre, and the foe's. */
+/** A hand card with a target whose words hold a term (the aim fixture's Strike: "Deal 6 damage."): its word's centre, and the foe's. */
 async function aimFight(page: Page) {
   return fightWhere(page, () => {
     for (const w of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"] [data-term]')) {
@@ -213,7 +213,7 @@ const inHand = (page: Page, uid: string) => page.locator(`[data-card-zone="hand"
 test("a hand card is picked up by a click on a word in its text and played on a foe by a click (LN503)", async ({ page }) => {
   await opened(page);
   const w = await aimFight(page);
-  test.skip(w === null, "no hand card with a target says a term here (bench-aim's does)");
+  test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
   await page.mouse.click(w!.x, w!.y);
   // Picked up, not to the wiki: a word inside a thing that acts takes no click (rule 6).
   await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
@@ -230,7 +230,7 @@ test("a hand card is picked up by a click on a word in its text and played on a 
 test("a hand card is dragged by a word in its text onto a foe and played", async ({ page }) => {
   await opened(page);
   const w = await aimFight(page);
-  test.skip(w === null, "no hand card with a target says a term here (bench-aim's does)");
+  test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
   const f = (await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>("[data-drop]:not([data-drop=stage])") ?? document.querySelector<HTMLElement>("[data-drop]");
     const r = el!.getBoundingClientRect();
