@@ -12,6 +12,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
+import { openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
@@ -58,6 +59,23 @@ function SettingsButton(props: { readonly onClick: () => void }) {
   return (
     <button type="button" {...tip} data-control="settings" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
       ≡
+    </button>
+  );
+}
+
+/** What the rules' button says when pointed at, on the run bar, the title and in the settings. */
+export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
+
+/**
+ * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * for a player who never points at a word, and the keys' way to every term.
+ */
+function RulesButton() {
+  const tip = useTip(RULES_TIP);
+  const phone = useForm() === "phone";
+  return (
+    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={() => openWiki()} aria-label="Rules">
+      ?
     </button>
   );
 }
@@ -153,6 +171,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
         <VariantMark name={props.variant ?? null} />
         <span style={{ flex: 1 }} />
         {props.right}
+        {store.game.words.terms !== undefined && <RulesButton />}
         <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
         {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
       </div>
@@ -171,6 +190,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       ))}
       {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
       {props.right}
+      {store.game.words.terms !== undefined && <RulesButton />}
       <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
       {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
     </div>
