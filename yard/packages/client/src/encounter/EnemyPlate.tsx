@@ -169,6 +169,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
+      // With a card raised that plays on this foe, a tap anywhere on the plate plays it: the chips inside take no tap,
+      // their words open on a hold (Tip.tsx actsOf). Regression (LN503; unit hermark-phone, verify r2): with Sweet Talk
+      // raised, a tap on a plate's middle met its preview chip "Shaken 2", opened its words, and played nothing.
+      data-tip-acts={raised !== null ? "true" : undefined}
       className={bare ? undefined : "plate"}
       // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) whose tooltip says who it is; Enter or a click opens its panel.
       tabIndex={aim === undefined ? 0 : undefined}

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
-import { PHONE_ENC, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
+import { PHONE_ENC, RAISED, phoneRaisedRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
 import type { Frame, Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 
@@ -115,6 +115,72 @@ describe("the phone's encounter", () => {
     expect(more[2]!.x + more[2]!.w).toBeLessThanOrEqual(l.clip.x + l.clip.w + 1e-6);
     expect(more[0]!.x).toBeLessThan(l.clip.x);
     for (const r of more) expect(overlap(r, l.endTurn)).toBe(false);
+  });
+
+  // Regression (LN503; unit hermark-phone, verify r2): with one foe, a card raised from the third tab or later stood its
+  // controls column beside its face over the foe's plate, SPEND on the plate's middle, so the tap on the plate that
+  // should have played the card spent it (the guided cellar's beat 6, "Play Jab on Sewer Rat 3", the same with three).
+  describe("a raised card", () => {
+    const raisedEach = (fn: (f: Frame, l: EncounterLayout, tab: number, at: string) => void): void => {
+      for (const w of WIDTHS)
+        for (const h of HEIGHTS)
+          for (const heights of CROWDS)
+            for (const hand of [3, 5, 7, 10]) {
+              const f = phone(w, h);
+              const l = encounterLayout(f, { heights, tallest: Math.max(1, ...heights), hand, spendSlots: 1, augie: STAGE.detectiveX });
+              for (let t = 0; t < hand; t++) fn(f, l, t, `tab ${t} of ${hand}, ${heights.length} foes, at ${w}x${h}`);
+            }
+    };
+    const all = (l: EncounterLayout) => l.enemyPlates.map((_, i) => i);
+
+    it("stands inside the screen, its controls a press each and over no part of the bottom row", () => {
+      raisedEach((f, l, t, at) => {
+        const r = phoneRaisedRects(l, l.handCards[t]!, all(l));
+        for (const x of [r.face, r.controls]) expect(inside(x, f), at).toBe(true);
+        expect(overlap(r.face, r.controls), at).toBe(false);
+        expect(r.controls.w).toBeGreaterThanOrEqual(TAP);
+        expect(r.controls.h).toBeGreaterThanOrEqual(RAISED.rows * TAP);
+        expect(r.controls.y + r.controls.h, at).toBeLessThanOrEqual(l.bottom.y + 1e-6);
+        expect(r.face.y + r.face.h, at).toBeLessThanOrEqual(l.bottom.y + 1e-6);
+      });
+    });
+
+    it("puts no control on any foe's plate, so a tap on a plate is the plate's", () => {
+      raisedEach((_f, l, t, at) => {
+        const r = phoneRaisedRects(l, l.handCards[t]!, all(l));
+        l.enemyPlates.forEach((p, i) => expect(overlap(r.controls, p), `the controls on plate ${i}, ${at}`).toBe(false));
+      });
+    });
+
+    it("leaves a lone foe's plate uncovered, from every tab", () => {
+      raisedEach((_f, l, t, at) => {
+        if (l.enemyPlates.length !== 1) return;
+        const r = phoneRaisedRects(l, l.handCards[t]!, [0]);
+        expect(overlap(r.face, l.enemyPlates[0]!), `the face on the plate, ${at}`).toBe(false);
+        expect(overlap(r.controls, l.enemyPlates[0]!), `the controls on the plate, ${at}`).toBe(false);
+      });
+    });
+
+    it("leaves the plate of the foe the guided cellar marks uncovered, among several", () => {
+      raisedEach((_f, l, t, at) => {
+        for (const marked of all(l)) {
+          const r = phoneRaisedRects(l, l.handCards[t]!, all(l), marked);
+          expect(overlap(r.face, l.enemyPlates[marked]!), `the face on marked plate ${marked}, ${at}`).toBe(false);
+        }
+      });
+    });
+
+    it("stands over its tab when the card takes no foe", () => {
+      raisedEach((f, l, t, at) => {
+        const tab = l.handCards[t]!;
+        const r = phoneRaisedRects(l, tab, []);
+        const room = r.face.x >= RAISED.edge - 1e-6 && r.face.x + r.face.w <= f.size.w - RAISED.edge + 1e-6;
+        expect(room, at).toBe(true);
+        // Its middle over the tab's, unless the screen's edge holds it in.
+        const off = Math.abs(r.face.x + r.face.w / 2 - (tab.x + tab.w / 2));
+        if (off > 1) expect(r.face.x <= RAISED.edge + 1e-6 || r.face.x + r.face.w + RAISED.apart + RAISED.controls >= f.size.w - RAISED.edge - 1e-6, at).toBe(true);
+      });
+    });
   });
 
   it("leaves the desk's layout to the desk", () => {

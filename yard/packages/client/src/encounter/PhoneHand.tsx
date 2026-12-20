@@ -22,9 +22,10 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
+import { RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 
 /** The raised face's controls column: wide enough for PLAY ON and a long enemy's name on two lines. */
-const CONTROLS_W = 132;
+const CONTROLS_W = RAISED.controls;
 /** The least side of a press on the phone (DESIGN 1.1 sizes). */
 const TAP = 44;
 
@@ -182,31 +183,33 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
     m.live && face !== null && (face.miss !== null || face.deadSymbols.length > 0 || face.refused)
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
-  const W_ = m.layout.backdrop.w;
-  const card = m.layout.card;
-  const top = m.layout.bottom.y - 6 - card.h;
-  const total = card.w + 8 + CONTROLS_W;
-  // Over its tab, never past the screen's edges; the controls on the side with the room.
-  const left = Math.max(8, Math.min(W_ - 8 - total, tab.x + tab.w / 2 - card.w / 2));
+  // The foes it can be played on, and the one the guided cellar marks: the face and its controls keep off their plates.
+  const index = (u: number | null) => (u === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === u));
+  const targets = [...new Set(options.map((o) => index(o.target)).filter((i) => i >= 0))];
+  const marked = index(marks?.target ?? null);
+  const raised = phoneRaisedRects(m.layout, tab, targets, marked >= 0 ? marked : null);
+  const card = raised.face;
   // While it is aimed the controls are PICK A TARGET alone, over its own tab: beside the face they stood over the stage,
   // and a tap on an enemy behind them pressed SPEND (regression, the guided cellar by taps, step 6: Jab spent, not played).
-  const controls = aiming
-    ? { x: Math.max(8, Math.min(m.layout.endTurn.x - 8 - CONTROLS_W, tab.x + tab.w / 2 - CONTROLS_W / 2)), y: tab.y + tab.h - TAP, w: CONTROLS_W, h: TAP }
-    : { x: left + card.w + 8, y: m.layout.bottom.y - 6 - (TAP + 6) * 3, w: CONTROLS_W, h: (TAP + 6) * 3 };
-  const button = { minHeight: TAP, minWidth: TAP, width: "100%", padding: "0 8px", whiteSpace: "normal" as const, lineHeight: 1.05 };
+  const controls = aiming ? { x: Math.max(8, Math.min(m.layout.endTurn.x - 8 - CONTROLS_W, tab.x + tab.w / 2 - CONTROLS_W / 2)), y: tab.y + tab.h - TAP, w: CONTROLS_W, h: TAP } : raised.controls;
+  const button = { minHeight: TAP, minWidth: TAP, width: "100%", padding: "0 8px", whiteSpace: "normal" as const, lineHeight: 1.05, pointerEvents: "auto" as const };
   return (
     <>
       {!aiming && (
-        <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left, top, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+        <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
           <Card face={raw} act={m.act} w={card.w} h={card.h} uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
-          {/* The close mark stands beside the face's top right, over the controls' column: on the face it lay over the
-              rarity's corner, so a tap on it opened "Uncommon" and the card stayed raised (unit hermark-phone, verify r1). */}
-          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ position: "absolute", left: card.w + 8, top: 0, width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1 }}>
-            ×
-          </button>
         </div>
       )}
-      <div data-card-controls={uid} className="enc-phone-controls" data-words="prompt" style={at(controls, { zIndex: "var(--z-preview)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 })}>
+      {/* The column takes no press of its own, only its controls: its empty room lies over the stage, where a tap is the
+          stage's (a foe's figure or plate plays the card on it). */}
+      <div data-card-controls={uid} className="enc-phone-controls" data-words="prompt" style={at(controls, { zIndex: "var(--z-preview)", display: "flex", flexDirection: "column", justifyContent: aiming ? "flex-end" : "flex-start", alignItems: raised.controls.x < card.x ? "flex-end" : "flex-start", gap: RAISED.gap, pointerEvents: "none" })}>
+        {/* The close mark first, at the face's top: on the face it lay over the rarity's corner, so a tap on it opened
+            "Uncommon" and the card stayed raised (unit hermark-phone, verify r1). */}
+        {!aiming && (
+          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ flex: "none", width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1, pointerEvents: "auto" }}>
+            ×
+          </button>
+        )}
         {control.kind === "play" && (
           <ActionButton keyboardOnly actionKey={control.key} style={button}>
             {keyWord}PLAY ▲
@@ -218,7 +221,7 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
           </ActionButton>
         )}
         {control.kind === "aim" && (
-          <span style={{ display: "flex", minHeight: TAP }}>
+          <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
             {/* Aimed, a tap on it puts the card back. */}
             <UiButton onClick={() => (aiming ? store.select(null) : store.aim(uid as CardUid))} selected={aiming} data={{ aim: String(uid), ...(marks?.card === uid && !aiming ? { guide: "aim" } : {}) }}>
               {aiming ? "PICK A TARGET ×" : "AIM ▲"}
@@ -226,12 +229,12 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
           </span>
         )}
         {control.kind === "none" && (
-          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)" }}>
+          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
             {cannotPlay(face)}
           </span>
         )}
         {props.spendable && !aiming && (
-          <span style={{ display: "flex", minHeight: TAP }}>
+          <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
             <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
               SPEND ▸
             </UiButton>

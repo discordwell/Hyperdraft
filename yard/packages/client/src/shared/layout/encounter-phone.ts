@@ -47,6 +47,68 @@ const GAP = 4;
 const TAB_GAP = 4;
 
 /**
+ * The raised card's controls column (PhoneHand.tsx): wide enough for PLAY ON and a long enemy's name on two lines;
+ * `rows` presses a tap tall (its close mark, PLAY or AIM, SPEND), `gap` apart, the column `apart` from the face and
+ * `edge` from the screen's sides.
+ */
+export const RAISED = { controls: 132, rows: 3, gap: 6, apart: 8, edge: 8 } as const;
+
+/** The raised card's face and its controls column, on a phone. */
+export type RaisedRects = { readonly face: Rect; readonly controls: Rect };
+
+/** What covering a part costs where the raised card stands: the marked foe's plate, a foe's plate, a foe's figure. */
+const COVER = { marked: 1e6, plate: 1e4, figure: 1e3 } as const;
+
+/**
+ * Where a raised card's face and its controls stand (PhoneHand.tsx `RaisedFace`). `targets` are the indexes (into the
+ * layout's plates) of the enemies the card can be played on, `marked` the one the guided cellar marks.
+ *
+ * The controls column stands beside the face's top, its close mark first, so no control reaches down to the plates'
+ * row and a tap on a plate is always the plate's. A card that takes no foe stands over its tab, its controls on its
+ * right where they fit. A card that takes a foe stands where it covers no target's plate (the marked one above all),
+ * then no target's figure, as near its tab as that allows, its controls on whichever side does that: the player taps
+ * the card and then the foe (LN503). Regression (unit hermark-phone, verify r2): with one foe, a card raised from the
+ * third tab stood its controls over the foe's plate, SPEND on its middle, and the tap that should have played it spent it.
+ */
+export function phoneRaisedRects(l: EncounterLayout, tab: Rect, targets: readonly number[] = [], marked: number | null = null): RaisedRects {
+  const W_ = l.backdrop.w;
+  const card = l.card;
+  const top = l.bottom.y - 6 - card.h;
+  const h = RAISED.rows * PHONE.tap + (RAISED.rows - 1) * RAISED.gap;
+  const step = card.w + RAISED.apart;
+  const want = tab.x + tab.w / 2 - card.w / 2;
+  const place = (x: number, side: "right" | "left"): RaisedRects => ({ face: rect(x, top, card.w, card.h), controls: rect(side === "right" ? x + step : x - RAISED.apart - RAISED.controls, top, RAISED.controls, h) });
+  const hits = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.5 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.5;
+  const cost = (r: RaisedRects): number => {
+    let c = 0;
+    for (const i of targets) {
+      const plate = l.enemyPlates[i];
+      const slot = l.enemySlots[i];
+      if (plate !== undefined && (hits(r.face, plate) || hits(r.controls, plate))) c += i === marked ? COVER.marked : COVER.plate;
+      if (slot !== undefined && (hits(r.face, slot) || hits(r.controls, slot))) c += COVER.figure;
+    }
+    return c;
+  };
+  const sides = [
+    { side: "right" as const, from: RAISED.edge, to: W_ - RAISED.edge - step - RAISED.controls },
+    { side: "left" as const, from: RAISED.edge + RAISED.controls + RAISED.apart, to: W_ - RAISED.edge - card.w },
+  ];
+  // Where the face may stand: over its tab, at each end of its room, and just clear of each target's plate and figure.
+  const edges = targets.flatMap((i) => [l.enemyPlates[i], l.enemySlots[i]].flatMap((r) => (r === undefined ? [] : [r.x - card.w - 1, r.x + r.w + 1, r.x - step - RAISED.controls - 1, r.x + r.w + RAISED.apart + RAISED.controls + 1])));
+  let best: { readonly r: RaisedRects; readonly score: number } | null = null;
+  for (const s of sides) {
+    if (s.to < s.from) continue;
+    for (const x0 of [want, s.from, s.to, ...edges]) {
+      const r = place(Math.max(s.from, Math.min(s.to, x0)), s.side);
+      // A cover first, then the way from the tab; the right side where all else is equal.
+      const score = cost(r) + Math.abs(r.face.x - want) + (s.side === "left" ? 0.5 : 0);
+      if (best === null || score < best.score) best = { r, score };
+    }
+  }
+  return best?.r ?? place(Math.max(RAISED.edge, Math.min(W_ - RAISED.edge - step - RAISED.controls, want)), "right");
+}
+
+/**
  * The phone clip's spend slots, in one row ending at the clip's right end: a card that opens one more (rules 11 and 13)
  * draws it at the row's left, over the hand's end, until it closes.
  */
