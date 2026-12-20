@@ -26,7 +26,7 @@ import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
-import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
+import { RUTH_HELD, atAct, gameAt, packRun, gameOf } from "../acts.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
@@ -71,6 +71,7 @@ import { faceOf } from "../table.tsx";
 import {
   ENDS_VISIT,
   KEPT_LINE,
+  HALF_PRICE,
   NAN_TIP,
   OWN_SHELF,
   NARROW_FACE,
@@ -1107,6 +1108,35 @@ describe("the pages between fights", () => {
     }
     // Every ware stands inside the window at the grid's smallest, the deck row under them.
     for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(renderPage(rich, w, h), `${w} by ${h}`).toContain('data-zone="own"');
+  });
+
+  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one of the five at half price, marked so on the
+  // page, its full price struck out before its price, and said so in the words its control carries.
+  it("marks the one card of her five at half price, its full price struck out, and no other", () => {
+    const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+    rich.run.gold = 999;
+    const o = obsOf(rich);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    const listed = gameAt(o).content.economy.cardPrice as Readonly<Record<string, number>>;
+    const half = o.screen.cards.filter((c) => c.price < listed[c.card.rarity]!);
+    expect(half.length).toBe(1);
+    expect(half[0]!.price).toBe(Math.floor(listed[half[0]!.card.rarity]! / 2));
+    const parts = shopParts(modelOf(o));
+    expect(parts.cards.filter((c) => c.full !== undefined).map((c) => [c.card.card, c.full])).toEqual([[half[0]!.card.card, listed[half[0]!.card.rarity]]]);
+    expect(parts.own.filter((c) => c.full !== undefined)).toEqual([]);
+    const markup = renderPage(rich);
+    expect([...markup.matchAll(/data-half-price=""/g)].length).toBe(1);
+    expect(markup).toContain(`>${HALF_PRICE}<`);
+    expect([...markup.matchAll(/<s data-full-price=""[^>]*>(\d+)<\/s>/g)].map((m) => Number(m[1]))).toEqual([listed[half[0]!.card.rarity]]);
+    // What a reader takes from it: the struck price is drawn for the eye alone.
+    const text = html2text(markup.replace(/<s [^>]*aria-hidden="true"[^>]*>\d+<\/s>/g, "").replace(/<[^>]+>/g, ""));
+    expect(text).toContain(`, half price, for ${half[0]!.price}, not ${listed[half[0]!.card.rarity]}`);
+    // Bought, it is an empty space marked sold, and nothing on the page is at half price.
+    const sold = JSON.parse(JSON.stringify(rich)) as GameState;
+    if (sold.screen.screen !== "fence") throw new Error("not the shop");
+    const slot = sold.screen.stock.cards.find((c) => c.offer.card === half[0]!.card.card)!;
+    slot.sold = true;
+    expect(renderPage(sold)).not.toContain("data-half-price");
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): each card of the deck in Nan's hatch was the button that took

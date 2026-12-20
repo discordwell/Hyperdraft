@@ -401,12 +401,20 @@ const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overf
  * A price in prize money: the glyph and the number, said after what it buys as "…, for 50". Regression (the cold read,
  * T7 r10, 2026-12-15): a trophy's name ran into its price, "The Old Padlock50", and the take-out's, "Take a card out15".
  */
-function Price(props: { readonly n: number }) {
+function Price(props: { readonly n: number; readonly full?: number | undefined }) {
+  // At her half price (LN538): the full price struck out before it, and said as "…, half price, for 7, not 15".
+  const full = props.full;
   return (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
-      <span style={UNSEEN}>, for </span>
+      <span style={UNSEEN}>{full === undefined ? ", for " : ", half price, for "}</span>
       <Glyph name="prize" size={16} />
+      {full !== undefined && (
+        <s data-full-price="" aria-hidden="true" style={{ opacity: 0.75 }}>
+          {full}
+        </s>
+      )}
       <span>{props.n}</span>
+      {full !== undefined && <span style={UNSEEN}>{`, not ${full}`}</span>}
     </span>
   );
 }
@@ -827,7 +835,8 @@ function Reward(props: Dressed) {
 
 // ---- Nan's hatch (the shop) ---------------------------------------------------------------------------------------------
 
-type ForSale = Offered & { readonly price: number; readonly sold: boolean };
+/** A card for sale: its price, and `full` where it is at her half price (LN538): the price it would be, struck out. */
+type ForSale = Offered & { readonly price: number; readonly sold: boolean; readonly full?: number };
 type TrophyForSale = TrophyOffered & { readonly price: number; readonly sold: boolean };
 
 /**
@@ -840,7 +849,12 @@ export function shopParts(m: Model): { readonly cards: readonly ForSale[]; reado
   if (o === null || o.screen.view !== "fence") return { cards: [], own: [], trophies: [], removal: null, remove: [], plain: [...legal] };
   const s = o.screen;
   const sale = (c: FenceView["cards"][number], uid: number): ForSale => ({ card: c.card, uid, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) });
-  const cards = s.cards.map((c, i) => sale(c, 2000 + i));
+  // Her first shelf's card at half price (core `fence.halfPrice`; LN538, LN541): its price under the one its rarity lists.
+  const listed = gameAt(o).content.economy.cardPrice as Readonly<Record<string, number | undefined>>;
+  const cards = s.cards.map((c, i) => {
+    const full = listed[c.card.rarity];
+    return { ...sale(c, 2000 + i), ...(full !== undefined && c.price < full ? { full } : {}) };
+  });
   const own = (s.secondShelf ?? []).map((c, i) => sale(c, 2100 + i));
   const trophies = s.relics.map((r) => ({ relic: r.relic, name: r.name, text: r.text, price: r.price, sold: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic) }));
   const remove = s.removalUsed ? [] : o.run.deck.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }));
@@ -863,11 +877,33 @@ function OwnCaption() {
   );
 }
 
-/** A card for sale on a shelf: an empty space marked sold once bought, else the card, its price under it. */
+/**
+ * A card for sale on a shelf: an empty space marked sold once bought, else the card, its price under it; at her half
+ * price (LN538, LN541, 2026-12-19: Spire's shop puts one card on sale), marked "Half price" on a slip at its top, its
+ * full price struck out before its price.
+ */
 function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonly w: number; readonly h: number }) {
   const c = props.c;
   if (c.sold) return <SoldSpace w={props.w} h={props.h + PRICE_H + 4} what={c.card.name} />;
-  return <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />;
+  const button = <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold)} under={<Price n={c.price} full={c.full} />} />;
+  if (c.full === undefined) return button;
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      {button}
+      <HalfMark />
+    </span>
+  );
+}
+
+/** The words over a card at her half price (LN538): a slip at its top. A picture, never a control. */
+export const HALF_PRICE = "Half price";
+
+function HalfMark() {
+  return (
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+      {HALF_PRICE}
+    </span>
+  );
 }
 
 /** Why a thing for sale cannot be bought now. */
