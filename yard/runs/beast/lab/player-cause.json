@@ -49,11 +49,11 @@
   "every": 1
  },
  "turns": {
-  "read": 240,
-  "beaten": 2,
-  "share": 0.008333333333333333,
-  "meanGain": 83.95,
-  "chance": 164,
+  "read": 525,
+  "beaten": 8,
+  "share": 0.015238095238095238,
+  "meanGain": 41.37,
+  "chance": 346,
   "worst": [
    {
     "seed": 1000024,
@@ -62,6 +62,54 @@
     "gain": 166.1,
     "made": "Boo!, then Put Up Bars, then The Unboxing, then Hello, Everybody!, then Duck, then End turn",
     "wider": "Put Up Bars, then Empty the Warehouse, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000129,
+    "fight": 12,
+    "turn": 1,
+    "gain": 131.86,
+    "made": "Biggest Giveaway Ever, then Don't Flinch, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Don't Flinch, then Empty the Warehouse, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000136,
+    "fight": 19,
+    "turn": 1,
+    "gain": 15.75,
+    "made": "You Won a House!, then Hello, Everybody!, then Domino Effect, then Last to Leave, then Surprise!, then Prize Nobody Asked For, then End turn",
+    "wider": "You Won a House!, then Prize Nobody Asked For, then Domino Effect, then Last to Leave, then Surprise!, then Hello, Everybody!, then Duck, then End turn"
+   },
+   {
+    "seed": 1000129,
+    "fight": 8,
+    "turn": 1,
+    "gain": 6,
+    "made": "Jump Scare, then Put Up Bars, then Conga Line, then Duck, then End turn: hold the door",
+    "wider": "Conga Line, then Put Up Bars, then Jump Scare, then Bet You Can't, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000101,
+    "fight": 6,
+    "turn": 1,
+    "gain": 3.8,
+    "made": "Put Up Bars, then Look Behind You, then Under the Covers, then Surprise!, then Surprise!, then End turn: hold the door",
+    "wider": "Surprise!, then Look Behind You, then Under the Covers, then Surprise!, then Put Up Bars, then End turn: hold the door"
+   },
+   {
+    "seed": 1000080,
+    "fight": 7,
+    "turn": 1,
+    "gain": 3.4,
+    "made": "Brace Yourself, then Prize Nobody Asked For, then Bargain Bin, then Surprise!, then Put Up Bars, then Put Up Bars, then End turn",
+    "wider": "Prize Nobody Asked For, then Put Up Bars, then Bargain Bin, then Surprise!, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000136,
+    "fight": 13,
+    "turn": 3,
+    "gain": 2.22,
+    "made": "Bring a Friend, then The Big Reveal, then Surprise!, then End turn",
+    "wider": "Bring a Friend, then Surprise!, then Hello, Everybody!, then The Big Reveal, then End turn"
    },
    {
     "seed": 1000024,
@@ -75,14 +123,14 @@
  },
  "headline": {
   "name": "runs won",
-  "n": 10,
-  "base": 0.1,
+  "n": 20,
+  "base": 0.15,
   "wider": 0.1,
-  "diff": 0,
-  "lo": 0,
-  "hi": 0,
+  "diff": -0.05,
+  "lo": -0.14799999999999996,
+  "hi": 0.04799999999999996,
   "gained": 0,
-  "lost": 0,
+  "lost": 1,
   "stalled": {
    "base": 0,
    "wider": 0
@@ -90,17 +138,17 @@
  },
  "verdict": "open",
  "reasons": [
-  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs"
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 20 of 200 runs; runs won on 20 of 200 runs"
  ],
  "sample": {
   "base": {
-   "runs": 10,
+   "runs": 20,
    "of": 200,
    "full": false,
    "settled": "open"
   },
   "wider": {
-   "runs": 10,
+   "runs": 20,
    "of": 200,
    "full": false,
    "settled": "open"
@@ -108,9 +156,9 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 1.115,
+  "spent": 1.296,
   "before": 0,
-  "passes": 1,
+  "passes": 2,
   "ended": "budget",
   "first": 10,
   "full": 200,
@@ -120,8 +168,8 @@
   ]
  },
  "spent": {
-  "runs": 20,
-  "threadHours": 1.115
+  "runs": 40,
+  "threadHours": 1.296
  },
  "contentHash": "bdbcd09a654523ca",
  "making": {
@@ -143,7 +191,7 @@
  },
  "code": {
   "engineHash": "b0d23f5e9d918f87",
-  "playerHash": "d1d44bfbc53882da",
+  "playerHash": "c0d82cb6cccaf7d0",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

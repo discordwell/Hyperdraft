@@ -109,16 +109,33 @@ describe("the page as the story writes it (6.3)", () => {
     }
   });
 
-  it("starts every road on the act's first fight, one stop dealt from the act's two or three, the run's own first", () => {
-    for (const [n, a, map] of MAPS) {
+  it("starts every road of Act 1 on one stop, the run's own first fight, dealt from the act's three", () => {
+    for (const [n, a, map] of MAPS.filter(([, x]) => x === 1)) {
       const first = rowOf(map, 0);
       expect(first.map((s) => s.kind), `seed ${n} act ${a}`).toEqual(["first"]);
       expect(firstsOf(a), `seed ${n} act ${a}`).toContain(first[0]!.case);
     }
     expect(firstsOf(1).length).toBe(3);
-    expect([firstsOf(2).length, firstsOf(3).length]).toEqual([2, 2]);
     const run = initialRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
     expect(rowOf(makeMap(game, run, 1), 0)[0]!.case).toBe(run.coldOpen);
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, B5.14-seams): row 0 was one stop in every act, and core goes straight on
+  // from a page with one way on, so Acts 2 and 3 started their first fight with no page after the boss. The same holds
+  // on a whole run in pack.test.ts.
+  it("opens Acts 2 and 3 on a fork of the act's first fights, each a stop of row 0 and none twice (story 6.3, 8.2, 8.3)", () => {
+    expect(MAP.opens).toBe("fork");
+    // The bible's seams put the page, its safe place, between each of these acts' opening and its first fight.
+    for (const seam of story.seams.filter((x) => x.to === 2 || x.to === 3)) {
+      const kinds = seam.steps.map((x) => x.kind);
+      expect(kinds.slice(kinds.indexOf("opening")), `seam ${seam.from}-${seam.to}`).toEqual(["opening", "safe", "case"]);
+    }
+    expect([firstsOf(2).length, firstsOf(3).length]).toEqual([2, 2]);
+    for (const [n, a, map] of MAPS.filter(([, x]) => x !== 1)) {
+      const first = rowOf(map, 0);
+      expect(first.map((s) => s.kind), `seed ${n} act ${a}`).toEqual(["first", "first"]);
+      expect(first.map((s) => s.case).sort(), `seed ${n} act ${a}`).toEqual([...firstsOf(a)].sort());
+    }
   });
 
   it("puts a row of Rests before the boss, every one reached", () => {

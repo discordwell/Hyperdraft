@@ -81,19 +81,19 @@
       }
     },
     "T2": {
-      "status": "running",
-      "round": 3,
+      "status": "done",
+      "round": 5,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (16.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (25.2 s): Test Files 1 failed | 30 passed (31); Tests 267 passed | 2 skipped (269); FAIL games/only-skating/client tests (61.9 s): Test Files 1 failed | 20 passed (21); Tests 1 failed | 206 passed (207); FAIL games/only-skating/client tests: test/looked.test.tsx failed under load and is not the stage's, run again alone (6.4 s): Test Files 1 failed (1); Tests 1 failed | 19 passed (20) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T2.pnpm-game.log))",
+      "why": "open items name what is not there: story.seams (advisory) still fails on the pack alone: Acts 2 and 3 deal a first fight with no page before it. It failed the same way before this round and is T4's by LN547. The bible's three seams pass. (gives late note LN547 as its reason: a note adds work to a round and never excuses a finding, so take it)",
       "work": [
         "several"
       ],
-      "run": "wf_7e911854-e90",
-      "started": "2026-12-19T18:24:19.788Z",
-      "progress": "2026-12-19T18:24:19.788Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_ee39c6bb-fc8",
+      "started": "2026-12-20T03:47:46.140Z",
+      "progress": "2026-12-20T04:28:12.785Z",
+      "merged": "d8a07772f2f3b1785de0b74eadb258cdfac7ce70",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -108,77 +108,85 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-19T15:52:19.806Z",
+        "since": "2026-12-20T01:38:09.482Z",
         "cost": null,
-        "read": 2
+        "read": 4
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.test.ts plays both seams), and the check cannot read it: yard/harness/checks/story/run.ts hands the pack's reading no safe step. The bible's three seams pass. The list changes when the harness answers the ask. (waits on ask T2-seams-safe)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (6)"
+        ]
       },
       "follow": null
     },
     "T6": {
-      "status": "pending",
-      "round": 3,
+      "status": "running",
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "role": "amend-packet",
+      "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3)); and it follows what changed before it while round 4 worked: follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); his words keep its result",
       "work": [
-        "several",
-        "job"
+        "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "run": "wf_2ef15284-f47",
+      "started": "2026-12-20T04:34:23.734Z",
+      "progress": "2026-12-20T04:34:23.734Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T19:13:52.698Z",
         "cost": null,
-        "read": null
+        "read": 3
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Nearness to the yard's other looks has no harness measure, so LN526 (5) is read by hand, and by hand the kept look is under the line to last-train on both readings. (waits on ask T6-look-near)",
+          "The stage's end will fault the three drafts' code under yard/games/only-skating/look/ as outside the lane's paths. (waits on ask T6-look-paths)",
+          "The look is not on the shell's stage yet: every trick is one blend, the shell's own colours sit over the look, and bloom and grain are left out. (waits on ask T6-cinema-pose, T6-cinema-colours, T6-cinema-pass)"
+        ],
         "pictures": [],
         "advisories": []
       },
-      "follow": null
+      "follow": null,
+      "carried": []
     },
     "T3": {
       "status": "pending",
-      "round": 4,
+      "round": 5,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": "needs T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -203,16 +211,16 @@
     },
     "T4": {
       "status": "pending",
-      "round": 3,
+      "round": 4,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -243,17 +251,17 @@
     },
     "T5": {
       "status": "pending",
-      "round": 6,
+      "round": 7,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "job",
         "play"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -471,17 +479,17 @@
     },
     "T7": {
       "status": "pending",
-      "round": 4,
+      "round": 5,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -741,16 +749,16 @@
     },
     "T8": {
       "status": "pending",
-      "round": 4,
+      "round": 5,
       "part": 0,
       "role": "following",
-      "why": "follows T6, which the owner sent back (LN518, LN519, LN520)",
+      "why": "follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1728,23 +1736,22 @@
       "id": "T2",
       "how": "again",
       "kept": false,
-      "from": 1,
-      "round": 2,
+      "from": 3,
+      "round": 4,
       "was": "done",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
       "id": "T6",
-      "how": "again",
-      "kept": false,
-      "from": 1,
-      "round": 3,
-      "was": "pending",
+      "how": "following",
+      "kept": true,
+      "from": 4,
+      "round": 5,
+      "was": "running",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1752,11 +1759,12 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1764,11 +1772,12 @@
       "how": "again",
       "kept": false,
       "from": 1,
-      "round": 3,
+      "round": 4,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1776,11 +1785,12 @@
       "how": "again",
       "kept": false,
       "from": 4,
-      "round": 6,
+      "round": 7,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1788,11 +1798,12 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1800,11 +1811,12 @@
       "how": "following",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     }
   ],

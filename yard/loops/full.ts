@@ -14,13 +14,16 @@
 //   and three planted faults caught. It writes loops/.cache/<id>/full/record.json, which `screen.recording-replays`
 //   reads. Its arguments pass through (--stage ID, --seed N, --no-plants, --plants-only). `--stage` holds the runs to the
 //   acts that stage holds built (harness/graph.ts `heldActs`: the join the first act, the integration every act); a run
-//   may die in a later act, and the report says which acts it held and which it only played through.
+//   may die in a later act, and the report says which acts it held and which it only played through. Then, for a client
+//   drawn in the phone form, the phone run (loops/client.ts `phoneRun`): the game played by a finger alone at a phone's
+//   size in Chromium and WebKit, and its frame record.
 //
 //   pnpm full [--game ID] [--stage ID] [--dry-run]     (default four-dollars; --dry-run prints what it would run)
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { withoutGame } from "../packages/core/node/manifest.ts";
+import { graphicsOf, phoneOf, phoneRun } from "./client.ts";
 import { loopGame, needClient } from "./steps.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 
@@ -30,13 +33,18 @@ const game = loopGame(argv);
 const rest = withoutGame(argv).filter((a) => a !== "--dry-run");
 
 /** One command from yard/, its output shown. */
-type Cmd = { readonly cmd: string; readonly args: readonly string[] };
+type Cmd = { readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>> };
 
+const client = needClient(game, "pnpm full");
+const forms = client.kind === "shell" ? await phoneOf(game) : { phone: false, note: null };
+const phone = forms.phone;
+if (forms.note !== null) console.log(`pnpm full: ${forms.note}`);
 const plan: readonly Cmd[] =
-  needClient(game, "pnpm full").kind === "shell"
+  client.kind === "shell"
     ? [
         { cmd: "node", args: ["packages/shell/bin/build.ts", "--game", game.id] },
         { cmd: "node", args: ["loops/whole.ts", "--game", game.id, ...rest] },
+        ...(phone ? [phoneRun(graphicsOf(game, client))] : []),
       ]
     : [
         // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played
@@ -49,7 +57,7 @@ const plan: readonly Cmd[] =
 
 if (argv.includes("--dry-run")) {
   console.log(`pnpm full --game ${game.id}:`);
-  for (const c of plan) console.log(`  ${c.cmd.startsWith(yard) ? c.cmd.slice(yard.length) : c.cmd} ${c.args.join(" ")}`);
+  for (const c of plan) console.log(`  ${Object.entries(c.env ?? {}).map(([k, v]) => `${k}=${v} `).join("")}${c.cmd.startsWith(yard) ? c.cmd.slice(yard.length) : c.cmd} ${c.args.join(" ")}`);
   process.exit(0);
 }
 
@@ -57,10 +65,10 @@ if (argv.includes("--dry-run")) {
 const code = await withBrowser(`pnpm full --game ${game.id}`, (env) => {
   let c0 = 0;
   for (const [i, c] of plan.entries()) {
-    const r = spawnSync(c.cmd, c.args, { cwd: yard, stdio: "inherit", env: { ...process.env, ...env } });
+    const r = spawnSync(c.cmd, c.args, { cwd: yard, stdio: "inherit", env: { ...process.env, ...env, ...c.env } });
     c0 ||= r.status ?? 1;
-    // A shell game's whole-game test plays the build just made: a failed build stops it.
-    if (c0 !== 0 && i === 0 && plan.length === 2 && c.args[0] === "packages/shell/bin/build.ts") break;
+    // A shell game's whole-game test and phone run play the build just made: a failed build stops them.
+    if (c0 !== 0 && i === 0 && c.args[0] === "packages/shell/bin/build.ts") break;
   }
   return c0;
 });
