@@ -684,3 +684,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The trunk merged into this lane on 2026-12-20 after the integrator's first join holds the shell's keywords and in-game wiki (docs/yard/coordinators.md, yardkit's line of 2026-12-20 02:15 UTC). A client gives GameWords.terms (its registry, yard/games/pelagic/wiki/terms.ts) and draws rule text through Words (yard/packages/shell/src/ui/Words.tsx; a term is [data-term=<id>]); it may give GameClient.wiki = { cardFace, why }; the wiki page opens in [data-region=wiki]; the fixture is yard/games/bench-wiki. Nothing changes for a client that gives no terms, so nothing the units built is undone. The integrator, verifier and fixer read the merged shell as the shell: give the terms and the card face where that is one place in the client, build no second popout or wiki page of the game's own beside the shell's, and give no tutorial (its guide has an open fault on a phone). A screen test that moved only because the shell changed under it is mended to the shell, and said so in the report. LN528, LN536, LN537.
 - placed: T7
+
+## LN2093
+
+- at: 2026-12-20T06:26:35.119Z
+- by: maintainer
+- rule: LN2092 corrected: this lane does not hold the merged trunk while round 1's workflow runs (the harness merges the trunk into a lane at launch and at the stage's end, never under a running workflow). Round 1's integrator, verifier and fixer work on the shell the lane has. LN2092 is for whoever works in this lane after the stage's end has merged the trunk: a fix round's fixer gives the terms and the card face to the shell there.
+- placed: T7

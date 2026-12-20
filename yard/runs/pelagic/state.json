@@ -300,18 +300,18 @@
       }
     },
     "T7": {
-      "status": "running",
+      "status": "ready",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "build",
         "look-fix"
       ],
-      "run": "wf_5d2f0f12-2d6",
+      "run": null,
       "started": "2026-12-20T02:00:20.154Z",
-      "progress": "2026-12-20T02:00:20.154Z",
+      "progress": "2026-12-20T16:45:07.189Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
