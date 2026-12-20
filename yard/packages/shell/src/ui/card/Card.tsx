@@ -7,8 +7,8 @@
 //
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -18,7 +18,9 @@ import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useTip } from "../Tip.tsx";
+import { ACTING, tips as tipStore, useTip } from "../Tip.tsx";
+import { TermWord } from "../Words.tsx";
+import { useTerms } from "../../wiki/terms.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
@@ -88,6 +90,14 @@ export function framePath(w: number, h: number, s: number, r: number): string {
 }
 
 function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  // A game's term: drawn as every sentence's are (ui/Words.tsx), marked alone where the face is too small to point at.
+  const term = useTerms()?.byId.get(props.keyword.term ?? "");
+  if (term !== undefined) return <TermWord text={props.text} term={term} way={props.tips ? "tip" : "mark"} />;
+  return <LegacyKeyword {...props} />;
+}
+
+/** A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn. */
+function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
   const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
   return (
     <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? tip : {})}>
@@ -171,8 +181,10 @@ export function RulesText(props: { readonly text: string; readonly size: number;
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
-  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
-  const out: ReactNode[] = glyphGroups(textParts(props.text, store.game.words.keywords)).map((p, i) =>
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break). A game's terms mark
+  // its words where it gives them (ui/Words.tsx), else its keywords.
+  const terms = useTerms();
+  const out: ReactNode[] = glyphGroups(textParts(props.text, terms ?? store.game.words.keywords)).map((p, i) =>
     p.t === "group" ? (
       <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
         {p.parts.map((q, j) => part(q, `${i}.${j}`))}
@@ -322,6 +334,52 @@ const GLYPH_LEAST = 16;
 /** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
 export const NARROW_UNDER = 136;
 
+/** A card's sentence as a popout says it: each glyph by its name. */
+const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
+
+/**
+ * A finger's hold on a card whose words hold the game's terms (ui/Words.tsx: a term inside a card claims no press): the
+ * card's name and sentence open pinned, and the popout lists its terms, each a way to its page (Tip.tsx `TipLayer`). A
+ * card that acts (it is in a zone, or it or what holds it is a control) keeps its tap; one shown apart opens its words
+ * on a tap too. Where an anchor outside the card has words of its own for it (a game's hand card), that anchor reads
+ * them and its popout lists the same terms. Null for a game without terms, or a face too small to read.
+ */
+function useCardHold(f: CardFace, props: CardProps) {
+  const terms = useTerms();
+  const store = useStore();
+  const id = useRef(0);
+  if (id.current === 0) id.current = tipStore.id();
+  // A press that opened the words is no tap: its click goes nowhere (as Tip.tsx `useTip`'s).
+  const took = useRef(false);
+  useEffect(() => () => tipStore.gone(id.current), []);
+  if (terms === null || props.tips !== true) return null;
+  const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  return {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && el.querySelector("[data-term]") !== null) {
+        const acts = props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
+        took.current = false;
+        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true) }, at(e), e.nativeEvent);
+      }
+      props.onPointerDown?.(e);
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") tipStore.touchMove(at(e));
+    },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") tipStore.touchUp(at(e));
+    },
+    onPointerCancel: (e: PointerEvent<HTMLDivElement>) => tipStore.touchCancel(at(e)),
+    onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+      if (!took.current) return;
+      took.current = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+  };
+}
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
@@ -355,6 +413,7 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
+  const hold = useCardHold(f, props);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
@@ -409,7 +468,11 @@ export function Card(props: CardProps) {
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
-      onPointerDown={props.onPointerDown}
+      onPointerDown={hold === null ? props.onPointerDown : hold.onPointerDown}
+      onPointerMove={hold?.onPointerMove}
+      onPointerUp={hold?.onPointerUp}
+      onPointerCancel={hold?.onPointerCancel}
+      onClickCapture={hold?.onClickCapture}
       onClick={props.onClick}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

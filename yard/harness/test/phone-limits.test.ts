@@ -20,8 +20,8 @@ describe("the phone's numbers", () => {
     for (const [w, h] of PHONE_GRID) {
       const r = boxOf({ w, h }, ["desk", "phone"]);
       expect(r.ok && r.box.form === "phone" && r.box.scale === 1, `${w}x${h}`).toBe(true);
-      // A desk-only game asks for landscape there, as it always has.
-      expect(boxOf({ w, h }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+      // A desk-only game is not drawn there, and never asks a phone already on its side to turn (2026-12-20).
+      expect(boxOf({ w, h }, ["desk"])).toEqual({ ok: false, reason: "small" });
     }
     for (const [w, h] of PHONE_TURNED) expect(boxOf({ w, h }, ["desk", "phone"]), `${w}x${h}`).toEqual({ ok: false, reason: "turn" });
     expect(FORMS.phone.minScale).toBeLessThan(1);

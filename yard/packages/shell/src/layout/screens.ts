@@ -47,9 +47,9 @@ export const FORMS: Readonly<Record<Form, FormRange>> = {
 };
 
 /**
- * Why no box is drawn: `landscape`, a desk-only game's window too small (the ask today's games have always shown);
- * `turn`, a phone-form game's window held upright that would fit turned; `small`, a phone-form game's window too small
- * either way.
+ * Why no box is drawn: `landscape`, a desk-only game's window held upright that would fit turned; `turn`, a phone-form
+ * game's window held upright that would fit turned; `small`, a window too small either way (`boxOf`; `boxFor`, one
+ * form alone, names a desk window that does not fit `landscape` as it always has).
  */
 export type BoxResult = { readonly ok: true; readonly box: DesignBox } | { readonly ok: false; readonly reason: "landscape" | "turn" | "small" };
 
@@ -92,8 +92,8 @@ export const DESK_ONLY: readonly Form[] = ["desk"];
 
 /**
  * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
- * game without the phone form asks for landscape as it always has; a phone-form game held upright that would fit turned
- * gets `turn`, else `small`.
+ * window held upright that would fit turned is asked to turn (`turn` for a phone-form game, `landscape` for a desk-only
+ * one); any other, a window already on its side among them, gets `small`, which never asks for a turn.
  */
 export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
@@ -104,9 +104,12 @@ export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = N
     if (insets.left === 0 && insets.top === 0) return r;
     return { ok: true, box: { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } } };
   }
-  if (!list.includes("phone")) return { ok: false, reason: "landscape" };
+  // Regression (the YARD kit, 2026-12-20; the hosted King Below at 844 by 390 and 932 by 430): a desk-only game asked a
+  // phone already held on its side to "turn the device to landscape". An ask to turn is given only to a window held
+  // upright that would fit turned; every other window that fits no form is `small`.
   const turned = { w: room.h, h: room.w };
-  return room.h > room.w && list.some((f) => boxFor(turned, f).ok) ? { ok: false, reason: "turn" } : { ok: false, reason: "small" };
+  if (!(room.h > room.w && list.some((f) => boxFor(turned, f).ok))) return { ok: false, reason: "small" };
+  return { ok: false, reason: list.includes("phone") ? "turn" : "landscape" };
 }
 
 /**

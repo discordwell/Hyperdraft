@@ -43,7 +43,8 @@ describe("the desk form", () => {
       const was = frozenBoxFor(v);
       for (const now of [boxFor(v), boxFor(v, "desk"), boxOf(v, ["desk"]), boxOf(v, [])]) {
         if (!was.ok) {
-          expect(now, `${v.w}x${v.h}`).toEqual(was);
+          // No box where there was none. Which ask `boxOf` gives is its own (below): a turn only where turning fits.
+          expect(now.ok, `${v.w}x${v.h}`).toBe(false);
           continue;
         }
         expect(now.ok, `${v.w}x${v.h}`).toBe(true);
@@ -57,6 +58,7 @@ describe("the desk form", () => {
       }
     }
     expect(compared).toBeGreaterThan(1500);
+    for (const v of grid()) if (!frozenBoxFor(v).ok) expect(boxFor(v), `${v.w}x${v.h}`).toEqual({ ok: false, reason: "landscape" });
   });
 
   it("keeps the desk's constants as its range", () => {
@@ -121,8 +123,25 @@ describe("the box a game gets", () => {
   });
 
   it("never gives a game the phone box it did not ask for", () => {
-    expect(boxOf({ w: 844, h: 390 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
-    expect(boxOf({ w: 390, h: 844 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+    expect(boxOf({ w: 844, h: 390 }, ["desk"]).ok).toBe(false);
+    expect(boxOf({ w: 390, h: 844 }, ["desk"]).ok).toBe(false);
+  });
+
+  // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, told a phone already held on its
+  // side (844 by 390, 932 by 430) to "turn the device to landscape".
+  it("never asks a window already on its side to turn, nor one that would not fit turned", () => {
+    for (const forms of [["desk"], ["desk", "phone"]] as const) {
+      for (const [w, h] of [[844, 390], [932, 430], [800, 360], [600, 250], [500, 300]] as const) {
+        const r = boxOf({ w, h }, forms);
+        if (!r.ok) expect(r.reason, `${forms.join("+")} at ${w}x${h}`).toBe("small");
+      }
+    }
+    // Held upright, a desk-only game's phone fits neither way: no turn is asked for that would lead to a second ask.
+    expect(boxOf({ w: 390, h: 844 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    expect(boxOf({ w: 430, h: 932 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    // Held upright and fitting turned: the desk's ask as it always was.
+    expect(boxOf({ w: 500, h: 900 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+    expect(boxOf({ w: 900, h: 500 }, ["desk"]).ok).toBe(true);
   });
 
   it("asks a phone-form game held upright to turn, and one too small either way says so", () => {
