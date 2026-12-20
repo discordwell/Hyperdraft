@@ -255,8 +255,8 @@ Neutral symbols: 29 in all, 8 wild.
 | Typewriter | Rare | Case | If you played 1 or fewer cards this turn, your spend limit is 1 higher. **(V33, V8, V2)** | Rule change: a turn of one play is a 3-spend turn. Read live, so the second card played takes the spend back. |
 | Gossip Column | Common | Case | Whenever the Floor gives you a wild, apply 2 Shaken to all enemies. | Doubled pool: a spend the case could not use still softens the room. Rabbit's Foot turns the same wild into Block. |
 | Gold Tooth | Rare | Case | Whenever an enemy is defeated or flees on your turn, Fill 1. | Doubled pool: every kill is a wild on the case, so a case with many enemies closes as they fall. |
-| Sap Gloves | Uncommon | Neutral | At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies. | Doubled pool (F3): the first thing that reads your Block. Read at the end of your turn, before the enemies hit, so a Block deck hits back. |
-| Roll of Nickels | Common | Neutral | At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies. | Doubled pool: a turn of many cheap plays softens the room for the enemy turn and your next. 4, not 5: the reference player plays 2.7 cards a turn. |
+| Sap Gloves | Uncommon | Neutral | At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies. | Doubled pool (F3): the relic that reads your Block, beside Stiff-Arm, Dig In and Last Man Standing. Read at the end of your turn, before the enemies hit, so a Block deck hits back. |
+| Roll of Nickels | Common | Neutral | At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies. | Doubled pool: a turn of many cheap plays leaves every enemy Exposed for your next turn's hits. 4, not 5: the reference player plays 2.7 cards a turn. |
 
 ### 8.4 Fence-only relics (6)
 
