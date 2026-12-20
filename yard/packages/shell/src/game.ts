@@ -11,6 +11,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SortCardView } from "./ui/sort.ts";
 
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -1178,6 +1179,17 @@ export type GameClient<G extends GameShape> = {
    * card shows upgrades.
    */
   readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
+  /**
+   * The shared look at the draw pile in the game's own dress (ui/Sort.tsx, which the shell draws for every game whose
+   * engine waits on one): absent, its cards are drawn in the shell's plain faces under the game's card frame.
+   */
+  readonly sort?: SortParts<G>;
+};
+
+/** A game's dress for the shared look (`GameClient.sort`). */
+export type SortParts<G extends GameShape = GameShape> = {
+  /** A card the look shows, as the game draws it in hand. */
+  face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
 };
 
 /** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */
