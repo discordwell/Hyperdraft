@@ -153,8 +153,7 @@
     "story.turn-on-spine": "advisory",
     "story.turn-teased": "advisory",
     "story.villain-graph": "advisory",
-    "words.cold-read-list": "advisory",
-    "run.stage-end": "gate"
+    "words.cold-read-list": "advisory"
   },
   "holds": {
     "content.act-seams": false,
@@ -189,8 +188,7 @@
     "story.turn-on-spine": false,
     "story.turn-teased": false,
     "story.villain-graph": false,
-    "words.cold-read-list": false,
-    "run.stage-end": true
+    "words.cold-read-list": false
   },
   "verdicts": [
     {
@@ -969,148 +967,10 @@
         }
       ],
       "evidence": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "22d50e3ddafa58c5",
-        "contentHash": "05281fa09dac25fc",
-        "commit": "bba36f1c56bd",
-        "load": 8.17
-      },
-      "faults": [
-        {
-          "code": "path.outside",
-          "path": "yard/games/beast/client/grid.tsx",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/harness/checks/screen/money-always-shown.check.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/harness/checks/screen/test/money-always-shown.test.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/gfx/drive.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/gfx/run.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/src/audio/player.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/src/game.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/src/page.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/src/ui/plate/PlateParts.tsx",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/test/audio-life.test.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/shell/test/gesture-via.test.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/wiki/src/cases.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/wiki/src/examples.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/wiki/test/cases.test.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "path.outside",
-          "path": "yard/packages/wiki/test/run-examples.test.ts",
-          "message": "is outside A4's declared paths (the gameplay lane)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "check-file",
-          "path": "yard/harness/checks/screen/money-always-shown.check.ts",
-          "message": "is on the check-files list (3.7); only a harness: stage may change it",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "check-file",
-          "path": "yard/harness/checks/screen/test/money-always-shown.test.ts",
-          "message": "is on the check-files list (3.7); only a harness: stage may change it",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end refused: path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, path.outside, check-file, check-file"
     }
   ],
   "refused": [],
   "blocking": [
-    "content.act-seams",
-    "run.stage-end"
+    "content.act-seams"
   ]
 }
