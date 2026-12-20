@@ -18,3 +18,9 @@
 - Gate so far: 16 of 17. `story.seams` (advisory) lists the pack's first fights of Acts 2 and 3, as before (LN547, T4's).
 - Late notes read again: 201 rows, last LN629, unchanged.
 - Next: synthesis.md, VOICE.md, screens.json, the report, asks.
+- Offers and refusals are keyed by act after all (the client reads them so, and each act has its god: the Carver, the Kick, the Scab, the Catch); a blessing taken is answered by its god's kind. `client/test/looked.test.tsx` holds what the client can show; ask `T2-gods-answer` filed to graphics. Ask `T2-fourth-act` filed to harness.
+- Written: `docs/yard/only-skating/story/synthesis.md` (built from draft-4 with new sections 1, 3, 4, 6.4 to 6.6, 6.9, 7.4, 7.7, 8.5, 8.6, 10, 12 to 16), `docs/yard/only-skating/words/VOICE.md`, `yard/games/only-skating/bible/screens.json`.
+- Gate: passes, 16 of 17; `story.seams` (advisory) on the pack only (LN547). Game tests 566 pass, client tests 207 pass, tsc clean on the game, the client and its tests.
+- Report written: `run/results/T2/r4/p0/synthesis.md`.
+- Late notes read before finishing: 201 rows, last LN629, unchanged.
+- Done. Open: no cold read of the new lines; which park the collector hides is decided here, not by the rows; the pack and client follow at T3, T4, T7.

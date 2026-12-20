@@ -82,16 +82,16 @@
     },
     "T2": {
       "status": "running",
-      "round": 4,
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "role": "revise",
+      "why": "open items name what is not there: story.seams (advisory) still fails on the pack alone: Acts 2 and 3 deal a first fight with no page before it. It failed the same way before this round and is T4's by LN547. The bible's three seams pass. (gives late note LN547 as its reason: a note adds work to a round and never excuses a finding, so take it)",
       "work": [
         "several"
       ],
-      "run": "wf_b86672ef-a55",
-      "started": "2026-12-20T01:38:09.482Z",
-      "progress": "2026-12-20T01:38:09.482Z",
+      "run": "wf_ee39c6bb-fc8",
+      "started": "2026-12-20T03:47:46.140Z",
+      "progress": "2026-12-20T03:47:46.140Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -99,7 +99,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -108,9 +108,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T01:38:09.482Z",
         "cost": null,
-        "read": null
+        "read": 4
       },
       "listed": {
         "bands": [],
