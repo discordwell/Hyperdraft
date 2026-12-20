@@ -93,21 +93,15 @@ describe("a line arm drafts", () => {
 /** Each card reward of a greedy Regular run on each seed: the cards offered and the card taken (null for a skip). */
 function draftOf(spec: { readonly line?: string }, seeds: readonly number[]): { offered: string[]; taken: string | null }[][] {
   return seeds.map((s) => {
-    const inner = makeBot(noir, { bot: "greedy", ...spec });
     const picks: { offered: string[]; taken: string | null }[] = [];
-    const bot = {
-      name: inner.name,
-      reset: () => inner.reset(),
-      decide(obs: Observation, model: Parameters<typeof inner.decide>[1]) {
-        const d = inner.decide(obs, model);
-        if (obs.screen.view === "reward" && obs.screen.choice.choice === "card") {
-          const a = obs.legal.find((l) => l.key === d.key)?.action;
-          picks.push({ offered: obs.screen.choice.options.map((o) => o.card as string), taken: a?.t === "takeCard" ? a.card : null });
-        }
-        return d;
+    playMeasuredRun(noir, s, makeBot(noir, { bot: "greedy", ...spec }), newStats(), {
+      difficulty: "regular", cap: 20_000, tier0: "off",
+      onStep: ({ before, action }) => {
+        const sc = before.screen;
+        if (sc.screen !== "reward" || sc.queue[0]?.choice !== "card" || (action.t !== "takeCard" && action.t !== "skipCard")) return;
+        picks.push({ offered: sc.queue[0].options.map((o) => o.card as string), taken: action.t === "takeCard" ? action.card : null });
       },
-    };
-    playMeasuredRun(noir, s, bot, newStats(), { difficulty: "regular", cap: 20_000, tier0: "off" });
+    });
     return picks;
   });
 }
