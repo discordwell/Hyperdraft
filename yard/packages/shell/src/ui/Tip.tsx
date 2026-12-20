@@ -190,7 +190,7 @@ export class Tips {
   readonly get = (): Open | null => this.open;
   /** The chain open now: the explanation of a thing or a word on the page, then those opened inside it, in order. */
   readonly chain = (): readonly Open[] => this.chainNow;
-  /** The way an explanation goes to the wiki (wiki/store.ts sets it). */
+  /** The way an explanation goes to the wiki (app/App.tsx sets it to the wiki's own open, wiki/store.ts). */
   setWiki(open: WikiOpener): void {
     this.wikiOpener = open;
   }
