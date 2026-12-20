@@ -25,7 +25,6 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
-import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -117,7 +116,11 @@ export function Title(props: ViewProps<Shape>) {
             CREDITS
           </TipButton>
         )}
-        {save.kind === "stale" && <SaveRefused save={save} />}
+        {save.kind === "stale" && (
+          <p className="small" data-save-stale="true" style={{ margin: 0 }}>
+            Save not loaded: {save.why}.
+          </p>
+        )}
       </div>
     </div>
   );

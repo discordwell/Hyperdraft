@@ -12,7 +12,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
-import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
@@ -448,10 +447,7 @@ describe("the title page", () => {
     expect(fresh).not.toContain('data-control="credits"');
     expect(render({ kind: "ok", variant: null })).toContain('data-control="continue"');
     expect(render({ kind: "none" }, [{ what: "x" }])).toContain('data-control="credits"');
-    const stale = render({ kind: "stale", why: "it was made by another build", said: SAVE_REFUSED.version });
-    expect(stale).toContain(`data-why="it was made by another build"`);
-    expect(stale).toContain(SAVE_REFUSED.version.replace("'", "&#x27;"));
-    expect(stale).not.toContain("Save not loaded");
+    expect(render({ kind: "stale", why: "it was made by another build" })).toContain("Save not loaded: it was made by another build.");
     // the page's words: the pitch's line and the controls' words; the rest is pictures and their tooltips
     const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
     expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS`);
