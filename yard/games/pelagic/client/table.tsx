@@ -115,10 +115,19 @@ export function layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]
   };
 }
 
+/**
+ * The hand's rule past its cards' size: never side by side smaller (the shell's rule 2), straight to the fan. Rule 2 lays
+ * the cards at 80 px down to where they no longer fit, then the fan draws them at full size again, so widening the
+ * window past that point shrank seven cards from 118 to 81 px in one step and the resize sweep failed the fight (the
+ * slice's integrator, 2026-12-20, B5.13-resize). Fanned at its step, a desk hand keeps each name in sight down to the
+ * narrowest box (`NAME_IN_SIGHT`), and a phone's cards are at the least that reads already.
+ */
+const ROW_RULE = { wholeMost: 0 } as const;
+
 /** The hand's slots for `n` cards inside the layout's hand (the shell's `handRow`: side by side while they fit, else fanned). */
 export function slotsOf(box: DesignBox, l: FightLayout, n: number): readonly HandSlot[] {
   const z = sizesOf(box);
-  return handRow(n, l.hand.w, z.card, z.gap, z.least);
+  return handRow(n, l.hand.w, z.card, z.gap, z.least, ROW_RULE);
 }
 
 /** A plate under a figure's feet: `w` wide and centred on them, held inside the stage's width. */

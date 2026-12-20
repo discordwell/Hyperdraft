@@ -82,6 +82,31 @@ describe("a hand of the most cards the game holds", () => {
   });
 });
 
+// The slice's integrator, 2026-12-20: the resize sweep failed the fight at 1101 by 754, seven cards shrinking from 118
+// to 81 px as the window widened, where the shell's rule 2 (side by side smaller) took over from the fan.
+describe("the hand as the window widens", () => {
+  it("moves and sizes every card by the room alone, with no jump from one rule of the row to another", () => {
+    const m = storeOf(firstFight()).getSnapshot().model;
+    const step = 2;
+    for (let n = 1; n <= game.content.economy.handCap; n++) {
+      let before: readonly { readonly x: number; readonly w: number }[] | null = null;
+      for (let w = 1024; w <= 1440; w += step) {
+        const box = boxOf(w, 768, "desk");
+        const laid = layoutFor(m, box);
+        if (laid === null) throw new Error("no layout");
+        const slots = slotsOf(box, laid.l, n);
+        if (before !== null)
+          for (let i = 0; i < slots.length; i++) {
+            const at = `${n} cards, ${w - step} to ${w} wide, card ${i + 1}`;
+            expect(Math.abs(slots[i]!.w - before[i]!.w), at).toBeLessThanOrEqual(step + 1);
+            expect(Math.abs(slots[i]!.x - before[i]!.x), at).toBeLessThanOrEqual(step + 1);
+          }
+        before = slots;
+      }
+    }
+  });
+});
+
 describe("the hand drawn", () => {
   const s = firstFight();
   const store = storeOf(s);
