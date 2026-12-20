@@ -270,7 +270,15 @@ expert's choices (in the slow tier).
    `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the
    facts to the live checks (words at rest, a control inside the window, the move-on control, an overlay over the
    hand) and fails on any difference, then lays three planted faults that must show. Cached by the frame, the build
-   and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed.
+   and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed. On a game the shell
+   draws it then reads the pages as a phone does (`loops/phone-facts.ts`, `--no-phone` skips it) and walks what they
+   mark (`loops/explain-facts.ts`, `--no-explain` skips it): every frame's words, unmarked things and symbols, and the
+   frames at rest by the mouse and by a finger in Chromium and WebKit, each word and thing explained, held, gone into,
+   taken to its wiki page and back, and each card offered held for its upgrades, with ten planted faults that must
+   show. The index's `explain` feeds `screen.keyword-marked`, `screen.hover-tooltip-click-wiki`,
+   `screen.right-click-holds-the-explanation`, `screen.nested-explanations-click-to-wiki`,
+   `screen.right-click-shows-upgrades` and `screen.one-symbol-a-kind-everywhere`. Cached whole by the build, the
+   walker and the frames.
 
 ### How the frames pass works
 
