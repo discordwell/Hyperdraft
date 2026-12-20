@@ -4,11 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { cloneState, deckCards, eventAt, legalAction, legalActions, newRun, observe, rngKeys, seed, shuffled, step } from "../../../packages/core/src/index.ts";
+import { cloneState, deckCards, eventAt, legalAction, legalActions, newRun, observe, publicSample, seed, step } from "../../../packages/core/src/index.ts";
 import { MAP } from "../../stub-map/content/index.ts";
 import { choices } from "../bible/story.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { UNKNOWN_AMOUNTS, UNKNOWN_WAYS, fallHub, fallSettings, unknownPool } from "../mechanics/fall/gang.ts";
+import { UNKNOWN_AMOUNTS, UNKNOWN_WAYS, fallHub, fallSettings, unknownOrder, unknownPool } from "../mechanics/fall/gang.ts";
 import { leanWeight } from "../mechanics/fall/lean.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import type { FallRun } from "../mechanics/types.ts";
@@ -55,7 +55,7 @@ function atUnknown(piece: string, at: At = {}): GameState {
   const map = s.run.map!;
   const first = map.stops[0]!;
   s.run.map = { ...map, stops: map.stops.map((x) => (x.id === first.id ? { ...x, kind: EVENT, case: null } : x)) };
-  const order = shuffled(s.run.seed, rngKeys.mapCases(act, "unknown"), unknownPool(act));
+  const order = unknownOrder(s.run);
   const k = order.indexOf(piece);
   if (k < 0) throw new Error(`${piece} is not in act ${act}'s pool`);
   const r: FallRun = { kit: [], met: order.slice(0, k).map((p, i) => ({ act, stop: `elsewhere${i}`, piece: p })) };
@@ -114,6 +114,25 @@ describe("an Unknown", () => {
     expect([...unknownPool(3)].sort()).toEqual(["a3-lake", "a3-walkers", "a3-warm"]);
     // Every Unknown's ways are the story's, one for one.
     for (const [piece, ways] of Object.entries(UNKNOWN_WAYS)) expect(ways.length, piece).toBe(choices[piece]?.length);
+  });
+
+  // T5's job stopped at its first chunk on this (2026-12-20): the Unknown a stop showed was read from the run's seed, and
+  // the sim's lookahead player values each way on copies of the state whose hidden parts, the seed among them, are drawn
+  // again. A copy showed another Unknown and refused the way the page listed ("lookahead option mech was rejected").
+  it("an Unknown on the page is the same in every copy that draws the run's hidden parts again, and its ways are taken there", () => {
+    for (const act of [1, 2, 3] as const) {
+      const piece = unknownOrder(atUnknown(unknownPool(act)[0]!, { act }).run)[0]!;
+      const s = atUnknown(piece, { act });
+      const ways = keys(s).filter((k) => k.startsWith(`mech:${FALL}:way:`));
+      expect(ways.length, piece).toBeGreaterThanOrEqual(2);
+      for (let k = 1; k <= 8; k++) {
+        const copy = publicSample(mapped, s, seed(1000 + k));
+        expect(copy.run.seed).not.toBe(s.run.seed);
+        expect(legalActions(mapped, copy).map((l) => l.key as string).filter((x) => x.startsWith(`mech:${FALL}:way:`)), `${piece}, copy ${k}`).toEqual(ways);
+        const taken = step(mapped, copy, legalAction(mapped, s, ways[0]!)!.action, { events: false });
+        expect(taken.ok, `${piece}, copy ${k}`).toBe(true);
+      }
+    }
   });
 
   it("stands on an event stop: its ways are the only offers, each forced, named as the story names them", () => {

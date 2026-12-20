@@ -20,7 +20,7 @@
 // - The run state the Unknowns need beside the kit (`met`, `pending`) is `FallRun`'s, and their amounts are the fall's
 //   tuning (`unknown`), read over field by field by `tuning.mech.fall.unknown` (types.ts; joined by the integrator).
 
-import type { CardId, CardUid, Game, HubActs, HubAt, HubOffer, RelicId, RunState, Settings, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, Game, HubActs, HubAt, HubOffer, RelicId, RunState, Seed, Settings, Sim } from "../../../../packages/core/src/index.ts";
 import {
   cardId,
   createCard,
@@ -38,6 +38,7 @@ import {
   removableAt,
   rewardCards,
   rngKeys,
+  seed,
   shuffled,
   topTier,
 } from "../../../../packages/core/src/index.ts";
@@ -182,6 +183,29 @@ export function unknownPool(act: number): readonly string[] {
   return Object.keys(chart).filter((k) => chart[k]?.stop === "unknown" && k.startsWith(`a${act}-`) && (UNKNOWN_WAYS[k] ?? []).filter(built).length >= 2);
 }
 
+/**
+ * A seed read from the act's map as the run holds it. The map is on the page and is kept by every copy of the state
+ * that draws its hidden parts again (core `publicSample`, which gives the copy another `run.seed`).
+ */
+function mapSeed(run: RunState): Seed {
+  let h = 0x811c9dc5;
+  for (const stop of run.map?.stops ?? []) {
+    const text = `${stop.id}|${stop.kind}|${stop.case ?? ""}|${stop.to.join(",")};`;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  }
+  return seed(h >>> 0);
+}
+
+/**
+ * The order an act deals its Unknowns in: the act's pool shuffled by the act's map, never by the run's seed. The
+ * Unknown a stop shows is on the page, so a copy of the state with its hidden parts drawn again must show the same
+ * one. Keyed by `run.seed`, a copy showed another Unknown and refused the way the page listed: the sim's lookahead
+ * player stopped there with "lookahead option mech was rejected", and T5's job with it (2026-12-20).
+ */
+export function unknownOrder(run: RunState): readonly string[] {
+  return shuffled(mapSeed(run), rngKeys.mapCases(run.act, "unknown"), unknownPool(run.act));
+}
+
 /** The Unknown dealt at an event stop: the act's pool in the map's keyed order, the next one this act has not met. */
 export function unknownAt(game: Game, run: RunState, r: FallRun | null): { readonly stop: string; readonly piece: string } | null {
   const e = eventAt(game, run);
@@ -189,7 +213,7 @@ export function unknownAt(game: Game, run: RunState, r: FallRun | null): { reado
   const pending = pendingOf(r);
   if (pending !== undefined && pending.act === run.act && pending.stop === e.stop.id) return { stop: e.stop.id, piece: pending.piece };
   if (metOf(r).some((m) => m.act === run.act && m.stop === e.stop.id)) return null;
-  const order = shuffled(run.seed, rngKeys.mapCases(run.act, "unknown"), unknownPool(run.act));
+  const order = unknownOrder(run);
   const piece = order[metOf(r).filter((m) => m.act === run.act).length];
   return piece === undefined ? null : { stop: e.stop.id, piece };
 }
