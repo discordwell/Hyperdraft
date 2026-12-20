@@ -79,6 +79,37 @@ describe("a fight that cannot end", () => {
     expect(reasons.find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
   });
 
+  // Ask beast T5-loss-read-as-lock: the cage's push falls to none at every shut door, by rule, so a lost fight where a
+  // door shut every turn was read as the player's work undone, and a soft lock.
+  it("reads a count the player raised and the fight's progress then took as spent, not undone", () => {
+    const turn = (n: number, push: readonly [number, number], progress: number) => ({ turn: n, work: { push }, counts: {}, progress, moved: new Set(["you"]), laid: 3, board: `${n}` });
+    const shut = [turn(1, [0, 5], 0), turn(2, [0, 6], 0.25), turn(3, [0, 5], 0.5), turn(4, [0, 4], 0.75)];
+    expect(stallWhy(shut, 0).map((w) => w.why)).not.toContain("work-undone");
+    const burst = shut.map((t) => ({ ...t, progress: 0 }));
+    expect(stallWhy(burst, 0).find((w) => w.why === "work-undone")).toMatchObject({ count: "push", times: 3 });
+  });
+
+  // A3 r2 (delve, 2026-12-17): the strongest player's lost Great Tor, read as a soft lock. A wolf that arrived on turn 4
+  // was hit once and stayed at 16; its readings were set beside the turns of the window by place, not by the turn read,
+  // and a lone "Starving Wolf" (another wolf) was read as part of "Starving Wolf #3".
+  it("reads a foe's health beside the turn between its own readings, by its whole label: a wolf hit once is no count that comes back", () => {
+    const turn = (n: number, counts: Readonly<Record<string, number>>, moved: readonly string[]) => ({ turn: n, counts, moved: new Set(moved), laid: 1, board: `${n}` });
+    const log = [
+      turn(2, { "your health": 64, "the Starving Wolf's health": 16 }, ["The Great Tor"]),
+      turn(3, { "your health": 64, "the Starving Wolf's health": 16 }, ["Starving Wolf"]),
+      turn(4, { "your health": 64, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, []),
+      turn(5, { "your health": 64, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, ["you"]),
+      turn(6, { "your health": 51, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 21 }, ["Starving Wolf #3"]),
+      turn(7, { "your health": 51, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
+      turn(8, { "your health": 49, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
+      turn(9, { "your health": 35, "the Starving Wolf #2's health": 11, "the Starving Wolf #3's health": 16 }, ["you"]),
+    ];
+    expect(stallWhy(log, 0).map((w) => w.why)).not.toContain("count-resets");
+    // A foe hit back to where it was, turn after turn, still comes back (a mend that undoes the hits).
+    const mended = [16, 16, 16, 16].map((hp, i) => turn(i + 1, { "the Sponge's health": hp }, ["Sponge"]));
+    expect(stallWhy(mended, 0).find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
+  });
+
   it("a fight that ends, but far beyond the ordinary ones for both players, is slow; the verdict is the worst", () => {
     const won = (turns: number) => ({ turns, end: "won" as const, hpLost: 0, foeHpLost: 30 });
     expect(faultOf(won(40), won(38), 10)).toBe("slow");

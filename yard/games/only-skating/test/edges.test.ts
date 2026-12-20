@@ -76,7 +76,7 @@ const handSize = (game: Game, s: GameState): number => read(game, s).enc.piles.h
 // ---- the turn's tallies start again each turn (findings 4, 9, 10) ---------------------------------------------------
 
 describe("each turn starts its own tallies", () => {
-  it("promise 30: the Sisters' penance counts the tricks of the turn just ended, and Shrine Nose pays the first trick of every turn", () => {
+  it("promise 30: the Sisters' penance counts the tricks of the turn just ended, and Shrine Nose pays the first trick of every turn, a trick of a kind", () => {
     let s = plays(G, fightOf(G, testFight("penance"), OLLIES), ["ollie", "ollie", "ollie"]);
     let r = endTurn(G, s, `land:${foesOn(G, s)[0]}`);
     expect(hitsOnHer(r.events)).toEqual([3, 3]);
@@ -84,11 +84,15 @@ describe("each turn starts its own tallies", () => {
     r = endTurn(G, s, `land:${foesOn(G, s)[0]}`);
     expect(hitsOnHer(r.events)).toEqual([3, 1]);
 
+    // T5 r3 (LN139): the starter's plain Ollie is no trick of a kind, so Shrine Nose lifts it no more.
     let n = plays(G, fightOf(G, FX.rail, OLLIES, { parts: ["shrine_nose"] }), ["ollie"]);
-    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6 + lineTuning(G).parts.shrineNose]);
+    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6]);
+    const flips = ["kickflip", "kickflip", "kickflip", "kickflip", "kickflip", "kickflip"] as const;
+    n = plays(G, fightOf(G, FX.rail, flips, { parts: ["shrine_nose"] }), ["kickflip"]);
+    const first = lineIn(G, n).tricks[0]!.adds;
     n = endTurn(G, n, `land:${foesOn(G, n)[0]}`).state;
-    n = plays(G, n, ["ollie", "ollie"]);
-    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6 + lineTuning(G).parts.shrineNose, 6]);
+    n = plays(G, n, ["kickflip", "kickflip"]);
+    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([first, first - lineTuning(G).parts.shrineNose]);
   });
 
   it("promise 27: a Scout last turn does not make this turn's first Scout take all three", () => {
@@ -100,8 +104,8 @@ describe("each turn starts its own tallies", () => {
     expect(handSize(G, s)).toBe(1);
   });
 
-  it("the Owing's push reads this turn's landings only, and a landing that stops at a standing foe reaches no one past it", () => {
-    // The wall first, the Owing second, Rattled: a small landing on the wall stops there.
+  it("the Bought's push reads this turn's landings only, and a landing that stops at a standing foe reaches no one past it", () => {
+    // The wall first, the Bought second, Rattled: a small landing on the wall stops there.
     let s = fightOf(G, testFight("edge_owing_wall"), OLLIES);
     const [wall, owe] = foesOn(G, s) as [number, number];
     const rattle = (x: GameState): GameState =>
@@ -109,11 +113,11 @@ describe("each turn starts its own tallies", () => {
         (es.enc.enemies.find((e) => e.uid === owe)!.statuses as Record<string, number>)[STATUS.rattled] = 1;
       });
     s = rattle(s);
-    // Turn 1: landed on the Owing, so his push opens nothing.
+    // Turn 1: landed on the Bought, so his push opens nothing.
     s = plays(G, s, ["ollie"]);
     let r = endTurn(G, s, `land:${owe}`);
     expect(debtIn(G, r.state).owed).toEqual([]);
-    // Turn 2: landed on the wall alone; the Owing keeps his Rattled and pushes a debt.
+    // Turn 2: landed on the wall alone; the Bought keeps his Rattled and pushes a debt.
     s = rattle(plays(G, r.state, ["ollie"]));
     r = endTurn(G, s, `land:${wall}`);
     expect((read(G, r.state).enc.enemies.find((e) => e.uid === owe)!.statuses as Record<string, number>)[STATUS.rattled]).toBe(1);

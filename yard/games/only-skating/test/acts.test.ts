@@ -53,12 +53,18 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   priests: { asks: "fell the one who holds it", holds: (d) => has(d, says(LINE, "seize")) },
   knights: {
     asks: "land before the armour, ride over it",
-    holds: (d) => d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && !a.effect.some(attacks)) && has(d, attacks),
+    // The armour turn is Block with at most a shove under its biggest hit: T5 r2 (looker-rules finding 4, LN74) gave the
+    // wall a shove, since a wall that took nothing was a turn the knights did nothing to her.
+    holds: (d) => {
+      const hitOf = (a: (typeof d.pattern.actions)[number]): number => a.effect.reduce((n, o) => (o.op === "attack" && typeof o.amount === "number" ? Math.max(n, o.amount) : n), 0);
+      const most = Math.max(0, ...d.pattern.actions.map(hitOf));
+      return most > 0 && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && hitOf(a) < most);
+    },
   },
   keepers: { asks: "land before the polish; another kind on a roped turn", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
   swarm: { asks: "cover many hits; use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
-  debtors: { asks: "land on the Owing", holds: (d) => has(d, says(DEBT, "push")) },
+  debtors: { asks: "land on the Bought", holds: (d) => has(d, says(DEBT, "push")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "mark")) },
   troupe: { asks: "Hold, or land", holds: (d) => has(d, flagged("cue")) },
@@ -223,8 +229,9 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   it("the Levy: each hits 1 harder for each trooper standing, and a hit past her Block takes coin (a2-gap)", () => {
     const s = start("a2-gap");
     const [a, b] = foesOn(s);
-    expect([...shownHits(s).values()]).toEqual([8, 8, 8]);
-    expect([...shownHits(only(s, [a!, b!])).values()]).toEqual([7, 7]);
+    // T5 fixer (finding 1): the Front Trooper's Snatch at 5 a trooper less 1, so 7 with three standing and 6 with two.
+    expect([...shownHits(s).values()]).toEqual([7, 7, 7]);
+    expect([...shownHits(only(s, [a!, b!])).values()]).toEqual([6, 6]);
     const one = setPlayer(next(only(s, [a!]), a!, flagged("loot")), 0);
     expect(gold(endTurn(game, one).state)).toBeLessThan(gold(one));
   });
@@ -298,7 +305,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(lineIn(game, after).spot.open).toBe(false);
   });
 
-  it("the Owing: a debt pushed on her unless she landed on him (a2-air)", () => {
+  it("the Bought: a debt pushed on her unless she landed on him (a2-air)", () => {
     const s0 = start("a2-air");
     const [owing] = foesOn(s0);
     const s = setPlayer(next(only(s0, [owing!]), owing!, says(DEBT, "push")), 99);
@@ -338,10 +345,11 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const [knight] = foesOn(s0);
     const after = endTurn(game, setPlayer(next(s0, knight!, says(DEBT, "sign")), 99)).state;
     expect(inHand(game, after, "sign_here")).toHaveLength(1);
-    const swing = (o: Op): boolean => o.op === "attack" && o.amount === 22;
+    // T5 fixer (finding 1): the Great Swing at 18, and 3 more a debt.
+    const swing = (o: Op): boolean => o.op === "attack" && o.amount === 18;
     const owingTwo = start("a3-oath", { debt: (r) => ({ ...r, owed: [{ id: 1, gift: "nerve", from: "rest" }, { id: 2, gift: null, from: "card" }], nextId: 3 }) });
-    expect(shownHits(next(s0, knight!, swing)).get(knight!)).toBe(22);
-    expect(shownHits(next(owingTwo, foesOn(owingTwo)[0]!, swing)).get(foesOn(owingTwo)[0]!)).toBe(28);
+    expect(shownHits(next(s0, knight!, swing)).get(knight!)).toBe(18);
+    expect(shownHits(next(owingTwo, foesOn(owingTwo)[0]!, swing)).get(foesOn(owingTwo)[0]!)).toBe(24);
   });
 
   it("the Forewarned: hidden while her line rides, shown once she lands (a3-masks)", () => {

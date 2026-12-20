@@ -17,7 +17,7 @@ import { CARD_KEYS, STARTER, card } from "../content/keys.ts";
 import { lineDataOf } from "../mechanics/line/cards.ts";
 import { line } from "../mechanics/line/index.ts";
 import { trickWorth } from "../mechanics/line/landing.ts";
-import { GRABS, SAID, lineScales } from "../mechanics/line/scales.ts";
+import { SAID, lineScales } from "../mechanics/line/scales.ts";
 import type { CardLine, LineCount } from "../mechanics/types.ts";
 import { LINE_COUNTS, SCALE_COUNTS } from "../mechanics/types.ts";
 import { fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
@@ -38,7 +38,7 @@ const textAt = (k: CardKey, tier: number, g: Game = game): string => cardTextAt(
 const GROWS: Readonly<Partial<Record<CardKey, readonly string[]>>> = {
   pop_out: [SCALE_COUNTS.grinds],
   roll_away: [SCALE_COUNTS.flips],
-  hang_on: [SCALE_COUNTS.held],
+  hang_on: [SCALE_COUNTS.ridden],
   late_flip: [SCALE_COUNTS.spinning],
   mixtape: [SCALE_COUNTS.kinds],
   everybody_falls: [SCALE_COUNTS.bails],
@@ -70,14 +70,13 @@ function disagreements(g: Game, said: Readonly<Record<string, string | RegExp>> 
   return out;
 }
 
-/** The counts a card's line data raises as it joins the line: its kind, the kinds, Hold, spin (types.ts `LineCount`). */
+/** The counts a card's line data raises as it joins the line: its kind, the kinds, spin (types.ts `LineCount`). */
 function raises(d: CardLine | null): LineCount[] {
   if (d === null || !d.trick) return [];
   return [
     ...(d.kind === null ? [] : (["kinds"] as const)),
     ...(d.kind === "grind" ? (["grinds"] as const) : []),
     ...(d.kind === "flip" ? (["flips"] as const) : []),
-    ...(d.kind === "grab" || (d.hold ?? 0) > 0 ? (["held"] as const) : []),
     ...(d.kind === "spin" || (d.half ?? 0) > 0 ? (["spinning"] as const) : []),
   ];
 }
@@ -107,7 +106,7 @@ describe("scales: what each card the line fires grows with (13.7)", () => {
 
   it("a reader's words are the plan's words for its count, and every count has words in the plan", () => {
     for (const c of LINE_COUNTS) expect([c, plan.scalesSaid?.[SCALE_COUNTS[c]]]).toEqual([c, SAID[c]]);
-    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual([...Object.values(SCALE_COUNTS), GRABS.scale].sort());
+    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual(Object.values(SCALE_COUNTS).sort());
   });
 
   it("read as the gate reads it: every statement agrees with its card's words at both tiers, and mechanic.scales and mechanic.scales-said pass", async () => {
@@ -130,20 +129,12 @@ describe("scales: what each card the line fires grows with (13.7)", () => {
     expect(grind.map((c) => SCALE_COUNTS[c]).filter((c) => stated.has(c))).toEqual([SCALE_COUNTS.kinds, SCALE_COUNTS.grinds]);
   });
 
-  it("on fork hold-reader's other arm, Hang On states grabs in the line and its words say so, in that arm's words", () => {
-    const grabs = withTuning({ holdReader: "grabs" });
-    expect(lineScales(grabs, cardOf("hang_on", grabs))).toEqual([GRABS.scale]);
-    expect(plan.scalesSaid?.[GRABS.scale]).toBe(GRABS.said);
-    expect(disagreements(grabs)).toEqual([]);
-  });
-
-  it("a reader's words say what the landing counts it for, the Held Line's on hold-reader's other arm too", () => {
+  it("a reader's words say what the landing counts it for", () => {
     const cases: readonly { readonly g: Game; readonly before: readonly CardKey[]; readonly reader: CardKey; readonly n: number }[] = [
       { g: game, before: ["kickflip", "heelflip"], reader: "roll_away", n: 2 },
       { g: game, before: ["fifty_fifty", "boardslide"], reader: "pop_out", n: 2 },
       { g: game, before: ["kickflip", "fifty_fifty", "tail_grab"], reader: "mixtape", n: 3 },
       { g: game, before: ["three_sixty"], reader: "late_flip", n: 1 },
-      { g: withTuning({ holdReader: "grabs" }), before: ["tail_grab", "stalefish"], reader: "hang_on", n: 2 },
       { g: game, before: [], reader: "everybody_falls", n: 0 },
       { g: game, before: [], reader: "owe_it", n: 0 },
     ];

@@ -1,0 +1,507 @@
+// The decided pool as typed skeletons (A3 r1, the contract seat, 2026-12-12; the run's results/A3/r1/p1/contract.md):
+// every card, keepsake and status the pool holds, with its id, its kind, its rarity, its archetype and the decks it is
+// for, and its effect shape, the ops it holds; the starter deck; the roads and their scalers; and the split into parts
+// that share no file. The pool is results/A3/r1/p0/synthesis.md (sections 5, 6, 8, 9, 10, 12), with LN167's rulings and
+// the referee's findings (results/A3/r1/p0/referee.md) taken where they decide a shape.
+//
+// A skeleton has no body: its numbers are its part's to write, in the part's file (content/pool/<part>.ts for a card,
+// content/keepsakes/ for a keepsake, content/statuses.ts for a status), and `decided` says the synthesis's draft for the
+// author, in its own notation (M the card's magnitude, D its dig, rise(n) n(n+1)/2). test/pool/contract.test.ts holds every
+// written thing to its skeleton, and fails while a skeleton has no written thing. The contract's; no part writes it. A part
+// that finds a shape wrong says so in its report, with its evidence, and the integrator changes it here.
+//
+// Ids are a thing's role or name (A3.contract.md): never the title or the hook (The King Below; the king under the
+// ground, the night, the house). A card's id is `delve_<key>`, a keepsake's `delve_<key>`.
+
+import type { Rarity, RelicRarity, StatusBehaviour, StatusTicks } from "../../../../packages/core/src/index.ts";
+import type { KeepsakePoint } from "../../mechanics/course/keepsakes.ts";
+import type { Part } from "../../mechanics/course/ops/family.ts";
+import type { Count, CourseKind, DelveArchetype, FeedKind, OpName, StatusWord } from "../../mechanics/types.ts";
+
+/** A card's archetype tag: one of the six, the starter's, or neutral. */
+export type PoolTag = DelveArchetype | "starter" | "neutral";
+
+/**
+ * A deck a card is for, which the dud census reads it in (LN79): an archetype's, `any` deck, a player `ahead` (a card
+ * that pays the run a resource, LN81), an `answer` to one strategy at one block, the `dark`'s, or a deck with `rise`.
+ */
+export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
+
+/** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
+export type CardField = "feedsAs" | "footing" | "onBuild" | "deep" | "onFace" | "worked" | "forgeStep" | "fall" | "bites" | "guards" | "healthPer";
+
+/** One card of the decided pool. */
+export type CardSkeleton = {
+  readonly name: string;
+  /** The part that writes its body (the split below). */
+  readonly part: Part;
+  readonly arch: PoolTag;
+  /** The starter's six kinds are `starter`, which no reward offers (LN77); every other card is a reward's. */
+  readonly rarity: Exclude<Rarity, "special">;
+  /** Its width, its only cost (promise 2). */
+  readonly width: 1 | 2 | 3;
+  readonly kind: CourseKind;
+  readonly type: "attack" | "skill";
+  /** Its effect shape: the ops it holds, in order (types.ts `OpName`). */
+  readonly shape: readonly OpName[];
+  /** Ops of its shape its part may leave out on a measured cause, each named in `decided`. */
+  readonly may?: readonly OpName[];
+  /** Card fields beyond its ops its body holds. */
+  readonly fields?: readonly CardField[];
+  /** The kind a road counts it as while it stands. */
+  readonly feeds?: FeedKind;
+  /** It goes beside the course after its Work; "may" where its part chooses on a measure (LN167 R2). */
+  readonly beside?: true | "may";
+  readonly usedUp?: true;
+  /** It digs on the seam's face. */
+  readonly digs?: true;
+  /** It is a wall. */
+  readonly wall?: true;
+  /** A spike: one that grows, or one that reads a count. */
+  readonly spike?: "grows" | "counts";
+  /** A first-morning seed (content/seeds.ts; B10 and ask A3-seeds widen them to three of six by the run's key). */
+  readonly seed?: true;
+  /** Harness asks it waits on (run/asks.jsonl); the plan counts it, and `unfired` names it until they land. */
+  readonly waits?: readonly string[];
+  readonly for: readonly DeckTag[];
+  readonly decided: string;
+};
+
+// prettier-ignore
+/** Every card of the decided pool: the starter's six kinds, then the hundred reward cards, archetype by archetype. */
+export const POOL = {
+  pick: { name: "Pick", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, M); digs 1. As built." },
+  mattock: { name: "Mattock", part: "P-rules", arch: "starter", rarity: "starter", width: 2, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, 2M+2); digs 2. As built." },
+  chisel: { name: "Chisel", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit", "tier"], for: ["any"], decided: "hit(farthest, M), tier(next, 1). As built; keeps its tier (B14)." },
+  brace: { name: "Brace", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "move", type: "skill", shape: ["guard"], for: ["any"], decided: "guard(M+1). As built." },
+  wall: { name: "Drystone Wall", part: "P-rules", arch: "mason", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, for: ["mason"], decided: "wall(2M, M); feeds wall. As built; the bench makes it." },
+  lamp: { name: "Lampstone", part: "P-rules", arch: "lamplight", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, for: ["lamplight"], decided: "light; beside the course after its Work. As built; the bench makes it." },
+  drive: { name: "Drive Home", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitStanding"], seed: true, for: ["cairn"], decided: "hitStanding(front, M, cairn, base 1): 1 + rise(c) separate hits of M, each on the front foe as it stands (B2, S22; P-roads builds the separate hits); a first-morning seed." },
+  cairn: { name: "Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", for: ["cairn"], decided: "tier(right, 1) as built; feeds cairn; the bench makes it." },
+  waymark: { name: "Waymark", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], feeds: "cairn", for: ["cairn", "lamplight"], decided: "light: a Cairn that lights every foe and counts as a light (S10); feeds cairn." },
+  standing: { name: "Standing Stone", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["guard"], feeds: "cairn", for: ["cairn"], decided: "guard(M) at every Work; feeds cairn." },
+  heaped: { name: "Heaped Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", fields: ["feedsAs"], for: ["cairn"], decided: "tier(next, 1); counts as two Cairns (feedsAs 2, S10)." },
+  guide: { name: "Guide Stone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["twice"], feeds: "cairn", for: ["cairn"], decided: "twice(next); feeds cairn." },
+  foot: { name: "Set the Foot", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: [], fields: ["footing"], for: ["cairn"], decided: "a footing: counts as a Cairn for the Work it is laid in (S14); no op of its own." },
+  capstone: { name: "Capstone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["tierPer"], for: ["cairn"], decided: "tierPer(right, cairn, 1): every card to its right fires a tier higher for each Cairn standing; not itself a Cairn." },
+  landslide: { name: "Landslide", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "move", type: "attack", shape: ["cairnfall"], for: ["cairn"], decided: "cairnfall(every, 2M): throws down every Cairn standing; every foe takes rise(c) separate hits of 2M; the Cairns go to the discard pile and free their blocks (S23)." },
+  behindstones: { name: "Stand Behind the Stones", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardRise"], for: ["cairn"], decided: "guardRise(cairn, M, base 1): Guard M x (1 + rise(c))." },
+  counting: { name: "Counting Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["drawPer"], for: ["cairn"], decided: "drawPer(cairn, 1): a card more next turn for each Cairn standing." },
+  readstones: { name: "Read the Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tierPer"], for: ["cairn"], decided: "tierPer(next, cairn, 1)." },
+  fold: { name: "Raise the Fold", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["foldMend"], wall: true, spike: "counts", seed: true, for: ["mason"], decided: "as built: foldMend(front, wall, from 2), wall(2M, M), rings; every Fold standing counts (cap 5, P-roads); its numbers stay until its decks are measured (LN140); a first-morning seed." },
+  turf: { name: "Turf Wall", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["fall"], for: ["mason"], decided: "wall(M, M); at no health it lies flat, keeps its block and stands again at its next fire (S16 fall \"flat\"); feeds wall." },
+  hurdle: { name: "Gate Hurdle", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["bites"], for: ["mason"], decided: "wall(M+2, M); a foe whose hit it takes is Blinded 1 (S16 bites); feeds wall." },
+  rampart: { name: "Rampart", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["guards"], for: ["mason"], decided: "wall(3M, M); Wren gains Guard equal to each of its mends (S16 guards; LN141 reads it); feeds wall." },
+  buttress: { name: "Buttress", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["mendWalls"], for: ["mason"], decided: "mendWalls(right, M) at every Work; not a wall." },
+  gatepost: { name: "Gatepost", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["unbatter"], for: ["mason", "answer"], decided: "unbatter(right): batter on the walls to its right is a plain hit; not a wall." },
+  topple: { name: "Topple", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["topple"], for: ["mason"], decided: "as built: throws down every wall to its left, but not the Fold, for their health." },
+  rebuild: { name: "Rebuild", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["rebuild"], for: ["mason"], decided: "rebuild(wall, next): a wall from the discard pile stands on the next free block." },
+  raisecourse: { name: "Raise a Course", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["mendWalls"], for: ["mason"], decided: "mendWalls(all, own): every wall mends its own mend now." },
+  behindwall: { name: "Behind the Wall", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardFrom"], for: ["mason"], decided: "guardFrom(frontWall): Guard equal to the health of the wall nearest the foes (LN141)." },
+  staggered: { name: "Staggered Stones", part: "P-mason", arch: "mason", rarity: "uncommon", width: 2, kind: "move", type: "skill", shape: ["refire", "noise"], for: ["mason"], decided: "refire(right, wall), noise(1): every wall to its right fires again this Work." },
+  penin: { name: "Pen Them In", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["statusPer"], for: ["mason"], decided: "statusPer(every, blinded, wall, 1): Blinded 1 on every foe for each wall standing." },
+  temper: { name: "Temper", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["edgeTier"], spike: "counts", seed: true, for: ["edge"], decided: "B1 (LN167 R1): stands on its block for the fight (no beside); every edge to its right fires temperPer x rise(k) tiers higher, k the worked edges to its right; no wait (temperSet \"whole\"); every Temper counts (temperCopies \"add\"); rings when set and in each Work it lifts. P-roads builds the rule and its switches; P-edge sets the data. A first-morning seed." },
+  hone: { name: "Hone", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tierKeep"], for: ["edge"], decided: "tierKeep(next, 1): the next card gains a tier for the fight; an edge it lifts above stone is worked (S15; cap 7). Was a stands with tier(next, 1)." },
+  anvil: { name: "Anvil", part: "P-edge", arch: "edge", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["worked"], for: ["edge"], decided: "A3 r2 (bold R2): worked(right): every edge laid to its right is worked while it stands." },
+  mark: { name: "Keld's Mark", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["worked", "noise"], for: ["edge"], decided: "worked(laid), noise(2): every edge laid this Work is worked." },
+  drawedge: { name: "Draw the Edge", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier", "twiceIf"], for: ["edge"], decided: "tier(next, 1), twiceIf(next, worked): the next card gains a tier, and fires twice if it is a worked edge." },
+  adze: { name: "Adze", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], digs: true, for: ["edge", "quarry"], decided: "hit(front, M), status(front, undermined, 1); digs 1." },
+  hatchet: { name: "Hatchet", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit"], for: ["edge"], decided: "hit(farthest, 2M)." },
+  hammer: { name: "Hammer", part: "P-edge", arch: "edge", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit", "hit"], for: ["edge", "rise"], decided: "hit(front, M), hit(front, M): two hits, each lifted by Rise." },
+  crowbar: { name: "Crowbar", part: "P-edge", arch: "edge", rarity: "uncommon", width: 2, kind: "edge", type: "attack", shape: ["hit"], for: ["edge", "any"], decided: "hit(front, 3M) with overflow to the next foe (S38; P-roads builds overflow)." },
+  sledge: { name: "Sledge", part: "P-edge", arch: "edge", rarity: "uncommon", width: 3, kind: "edge", type: "attack", shape: ["hit"], for: ["edge", "any"], decided: "as built: hit(every, 2M+2)." },
+  edgeonedge: { name: "Edge on Edge", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["timesPer"], for: ["edge"], decided: "timesPer(next, worked): the next edge fires once more for each worked edge laid this Work." },
+  heirloom: { name: "Keld's Heirloom", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, fields: ["worked", "forgeStep"], for: ["edge"], decided: "hit(front, M); digs 1; worked at any tier (the referee's finding 2: its own act, so it is no Pick with one number changed); when the forge raises it, it rises two tiers (forgeStep 2)." },
+  lightroom: { name: "Light the Room", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["tierPer"], beside: "may", spike: "counts", seed: true, for: ["lamplight"], decided: "B3 (LN167 R2): stands on its block; light, tierPer(right, light, rise, from 2): every card to its right fires rise(L - 1) tiers higher, L the other lights set this fight; rings at every Work; grows by nothing. If its best deck does not win within the interval, the referee's other way (beside the course after its Work, a count that needs no block): beside \"may\". The A3 r1 fixer (2026-12-12; bold.spike-proved): no light itself, so its copies are not its partners; tierPer(right, light, rise, from 2) over the lights the deck sets." },
+  glowworm: { name: "Glowworm Jar", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work; draws a card next turn as it is built (onBuild drawNext(1), S34)." },
+  moonstone: { name: "Moonstone", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["light", "status"], feeds: "light", fields: ["feedsAs"], for: ["lamplight"], decided: "light, status(front, blinded, 1) at every Work. A3 r2 (bold R10): it counts as two lights (feedsAs 2)." },
+  niche: { name: "Lamp Niche", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light", "tier"], for: ["lamplight"], decided: "light, tier(next, 1)." },
+  mirror: { name: "Mirror Stone", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["countDouble"], for: ["lamplight"], decided: "countDouble(light): every light counts twice; not a light. Say whether a second Mirror doubles again (the referee's finding 9)." },
+  dazzle: { name: "Dazzle", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hit"], for: ["lamplight"], decided: "as built: hit(lit, M+1)." },
+  ineyes: { name: "Lamp in the Eyes", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer"], for: ["lamplight"], decided: "hitPer(front, light, M) (B5)." },
+  // The integrator (2026-12-12): "Bright as Noon" carried a word the story dropped (LN48; test/pack.test.ts DROPPED).
+  noon: { name: "Bright as Day", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["statusPer"], for: ["lamplight"], decided: "statusPer(every, blinded, light, 1)." },
+  cast: { name: "Cast the Light", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["spread"], for: ["lamplight", "cairn"], decided: "spread(next): the next card's hits strike every foe." },
+  pail: { name: "False Dawn", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["stone"], usedUp: true, for: ["lamplight"], decided: "stone(night, 2M) (cap 6: sized by M; was 10); used up." },
+  eyes: { name: "Night Eyes", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["reveal"], for: ["any", "dark"], decided: "reveal: every foe's next move shows this turn." },
+  burst: { name: "Burst the Vein", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hitPer"], seed: true, for: ["lode"], decided: "hitPer(every, oreBeyond, M): one hit on every foe of M for each ore dug beyond the seam's own this fight (LN167 R5; cap 6: per M)." },
+  lode: { name: "Struck Lode", part: "P-lode", arch: "lode", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["hitPer", "loose", "oreHits"], spike: "grows", for: ["lode", "ahead"], decided: "as built (LN80)." },
+  muffle: { name: "Muffle", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["muffle"], for: ["lode"], decided: "as built: muffle(right)." },
+  auger: { name: "Auger", part: "P-lode", arch: "lode", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, fields: ["deep"], for: ["lode", "edge"], decided: "hit(front, M); digs 2; deep: on the face it digs from a seam of any metal (S30)." },
+  follow: { name: "Follow the Vein", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["faceAt"], for: ["lode"], decided: "faceAt(next): the next card digs as if on the face." },
+  gad: { name: "Hammer and Gad", part: "P-lode", arch: "lode", rarity: "uncommon", width: 2, kind: "move", type: "skill", shape: ["digAll"], for: ["lode"], decided: "digAll: digs every ore left in the seam, each heard." },
+  dowsing: { name: "Dowsing", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["seamAdd"], for: ["lode"], decided: "seamAdd(D): the seam gains D ore, beyond its own." },
+  cart: { name: "Ore Cart", part: "P-lode", arch: "lode", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["oreExtra"], beside: true, for: ["lode"], decided: "oreExtra(1): each seam ore dug puts one more in the pack, unheard and not counted as dug. A3 r2 (bold R9): beside the course after its Work." },
+  motherlode: { name: "Mother Lode", part: "P-lode", arch: "lode", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["oreTwice"], for: ["lode"], decided: "oreTwice: each seam ore counts twice for ore dug and ore beyond. Say whether a second doubles again (the referee's finding 9). A3 r2: bold R13's seamAdd at every Work was taken back (a loop with Deep Echo and Read the Grain)." },
+  tailings: { name: "Tailings Heap", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "stands", type: "skill", shape: [], wall: true, feeds: "wall", fields: ["healthPer"], for: ["lode", "mason"], decided: "a wall whose health is M an ore dug this fight (healthPer), mend 0. A3 r2 (the true-text C6): a wall for the count (feeds wall), so Topple, the Fold and Pen Them In read it." },
+  echo: { name: "Deep Echo", part: "P-lode", arch: "lode", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["repeat"], for: ["lode"], decided: "repeat(next, marks): the next card fires once more each time the dark has heard you this fight." },
+  ambush: { name: "Ambush", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hit"], for: ["lode", "any"], decided: "hit(arrived, 3M)." },
+  hush: { name: "Hush", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hush"], for: ["lode", "any"], decided: "hush(3)." },
+  paydirt: { name: "Pay Dirt", part: "P-lode", arch: "lode", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["spendOre"], for: ["lode", "ahead"], decided: "spendOre(2, hit(every, 5M)); with no ore, nothing." },
+  shake: { name: "Shake Loose", part: "P-lode", arch: "lode", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["loose"], for: ["lode"], decided: "loose(2), as Struck Lode's loose ore is: ore beyond the seam's own." },
+  featherplug: { name: "Feather and Plug", part: "P-quarry", arch: "quarry", rarity: "rare", width: 2, kind: "move", type: "skill", shape: ["double", "noise"], seed: true, for: ["quarry"], decided: "double(every, cracks), noise(3): the Cracks on every foe double." },
+  wedge: { name: "Wedge", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["quarry"], decided: "status(front, cracks, M)." },
+  drill: { name: "Plug Drill", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, fields: ["onFace"], for: ["quarry", "lode"], decided: "hit(front, M); digs 1; on the face it digs and every foe gains Cracks (onFace status(every, cracks, ...), S31)." },
+  bar: { name: "Quarryman's Bar", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["statusOnHits"], for: ["quarry", "edge"], decided: "statusOnHits(right, edge, cracks, M): each foe an edge to its right strikes this Work gains Cracks M (B6). A3 r2 (bold R5): 2M, and only on a foe already cracked (from 1)." },
+  brittle: { name: "Brittle Ground", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["statusOnHits"], for: ["quarry", "rise"], decided: "statusOnHits(right, hit, cracks, sized by M): each hit a card to its right lands gives its foe Cracks (B6; the referee's finding 1 sizes it by M). A3 r2 (bold R5): 2M, and only on a foe already cracked (from 1)." },
+  split: { name: "Split the Stone", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tick"], for: ["quarry"], decided: "tick(every, cracks): every foe takes its Cracks now." },
+  shatter: { name: "Shatter", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitStatus"], for: ["quarry"], decided: "hitStatus(front, cracks, 2, clear): one hit for twice its Cracks; its Cracks go." },
+  runcrack: { name: "Run the Crack", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["copyStatus"], for: ["quarry"], decided: "copyStatus(front, every, cracks)." },
+  holdsplit: { name: "Hold the Split", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardPer"], for: ["quarry"], decided: "guardPer(cracksFront, sized by M): Guard for the front foe's Cracks (the referee's findings 1 and 9: its peers give M)." },
+  faultline: { name: "Fault Line", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["carryStatus"], for: ["quarry"], decided: "carryStatus(cracks, front): when a foe with Cracks falls, the front foe gains its Cracks." },
+  swing: { name: "Swing Through", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["twice"], for: ["any"], decided: "as built: twice(next)." },
+  grain: { name: "Read the Grain", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "as built: tier(right, 1)." },
+  shim: { name: "Shim", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "tier(next, 2)." },
+  prop: { name: "Set a Prop", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["widen", "noise"], usedUp: true, may: ["noise"], for: ["any"], decided: "widen(1), noise(1); used up. The ring may go if it measures weak with the course's top removed (the referee's finding 10)." },
+  doubleshift: { name: "Double Shift", part: "P-neutral", arch: "neutral", rarity: "rare", width: 2, kind: "move", type: "skill", shape: ["twice", "noise"], for: ["any"], decided: "twice(right), noise(3)." },
+  longshift: { name: "Long Shift", part: "P-neutral", arch: "neutral", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["again", "noise"], for: ["any"], decided: "again: after this Work, everything standing fires once more. A3 r2 (bold R11): not used up; noise(2)." },
+  gap: { name: "Leave a Gap", part: "P-neutral", arch: "neutral", rarity: "rare", width: 2, kind: "move", type: "skill", shape: ["acrossGap"], for: ["any"], decided: "acrossGap: the first card past an empty block to its right fires twice, a tier higher for each empty block between." },
+  kit: { name: "Tinker's Kit", part: "P-neutral", arch: "neutral", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["tierPer"], for: ["any"], decided: "tierPer(right, kinds, 1): a tier for each of a Cairn, a wall, an edge, a light and a Cracks card laid or standing this Work (L28; a bounded count, a limit that stays)." },
+  barrow: { name: "Wheelbarrow", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["returnNext"], for: ["any"], decided: "returnNext(next)." },
+  aside: { name: "Set Aside", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["keep"], for: ["any"], decided: "keep(2)." },
+  wind: { name: "Second Wind", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["drawNext"], for: ["any"], decided: "drawNext(2)." },
+  spit: { name: "Spit on Your Hands", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["any", "rise"], decided: "status(self, rise, M) for the fight (LN139: a power-up that keeps no place; measured by bold.far-stronger, the referee's finding 13)." },
+  hail: { name: "Hail of Stones", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hits"], for: ["any", "rise"], decided: "hits(front, M, times 2): two separate hits, each M. A3 r2 (the sameness judge's M3): on every foe, where on the front foe it was Hammer as a move." },
+  digin: { name: "Dig In", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guard", "guardStays"], for: ["any"], decided: "guard(M), guardStays." },
+  counterweight: { name: "Counterweight", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitGuard"], for: ["any"], decided: "hitGuard(front): one hit for Wren's Guard, which she spends." },
+  getbehind: { name: "Get Behind the Wall", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["reachToWalls"], for: ["any", "answer"], decided: "reachToWalls: this turn reach hits strike walls too." },
+  // The integrator (2026-12-12): "Salt the Blocks" carried a word the story dropped (LN48; test/pack.test.ts DROPPED).
+  salt: { name: "Sand the Blocks", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["thaw"], for: ["any", "answer"], decided: "thaw." },
+  peg: { name: "Take Down a Peg", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["strip"], for: ["any", "answer"], decided: "strip(front, rise)." },
+  breakguard: { name: "Break Guard", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["strip", "hit"], for: ["any", "answer"], decided: "strip(front, guard), hit(front, M)." },
+  hook: { name: "Hook", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["pull"], waits: ["A3-move-foe-event"], for: ["any", "answer"], decided: "pull(farthest)." },
+  sap: { name: "Sap", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["any"], decided: "status(front, undermined, 3)." },
+  findgrain: { name: "Find the Grain", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["any"], decided: "status(every, undermined, 1)." },
+  weakspot: { name: "Every Weak Spot", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitPerStatuses"], for: ["any"], decided: "hitPerStatuses(front, 2M) (L28)." },
+  door: { name: "Brace the Door", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 2, kind: "move", type: "skill", shape: ["guardPer"], for: ["any"], decided: "guardPer(foes, M)." },
+  cavein: { name: "Cave-In", part: "P-neutral", arch: "neutral", rarity: "rare", width: 3, kind: "move", type: "attack", shape: ["hit", "stone", "noise"], usedUp: true, for: ["any"], decided: "hit(every, 5M), stone(every, 0), noise(3); used up." },
+  // The integrator (2026-12-12): P-neutral's `hits` (one hit, noting what it fells), since a plain hit tells its ops nothing.
+  luckyfind: { name: "Lucky Find", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hits", "oreOnFall"], for: ["any", "ahead"], decided: "hit(front, M), oreOnFall(1)." },
+  commission: { name: "Keld's Commission", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["forgeFree"], usedUp: true, for: ["any", "ahead"], decided: "forgeFree(1); used up." },
+  crust: { name: "Crust of Bread", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["mend"], usedUp: true, for: ["any"], decided: "mend(2M); used up." },
+  clear: { name: "Clear the Rubble", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["exhaustJunk"], for: ["any", "answer"], decided: "exhaustJunk(draw)." },
+} as const satisfies Readonly<Record<string, CardSkeleton>>;
+
+export type PoolKey = keyof typeof POOL;
+
+/** The starter (LN109; synthesis 6): three Picks, a Mattock, a Chisel, three Braces, a Drystone Wall and a Lampstone, all stone. */
+export const STARTER_DECK: readonly PoolKey[] = ["pick", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace", "wall", "lamp"];
+
+/**
+ * Where a keepsake acts: one of core's passives (`core:<trigger or economy>`), or the point where a module reads it by
+ * its id (`course@<point>` in mechanics/course/keepsakes.ts, `noise@<point>` in mechanics/noise/, `run@<point>` where the
+ * run's chassis reads it, waiting on its ask).
+ */
+export type KeepsakeHook =
+  | `core:${"encounterStart" | "caseClosed" | "enemyDefeated" | "economy"}`
+  | `course@${KeepsakePoint}`
+  | `noise@${"mark" | "arrivalFelled" | "actCount" | "told" | "ring"}`
+  | `run@${"actOpen" | "offer" | "door" | "rest" | "fence"}`;
+
+/** One keepsake of the decided pool. Its words come from data (T10): a test plays it and reads them (ask A3-relic-words). */
+export type KeepsakeSkeleton = {
+  readonly name: string;
+  readonly part: Part;
+  /** `fence` is Tansy's counter. */
+  readonly rarity: RelicRarity;
+  readonly hook: KeepsakeHook;
+  /** B11: it lifts this road's rule, with a price. */
+  readonly road?: DelveArchetype;
+  /** B1.4-risk-relics: it raises the noise's upside or softens its cost. */
+  readonly risk?: true;
+  /** L28: it pushes one status. */
+  readonly pushes?: StatusWord;
+  /** L28: it pays for variety. */
+  readonly variety?: true;
+  readonly waits?: readonly string[];
+  readonly decided: string;
+};
+
+// prettier-ignore
+/** Every keepsake of the decided pool (synthesis 9): 17 common, 16 uncommon, 9 rare, 11 boss (A3 r2 fixer: Frost Wedge), 2 at Tansy's counter. */
+export const KEEPSAKE_POOL = {
+  feltboots: { name: "Felt Boots", part: "P-noise", rarity: "common", hook: "noise@mark", risk: true, decided: "the first time the dark hears you each fight, nothing wakes (a cost softened once a fight, B13)" },
+  crock: { name: "Bread Crock", part: "P-keepsakes", rarity: "common", hook: "core:caseClosed", decided: "mend 4 as each fight closes" },
+  vest: { name: "Sheepskin Vest", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", decided: "Guard 10 as each fight opens" },
+  hardhat: { name: "Hard Hat", part: "P-keepsakes", rarity: "common", hook: "course@foeHit", decided: "on the meadow an unlit foe's hits meet Guard" },
+  saltpouch: { name: "Salt Pouch", part: "P-keepsakes", rarity: "common", hook: "course@rime", decided: "rime freezes one block fewer" },
+  wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens" },
+  gloves: { name: "Heavy Gloves", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "rise", decided: "Wren gains Rise 2 as each fight opens" },
+  strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "each dig on the face also shakes 1 ore loose" },
+  oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more" },
+  file: { name: "Keld's File", part: "P-keepsakes", rarity: "common", hook: "course@forge", decided: "raising an edge costs 1 ore less" },
+  goodstone: { name: "Keld's Good Stone", part: "P-keepsakes", rarity: "common", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench's card comes a tier up" },
+  apron: { name: "Leather Apron", part: "P-keepsakes", rarity: "common", hook: "course@snap", decided: "a snap deals half" },
+  stick: { name: "Notched Stick", part: "P-keepsakes", rarity: "common", hook: "run@actOpen", waits: ["A1-bread"], decided: "one bread more as each act opens" },
+  pocketmirror: { name: "Pocket Mirror", part: "P-keepsakes", rarity: "common", hook: "course@reveal", decided: "the first foe each fight whose move is hidden shows it (a cost softened once a fight, B13)" },
+  coldchisel: { name: "Cold Chisel", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "undermined", decided: "every foe is Undermined 1 as each fight opens" },
+  hobnails: { name: "Hobnail Boots", part: "P-keepsakes", rarity: "common", hook: "course@firstHand", decided: "one card more on each fight's first turn" },
+  luckystone: { name: "Lucky Stone", part: "P-keepsakes", rarity: "common", hook: "run@offer", waits: ["A3-run-keepsakes"], decided: "the first card offer after a harder fight holds a rare" },
+  ropebell: { name: "Rope and Bell", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "1 ore of the place's metal for each arrival felled" },
+  cloth: { name: "Sacking Cloth", part: "P-noise", rarity: "uncommon", hook: "noise@actCount", risk: true, decided: "a spike's ring is not carried to the act's count" },
+  loudhammer: { name: "Loud Hammer", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, decided: "Guard 10 each time the dark hears you" },
+  crackedbell: { name: "Cracked Bell", part: "P-noise", rarity: "uncommon", hook: "noise@mark", risk: true, pushes: "cracks", decided: "every foe gains Cracks 5 each time the dark hears you" },
+  glowglass: { name: "Glass of Glowworms", part: "P-keepsakes", rarity: "uncommon", hook: "core:encounterStart", pushes: "blinded", decided: "every foe is Blinded 1 as each fight opens" },
+  colours: { name: "Every Colour of Stone", part: "P-keepsakes", rarity: "uncommon", hook: "course@status", variety: true, decided: "a foe holding Cracks and Blinded is Undermined too" },
+  saddle: { name: "Pack Saddle", part: "P-keepsakes", rarity: "uncommon", hook: "core:economy", decided: "an offer shows one card more (offerSize +1)" },
+  ledger: { name: "Tansy's Ledger", part: "P-keepsakes", rarity: "uncommon", hook: "run@door", waits: ["A3-run-keepsakes"], decided: "one removal an act costs nothing" },
+  tongs: { name: "Keld's Tongs", part: "P-keepsakes", rarity: "uncommon", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench makes two cards a visit" },
+  ration: { name: "Iron Ration", part: "P-keepsakes", rarity: "uncommon", hook: "run@rest", waits: ["A3-run-keepsakes"], decided: "a rest mends half again" },
+  plumb: { name: "Plumb Line", part: "P-keepsakes", rarity: "uncommon", hook: "course@workStart", decided: "the card on block 1 fires a tier higher" },
+  mossy: { name: "Mossy Cairn", part: "P-keepsakes", rarity: "uncommon", hook: "course@face", decided: "a Cairn on the last block leaves the face open and digs it at every Work, as a Pick does (A3 r2 fixer, F8)" },
+  tooth: { name: "Trophy Tooth", part: "P-keepsakes", rarity: "uncommon", hook: "core:enemyDefeated", pushes: "rise", decided: "Wren gains Rise 1 each time a foe falls" },
+  listening: { name: "Listening Stick", part: "P-noise", rarity: "uncommon", hook: "noise@told", risk: true, decided: "the rim shows the next two arrivals, each a level lower" },
+  toll: { name: "Toll Jar", part: "P-noise", rarity: "uncommon", hook: "noise@arrivalFelled", risk: true, decided: "4 gold for each level an arrival felled carried" },
+  felt: { name: "Rings of Felt", part: "P-noise", rarity: "uncommon", hook: "noise@ring", risk: true, decided: "in a Work with a Muffle laid, no spike's ring is heard" },
+  mallet: { name: "Cairn-Builder's Mallet", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", road: "cairn", decided: "a Cairn stands on block 1 and holds it from each fight's start (S24; B11). Its price is weak (the referee's finding 11): name one" },
+  crook: { name: "Shepherd's Crook", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", decided: "a Drystone Wall stands on block 1 from each fight's start (S24)" },
+  everlit: { name: "Ever-Lit Stone", part: "P-keepsakes", rarity: "rare", hook: "course@fightStart", road: "lamplight", decided: "a light stands beside the course and counts from each fight's start; it rings at every Work (B11)" },
+  splitting: { name: "Splitting Wedges", part: "P-keepsakes", rarity: "rare", hook: "course@turnStart", road: "quarry", decided: "every foe with Cracks loses its Cracks in health as your turn starts too; each Work with a Cracks card laid rings once (B11)" },
+  echostone: { name: "Echo Stone", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", risk: true, decided: "every card fires a tier higher for each time the dark has heard you this fight" },
+  stamp: { name: "Keld's Stamp", part: "P-keepsakes", rarity: "rare", hook: "course@worked", road: "edge", decided: "your Picks are worked and no longer dig (B11)" },
+  dovetail: { name: "Dovetail Gauge", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "a footing counts as two Cairns" },
+  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays)" },
+  masongloves: { name: "Stonemason's Gloves", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "Wren has Rise 1 more for each Cairn standing" },
+  oldapron: { name: "Keld's Old Apron", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "the forge raises a card past its ore's metal, at twice the price" },
+  heavypack: { name: "Heavy Pack", part: "P-keepsakes", rarity: "boss", hook: "course@draw", decided: "two cards more each turn; a Rubble joins the deck after each fight won" },
+  masonplumb: { name: "Mason's Plumb", part: "P-keepsakes", rarity: "boss", hook: "course@count", road: "mason", decided: "Raise the Fold counts from the first wall; each Fold rings twice (B11)" },
+  bottomless: { name: "Bottomless Sack", part: "P-keepsakes", rarity: "boss", hook: "course@seam", road: "lode", decided: "every seam holds twice its ore; every fight opens a noise level higher (B11; the noise's side: P-noise reads it by id)" },
+  bargain: { name: "Night's Bargain", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "every card fires a tier higher; every arrival comes two levels higher (the noise's side: P-noise reads it by id)" },
+  sunstone: { name: "Sun-Stone", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "every foe is lit in every fight; every foe starts each fight with Rise 1" },
+  annex: { name: "Stone Annex", part: "P-keepsakes", rarity: "boss", hook: "course@fightStart", decided: "the course is two blocks longer in every fight; each Work that builds a new thing rings once" },
+  bellows: { name: "Bellows Chain", part: "P-keepsakes", rarity: "boss", hook: "course@temper", decided: "each Work a Temper lifts a worked edge, that edge fires again; each repeat rings" },
+  doublehook: { name: "Double Hook", part: "P-keepsakes", rarity: "boss", hook: "course@workStart", decided: "block 1 fires twice; every Work makes 1 noise" },
+  heavyhammer: { name: "Heavy Hammer", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "every edge fires a tier higher; the forge's prices are half again" },
+  // A3 r2 fixer (the referee's F7; LN362, LN340): the eleventh boss keepsake, so no boss keepsake can be counted on; the
+  // quarry's road had none. It lifts the quarry's rule (B11): Cracks grow by themselves, with a ring at every Work.
+  frostwedge: { name: "Frost Wedge", part: "P-keepsakes", rarity: "boss", hook: "course@turnStart", road: "quarry", decided: "as your turn starts, every foe with Cracks gains half its Cracks again; every Work rings once" },
+  scale: { name: "Pedlar's Scale", part: "P-keepsakes", rarity: "fence", hook: "run@fence", waits: ["A3-run-keepsakes"], decided: "Tansy's prices are a quarter less" },
+  coin: { name: "Lucky Coin", part: "P-keepsakes", rarity: "fence", hook: "core:caseClosed", decided: "each fight won pays 10 gold more" },
+} as const satisfies Readonly<Record<string, KeepsakeSkeleton>>;
+
+export type KeepsakeKey = keyof typeof KEEPSAKE_POOL;
+
+/** One status of the decided pool (synthesis 5): its id in the game's table and what puts it on and reads it. */
+export type StatusSkeleton = {
+  /** Its id in the game's table (content/statuses.ts): delve's own, or core's classic one whose behaviour it takes. */
+  readonly id: string;
+  readonly name: string;
+  readonly behaviour: StatusBehaviour;
+  readonly ticks: StatusTicks;
+  readonly sparesFresh?: true;
+  readonly on: "foes" | "foes and Wren";
+  /** What puts it on: cards and keepsakes of the pool, and `rule`, a rule of the course that does where no card does. */
+  readonly appliedBy: { readonly cards: readonly PoolKey[]; readonly keepsakes: readonly KeepsakeKey[]; readonly rule?: string };
+  readonly readBy: readonly (PoolKey | KeepsakeKey)[];
+  readonly decided: string;
+};
+
+/** The five statuses (synthesis 5). No status ends with the turn it is put on (L116). */
+export const STATUS_POOL = {
+  rise: {
+    id: "rise", name: "Rise", behaviour: "hitBonus", ticks: "never", on: "foes and Wren",
+    appliedBy: { cards: ["spit"], keepsakes: ["gloves", "tooth", "masongloves", "sunstone"], rule: "foes' own moves, and an arrival's level (the noise)" },
+    readBy: ["drive", "landslide", "hammer", "hail", "fold", "peg"],
+    decided: "kept: each hit of its owner deals 1 more a stack, for the fight; Wren's from Spit on Your Hands (core gainGrit gives the first status that adds to hits)",
+  },
+  ravenous: {
+    id: "ravenous", name: "Ravenous", behaviour: "hitBonus", ticks: "never", on: "foes",
+    appliedBy: { cards: [], keepsakes: [], rule: "the caves' dark, on an unlit night thing (the course sets and clears it; synthesis 2.11)" },
+    readBy: ["lamp", "lightroom", "waymark", "glowworm", "moonstone", "niche"],
+    decided: "kept as built: a foe's, which no card puts on; every light takes it off",
+  },
+  cracks: {
+    id: "cracks", name: "Cracks", behaviour: "overTime", ticks: "never", on: "foes",
+    appliedBy: { cards: ["wedge", "drill", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
+    readBy: ["featherplug", "split", "shatter", "runcrack", "holdsplit", "weakspot", "splitting", "colours"],
+    decided: "its owner loses its Cracks in health as its turn starts; Guard does not stop it; it never falls by itself (L122: a damage-over-time status that carries a build). Priced at the leaf by family status, since the classic price stops at the foe's life",
+  },
+  undermined: {
+    id: "exposed", name: "Undermined", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, on: "foes",
+    appliedBy: { cards: ["adze", "sap", "findgrain"], keepsakes: ["coldchisel", "colours"] },
+    readBy: ["weakspot", "box"],
+    decided: "hits on it deal half again, for as many of its turns as its stacks; spares a fresh stack (L116); core's classic exposed, which the leaf reads",
+  },
+  blinded: {
+    id: "shaken", name: "Blinded", behaviour: "dealsLess", ticks: "sideEnd", sparesFresh: true, on: "foes",
+    appliedBy: { cards: ["moonstone", "noon", "hurdle", "penin"], keepsakes: ["glowglass"] },
+    readBy: ["weakspot", "box", "colours"],
+    decided: "its hits deal a third less, for as many of its turns as its stacks; spares a fresh stack (L116); core's classic shaken, which the leaf reads",
+  },
+} as const satisfies Readonly<Record<StatusWord | "ravenous", StatusSkeleton>>;
+
+/**
+ * Each archetype's road (synthesis 10.1; L124, B5.24-routes): its scaler, the count it reads, which the player lays, and
+ * the partners of its kind its best deck holds. `scales.ts` `SCALES[count]` is the word the scaler's `scales` names.
+ */
+export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own">; readonly partners: readonly PoolKey[] };
+
+export const ROAD_POOL = {
+  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "heaped", "guide", "foot"] },
+  mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
+  // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
+  edge: { scaler: "temper", count: "worked", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
+  lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
+  // LN167 R5: the ore dug beyond the seam's own, so the starter's Picks on the face feed none of it. A3 r2 fixer (F11):
+  // Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
+  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "dowsing", "shake", "lode", "motherlode"] },
+  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "bar", "brittle"] },
+} as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
+
+/**
+ * The run's rules the pool sets (synthesis 6; P-rules builds them): the first morning's list of the six roads' scalers,
+ * of which the run draws three (B10; ask A3-seeds, A3 r2), Keld's bench, and the offers' draft. Odds are basis points of 10000, as core's economy holds them.
+ */
+export const RUN_POOL = {
+  seeds: ["drive", "fold", "temper", "lightroom", "burst", "featherplug"],
+  seedsDraw: 3,
+  bench: ["cairn", "wall", "lamp"],
+  offers: {
+    normal: { common: 5500, uncommon: 3700, rare: 800 },
+    elite: { common: 3000, uncommon: 5000, rare: 2000 },
+    eliteRelicOffer: 1,
+    bossRaresOnly: true,
+    rarePity: { start: 0, perCommon: 100 },
+    upgradedOfferByAct: [0, 2500, 5000],
+    fence: { cards: 3, relics: 2 },
+  },
+} as const;
+
+/** One part of the author round: the paths it alone writes, and what it builds. */
+export type PartSkeleton = { readonly paths: readonly string[]; readonly builds: string };
+
+/**
+ * The split (A3.contract.md): parts that share no file, one an archetype or a kind. Paths are from the repository root;
+ * a folder ends in `/**`. Every path no part names is the contract's or another stage's: the integrator alone changes
+ * it. test/pool/contract.test.ts holds that no two parts share a path and that every card's and keepsake's part is here.
+ */
+export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
+  "P-roads": {
+    paths: [
+      "yard/games/delve/mechanics/course/work.ts",
+      "yard/games/delve/mechanics/course/standing.ts",
+      "yard/games/delve/mechanics/course/value.ts",
+      "yard/games/delve/mechanics/course/words.ts",
+      "yard/games/delve/mechanics/course/scales.ts",
+      "yard/games/delve/mechanics/course/tuning.ts",
+      "yard/games/delve/mechanics/course/data.ts",
+      "yard/games/delve/mechanics/course/tiers.ts",
+      "yard/games/delve/client/*.tsx",
+      "yard/games/delve/client/intro.ts",
+      "yard/games/delve/client/test/beats.test.tsx",
+      "yard/games/delve/client/test/engine.test.tsx",
+      "yard/games/delve/client/test/facts.test.tsx",
+      "yard/games/delve/client/test/fight.test.tsx",
+      "yard/games/delve/client/test/first-fight.tsx",
+      "yard/games/delve/client/test/light-leaves.test.tsx",
+      "yard/games/delve/client/test/look.test.tsx",
+      "yard/games/delve/client/test/map-run.test.tsx",
+      "yard/games/delve/client/test/one-way.test.tsx",
+      "yard/games/delve/client/test/pages.test.tsx",
+      "yard/games/delve/client/test/rendered.test.tsx",
+      "yard/games/delve/client/test/run-page.test.tsx",
+      "yard/games/delve/client/test/tips.test.tsx",
+      "yard/games/delve/client/test/tsconfig.json",
+      "yard/games/delve/client/test/words.test.tsx",
+      "yard/games/delve/test/work.test.ts",
+      "yard/games/delve/test/course.test.ts",
+      "yard/games/delve/test/course-check.test.ts",
+      "yard/games/delve/test/value.test.ts",
+      "yard/games/delve/test/words.test.ts",
+      "yard/games/delve/test/scales.test.ts",
+      "yard/games/delve/test/row.test.ts",
+      "yard/games/delve/test/first-minute.test.ts",
+      "yard/games/delve/test/first-minute.soak.test.ts",
+      "yard/games/delve/test/pair.test.ts",
+      "yard/games/delve/test/forks.test.ts",
+      "yard/games/delve/test/variants.test.ts",
+      "yard/games/delve/test/probes-findings.test.ts",
+      "yard/games/delve/test/probes-r2.test.ts",
+      "yard/games/delve/test/probes-r3.test.ts",
+      "yard/games/delve/test/probes-r6.test.ts",
+      "yard/games/delve/test/probes-r8.test.ts",
+      "yard/games/delve/test/probes-r9.test.ts",
+      "yard/games/delve/test/probes-r10.test.ts",
+      "yard/games/delve/test/helpers/**",
+      "yard/games/delve/test/fixtures/**",
+      "yard/games/delve/test/pool/roads.test.ts",
+    ],
+    builds:
+      "the Work's own rules the pool changes, on the ops the course fired before it: B1 Temper (stands on its block, lifts to its right, no wait, every Temper counting, LN167 R1's switches and arms), B2 Drive Home's separate hits, caps 1 (no top to the course: work.ts's widen, data.ts's width check, the client's layout), 3, 4 and 5 (temperCopies, foldCopies), 8 (the leaf's EDGES_A_WORK and WORKED_A_ROW), S16 (WallData fall, bites, guards, healthPer in a wall's fire), S38 (a hit's overflow), the leaf's road terms and words for each, and every existing card's line on the client",
+  },
+  "P-rules": {
+    paths: [
+      "yard/games/delve/mechanics/course/index.ts",
+      "yard/games/delve/mechanics/course/forecast.ts",
+      "yard/games/delve/mechanics/course/forge.ts",
+      "yard/games/delve/mechanics/course/row.ts",
+      "yard/games/delve/mechanics/course/port.ts",
+      "yard/games/delve/content/index.ts",
+      "yard/games/delve/content/seeds.ts",
+      "yard/games/delve/content/map.ts",
+      "yard/games/delve/content/words.ts",
+      "yard/games/delve/content/pool/starter.ts",
+      "yard/games/delve/examples/**",
+      "yard/games/delve/players/**",
+      "yard/games/delve/variants/**",
+      "yard/games/delve/test/game.test.ts",
+      "yard/games/delve/test/game.soak.test.ts",
+      "yard/games/delve/test/map.test.ts",
+      "yard/games/delve/test/runs.test.ts",
+      "yard/games/delve/test/pack.test.ts",
+      "yard/games/delve/test/kit.test.ts",
+      "yard/games/delve/test/harder-pay.test.ts",
+      "yard/games/delve/test/ends.test.ts",
+      "yard/games/delve/test/pilot.test.ts",
+      "yard/games/delve/test/story.test.ts",
+      "yard/games/delve/test/threads.test.ts",
+      "yard/games/delve/test/rules.test.ts",
+      "yard/games/delve/test/examples.test.ts",
+      "yard/games/delve/test/promises.test.ts",
+      "yard/games/delve/test/probes-r4.test.ts",
+      "yard/games/delve/test/pool/rules.test.ts",
+    ],
+    builds:
+      "the run's rules the pool sets: the starter's kinds at rarity starter (LN77), caps 2 and 9 (the hand's ten, plays a turn), B12's distinct-reward draw (drawPerFound), the offers, the rare's pity and a boss's rares (B5.14-rarity-boss), Keld's bench, the seeds until ask A3-seeds, Pack Saddle's offerSize, the keepsakes wired into the content (relics) and the course's call of each keepsake hook (../keepsakes.ts), a footing and a Rubble's draw, the forge's forgeStep and forgeFree, and the players' fit and decks for the pool (LN166)",
+  },
+  "P-counts": {
+    paths: ["yard/games/delve/mechanics/course/ops/counts.ts", "yard/games/delve/client/ops/counts.tsx", "yard/games/delve/test/pool/counts.test.ts"],
+    builds: "every count the pool reads (S10 lights set this fight, on the course and beside it; feedsAs; S12 countDouble; S14 footings; oreBeyond, marks, foes, statuses, kinds, cracksFront) and the ops tierPer, countDouble, guardPer, guardRise",
+  },
+  "P-cairn": {
+    paths: ["yard/games/delve/content/pool/cairn.ts", "yard/games/delve/mechanics/course/ops/stones.ts", "yard/games/delve/client/ops/stones.tsx", "yard/games/delve/test/pool/cairn.test.ts"],
+    builds: "the cairn road's cards and Landslide's cairnfall (S23)",
+  },
+  "P-mason": {
+    paths: ["yard/games/delve/content/pool/mason.ts", "yard/games/delve/mechanics/course/ops/walls.ts", "yard/games/delve/client/ops/walls.tsx", "yard/games/delve/test/pool/mason.test.ts"],
+    builds: "the mason road's cards and the ops mendWalls, guardFrom, unbatter, rebuild, refire (S17 to S21), with the port's fromDiscard",
+  },
+  "P-edge": {
+    paths: ["yard/games/delve/content/pool/edge.ts", "yard/games/delve/mechanics/course/ops/edges.ts", "yard/games/delve/client/ops/edges.tsx", "yard/games/delve/test/pool/edge.test.ts"],
+    builds: "the smith's cards (Temper's data as B1 decides), the ops worked, tierKeep, timesPer, twiceIf (S15), workedNow and keptTiers, and Keld's Heirloom's worked and forgeStep",
+  },
+  "P-lamplight": {
+    paths: ["yard/games/delve/content/pool/lamplight.ts", "yard/games/delve/mechanics/course/ops/lights.ts", "yard/games/delve/client/ops/lights.tsx", "yard/games/delve/test/pool/lamplight.test.ts"],
+    builds: "the lamplight road's cards (Light the Room as B3 decides, LN167 R2) and the ops spread and reveal (S35, S39), with the port's reveal",
+  },
+  "P-lode": {
+    paths: ["yard/games/delve/content/pool/lode.ts", "yard/games/delve/mechanics/course/ops/dig.ts", "yard/games/delve/client/ops/dig.tsx", "yard/games/delve/test/pool/lode.test.ts"],
+    builds: "the lode road's cards, the dig and the ops faceAt, digAll, seamAdd, oreExtra, oreTwice (S25 to S31: deep, onFace), and the ore beyond the seam's own (LN167 R5)",
+  },
+  "P-quarry": {
+    paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
+    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), and the status ops S1 to S8 with the port's status verbs",
+  },
+  "P-neutral": {
+    paths: ["yard/games/delve/content/pool/neutral.ts", "yard/games/delve/mechanics/course/ops/row.ts", "yard/games/delve/client/ops/row.tsx", "yard/games/delve/test/pool/neutral.test.ts"],
+    builds: "the neutral cards and the ops on the row and the run (S32 to S34, S37, S39's pull, S40, S41, S45), with the port's row verbs and Long Shift's second fire",
+  },
+  "P-noise": {
+    paths: ["yard/games/delve/mechanics/noise/**", "yard/games/delve/mechanics/course/ops/noise.ts", "yard/games/delve/client/ops/noise.tsx", "yard/games/delve/test/noise.test.ts", "yard/games/delve/test/pool/noise.test.ts"],
+    builds: "the ops repeat, noise, hush (S36, S42, S43), the port's marks, hush and arrived, the noise keepsakes' hooks, and the noise's side of Bottomless Sack and Night's Bargain",
+  },
+  "P-keepsakes": {
+    paths: ["yard/games/delve/content/keepsakes/**", "yard/games/delve/mechanics/course/keepsakes.ts", "yard/games/delve/test/pool/keepsakes.test.ts"],
+    builds: "every keepsake but the noise's as a RelicDef with words from data (T10), and the course's keepsake hooks (S24's things standing at a fight's start among them)",
+  },
+};

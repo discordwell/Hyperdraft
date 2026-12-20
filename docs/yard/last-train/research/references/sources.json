@@ -1,6 +1,15 @@
 {
  "game": "last-train",
  "written": "2026-12-13",
+ "families": [
+  "the engine",
+  "the furnace",
+  "the pit",
+  "the range",
+  "the weird west",
+  "the line",
+  "the table"
+ ],
  "refs": [
   {
    "id": "rain-steam-and-speed",

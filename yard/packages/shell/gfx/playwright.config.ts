@@ -14,6 +14,9 @@ import { SUBPATH } from "./serve.ts";
 /** YARD_GFX_PORT moves it, so two worktrees on one machine can run the loop side by side. */
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 
+/** A touch screen with no mouse, held landscape at the smallest size the design box is drawn whole (a tablet's). */
+const TOUCH = { hasTouch: true, isMobile: true, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2 } as const;
+
 /** The build served: the game's, or the contract page. */
 function dist(): string {
   const id = process.env["YARD_GAME"];
@@ -38,7 +41,16 @@ export default defineConfig({
     actionTimeout: 10_000,
     launchOptions: LAUNCH,
   },
-  projects: [{ name: "input", testDir: "input" }],
+  projects: [
+    { name: "input", testDir: "input", testIgnore: "*.touch.spec.ts" },
+    // A finger on the page (the YARD kit's touch rules, DESIGN 1.1): a touch screen at a tablet's landscape size, in
+    // Chromium, whose touches the specs send through the DevTools protocol (`Input.dispatchTouchEvent`, the browser's own
+    // gestures), and in WebKit, whose touches they send as touch pointer events and whose `touch-action` they read.
+    // WebKit takes no `channel` (LAUNCH's is Chromium's). `pnpm gfx:input` runs `--project=input` alone; `pnpm gfx` and
+    // `pnpm full` run their `phone-*` specs for a game drawn in the phone form (loops/client.ts `phoneRun`).
+    { name: "touch-chromium", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...TOUCH } },
+    { name: "touch-webkit", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...TOUCH, browserName: "webkit", launchOptions: {} } },
+  ],
   webServer: {
     command: `node serve.ts ${PORT} ${dist()}`,
     url: `http://127.0.0.1:${PORT}${SUBPATH}index.html`,

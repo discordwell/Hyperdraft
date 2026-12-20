@@ -1,14 +1,15 @@
 {
  "tool": "player-cause",
  "game": "beast",
- "arm": "game=beast p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
-  "policy": "prior",
+  "policy": "games/beast/players/run-policy.json",
   "lookahead": {
    "kinds": [
     "hub"
@@ -25,10 +26,11 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
-  "policy": "prior",
+  "policy": "games/beast/players/run-policy.json",
   "lookahead": {
    "kinds": [
     "hub"
@@ -47,115 +49,132 @@
   "every": 1
  },
  "turns": {
-  "read": 3285,
-  "beaten": 57,
-  "share": 0.017351598173515982,
-  "meanGain": 76.83,
-  "chance": 414,
+  "read": 525,
+  "beaten": 8,
+  "share": 0.015238095238095238,
+  "meanGain": 41.37,
+  "chance": 346,
   "worst": [
    {
-    "seed": 1000696,
-    "fight": 7,
+    "seed": 1000024,
+    "fight": 12,
     "turn": 1,
-    "gain": 1005.21,
-    "made": "Crowd Barrier, then Found You!, then Duck, then End turn",
-    "wider": "Turn It Up, then Found You!, then Crowd Barrier, then Jump Scare, then Duck, then End turn"
+    "gain": 166.1,
+    "made": "Boo!, then Put Up Bars, then The Unboxing, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Put Up Bars, then Empty the Warehouse, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1000416,
-    "fight": 5,
+    "seed": 1000129,
+    "fight": 12,
     "turn": 1,
-    "gain": 996.1,
-    "made": "Duck, then Selfie, then Put Up Bars, then Surprise!, then End turn",
-    "wider": "Selfie, then Put Up Bars, then Surprise!, then Jump Scare, then Duck, then End turn: hold the door"
+    "gain": 131.86,
+    "made": "Biggest Giveaway Ever, then Don't Flinch, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Don't Flinch, then Empty the Warehouse, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1000059,
-    "fight": 4,
+    "seed": 1000136,
+    "fight": 19,
     "turn": 1,
-    "gain": 994.8,
-    "made": "Duck, then Duck, then End turn",
-    "wider": "Put Up Bars, then Jump Scare, then Duck, then Surprise!, then Duck, then End turn"
+    "gain": 15.75,
+    "made": "You Won a House!, then Hello, Everybody!, then Domino Effect, then Last to Leave, then Surprise!, then Prize Nobody Asked For, then End turn",
+    "wider": "You Won a House!, then Prize Nobody Asked For, then Domino Effect, then Last to Leave, then Surprise!, then Hello, Everybody!, then Duck, then End turn"
    },
    {
-    "seed": 1000304,
-    "fight": 5,
-    "turn": 2,
-    "gain": 153.1,
-    "made": "Hello, Everybody!, then Surprise!, then A Prize Nobody Asked For, then Put Up Bars, then Surprise!, then End turn",
-    "wider": "A Prize Nobody Asked For, then Surprise!, then Hello, Everybody!, then Surprise!, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1000262,
-    "fight": 4,
+    "seed": 1000129,
+    "fight": 8,
     "turn": 1,
-    "gain": 153,
-    "made": "Found You!, then Surprise!, then Duck, then End turn: hold the door",
-    "wider": "Found You!, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
+    "gain": 6,
+    "made": "Jump Scare, then Put Up Bars, then Conga Line, then Duck, then End turn: hold the door",
+    "wider": "Conga Line, then Put Up Bars, then Jump Scare, then Bet You Can't, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1001319,
-    "fight": 4,
-    "turn": 1,
-    "gain": 153,
-    "made": "Found You!, then Surprise!, then Duck, then End turn: hold the door",
-    "wider": "Hello, Everybody!, then Surprise!, then Turn It Up, then Found You!, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1001368,
-    "fight": 3,
-    "turn": 1,
-    "gain": 152.4,
-    "made": "Surprise!, then Jump Scare, then Duck, then End turn: hold the door",
-    "wider": "Surprise!, then Jump Scare, then Jump Scare, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000843,
+    "seed": 1000101,
     "fight": 6,
     "turn": 1,
-    "gain": 151.3,
-    "made": "Jump Scare, then Jump Scare, then Duck, then End turn: hold the door",
-    "wider": "Jump Scare, then Surprise!, then Jump Scare, then Duck, then End turn: hold the door"
+    "gain": 3.8,
+    "made": "Put Up Bars, then Look Behind You, then Under the Covers, then Surprise!, then Surprise!, then End turn: hold the door",
+    "wider": "Surprise!, then Look Behind You, then Under the Covers, then Surprise!, then Put Up Bars, then End turn: hold the door"
    },
    {
-    "seed": 1001221,
-    "fight": 3,
+    "seed": 1000080,
+    "fight": 7,
     "turn": 1,
-    "gain": 150.6,
-    "made": "Surprise!, then Surprise!, then Surprise!, then Hello, Everybody!, then Duck, then End turn: hold the door",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Hello, Everybody!, then Duck, then End turn: hold the door"
+    "gain": 3.4,
+    "made": "Brace Yourself, then Prize Nobody Asked For, then Bargain Bin, then Surprise!, then Put Up Bars, then Put Up Bars, then End turn",
+    "wider": "Prize Nobody Asked For, then Put Up Bars, then Bargain Bin, then Surprise!, then Put Up Bars, then End turn"
    },
    {
-    "seed": 1000122,
-    "fight": 5,
-    "turn": 2,
-    "gain": 148.6,
-    "made": "Creepy Mask, then Surprise!, then Everybody Back In, then Surprise!, then Duck, then End turn",
-    "wider": "Everybody Back In, then Surprise!, then Surprise!, then Creepy Mask, then Duck, then End turn: hold the door"
+    "seed": 1000136,
+    "fight": 13,
+    "turn": 3,
+    "gain": 2.22,
+    "made": "Bring a Friend, then The Big Reveal, then Surprise!, then End turn",
+    "wider": "Bring a Friend, then Surprise!, then Hello, Everybody!, then The Big Reveal, then End turn"
+   },
+   {
+    "seed": 1000024,
+    "fight": 14,
+    "turn": 1,
+    "gain": 1.8,
+    "made": "Everybody Back In, then Duck, then Under the Bed, then The Unboxing, then Ghost Story, then Empty the Warehouse, then End turn",
+    "wider": "Everybody Back In, then The Unboxing, then Surprise!, then Ghost Story, then Empty the Warehouse, then Duck, then End turn"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0.575,
-  "wider": 0.57,
-  "diff": -0.005,
-  "lo": -0.026957469167946144,
-  "hi": 0.016957469167946142,
-  "gained": 2,
-  "lost": 3,
+  "n": 20,
+  "base": 0.15,
+  "wider": 0.1,
+  "diff": -0.05,
+  "lo": -0.14799999999999996,
+  "hi": 0.04799999999999996,
+  "gained": 0,
+  "lost": 1,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
- "verdict": "trusted",
- "reasons": [],
- "contentHash": "3a04fda60f285b64",
+ "verdict": "open",
+ "reasons": [
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 20 of 200 runs; runs won on 20 of 200 runs"
+ ],
+ "sample": {
+  "base": {
+   "runs": 20,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  },
+  "wider": {
+   "runs": 20,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  }
+ },
+ "budget": {
+  "threadHours": 1,
+  "spent": 1.296,
+  "before": 0,
+  "passes": 2,
+  "ended": "budget",
+  "first": 10,
+  "full": 200,
+  "open": [
+   "cause:base",
+   "cause:wider"
+  ]
+ },
+ "spent": {
+  "runs": 40,
+  "threadHours": 1.296
+ },
+ "contentHash": "bdbcd09a654523ca",
  "making": {
   "version": 1,
-  "mode": "changed",
+  "mode": "full",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -171,8 +190,8 @@
   ]
  },
  "code": {
-  "engineHash": "bb65e7cfdb8d698c",
-  "playerHash": "193a3df37ed52d01",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "b0d23f5e9d918f87",
+  "playerHash": "c0d82cb6cccaf7d0",
+  "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

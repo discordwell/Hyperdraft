@@ -83,7 +83,8 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
       work("{Swing}@0,{Room}@1,{Brace10}@2,{Brace11}@3"),
       // Light the Room fires twice and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
-      // mark at 3 and 1 toward the next. The course's own count stands as it was.
+      // mark at 3 and 1 toward the next. The course's own count stands as it was. It goes beside the course after its
+      // Work (the integrator, 2026-12-12: LN167 R2, P-lamplight's measure).
       expect(
         { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@2/Brace10", "fired:1@3/Brace11", "beside:1@1/Room"] },
         noiseSaid("marked:1", "told:1"),
@@ -91,6 +92,24 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
         heard("level", 1),
         shown("dug", 4),
       ),
+    ],
+  },
+  {
+    // noise.hush (A3 r1, the integrator, 2026-12-12; S43, P-noise). On the meadow a stone Pick digs 2 ore; a Hush in
+    // the same row, to its left, takes the Work's noise down by 3, and never below the last mark passed (none yet).
+    id: "noise-hush",
+    title: "A Hush lowers its Work's noise wherever it lies in the row, and never below the last mark passed",
+    teaches: [],
+    setup: fight(4, [card("Hush", "hush"), card("PickA", "pick"), ...cards("Brace", "brace", 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 5)], {
+      enemies: { Bear: 1 },
+    }),
+    script: [
+      work("{Hush}@0,{Brace1}@1,{Brace2}@2,{PickA}@3"),
+      // 2 ore dug and heard, then the Hush's 3 off as the Work ends: nothing stands heard.
+      expect(shown("dug", 2), heard("heard", 0), noiseSaid()),
+      work(`${braces(5, 3)},{PickB}@3`),
+      // No Hush: the Pick's 2 ore are heard.
+      expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
     ],
   },
   {
@@ -231,8 +250,8 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.act-count; promise 15. The second act, after 15 noise in the first: the count starts again. Light the Room
-    // rings as it is built and again from beside the course; a bluesilver Pick digs 3 lake-iron ore; a roots-metal
-    // Sledge fells the three Crawlers.
+    // rings as it is built and again from its block (A3 r1, B3: it keeps its block); a bluesilver Pick digs 3 lake-iron
+    // ore; a roots-metal Sledge fells the three Crawlers.
     id: "act-count",
     title: "Everything heard goes on to the act's count, the ore dug and the rings, and the count starts again in a new act",
     teaches: [],
@@ -247,8 +266,8 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       work(`{Room}@0,${braces(1, 3, 1)},{Pick}@4`),
       // 1 ring and 3 ore.
       expect(heard("heard", 1), heard("level", 1)),
-      work(`{Sledge}@0,${braces(6, 2, 3)}`),
-      // 1 more ring from beside the course, then the fight is won: 5 noise heard, and 1 more for a fight won.
+      work(`{Sledge}@1,${braces(6, 1, 4)}`),
+      // 1 more ring from its block, then the fight is won: 5 noise heard, and 1 more for a fight won.
       expect({ check: "ended", result: "victory" }, { check: "carried", id: NOISE, at: "act", is: 2 }, { check: "carried", id: NOISE, at: "count", is: 60 }),
     ],
   },

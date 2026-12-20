@@ -42,6 +42,11 @@ export type Status = {
   readonly ownerName: string;
   readonly status: string;
   readonly shown: number | null;
+  /**
+   * How the chip says its count is drawn (a shell page's `data-status-count`): "none", a state on or off, its glyph
+   * alone; "adds", a hit's bonus; null, its count (the first game's client says nothing else).
+   */
+  readonly count: "none" | "adds" | null;
   readonly box: Box;
   /** The boxes its owner is drawn in, which it must stand under; null when the facts do not place its owner. */
   readonly under: readonly Box[] | null;
@@ -102,7 +107,7 @@ function fromV1(f: FrameFactsV1): Screen {
     intents: f.intents.map((i) => ({ of: i.of, chips: i.chips.map((c) => ({ glyph: c.sym, n: c.hit, times: c.hit === null ? null : c.hits, text: c.text, noun: "hit chip", nWord: "hit", timesWord: "hits" })) })),
     statuses: f.statuses.map((s) => {
       const enemy = /^\d+$/.test(s.owner);
-      return { owner: s.owner, ownerName: enemy ? `enemy ${s.owner}` : s.owner, status: s.status, shown: s.shown, box: s.box, under: enemy ? enemyBoxes(s.owner) : null };
+      return { owner: s.owner, ownerName: enemy ? `enemy ${s.owner}` : s.owner, status: s.status, shown: s.shown, count: null, box: s.box, under: enemy ? enemyBoxes(s.owner) : null };
     }),
     words: wordsV1(f),
   };
@@ -125,7 +130,7 @@ function fromV2(f: FrameFactsV2): Screen {
     text: f.text,
     overlays: f.overlays,
     intents: f.intents.map((i) => ({ of: i.of, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times, text: c.text, noun: "chip", nWord: "number", timesWord: "times" })) })),
-    statuses: f.statuses.map((s) => ({ owner: s.owner, ownerName: s.owner, status: s.status, shown: s.shown, box: s.box, under: f.plates.filter((p) => p.of === s.owner).map((p) => p.box) })),
+    statuses: f.statuses.map((s) => ({ owner: s.owner, ownerName: s.owner, status: s.status, shown: s.shown, count: s.count ?? null, box: s.box, under: f.plates.filter((p) => p.of === s.owner).map((p) => p.box) })),
     words: wordsV2(f, fightBudget()),
   };
 }

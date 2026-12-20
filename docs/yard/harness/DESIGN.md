@@ -354,9 +354,13 @@ on a stage's: a stage's own step back stays on its fail edge (2.5).
   rounds, as the graph's needs say, and its lanes merge as for any round. The
   stops between are reached again. A stage not yet run is left as it is: its brief
   carries his rows when it launches.
-- **A stage caught running.** Its workflow's result is not read. What its round
-  left in its lane is committed on its branch as that round's, and its next round
-  starts from it.
+- **A stage caught running.** One his words name to be made again ("again"): its
+  workflow's result is not read, what its round left in its lane is committed on
+  its branch as that round's, and its next round starts from it. One that only
+  follows keeps its round (LN384, 2.5): its result is read and its gate is read,
+  and the round it opens next follows. Before the send-back reworks the client,
+  the build as it stands is kept as a play copy when the run keeps none (2.4).
+  A step back the runner carried to a stage his send-back moves is closed by it.
 - **The record.** The step-back bounds of 2.5 do not bind the owner, and his
   send-back counts against none of them. One journal row (`step-back`, by the
   owner) and one decision say who sent the run back and why. `--dry` prints what
@@ -692,7 +696,8 @@ two never write one document at once. A tuned or added card reaches the screen
 as content, with an ask to the graphics lane for its own picture and animation;
 the briefs of every gameplay stage after T4 that the client does not follow
 say so. Only a change to the core mechanic sends the slice round: a step back
-to T3, or a round of T4 whose merge changes the plan's promises or the
+to T3 (the slice's build in progress is still read, and its next round
+follows: 2.5), or a round of T4 whose merge changes the plan's promises or the
 modules' contract (`harness/jobs/contract.ts`, read when the slice's round
 launches and when T4 merges; `onContract` in `graph.ts`). The journal names
 what changed, or that the slice stands.
@@ -994,7 +999,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | The loop fails over its budget (L86). A loop slowed by its own tests earns no longer budget. A loop past its budget on a machine the bench did not read as loaded past its cap is read once more; past it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
+| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | A loop that ends green past its budget is carried as slow, with one open ask to the harness, and the end merges; one still running at its hard stop, 5† times its budget (`loop.hard-stop`), is stopped and fails (L86). A loop slowed by its own tests earns no longer budget. A loop at its hard stop on a machine the bench did not read as loaded past its cap is read once more; at it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
@@ -1008,12 +1013,68 @@ No stage has a token budget (L3).
 
 | Loop | With a stop waiting | With no stops | At the end |
 |---|---|---|---|
-| Fix after a failed gate | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
-| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. What an item waits on is two fields the runner reads, never its words: `ask`, the ids of filed asks only another lane or the harness can answer, and `band`, a band check whose own fault it is. An item with asks waits while they are all open: it opens no round and is listed with them. An item with a band opens no look round: it goes to the band loop with that band, its words in the band round's why; once its band passes at a gate, the item is settled and opens nothing. Both empty, it is the lane's own and goes round. An ask never filed, a band that is no band check of the stage, or both on one item fails the round. |
+| Fix after a failed gate that holds the game | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
+| Fix after any other failure (a gate that does not hold, a band, the session's judgment) | 1 round | 1 round | Carried to the stage that owns it; the stage passes (LN385, below). |
+| Look and fix | 1 round | 1 round | Open defects go to the page, worst first. A defect that blocks play holds the stage: it opens the fix rounds above. What an item waits on is two fields the runner reads, never its words: `ask`, the ids of filed asks only another lane or the harness can answer, and `band`, a band check whose own fault it is. An item with asks waits while they are all open: it opens no round and is listed with them. An item with a band opens no look round: it goes to the band loop with that band, its words in the band round's why; once its band passes at a gate, the item is settled and opens nothing. Both empty, it is the lane's own and goes round. An ask never filed, a band that is no band check of the stage, or both on one item fails the round. |
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
-| Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
+| Getting good (A5, F2) | 3 rounds; 1 when the certificate does not hold the game | The progress rule; 1 round when it does not hold | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
 | A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. The owner's send-back (1.4) is bound by none of these. | The same | Halt. |
+
+**No build is thrown away** (LN384, 2026-12-15: "you keep making builds and
+then throwing them the fuck away because of some stupid gate"). A stage caught
+at work (between the parts of its round, running, or at its gate) when a stage
+before it changes keeps its round: its workflow's result is read when it
+returns and its gate is read. It owes a following round on what changed
+(`follow` on its row): the next round it opens, whatever its kind, starts from
+its own result and mends it (`run/state.ts` `nextRound`), and a stage that ends
+owing one opens it then (`followOwed`), waiting for the stages before it as
+any round does. A stage that had finished and is reopened goes round the same
+way, "following". A following round of any shape is the fix seats' (the
+`mend` duty), never the first round's, and its brief says what changed. Only
+the owner's send-back that names a stage to be made again ("again", 1.4) sets
+a round at work aside.
+
+**The runner sends no game back by itself when that undoes work** (LN384,
+LN385). Three things step back without the owner: a result that asks for it,
+the end of a fix ladder whose end is "back", and the flat-game check (2.7). A
+fix ladder's end is reached only by a failure that holds the game, and its
+step back is taken. A result's ask and the flat-game check's return are taken
+only when they undo nothing: no stage after the target has run besides the
+asking stage and the stages it needs (`undoneBy`). Otherwise the step back is
+carried: a late note at the first stage after the game's next stop that owns
+that kind of work (a change to the mechanic: the first Act 1 stage that
+changes rules, or after the last of those the first later stage in the
+target's lane), an ask on the next stop page with the one command that sends
+the game back, and the stage's row on STATUS.md names it as open
+(`run/carry.ts`). The stage's gate is read as if it had not asked. The
+owner's send-back over it closes it. A step back the runner took can be taken
+back: `pnpm yard withdraw --game <id> --from <stage> --why "<line>"` returns
+its target to the round it had passed and each stage it reopened to the round
+and status it had, a workflow it set aside is its stage's again, and the gate
+of the stage that stepped back is read again; it refuses when a stage it
+reopened has since launched a round.
+
+**A gate holds a stage only for what leaves the game unplayable** (LN385,
+2026-12-15: "Be less excessive about the gates"). Every check says in the
+registry whether its failure holds a stage (`holds`, 3.1): a loop that is red,
+a fight that cannot end, a board with no way on, a run that cannot be finished
+or won, a screen that does not load or a control that cannot be reached, and
+what must never reach the public repository or a player. Every other check
+does not hold, whatever its class. A gate's verdict file records it for each
+check (`holds`); a file written before that reads the registry. For every
+stage, the loop's first gate reading opens at most one fix round for failures
+that do not hold, with no premise attack and no fresh drafts; at that round's
+gate everything still failing that does not hold is carried, a late note at
+the first later stage whose gate reads the check (a measured gate's bands and
+advisories to its tuning stage, below), named on the stage's row and the stop
+page as open, and the stage passes; while a failure that holds keeps it in
+rounds, what does not hold is carried at that gate all the same, once, and
+the rounds are the holding failure's alone. Only a failure that holds opens a
+second fix round, and only such a failure reaches fresh drafts, a premise attack or a
+step back. The session's judgment of a gate with no check names gate words, no
+holding check, so it is read the same way. A tuning stage keeps its tuning
+loop for its bands, and carries such a gate at its end.
 
 **A measured gate is measured in full once** (LN377, LN378, 2026-12-14: "This
 is not the kind of gate that you run through and then it's like, 'Okay one
@@ -1062,7 +1123,7 @@ assumption with a cheap probe.
 | The check's verdict | Class `gate` | Class `band` | Class `advisory` |
 |---|---|---|---|
 | pass | Merge. | Recorded. | Recorded. |
-| fail | No merge. The faults go to a fix round. | Another round. At the ceiling the gap is listed and the run goes on. | Listed on the page. |
+| fail | No merge. The faults go to a fix round. A failure that does not hold the game (LN385) gets that one round, then is carried and the stage passes. | One more round, then carried and the run goes on. | Listed on the page. |
 | blind (the player succeeds over 95% of the time) | No merge. | The measurement moves to where the player loses and the check says where. No change may be made from the blind reading. | Listed. |
 | undecided (the interval crosses the band's edge) | Not allowed: a gate must be decidable. | Listed as undecided. No change may be made from it. If the band is narrower than two intervals at its seed count, the target is a report and is marked so. | Listed. |
 | untrusted (the level's certificate is missing or stale) | No merge. The stage that renews the certificate runs first. | The number is shown as untrusted. No change may be made from it. | Listed. |
@@ -1150,8 +1211,14 @@ or other confirmed action; or a gate whose checks examined nothing for records
 it could not make (2.6). That opens no fix round, since the work was not at
 fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
---regate <stage> --why "<what freed the machine>"`. A stage's end refused by the
-machine alone (a loop past its budget while the bench reads the machine as
+--regate <stage> --why "<what freed the machine>"`. Such a halt raised for one
+stage's gate (records it could not make, what the game declares that the
+harness cannot read, its measure stuck or never made, a process in its lane
+that no stage started, a failing test that is not the game's) holds that stage
+alone: every other stage goes on, its result read, its gate read, the next
+launched, a stop reached and left (harness unit IC). Every other halt stops the
+whole run. A stage's end refused by the
+machine alone (a loop still running at its hard stop while the bench reads the machine as
 loaded at its cap, or twice on a thin grant; a worker that died with no failing
 test; past the wait for the worker lock a budget forgives; a lane whose packages
 do not install) halts nothing and opens no round: the stage holds at its gate
@@ -1179,6 +1246,9 @@ type Check = {
   rows: readonly RowId[];        // the ledger rows it holds
   level: "data" | "engine" | "lab" | "reference" | "reader";
   cls: "gate" | "band" | "advisory";   // advisory: a census, a list and nothing else
+  holds:                         // whether its failure holds a stage (LN385), and under which clause of it
+    | { stage: true; for: "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin"; why: string; only?: readonly string[] }
+    | { stage: false; why: string };   // only: the fault codes that hold, for a check that reads more than one thing
   stages: readonly StageId[];
   on?: { player: Rung; difficulty: "hard" | "regular"; acts: readonly [number, number] };
   target?: TargetId;             // its band, in targets.ts; never a literal here
@@ -2514,7 +2584,7 @@ one of the owner's messages, for intake.
 | L78 | The scene makes sense | G4 | The staging looker | | Reader |
 | L83, L91 | A stage closes what it started | `stage end` | The process tree is listed and reaped | P | Caught |
 | L85 | A playable build and a status, unasked | 2.4 | The kept builds, served after every merge; `STATUS.md` | | Built in |
-| L86, L87 | Two loops; the whole game once | every stage | Loop budgets that fail; `pnpm full` in two places | P | Caught; built in |
+| L86, L87 | Two loops; the whole game once | every stage | Loop budgets: a green loop past one is carried, one at its hard stop fails; `pnpm full` in two places | P | Caught; built in |
 | L89 | An eval's cost and noise measured first | A5 | The bill; split-half agreement | E: the 27% labels | Caught |
 | L90 | Browser hygiene | every loop | Reap, one lock, `finally`, the guard | | Built in |
 | L92 | All acts rough before one is fine | A4 | Stage order | | Built in |

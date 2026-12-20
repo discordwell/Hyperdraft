@@ -44,7 +44,7 @@ describe("the dud census, played", () => {
   it("fails a card never playable and passes a plain heavy hit", async () => {
     const m = await census(dud, "dud");
     // As a result file keeps it: packed rows read back as the same runs.
-    expect(unpackArms(JSON.parse(JSON.stringify(packArms(m.arms))))).toEqual(m.arms);
+    expect(unpackArms(JSON.parse(JSON.stringify(packArms(m.arms))))).toEqual(m.arms.map((a) => ({ arm: a.arm, runs: a.runs, agg: a.agg })));
     const j = judgeCensus(m, { pay: 0, flips: true });
     expect(j.duds.map((c) => c.card)).toEqual([DUD]);
     expect(j.duds[0]!.pay.mean).toBe(0);
@@ -86,7 +86,9 @@ describe("the dud census, played", () => {
   it("reads a card that does not pay in a part its game states", async () => {
     const file = join(import.meta.dirname, "fixtures", "census-parts.ts");
     const m = await census(dud, "parts", 24, { file, names: ["silent"] });
-    const c = judgeCensus(m, { pay: 0, flips: true }).duds.find((x) => x.card === DUD)!;
+    // A card that pays nothing, at a line of nothing, sits on the line: the parts are read for it whatever its verdict.
+    const c = judgeCensus(m, { pay: 0, flips: true }).cards.find((x) => x.card === DUD && x.player === "strongest")!;
+    expect(c.verdict).not.toBe("pays");
     expect(c.parts!.stated.silent!.mean).toBeGreaterThan(0);
     expect(whyOf(c)).toMatch(/silent to the risk module it pays \+/);
   }, 120_000);

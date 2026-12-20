@@ -15,8 +15,9 @@
 // - `menu`: the plain end, the highball end where it can be paid and would run a car or clear Drag, then each hand card
 //   alone on each open flatcar (the first copy of a kind at a tier) where it can be paid. `name`: "End
 //   turn", "End turn and highball", "End turn: lay Coal Shovel #12 on flatcar 1 and Steam Hammer #13 on flatcar 2, and
-//   highball", each card as the screen names it. `read`: `name`'s words back to the payload, case and spacing loose, or
-//   `{ refused }` for a card not in the hand, flatcar 0, a card twice or two cards on one flatcar.
+//   highball", each card as the screen names it; on a fight with its price after it, "End turn and highball (2 energy,
+//   3 Cinders)" (`whistlePrice`). `read`: `name`'s words back to the payload, case and spacing loose, a price at the end
+//   left off, or `{ refused }` for a card not in the hand, flatcar 0, a card twice or two cards on one flatcar.
 // - `search.seeds`: the ends that lay nothing, then each hand card alone on each open flatcar, without and then with the highball.
 //   `search.grow`: each hand card not yet laid on every open flatcar the payload leaves, before, between and after the
 //   cards laid (HS-a; `search.one-order` in `mechanic.contract` fails one that grows one way). Of two copies of a kind at
@@ -34,6 +35,7 @@ import { TRAIN, at } from "../types.ts";
 import type { Kind } from "./cards.ts";
 import { KINDS } from "./cards.ts";
 import { whistle } from "./whistle.ts";
+import { ashTuning } from "../ash/tuning.ts";
 
 const HIGHBALL = ":hb";
 /** 3.6: "A Cinder cannot be played. It can be laid for 1 as a dead car." */
@@ -41,6 +43,7 @@ const CINDER_LAY = 1;
 const FLYING_SWITCH: FittingKey = "flying_switch";
 const SWING_COUPLING: FittingKey = "swing_coupling";
 const BIGGER_WHISTLE: FittingKey = "bigger_whistle";
+const SPARK_ARRESTOR: FittingKey = "spark_arrestor";
 
 /** A card's name in a refusal ("Coal Shovel"); the search, which shows none, names nothing. */
 export type Namer = (uid: number) => string;
@@ -256,21 +259,63 @@ export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
 
 // ---- words ---------------------------------------------------------------------------------------------------------
 
-/** A payload's name in the text game and the client, each card as `card` names it. */
-export function whistleName(payload: string, card: Namer): string {
+/**
+ * What an end of the turn costs on a fight, as its name says it: the energy of its lays and its highball, and the
+ * Cinders its highball throws (one for each car that runs in it, less the Spark Arrestor's), null with no highball.
+ */
+export type WhistlePrice = { readonly energy: number; readonly cinders: number | null };
+
+/** The cars a highball after these lays runs: every coupled car and each laid one that fires, none a foe stands on. */
+function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
+  const laid = new Map(lays.map((l) => [l.flatcar, l.card]));
+  let n = 0;
+  for (let f = 1; f <= Math.max(ctx.s.flatcars, ...Object.keys(ctx.s.cars).map(Number)); f++) {
+    const uid = laid.get(f) ?? ctx.s.cars[at(f)];
+    if (uid === undefined || ctx.port.card(uid).cinder) continue;
+    const boarder = ctx.s.boarders[at(f)];
+    if (boarder !== undefined && ctx.port.foes().some((x) => x.uid === boarder)) continue;
+    n++;
+  }
+  return n;
+}
+
+/** What `w` costs on this fight (`WhistlePrice`). `arrestor`: the Cinders the Spark Arrestor takes off a highball, 0 without it. */
+export function whistlePrice(ctx: TrainCtx, w: Whistle, arrestor: number): WhistlePrice {
+  const laying = w.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
+  if (!w.highball) return { energy: laying, cinders: null };
+  return { energy: laying + highballCost(ctx), cinders: Math.max(0, highballCars(ctx, w.lays) - arrestor) };
+}
+
+/** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */
+function priceWords(p: WhistlePrice | null): string {
+  if (p === null || (p.energy === 0 && p.cinders === null)) return "";
+  const parts = [`${p.energy} energy`, ...(p.cinders === null ? [] : [p.cinders === 1 ? "1 Cinder" : `${p.cinders} Cinders`])];
+  return ` (${parts.join(", ")})`;
+}
+
+/**
+ * A payload's name in the text game and the client, each card as `card` names it. On a fight (`price`) it ends with
+ * what it costs: the lays' and the highball's energy and the highball's Cinders (promise 16; T5 r1 finding 6: every seat
+ * learned the highball's price by paying it).
+ */
+export function whistleName(payload: string, card: Namer, price: (w: Whistle) => WhistlePrice | null = () => null): string {
   const w = parsePayload(payload);
   if (w === null) return `End turn: ${payload}`;
-  if (w.lays.length === 0) return w.highball ? "End turn and highball" : "End turn";
+  const paid = priceWords(price(w));
+  if (w.lays.length === 0) return (w.highball ? "End turn and highball" : "End turn") + paid;
   const laid = andList(w.lays.map((l) => `${card(l.card)} on flatcar ${l.flatcar}`));
-  return `End turn: lay ${laid}${!w.highball ? "" : w.lays.length === 1 ? " and highball" : ", and highball"}`;
+  return `End turn: lay ${laid}${!w.highball ? "" : w.lays.length === 1 ? " and highball" : ", and highball"}${paid}`;
 }
+
+/** A name's price in brackets at its end, which `read` takes off: " (3 energy, 2 Cinders)". */
+const PRICE = /\s*\([^()]*\)$/;
 
 /** One "<card> on flatcar <n>" of `name`'s list, after the separator before it. */
 const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+flatcar\s+([0-9]{1,3})(?=$|\s*,|\s+and\s)/iy;
 
 /** The payload a turn typed in `name`'s words names (the module's `read`), `{ refused }` for what the train never takes, or null for other text. */
 export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
-  const t = typed.replace(/\s+/g, " ").trim();
+  const t = typed.replace(/\s+/g, " ").trim().replace(PRICE, "");
   if (/^end turn$/i.test(t)) return "";
   if (/^end turn,? and highball$/i.test(t)) return HIGHBALL;
   const m = /^end turn:\s*lay\s+(.+)$/i.exec(t);
@@ -385,7 +430,13 @@ export function trainPayloads(_game: Game, ctxOf: (es: EncSim, s: TrainState) =>
     none: () => "",
     menu: (es) => whistleMenu(ctx(es)),
     problem: (es, payload) => whistleProblem(ctx(es), payload, named(es)),
-    name: (payload, card) => whistleName(payload, (uid) => card(uid as CardUid)),
+    name: (payload, card, fight) => {
+      const named = (uid: number): string => card(uid as CardUid);
+      if (fight === undefined || fight.enc.mech?.[TRAIN] === undefined) return whistleName(payload, named);
+      const c = ctx(fight);
+      const arrestor = c.port.fittings().has(SPARK_ARRESTOR) ? ashTuning(fight.game).arrestor : 0;
+      return whistleName(payload, named, (w) => whistlePrice(c, w, arrestor));
+    },
     cards: (payload) => (parsePayload(payload)?.lays ?? []).map((l) => l.card as CardUid),
     read: (typed, card) => whistleRead(typed, card),
     forecast: (es, payload) => {

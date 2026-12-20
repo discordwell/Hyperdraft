@@ -216,10 +216,6 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...base(seeds, { neutral: true }),
     ],
   },
-  "hold-reader": {
-    about: "the starter, the Held Line's partner deck and its Hang On alone on the routes measure's fights, and 48 random hands with Hang On; whole runs for the readings",
-    units: (_arm, seeds) => [...routeReads(seeds, "held-line", true), ...base(seeds)],
-  },
   "quick-line": {
     about: "the starter, the Quick Line's partner deck and its Roll Away alone on the routes measure's fights, on dev and confirm seeds; whole runs",
     units: (_arm, seeds, confirm) => [...routeReads(seeds, "quick-line", false), ...routeReads(confirm, "quick-line", false, "confirm"), ...base(seeds)],

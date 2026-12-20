@@ -184,10 +184,17 @@ export type MechCheck =
   /** The defining module's words refusing `payload` (`endTurn.problem`), or null where it takes it. */
   | { readonly check: "refused"; readonly payload: string; readonly is: string | null }
   /** A deck card's tier (`CardInstance.tier`). */
-  | { readonly check: "tier"; readonly card: CardLabel; readonly is: number };
+  | { readonly check: "tier"; readonly card: CardLabel; readonly is: number }
+  /**
+   * Whether an action is legal now (core `legalAction`), as the step would take or reject it: a card played on a
+   * target ("no card can aim at a thing in the cage"), an end of the turn on a payload, a card chosen for a pending
+   * choice. Beast's A1 (2026-12-17): a rule that says what cannot be done is shown by the action refused, which `canPlay`
+   * (the card on any target) cannot say.
+   */
+  | { readonly check: "can"; readonly do: ExampleAction | MechAction; readonly is: boolean };
 
 /** The module checks, by name: none is a name of `Check`, so a step's check is told by its name. */
-export const MECH_CHECKS: ReadonlySet<MechCheck["check"]> = new Set(["observed", "carried", "events", "forecast", "refused", "tier"]);
+export const MECH_CHECKS: ReadonlySet<MechCheck["check"]> = new Set(["observed", "carried", "events", "forecast", "refused", "tier", "can"]);
 
 /** Whether a step's check is a module check. */
 export function isMechCheck(c: Check | MechCheck): c is MechCheck {
@@ -197,8 +204,14 @@ export function isMechCheck(c: Check | MechCheck): c is MechCheck {
 /**
  * An action of a game's modules: an act between fights (`hub`), taken where the run lists it (after a fight won, on the
  * reward screen), its payload with each `{label}` read as that card's uid. The engine's `{ t: "mech", id, payload }`.
+ *
+ * `choose`: the card of the hand a pending hand choice takes next (core `topdeck`, `exhaustFromHand`; the engine's
+ * `{ t: "chooseCard", card }`), as a card that puts a card back pauses for it. Beast's A1 (2026-12-17): Read Me the
+ * Rules puts a card of his hand on top of his draw pile, which no encounter example could answer.
  */
-export type MechAction = { readonly do: "hub"; readonly id: MechanicId; readonly payload: string };
+export type MechAction =
+  | { readonly do: "hub"; readonly id: MechanicId; readonly payload: string }
+  | { readonly do: "choose"; readonly card: CardLabel };
 
 /**
  * `expect` checks the state after the previous action. `afterEnemyTurn` checks

@@ -4,6 +4,7 @@
 // people."); the count `debts` with its sentence and claims; its rules.
 
 import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import { defOf, faceOf } from "../../../../packages/core/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { LINE_TUNING } from "../line/tuning.ts";
 import { giftWorks } from "../state.ts";
@@ -38,6 +39,12 @@ export type DebtView = {
   readonly coming: number;
   readonly next: { readonly hp: number; readonly hit: number } | null;
   readonly letOffNow: number;
+  /**
+   * The cards in her hand that open a debt, by name, and the size its Bailiff would come in at with what she owes now
+   * (T5 r3, looker-screen S3: Ask Them said "you owe one more debt" and nothing of what that debt costs, where the gods'
+   * offer priced the same debt); at a boss he comes in at once.
+   */
+  readonly opens: { readonly cards: readonly string[]; readonly hp: number; readonly hit: number } | null;
 };
 
 export function debtObserve(es: EncSim, s: DebtState): Json {
@@ -52,18 +59,36 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
     coming,
     next: coming === 0 ? null : bailiffSize(es.game, es.run, s.owed.length - 1),
     letOffNow: s.letOffNow,
+    opens: opensInHand(es, s),
   };
   return view as unknown as Json;
 }
 
-const giftOrBare = (g: Gift | null): string => (g === null ? "a debt with no gift" : GIFT_NAMES[g]);
+/** The cards of her hand whose face opens a debt (`owe`), each name once, and the Bailiff one more debt would bring. */
+function opensInHand(es: EncSim, s: DebtState): DebtView["opens"] {
+  const names = new Set<string>();
+  for (const h of es.enc.piles.hand) {
+    const face = faceOf(es.game, es.run, h.uid);
+    if (face?.effect.some((o) => o.op === "mech" && o.id === DEBT && o.ev === "owe") === true) names.add(defOf(es.game, es.run, h.uid).name);
+  }
+  if (names.size === 0) return null;
+  const size = bailiffSize(es.game, es.run, s.owed.length);
+  return { cards: [...names], hp: size.hp, hit: size.hit };
+}
+
+/** The debts owed as a list: each gift's by name, those with no gift counted ("Luck and 2 with no gift"; T5 r2, looker-screen S13). */
+function owedWords(gifts: readonly (Gift | null)[]): string {
+  const bare = gifts.filter((g) => g === null).length;
+  const named = gifts.flatMap((g) => (g === null ? [] : [GIFT_NAMES[g]]));
+  return list([...named, ...(bare === 0 ? [] : [bare === 1 ? "a debt with no gift" : `${bare} with no gift`])]);
+}
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 export function debtNarrate(view: Json, _words: Words): readonly string[] {
   const v = view as unknown as DebtView;
   const lines: string[] = [];
   if (v.owed.length > 0) {
-    lines.push(`You owe the gods ${v.owed.length === 1 ? "1 debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => giftOrBare(d.gift)))}.`);
+    lines.push(`You owe the gods ${v.owed.length === 1 ? "1 debt" : `${v.owed.length} debts`}: ${owedWords(v.owed.map((d) => d.gift))}.`);
     for (const d of v.owed) {
       if (d.bailiff !== "standing") continue;
       lines.push(d.gift === null ? "A Bailiff stands for a debt: while he does, you are Winded." : `${GIFT_NAMES[d.gift]}'s Bailiff stands: ${GIFT_NAMES[d.gift]} does not work while he does, and you are Winded.`);
@@ -72,10 +97,14 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
     const told = v.owed.filter((d) => d.bailiff === "told").length;
     const queued = v.owed.filter((d) => d.bailiff === "queued").length;
     if (told > 0) lines.push(`You fell while you owe: ${told === 1 ? `a Bailiff${size} comes in` : `${told} Bailiffs come in, one`} at your next turn's start.`);
-    if (queued > 0) lines.push(v.boss ? `Every debt comes in at this boss: ${queued === 1 ? `a Bailiff${size}` : `${queued} Bailiffs`} still to come, one a turn, and all at once if the room is cleared.` : `A Bailiff${size} comes in at your next turn's start.`);
+    // T5 r3 (looker-screen S9): the cleared room's Bailiffs are the chassis's line ("Clear the room and 8 Bailiffs come
+    // in."); this one says only that they come one a turn.
+    if (queued > 0) lines.push(v.boss ? `Every debt comes in at this boss: ${queued === 1 ? `a Bailiff${size}` : `${queued} Bailiffs`} still to come, one a turn.` : `A Bailiff${size} comes in at your next turn's start.`);
     if (!v.winded) lines.push("While you owe, a turn of theirs that takes your health leaves you Winded: one card fewer.");
   }
   if (v.winded) lines.push("Winded: you draw one card fewer this turn.");
+  const o = v.opens ?? null;
+  if (o !== null) lines.push(`${list([...o.cards])} ${o.cards.length === 1 ? "opens" : "each open"} a debt: its Bailiff (${o.hp} health, hits ${o.hit}) ${v.boss ? "comes in at once" : "comes for it at the boss, or after a bail"}.`);
   if (v.free.length > 0) lines.push(`Yours for good: ${list(v.free.map((g) => GIFT_NAMES[g]))}.`);
   return lines;
 }
@@ -83,11 +112,11 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
 // ---- its events' words -------------------------------------------------------------------------------------------------------
 
 const TELLS: Readonly<Record<string, (n: number) => string>> = {
-  [DEBT_EV.owed]: (n) => `You owe the gods one more debt: ${n} now.`,
+  [DEBT_EV.owed]: (n) => `You owe the gods one more debt: ${n} in all.`,
   [DEBT_EV.told]: () => "You fell while you owe. A Bailiff is coming for it.",
   [DEBT_EV.bailiff]: () => "A Bailiff comes in for what you owe.",
   // LN264: the owner's line, once, at a let-off, to the letter.
-  [DEBT_EV.letOff]: () => `A 720. The dark gods let a debt go: "${OWNER_LINE}"`,
+  [DEBT_EV.letOff]: () => `A 720. The dark gods let a debt go: “${OWNER_LINE}”`,
   [DEBT_EV.paid]: () => "The Bailiff is beaten. The debt is paid, and he takes its gift with him.",
   [DEBT_EV.winded]: () => "Winded: one card fewer this turn.",
 };
@@ -119,14 +148,16 @@ export function debtCounts(): readonly CountDef<DebtState>[] {
         s.owedAtEnd = s.owedAtEnd && s.owed.length > 0;
         refreshDues(es, s);
       },
-      says: "Every crack is a Bailiff at the boss. Until then, getting hit while I owe costs me a card.",
+      says: "Every crack is a gift working for me and a Bailiff at the boss. Until then, getting hit while I owe costs me a card, and some foes hit harder.",
       claims: {
         raisedBy: ["card", "turn"],
         loweredBy: ["turn"],
-        // 13.6's two, and the foes' turn where a party's hits grow with her debts (4.1: the Bailiffs, the Oathless).
+        // 13.6's card at the turn's start, and the foes' turn where a party's hits grow with her debts (4.1: the Bailiffs,
+        // the Oathless). T5 (counts-explained): play shows a crack's gift at the turn's start (Nerve's Block) and no cost
+        // there, so the sentence says the gift and claims no cost at the turn's start.
         does: [
-          { move: "costs", when: "turn-start" },
           { move: "hand", when: "turn-start" },
+          { move: "guards", when: "turn-start" },
           { move: "costs", when: "foes" },
         ],
       },
@@ -139,9 +170,18 @@ export function debtCounts(): readonly CountDef<DebtState>[] {
 
 const acts = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`;
 
+/** How much bigger a Bailiff is for each other debt, as a person says it: "half again", "as big again", "twice again". */
+export function growsWords(perOwed: number): string {
+  const near = (x: number): boolean => Math.abs(perOwed - x) < 1e-9;
+  if (near(0.5)) return "half again bigger";
+  if (near(1)) return "as big again";
+  if (near(2)) return "twice as big again";
+  return `${Math.round(perOwed * 100)} per cent bigger`;
+}
+
 export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_TUNING): readonly MechRule[] {
   const seven20 = line.seven20;
-  const half = t.bailiff.perOwed === 0.5 ? "half again" : `${t.bailiff.perOwed * 100}% more`;
+  const half = growsWords(t.bailiff.perOwed);
   const sized = (xs: readonly number[]): number[] => xs.map((x) => Math.round((x * t.bailiff.scale) / 100));
   return [
     {

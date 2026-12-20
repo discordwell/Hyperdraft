@@ -906,3 +906,232 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: When the run was sent back, T7's lane held a commit of an earlier round that never reached the trunk (dc11ed96e), carried as the patch run/results/T7/r10/carried.patch and listed beside it in carried.md, and T7 round 10 starts from the trunk: its first agent applies that patch or drops it, part by part, and says which and why in its decisions.
 - placed: T7
+
+## LN384
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round.
+- quote: The problem is you keep making builds and then throwing them the fuck away because of some stupid gate.
+- mark: instruction, kept
+- placed: T3
+
+## LN385
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it.
+- quote: Be less excessive about the gates.
+- mark: instruction, kept
+- placed: T5
+
+## LN386
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it.
+- quote: And the beast was playable.
+- mark: instruction, kept
+- placed: T3
+
+## LN388
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: fights.safe-wait still failed at T5's gate after its fix round (round 9, a band): 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses . It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN389
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: content.pool-seen-census still failed at T5's gate after its fix round (round 9, a advisory): # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300. The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-se. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN390
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: players.growth-use still failed at T5's gate after its fix round (round 9, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN399
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.glyphs still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: the status starstruck of e3 shows no count. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN400
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.hand-veiled still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: card A Hundred DaysShut the thing i shows 0% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>). It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN401
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.installed-card-seen still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN402
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.words-at-rest-fight still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: a block of 5 words: A Prize Nobody Asked For. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN403
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 10, a band): figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1
+
+## LN412
+
+- at: 2026-12-17T07:02:20.602Z
+- by: owner
+- rule: Whether a real name (a site, a product) appears in a game's words does not matter either way, so no stage makes a rule, a finding, a round or an owner's question of a name being in or out (BRIEF 5.48; it loosens LN24 and B5.26-send-up for names in words, and leaves copied pictures and designs where earlier rows put them).
+- quote: I think you should worry less about those sorts of scenarios and making rules about "oh this name can either be in or not in." It really doesn't matter either way.
+- mark: guideline, kept
+- placed: T7
+
+## S1-Q1
+
+- at: 2026-12-17T07:02:21.324Z
+- by: owner
+- rule: The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements; licence.md section 4 says what a notice must cover and where it could go (beast's folders, a root notice, the Credits drawer and the wiki), and section 2 why 3.0 or 4.0 (forks F1, F2). The choice is the owner's: carry it to stop 1. The owner's answer: 4.0 is fine.
+- quote: 4.0 is fine.
+- mark: question, loose
+- placed: ask T1-notice
+
+## S1-Q2
+
+- at: 2026-12-17T07:02:21.324Z
+- by: owner
+- rule: The manifest's hook (yard/games/beast/game.json hook), which the shelf shows and the cover draws under the title, says 'You're SCP-9538, the Beast of YouTube.' It names a real site, which LN24 and B5.26-send-up keep out of the game's words (no real site's name). The hook was rewritten on the shelf in commit 06ba57cf1; the slice leaves it as written and does not change the owner's line. Wanted: keep it, or say it without the site's name (for example 'the Beast of the internet'). The owner's answer: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
+- quote: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
+- mark: question, loose
+- placed: ask T7-hook-site
+
+## LN415
+
+- at: 2026-12-17T15:20:28.949Z
+- by: maintainer
+- rule: Round 2's cause is not in the gate, which passed: the stage end failed twice on client.over-budget, and the time is games/beast/client/test/sweep-sample.test.tsx, which draws the whole sweep twice (whole, and every place by name) and takes about 314 s of one core alone against a client budget near 120 s; make the unit test hold its claims without drawing every place at every size (the gate's page checks already read them whole), with the suite then inside its budget on a free machine.
+- placed: A1
+
+## LN416
+
+- at: 2026-12-17T15:51:51.188Z
+- by: maintainer
+- rule: art.screens still failed at G1's gate after its fix round (round 2, a band): figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3
+
+## LN423
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.clipping still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: the card name "Lean In Hard" is cut by its box at 437,834 to 581,1038. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN424
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.glyphs still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: the status starstruck of e3 shows no count. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN425
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.installed-card-seen still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN432
+
+- at: 2026-12-18T11:00:30.071Z
+- by: maintainer
+- rule: A3's one fix round (r2): what holds the gate is fights.every-fight-ends on one position (The Counting Man, seed 1000080, the first-time player's run, hero at 36 of 70 health after his first turn: lost in 9 turns from there, won in 10 from the fight's start). The reading itself counts 0 fights that cannot end. Test with a cheap probe whether this is a lost fight that ends (block world's A3 r2 fixer found exactly that of its two faults); if so say it in the report, file the ask to the harness, and do not resize the boss for it (A4 sizes the bosses). The fire census of this gate was made before the trunk's census fix reached the lane: since the merge 000dfe21d packages/sim/bin/coverage.ts drafts its T2 runs by games/beast/players/run-policy.json by itself (ask A3-fire-drafter), so read the 27 never-played cards again on that before changing any card for it. bold.routes and bold.spike-proved fail only because runs/beast/lab/routes.json was never finished: run pnpm discover:routes --game beast once, niced, at most 2 workers. Spend the round on what a player meets: the Dread and the Crowd clearing no act, Going Live paying nothing, the opening's same three trophies, Starstruck and On Camera showing nothing. Whatever is still open after this round is carried to the stage that owns it (LN385).
+- placed: A3
+
+## LN434
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: bold.routes still failed at A3's gate after its fix round (round 2, a band): no scaling measure for beast. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN435
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: bold.spike-proved still failed at A3's gate after its fix round (round 2, a band): no scaling measure for beast. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN436
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: content.core-share still failed at A3's gate after its fix round (round 2, a band): used up: 1 trophies act on it (beast_must_go), 1 of them making or spending it; at least 3, one making or spending it. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN437
+
+- at: 2026-12-18T20:32:23.544Z
+- by: maintainer
+- rule: content.counts-explained still failed at A3's gate after its fix round (round 2, a band): big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber and Feedback Loop carry over." it says the turn raises it, and no turn did in 46 f. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN483
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T1. The Crowd clears 0 of 10 at Act 2's size after B16, B20 and B21, in five decks; LN256 is contradicted for the Crowd. Where it dies moved from the Eyes to the guards. Theory: the guards' cut takes the bars a many-head door needs and the deck holds no answer to a cut. Test: the same 10 seeds with Gaffer Tape held, and with Steel Bars beside Peer Pressure.
+- placed: A6
+
+## LN484
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T2. Thumbnail Face makes and reads its own count at common: On Camera gives 1 Hype a card that reaches the thing for each stack, every card of Loud 1 or more reaches it (the starter's too), and each copy adds a stack and reads the Hype. Theory: alone at three copies on a boss it reads near or past routes.line. Read it in the routes measure's first phase; if it starts itself, its count becomes the On Camera other makers put on (G3's second mend).
+- placed: A6
+
+## LN485
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T3. Going Live's draw and Crowd Pleaser's 2 to 5 Hype a dare were added for the deck-blind drafter (A3-deck-worth), not for the card (LN90). When the ask lands, read each at its round-1 number.
+- placed: A6
+
+## LN486
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T4. Peer Pressure now reads heads in the cage, a count every deck fills as it cages (round 1's T2, LN297). Read it in a deck that is not the Crowd's, at a boss.
+- placed: A6
+
+## LN487
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T5. The Dread's 3 of 10 is on 10 dev seeds only; read it on confirm seeds. Lights Flicker now runs the room in and covers it in one play (LN141): read it as a scaler, height kept.
+- placed: A6
+
+## LN488
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 2, a advisory): 123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN489
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 2, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6

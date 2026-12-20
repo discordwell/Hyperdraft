@@ -375,7 +375,7 @@
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?)",
+      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in lane:yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in lane:yard/games/delve/client/table.tsx. Does the file exist?)",
       "work": [
         "build"
       ],
@@ -448,27 +448,26 @@
       }
     },
     "A3": {
-      "status": "gating",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "done",
+      "round": 3,
+      "part": 0,
+      "role": "premise",
+      "why": "a premise attack: A3 is at twice its plan in agent-hours",
       "work": [
-        "several",
-        "author"
+        "solo"
       ],
-      "run": "wf_f8b7e7dd-fae",
-      "started": "2026-12-12T13:33:44.656Z",
-      "progress": "2026-12-13T02:10:26.169Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_440e1431-cc4",
+      "started": "2026-12-18T06:55:16.277Z",
+      "progress": "2026-12-18T07:41:55.875Z",
+      "merged": "46b965f7a9922cc93fbbf54aab4c3a5c2b576e23",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
-        "premise": false,
+        "fix": 1,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -476,36 +475,311 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-12T13:33:44.656Z",
+        "cost": "taken",
+        "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "content.core-share: 6.7 out, carried to A6",
+          "content.counts-explained: 3 out, carried to A6",
+          "bold.spike-proved: 1.8 out, carried to A6",
+          "balance.pool-seen: 1 out, carried to A6",
+          "balance.growth-pays: no change may be made from its reading, carried to A6",
+          "balance.no-cruise: no change may be made from its reading, carried to A6",
+          "content.dud-census: no change may be made from its reading, carried to A6"
+        ],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "bold.far-stronger (5)",
+          "content.player-cause (4)",
+          "page.look-alike (200)",
+          "players.growth-use"
+        ]
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 102,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 102,
+                "stood": 0,
+                "why": "the engine changed (ad810ff823ab4c1a to 67cd859237e0a41d)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 271,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 376,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 376,
+                "stood": 0,
+                "why": "the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "content.fire-census",
+          "cls": "gate",
+          "round": 2,
+          "what": "delve_muffle: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "to": "A5",
+          "note": "LN417"
+        },
+        {
+          "check": "page.says-true",
+          "cls": "gate",
+          "round": 2,
+          "what": "Lift Drystone Wall off block 1 changes free 3 to 4, after-hit:hero 0 to 8, card:9 from block:0 to hand, and no claim on the page says so",
+          "to": "G4",
+          "note": "LN418"
+        },
+        {
+          "check": "balance.pool-seen",
+          "cls": "band",
+          "round": 2,
+          "what": "the stop:bench shows the same cards in every run it comes up (Cairn, Drystone Wall, Lampstone), in 68% of runs, over the line of 67% (pool.count-on-line†): a player counts on what it names",
+          "to": "A6",
+          "note": "LN419"
+        },
+        {
+          "check": "bold.spike-proved",
+          "cls": "band",
+          "round": 2,
+          "what": "delve_drive: its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (2.65, against 2.50), and 1 of 24 hands do by themselves (4%); alone 0.93",
+          "to": "A6",
+          "note": "LN420"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 2,
+          "what": "cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none",
+          "to": "A6",
+          "note": "LN421"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 2,
+          "what": "Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it",
+          "to": "A6",
+          "note": "LN422"
+        },
+        {
+          "check": "balance.growth-pays",
+          "cls": "band",
+          "round": 3,
+          "what": "the growth measure runs/delve/lab/growth.json (190 runs, 1.075 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/delve/lab/census.json); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); read by act 2's boss (growth.act); first against none +3.07 [+1.44, +4.70] on 20 runs, beats it; random against none +1.33 [+0.45, +2.20] on 80 runs, beats it; table against none +3.86 [+1.76, +5.97] on 10 runs, beats it; one dead card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); one live card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); five dead cards cost +0.00 [-Infinity, +Infinity]",
+          "to": "A6",
+          "note": "LN427"
+        },
+        {
+          "check": "balance.no-cruise",
+          "cls": "band",
+          "round": 3,
+          "what": "the dud census runs/delve/lab/census.json; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 0%, its fights cost 16% of the most in a run's first 3 and 47% after (2.94 times as much); Spit on Your Hands wins 40%, later fights 1.77 times its first (0.60 of the starter's climb); Shim wins 30%, later fights 3.52 times its first (1.20 of the starter's climb); Sledge wins 20%, later fights 2.00 times its first (0.68 of the starter's climb); Swing Through wins 20%, later fights 1.94 times its first (0.66 of the starter's climb); Hone wins 20%, later fights 1.94 times its first (0.66 of the starter's climb); not read, its runs reach too few fights after their first 3: Drive Home, Topple, Burst the Vein, Temper, Light the Room, Waymark, Standing Stone, Heaped Cairn, Set the Foot, Capstone, Landslide, Stand Behind the Stones, Counting Stones, Read the Stones, Buttress, Gatepost, Rebuild, Staggered Stones, Anvil, Keld's Mark, Draw the Edge, Adze, Crowbar, Edge on Edge, Keld's Heirloom, Glowworm Jar, Moonstone, Lamp Niche, Mirror Stone, Lamp in the Eyes, Night Eyes, Auger, Follow the Vein, Hammer and Gad, Dowsing, Mother Lode, Pay Dirt, Shake Loose, Feather and Plug, Quarryman's Bar, Brittle Ground, Split the Stone, Shatter, Run the Crack, Hold the Split, Fault Line, Double Shift, Long Shift, Leave a Gap, Tinker's Kit, Wheelbarrow, Set Aside, Second Wind, Get Behind the Wall, Sand the Blocks, Take Down a Peg, Find the Grain, Every Weak Spot, Lucky Find, Crust of Bread, Dig In, Counterweight, Break Guard",
+          "to": "A6",
+          "note": "LN428"
+        },
+        {
+          "check": "content.dud-census",
+          "cls": "band",
+          "round": 3,
+          "what": "the dud census runs/delve/lab/census.json (1450 runs, 4.073 thread-hours); census: all 376 arms made on this content: the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9); the measuring player wins 0 of 10 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 0 of 10; a place costs +1.60 [+0.12, +3.08] fights a run (+0.0 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); 32 cards pay, 0 fail, 0 feed the run, 1 pay only beside their partners, 0 only in a grown deck, 0 not read in the route deck they are meant for, 67 not settled; not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): Drive Home +0.10 [-0.89, +1.09] on 10 runs, Read the Grain +1.70 [-0.24, +3.64] on 10 runs, Topple +0.75 [-1.08, +2.59] on 10 runs, Burst the Vein +0.00 [-0.92, +0.92] on 10 runs, Light the Room -2.30 [-3.50, -1.10] on 10 runs, Waymark -0.60 [-1.61, +0.41] on 10 runs, Standing Stone +0.77 [-1.56, +3.10] on 10 runs, Heaped Cairn -0.50 [-2.32, +1.32] on 10 runs, Set the Foot +0.00 [-0.92, +0.92] on 10 runs, Capstone -0.20 [-1.28, +0.88] on 10 runs, Landslide +0.00 [-0.92, +0.92] on 10 runs, Stand Behind the Stones +0.00 [-1.03, +1.03] on 10 runs, Counting Stones +0.00 [-0.92, +0.92] on 10 runs, Read the Stones +0.00 [-0.92, +0.92] on 10 runs, Buttress -0.60 [-2.39, +1.19] on 10 runs, Gatepost +0.60 [-1.83, +3.03] on 10 runs, Rebuild +0.60 [-0.76, +1.96] on 10 runs, Raise a Course +1.81 [-0.27, +3.89] on 10 runs, Staggered Stones +0.00 [-0.92, +0.92] on 10 runs, Anvil -0.20 [-1.28, +0.88] on 10 runs, Keld's Mark -0.10 [-1.03, +0.83] on 10 runs, Draw the Edge +0.20 [-0.80, +1.20] on 10 runs, Adze +1.15 [-0.52, +2.82] on 10 runs, Crowbar +1.45 [-0.31, +3.21] on 10 runs, Edge on Edge +0.00 [-0.92, +0.92] on 10 runs, Keld's Heirloom +1.00 [-0.72, +2.72] on 10 runs, Glowworm Jar +0.50 [-0.98, +1.98] on 10 runs, Moonstone -2.70 [-4.48, -0.92] on 10 runs, Lamp Niche +0.21 [-1.82, +2.24] on 10 runs, Mirror Stone -0.20 [-1.28, +0.88] on 10 runs, Lamp in the Eyes +0.56 [-1.26, +2.38] on 10 runs, Night Eyes +0.70 [-1.68, +3.08] on 10 runs, Auger +0.50 [-0.51, +1.51] on 10 runs, Follow the Vein -0.20 [-1.17, +0.77] on 10 runs, Hammer and Gad +0.00 [-0.95, +0.95] on 10 runs, Dowsing -2.20 [-3.39, -1.01] on 10 runs, Mother Lode -0.20 [-1.28, +0.88] on 10 runs, Pay Dirt +0.80 [-0.54, +2.14] on 10 runs, Shake Loose -1.80 [-3.37, -0.23] on 10 runs, Feather and Plug +0.20 [-0.77, +1.17] on 10 runs, Quarryman's Bar -1.60 [-2.80, -0.40] on 10 runs, Brittle Ground -1.60 [-2.80, -0.40] on 10 runs, Split the Stone -0.20 [-1.17, +0.77] on 10 runs, Shatter +0.00 [-0.92, +0.92] on 10 runs, Run the Crack +0.70 [-0.52, +1.92] on 10 runs, Hold the Split +0.20 [-0.77, +1.17] on 10 runs, Fault Line -1.70 [-2.88, -0.52] on 10 runs, Double Shift +0.48 [-1.39, +2.34] on 10 runs, Long Shift -0.50 [-1.48, +0.48] on 10 runs, Leave a Gap +0.78 [-0.99, +2.55] on 10 runs, Tinker's Kit +1.30 [-0.99, +3.59] on 10 runs, Wheelbarrow -0.20 [-1.46, +1.06] on 10 runs, Set Aside -0.10 [-1.96, +1.76] on 10 runs, Second Wind -0.90 [-2.09, +0.29] on 10 runs, Get Behind the Wall +0.80 [-1.01, +2.61] on 10 runs, Sand the Blocks +0.30 [-0.76, +1.36] on 10 runs, Take Down a Peg +0.00 [-0.92, +0.92] on 10 runs, Find the Grain +1.12 [-0.48, +2.72] on 10 runs, Every Weak Spot +1.64 [-0.22, +3.49] on 10 runs, Brace the Door +1.90 [-1.03, +4.83] on 10 runs, Cave-In +1.60 [-0.19, +3.39] on 10 runs, Lucky Find +1.36 [-0.71, +3.43] on 10 runs, Crust of Bread +1.45 [-0.46, +3.36] on 10 runs, Clear the Rubble +1.98 [-0.40, +4.35] on 10 runs, Dig In +0.00 [-1.03, +1.03] on 10 runs, Counterweight +0.10 [-0.83, +1.03] on 10 runs, Break Guard +0.97 [-1.22, +3.15] on 10 runs; 1 passes this start, 10 runs an arm first and up to 200; 4.073 of 4 thread-hours spent; it ended at the budget, 319 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.; route decks: cairn, mason, edge, lamplight, lode, quarry, delve_buttress + delve_fold + delve_raisecourse, delve_capstone + delve_drive + delve_landslide, delve_lightroom, delve_burst + delve_lode, delve_weakspot; Temper pays only beside its partners (LN79): +0.00 [-0.92, +0.92] in the starter, +6.73 [+5.47, +7.98] in the deck of its route edge; no card's pay changes sign between the players; Burst the Vein, Temper, Set the Foot, Landslide, Counting Stones, Read the Stones, Staggered Stones, Edge on Edge, Shatter, Take Down a Peg play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Capstone, Anvil, Mirror Stone, Mother Lode play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Stand Behind the Stones, Dig In play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Feather and Plug, Hold the Split play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Quarryman's Bar, Brittle Ground play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; a rule deals cards first, each card dealt first against dealt as any other: Brittle Ground (the starter's) +0.00 [-Infinity, +Infinity], Ore Cart (the starter's) +0.00 [-Infinity, +Infinity], Raise the Fold (the starter's) +0.00 [-Infinity, +Infinity], Guide Stone (the starter's) +0.00 [-Infinity, +Infinity], Heaped Cairn (the starter's) +0.00 [-Infinity, +Infinity], Gate Hurdle (the starter's) +0.00 [-Infinity, +Infinity], Lampstone (the starter's) +0.00 [-Infinity, +Infinity], Tailings Heap (the starter's) +0.00 [-Infinity, +Infinity], Turf Wall (the starter's) +0.00 [-Infinity, +Infinity], Drystone Wall (the starter's) +0.00 [-Infinity, +Infinity], Cairn (one added) +0.00 [-Infinity, +Infinity], Raise the Fold (one added) +0.00 [-Infinity, +Infinity], Waymark (one added) +0.00 [-Infinity, +Infinity], Standing Stone (one added) +0.00 [-Infinity, +Infinity], Heaped Cairn (one added) +0.00 [-Infinity, +Infinity], Guide Stone (one added) +0.00 [-Infinity, +Infinity], Capstone (one added) +0.00 [-Infinity, +Infinity], Turf Wall (one added) +0.00 [-Infinity, +Infinity], Gate Hurdle (one added) +0.00 [-Infinity, +Infinity], Rampart (one added) +0.00 [-Infinity, +Infinity], Buttress (one added) +0.00 [-Infinity, +Infinity], Gatepost (one added) +0.00 [-Infinity, +Infinity], Anvil (one added) +0.00 [-Infinity, +Infinity], Glowworm Jar (one added) +0.00 [-Infinity, +Infinity], Moonstone (one added) +0.00 [-Infinity, +Infinity], Lamp Niche (one added) +0.00 [-Infinity, +Infinity], Mirror Stone (one added) +0.00 [-Infinity, +Infinity], Ore Cart (one added) +0.00 [-Infinity, +Infinity], Mother Lode (one added) +0.00 [-Infinity, +Infinity], Tailings Heap (one added) +0.00 [-Infinity, +Infinity], Quarryman's Bar (one added) +0.00 [-Infinity, +Infinity], Brittle Ground (one added) +0.00 [-Infinity, +Infinity], Fault Line (one added) +0.00 [-Infinity, +Infinity]",
+          "to": "A6",
+          "note": "LN429"
+        },
+        {
+          "check": "page.look-alike",
+          "cls": "advisory",
+          "round": 3,
+          "what": "107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-alike pairs",
+          "to": "A6",
+          "note": "LN430"
+        },
+        {
+          "check": "players.growth-use",
+          "cls": "advisory",
+          "round": 3,
+          "what": "untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags)",
+          "to": "A6",
+          "note": "LN431"
+        }
+      ]
     },
     "A4": {
-      "status": "pending",
-      "round": 1,
+      "status": "running",
+      "round": 4,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)",
       "work": [
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7c8a7568-4b0",
+      "started": "2026-12-20T07:15:53.640Z",
+      "progress": "2026-12-20T07:15:53.640Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A3",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -514,14 +788,48 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-19T08:05:34.755Z",
+        "cost": null,
+        "read": 3
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "follow": null,
+      "measured": {
+        "full": 3,
+        "reads": [
+          {
+            "round": 3,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "full",
+                "made": 9,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
       }
     },
     "A5": {
@@ -1309,8 +1617,22 @@
   "goLine": null,
   "steps": {},
   "halt": null,
-  "messages": [],
+  "messages": [
+    "halt|machine|A3|r1|2026-12-17T02:14:16.765Z"
+  ],
   "outbox": [],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "A4",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "running",
+      "keys": [
+        "back|A4|keep:|LN464,LN465,LN466,LN467,LN468,LN469,LN470"
+      ]
+    }
+  ]
 }

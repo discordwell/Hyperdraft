@@ -47,10 +47,11 @@ type CardCommon = {
   readonly symbols: Symbols;
   readonly mech?: MechData;
   /**
-   * The shop never takes this card out of a deck (run/fence.ts `removable`): a game's answer every deck must hold, as
-   * Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every deck holds
-   * from the first fight to deal with a thing past its nerve; the shop offered to take that card out). Absent: the
-   * shop may take it.
+   * The shop never takes the last copy of this card out of a deck (run/fence.ts `removable`): a game's answer every deck
+   * must hold, as Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every
+   * deck holds from the first fight to deal with a thing past its nerve; the shop offered to take that card out). A copy
+   * beside another may go (beast T5 r5, LN255: kept by kind, six of the starter's ten could never leave, and the remover
+   * thinned only the four cards left). Absent: the shop may take it.
    */
   readonly kept?: true;
 };
@@ -888,7 +889,7 @@ export type MapRules = {
   readonly unknown?: string;
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** How many stops a row holds, fewest and most (a `through` row holds one). */
+  /** How many stops a row holds, fewest and most (a `through` row holds one, but for a later act's forked first row: `opens`). */
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
@@ -919,6 +920,14 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
+   * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
+   * the act's cold opens holds one stop for each of them, up to `width[1]`: the act's page is shown after its opening
+   * cutscene, and its first fight starts when the player sets out for one. The first act's first row stays one stop,
+   * the run's own cold open (rule 150). Absent: one stop in every act, which the run goes straight on to.
+   */
+  readonly opens?: "fork";
 };
 
 /**
@@ -1042,6 +1051,11 @@ export type FirstChoice = {
    * scalers, so every road's scaler can open a run). Absent: every card listed.
    */
   readonly draw?: number;
+  /**
+   * Relics offered of `relics`, drawn by the run's key in their listed order, as `draw` draws the cards (ask beast
+   * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.
+   */
+  readonly drawRelics?: number;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

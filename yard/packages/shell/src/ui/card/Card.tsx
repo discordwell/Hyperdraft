@@ -7,16 +7,20 @@
 //
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
+import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
+import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useTip } from "../Tip.tsx";
+import { ACTING, tips as tipStore, useTip } from "../Tip.tsx";
+import { TermWord } from "../Words.tsx";
+import { useTerms } from "../../wiki/terms.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
@@ -73,6 +77,12 @@ function useFlying(uid: number): boolean {
   return useSyncExternalStore(fx.subscribe, flying, flying);
 }
 
+/**
+ * A card a press drags (ui/drag.ts): a finger on it moves the card, never the page (DESIGN 1.1 rule 5). Without it
+ * the browser takes the finger's move for a pan of the page and cancels the drag a few px in.
+ */
+const DRAGGED: CSSProperties = { touchAction: "none" };
+
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
   const i = s / 2;
@@ -80,6 +90,14 @@ export function framePath(w: number, h: number, s: number, r: number): string {
 }
 
 function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  // A game's term: drawn as every sentence's are (ui/Words.tsx), marked alone where the face is too small to point at.
+  const term = useTerms()?.byId.get(props.keyword.term ?? "");
+  if (term !== undefined) return <TermWord text={props.text} term={term} way={props.tips ? "tip" : "mark"} />;
+  return <LegacyKeyword {...props} />;
+}
+
+/** A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn. */
+function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
   const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
   return (
     <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? tip : {})}>
@@ -163,8 +181,10 @@ export function RulesText(props: { readonly text: string; readonly size: number;
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
-  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
-  const out: ReactNode[] = glyphGroups(textParts(props.text, store.game.words.keywords)).map((p, i) =>
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break). A game's terms mark
+  // its words where it gives them (ui/Words.tsx), else its keywords.
+  const terms = useTerms();
+  const out: ReactNode[] = glyphGroups(textParts(props.text, terms ?? store.game.words.keywords)).map((p, i) =>
     p.t === "group" ? (
       <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
         {p.parts.map((q, j) => part(q, `${i}.${j}`))}
@@ -194,6 +214,11 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
  * the smallest text on the fight screen). A long text steps down to 11 px (SPEC §5.6).
  */
 export const TEXT_SIZES = [16, 15, 14, 13, 12, 11] as const;
+/**
+ * The text's sizes on a phone, where a design px is a CSS px: never under `PHONE.rules` (12), the picture window giving
+ * its height sooner (the YARD kit, DESIGN 1.1: rules text 12 or more).
+ */
+export const PHONE_TEXT_SIZES: readonly number[] = TEXT_SIZES.filter((n) => n >= PHONE.rules);
 /**
  * Past 11 px, the picture window gives the text its height, down to this share of its own, and last all of it: the words
  * are never cut while the window holds room (ask T7-names-fit-room, the second game's slice, 2026-12-11: with Names on,
@@ -233,27 +258,38 @@ export function windowHeight(artW: number, h: number, pad: number, step: number)
 export const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth && wordsPast(text) <= WORDS_PAST_FIT;
 
 /**
- * The most the words' line boxes may stand past their box for the face to fit, in CSS px. The checks read the same
- * rects in window px: the input loop's names spec fails a face over 0.5 and `screen.clipping` one at 1 or over, and the
- * grid's largest window draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under both at every size of the grid.
+ * The most the words' line boxes may stand past their box for the face to fit, in CSS px, its title's as its text's
+ * (`nameFits`). The checks read the same rects in window px: the input loop's names spec fails a face over 0.5,
+ * `screen.clipping` its text at 1 or over and its title past 1 (gfx/facts.ts `sidesPast`), and the grid's largest window
+ * draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under each at every size of the grid.
  */
 export const WORDS_PAST_FIT = 0.3;
 
 /**
- * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
- * gfx/input/names.spec.ts), divided by the scale the face is drawn at. Regression (asks G2-fit-subpixel and
- * G2-fit-input, the second game's G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight`
- * alone, so words 0.83 CSS px past their box passed it, and the check, which reads window px, passed the same face at
- * 1920 by 1080 (0.99) and failed it at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ * Whether a card's title fits its box as the facts walker reads it (gfx/facts.ts, a card's `title.cut`): no wider and no
+ * taller than the whole numbers allow with a pixel's slack, and its words' line boxes no further past its left or right
+ * than `WORDS_PAST_FIT`. Regression (ask beast T7-name-slack, its T7 round 10): the fit read the whole numbers alone, so
+ * the shop's upgraded Surprise! on a 96 px face stopped at 15 px with `scrollWidth` 74 against `clientWidth` 73 while its
+ * words ran 1.44 px past its box, and `screen.clipping` called the name cut at 1440, 1920 and 2560 wide.
  */
-export function wordsPast(text: HTMLElement): number {
+export const nameFits = (name: HTMLElement): boolean => name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && wordsPast(name, "across") <= WORDS_PAST_FIT;
+
+/**
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
+ * gfx/input/names.spec.ts), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
+ * walker reads a title (gfx/facts.ts `sidesPast`). Regression (asks G2-fit-subpixel and G2-fit-input, the second game's
+ * G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight` alone, so words 0.83 CSS px past
+ * their box passed it, and the check, which reads window px, passed the same face at 1920 by 1080 (0.99) and failed it
+ * at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ */
+export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): number {
   const range = text.ownerDocument.createRange();
   if (typeof range.getClientRects !== "function") return 0;
   range.selectNodeContents(text);
   const b = text.getBoundingClientRect();
   const scale = text.offsetHeight > 0 && b.height > 0 ? b.height / text.offsetHeight : 1;
   let past = 0;
-  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, ...(sides === "all" ? [x.bottom - b.bottom, b.top - x.top] : []));
   return past / scale;
 }
 
@@ -262,9 +298,9 @@ export function wordsPast(text: HTMLElement): number {
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries. The answer is the same from whichever step the face is drawn at now.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
-  const last = TEXT_SIZES.length - 1;
+  const last = sizes.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
       // Each step is measured as the face draws it: the window's height and the gap under it (`windowGap`). Regression
@@ -276,7 +312,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
       pic.style.marginBottom = `${windowGap(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
-        text.style.fontSize = `${TEXT_SIZES[i]}px`;
+        text.style.fontSize = `${sizes[i]}px`;
         if (wordsFit(text)) return { text: i, art, fits: true };
       }
     }
@@ -295,26 +331,80 @@ export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
 /** The smallest a face's own glyph is drawn in its picture window. */
 const GLYPH_LEAST = 16;
 
+/** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
+export const NARROW_UNDER = 136;
+
+/** A card's sentence as a popout says it: each glyph by its name. */
+const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
+
+/**
+ * A finger's hold on a card whose words hold the game's terms (ui/Words.tsx: a term inside a card claims no press): the
+ * card's name and sentence open pinned, and the popout lists its terms, each a way to its page (Tip.tsx `TipLayer`). A
+ * card that acts (it is in a zone, or it or what holds it is a control) keeps its tap; one shown apart opens its words
+ * on a tap too. Where an anchor outside the card has words of its own for it (a game's hand card), that anchor reads
+ * them and its popout lists the same terms. Null for a game without terms, or a face too small to read.
+ */
+function useCardHold(f: CardFace, props: CardProps) {
+  const terms = useTerms();
+  const store = useStore();
+  const id = useRef(0);
+  if (id.current === 0) id.current = tipStore.id();
+  // A press that opened the words is no tap: its click goes nowhere (as Tip.tsx `useTip`'s).
+  const took = useRef(false);
+  useEffect(() => () => tipStore.gone(id.current), []);
+  if (terms === null || props.tips !== true) return null;
+  const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  return {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && el.querySelector("[data-term]") !== null) {
+        const acts = props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
+        took.current = false;
+        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true) }, at(e), e.nativeEvent);
+      }
+      props.onPointerDown?.(e);
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") tipStore.touchMove(at(e));
+    },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") tipStore.touchUp(at(e));
+    },
+    onPointerCancel: (e: PointerEvent<HTMLDivElement>) => tipStore.touchCancel(at(e)),
+    onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+      if (!took.current) return;
+      took.current = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+  };
+}
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
   const slots = store.skin.card;
   const { w, h } = props;
-  const narrow = w < 136;
+  const narrow = w < NARROW_UNDER;
   // SPEC §5.6: text never clipped. The title starts at the spec's size and steps down until it fits, to 11 px and then
   // two lines; the text is drawn at the largest size that fits (`fitText`), to 11 px and then into the picture window's
   // height. The "+" of an upgraded title stands outside the part that can shrink, so an upgraded card never reads as
   // plain (regression, 2026-12-03, VERIFY-client defect 3: at 120 by 180 nine texts were cut mid-sentence). Before it
   // is measured (markup with no page), a face is drawn at 13 px, 12 narrow, 11 for a long text.
-  const start: Fit = { name: 0, text: TEXT_SIZES.indexOf(f.text.length > 90 ? 11 : narrow ? 12 : 13), art: 0, names: "under" };
-  const names = nameSteps(narrow, f.title.trim().includes(" "));
+  // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
+  const phone = useForm() === "phone";
+  const sizes = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
+  const startPx = f.text.length > 90 ? 11 : narrow ? 12 : 13;
+  const start: Fit = { name: 0, text: phone ? Math.max(0, sizes.indexOf(Math.max(startPx, PHONE.rules))) : TEXT_SIZES.indexOf(startPx), art: 0, names: "under" };
+  const steps = nameSteps(narrow, f.title.trim().includes(" "));
+  const names = phone ? steps.filter((n) => n.px >= PHONE.text) : steps;
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}`;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -323,17 +413,17 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
+  const hold = useCardHold(f, props);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
     const pic = windowRef.current;
     if (name === null || text === null || pic === null) return;
     let next: Fit = now;
-    const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
-    if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
+    if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
     const pad = narrow ? 5 : 7;
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step));
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step), sizes);
     // Names under the glyphs that fit at no size: written after them instead, and fitted again.
     if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0 };
     else if (t.text !== now.text || t.art !== now.art) next = { ...next, text: t.text, art: t.art };
@@ -345,7 +435,7 @@ export function Card(props: CardProps) {
   const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
-  const textSize = TEXT_SIZES[now.text]!;
+  const textSize = sizes[now.text] ?? sizes[sizes.length - 1]!;
   const artW = w - 2 * pad;
   const artH = windowHeight(artW, h, pad, now.art);
   const radius = Math.min(10, w / 12);
@@ -378,9 +468,13 @@ export function Card(props: CardProps) {
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
-      onPointerDown={props.onPointerDown}
+      onPointerDown={hold === null ? props.onPointerDown : hold.onPointerDown}
+      onPointerMove={hold?.onPointerMove}
+      onPointerUp={hold?.onPointerUp}
+      onPointerCancel={hold?.onPointerCancel}
+      onClickCapture={hold?.onClickCapture}
       onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />

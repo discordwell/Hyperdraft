@@ -1,0 +1,105 @@
+// The counts the course keeps on a fight's screen (core mechanic.ts `CountDef`; BRIEF 5.33; LN172, LN174, LN177, LN226;
+// A3 r2, the buildable critic's B4). Each reads what the screen shows: the Cairns and the lights standing (the course's
+// blocks and what stands beside it, which the cards that count them read), and the ore dug this fight (the seam's line).
+// Each `set` changes the state as a card or a rule would: a Cairn or a light taken away leaves the course and stays in
+// the exhausted pile, where a thing waits while it stands, so the piles a turn draws from are as they were (the first
+// reading threw it to the discard pile, and the next draw changed with it); none is built by a count; the ore dug is
+// the seam's books.
+//
+// Not declared, with why: a wall's health is on its block (a thing's own number, as beast leaves out a card's Loud); the
+// worked edges are counted inside a Work and stand nowhere between Works (ask T7-temper-counts); Cracks, Undermined,
+// Blinded and Rise are the chassis's statuses.
+//
+// Each count's core mechanic (`CountDef.mechanic`) is its road's (LN190): cairn, lamplight, lode.
+//
+// This file does not import index.ts: index.ts reads `courseCounts()` as it loads.
+
+import type { CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
+import type { CourseState, FeedKind } from "../types.ts";
+import { dataFn } from "./data.ts";
+import { fedCount, feedWeight, onCourse } from "./ops/counts.ts";
+import { oreBeyondOf } from "./ops/dig.ts";
+
+const stateOf = (s: Json): CourseState => s as unknown as CourseState;
+const whole = (n: number): number => Math.max(0, Math.round(n));
+
+/**
+ * Takes things of `kind` away, the rightmost first, until the count of them is `n` or less; each card stays in the
+ * exhausted pile, where it waited while it stood. A light beside the course counts too, so it goes before those on blocks.
+ */
+function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
+  const data = dataFn(es.game);
+  const counted = c.built.filter((b) => feedWeight(data(b.card), kind) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b))).sort((a, b) => b.at - a.at);
+  for (const b of counted) {
+    if (fedCount(c, data, kind) <= n) return;
+    c.built.splice(c.built.indexOf(b), 1);
+  }
+}
+
+const standing = (kind: FeedKind) => (es: EncSim, s: Json): number => fedCount(stateOf(s), dataFn(es.game), kind);
+
+/** The course's counts (`Mechanic.counts`), in the order the screen draws them. */
+export function courseCounts(): readonly CountDef[] {
+  return [
+    {
+      id: "cairns",
+      name: "Cairns standing",
+      on: "fight",
+      read: standing("cairn"),
+      set: (es, s, n) => throwDownTo(es, stateOf(s), "cairn", whole(n)),
+      says: "Every Cairn I build stands on the course for the fight and lifts the cards to its right; Drive Home hits once more for each step of them.",
+      // Built as the Work fires; thrown down by Landslide, or laid over on a full course. Taken away, the cards to their
+      // right fire lower and Drive Home hits fewer times: foes keep health.
+      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
+      mechanic: "cairn",
+    },
+    {
+      id: "lights",
+      name: "lights standing",
+      on: "fight",
+      read: standing("light"),
+      set: (es, s, n) => throwDownTo(es, stateOf(s), "light", whole(n)),
+      says: "Each light I set lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights standing.",
+      // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark and
+      // their hits pass Guard. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
+      // lamplight cards that count it met no run, so their hits are not claimed.
+      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "guards", when: "turn-end" }] },
+      mechanic: "lamplight",
+    },
+    {
+      id: "dug",
+      name: "ore dug this fight",
+      on: "fight",
+      read: (_es, s) => {
+        const c = stateOf(s);
+        return c.dug + c.loose;
+      },
+      set: (_es, s, n) => {
+        const c = stateOf(s);
+        c.dug = whole(n);
+        c.loose = 0;
+      },
+      says: "Digging the seam's face and shaking ore loose fill it; the ore dug is mine when the fight is won, for the forge.",
+      // Raised by a dig on the face and loose ore, as the Work fires; never taken back (promise 7). Taken away, the
+      // fight's progress falls with it.
+      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "objective", when: "turn-end" }] },
+      mechanic: "lode",
+    },
+    // A3 r2 fixer (the referee's F14; LN174, LN226): the ore dug beyond the seam's own, which Burst the Vein's tooltip
+    // shows and its hits read (LN167 R5), declared beside the ore dug so content.count-twice reads the two apart: the ore
+    // dug is the fight's pay, this is Burst the Vein's count. Raised as the Work fires (Follow the Vein, Hammer and Gad,
+    // Dowsing past the seam's own, Mother Lode, loose ore); never taken back. Taken away, a Burst the Vein hits for less.
+    {
+      id: "beyond",
+      name: "ore dug beyond the seam's own",
+      on: "fight",
+      read: (_es, s) => oreBeyondOf(stateOf(s)),
+      set: (_es, s, n) => {
+        stateOf(s).beyond = whole(n);
+      },
+      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad, Dowsing or Mother Lode, fills it; Burst the Vein hits every foe for each.",
+      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "hurts", when: "turn-end" }] },
+      mechanic: "lode",
+    },
+  ];
+}

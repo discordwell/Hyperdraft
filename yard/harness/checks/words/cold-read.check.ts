@@ -12,6 +12,7 @@ const check: Check = {
   rows: ["B5.21-words", "B5.22-period-talk"],
   level: "reader",
   cls: "gate",
+  holds: { stage: false, why: "a reader's reading of the words" },
   stages: ["F6"],
   plants: ["words.cold-read-owner-line", "words.cold-read-period-button", "words.cold-read-unread"],
   reads: ["facts"],

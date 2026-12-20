@@ -22,7 +22,8 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import type { HubAt } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -44,6 +45,7 @@ import { actDef, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
+import { keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
@@ -624,6 +626,11 @@ export type FenceView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
+  /**
+   * The cards of the deck whose last copy the removal never takes (content `kept`), each named once, so the shop's page
+   * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
+   */
+  readonly kept?: readonly string[];
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
@@ -763,20 +770,20 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) };
 }
 
 /**
  * What raising the card a tier changes, as printed: the chassis's base to upgraded face; for a card a module words
  * (X4b), its words at this tier and the next, up to the game's top tier.
  */
-function upgradePeek(game: Game, def: CardDef, tier: number): CardFaceView["upgrade"] {
+function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly string[]): CardFaceView["upgrade"] {
   if (def.type === "junk") return null;
-  const words = mechCardText(game, def, tier);
+  const words = mechCardText(game, def, tier, held);
   if (words === null) return tier > 0 ? null : upgradeOf(game, def);
   if (tier >= topTier(game)) return null;
   const cost = faceCost(game, def, tier > 0);
-  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1) ?? words } };
+  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1, held) ?? words } };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
@@ -787,14 +794,14 @@ function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbo
 function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>): CardView {
   const def = defOf(game, run, uid);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.tier, symbols);
+  return cardViewOf({ game, combat: null, relics: run.relics }, uid, def, run.deck[uid]!.tier, symbols);
 }
 
 /** An offered card (reward or Fence): no uid until it is taken. */
-function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>): CardFaceView {
+function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, relics?: readonly string[]): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return faceViewOf({ game, combat: null }, def, offer.tier, symbols);
+  return faceViewOf({ game, combat: null, ...(relics === undefined ? {} : { relics }) }, def, offer.tier, symbols);
 }
 
 /** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
@@ -814,7 +821,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
-  const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.tier, symbols, text(es)) };
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
@@ -1337,20 +1344,22 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "reward": {
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
-        const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
+        const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds, run.relics));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
-        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
-      return { view: "reward", ...(choice.choice === "prizeRelic" && choice.opening === true ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
+      const opens = choice.choice === "prizeRelic" && choice.opening === true;
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
     }
     case "fence":
       return {
         view: "fence",
-        cards: screen.stock.cards.map((c) => ({ card: offerView(game, c.offer, wilds), price: c.price, sold: c.sold })),
+        cards: screen.stock.cards.map((c) => ({ card: offerView(game, c.offer, wilds, run.relics), price: c.price, sold: c.sold })),
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
+        ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
       };
     case "study": {
       const upgrades = legal.flatMap((l) => {
@@ -1358,7 +1367,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const uid = l.action.card;
         const def = defOf(game, run, uid);
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.tier + 1, symbols)];
+        return [cardViewOf({ game, combat: null, relics: run.relics }, uid, def, run.deck[uid]!.tier + 1, symbols)];
       });
       return screen.back === true ? { view: "study", left: screen.left, upgrades, back: true } : { view: "study", left: screen.left, upgrades };
     }
@@ -1422,8 +1431,8 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
 }
 
 /** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
-function hubView(game: Game, run: RunState): { readonly hub?: readonly HubView[] } {
-  const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+function hubView(game: Game, run: RunState, at: HubAt = ON_BOARD): { readonly hub?: readonly HubView[] } {
+  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
   return hub.length === 0 ? {} : { hub };
 }
 

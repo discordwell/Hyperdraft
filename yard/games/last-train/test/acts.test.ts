@@ -196,7 +196,7 @@ describe("the acts of a Played face", () => {
     ctx.s.turn.named = ["1", "3"];
     car(ctx, f, 1, 3, "armour_plate");
     runTrain(ctx, "run");
-    expect(f.block).toBe(6);
+    expect(f.block).toBe(8);
     held(f, 4, "cinder");
     held(f, 5, "cinder");
     playCard(ctx, held(f, 6, "spark_shower"), null);
@@ -212,7 +212,10 @@ describe("the acts of a Played face", () => {
     playCard(ctx, held(f, 4, "clinkers_rake"), null);
     expect([ctx.s.heat, f.burned]).toEqual([4, [2]]);
     playCard(ctx, held(f, 5, "ash_hopper"), 100);
-    expect([hp(f), f.burned]).toEqual([68, [2, 3]]);
+    expect([hp(f), f.burned]).toEqual([63, [2, 3]]);
+    // T5 r1 finding 11: with no Cinder to burn, the Ash Hopper's Played face still hits.
+    playCard(ctx, held(f, 6, "ash_hopper"), 100);
+    expect(hp(f)).toBe(59);
   });
 
   it("draws, counting every card past the hand, and throws Cinders for the ash", () => {
@@ -366,14 +369,15 @@ describe("the acts of a Coupled face", () => {
     expect([ctx.s.cars, f.hand, hp(f)]).toEqual([{ 1: 1 }, [2], 75]);
   });
 
-  it("burns one Cinder a fire, and throws for the ash", () => {
+  // Fork hopper, closed on `every` by T5 r1: the coupled Ash Hopper burns every Cinder in the hand each pass.
+  it("burns every Cinder in the hand a fire, and throws for the ash", () => {
     const { f, ctx } = fight();
     held(f, 10, "cinder");
     held(f, 11, "cinder");
     car(ctx, f, 1, 1, "ash_hopper");
     car(ctx, f, 2, 2, "blowdown");
     runTrain(ctx, "run");
-    expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([67, [10], 1, 4]);
+    expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([55, [10, 11], 1, 4]);
   });
 
   it("draws once for each car's fire that dealt damage, never for a played card's", () => {

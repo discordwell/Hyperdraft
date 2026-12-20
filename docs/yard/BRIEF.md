@@ -2431,6 +2431,855 @@ measure.
 How the stage graph and the gates change for this is the maintainer's
 design (harness unit HZ).
 
+### 5.47 A gate throws no build away, and a playable game stays playable (2026-12-15)
+
+> Okay just ugh. The problem is you keep making builds and then throwing
+> them the fuck away because of some stupid gate. Be less excessive about
+> the gates.
+
+> And the beast was playable.
+
+Rows LN384 to LN386. Said after the session reported that the skating
+game's probes gate had sent the game back to its mechanic stage, which
+marked the screen build in progress as not to be read, and that the Beast
+was text only while its screen was built again. He had played the Beast
+on a screen as v0.5.
+
+- **No build is thrown away for a gate** (LN384). A build in progress or
+  finished is read and kept; what changed before it is mended on it in a
+  later round.
+- **A gate holds a stage only for what leaves the game unplayable**
+  (LN385). Every other finding gets at most one fix round and is then
+  carried as a note to the stage that owns it.
+- **A playable game stays playable** (LN386). Its last playable build is
+  kept, served and named as how to play it until a newer playable build
+  replaces it.
+
+How the runner changes for this is the maintainer's design (harness unit
+IA).
+
+### 5.48 The Beast's licence and its pitch line; a name in or out is no rule to make (2026-12-17)
+
+> 4.0 is fine. I think Beast of YouTube is fine. We don't reference
+> YouTube all the time but people will know what I'm talking about. I
+> think you should worry less about those sorts of scenarios and making
+> rules about "oh this name can either be in or not in." It really
+> doesn't matter either way.
+
+Said in answer to the two questions of the Beast's first stop.
+
+- **The Beast's SCP-derived text and pictures are offered under CC BY-SA
+  4.0.**
+- **"The Beast of YouTube" stays** as the game's pitch line. The game
+  does not name the site all the time, and a player knows who is meant.
+- **Whether a name is in or out is not a thing to make rules about or to
+  ask him.** The harness opens no question, round or gate over a name
+  appearing in a game's words. (The maintainer's reading: this is about
+  names in words. It does not reach copying another maker's pictures or
+  designs, which earlier rows and the maintainer's own limit still cover.)
+
+### 5.49 Work moves to Boat while the owner travels (2026-12-18)
+
+> All right I'm about to go on a car trip and then a plane trip. I want
+> you to start moving work to boat. And putting a coordinator on boat as
+> well
+
+> okay this is good. Yeah you can go ahead and top it up for safety; I
+> like to have boat available I also need to continue to use
+> long-running agents
+
+> okay very nice, thank you kindly. I've added boat credtis and am about
+> to get on a plane so go ahead and complete wave 6 on boat machines.
+
+Rows LN454 and LN455. Three messages to the session on his Mac, before a
+car trip and a flight, while the Mac was to sleep for the trip. "Boat" is
+the rented machines the runs can work on. The third message's "wave 6" is
+the card games' work, which is not YARD's and has no row here.
+
+- **The games' work moves to Boat machines, with a coordinator there**
+  (LN454). The runs carry on while he travels and his Mac is off; the
+  coordinator there decides what it can undo, writes down what it chose
+  and why, and leaves him what only he can answer.
+- **Boat is kept available** (LN455). He allowed the session he spoke to
+  to top its credit up for safety; he wants Boat there and long-running
+  agents to go on. (The maintainer's reading: this allowed that top-up. It
+  does not let a run spend money by itself.)
+
+### 5.50 Block world played on Hard: light, a word with two meanings, late offers, Cracks (2026-12-18)
+
+> some thoughts on the reworked block world: it's tricky to get started
+> (in hard mode) but very easy once you get a run rolling. Perhaps this
+> is simply me being greedy; I'll try another run where I really
+> conserve because in general in these games I tend to play greedy.
+>
+> it's rarely worth taking upgradeable cards later on because they all
+> start at tier 1 and if you've done a good job of keeping up most of
+> your deck is going to be at the current tier. maybe make half of them
+> the current tier and half a tier below, so like your available
+> selections for Act 3 are either T3 or T4.
+>
+> some of the new cards, e.g. rain of stones, are incredibly powerful.
+> some others don't seem to work properly. the light the way IDK what
+> it's called but it's the rare light card is supposed to bump the level
+> of everything with a light but 1) because it moves to the side it only
+> activates once per battle and 2) it should, itself, count as a light
+> source. Maybe it's something that's absurdly powerful if you go
+> through the effort to set up up properly, which is fine, but stuff
+> like the reminder text being off makes me wonder about how well it's
+> coded.
+>
+> we should probably have a single system for light, if cards are
+> starting to reference light sources. So, like, how many lights do you
+> have going at any given turn.
+
+> show this on the left
+
+> I think it should create a persistent light if it's going to "move to
+> the side"
+
+> also the whole "worked edge" I don't understand and the implementation
+> seems jank. or at least it isn't showing up in the damage preview,
+> which I really expect to be as accurate as actual combat
+> implementations. Things that promise firing twice should, if the first
+> fire would mine the ore out, fire after that as well
+
+> yeah that was my confusion. We are overloading the word "work"
+
+> I thought it was an upgraded card
+
+> how do I give a foe cracks? not seeing a lot of cards that do it
+
+Rows LN438 to LN453. Said while he played The King Below on Hard, on the
+build of the acts stage (A4) as its first round left it. The first four
+paragraphs are one message; the rest came one at a time. "show this on the
+left" is of the count of lights. "yeah that was my confusion" answers the
+session's account of the worked edge (a mark with four sources that four
+of the smith's cards read) and its proposal to drop the word; "I thought
+it was an upgraded card" is what he had taken the word to mean. Earlier
+the same day, before playing, of the reference player's 16 wins in 100 on
+Hard, he had said "we'll see if 16/100 is comparable to my human prowess",
+and after playing, "okay that is genuinely impressive". His examples are
+examples; the principles are his.
+
+- **A damage preview is exactly as accurate as the fight** (LN446, every
+  game). For every card, trophy and status that changes a hit, the number
+  previewed equals the number dealt. Held by a gate the harness writes;
+  the preview and the fight are one function.
+- **A second firing is never lost** (LN447, every game). An effect that
+  promises to fire more than once fires every time: when an earlier firing
+  removes what it was aimed at, the later one lands on what stands next.
+- **One word, one meaning** (LN450, every game). A rule term's root is
+  used for one thing in a game's words, and a mark a card counts is
+  something the screen shows. Held by a census of the class.
+- **"Worked" goes from block world** (LN449, with LN445). No card, rule,
+  tooltip, glyph title or wiki page says "worked edge", no edge carries a
+  mark the player cannot see, and "Work" means only the Work, the turn's
+  act. What the smith's cards count instead is the maintainer's, on
+  measurement.
+- **The rare light card leaves a light** (LN442). If it moves to the side,
+  it leaves a light that stays lit for the fight and counts as one, and
+  its reminder words say so.
+- **One count for light, shown on the left** (LN444): the lights lit this
+  turn. Every card that makes or reads a light uses it.
+- **Words against effect, the whole pool** (LN443). His doubt is the code
+  behind the new cards: every card's and trophy's reminder words are read
+  against what the engine does, and each mismatch is mended at its cause
+  with a test.
+- **A card offered late can be worth taking** (LN439). Upgradeable cards
+  offered late arrive near the tier the deck has reached. His example
+  (LN440, loose): half at the current tier and half one below.
+- **More cards start Cracks** (LN452): at more than one rarity and on more
+  than the front foe, so that a player offered a card that reads Cracks
+  can expect to find a starter.
+- **Hard once a run is rolling** (LN438, loose; he may have played greedy
+  and will try a careful run). The later acts are measured against the
+  build that leaves Act 1 strong; the tricky opening stays, as he has
+  asked before.
+- **Rain of Stones stands** (LN441, loose). A stronger card is no fault
+  (5.46); it is checked only for whether it wins a run by itself.
+
+Each fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): the acts stage mends
+what is built in one round, and the tuning stages take the rest.
+
+### 5.51 Four asks before bad internet: phones, the wiki in the game, Pelagic, The King Below (2026-12-19)
+
+> Alright I want one more. Four asks this time, so build in parallel.
+>
+> 1) deploy the latest so I can see it. Also, I'd like you to use parallel
+> agents to make this actually work on mobile. We don't need a native app
+> but I'm growing rather fond of my roguelikes and I want to play them on
+> my phone.
+>
+> 2) I would like the wiki integrated with the game. I should be able to
+> ask it to explain how a particular mechanic works and get a clean
+> answer; this means that mechanics should be keyworded and if I hover
+> over them it pulls up a popout and if I click on the keyword it opens up
+> the wiki page for that mechanic. Maybe even like a lil tutorial that
+> uses haiku calls when it's hosted on my website.
+>
+> 3) New game: Pelagic. It's a game about fighting through teh deep sea
+> but it plays like MTG. You get a starter deck and can pull in basic mana
+> (there is an autobalance mana button, this will needs some research as
+> magic is one of the best understood and written about games on earth).
+> Card rewards are biased towards the mana colors you have already.
+>
+> 4) A couple of tweaks to The King Below
+>
+> we have a few strats. cairns, lights, cracks, and walls. we should offer
+> cairns without drive home because cairns are often pretty good. Crack
+> needs more common cards that add some crack, because of how many cards
+> there are devoted to adding crack where crack exists but so few that
+> create crack, so we need a common that does damage and cracks. Artifact
+> that makes everything cracked doesn't fire on new entrants.
+>
+> it's also good to have like 1-3 cards or some artifacts that are
+> intentionally synergistic with the main strategy lines, because
+> otherwise it's too incentivized to go mono-strat. Something like, lamp
+> niche makes it that adjacent walls gain a persistent light (instead of
+> staying).
+>
+> events kinda suck, there should be a random pool, each with like 2-3
+> options. guaranteed getting a card really loses its luster in the end.
+>
+> if there are 4 items on the deep king's assistants, we shouldn't have a
+> counter; we should simply show the items when they're acquired as you
+> can only practically get one or two per run.
+>
+> the graphics need to be more minecraft-like; these aren't really voxel
+> they look too similar to the other Astra slop. Spin up an astra agent
+> for this.
+
+> okay and these all should be on boat because I *will* have lousy
+> internet.
+
+> I will tell you when the internet is good
+
+Rows LN464 to LN475. Three messages to the session on his Mac, while
+travelling. The King Below is block world's name as it is played. His
+examples are examples; the principles are his. All of it is built on Boat
+machines (5.49), in parallel: the session on his Mac deployed The King
+Below with his yes; one coordinator builds the phone layout and the wiki
+inside the game on the branch `yard-kit`; one builds Pelagic on the branch
+`pelagic-trunk`; the trunk's coordinator takes The King Below.
+
+- **The games play on a phone** (LN472, every game). No native app: the
+  game in a phone's browser, laid out for it.
+- **The wiki is inside the game** (LN473, every game). A mechanic is a
+  keyword wherever the game's words say it: hovering it opens a popout
+  that explains it cleanly, and clicking it opens that mechanic's wiki
+  page. His example (LN474, loose): a small tutorial that asks a small
+  model when the game is hosted on his site.
+- **A new game, Pelagic** (LN475). Fighting through the deep sea, played
+  like a trading card game with mana: a starter deck, basic mana pulled
+  in, a button that balances the mana (researched first, since that game
+  is among the best understood there are), and card rewards that lean to
+  the colours the deck already has.
+- **Cairns are offered without Drive Home** (LN464). A card that is good
+  by itself is offered by itself; no road's cards wait on its scaler.
+- **Commons that start Cracks, one that hits and cracks** (LN465, with
+  LN452). Many cards read Cracks and few start it.
+- **A fight-opening effect reaches a foe that enters later** (LN466). The
+  trophy that cracks every foe missed new arrivals; every "as each fight
+  opens, every foe" effect is read for the same fault.
+- **Bridges between the roads** (LN467, loose count of one to three). A
+  card or trophy made to join two of the main lines (Cairns, lights,
+  Cracks, walls), so that one road alone is not the only good build. His
+  example (LN468, loose): Lamp Niche gives the walls beside it a light
+  that stays, in place of standing itself.
+- **Events are choices with a price** (LN469). A random pool, each event
+  with two or three choices; none simply hands over a card.
+- **The assistants' items are shown, not counted** (LN470). With four
+  items and one or two gained a run, each is shown as it is gained.
+- **Real voxels** (LN471). The pictures are not voxel and look like the
+  other games'. The room, the blocks, the tools, Wren and every foe are
+  built from cubes with low-resolution pixel textures, drawn in code by an
+  Astra agent; "minecraft-like" names the kind of look, and nothing of
+  that game's textures, models or names is copied.
+
+The fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): one fix round, then
+carried.
+
+### 5.52 The site opens on the roguelikes (2026-12-19)
+
+> okay well when I go to hyperdraft.discordwell.com let's have it show the
+> roguelikes first and foremost because they're new, and then at the end
+> there's a link to the traditional deckbuilders!
+>
+> oh and what has happened to 40K skate?
+
+The site's first page lists the roguelikes, largest and first, read from
+the shelf's list, and ends with one link to the card games (Draft). Every
+old address still lands. Built on the branch `site-home` by the kit's
+coordinator and deployed from his Mac the same day. "40K skate" is his
+name for Only Skating, which then waited at its first stop; 5.53 is his
+answer to it.
+
+### 5.53 Only Skating played: Codex's graphics, plain words, the Ultimate, continue or drop (2026-12-19)
+
+> All right some thoughts. We have stable internet back so you can use the
+> local machine. You don't need to use that if it's under load. Use Boat
+> and go ahead and keep the things on Boat but we can start new builds on
+> the local machine.
+>
+> so some thoughts on Only Skating: 1) You're going to want to send it to
+> codex to do the graphics.
+>
+> 2) a lot of the text is claudeslop. I'll give you an example when I see
+> it but stuff like "the undecided men live there, and no one has seen
+> them return, and a seeing is not a knowing." would be an example. You
+> don't need to explain a mechanic on a card but, like every other game,
+> hovering over something should bring up a tooltip and clicking should
+> bring up the wiki.
+>
+> 3) I like the tricks but I think that, with multiple types of trick,
+> hitting a 4-of-anything (maybe needs an upgrade?) should be considered
+> enough to satisfy a debt to the dark gods.
+>
+> 4) given that you can see damage previews, bailing becomes less of a
+> thing--there's no reason other than poor play that you'll end up
+> bailing; if you can see that you'd bail you just land what you have. If
+> you're going to lose all your tricks there's no real reason to keep
+> riding. Like you should keep your tricks you just take damage so it
+> becomes a continue-or-drop mechanic.
+
+> also I can't seem to play pressure flip!
+
+> and 540 is really good
+
+> so 4 of any trick is an Ultimate, and that pays a debt. You should also
+> get bonuses for comboing tricks; you are incentivized to splash a bit
+> but focus on one
+
+> 540 is really, really, really good that card is going to carry me solo
+> because there aren't a lot of trick benefits I'm seeing otherwise
+
+Rows LN492 to LN515. Five messages within the hour, after playing the
+slice of 2026-12-16. The game went back from its first stop to its story,
+mechanic, mechanic in text, probes and slice (T2, T3, T4, T5, T7) on these
+words; the style, the research and what he did not fault stand, and the
+build he played stays served meanwhile (5.47).
+
+- **New builds may start on the Mac again** (LN492), when it is not under
+  load. What is on Boat stays on Boat.
+- **Codex makes Only Skating's graphics** (LN493; 5.44 for every game).
+- **The text reads as machine-written** (LN494, every game). Lines that
+  stack clauses with "and" and end on a made-up saying are rewritten as
+  plain things a person would say, or cut. His quoted line shows the
+  manner; it is not in the game word for word.
+- **A card need not explain its mechanic** (LN495, loose). The card says
+  what it does; the explanation is in the tooltip and the wiki.
+- **Hover is a tooltip, a click is the wiki** (LN496, every game).
+- **He likes the tricks** (LN497).
+- **Four tricks of one kind is an Ultimate, and an Ultimate pays a debt**
+  (LN498, LN509). His first, hedged thought that it might need an upgrade
+  (LN499) is the designer's to settle on measurement.
+- **A ride is continue or drop** (LN500, LN501). The bail as built is no
+  decision: the hits are shown before the turn ends, so a careful player
+  never bails. Riding on keeps the tricks and takes the damage.
+- **A previewed risk is a priced choice** (LN502, every game). Where the
+  screen shows the outcome, a push-your-luck mechanic is a cost a strong
+  player still pays, never a penalty that can be stepped around.
+- **Pressure Flip could not be played** (LN503). A card that takes a foe
+  is played by the gesture a person tries, and the screen shows where it
+  can go. A regression test holds the fix.
+- **Tricks combine for a bonus: splash a little, focus on one** (LN510;
+  LN511 for every game with several lines, as 5.51's bridges).
+- **The 540 carries a run alone** (LN504, LN512), because the other kinds
+  of trick pay too little that a player can see (LN513). No one card wins
+  a run by itself; every kind of trick pays a benefit worth building on.
+
+The session's own limit of 5.39 stands: the game takes none of Warhammer
+40,000's names, characters, designs, art, text or look.
+
+### 5.54 Only Skating: grimdark by Codex, and a god trick for every kind (2026-12-19)
+
+> haiku is fine; we have a haiku api key check my other projects. You can
+> drive a codex 6.3 agent. Tell it to make the graphics grimdark; pass on
+> that it should be evoke 40k more directly (the necrons look like they're
+> weilding fucking plungers FFS). Other tricks should have similar
+> mechanics to spins; this is a fault of agents hewing too closely to my
+> description I meant 720 as an example of a god trick not the
+> end-all-be-all.
+
+Rows LN516 to LN527. Said an hour after 5.53, while the game's story
+stage ran again.
+
+- **The hosted ask runs on Haiku** (LN516), with an Anthropic key taken
+  from his other projects and kept only in the host's environment.
+- **The session drives a Codex 6.3 agent itself** (LN517). It does not
+  wait for his own Codex.
+- **The graphics are grimdark** (LN518). This answers the stop's open
+  question of which finish the game keeps: not the bright 1980s ink. The
+  style stage runs again, and the look is drawn in code, in three
+  dimensions, by Codex (LN526, LN527, the session's rows).
+- **Evoke the setting more directly** (LN519). His words are passed on to
+  Codex as he asked. The session's limit of 5.39 stands beside them: each
+  party is known at a glance as its trope, with that setting's weight and
+  menace, in designs that are the game's own; no name, insignia or model
+  of Games Workshop's is copied.
+- **A weapon reads as a weapon** (LN520, every game). The skeletal
+  machines' weapons read as plungers. What a figure holds reads at a
+  glance as what it is.
+- **Every kind of trick has spin's depth** (LN521) **and its own god
+  trick** (LN522). The 720 was his example of a god trick.
+- **An example names a class; build the class** (LN523, every game). The
+  fault is the agents': they built the example alone. It is 5.5's rule
+  on examples ("I was simply spitballing") seen from the other side.
+
+### 5.55 A right click on an offered card shows its upgrades (2026-12-19)
+
+> some rules for every game--right clicking on a card selection should
+> show upgrades
+>
+> these upgrades kinda suck, BTW
+
+Rows LN528 to LN530.
+
+- **A right click shows the upgrades** (LN528, every game). Wherever a
+  card is offered or chosen, a right click on it (a hold on a phone)
+  shows each card it becomes.
+- **An upgrade is worth wanting** (LN529 for Only Skating, LN530 for every
+  game). Only Skating's upgrades are small bumps of a number. An upgrade
+  is worth choosing over a new card at the point it is offered, and that
+  is measured.
+
+### 5.56 A description says one thing; explanations on demand; shops, gold, too few cards (2026-12-19)
+
+> So here's a prime example of claudeslop. It looks like you're trying to
+> fit everything in while making the description terse, like a freshman
+> writing his resume!
+>
+> You're a skater crossing a grim far future at war to skate the oldest
+> pool there is, with the army after your booty, the brutes after a meal,
+> the pool's ancient keeper wanting you off his ground, and the dark gods
+> selling you power that never ends well, unless you can land a 720.
+>
+> "In the grim darkness of the far future, there is only skating" is
+> perfectly sufficient.
+>
+> A couple of general rules I'd like implemented across the board:
+> Provide explanations on demand (hover over, right click when in a hover
+> menu holds a description so you can click through. Only skating example:
+> if a description of an artifact includes tricks then you can right click
+> to hold that description static (until you click somewhere outside of
+> it) and then hover over other things. so you basically can do like a
+> whole lil nested menu (not infinite recursive forever; a click once
+> you're inside the menu takes you to the wiki).
+>
+> Shops should offer more cards in general; a problem with these games is
+> that the shop selection is artifacts (good) and card removal (should
+> only show your deck when you click and should allow you to back out)
+> but the card selection is just the same 3 cards you'd get after a fight
+> but you're also paying money
+>
+> Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh;
+> we should be like spire and be a bit random. different games can also
+> have different economies but for now I guess that doing everything
+> spirelike when it comes to eco is fine.
+>
+> Honestly the main weakness of Only Skating so far is that it's
+> undercooked; there simply aren't enough cards.
+
+Rows LN534 to LN542.
+
+- **A description says one thing** (LN534, every game). The fault is
+  fitting every party and mechanic into one clipped sentence. Every
+  game's one-line description is read against this.
+- **Only Skating's description is his line, word for word** (LN535):
+  "In the grim darkness of the far future, there is only skating".
+- **Explanations on demand** (LN536, LN537, every game). Hovering a thing
+  shows its explanation. A right click while it shows holds it open until
+  a click outside it. Inside a held explanation, hovering a rule word
+  opens that word's explanation, nested a few levels and never without
+  end, and a click on a word inside opens its wiki page. With 5.51's
+  keywords and 5.55's right click on an offered card, this is one system,
+  built in the shell for every game.
+- **Shops sell more cards, and other cards** (LN538, every game). The
+  artifacts are good. The cards were the three a fight would offer, at a
+  price; a shop holds a wider selection worth paying for.
+- **Card removal opens on a click and can be backed out of** (LN539,
+  every game), without removing a card or paying.
+- **A fight's gold varies** (LN540, every game). Not a flat 15 and 30:
+  a range, more for an elite, as in Slay the Spire.
+- **Economies follow Slay the Spire for now** (LN541, loose). A game may
+  have its own later.
+- **Only Skating has too few cards** (LN542; 5.38 for every game). Its
+  main weakness. The mechanic round makes the pool much larger, with many
+  cards for every kind of trick.
+
+### 5.57 Her Mark: try doubling the cards; Only Skating opens on three artifacts (2026-12-19)
+
+> Okay I know I'm using you as a coordinator session so here's a couple
+> for Her Mark
+>
+> 1) I'd like you to try doubling the number of cards! There is going to
+> be some tension re: number of mechanics & card variety. One approach is
+> to look for things that are synergystic in similar ways without being
+> the same, or things that enable multi-strat (e.g. an artifact that makes
+> it so that every time you drink you scry 2).
+>
+> Only Skating: the first selection should have 3 random artifacts, pick 1.
+
+Rows LN545 and LN546.
+
+- **Her Mark's pool is doubled, as a trial.** About as many new offerable
+  cards as the pool holds (100 on the day), with few or no new mechanics.
+  His two roads: cards that work together in like ways without being the
+  same card, and cards and artifacts that join two strategies. The
+  artifact that scries 2 on every drink is his example of the second; the
+  class is built, not the example alone (5.54). Built on the branch
+  `her-pool` on his Mac, designed by a panel first, measured before it is
+  shown, and hosted only on his yes.
+- **A pool grows by like synergy and bridges** (LN546, loose, every game).
+- **Only Skating opens on a pick of one from three random artifacts**
+  (LN545).
+
+### 5.58 Only Skating: the gifts are solved, the tricks are all spin; two attempts at the fix (2026-12-19)
+
+> Yeah, Only Skating has the same issues as Her Mark did originally: not
+> enough cards, one mechanic is clearly dominant.
+>
+> I want to have you try at this and also have a Codex 6.3 Astra try at
+> this. There are a couple of issues with the Gifts of the Dark Gods
+> mechanic. I can easily understand why the players essentially realize
+> that these should be avoided because it's kind of nice throughout the
+> act. None of them are game winners. They are kind of nice. They are nice
+> to have throughout the act and then they come due at the absolute worst
+> possible time in the boss fight. If you land the 720 it's pure upside.
+> If you have the ability to land a 720 consistently, it is pure upside to
+> take it near the beginning, to even seek out campfires. The thing is,
+> unless you crash out and lose your streak, which is completely avoidable
+> because you can always choose to land it, you basically never have to
+> pay that debt until the very end so it comes due at the worst possible
+> time. But if you know that you're able to pay it, You want to try to
+> lock in at the beginning of the act and make sure that it's paid by the
+> end. If you have a deck that has that ability, even if you have one 540,
+> you can find some easy enemy and just burn a little bit of health
+> against them to stack it up and eventually just get there. The thing is
+> I love the theming so I want you to fix the mechanic and not get rid of
+> it. Also the cards that give you a debt are generally kind of shit.
+> Honestly they would not be bad in a deck that was consistently able to
+> pay off. The problem is, there's like an "Oh, gain 2 energy and draw 2
+> cards." Okay that's cool. The problem is that that lets you play the
+> thing that gets you out from the debt that you just took. If you don't
+> have the ability to pay debt consistently, you're kind of fucked taking
+> those. It's a big hit and it's not a very good power. Also the way that
+> if you beat the bailiff, he takes the gift away. Again that really just
+> reinforces that either you're in the golden "pay it off consistently"
+> mode or you'd better not be a heretic.
+>
+> The more I talk about it that way, this is kind of appealing to me
+> because, yeah, in 40k you're an absolute dipshit if you're praying to
+> the dark gods. Chaos just never works out well. So it's like you really
+> do have to have your shit together before you go beseeching chaos. I
+> don't know. The problem is, then, it becomes like a mechanic that's just
+> solved. I do want more with other tricks. I want them to have more,
+> like, parody. Right now it's just all about the spins and it's possible
+> that after the first gift, forcing more difficult clear conditions (or
+> something where you force them to do a clear condition that they haven't
+> done to clear the next gift) is worth it. So, like, each of 4 grabs, 4
+> flips, 4 spins, and 4 grinds. The problem is we also don't want to force
+> a situation where players are incentivized to just stall on weak
+> enemies.
+>
+> I'm going to play maybe once more but check my play. I did something
+> very risky last time where I took it at the campfire before the act
+> boss, which meant I was forced to face the bailiffs. I was honestly not
+> playing very well, basically just freaking gambling. This is
+> unfortunately the problem with balancing around myself: I tend to play
+> greedy and play risky, as opposed to an actual roguelike streak player.
+>
+> But essentially all my runs went the same way: I either hit the
+> consistent 720 ability and took off or I just got wrecked. Some of the
+> gifts are also significantly better than others. And again this is just
+> sort of the way you built it: when you hit that 720, you just do so much
+> damage because it goes from x2 to x4, that Once you have a deck that can
+> consistently clear debt to the Dark Gods, it's also a deck you can just
+> win the game with. Clearly the test players were not able to get those
+> decks consistently and this is why the later enemies have a little bit
+> more health but not that much. Honestly the later enemies will probably
+> just fuck your shit up because, other than the spins, there just aren't
+> a lot of consistent damage-stacking mechanics.
+>
+> The problem is, the thing that's going to make this hard is that,
+> thematically, I like it. I like the idea of you taking on. It needs to
+> be a bit more sinister. I like the sort of intro at the beginning. I
+> basically like the story although it is a bit incoherent unfortunately.
+> The skater who's cursed to never, never touch the ground is actually a
+> well-done story beat. I think it'd be cool for a final Act 4 if there's
+> a redemption arc where she uses this power. The problem is, if she can
+> never touch the ground, she can never land a trick but you can still
+> have a scenario where she's absolutely doing cool tricks.
+
+Rows LN558 to LN592. Said after 17 recorded runs of the slice of
+2026-12-16 (three won, eight lost, five of those at one Act 1 fight).
+
+- **Too few cards, and one mechanic dominates** (LN558), as Her Mark's
+  first pool did.
+- **Two attempts at the fix, kept apart** (LN559): one by the session's
+  own agents, one by a Codex 6.3 Astra agent. Both are kept and shown to
+  him side by side; neither is blended into the other before he sees it.
+- **The gifts stay; the mechanic under them is fixed** (LN564), and the
+  bargain is more sinister (LN577).
+- **What is wrong with the gifts**, each a row: a gift is pure upside for
+  a deck that lands a 720 at will and a trap for any other (LN560); a
+  debt never comes due before the boss, because a bail is always
+  avoidable (LN561); a debt can be cleared by stalling on a weak foe
+  (LN562); the gifts are weak for their price, and one is only fuel for
+  clearing itself (LN565); a beaten Bailiff takes the gift away, which
+  leaves two sorts of player (LN566); the gifts are uneven (LN573); the
+  feat that clears a debt is also the strongest damage in the game, so a
+  deck that can pay has already won (LN574).
+- **Nothing rewards stalling** (LN563, every game).
+- **The gods rarely end well, and the choice is never solved** (LN567,
+  loose). He is drawn to a bargain that asks a deck in order first, and
+  fears a mechanic with one right answer. Both halves are wanted.
+- **The kinds of trick stand level** (LN568), each with a consistent way
+  to stack damage (LN576). A later debt may ask more than the first: his
+  example is an Ultimate of a kind not yet used (LN569, loose).
+- **A run is not "the 720 or wrecked"** (LN572).
+- **The measuring players missed the deck he found** (LN575, every game).
+  It restates 5.11: the self-evaluations find what a strong human finds.
+- **His own play is one reading** (LN571, every game). He plays greedy
+  and risky; a game is balanced against a careful streak player as well.
+  He asked that his play be read (LN570).
+- **The story** (LN578 to LN580): the intro and the story are liked, the
+  story is a bit incoherent, the skater cursed never to touch the ground
+  is a good beat, and a final Act 4 could redeem her through that curse
+  (loose). The story stage had just run again on 5.53 when he said this;
+  these rows are carried to the acts' stages and the next stop's page
+  and do not send the story back a third time today.
+
+### 5.59 Only Skating: his own design for the primary mechanic (2026-12-19)
+
+Between 5.58 and this he asked what "Walk" was, could not see it, said no
+such button was needed, then found it: "I see walk on; that's fine."
+(LN593 to LN597; Walk on stays as built.) Told what the reference player
+did on his own starts, he said: "I was simply greeding!"
+
+> All right, some thoughts on the primary mechanic.
+>
+> Eventually I want every trick to have a slightly different identity.
+> There should be cards that are synergistic with different types of
+> tricks. The primary challenge of stacking all trick types at once is
+> that you basically lose out: you lose one of each trick type you have.
+> Every turn if you stay, you lose one flip, you lose a grip, you lose a
+> spin, and you lose a grind.
+>
+> The thing is, grips: there are grip tricks and then grip strength. If
+> you land a grip trick it shows up in the trick bar but the grip strength
+> shows up to the side. These are separate things.
+>
+> Actually we're going to call the trick hands. Instead of grip we're
+> going to call it hands. Every time you do a hands trick, you land one
+> grip and grip works the same way that it does now. It basically protects
+> you if you're taking damage from wiping out.
+>
+> Now each trick should have its own identity. Ultimately I want you to
+> make a lot more cards. I want it to scale harder, with basically more
+> powerful enemies at the end.
+>
+> It's kind of the spire-style design where you have to greed a little
+> bit. You can't just play it safe the whole way throughout. Otherwise
+> you're kind of screwed at the very end. You have to build a strong deck,
+> which promotes greed: basic roguelike mechanics.
+>
+> Relics and Dark God's gifts should be slightly more impactful. Compare
+> these with other games. None of these relics really feel okay. The Dark
+> God's Wheels actually is really powerful. The one that gives you more
+> damage for every Dark God's blessing, that one actually is strong.
+>
+> So trick identities: Spin is the one that helps you the most with
+> damage. Every trick that you land gives you a +0.25 multiplier or every
+> trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin
+> it jumps to a 0.5 multiplier. Landing that 720 immediately should give
+> you an extra 2x and then after that it is +0.5 for everything of Spin.
+>
+> This should be like a little tutorial. I don't know. Maybe if you hover
+> over the trick it'll explain. It of course should link to the wiki but
+> there it says Spin is the best for dealing large damage.
+>
+> Grind is the block one. Say a grind by itself isn't anything special but
+> grind will often help you block; most of the grind cards I've noticed
+> have block as well. Keep amping up the cards and relics that do block
+> with grind. You could have a card that gives you block based on how many
+> grinds you landed.
+>
+> I think I explained hands. Say Each hands trick landed gives you one
+> grip; grip lets you take damage without wiping out.
+>
+> Flip is kind of the meta one. Every flip landed prevents one decay.
+>
+> So if we want to make things hard for the player: maybe at first to
+> impress the dark gods you need to get either a four-of-a-kind or a Hat
+> trick (3 different types of trick). So that's Act 1. In Act 2 you need
+> the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you
+> need the Emperor's Own Groove: 4 of each! There should be 8 dark
+> blessings total, or at least in a single playthrough you can get up to
+> eight. This means that we will need stronger relics, more cards, and
+> more powerful trick-based cards.
+>
+> There is a secret ending: an Act 4. You normally can get to Act 4. Act 4
+> is just a fire, and the final skate park (the one that Trazyn is
+> hiding), which has a boss fight with Velvet.
+>
+> So you can get up to two Dark God blessings per act so your last Dark
+> God's blessings come in Act Four. The skate park has you fighting
+> Velvet, but she has such low HP that you're basically just going to
+> clobber her in one turn, so the implication is that you need to be doing
+> tricks. And since you can get the final two blessings of the Dark Gods
+> at the campfire right beforehand (and when I say campfire it doesn't
+> actually mean campfire), I'm just doing the Dark Souls thing of calling
+> any rest area a campfire or bonfire. You have to clear them in a single
+> turn because you're going to be doing so much damage that you just wipe
+> Velvet and the Bailiff off the board. But basically you have to do the
+> Emperor a double Emperor's Own, which will clear two debt. The game
+> shouldn't say this 100% but in Act One if you ever have two debts and
+> you have the 720 or multi-trick equivalent from other tricks, then it
+> says, "Land X more to clear debt, to clear both debts." And of course if
+> you have three deaths, you can land a triple. Generally this is going to
+> be very difficult. The final skate park is kind of set up for it.
+>
+> The final skate park has bonuses for every type of skate area. Also more
+> skate parks should be double. The symbols should be clear. The symbols
+> should be the same symbol as the trick: a flip could be a halfpipe
+> symbol and a spin could be a little circle or an arrow circle. It needs
+> to be visually less confusing. I'm thinking the bonuses are just like:
+> the grip bonus would be that every grip reduces the additional damage
+> that enemies do for being on your board , which should be exponential.
+> The first turn it's 2, then 4, then 8, then 16. It really pushes you to
+> not be on your board forever. grind bonus is just 3 blocks for every
+> grind. Flip is: every flip protects an additional symbol. Spin is Base
+> spin is +0.33. Instead of an extra quarter damage, it's an extra third
+> damage and then scaling the same way, so extra two-thirds thereafter.
+> Then there's an Ultimate Skatepark bonus, where playing two tricks of
+> the type in a turn, gives you an additional trick in that turn.
+>
+> So Velvet, once you beat her the first time, she goes down to 1HP. Then
+> when you hit her again basically a demon comes out because She's a demon
+> host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you
+> have a normal boss fight With the final, actual final, true boss, if you
+> have all eight blessings of the Dark Gods free and clear (and that
+> requires that you have them when she has 1 HP), you have to hit the
+> Emperor's own twice. You have to hit the 8x4. The bailiffs are, of
+> course, attacking you and doing the typical bailiff things Kind of weak
+> but they scale very quickly, basically punishing you for sticking around
+> too long, and then you still have the turn scaling.
+>
+> But if you can land the double Emperor's Own, then instead of attacking
+> Velvet in her 1 HP stage, you have the option to redeem her. Basically
+> because you just kicked the shit out of the Dark Gods, okay? You are the
+> equivalent of Grok and Mork beating up Nurgle. You skated that hard.
+> This is mostly convincing her that Chaos absolutely let her off easy
+> with an ironic gift instead of just the usual horrible mutations And she
+> absolutely should make use of it. And then you make out with her and
+> then it shows her in a naval officer's uniform as a drop pod ship pilot,
+> ferrying space marines to the battlefield.
+
+Rows LN598 to LN623. This is the spine of the mechanic from here on:
+where it differs from 5.53 to 5.58 it wins, and the faults 5.58 names
+are what the finished design must still not have. Both attempts of 5.58
+(the session's and Codex's) were rebuilt onto it. A number he gives
+while thinking aloud is a starting point; a name, an identity or a rule
+he states flat is kept.
+
+- **Each kind of trick has its own identity** (LN598), with cards and
+  relics that work with it. **Spin is damage** (LN604; his figures,
+  LN605, loose: a quarter more a trick, an immediate extra two times at
+  a 720, a half more a spin after). **Grind is Block** (LN607).
+  **Hands gives Grip** (LN609). **Flip prevents decay** (LN610).
+- **Hands is the kind, Grip is the count** (LN600). The kind called grab
+  is renamed Hands. Each Hands trick landed gives one Grip, a count of
+  its own shown beside the trick bar, which takes a hit that would wipe
+  her out.
+- **Decay** (LN599): every turn she stays on the board, the line loses
+  one trick of each kind it holds.
+- **Riding damage doubles** (LN619): foes do extra damage for every turn
+  she stays on her board (his figures: 2, 4, 8, 16), so no ride goes on
+  forever.
+- **The feat that clears a debt grows by act** (LN611, the sizes loose,
+  the names his): Act 1, a four of a kind or a Hat Trick (three
+  different kinds); Act 2, the 4x4 (four of a kind and one each of the
+  others); Act 3, the Emperor's Own Groove (four of each). **A double
+  feat clears two debts** (LN615), a triple three, and the screen says
+  how many more to land.
+- **Up to eight blessings a run, two an act** (LN612). So relics and
+  gifts are stronger (LN603; the Dark God's Wheels and the
+  damage-per-blessing one already feel right), there are many more
+  cards, and the game scales harder to much stronger last enemies
+  (LN601).
+- **Safe all the way loses** (LN602, every game): a player has to take
+  risks to build a deck strong enough to finish.
+- **Skate areas give bonuses by kind** (LN616), more of them two kinds,
+  the last park every kind (his sketch of the bonuses, LN618, loose).
+  **One symbol a kind, everywhere** (LN617, every game): an area's
+  symbol is its trick's symbol.
+- **Hovering a kind says what it is for** (LN606, loose) and links to
+  its wiki page.
+- **Act 4 and the secret ending** (LN613, LN614, LN620 to LN622): a
+  rest, then the last park, the one the collector hides, where Velvet
+  falls in a turn and stands at 1 health. Hit again, the thing in her
+  comes out and the true last boss follows. With all eight blessings
+  free and clear at that moment, a double Emperor's Own in one line (the
+  8x4), with the Bailiffs coming weak and growing fast, lets the skater
+  redeem her in place of the hit; they kiss, and she is last seen in a
+  naval officer's uniform flying a drop ship that carries the empire's
+  armoured knights to battle.
+
+He speaks in the terms of the setting he is parodying. The session's
+limit of 5.39 stands: in the game the collector is its own Lord
+Alabaster, and its gods, knights and ships are its own, under their own
+names. "The Emperor's Own Groove", "Hat Trick", "4x4", "Hands", "Grip"
+and "Ultimate" are his names for things in this game and are kept.
+
+### 5.60 Only Skating: a god for each kind; a blessing is usually a trap; build off the first designs (2026-12-19)
+
+> Oh and each type of trick corresponds to a different chaos god. Khorn is
+> spins, of course, because damage. Grind is nurgle because tanky. Flips
+> are slaanesh because it's the pursuit of sensation (they're the meta one
+> that helps you land more tricks). Hands are tzeentch; the grip mechanic
+> allows you to keep chasing tricks kind of like a doomed sorcerer's
+> pursit of forbidden knowledge.
+>
+> Taking a blessing is *usually* a trap. The secret ending is for if you
+> specifically build around it and have a strong deck. Agreed on the test;
+> you can have a test player for the endgame that is simply placed at the
+> endgame as though it played greedily and successfully.
+>
+> I think you can build off of the completed & nearly completed designs
+> because those are still going to be improvements over the current game!
+> My request is more to have more difficult/scaling clears of dark god
+> debt and gameplay that's more focused on tricks with deeper card and
+> artifact selection.
+
+The rows after LN623. Said when told that both first designs were kept
+and were being rebuilt onto 5.59.
+
+- **A god for each kind of trick.** Spin's is a god of slaughter, because
+  damage; grind's a god of rot who endures, because it is the tanky kind;
+  flip's a god of excess, the pursuit of sensation; Hands' a god of
+  schemes, because Grip lets her keep chasing tricks like a doomed
+  sorcerer after forbidden knowledge. A blessing is its god's. The
+  pairing and the reasons are his and are kept. By the session's limit of
+  5.39 the four are the game's own gods, with their own names, faces and
+  marks, each known at a glance as its kind; the four he named are not in
+  the game.
+- **A blessing is usually a trap, by design.** Building a strong deck
+  around the blessings is the hard road that ends in the secret ending.
+  This settles what 5.58 left open ("I don't know ... a mechanic that's
+  just solved"): the design is not asked to make a blessing a fair deal
+  for every deck.
+- **An endgame test player** (loose, every game): the late game may be
+  measured by a player placed there holding what a greedy run that went
+  well would hold, beside players who play whole runs.
+- **Build off the first designs.** They already improve on the game as it
+  stands. 5.59 is taken into them: its flat statements kept, its figures
+  tuned.
+- **What he asks above all:** harder, scaling clears of a debt; play that
+  is about the tricks; a deeper choice of cards and artifacts.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
@@ -2467,3 +3316,38 @@ where briefs disagree.
   2026-12-12.
 - **Pools:** about 100 reward cards and 50 to 60 relics. A run shows 25 to 35
   relics, so a pool of 30 would show nearly all of it every time.
+
+### 5.61 Where work runs once the connection is good; a newer playable build is hosted (2026-12-20)
+
+> okay; we have stable internet now, you can use this machine as a
+> controller. Do we need all 3 coordinators? can we put more work on a
+> single boat machine or buy smaller ones?
+>
+> In general I don't want you to stop workflows in a scenario like this,
+> where we're going from unstable->stable. When going stable->unstable
+> time is more important; instead let them complete and, once done, move
+> more of the work to our persistent build server and local machine
+
+> basically we should be using boat when load is spiking and we're
+> struggling to run everything locally, or when we have spotty
+> connections.
+
+> maybe boat phones and wiki is fine. IDK what the best practice is here!
+
+> when we have this scenario, [a status row: the hosted King Below is
+> `a87f8dc1b`, boat has a newer playable build] we should just host the
+> damn thing
+
+Said about 06:30 UTC, to a status report.
+
+- **Boat is for load spikes and poor connections.** Otherwise work runs
+  from the Mac as controller, with heavy jobs on the build server.
+- **Going from a poor connection to a good one, nothing is stopped.**
+  Each boat coordinator finishes what runs, reaches a handover point,
+  and its machine is parked. Going the other way, time matters more.
+- **The kit's machine (phones, the wiki in the game) carries on to the
+  end of its queue**; the gameplay coordinator hands over at the end of
+  A4 for the Beast and The King Below, Pelagic's at stop 1.
+- **A hosted game with a newer playable build is hosted at once.** The
+  browser check runs beside it, not before it. Done the same hour for
+  The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).

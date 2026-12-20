@@ -2,7 +2,7 @@
 // shell, a game the shell draws by the shell's parts, each game's records in its own folder.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
-import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan, tsProjects } from "./client.ts";
+import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -87,6 +87,75 @@ describe("pnpm gfx", () => {
       "node packages/shell/gfx/run.ts --game probe",
       "node loops/facts.ts --game probe",
     ]);
+  });
+
+  // The YARD kit (DESIGN 1.1): a client drawn in the phone form is played by a finger on a phone after its facts; a
+  // desk-only client's steps are the ones above, and a loop that draws some frames alone plays nothing.
+  it("plays a phone-form game on a phone after its facts, in Chromium and WebKit, and a desk game as before", () => {
+    const phone = "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit gfx/input/phone-";
+    expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-2)).toEqual(["node loops/facts.ts --game probe", phone]);
+    expect(commands(gfxPlan(shellG, [], () => false, () => [], false))).toEqual(commands(gfxPlan(shellG, [], () => false, () => [])));
+    expect(commands(gfxPlan(shellG, ["--tag", "page:fight"], () => false, () => [], true))).not.toContain(phone);
+  });
+
+  // The kit verifier's fault (round 2, 2026-12-19): Playwright matches a file filter against each spec's whole path, and
+  // the phone run's filter was `phone-`, so in a checkout whose path holds "phone-" (this unit's own worktree,
+  // .../harness-phone/...) the phone run ran every touch spec. Its filter names the specs' folder too.
+  it("plays the phone specs alone, wherever the checkout stands", () => {
+    const filter = new RegExp(gfxPlan(shellG, [], () => false, () => [], true).lanes.flat().at(-1)!.args.at(-1)!);
+    const specs = readdirSync(join(YARD, "packages/shell/gfx/input")).filter((f) => f.endsWith(".touch.spec.ts"));
+    for (const root of ["/w/yard", "/w/harness-phone/yard", "/w/phone-lab/yard"]) {
+      const ran = specs.filter((f) => filter.test(`${root}/packages/shell/gfx/input/${f}`));
+      expect(ran.sort(), root).toEqual(specs.filter((f) => f.startsWith("phone-")).sort());
+    }
+    expect(specs.filter((f) => f.startsWith("phone-")).length).toBeGreaterThan(0);
+  });
+
+  // The verifier's fault, 2026-12-19: `pnpm gfx` and `pnpm full` read a client's forms off its module in Node before any
+  // step, and a client that would not load there (its art folder missing) killed the loop with a stack trace before the
+  // typecheck or the build could say why. Now it is said in a line and the phone run is planned.
+  it("plans the phone run for a client whose module will not load in Node, and says why in one line", async () => {
+    const broken = { ...shellGame, client: "yard/games/probe/client/no-such-module.ts" };
+    const got = await phoneOf(broken, undefined, null);
+    expect(got.phone).toBe(true);
+    expect(got.note).toMatch(/^probe's client did not load in Node to say its forms \(.+\): the phone run is planned, and the steps before it say why$/);
+    expect(got.note).not.toMatch(/\n/);
+    expect(await phoneOf(shellGame, async () => ({ forms: ["desk"], files: [] }), null)).toEqual({ phone: false, note: null });
+    expect(await phoneOf(shellGame, async () => ({ forms: ["desk", "phone"], files: [] }), null)).toEqual({ phone: true, note: null });
+  });
+
+  // The kit verifier's fault (round 2, 2026-12-19): reading the forms loaded the client's whole module graph through vite
+  // on every `pnpm gfx` and `pnpm full`, dry runs included: a dry run went from 0.12 s to 0.9-2 s (7 s under load). The
+  // forms are kept beside the game's caches with the size and time of every file the client was loaded from, and read
+  // again only when one of those changed.
+  it("keeps a client's forms between loops, and reads them again when a file the client was loaded from changes", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-forms-"));
+    try {
+      const view = join(dir, "view.tsx");
+      writeFileSync(view, "export const forms = ['desk', 'phone'];\n");
+      const cache = join(dir, "cache", "forms.json");
+      let loads = 0;
+      const load = async () => {
+        loads++;
+        return { forms: readFileSync(view, "utf8").includes("phone") ? ["desk", "phone"] : ["desk"], files: [view] };
+      };
+      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: true, note: null });
+      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: true, note: null });
+      expect(loads, "the second loop reads the kept forms").toBe(1);
+      writeFileSync(view, "export const forms = ['desk'];\n");
+      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: false, note: null });
+      expect(loads, "a changed file reads the client again").toBe(2);
+      expect(await phoneOf({ ...shellGame, client: "yard/games/probe/client/other.ts" }, load, cache)).toEqual({ phone: false, note: null });
+      expect(loads, "another client module reads it again").toBe(3);
+      await phoneOf(shellGame, load, cache);
+      expect(loads).toBe(4);
+      rmSync(view);
+      let again = 0;
+      await phoneOf(shellGame, async () => (again++, { forms: ["desk"], files: [] }), cache);
+      expect(again, "a file gone reads it again").toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

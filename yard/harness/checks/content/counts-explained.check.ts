@@ -25,7 +25,11 @@
 // T4-counts-reading): a count is taken away on every step it stands, so a move that lands on a later step (the next
 // model a count sizes, built in the foes' turn) shows on that step when it is one the runs take; a count whose every
 // move lands where no step of the runs reaches shows nothing and fails, and its module makes the move land on a step a
-// run takes (size the model as the count rises) or the count leaves the screen.
+// run takes (size the model as the count rises) or the count leaves the screen. A count whose work lands turns after the
+// step it is taken away on (delve's noise: a mark passed as a turn ends wakes an arrival that comes a turn or two later;
+// ask delve A3-counts-later) has its module state how many (core CountDef.lands), and the reading follows the fight it
+// was taken away on along the plays as made through those turns, reading what each later step moved; past them it is
+// blind as before.
 
 import type { CountMove } from "../../../packages/core/src/index.ts";
 import type { CountSeen } from "../../../packages/sim/src/index.ts";
@@ -52,6 +56,7 @@ const MOVE_SAID: Readonly<Record<CountMove, string>> = {
   play: "lets a play be made or refuses it",
 };
 const GATE_SAID = { card: "as a card is played", "turn-end": "at the turn's end", foes: "in the foes' turn", "turn-start": "as the next turn starts" } as const;
+const turns = (n: number): string => (n === 1 ? "1 turn" : `${n} turns`);
 
 /** The move play shows most, of those that are a count's own (another count moving, or a play refused, follow from them). */
 export const mainMove = (c: CountSeen): CountSeen["moves"][number] | undefined => c.moves.filter((m) => m.move !== "count" && m.move !== "play")[0] ?? c.moves[0];
@@ -79,6 +84,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "band",
+  holds: { stage: false, why: "a count unexplained; the game plays" },
   target: "counts.explained",
   stages: ["T5", "A2", "A3", "A4", "A6", "F1"],
   plants: ["content.count-idle"],
@@ -113,7 +119,7 @@ const check: Check = {
       if (c.moved < counts.runs * line)
         fault(
           "content.count-shows-nothing",
-          `it stood in ${c.stood} fights of ${counts.runs} runs and showed what it does in ${c.moved} (taken away on ${c.tried} steps, the step went otherwise in ${c.moved} fights): a person plays a run and does not see what it is for. It says: "${c.says}"`,
+          `it stood in ${c.stood} fights of ${counts.runs} runs and showed what it does in ${c.moved} (taken away on ${c.tried} steps${c.lands === undefined ? ", the step" : ` and followed ${turns(c.lands)} past the next turn's start, the fight`} went otherwise in ${c.moved} fights): a person plays a run and does not see what it is for. It says: "${c.says}"`,
           "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen",
         );
       for (const why of contradictions(c)) fault("content.count-says-otherwise", `"${c.says}" ${why}`, "say what play shows, or make it do what it says");
@@ -124,7 +130,7 @@ const check: Check = {
     const examined = counts.counts.length;
     const evidence = [
       `${counts.runs} Hard runs (${counts.arm}), ${counts.fights} fights; ${examined} counts declared${undeclared.length > 0 ? `; ${undeclared.join(", ")} declares none` : ""}`,
-      ...counts.counts.map((c) => `${said(c)}: stood in ${c.stood} fights, raised by ${c.raised.card} fights' cards and ${c.raised.turn} fights' turns, showed what it does in ${c.moved}${c.with === undefined ? "" : ` (with ${c.with.join(", ")} in the deck)`}${mainMove(c) === undefined ? "" : `, most ${MOVE_SAID[mainMove(c)!.move]} ${GATE_SAID[mainMove(c)!.when]}`}`),
+      ...counts.counts.map((c) => `${said(c)}: stood in ${c.stood} fights, raised by ${c.raised.card} fights' cards and ${c.raised.turn} fights' turns, showed what it does in ${c.moved}${c.lands === undefined ? "" : ` (followed ${turns(c.lands)} past the next turn's start)`}${c.with === undefined ? "" : ` (with ${c.with.join(", ")} in the deck)`}${mainMove(c) === undefined ? "" : `, most ${MOVE_SAID[mainMove(c)!.move]} ${GATE_SAID[mainMove(c)!.when]}`}`),
       ...lines,
     ].join("; ");
     return {

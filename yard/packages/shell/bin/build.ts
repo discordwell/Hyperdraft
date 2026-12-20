@@ -1,7 +1,8 @@
 // `pnpm client:build [--game <id>]`: builds the client the game's manifest names (packages/core/src/manifest.ts
 // `clientOf`). A client with its own build runs that build where it is, as before the shell (the first game's writes
 // its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/, with its
-// save-format.json beside the page (`writeSaveFormat`).
+// save-format.json beside the page (`writeSaveFormat`) and, for a game that names its terms (its wiki/terms.ts), the
+// wiki's words as wiki/ask.json (`writeShellAsk`; packages/wiki/src/ask.ts).
 //
 //   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
 
@@ -52,6 +53,18 @@ export async function writeSaveFormat(m: Manifest, dist: string): Promise<ShellS
   return format;
 }
 
+/**
+ * Writes `<dist>/wiki/ask.json` for a game the shell draws that names its terms (packages/wiki/bin/ask.ts): the whole of
+ * what its wiki says, which the pages in the game and the site's ask endpoint read beside the page. A game without terms
+ * gets no file. Its path, or null.
+ */
+export async function writeShellAsk(m: Manifest, dist: string): Promise<string | null> {
+  const { loadTerms } = await import("../../wiki/src/load-terms.ts");
+  if ((await loadTerms(m)) === null) return null;
+  const { writeAsk } = await import("../../wiki/bin/ask.ts");
+  return writeAsk(m, dist);
+}
+
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
 
@@ -72,12 +85,15 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format; throws on a failure. */
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format and its ask file; throws on a failure. */
 export async function buildClient(m: Manifest): Promise<BuildCommand> {
   const b = buildCommand(m);
   const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
   if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
-  if (clientOf(m)?.kind === "shell") await writeSaveFormat(m, b.dist);
+  if (clientOf(m)?.kind === "shell") {
+    await writeSaveFormat(m, b.dist);
+    await writeShellAsk(m, b.dist);
+  }
   return b;
 }
 

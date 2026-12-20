@@ -12,6 +12,7 @@ const check = (over: Partial<Check> = {}): Check => ({
   rows: ["T1"],
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "loop", why: "a toy gate" },
   stages: ["A1"],
   plants: ["t.x"],
   run: async () => {

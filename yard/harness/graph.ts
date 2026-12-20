@@ -49,6 +49,16 @@ export type Stage = {
    */
   readonly clientFollows?: true;
   /**
+   * Its work adds what the game's client draws one by one (the pool's cards), and its gate reads the client's pages
+   * (`page.every-card-renders`, `page.says-true`). Where the game's client is a module in the game's own folder, a client
+   * that draws its members by hand (guard.ts `heldClient`), a member it adds may need a drawing of its own there, so the
+   * stage holds the client's folder beside its lanes' paths, and its brief says to draw what it adds (ask A3-pool-draws,
+   * 2026-12-18: the second game's pool wrote 12 client files and changed 18 so its gate's pages drew every new card, and
+   * its end was refused on path.outside alone). Its rules do not change the view the client reads, so unlike
+   * `clientFollows` its gate does not run the client's suite, and a step back's note does not go to it.
+   */
+  readonly clientDraws?: true;
+  /**
    * Needs whose own rounds send this stage round only when they change the core mechanic: the plan's promises or the
    * modules' contract (LN381, 2026-12-14: "If you are changing a core mechanic, like in the Beast, you would have to
    * change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for
@@ -95,7 +105,7 @@ export const STAGES: readonly Stage[] = [
   stage({ id: "A1", title: "rules and engine", phase: "act1", lanes: GAMEPLAY, needs: ["T8", "T5"], work: ["build"], gate: "the engine and text groups (6.4)", back: { to: "T3", bound: 1 }, clientFollows: true }),
   stage({ id: "A2", title: "the pilot learns it", phase: "act1", lanes: GAMEPLAY, needs: ["A1"], work: ["job", "solo"], gate: "the pilot uses each mechanic action when it is plainly right; the 'used the wrong way' list is empty", back: { to: "A1", bound: 1 } }),
   // Its fix rounds are its critics and a revision (ROLE_SHAPE), not the author shape's fix seat.
-  stage({ id: "A3", title: "the pool", phase: "act1", lanes: GAMEPLAY, needs: ["A2"], work: ["several", "author"], gate: "checkGame returns no gating fault; the fire census; caps removed by default (5.5)", fix: ["critics-revision", "critics-revision"] }),
+  stage({ id: "A3", title: "the pool", phase: "act1", lanes: GAMEPLAY, needs: ["A2"], work: ["several", "author"], gate: "checkGame returns no gating fault; the fire census; caps removed by default (5.5)", fix: ["critics-revision", "critics-revision"], clientDraws: true }),
   stage({ id: "A4", title: "the acts, rough", phase: "act1", lanes: GAMEPLAY, needs: ["A3"], work: ["author"], gate: "the encounter and story checks (6.2, 6.5); whole runs complete for random and greedy on both difficulties", back: { to: "A3", bound: 1 }, clientFollows: true }),
   stage({ id: "A5", title: "get good", phase: "act1", lanes: GAMEPLAY, needs: ["A4"], work: ["job", "solo"], gate: "the certificate (4.4); the mechanic ablation", loop: "getting-good", end: "degraded", back: { to: "A3", bound: 1 } }),
   stage({ id: "A6", title: "tune Act 1 on Hard", phase: "act1", lanes: GAMEPLAY, needs: ["A5", "A4"], work: ["tune-round"], gate: "the Act 1 bands of 5.2", loop: "tuning" }),

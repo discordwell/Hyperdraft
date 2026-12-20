@@ -1,6 +1,6 @@
 {
-  "//": "Beast's art tables (games/beast/art/tables.ts), as games/four-dollars/art and games/delve/art have their own projects.",
+  "//": "Beast's art tools: the art tables (tables.ts) and the composed screens (screens.ts, which runs code in the page and so needs the DOM's types), as games/four-dollars/art and games/delve/art have their own projects (T7, the screens unit, 2026-12-11).",
   "extends": "../../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "lib": ["es2023", "dom", "dom.iterable"], "types": ["node"] },
   "include": ["*.ts"]
 }

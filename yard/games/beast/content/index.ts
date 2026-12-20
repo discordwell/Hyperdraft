@@ -16,14 +16,17 @@ import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { CASES, COLD_OPENS, FLAGS, HARD, casesOf } from "./fights.ts";
-import { CORNERED, COUNTED, PREFIX, STARSTRUCK, fightId, trophyId } from "./keys.ts";
+import { INTRO } from "./intro.ts";
+import { CORNERED, COUNTED, PREFIX, fightId, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { NAN_THREE, RELICS } from "./relics.ts";
+import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
 
 export { PREFIX };
+// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
+export { examples } from "../examples/index.ts";
 
 /**
  * The hard setting's junk (core `hardJunk`), added to the starter on Hard: a card that does nothing, the host's worst
@@ -75,8 +78,15 @@ const economy: Economy = {
   // Nan's hatch sells cards and trophies and takes one off his hands (12.2: "Nan's stock: prize money"). Two trophies a
   // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81).
   fence: { cards: 5, relics: 2, halfPrice: 0 },
-  offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
-  rarePity: { start: 0, perCommon: 0 },
+  // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
+  // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
+  // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
+  // draws a boss's reward from its "rare" slots.
+  offerOdds: { normal: { common: 5500, uncommon: 3800, rare: 700 }, elite: { common: 3500, uncommon: 4500, rare: 2000 } },
+  // The rare pity (B5.14-rarity-boss, synthesis 12.4): a point more of a rare for each common offered, from the odds as
+  // stated, back to them when a rare is offered. The reference starts its pity five points under its odds; this pool's
+  // 7 is the synthesis's fight rate, so the pity starts at it.
+  rarePity: { start: 0, perCommon: 100 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
@@ -87,8 +97,12 @@ const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  // Ruth reads one card its page at a Rest room (story 6.4; 12.3).
-  studyUpgrades: 1,
+  // Ruth reads three cards their pages at a Rest room (story 6.4; 12.3). T5 r9 (looker-rules finding 5; LN319, LN77): at
+  // one, the strongest player read on 4 of 352 days off, for on Hard nothing heals between fights and a rest's three
+  // tenths beat one better face at every health; forced to read, it won 32.5 points fewer runs. At three it reads on
+  // 40 of 354, when its health can spare it, and wins +2.5 [+0.7, +4.3] points more runs than at one (at two, 24 and
+  // +1.0 [-0.2, +2.2]): a choice with two answers.
+  studyUpgrades: 3,
   hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
 
@@ -164,9 +178,19 @@ const content: Content = {
   starterDeck: STARTER.map(kindId),
   hardJunk: BUFFERING.id,
   map: PLAN,
-  // Nan's three things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run
-  // offers them there, after the first fight's own rewards, under `words.opening`.
-  firstChoice: { at: "firstFight", relics: NAN_THREE.map(trophyId) },
+  // Nan's things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run offers
+  // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
+  // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
+  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
+  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
+  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
+  leaveRelics: "any",
+  // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
+  // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
+  intro: INTRO,
+  // The Beast's lines in a scene are his words, under his name, as the intro and the rooms draw them; no line of the
+  // plan's scenes is narration (T5 r9, looker-screen S3, looker-first-timer F6: "Ruth! You came back." read as hers).
+  narration: "marked",
 };
 
 /**
@@ -194,7 +218,9 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
-  dayOffAction: { rest: "rest", study: "read", fence: "shop" },
+  // T5 r7, looker-first-timer F8: "read" beside "rest" did not say it makes a card better, as the map's stop says.
+  // A3 r1 fixer: no count here, for Reading Glasses makes it four; the map's stop says how many (core map.ts doesSays).
+  dayOffAction: { rest: "rest", study: "read: make cards better", fence: "shop" },
   // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
   finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
@@ -212,16 +238,28 @@ const words: Partial<Words> = {
   goal: "one",
   // LN161 (ask T7-junk-words): the hard setting's junk says why it is in the deck.
   hardJunk: "Hard puts it in your deck, and Nan never takes it out.",
-  // LN229 (asks T5-status-count, T7-shaken-count): Starstruck is on or off; Cornered and the count are what they add.
-  statusCounts: { [STARSTRUCK]: "none", [CORNERED]: "adds", [COUNTED]: "adds" },
+  // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
+  // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
+  // says a count.
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
+  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
+  foeRecovers: "gets back",
+  // Promise 14 (T5 r5, LN255): the shop keeps the last of each kept card, and her page says why.
+  keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
   toldBy: "hero",
   // LN229 (ask T7-unknown-ahead): every Unknown room of the probe deals a fight (content/fights.ts, kind `odd`).
   unknownHolds: "a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
   opening: "Nan has kept these for sixty years. Take one:",
+  // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
+  // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
+  exhaust: "Used up",
+  // Where the turn can end two ways (a short cage: hold the door, or let it burst), the forecast holds for the burst, and
+  // Incoming says so (T5 r9, looker-screen S1; ask T4-incoming-hold, the text's half answered by Words.plainEnd).
+  plainEnd: "if you let the cage burst",
 };
 
 /**

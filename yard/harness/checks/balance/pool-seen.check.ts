@@ -28,6 +28,7 @@ const check: Check = {
   gameRows: true,
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a balance measure; tuning takes it" },
   stages: ["A3", "A6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "pool.count-on",

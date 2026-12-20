@@ -5,7 +5,7 @@ import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Gam
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CardData, CardGroup, CaseData, Route, RouteRole, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, TROPHY_KEYS } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 
@@ -17,7 +17,8 @@ const extra = (o: Obj, known: readonly string[]): string | null => {
   const k = Object.keys(o).find((x) => !known.includes(x));
   return k === undefined ? null : `has a key the cage does not read: ${k}`;
 };
-const ROLES: readonly RouteRole[] = ["reader", "maker"];
+/** A route card's parts in its route (A3 r1: the fixer's F2 roles). */
+const ROLES: readonly RouteRole[] = ROUTE_ROLES;
 
 /** A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number, and nothing else. */
 export function readThing(raw: Json | undefined): ThingData | string {
@@ -131,7 +132,7 @@ function allOps(effect: readonly Op[]): Op[] {
   return effect.flatMap((o) => (o.op === "if" ? [o, ...allOps(o.then), ...allOps(o.else)] : o.op === "delay" ? [o, ...allOps(o.effect)] : [o]));
 }
 
-/** The starter's three kept cards (2.2, promise 14): Nan never takes them out. */
+/** The starter's three kept cards (2.2, promise 14): Nan never takes the last of each out. */
 const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne"];
@@ -154,7 +155,8 @@ function starterFaces(game: Game): CardFace[] {
  */
 export function undoBounds(game: Game): { readonly fright: number; readonly bars: number } {
   const faces = starterFaces(game);
-  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
+  // A Fright on every loose thing lands on the one too (T5 r9: Hello, Everybody! frightens every loose thing 2).
+  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "scareLoose" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
   const hand = game.content.tuning.draw ?? 5;
   return {
     fright: onOne.slice(0, hand).reduce((a, b) => a + b, 0),
@@ -276,7 +278,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
   for (const k of KEPT) {
     const def = cards[kindId(k)];
     if (def === undefined) fault("card", `cards.${kindId(k)}`, `the starter's kept card ${k} is not in the game: every deck builds a cage, calms it and frightens the room with it (2.2)`);
-    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes it out (2.2, promise 14)`);
+    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes its last copy out (2.2, promise 14)`);
   }
 
   // ---- statuses: none counts turns (promise 25); the cage's three are stated ----

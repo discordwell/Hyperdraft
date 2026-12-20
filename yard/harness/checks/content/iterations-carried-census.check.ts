@@ -47,6 +47,7 @@ const check: Check = {
   rows: ["LN20"],
   level: "data",
   cls: "advisory",
+  holds: { stage: false, why: "a census" },
   stages: ["T0", "F8"],
   plants: ["content.lesson-kept-to-one-game"],
   async run(_game, ctx): Promise<Verdict> {

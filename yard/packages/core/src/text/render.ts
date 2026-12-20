@@ -78,7 +78,7 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
-  return mechCardText(tc.game, def, tier) ?? cardText(tc, def, tier > 0, body);
+  return mechCardText(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**

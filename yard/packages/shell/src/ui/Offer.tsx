@@ -6,7 +6,9 @@
 // pointed at.
 
 import type { CSSProperties } from "react";
+import { useForm } from "../app/box.ts";
 import type { ActionKey } from "../engine.ts";
+import { PHONE, pressRoom } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton } from "./Button.tsx";
 import { RulesText } from "./card/Card.tsx";
@@ -25,6 +27,13 @@ const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overf
 
 /** The widest a thing offered stands, by how many stand in the row: one wide, two and three narrower (the first game's). */
 export const offerWidth = (n: number): number => (n <= 1 ? 380 : n === 2 ? 340 : 300);
+/**
+ * On a phone (`box.form === "phone"`): a thing offered is drawn as a row, its picture beside its words, about 90 to 120
+ * high; three side by side in a phone's width, each this wide at most.
+ */
+export const phoneOfferWidth = (n: number): number => (n <= 1 ? 420 : n === 2 ? 340 : 280);
+/** The largest a thing offered's picture is drawn on a phone. */
+const PHONE_OFFER_PICTURE = 88;
 
 /**
  * A thing offered: its picture, name and what it does, the button that takes it (`actionKey`; null: it cannot be taken
@@ -32,6 +41,29 @@ export const offerWidth = (n: number): number => (n <= 1 ? 380 : n === 2 ? 340 :
  */
 export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties }) {
   const tip = useTip(props.take);
+  const phone = useForm() === "phone";
+  // On a phone, held landscape, the page is short: the picture stands at the left of the words, not over them.
+  if (phone) {
+    const pic = Math.round(Math.min(PHONE_OFFER_PICTURE, props.width * 0.32));
+    return (
+      <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
+        <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ flex: 1, display: "flex", flexDirection: "row", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: PHONE.tap, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+          <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+            <Art artKey={props.thing.picture} w={pic} h={pic} fit="contain" />
+          </span>
+          <span className="col" style={{ gap: 4, minWidth: 0 }}>
+            <span className="display" style={{ fontSize: "var(--fs-md)" }}>
+              {props.thing.name}
+              <span style={UNSEEN}>: </span>
+            </span>
+            <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+              <RulesText text={props.thing.text} size={14} tips={true} />
+            </span>
+          </span>
+        </ActionButton>
+      </div>
+    );
+  }
   const pic = Math.round(Math.min(160, props.width * 0.5));
   return (
     <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
@@ -58,8 +90,20 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
 export function ThingHeld(props: { readonly thing: Thing; readonly size?: number }) {
   const tip = useTip({ title: props.thing.name, line: props.thing.text });
   const size = props.size ?? 24;
+  const look: CSSProperties = { display: "inline-block", width: size, height: size, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" };
+  // On a phone it is tapped for its words: a tap's room round the picture, which is drawn as on desk, where it stood.
+  if (useForm() === "phone") {
+    const room = pressRoom({ w: size, h: size });
+    return (
+      <span {...tip} role="img" aria-label={props.thing.name} data-held={props.thing.picture} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none", padding: room.padding, margin: room.margin }}>
+        <span style={look}>
+          <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />
+        </span>
+      </span>
+    );
+  }
   return (
-    <span {...tip} role="img" aria-label={props.thing.name} data-held={props.thing.picture} style={{ display: "inline-block", width: size, height: size, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+    <span {...tip} role="img" aria-label={props.thing.name} data-held={props.thing.picture} style={look}>
       <Art artKey={props.thing.picture} w={size} h={size} fit="cover" />
     </span>
   );

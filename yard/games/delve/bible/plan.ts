@@ -30,47 +30,64 @@ import { story } from "./story.ts";
  * (Light the Room and Struck Lode are not dealt first). T5 r8's fixer (2026-12-11; the run's results/T5/r8/p1/fixer.md)
  * rewrote 5 and 33 again (Light the Room leaves its block after the Work it is set, its retune on LN109's starter, LN88,
  * LN102), 28 and 29 by forks mason-blow (strike-base; T5 r9 wrote back strike-whole) and temper-step (two-a-step), and
- * 34 with its reading.
+ * 34 with its reading. A3 r1's integrator (2026-12-12; synthesis 12.4, the referee's findings 3 and 7) rewrote 4 (Hone's
+ * kept tier), 5 and 12 (Temper keeps its block; Light the Room reads the lights), 13 (the found cards' draw), 18 (a wall
+ * that lies flat), 20, 25 (separate hits; a footing), 28 (every Fold counts; every wall), 29 (Temper as B1), 32 (the
+ * counts that rise) and 33 (Light the Room as LN167 R2 left it).
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
   "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
-  "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+  "\"Gains a tier\" lasts this Work, stacks, and has no top; a tier Hone gives the next card lasts the fight.",
+  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; Temper keeps its block for the fight; a thing set beside the course (a Lampstone, a Glowworm Jar, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
   "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
   "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
   "`noise` writes none of `course`'s state, and charges once.",
-  "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
-  "The draw is two more than the course's blocks.",
+  "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
+  "The draw is two more than the course's blocks, and one more for every four different cards found on the way.",
   "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
   "Everything heard goes on to the act's count: what was dug and what a spike rang.",
   "`progress` never falls.",
   "Each keeper's thing takes one thing off the King's side.",
-  "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+  "A wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next fire.",
   "A thing built on the last block covers the face.",
   // T5 r9 (2026-12-11; looker-rules R2, looker-first-timer F3; LN88, LN90): a spike first only where the deck holds what
   // it counts, the Fold with a wall, no second of its kind and no light that lights nothing.
   // T5 r10 (2026-12-11; looker-rules R3, LN111): of two that count alike, the higher tier, since the larger Fold counts.
-  "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+  "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card.",
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
   "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
-  "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
+  "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, a footing laid to its left in that Work among them: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
-  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
-  "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
+  // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does.
+  "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1) tiers higher, k the worked edges to its right (Keld's Heirloom, an edge laid with Keld's Mark, an edge laid to the right of an Anvil, or one Hone lifted); no metal works an edge; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
-  "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
-  "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
-  "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+  // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
+  "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",
+  "Doing a thing twice is better than doing it once: the Cairns', the walls', the worked edges' and the lights' counts rise, so the second of a kind adds more than the first, and the third more again.",
+  // The A3 r1 fixer (2026-12-12; bold.spike-proved): Light the Room is no light, so it counts only the lights beside it.
+  // A3 r2 fixer (the referee's F18): it reads the lights standing (the true-text C10), not those set this fight.
+  "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it rings at every Work and lifts every card laid a tier for each step of the lights standing, from the second; it is no light, so it never counts itself or another Light the Room.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
+  // A3 r1 (the integrator, 2026-12-12; synthesis 12.4's added promises, L52-examples): the pool's own, each shown by
+  // the test its title names.
+  "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
+  // A3 r2 (the true-text C10): the count reads the lights standing, not a tally of those set.
+  "A light counts where it stands, on the course or beside it, for every card that counts the lights standing.",
+  "A thing that counts two counts two, and a footing counts as one of its kind for the cards to its right in the Work it is laid in.",
+  "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
+  "No reward offer holds a card of the starter's kinds.",
+  "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",
+  "The course has no top: a prop always adds its blocks.",
 ] as const;
 
 export const plan: Plan = {
@@ -81,14 +98,27 @@ export const plan: Plan = {
     // The recurring cast and the three bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss").length + story.cast.filter((p) => p.role === "villain").length,
-    // Five archetypes, three of them roads (17.2, 17.6): cairn, mason and edge hold a road; lamplight and lode hold cards.
-    archetypes: 5,
-    roads: 3,
+    // A3 r1 synthesis (2026-12-12; the run's results/A3/r1/p0/synthesis.md): six archetypes, each a road whose scaler
+    // reads a count the player lays (cairn: Cairns standing; mason: walls; edge: worked edges; lamplight: lights set;
+    // lode: ore dug; quarry: Cracks on foes). The pool's sizes are the decided pool's, every one a draft number; the
+    // harness's content plan is the target `content.counts`.
+    archetypes: 6,
+    roads: 6,
+    // The spikes: Raise the Fold, Temper, Light the Room, Struck Lode.
     spikes: 4,
-    // The first morning's offers (content/seeds.ts).
+    // The first morning's offers (content/seeds.ts): three of the six scalers, drawn by the run's key (bold B10; ask
+    // A3-seeds, A3 r2). The players' measured seeds stay the three roads' (content/seeds.ts `SEEDS`).
     seeds: 3,
     seamsPerFight: 1,
     promises: PROMISES.length,
+    // Reward cards, the starter's six kinds and Hard's Rubble not among them. A3 r2: three of the four that waited on asks
+    // are in (LN359: Dig In, Counterweight, Break Guard) and Hook is held out (`unfired`), and the Anvil is added (bold R2):
+    // 100 dealt and Hook, 101 (the A3 r2 referee's F18).
+    cards: 101,
+    // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55.
+    relics: 55,
+    // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
+    statuses: 5,
   },
   mechanics: { defining: "course", risk: "noise" },
   // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
@@ -101,16 +131,43 @@ export const plan: Plan = {
     [SCALES.toppled]: /wall to the left: hit .* for their health/,
     [SCALES.turns]: /\d+ more each time it fires/,
   },
-  // Section 7 and 17.2: five systems; the first four multiply inside one Work.
+  // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
+  // Work.
   growth: [
-    "the course's length: four, five, six blocks by place, and props in a fight",
+    "the course's length: four, five, six blocks by place, and props and keepsakes in a fight, with no top",
     "the ladder: a card's tier, raised at the forge, the last step a jump",
     "the row: next and to the right, fire twice and gain a tier",
-    "what a road counts: the Cairns standing for Drive Home, the drystone walls standing for Raise the Fold, the worked edges laid for Temper, each count rising",
+    // A3 r2 fixer (the referee's F18): the counts as the pool now reads them.
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the worked edges to Temper's right, the lights standing for Light the Room, the ore dug beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
+    "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",
   ],
-  archetypes: ["cairn", "edge", "mason", "lamplight", "lode"],
+  // A3 r2 fixer (the referee's F5; B5.24-routes, LN44): the roads the routes measure reads with no arranged route, and
+  // why. The lode's route is Struck Lode's, which starts by itself and is kept as built (LN80, `kept`): Burst the Vein
+  // rides it, since the ore beyond the seam's own comes a dig or two a Work. The quarry's Feather and Plug and the lode's
+  // diggers make noise, and the routes measure's fights scale the foes the noise wakes with the rest (every foe's health
+  // ten times), so a mark costs its pilot ten times what it costs in play and it lays no noisy card: Feather and Plug laid
+  // in 0 of 70 hands that held it, and in 34 of 70 with the woken foes at their own health (ask A3-stress-arrivals).
+  archetypes: ["cairn", "edge", "mason", "lamplight", "lode", "quarry"],
   // The house's services (story 6.2): the bunk, Keld's forge, Tansy at the door, and one thing built on the house an act.
   hub: ["the bunk", "the forge", "Tansy at the door", "the thing built on the house"],
   promises: [...PROMISES],
+  // LN80 (the owner, 2026-12-11): "Struck Lode stays as it is: weak in a fight and sound as a source of ore". LN226 and
+  // ask A3-kept-verdict (2026-12-17, A3 r2): the bold checks list its faults apart with the row.
+  kept: { delve_lode: "LN80" },
+  // The integrator (A3 r1, 2026-12-12; the referee's finding 16): the decided cards and keepsakes held out of the pack
+  // until a harness ask lands, each with the ask; no player is offered one, so none fires. content.fire-census reads it.
+  unfired: {
+    // A3 r2: core's moveEnemy (ask A3-move-foe, answered) moves a foe with no event, and the fire census's Tier 0 check
+    // read a step's events not adding up to its state on 85 of 114 steps that laid Hook.
+    delve_hook: "held out until ask A3-move-foe-event: core moveEnemy moves a foe with no event, so a step's events do not add up",
+    delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
+    delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
+    delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",
+    delve_ration: "held out until ask A3-run-keepsakes: no relic hook sizes a rest",
+    delve_scale: "held out until ask A3-run-keepsakes: no relic hook prices the trader",
+    delve_tongs: "held out until ask A3-bench-keepsakes: no relic hook changes what Keld's bench gives",
+    delve_goodstone: "held out until ask A3-bench-keepsakes: no relic hook changes what Keld's bench gives",
+  },
 };

@@ -1,0 +1,55 @@
+{
+  "job": {
+    "stage": "T6",
+    "round": 3,
+    "game": "only-skating",
+    "what": "only-skating's kept style (art-runs/yard-only-skating/final/vigil) measured against its references: hue, vibrancy, busyness",
+    "complete": true,
+    "chunks": 1,
+    "bill": {
+      "arms": 1,
+      "fixed": 70,
+      "of": "pictures of the kept style",
+      "estimateThreadHours": 0.03888888888888889,
+      "measuredThreadHours": 0.00007583333333333334,
+      "wallHours": 0.00007583333333333334
+    }
+  },
+  "chunks": [
+    {
+      "id": "style",
+      "file": "../../../jobs/T6/r3/p1/style.json"
+    }
+  ],
+  "measured": [
+    {
+      "batch": "vigil",
+      "verdict": "pass",
+      "pictures": 70,
+      "refs": "references: docs/yard/only-skating/style/references.json (the game's, named by its manifest's art)",
+      "unnamed": [],
+      "parts": {
+        "hue": {
+          "state": "pass",
+          "examined": 58,
+          "value": 0.007901724137931037,
+          "line": "hue spread: red plus orange 0.8% of the cast's pixels, against the references' 9.8% (52 grimdark: the grim dark far future, dark, heavy, worn and menacing, with the weight, grit and cinematic light of the fan film's finish, drawn in code in the game's own designs and read against the research's references (the finish, the eighties, the cathedral, the bowl, the skate game, the table)): pass"
+        },
+        "vibrancy": {
+          "state": "pass",
+          "examined": 58,
+          "value": 10.145862068965517,
+          "line": "vibrancy: chroma 10.1 (references 6.6 to 22.9), strong colour 12.4% (floor 10.9%, style vigil): pass"
+        },
+        "busyness": {
+          "state": "pass",
+          "examined": 4,
+          "value": 0.0467,
+          "line": "busyness: the busiest plate's band 4.7% (bg.front.trench), against the accepted screens' 6.6%; 0 of 4 over: pass"
+        }
+      }
+    }
+  ],
+  "decisions": [],
+  "sig": "fff7420ff938c518d25189a078ec1b19f157401509eda982bb37f7e110233fe0"
+}

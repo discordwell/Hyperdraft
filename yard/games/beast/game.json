@@ -12,13 +12,19 @@
     "run": "art-runs/yard-beast",
     "style": "gloss",
     "references": "docs/yard/beast/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/beast/art/screens.ts"
   },
+  "client": "yard/games/beast/client/index.tsx",
   "lanes": {
     "gameplay": [
       "yard/games/beast/test/**",
       "yard/games/beast/tsconfig.json",
-      "yard/games/beast/game.json"
+      "yard/games/beast/game.json",
+      "yard/games/beast/audio/cues.ts",
+      "yard/games/beast/audio/audio.test.ts",
+      "yard/games/beast/art/subjects/**",
+      "yard/games/beast/art/tables.ts"
     ],
     "graphics": [
       "yard/games/beast/game.json"

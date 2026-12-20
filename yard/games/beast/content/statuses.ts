@@ -4,26 +4,32 @@
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
-// - Starstruck: its next hit lands softer (Selfie). Core's `dealsLess` at the content's `shakenBps`; it ticks at its
-//   side's end with a cap of 1, so it lasts the thing's next move and no longer, however many Selfies land (promise 25:
-//   no status lasts a number of turns).
+// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples, Cut to Black). Core's `dealsLess` at the
+//   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Short Circuit reads them). Its
+//   softening is one share at any number of stacks (core's `dealsLess` is a factor, never compounded; the fixer's F1:
+//   a softening per stack would fall toward a hit of nothing, the safe wait LN180 forbids).
 // - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
 //   ticking, under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts
 //   `statusValue`).
 //
-// Spooked, a prize and Hiding are the cage's marks, not statuses (types.ts `CageState`): core's four behaviours hold
-// none that only marks. Round 1's Shaken and Riled are the pen's, under the tag beast-v0.5, and the classic Exposed and
-// Bleeding it kept for the leaf are gone: the leaf reads a missing key as none (ask T4-leaf-statuses, closed).
+// Spooked, a prize, Hiding and the pool's marks (Jittery, Creeped Out, Special Guest, On Camera) are the cage's marks,
+// not statuses (types.ts `CageState`): core's four behaviours hold none that only marks. Round 1's Shaken and Riled are
+// the pen's, under the tag beast-v0.5, and the classic Exposed and Bleeding it kept for the leaf are gone: the leaf
+// reads a missing key as none (ask T4-leaf-statuses, closed).
 //
 // Each note opens with its status's name, so two notes under one thing can be told apart, and says what the status does
-// in the numbers the pack's tuning states.
+// in the numbers the pack's tuning states. A3 r1 (the fixer's F3; TT-0.4: a list comes from the list the rule reads):
+// each note ends with the pack's cards that answer it, rendered from the cards whose faces carry an answer word
+// (`ANSWERS`), so a note says what the pack holds and a pack with no such card reads as before.
 
-import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
+import type { StatusDef, StatusKey, StatusTable } from "../../../packages/core/src/index.ts";
+import type { Kind } from "../mechanics/cage/cards.ts";
+import { KINDS } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
 
 /** The share a basis-point factor says, as a person says it: "half again", "a quarter". */
-function share(bps: number): string {
+export function share(bps: number): string {
   const said: Readonly<Record<number, string>> = { 2500: "a quarter", 5000: "half", 7500: "three quarters" };
   return said[bps] ?? `${bps / 100}%`;
 }
@@ -31,25 +37,66 @@ function share(bps: number): string {
 /** The pack's Starstruck factor (`tuning.shakenBps` in content/index.ts): what a Starstruck thing's hit keeps. */
 export const STARSTRUCK_BPS = 7500;
 
-const OWN: readonly StatusDef[] = [
-  {
-    id: CORNERED,
-    behaviour: "hitBonus",
-    ticks: "never",
-    name: "Cornered",
-    note: `Cornered: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until it is caged`,
-  },
-  {
-    id: STARSTRUCK,
-    behaviour: "dealsLess",
-    ticks: "sideEnd",
-    cap: 1,
-    name: "Starstruck",
-    note: `Starstruck: its next hit lands ${share(10000 - STARSTRUCK_BPS)} softer`,
-  },
-  // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles).
-  { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: "Counted: every hit lands harder by the count, which never comes down" },
-];
+
+/**
+ * The pack's cards whose faces carry any of `words`, by name in the pack's order, as a person says a list ("Peekaboo
+ * and Musical Chairs"): what a count's sentence names as its makers (A3 r2, judge-true-text TT-7: each sentence named one
+ * maker where the pool has two or three), from the cards themselves, as `answersTo` names the answers.
+ */
+export function makersOf(words: readonly string[], verb: { readonly one: string; readonly many: string }, kinds: readonly Kind[] = Object.values(KINDS) as Kind[]): string {
+  const names = kinds.filter((k) => [...k.base.ops, ...k.upgraded.ops].some((o) => "cage" in o && words.includes(o.cage as string))).map((k) => k.name);
+  if (names.length === 0) return `No card ${verb.one}`;
+  return names.length === 1 ? `${names[0]!} ${verb.one}` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!} ${verb.many}`;
+}
+
+/**
+ * The card words that answer a status (A3 r1, the fixer's F3), each with the statuses it acts on and the verb its note
+ * says it by: `uncorner` takes Cornered off (There, There), `unstar` spends Starstruck (Short Circuit), `uncount` lowers
+ * the count (Lose Count), `unbonus` skips both hit bonuses for one move (Cut to Black). The words' rules are
+ * mechanics/cage/ops/marks.ts's.
+ */
+export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[]; readonly verb: string }>> = {
+  uncorner: { on: [CORNERED], verb: "takes it off" },
+  unstar: { on: [STARSTRUCK], verb: "cashes it in" },
+  uncount: { on: [COUNTED], verb: "lowers it" },
+  unbonus: { on: [CORNERED, COUNTED], verb: "skips it for one move" },
+};
+
+/** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "There, There takes it off." */
+export function answersTo(status: StatusKey, kinds: readonly Kind[]): string[] {
+  return kinds.flatMap((k) => {
+    const words = new Set([...k.base.ops, ...k.upgraded.ops].flatMap((o) => ("cage" in o ? [o.cage as string] : [])));
+    const verbs = Object.entries(ANSWERS).filter(([w, a]) => words.has(w) && a.on.includes(status)).map(([, a]) => a.verb);
+    return verbs.length === 0 ? [] : [`${k.name} ${verbs.join(" and ")}.`];
+  });
+}
+
+/** The game's status table, each note ending with the answers `kinds` holds (the pack's, by default). */
+export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kind[]): StatusTable {
+  const note = (id: StatusKey, says: string): string => [says, ...answersTo(id, kinds)].join(" ");
+  const own: readonly StatusDef[] = [
+    {
+      id: CORNERED,
+      behaviour: "hitBonus",
+      ticks: "never",
+      name: "Cornered",
+      note: note(CORNERED, `Cornered: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until it is caged.`),
+    },
+    {
+      id: STARSTRUCK,
+      behaviour: "dealsLess",
+      ticks: "never",
+      name: "Starstruck",
+      // A3 r1 (B6; synthesis 7, 9.4): it never ticks and has no cap, so it lasts until the thing is caged and its stacks
+      // add. T5 r7's note said its next turn, when it lasted one move.
+      note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`),
+    },
+    // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
+    // Count lowers it, so its note no longer says it never comes down.
+    { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
+  ];
+  return own;
+}
 
 /** The game's status table: the cage's three. */
-export const STATUSES: StatusTable = OWN;
+export const STATUSES: StatusTable = statusTable();

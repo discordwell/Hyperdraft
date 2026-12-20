@@ -13,7 +13,7 @@ import { game as pack } from "../content/index.ts";
 import { course } from "../mechanics/course/index.ts";
 import { courseOf, rowView } from "../mechanics/course/data.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { grownInto, payloadOf, rowOf } from "../mechanics/course/row.ts";
+import { grown, grownInto, payloadOf, rowOf } from "../mechanics/course/row.ts";
 import type { Leaf } from "../mechanics/course/value.ts";
 import { LEAF, courseValue } from "../mechanics/course/value.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -42,13 +42,18 @@ function strongRow(game: Game, st: GameState): string[] {
 /** Where the first card of a kind lies in a row, by its block. */
 const blockOf = (row: readonly string[], k: string): number => Number(row.find((x) => x.startsWith(`${k}@`))!.split("@")[1]);
 
-/** The course with its turn search as built before T5 r9: a row grows by insertion alone (LN100), no card moved. */
+/**
+ * The course with its turn search as built before T5 r9: a row grows by insertion alone (LN100), no card moved, from
+ * one-card rows alone (A3 r2 fixer: the pair seeds of two staying things, row.ts `standPairs`, came later and would
+ * seed "Fold, wall" whole).
+ */
 const insertOnly: Mechanic = {
   ...course,
   endTurn: {
     ...course.endTurn!,
     search: {
       ...course.endTurn!.search,
+      seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
       grow: (es, payload) => {
         const row = rowOf(payload);
         return row === null || row.length === 0 ? [] : grownInto(rowView(es, courseOf(es)), row).map(payloadOf);
@@ -114,7 +119,9 @@ describe("R2: two Raise the Folds standing are worth no more at the leaf than on
     return courseValue(read(s), courseIn(s));
   }
 
-  it("R2: a second Fold standing, which the Work does not count, adds at most what any wall standing adds", () => {
+  // A3 r1 cap 5 (foldCopies "add"): every Fold counts, so a second Fold standing is worth what it adds, and more than a
+  // wall in its place; under "largest" (the rule before the pool) it adds at most what a wall would.
+  it("R2 under cap 5: a second Fold standing, which the Work counts, adds more than a wall standing there", () => {
     // A third wall in the second Fold's place: what a wall of its health is worth standing there.
     const deck = ["fold", "wall", "wall", "wall", "pick", "pick", "brace", "brace"] as const;
     const s = edit(fightOf("pack", deck), (es, c) => {
@@ -123,7 +130,7 @@ describe("R2: two Raise the Folds standing are worth no more at the leaf than on
       raise(es, c, deckOf(fightOf("pack", deck), "wall")[1]!, 2, { health: 10 });
     });
     const wallThere = courseValue(read(s), courseIn(s)) - folds(1);
-    expect(folds(2) - folds(1)).toBeLessThanOrEqual(wallThere + 1e-9);
+    expect(folds(2) - folds(1)).toBeGreaterThan(wallThere);
   });
 });
 
@@ -137,8 +144,8 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "fold")[0]!, 1, { health: 10 }));
     const rang = courseEvents(work(s, `${inHand(s, "swing")[0]}@0`).events).filter((e) => e.startsWith("rang")).length;
     expect(rang).toBe(2);
-    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
-    expect(cardText(pack, pack.content.cards[kindId("lightroom")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
+    // A3 r1 (LN159): "Noise 1." is the keyword's form, whose tooltip says each time it fires (client/test/words.test.tsx).
+    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
     expect(heard).toMatch(/each time it fires/);
@@ -152,9 +159,10 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
 
   // F6: a Pick laid to finish a wolf behind the Great Tor hit the Tor's Guard; "Hit 5." never said whom.
   it("F6: every card that hits names the foe it hits", () => {
-    expect(words("pick")).toMatch(/^Hit the front foe for \d+\./);
+    // A3 r2 (the true-text C7): an edge says it is one first.
+    expect(words("pick")).toMatch(/^Edge\. Hit the front foe for \d+\./);
     expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/^Hit the front foe for \d+[.,]/);
+    expect(words("drive")).toMatch(/^Hit the front foe for \d+ once,/);
     expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
   });
 
@@ -162,7 +170,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 

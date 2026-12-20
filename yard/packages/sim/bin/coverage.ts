@@ -13,17 +13,20 @@
 // ends; lists random-deck encounters that never end (a deck that can neither
 // close the case nor lose) apart.
 //
-//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH] [--game ID] [--tuning NAME]
+//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH] [--game ID] [--tuning NAME] [--policy PATH]
 //
-// --tuning (or YARD_TUNING) plays the game under a named tuning (BRIEF 5.11).
+// --tuning (or YARD_TUNING) plays the game under a named tuning (BRIEF 5.11). --policy plays the T2 runs by a run policy
+// table (a game's fitted drafter, games/<id>/players/run-policy.json) in place of the sim's default.
 //
 // `encounters` and `runs` are per policy (random, greedy); T2 runs are on the dev seeds, Regular.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, withoutGame } from "@yard/core";
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
+import type { BotSpec } from "../src/task.ts";
+import { censusT2 } from "../src/census-bot.ts";
 import {
   InvariantError,
   addCounters,
@@ -61,6 +64,7 @@ const flag = (name: string): string | undefined => {
 };
 const workers = Number(flag("--workers") ?? defaultWorkers());
 const outFlag = flag("--out");
+const policyFlag = flag("--policy");
 const tuningFlag = flag("--tuning") ?? tuningFromEnv(asWritten);
 const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;
 const game = named === undefined ? asWritten : withNamedTuning(asWritten, named);
@@ -115,8 +119,13 @@ for (const [name, policy] of policies) {
   process.stderr.write(`${name}: ${ENCOUNTERS} encounters and ${RUNS} runs done\n`);
 }
 
-// T2 on the worker pool, Tier 0 deep on every step.
-const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: GAME, spec: { bot: "t2" }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
+// T2 on the worker pool, Tier 0 deep on every step. It drafts by the run policy the pilot stage fitted for the game
+// (`players/run-policy.json`, as the harness's jobs read it: harness/jobs/common.ts fittedPolicy), where one exists: by
+// the first game's table, which weighs none of a later game's cards, it skipped every reward, and the second game's
+// census laid no reward card in 800 whole runs (2026-12-12, the A3 r1 fixer). --policy names another table in its place.
+const t2Spec: BotSpec = policyFlag === undefined ? censusT2(manifest) : { bot: "t2", policy: resolve(policyFlag) };
+if (t2Spec.policy !== undefined) console.log(`T2 drafts by ${relative(manifest.root, t2Spec.policy)}`);
+const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: GAME, spec: t2Spec, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
 const t2 = newStats();
 try {
   const results = await runPool(tasks, workers);
@@ -136,7 +145,7 @@ mergeCoverage(allCov, runCov);
 mergeCoverage(allCov, sampledCov);
 const withSampled = neverFired(game, allCov);
 const sampledOnly = Object.fromEntries(Object.entries(report).map(([k, v]) => [k, v.filter((id) => !(withSampled[k as keyof typeof withSampled] as string[]).includes(id))]));
-console.log(`fire census${manifest.id === DEFAULT_GAME ? "" : ` of ${manifest.id}`}: ${ENCOUNTERS} encounters and ${RUNS} runs for each of random and greedy, ${t2.runs} T2 runs (${t2.won} won, ${t2.capped} capped); Tier 0 deep on every step; ${wall.toFixed(0)} s`);
+console.log(`fire census${manifest.id === DEFAULT_GAME ? "" : ` of ${manifest.id}`}${policyFlag === undefined ? "" : ` (T2 runs by the run policy ${policyFlag})`}: ${ENCOUNTERS} encounters and ${RUNS} runs for each of random and greedy, ${t2.runs} T2 runs (${t2.won} won, ${t2.capped} capped); Tier 0 deep on every step; ${wall.toFixed(0)} s`);
 console.log("\nIn whole runs (random, greedy and T2):");
 for (const [k, v] of Object.entries(report)) console.log(`\n${k} (${v.length}):${v.length === 0 ? " none" : `\n  ${v.join("\n  ")}`}`);
 const zero = Object.entries(runCounters).filter(([, v]) => v === 0).map(([k]) => k);

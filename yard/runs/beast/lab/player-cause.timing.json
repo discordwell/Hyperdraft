@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "sim:cause",
  "game": "beast",
- "at": "2026-12-15T02:12:20.900Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 152.86,
+ "at": "2026-12-19T17:43:37.623Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 2070.015,
  "chunks": {
-  "total": 80,
-  "played": 80,
+  "total": 8,
+  "played": 8,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 446.20099999999996,
+ "threadSeconds": 4665.344193737,
  "perChunk": {
-  "mean": 5.577512499999999,
-  "q1": 3.81325,
-  "median": 5.262499999999999,
-  "q3": 6.821249999999999,
-  "max": 14.133
+  "mean": 583.168024217125,
+  "q1": 350.60083976174997,
+  "median": 519.9995563145001,
+  "q3": 814.8347156837499,
+  "max": 1283.53692542
  }
 }

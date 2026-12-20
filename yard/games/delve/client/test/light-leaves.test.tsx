@@ -24,7 +24,9 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
+import { goesBeside } from "../../mechanics/course/standing.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { coverWords } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -86,10 +88,12 @@ function faceBeforeAndAfter(fight: number, kind: KindKey, name: string): { reado
 describe("a thing laid on the seam's face", () => {
   // Fight 2 is the meadow's, 9 the caves', 16 the Old Country's: each has a seam.
   for (const [fight, place] of [[2, "the meadow"], [9, "the caves"], [16, "the Old Country"]] as const) {
-    it(`Light the Room, in ${place}: the face's words before Work agree with what stands on it after Work, and it leaves`, () => {
+    // A3 r1: whether the pool's Light the Room keeps its block is P-lamplight's (bold B3, LN167 R2's other way), so the
+    // face's words are held to what its card says (standing.ts `goesBeside`), whichever it is.
+    it(`Light the Room, in ${place}: the face's words before Work agree with what stands on it after Work, as its card says`, () => {
       const r = faceBeforeAndAfter(fight, "lightroom", "Light the Room");
-      expect(r.stands, "Light the Room goes beside the course after its Work").toBe(false);
-      expect(r.next).toBe(false);
+      const leaves = goesBeside(KINDS.lightroom.course, courseTuning(game));
+      expect(r.stands, leaves ? "Light the Room goes beside the course after its Work" : "Light the Room keeps its block").toBe(!leaves);
       expect(r.saysCovers).toBe(r.stands);
     });
     it(`a Lampstone, in ${place}: the face's words before Work agree with what stands on it after Work, and it leaves`, () => {

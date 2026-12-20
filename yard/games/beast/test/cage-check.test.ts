@@ -37,8 +37,9 @@ const firstMoveAdds = (def: EnemyDef, ops: readonly Op[]): EnemyDef => ({
 });
 
 describe("cage.check on the fixture and the pack", () => {
-  it("promise 25: the fixture's 53 kinds, its things, its fights and its statuses hold the rules: no status lasts a number of turns", () => {
-    expect(KIND_KEYS).toHaveLength(53);
+  it("promise 25: the fixture's kinds, its things, its fights and its statuses hold the rules: no status lasts a number of turns", () => {
+    // A3 r1: the fixture deals every kind of the pack, the probe's 53 and the pool's.
+    expect(KIND_KEYS.length).toBeGreaterThanOrEqual(53);
     expect(cageCheck(fixture)).toEqual([]);
   });
 
@@ -83,7 +84,7 @@ describe("cage.check on the fixture and the pack", () => {
   });
 
   it("section 9's bounds are read from the starter: the most Fright its best hand lands on one thing, and the bars its cards put up", () => {
-    // Four Surprise! at 5 and Loud 1, and Hello, Everybody!'s 4: 28. Three Put Up Bars at 6: 18.
+    // Four Surprise! at 5 and Loud 1, and Hello, Everybody!'s 2 and Loud 2 (T5 r9): 28. Three Put Up Bars at 6: 18.
     expect(undoBounds(fixture)).toEqual({ fright: 28, bars: 18 });
   });
 });

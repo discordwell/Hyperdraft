@@ -22,6 +22,14 @@ export function shellGameIds(): string[] {
 
 /** The game's client module (its default export), loaded through vite as the build would; throws for a game the shell does not draw. */
 export async function loadShellClient(m: Manifest): Promise<ShellClient> {
+  return (await importShellClient(m)).client;
+}
+
+/**
+ * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
+ * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
+ */
+async function importShellClient(m: Manifest): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -43,9 +51,27 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   });
   const client = r.module.default;
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
-  return client;
+  return { client, files: [module, ...r.dependencies.filter((f): f is string => typeof f === "string" && f !== "")] };
 }
 
+/**
+ * The forms a shell game's client is drawn in, by name as it lists them (game.ts `GameClient.forms`, the desk alone
+ * when it names none): what decides whether the graphics loop and the integration play it on a phone too
+ * (loops/client.ts `phoneRun`) and the smallest window the site's shelf says it fits (harness/cmd/shelf-build.ts).
+ * Names, not the shell's `Form`: the layout module reads the DOM's types, and a game's node-only tests load this file.
+ */
+export async function formsOf(m: Manifest): Promise<readonly string[]> {
+  return (await formsRead(m)).forms;
+}
+
+/**
+ * The forms as `formsOf` reads them, and the files the client was loaded from (`importShellClient`): what a reader
+ * keeping the forms between runs holds them to (loops/client.ts `phoneOf`), since loading the client costs seconds.
+ */
+export async function formsRead(m: Manifest): Promise<{ readonly forms: readonly string[]; readonly files: readonly string[] }> {
+  const { client, files } = await importShellClient(m);
+  return { forms: (client as ShellClient & { readonly forms?: readonly string[] }).forms ?? ["desk"], files };
+}
 
 /** The id a client and a module of the caller's are loaded under together (`loadClientWith`). */
 const WITH = "virtual:yard-client-with";

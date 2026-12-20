@@ -182,6 +182,11 @@ export type VerdictFile = {
   readonly plan: Plan;
   /** The class of each check run, by id, so a reader of the file needs no registry. */
   readonly classes: Readonly<Record<CheckId, Check["cls"]>>;
+  /**
+   * Whether each check's failure holds its stage (LN385), by id. Absent in a file written before it existed: the runner
+   * asks the registry, else reads a gate as holding (run/state.ts `holdsIn`).
+   */
+  readonly holds?: Readonly<Record<CheckId, boolean>>;
   readonly verdicts: readonly Verdict[];
   readonly refused: readonly Refusal[];
   /** The gates that block. */

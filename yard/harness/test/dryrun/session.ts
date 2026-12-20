@@ -31,9 +31,10 @@ import { type ExtraCheck, scriptedHarness } from "./registry.ts";
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
  * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
  * `writes`: files it writes there, by path from that folder, each with the round after its text, standing for a record
- * the gate makes in a tracked path (a game's composed screens, run/records.ts).
+ * the gate makes in a tracked path (a game's composed screens, run/records.ts). `exit`: the check's process exits with
+ * that code before it gives a verdict, as a `yard check` killed by a signal or that could not run (2) writes no file.
  */
-export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; /** Variables the check's process must have, at these values, or it fails. */ readonly env?: Readonly<Record<string, string>>; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>> };
+export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; /** Variables the check's process must have, at these values, or it fails. */ readonly env?: Readonly<Record<string, string>>; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>>; readonly exit?: number };
 
 /** What one part of one round returns, and how long it takes on the clock. */
 export type WorkSpec = {
@@ -46,6 +47,8 @@ export type WorkSpec = {
   readonly stepBack?: { readonly to: StageId; readonly why: string };
   /** The workflow has not returned at the first look: the session waits this many hours first. */
   readonly slow?: number;
+  /** The workflow stays out, step after step, until the scenario lets it return (`DryRun.release`). */
+  readonly held?: boolean;
   /** Files its agents write in the stage's lane besides their own, by path from the repository root; null deletes. */
   readonly lane?: Readonly<Record<string, string | null>>;
   /** Late-note rows its agents take. Every other row in the file when they read it (at launch) is `not mine`. */
@@ -96,6 +99,16 @@ export class DryRun {
   /** Every step where two stages held one lane at once (DESIGN 2.3), and how many steps held a stage for its lane. */
   laneClashes: string[] = [];
   laneWaits = 0;
+  /** Workflows a scenario holds out (`WorkSpec.held`), by stage: each returns when `release` lets it. */
+  heldBack: { readonly stage: StageId; readonly back: () => void }[] = [];
+
+  /** Lets the held workflows of `stage` return, as their end would. Returns how many. */
+  release(stage: StageId): number {
+    const go = this.heldBack.filter((h) => h.stage === stage);
+    this.heldBack = this.heldBack.filter((h) => h.stage !== stage);
+    for (const h of go) h.back();
+    return go.length;
+  }
 
   readonly script: Script;
 
@@ -326,7 +339,8 @@ export async function step(run: DryRun, check: (cond: boolean, what: string) => 
     } else {
       const id = runId(run, l);
       pairs.push([l.stage, id]);
-      returns.push(() => writeWorkflow(run, l, spec, false, id, seen));
+      if (spec.held) run.heldBack.push({ stage: l.stage, back: () => writeWorkflow(run, l, spec, false, id, seen) });
+      else returns.push(() => writeWorkflow(run, l, spec, false, id, seen));
     }
     launched.push(`${l.stage} r${l.round} p${l.part}`);
   }

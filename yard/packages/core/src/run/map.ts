@@ -101,21 +101,41 @@ export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<
   return out;
 }
 
+/**
+ * How many stops a row every path runs through holds in this act: one, but for the first row of an act after the first
+ * where the game forks its opens (`MapRules.opens`) and the row's kind deals the act's cold opens, which holds one for
+ * each of them, up to the widest row.
+ */
+export function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: number): number {
+  if (rules.opens !== "fork" || row !== 0 || act === game.content.acts[0].act) return 1;
+  const kind = spacingOf(rules).through[0];
+  const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
+  const pool = kind === undefined ? [] : (kindPools(game, act, rules).get(kind) ?? []);
+  if (pool.length === 0 || !pool.every((c) => opens.includes(c))) return 1;
+  return Math.max(1, Math.min(pool.length, rules.width[1]));
+}
+
 /** The fewest forks every route of a map of this many rows meets (the start counts): one at least every three rows. */
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
-const ATTEMPTS = 40;
+/**
+ * The tries `makeMap` makes before the last stands. Each try is keyed by the seed, the act and its place, so a map met
+ * within fewer tries is the same map at any budget, and a larger budget changes only a map that failed every try of a
+ * smaller one. Beast's A1 (2026-12-17): 40 left beast's seeds 1 and 466 faulty, met first at tries 40 and 52; about
+ * one beast try in six meets its rules.
+ */
+export const MAP_ATTEMPTS = 120;
 
 /**
  * The act's map, made from the run's seed: row widths, paths that never cross, then each stop's kind by the spacing
  * and its case by its kind's pool. A try that breaks a promise (`mapFaults`) is made again on the next key; after
- * `ATTEMPTS` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
+ * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
  */
-export function makeMap(game: Game, run: RunState, act: ActNo = run.act): MapState {
+export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
   const rules = mapRulesOf(game);
   if (rules === null) throw new Error("the game's run has no map");
   let map: MapState | null = null;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
     map = attemptMap(game, run, act, rules, attempt);
     if (mapFaults(game, map).length === 0) return map;
   }
@@ -128,7 +148,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   const roll = (bound: number) => rollBelow(run.seed, key, n++, bound);
   const sp = spacingOf(rules);
   const [fewest, most] = rules.width;
-  const widths = Array.from({ length: rules.rows }, (_, r) => (sp.through[r] !== undefined ? 1 : fewest + roll(Math.max(1, most - fewest + 1))));
+  const widths = Array.from({ length: rules.rows }, (_, r) => (sp.through[r] !== undefined ? stopsThrough(game, rules, act, r) : fewest + roll(Math.max(1, most - fewest + 1))));
   // Paths between row r and r+1: a walk from the left stops to the right stops, a step at a time on one row or both, each
   // place it stands a path. The walk never goes back on either row, so no two paths cross.
   const to: number[][][] = widths.map((w) => Array.from({ length: w }, () => []));
@@ -368,7 +388,8 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
   for (const s of map.stops) {
     if (s.kind === LAST_STOP) continue;
     const r = s.row;
-    if (sp.through[r] !== undefined && (s.kind !== sp.through[r] || rowOf(map, r).length !== 1)) out.push(`row ${r + 1} is one ${sp.through[r]} every path runs through, and holds ${rowOf(map, r).map((x) => x.kind).join(", ")}`);
+    const held = sp.through[r] === undefined ? 0 : stopsThrough(game, rules, act, r);
+    if (sp.through[r] !== undefined && (s.kind !== sp.through[r] || rowOf(map, r).length !== held)) out.push(`row ${r + 1} is ${held === 1 ? "one" : held} ${sp.through[r]} every path runs through, and holds ${rowOf(map, r).map((x) => x.kind).join(", ")}`);
     else if (r === 0 && sp.through[0] === undefined && sp.first.length > 0 && !sp.first.includes(s.kind)) out.push(`${s.id} is a ${s.kind} in the first row (${sp.first.join(", ")} only)`);
     else if (r === rules.rows - 1 && sp.through[r] === undefined && sp.beforeLast.length > 0 && !sp.beforeLast.includes(s.kind)) out.push(`${s.id} is a ${s.kind} before the last fight (${sp.beforeLast.join(", ")} only)`);
     if ((sp.from[s.kind] ?? 0) > r && sp.through[r] === undefined) out.push(`${s.id} is a ${s.kind} before row ${(sp.from[s.kind] ?? 0) + 1}`);
@@ -501,8 +522,18 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     for (const c of bound(id)) ahead.add(c);
     todo.push(...(byId.get(id)?.to ?? []));
   }
+  // Named on the map's page anywhere (bound on any stop): a stop dealt as entered deals one of those last, since the page
+  // told the player that fight stands elsewhere (only-skating T5 r2, looker-screen S11: 15 of 16 unnamed fights entered
+  // dealt a fight the same map named at another stop).
+  const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  return order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ?? order.find((c) => may(c) && !met.has(c)) ?? order.find(may) ?? null;
+  return (
+    order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
+    order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
+    order.find((c) => may(c) && !met.has(c)) ??
+    order.find(may) ??
+    null
+  );
 }
 
 /** The case at a stop: bound as the map was made, or dealt as it was entered. */

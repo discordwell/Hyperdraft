@@ -174,11 +174,11 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     expect(open.at(-1)).toMatch(/After it: health 52\/70/);
     const walled = forecastText(g, s, "Work: Cairn+ #7 on 1, Drystone Wall+ #9 on 2, Pick+ #1 on 3, Drive Home+ #8 on 4", forecastWork);
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
-    // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits two sizes, 16 at bluesilver (the wall is no
-    // Cairn), and the forecast says it.
+    // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits twice, 8 each at bluesilver (A3 r1, bold B2:
+    // separate hits; the wall is no Cairn), and the forecast says it.
     expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
-    // LN120 (harness HT): delve tells a hit by what reached health, so a hit nothing stops reads "is hit for 16 and it takes 16".
-    expect(walled).toContain("  > Starving Wolf 1 is hit for 16 and it takes 16.");
+    // LN120 (harness HT): delve tells a hit by what reached health, so a hit nothing stops reads "is hit for 8 and it takes 8".
+    expect(walled.filter((l) => l === "  > Starving Wolf 1 is hit for 8 and it takes 8.")).toHaveLength(2);
     expect(walled.at(-1)).toMatch(/After it: health 70\/70/);
     expect(stateHash(s)).toBe(before);
     expect(hand(s).length).toBeGreaterThan(0);
@@ -219,7 +219,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
     const text = renderObservation(observe(game, hardStart()));
     expect(text).toMatch(/^Hand \(each card is laid on the course, and fires when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes up a place in your hand, and nothing removes it\. \[cannot play: Rubble is never laid\]/);
+    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes up a place in your hand, and nothing removes it from your deck\. \[cannot play: Rubble is never laid\]/);
   });
 
   it("Guard is the one word for Block on delve's screens, and Incoming names the walls; the first game's word is unchanged", () => {

@@ -3,31 +3,97 @@
   "ran": {
     "stage": "T2"
   },
-  "at": "2026-12-13T14:02:50.132Z",
+  "at": "2026-12-20T04:28:17.121Z",
   "machine": {
-    "mechanicsHash": "d29beaa6f7b0f7c5",
-    "contentHash": "97bc02c9bd7812d7",
-    "commit": "ce3b8f72f5dc",
-    "load": 11.68
+    "mechanicsHash": "fe7d616b7820a46d",
+    "contentHash": "739368efba3c1639",
+    "commit": "892f342eff08",
+    "load": 19.46
   },
   "plan": {
-    "source": "counts derived from the content (games/only-skating/bible/plan.ts does not exist)",
+    "source": "yard/games/only-skating/bible/plan.ts",
     "counts": {
-      "cards": 6,
-      "relics": 0,
-      "enemies": 1,
-      "cases": 5,
-      "people": 0,
-      "leads": 5,
-      "flags": 0,
-      "acts": 1,
-      "starterDeck": 10
-    }
+      "acts": 3,
+      "people": 26,
+      "bosses": 5,
+      "archetypes": 4,
+      "routes": 4,
+      "scalers": 7,
+      "growth": 4,
+      "promises": 30,
+      "forks": 10,
+      "cards": 31,
+      "relics": 12,
+      "enemies": 27,
+      "encounters": 44
+    },
+    "mechanics": {
+      "defining": "line",
+      "risk": "debt"
+    },
+    "growth": [
+      "the deck: a route's tricks and readers, picked from three or bought",
+      "fixes: a card a tier up at a Rest, in place of resting",
+      "board parts: what covers a line, winds spin or lifts a limit, behind a hard fight or one of two",
+      "the gods' gifts: standing powers, each a debt she may leave"
+    ],
+    "scalesSaid": {
+      "grinds in the line": "for each grind in the line",
+      "flips in the line": "for each flip in the line",
+      "turns the line has ridden": "for each turn the line has ridden",
+      "spin in the line": "if the line is spinning",
+      "kinds of trick in the line": "for each kind of trick in the line",
+      "bails this fight": "if your line has bailed this fight",
+      "gifts you have": "for each gift of the gods you have"
+    },
+    "archetypes": [
+      "long-line",
+      "seven-twenty",
+      "quick-line",
+      "bargain"
+    ],
+    "hub": [
+      "Act 1's stash",
+      "a Rest"
+    ],
+    "promises": [
+      "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+      "The end of the turn is one choice: land the line on a foe, or ride on. With nothing in the line the turn just ends.",
+      "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
+      "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
+      "A reader is never of the kind it counts, and no card counts a card the starter holds.",
+      "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
+      "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
+      "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
+      "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
+      "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
+      "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
+      "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
+      "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
+      "A debt lands as a Bailiff: at her next turn after a bail, and at the act's boss, where every one she owes comes in, one a turn, and all still to come when the room would clear. A debt opened in a boss fight brings its Bailiff in as it is opened.",
+      "While a Bailiff stands his gift does not work and she is Winded. Beaten, he takes the gift with him and the debt is paid.",
+      "A Bailiff is half again bigger, in health and in his hit, for each other debt she owes as he comes in.",
+      "No debt outlives the run: the last boss is not beaten while a Bailiff is owed.",
+      "`debt` writes none of `line`'s state.",
+      "The starter holds no kind, no spin and no Hold.",
+      "Lingering earns nothing: a line open when the fight is won is gone, and a fight pays the same however long it ran.",
+      "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+      "No fight is left that she can neither win nor lose: on every turn the line holds a trick she may land it.",
+      "`progress` never falls.",
+      "No rule forbids a first-turn kill, a boss's included.",
+      "The gods' offer stands only at Act 1's stash and at a Rest, and says what it gives and that it is a debt.",
+      "A trick of the spot's own kind adds 2 more while the spot is open, and a foe can close it.",
+      "Scouting a second time in a turn takes all three cards.",
+      "While she owes, a turn of theirs that takes her health leaves her Winded on her next turn: one card fewer. Winded is one status and never takes a second card.",
+      "The offer always lists Walk on. Any number of the gifts shown may be taken. The menu lists first what the module's weighing answers, and nothing once the offer is ended.",
+      "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden."
+    ]
   },
   "classes": {
     "parity.screen-list": "gate",
     "research.entries-list": "advisory",
     "research.names-list": "advisory",
+    "research.names-searched": "gate",
     "story.boss-reason-felt": "advisory",
     "story.cast-wants": "advisory",
     "story.collectible": "advisory",
@@ -42,6 +108,25 @@
     "story.turn-teased": "advisory",
     "story.villain-graph": "advisory"
   },
+  "holds": {
+    "parity.screen-list": false,
+    "research.entries-list": false,
+    "research.names-list": false,
+    "research.names-searched": false,
+    "story.boss-reason-felt": false,
+    "story.cast-wants": false,
+    "story.collectible": false,
+    "story.dates-agree": false,
+    "story.hook-object": false,
+    "story.optional-step-pays": false,
+    "story.pieces-read-as-intended": false,
+    "story.refrains": false,
+    "story.seams": false,
+    "story.spine-must": false,
+    "story.turn-on-spine": false,
+    "story.turn-teased": false,
+    "story.villain-graph": false
+  },
   "verdicts": [
     {
       "check": "parity.screen-list",
@@ -52,10 +137,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
       "evidence": "39 of 39 lines marked, from yard/harness/reference/parity.json (15) and docs/yard/only-skating/research/parity.json (24)"
     },
@@ -68,68 +153,76 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 1482,
+      "examined": 5687,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "entries": [
-        {
-          "path": "yard/games/only-skating/bible/screens.json marks[18].screen: Create-A-Skater and Create-A-Park, the series' editors' names (a video game (Tony Hawk's Pro Skater 1 + 2), founder-19); use instead: the game's own names for any editor"
-        },
-        {
-          "path": "yard/games/only-skating/bible/screens.json marks[36].screen: Create-A-Skater and Create-A-Park, the series' editors' names (a video game (Tony Hawk's Pro Skater 1 + 2), founder-19); use instead: the game's own names for any editor"
-        }
-      ],
-      "evidence": "1482 runs of words from yard/games/only-skating/bible, yard/games/only-skating/content, held to 540 rows of docs/yard/only-skating/research: 2 hits"
+      "evidence": "5687 runs of words from yard/games/only-skating/bible, yard/games/only-skating/content, yard/games/only-skating/client, held to 540 rows of docs/yard/only-skating/research: no hit"
+    },
+    {
+      "check": "research.names-searched",
+      "state": "pass",
+      "examined": 108,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
+      },
+      "evidence": "108 names the story proposes (the title and the bible's), held to 164 searched names of docs/yard/only-skating/research/names/searched.json: every one searched and judged"
     },
     {
       "check": "story.boss-reason-felt",
       "state": "pass",
-      "examined": 3,
+      "examined": 4,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 3, found 0\n  Colonel Grimshaw: \"By Colonel Grimshaw's order the Levy took Wheels's shop as the regiment's back pay.\"\n  Gristle the Cook: \"The Cook has hung Nibs over the pot for refusing to bring her in.\"\n  Lord Alabaster: \"Lord Alabaster is filling the Deep End with sand sooner than see it skated.\"\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 4, found 0\n  Colonel Grimshaw: \"By Colonel Grimshaw's order the Levy took Wheels's shop as the regiment's back pay.\"\n  Suet the Cook: \"The Cook has carried Nibs off to the pot for refusing to bring her in.\"\n  Lord Alabaster: \"Lord Alabaster will have the Deep End filled with sand sooner than see it skated.\"\n  Velvet: \"Velvet sells the gods' power to everybody who stands in Scuff's way.\"\ncontent: not read: only-skating's content carries no spine, facts\ncontent: read as only-skating's content"
     },
     {
       "check": "story.cast-wants",
       "state": "pass",
-      "examined": 25,
+      "examined": 26,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 25, found 0\n  8 recurring people: player, mentor, villain, tagalong, chaser, boss-3, sellers, sweeper\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no wants\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 26, found 0\n  8 recurring people: player, mentor, villain, tagalong, chaser, boss-3, sellers, sweeper\ncontent: not read: only-skating's content carries no wants\ncontent: read as only-skating's content"
     },
     {
       "check": "story.collectible",
@@ -140,12 +233,12 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 0, found 0\n  default 6 is dropped in the bible: her board already shows what a run found, part by part, and what it took from the gods, crack by crack, in every picture (7.5); a kit spent at one boss would be a second count for the same job\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no collectible, spine\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 0, found 0\n  default 6 is dropped in the bible: her board already shows what a run found, part by part, and what she owes the gods, crack by crack, in every picture (7.6); a kit spent at one boss would be a second count for the same job\ncontent: not read: only-skating's content carries no collectible, spine\ncontent: read as only-skating's content"
     },
     {
       "check": "story.dates-agree",
@@ -156,12 +249,12 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 0, found 0\n  0 dated mentions in 206 lines; the story keeps no chronology, so every date a line gives is a finding\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no chronology\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 0, found 0\n  0 dated mentions in 208 lines; the story keeps no chronology, so every date a line gives is a finding\ncontent: not read: only-skating's content carries no chronology\ncontent: read as only-skating's content"
     },
     {
       "check": "story.hook-object",
@@ -172,12 +265,12 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 1, found 0\n  1 named objects over 3 seams and the end; the hook named 2 times\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no objects\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 1, found 0\n  1 named objects over 4 seams and the end; the hook named 1 times\ncontent: not read: only-skating's content carries no objects\ncontent: read as only-skating's content"
     },
     {
       "check": "story.optional-step-pays",
@@ -188,76 +281,96 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 14, found 0\n  14 optional steps; pays by kind: card 7, gold 2, tip 2, heal 3\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 14, found 0\n  14 optional steps; pays by kind: card 7, gold 2, tip 2, heal 3\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as only-skating's content"
     },
     {
       "check": "story.pieces-read-as-intended",
       "state": "pass",
-      "examined": 113,
+      "examined": 117,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names, and every case has a way in and a way out.\nbible: examined 113, found 0\n  ways in and out: 50 cases read\n  names: 63 scenes over 1000 sampled runs\n  act 1: 10 spine, 14 pool (2 linked as follow-ups)\n  act 2: 8 spine, 11 pool (2 linked as follow-ups)\n  act 3: 11 spine, 9 pool (2 linked as follow-ups)\n  who introduces whom (25): narrator > player, player > mentor, mentor > sellers, chaser > chaser, chaser > boss-1, priest > priest, nun > nun, mentor > villain, deputy > deputy, marshal > marshal, plated > plated, sweeper > sweeper, sweeper > boss-3, ranker > ranker, ...\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no openings\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names or has someone speak while away, and every case has a way in and a way out.\nbible: examined 117, found 0\n  ways in and out: 51 cases read\n  names: 66 scenes over 1000 sampled runs\n  act 1: 10 spine, 14 pool (2 linked as follow-ups)\n  act 2: 8 spine, 11 pool (2 linked as follow-ups)\n  act 3: 8 spine, 9 pool (2 linked as follow-ups)\n  act 4: 6 spine, 0 pool (0 linked as follow-ups)\n  who introduces whom (26): narrator > player, player > mentor, mentor > sellers, chaser > chaser, chaser > boss-1, priest > priest, nun > nun, mentor > villain, ranker > ranker, deputy > deputy, marshal > marshal, plated > plated, sweeper > sweeper, sweeper > boss-3, ...\ncontent: not read: only-skating's content carries no openings\ncontent: read as only-skating's content"
     },
     {
       "check": "story.refrains",
       "state": "pass",
-      "examined": 204,
+      "examined": 219,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 204, found 0\n  204 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: examined 0, found 0\n  0 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 200, found 0\n  200 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: examined 19, found 0\n  19 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as only-skating's content"
     },
     {
       "check": "story.seams",
-      "state": "pass",
-      "examined": 2,
+      "state": "fail",
+      "examined": 5,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 0, found 0\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "entries": [
+        {
+          "path": "content:seam 1-2: act 2 starts with no safe place before its first case"
+        },
+        {
+          "path": "content:a2_first_scouts: Scouts is a forced fight between act 1's boss and the next safe place"
+        },
+        {
+          "path": "content:a2_first_swarm: The Teeming is a forced fight between act 1's boss and the next safe place"
+        },
+        {
+          "path": "content:seam 2-3: act 3 starts with no safe place before its first case"
+        },
+        {
+          "path": "content:a3_first_brooms: Attendants is a forced fight between act 2's boss and the next safe place"
+        },
+        {
+          "path": "content:a3_first_play: The Play is a forced fight between act 2's boss and the next safe place"
+        }
+      ],
+      "evidence": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 3, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 3-4: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 2, found 6\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\ncontent: read as only-skating's content"
     },
     {
       "check": "story.spine-must",
       "state": "pass",
-      "examined": 18,
+      "examined": 22,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.\nbible: examined 18, found 0\n  15 facts every run must see, 3 bosses\n  act 1: 39 spine lines\n  act 2: 32 spine lines\n  act 3: 35 spine lines\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.\nbible: examined 22, found 0\n  18 facts every run must see, 4 bosses\n  act 1: 38 spine lines\n  act 2: 28 spine lines\n  act 3: 28 spine lines\n  act 4: 25 spine lines\ncontent: not read: only-skating's content carries no spine, facts\ncontent: read as only-skating's content"
     },
     {
       "check": "story.turn-on-spine",
@@ -268,44 +381,44 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 1, found 0\n  the turn: Velvet asked the dark gods never to let him fall, and the price is that he never lands: his wheels have not touched the ground since., at a3-late\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 1, found 0\n  the turn: Velvet asked the dark gods never to let her fall, and the price is that she never lands: her wheels have not touched the ground since., at a3-late\ncontent: not read: only-skating's content carries no spine, facts\ncontent: read as only-skating's content"
     },
     {
       "check": "story.turn-teased",
       "state": "pass",
-      "examined": 6,
+      "examined": 11,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 6, found 0\n  hints by act: 1: 1, 2: 2, 3: 3\n  a1-home: \"Velvet. Your wheels still don't touch the ground.\" (cover: Velvet: \"That's how good I am.\")\n  a2-home: \"The man in the long coat went past in the night. He didn't leave any tracks in the mud.\" (cover: Wheels: \"He never does. He'll tell you it's style.\")\n  a2-mid: \"You don't even skate. You just float over it.\" (cover: Velvet: \"I've done my skating.\")\n  a3-home: \"Velvet's name is here, right at the top.\" (cover: Wheels: \"He got further than any of us.\")\n  a3-mid: \"Two Attendants polish her wheel marks out of the old stair set behind her. Velvet has drifted down the same stairs, and there is nothing behind him to polish.\" (cover: An Attendant: \"The gentleman never leaves a mark, miss.\")\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no hints, spine\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 11, found 0\n  hints by act: 1: 1, 2: 2, 3: 3, 4: 5\n  a1-home: \"How are you doing that?\" (cover: Velvet: \"Practice.\")\n  a2-home: \"A woman in a long coat went past last night. She didn't leave any tracks in the mud.\" (cover: Wheels: \"That'll be Velvet. She keeps to the duckboards.\")\n  a2-mid: \"Do you ever actually skate?\" (cover: Velvet: \"I've done plenty of skating.\")\n  a3-home: \"Velvet's name is at the very top.\" (cover: Wheels: \"She was the best skater I ever saw.\")\n  a3-mid: \"Two Attendants polish her wheel marks off an old stair set behind her with the light of their blades. Velvet has drifted down the same stairs, and there is nothing behind her to polish; her shadow on the plinths reaches the ribs of the dome.\" (cover: An Attendant: \"Madam Velvet never leaves any marks, miss.\")\ncontent: not read: only-skating's content carries no hints, spine\ncontent: read as only-skating's content"
     },
     {
       "check": "story.villain-graph",
       "state": "pass",
-      "examined": 3,
+      "examined": 4,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "97bc02c9bd7812d7",
-        "commit": "ce3b8f72f5dc",
-        "load": 11.68
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "892f342eff08",
+        "load": 19.46
       },
-      "evidence": "story rule default 4 (a default of this story's method; advisory: a list, it blocks nothing): The graph of who pays, stakes or answers to whom, from lines every run sees, has a path from every boss up to the villain.\nbible: examined 3, found 0\n  boss-1 staked by villain\n  boss-2 staked by villain\n  boss-3 staked by villain\ncontent: not read: only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as only-skating's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 4 (a default of this story's method; advisory: a list, it blocks nothing): The graph of who pays, stakes or answers to whom, from lines every run sees, has a path from every boss up to the villain.\nbible: examined 4, found 0\n  boss-1 staked by villain\n  boss-2 staked by villain\n  boss-3 staked by villain\ncontent: not read: only-skating's content carries no spine, facts\ncontent: read as only-skating's content"
     }
   ],
   "refused": [],

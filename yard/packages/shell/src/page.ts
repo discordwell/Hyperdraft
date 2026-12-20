@@ -61,6 +61,12 @@ export const ATTR = {
   /** A status chip, by its owner's figure id and its glyph; its count is its text. */
   statusOf: "data-status-of",
   status: "data-status",
+  /**
+   * On a status chip, how its count is drawn (game.ts `StatusChip.shown`, as the game's words `statusCounts` state it):
+   * `none`, a state on or off, its glyph alone; `adds`, a hit's bonus, what it adds; absent, its count. `screen.glyphs`
+   * passes a chip of `none` with no count (asks beast T7-onoff-starstruck, only-skating T7-onoff-count).
+   */
+  statusCount: "data-status-count",
   /** Where a run of words counts (WordKind); `[role=tooltip]` counts as `tooltip`, anything in `[data-card]` as `cards`. */
   words: "data-words",
   card: "data-card",

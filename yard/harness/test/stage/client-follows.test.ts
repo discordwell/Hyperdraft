@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { stageOf } from "../../graph.ts";
+import { readAsks } from "../../run/asks.ts";
 import { CLIENT_CHECK } from "../../run/client-suite.ts";
 import { checkpoint, clientAtGate, endStage, stagePaths, startStage } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
@@ -41,7 +42,8 @@ const TSCONFIG = JSON.stringify({ compilerOptions: { strict: true, noEmit: true,
 function withClient(): Scratch {
   const s = scratch();
   made.push(s);
-  write(s.repo, ".gitignore", "yard/runs/\nyard/node_modules\n");
+  // vitest keeps its cache in the client's own node_modules, which a game's checkout ignores.
+  write(s.repo, ".gitignore", "yard/runs/\nyard/node_modules\nnode_modules/\n");
   write(s.repo, "yard/games/demo/game.json", JSON.stringify({ id: "demo", client: "yard/games/demo/client/index.tsx" }));
   write(s.repo, "yard/games/demo/content/rules.ts", OPS(["hit", "guard"]));
   write(s.repo, "yard/games/demo/client/tsconfig.json", TSCONFIG);
@@ -107,11 +109,59 @@ describe("a stage the client follows", () => {
     }
   }, 240_000);
 
+  // The pilot, not the pool: the pool holds a client that draws its members by hand (pool-draws.test.ts).
   it("a stage the client does not follow still may not write it", () => {
     const s = withClient();
-    const lane = started(s, "A3");
-    expect(stagePaths(a(s, "A3"))).not.toContain("yard/games/demo/client");
+    const lane = started(s, "A2");
+    expect(stagePaths(a(s, "A2"))).not.toContain("yard/games/demo/client");
     write(lane, "yard/games/demo/client/index.tsx", CLIENT(["hit"]));
-    expect(checkpoint({ ...a(s, "A3"), unit: "client", paths: ["yard/games/demo/client"] }).faults.map((f) => f.code)).toContain("path.outside");
+    expect(checkpoint({ ...a(s, "A2"), unit: "client", paths: ["yard/games/demo/client"] }).faults.map((f) => f.code)).toContain("path.outside");
   });
+});
+
+// 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end. The client's
+// suite at a stage's end is timed as a loop is; what ended slow is asked of the harness once the trunk holds the stage.
+describe("a stage's end with a slow loop or a slow client suite", () => {
+  const NOW = "2026-12-17T12:00:00.000Z";
+
+  it("merges a client suite that ends green past its limit, says so, and asks the harness once, at the end's time", async () => {
+    const s = withClient();
+    s.config({ clientBudget: 2 });
+    const runs = mkdtempSync(join(tmpdir(), "yard-client-slow-runs-"));
+    try {
+      const lane = started(s, "A1");
+      write(lane, "yard/games/demo/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
+      write(lane, "yard/games/demo/client/index.tsx", CLIENT(["hit", "guard", "hitStanding"]));
+      write(lane, "yard/games/demo/client/vitest.config.ts", `import { fileURLToPath } from "node:url";\nimport { defineConfig } from "vitest/config";\nexport default defineConfig({ test: { root: fileURLToPath(new URL(".", import.meta.url)), include: ["*.test.ts"] } });\n`);
+      write(lane, "yard/games/demo/client/slow.test.ts", `import { expect, it } from "vitest";\nit("takes its time", async () => {\n  await new Promise((r) => setTimeout(r, 2100));\n  expect(2).toBe(2);\n});\n`);
+      expect(checkpoint({ ...a(s, "A1"), unit: "rules and client", paths: ["yard/games/demo/content", "yard/games/demo/client"] }).faults).toEqual([]);
+      const r = await endStage({ ...a(s, "A1"), now: NOW, runs });
+      expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+      expect(r.lines.filter((l) => /^the demo client's typecheck and suite: green in [\d.]+ s at the merged head, which changes 1 of the game's rules files, past their limit of 2 s: carried as slow, not a fault of the stage's$/.test(l))).toHaveLength(1);
+      expect(readAsks(join(runs, "demo")).map((x) => [x.id, x.from, x.to, x.status, x.at])).toEqual([["A1-client-slow", "stage end", "harness", "open", NOW]]);
+      expect(readAsks(join(runs, "demo"))[0]!.what).toMatch(/^demo's A1 end carried as slow, not a fault of the stage's: the demo client's typecheck and suite ran [\d.]+ s at the merged head, past their limit of 2 s\./);
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
+  }, 240_000);
+
+  it("asks nothing for a loop that ended green past its budget when the end then fails on the client", async () => {
+    const s = withClient();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
+    s.loop("wait 2500");
+    const runs = mkdtempSync(join(tmpdir(), "yard-client-slow-runs-"));
+    try {
+      const lane = started(s, "A1");
+      // The stage's rules gain an operation its client has no line for.
+      write(lane, "yard/games/demo/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
+      expect(checkpoint({ ...a(s, "A1"), unit: "rules", paths: ["yard/games/demo/content"] }).faults).toEqual([]);
+      const r = await endStage({ ...a(s, "A1"), now: NOW, runs });
+      expect(r.state).toBe("failed");
+      expect(r.faults.map((f) => f.code)).toEqual(["client.red"]);
+      expect(r.lines.join("\n")).toMatch(/the slow loop: green in [\d.]+ s at \w+, past its budget of 1 s: carried as slow, not a fault of the stage's/);
+      expect(readAsks(join(runs, "demo"))).toEqual([]);
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
+  }, 240_000);
 });

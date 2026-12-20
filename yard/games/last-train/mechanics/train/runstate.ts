@@ -6,14 +6,16 @@
 //   run that starts with relics does, is listed with no card).
 // - `trainRunClose` (the module's `run.close`): the flatcars carried as they were; the back car home once the case that
 //   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23); a Berth fitting gained since (the run's
-//   relics) is listed with no card. Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
+//   relics) is listed with no card; a Pick-up (`pickUp`) where the fight won is one the tuning's `pickUps` names, told
+//   as the event `pickUp` (T5 r1 finding 2: until A1's stop, the pack holds the growth the forks' job measured). Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
 //   engine fell are taken out of the deck, and under `flatcar` a flatcar goes with each. Core has no run-layer removal
 //   to call: the fight's close, the Fence and the act's end each take a card out of `run.deck` and log `cardRemoved`,
 //   and `loseForRun` here does the same (ask T3-lose-for-run names the verb core may grow).
 // - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
 //   `backCar: "short"`), plus `longSiding` with Long Siding, less one under Flying Switch's `flatcar` arm.
 // - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
-//   flatcars a fight starts with, before the fittings.
+//   flatcars a fight starts with, before the fittings; in a fight, the flatcars the train has in it; then each Berth's
+//   card, "; Berth 2: Steam Hammer".
 // - `pickUp` (promise 22): one more flatcar, to `cap`; at the cap, `pickUpAtCap` scrip instead.
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `offerPrice` (promise 24): The Offer pays the shop's price for the card's rarity (`economy.cardPrice`); a starter
@@ -26,12 +28,14 @@
 //   has its card. A Berth's card that has left the deck (removed, sold, lost) leaves the Berth with no card again.
 
 import type { CardId, CardUid, EncSim, Game, HubActs, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, deckCards, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, caseDef, deckCards, emitMech, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
+import { TRAIN } from "../types.ts";
 import type { FittingKey } from "../../content/keys.ts";
 import { BERTHS } from "../../content/keys.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
+import { trainTell } from "./words.ts";
 
 /** The Berth fittings in flatcar order. */
 const BERTH_KEYS = (Object.keys(BERTHS) as FittingKey[]).sort((a, b) => BERTHS[a]! - BERTHS[b]!);
@@ -80,7 +84,26 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
     }
   }
   const home = won && caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
-  return { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
+  const closed: TrainRun = { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
+  return won && picksUp(es, t) ? pickUpAt(es, t, closed) : closed;
+}
+
+/** Whether the fight that closes is one the tuning's `pickUps` names: the `after`th won in its act, this one counted. */
+function picksUp(es: EncSim, t: TrainTuning): boolean {
+  const act = es.run.act;
+  const before = es.run.closed.filter((c) => c !== es.enc.caseId && caseDef(es.game.content, c).act === act).length;
+  return t.pickUps.some((p) => p.act === act && p.after === before + 1);
+}
+
+/** A Pick-up as a fight closes (promise 22): a flatcar, or at the cap its riders' scrip, told either way. */
+function pickUpAt(es: EncSim, t: TrainTuning, r: TrainRun): TrainRun {
+  const p = pickUp(t, r);
+  if (p.scrip > 0) {
+    es.run.gold += p.scrip;
+    es.log.emit({ e: "gold", delta: p.scrip, after: es.run.gold });
+  }
+  emitMech(es, TRAIN, "pickUp", p.r.flatcars, () => trainTell({ by: TRAIN, ev: "pickUp", n: p.scrip > 0 ? 0 : p.r.flatcars }, wordsOf(es.game)) ?? "");
+  return p.r;
 }
 
 /** Whether the train runs a flatcar short now: the back car taken, under `backCar: "short"`. */
@@ -90,11 +113,22 @@ export function fightFlatcars(t: TrainTuning, r: TrainRun, fittings: ReadonlySet
   return r.flatcars - (short(t, r) ? 1 : 0) + (fittings.has("long_siding") ? t.longSiding : 0) - (fittings.has("flying_switch") && t.flyingSwitch === "flatcar" ? 1 : 0);
 }
 
-export function trainCarried(game: Game, r: TrainRun | null): string | null {
+export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState | null = null, run: RunState | null = null): string | null {
   if (r === null) return null;
   const taken = short(trainTuning(game), r);
-  const n = r.flatcars - (taken ? 1 : 0);
-  return `train: ${n} flatcar${n === 1 ? "" : "s"}${taken ? ", the back car taken" : ""}`;
+  // In a fight, the train it has: Long Siding's flatcars and the hook's take counted (T5 r1 finding 13: "train: 3
+  // flatcars" stood beside Long Siding's five).
+  const n = fight?.flatcars ?? r.flatcars - (taken ? 1 : 0);
+  // Each Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
+  const berths = run === null ? [] : berthCards(run, r).map((b) => `Berth ${b.flatcar}: ${berthLabel(game, run, b.card as CardUid)}`);
+  return `train: ${n} flatcar${n === 1 ? "" : "s"}${taken ? ", the back car taken" : ""}${berths.length === 0 ? "" : `; ${berths.join(", ")}`}`;
+}
+
+/** A Berth's card as the screens name it, at its tier. */
+function berthLabel(game: Game, run: RunState, uid: CardUid): string {
+  const c = run.deck[uid]!;
+  const def = cardDef(game.content, c.card);
+  return cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
 }
 
 export function pickUp(t: TrainTuning, r: TrainRun): { readonly r: TrainRun; readonly scrip: number } {

@@ -12,9 +12,19 @@ import type { Road } from "../mechanics/types.ts";
 /** One offer of the first morning: the road it seeds and its cards, each at the starter's tier (core `Tuning.starterTier`). */
 export type Seed = { readonly road: Road; readonly cards: readonly KindKey[] };
 
-/** The three seeds, one a road, in the order Keld lays them out. */
+/** The three measured seeds, one a road: the players build each road's deck from the starter and its seed. */
 export const SEEDS: readonly Seed[] = [
   { road: "cairn", cards: ["drive"] },
   { road: "mason", cards: ["fold"] },
   { road: "edge", cards: ["temper"] },
 ];
+
+/**
+ * The first morning's list (A3 r2, 2026-12-17; LN334, LN362, the critics B2 and R3, ask A3-seeds): every road's scaler,
+ * the three measured seeds' first, then the lamplight's, the lode's and the quarry's. The run draws three of them by its
+ * key (`OPENING_DRAW`), so no one of them is a card a player counts on seeing.
+ */
+export const OPENING: readonly KindKey[] = [...SEEDS.flatMap((s) => s.cards), "lightroom", "burst", "featherplug"];
+
+/** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */
+export const OPENING_DRAW = 3;

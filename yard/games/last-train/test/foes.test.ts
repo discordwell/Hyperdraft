@@ -52,25 +52,33 @@ const strengthOf = (f: FakeFight, uid: number): number => f.foes.find((x) => x.u
 
 // ---- promise 12: a hit on a car ------------------------------------------------------------------------------------
 
-/** Promise 12 on a step before Block: a hit of 8 on the rear car at Block 8 leaves the car; at Block 7 the car is knocked loose and its card goes to the discard pile; Daisy takes none of either. Under `carHit: "hold"` the car holds its Hold first. */
+/**
+ * Promise 12 on a step before Block: a hit of 8 on the rear car at Block 8 leaves the car; at Block 7 the car is knocked
+ * loose and its card goes to the discard pile, and Daisy takes none of either; a hit past Block and the car's Hold
+ * reaches her (T5 r1 finding 3). Under `carHit: "hold"` the car holds its Hold first, and she takes what it cannot.
+ */
 function promise12(step: Step): void {
   const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
   const ctx = ctxOn(f, { flatcars: 3 }, step);
-  couple(ctx, f, [1, 2]);
+  const hold = ctx.t.hold;
+  couple(ctx, f, [1, 2, 3]);
   f.block = 8;
   expect(land(ctx, f, { amount: 8, flags: ["car:rear"], source: 100 }, step)).toBe(0);
-  expect(ctx.s.cars["2"]).toBe(2);
+  expect(ctx.s.cars["3"]).toBe(3);
   expect(f.block).toBe(0);
   f.block = 7;
   expect(land(ctx, f, { amount: 8, flags: ["car:rear"], source: 100 }, step)).toBe(0);
-  expect(ctx.s.cars["2"]).toBeUndefined();
-  expect(f.discard).toEqual([2]);
+  expect(ctx.s.cars["3"]).toBeUndefined();
+  expect(f.discard).toEqual([3]);
   expect(f.hp).toBe(80);
+  f.block = 4;
+  expect(land(ctx, f, { amount: 4 + hold + 6, flags: ["car:rear"], source: 100 }, step)).toBe(6);
+  expect(ctx.s.cars["2"]).toBeUndefined();
+  expect(f.hp).toBe(74);
 
   const g = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
   const held = ctxOn(g, { flatcars: 3, tuning: { carHit: "hold" } }, step);
   couple(held, g, [1, 2]);
-  const hold = held.t.hold;
   g.block = 7;
   expect(land(held, g, { amount: 7 + hold - 1, flags: ["car:rear"], source: 100 }, step)).toBe(0);
   expect(held.s.cars["2"]).toBe(2);
@@ -79,14 +87,24 @@ function promise12(step: Step): void {
   expect(held.s.cars["2"]).toBeUndefined();
   expect(g.discard).toEqual([2]);
   expect(g.hp).toBe(80);
+  expect(land(held, g, { amount: hold + 5, flags: ["car:rear"], source: 100 }, step)).toBe(5);
+  expect(held.s.cars["1"]).toBeUndefined();
 }
 
-describe("promise 12: a hit on a car meets Block, knocks the car loose if any passes, and Daisy takes none of it", () => {
-  it("promise 12: a hit of 8 on the rear car at Block 8, and at Block 7; under carHit hold the car holds its Hold", () => promise12(carHit));
+describe("promise 12: a hit on a car meets Block, the car takes up to its Hold of what passes, and Daisy the rest", () => {
+  it("promise 12: a hit of 8 on the rear car at Block 8, and at Block 7; past the Hold Daisy takes the rest; under carHit hold the car holds its Hold", () => promise12(carHit));
 
   it("break: Daisy taking a car hit's overflow, caught by promise 12", () => {
     const overflow: Step = (ctx, hit, block) => ({ ...carHit(ctx, hit, block), pass: hit.amount });
     expect(() => promise12(overflow)).toThrow(/expected/);
+  });
+
+  it("break: a car taking a hit of any size whole (the rule before T5 r1 finding 3), caught by promise 12", () => {
+    const whole: Step = (ctx, hit, block) => {
+      const answer = carHit(ctx, hit, block);
+      return answer.pass === hit.amount ? answer : { ...answer, pass: Math.min(hit.amount, block) };
+    };
+    expect(() => promise12(whole)).toThrow(/expected/);
   });
 
   it("a hit with no car word, or on the car its source stands on when it stands on none, lands on Daisy as any hit", () => {

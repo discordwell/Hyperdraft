@@ -1,0 +1,147 @@
+// One registry of a game's rule terms (docs: the YARD kit's design 2.1): what the game's keywords, the wiki's glossary,
+// the popouts, a mechanic's page, the ask box and the wiki's checks all read. A game states its terms once, in
+// `yard/games/<id>/wiki/terms.ts` (`terms: GameTerms`); a status's row in the game's status table and its term are one
+// thing (game-terms.ts `termsOf`: a term of a status's id replaces the row's).
+//
+// Browser-safe: it imports types only from @yard/core and the matcher (match.ts), which imports nothing, so a game's
+// client bundles it (test/registry.test.ts walks its imports). Matching is the glossary's: a form as written, a
+// capitalised form a proper name that matches only as written, plurals only where a form writes them ("waves?"), the
+// game's title taken whole first.
+
+import type { Game, StatusDef } from "@yard/core";
+import type { Hit, NameItem } from "./match.ts";
+import { findHits, formMatchers, nameItems, slugOf } from "./match.ts";
+
+export type TermKind = "status" | "keyword" | "symbol" | "term";
+
+/** A thing of the game a term names: a card, a trophy (core relic), a foe (core enemy), a status or a module rule, by id. */
+export type Ref = { readonly kind: "card" | "trophy" | "foe" | "status" | "rule"; readonly id: string };
+
+export type GameTerm = {
+  /** Lower case, hyphens; stable; the page's address. A status's term has its status's id (`termIdOf`). */
+  readonly id: string;
+  /** As the game writes it. */
+  readonly name: string;
+  readonly kind: TermKind;
+  /** The forms it is found by (match.ts): case as written, "waves?" plurals. Absent: its name alone. */
+  readonly forms?: readonly string[];
+  /** The popout: one or two short sentences, with the numbers. */
+  readonly short: string;
+  /** The mechanic's page: exactly how it works, with its numbers, a line each. */
+  readonly page: readonly string[];
+  /** The rule ids (core `MechRule.id`) it rests on, the defining rule first. */
+  readonly rules: readonly string[];
+  /** The cards, trophies and foes that make it (give it, start it, add to it), read from the game's data (roles.ts). */
+  readonly makes: readonly Ref[];
+  /** The ones that read it (count it, spend it, grow by it), read from the game's data. */
+  readonly reads: readonly Ref[];
+  readonly glyph?: string;
+};
+
+/**
+ * A game's terms. `names`: the names of its things (cards, trophies, foes, places; `thingNames`), which are no terms: each
+ * is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says no wall).
+ */
+export type GameTerms = { readonly game: string; readonly terms: readonly GameTerm[]; readonly names?: readonly string[] };
+
+export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
+export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
+export type TermHit = Hit<CompiledTerm>;
+
+/** The names of a game's things a term's word may stand inside: its cards', trophies', foes' and places' (core cases'). */
+export function thingNames(game: Pick<Game, "content">): string[] {
+  const c = game.content;
+  return [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+}
+
+/** What makes an id: lower case letters and digits, words joined by one hyphen. */
+export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** A term's id from a name or a status's id ("Leaves its block" -> "leaves-its-block"). */
+export const termIdOf = (s: string): string => slugOf(s);
+
+/**
+ * The terms made ready to find. With the game's title, no form matches inside it; with the names of the game's things
+ * (`names`, by default the terms' own `names`), no form matches inside one of those either. Throws on a repeated id or an
+ * id that is not lower case and hyphens: a page's address must be one thing's.
+ */
+export function compileTerms(terms: GameTerms, title?: string, names: readonly string[] = terms.names ?? []): CompiledTerms {
+  const byId = new Map<string, CompiledTerm>();
+  for (const t of terms.terms) {
+    if (!TERM_ID.test(t.id)) throw new Error(`${terms.game}: the term ${JSON.stringify(t.name)} has the id ${JSON.stringify(t.id)}, which is not lower case words joined by hyphens`);
+    if (byId.has(t.id)) throw new Error(`${terms.game}: two terms have the id ${t.id}`);
+    byId.set(t.id, { ...t, matchers: formMatchers(t.forms ?? [t.name], title) });
+  }
+  return { game: terms.game, terms: [...byId.values()], byId, names: nameItems(names, title) };
+}
+
+const isTerm = (x: CompiledTerm | NameItem): x is CompiledTerm => "id" in x;
+
+/**
+ * Every use of a term in `text`: start, end and term, leftmost first, the longest on a tie, never overlapping. A term's
+ * word inside a thing's name (`CompiledTerms.names`) is the name's and is not a use; a name that is a term's word whole
+ * is that term.
+ */
+export function findTerms(c: CompiledTerms, text: string): readonly TermHit[] {
+  if (c.names.length === 0) return findHits(c.terms, text);
+  return findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
+}
+
+/** The distinct terms `texts` use, in order of first use. */
+export function termsUsed(c: CompiledTerms, ...texts: readonly string[]): CompiledTerm[] {
+  const out: CompiledTerm[] = [];
+  for (const t of texts) for (const h of findTerms(c, t)) if (!out.includes(h.term)) out.push(h.term);
+  return out;
+}
+
+/** A status's row as a term: its name, and its note as the popout says it (the note's own "Name: " opening dropped, since the popout is titled with the name). */
+export function statusRow(d: Pick<StatusDef, "id" | "name">, note: string): GameTerm {
+  const said = note.startsWith(`${d.name}: `) ? note.slice(d.name.length + 2) : note;
+  const short = `${said.charAt(0).toUpperCase()}${said.slice(1)}${/[.!?]$/.test(said) ? "" : "."}`;
+  return { id: termIdOf(d.id), name: d.name, kind: "status", short, page: [short], rules: [], makes: [], reads: [] };
+}
+
+/** The status rows with the game's terms over them: a term of a status's id takes its row's place; the rest follow in their order. */
+export function withStatusRows(rows: readonly GameTerm[], terms: GameTerms): GameTerms {
+  const given = new Map(terms.terms.map((t) => [t.id, t]));
+  const rowIds = new Set(rows.map((r) => r.id));
+  return { game: terms.game, terms: [...rows.map((r) => given.get(r.id) ?? r), ...terms.terms.filter((t) => !rowIds.has(t.id))], ...(terms.names === undefined ? {} : { names: terms.names }) };
+}
+
+// The shape of `wiki/ask.json` (the YARD kit's design 2.2; ask.ts writes it): here, beside the terms, so a game's page
+// reads the file it fetches with no more of the wiki than the registry (the shell's no-game lint lets only this file and
+// the matcher into a bundle).
+
+export type AskKind = "term" | "card" | "trophy" | "foe" | "rule";
+
+export type AskPage = {
+  readonly id: string;
+  readonly kind: AskKind;
+  readonly title: string;
+  /** A term's popout. */
+  readonly short?: string;
+  /** Every line of the page, joined by line breaks. */
+  readonly text: string;
+  readonly links: readonly string[];
+  /** A term's makers and readers, as page ids. */
+  readonly makes?: readonly string[];
+  readonly reads?: readonly string[];
+};
+
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
+
+/** The page a thing has in `wiki/ask.json`: `t:` a term (a status by its term), `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule. */
+export function pageOf(ref: Ref): string {
+  switch (ref.kind) {
+    case "card":
+      return `c:${ref.id}`;
+    case "trophy":
+      return `r:${ref.id}`;
+    case "foe":
+      return `e:${ref.id}`;
+    case "status":
+      return `t:${termIdOf(ref.id)}`;
+    case "rule":
+      return `u:${ref.id}`;
+  }
+}

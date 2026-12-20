@@ -101,8 +101,10 @@ export const KINDS: Readonly<Record<CardKey, Kind>> = {
     played: [[hit(4), { do: "hitPer", n: 4, per: "repeatsTurn" }], [hit(6), { do: "hitPer", n: 6, per: "repeatsTurn" }]],
     coupled: [[{ do: "hitPer", n: 4, per: "repeatsRun" }], [{ do: "hitPer", n: 6, per: "repeatsRun" }]],
   },
-  // LN285: built as section 4 words it ("3 Block for each car a foe's intent names this turn"), fork armour-plate.
-  armour_plate: { name: "Armour Plate", rarity: "uncommon", cost: [2, 2], attack: false, aimed: false, paint: "bone", played: [[block(13)], [block(16)]], coupled: [[{ do: "blockPer", n: 3, per: "named" }], [{ do: "blockPer", n: 4, per: "named" }]] },
+  // LN285: built as section 4 words it ("3 Block for each car a foe's intent names this turn"), fork armour-plate. T5 r1
+  // finding 10: at 2 energy it gave less Block than a Cowcatcher; at 1 energy, 10 Block and 4 a named car it gives more
+  // Alongside (20.6 to 20.4) and Aboard (33.0 to 31.4), and about as much Ahead (61.5 to 62.0).
+  armour_plate: { name: "Armour Plate", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(10)], [block(13)]], coupled: [[{ do: "blockPer", n: 4, per: "named" }], [{ do: "blockPer", n: 5, per: "named" }]] },
 
   // ---- the cards T4's examples need (section 4's list)
   rivet_gun: { name: "Rivet Gun", rarity: "common", cost: [1, 1], attack: true, aimed: true, paint: "azure", played: [[hit(3, 3)], [hit(4, 3)]], coupled: [[hit(3)], [hit(4)]] },
@@ -111,8 +113,10 @@ export const KINDS: Readonly<Record<CardKey, Kind>> = {
   whistle_stop: { name: "Whistle Stop", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "azure", route: "dining", played: [[{ do: "hitPer", n: 6, per: "drawnPast" }], [{ do: "hitPer", n: 8, per: "drawnPast" }]], coupled: [[{ do: "hitPer", n: 6, per: "drawnPast" }], [{ do: "hitPer", n: 8, per: "drawnPast" }]] },
   cut_loose: { name: "Cut Loose", rarity: "uncommon", cost: [0, 0], attack: false, aimed: false, paint: "bone", route: "works", played: [[{ do: "uncouple", car: "rear", to: "hand", then: [energy(1)] }], [{ do: "uncouple", car: "rear", to: "hand", then: [energy(2)] }]], coupled: both([{ do: "uncouple", car: "behind", to: "hand" }]) },
   open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: both([{ do: "highball" }]), coupled: both([{ do: "fire", car: "behind" }, { do: "throw", n: 1 }]) },
-  // LN285: the hopper burns one Cinder a run (built), fork hopper's other arm every Cinder (the T3 referee's finding 7).
-  ash_hopper: { name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "ash", route: "ash", played: [[burn("all", [hit(7)])], [burn("all", [hit(9)])]], coupled: [[burn(1, [hit(8)])], [burn(1, [hit(10)])]] },
+  // LN285 fork hopper: closed by T5 r1 on `every`, its car burns every Cinder in the hand each pass. T5 r1 finding 11: the
+  // route's stock is about a Cinder a turn, so a Cinder pays more than a Rivet Gun's hit and a hopper with none still
+  // hits; the Ash deck now deals +5.51 a turn over the Rivet Gun deck by the highball player, +0.06 by the reference one.
+  ash_hopper: { name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], attack: true, aimed: true, paint: "ash", route: "ash", played: [[burn("all", [hit(12)], [hit(4)])], [burn("all", [hit(15)], [hit(5)])]], coupled: [[burn("all", [hit(10)])], [burn("all", [hit(12)])]] },
   clinkers_rake: { name: "Clinker's Rake", rarity: "common", cost: [0, 0], attack: false, aimed: false, paint: "ash", route: "ash", played: [[burn(1, [heat(3)], [heat(1)])], [burn(1, [heat(4)], [heat(1)])]], coupled: [[burn(1, [heat(2)])], [burn(1, [heat(3)])]] },
   cowcatcher: { name: "Cowcatcher", rarity: "common", cost: [1, 1], attack: false, aimed: false, paint: "bone", played: [[block(8)], [block(11)]], coupled: [[block(3)], [block(4)]] },
   semaphore: { name: "Semaphore", rarity: "uncommon", cost: [0, 0], attack: false, aimed: true, paint: "bone", played: both([{ do: "aim", at: "target" }]), coupled: both([{ do: "aim", at: "weakest" }]) },

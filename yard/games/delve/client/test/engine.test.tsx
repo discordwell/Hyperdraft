@@ -10,7 +10,7 @@
 // run makes names one, so a recorded run replays as before (LN25).
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
@@ -20,10 +20,11 @@ import { fightId } from "../../content/fights.ts";
 import { workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
 import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { driveTimes, foldSteps, temperTiers } from "../../mechanics/course/standing.ts";
+import { driveTimes, foldSteps, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -380,9 +381,9 @@ type Card = KindKey | readonly [KindKey, number];
  * A fight's first turn with a deck of five cards or fewer, so the first hand holds every one. Fight 1 is the meadow's
  * two wolves, fight 2 its walking rock with a seam.
  */
-function fightWith(fight: number, cards: readonly Card[]): DelveState {
+function fightWith(fight: number, cards: readonly Card[], relics: readonly string[] = []): DelveState {
   const deck = cards.map((k) => (typeof k === "string" ? { card: kindId(k), upgraded: true } : { card: kindId(k[0]), upgraded: true, tier: k[1] }));
-  return { inner: encounterState(game, { caseId: fightId(fight), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3), row: [] };
+  return { inner: encounterState(game, { caseId: fightId(fight), difficulty: "regular", soured: false, deck, relics: relics.map((r) => r as RelicId), flags: [], hp: 70 }, 3), row: [] };
 }
 
 /** The hand's cards of a kind, by uid, laid or not. */
@@ -424,9 +425,9 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       const laid = layRow(s, [[uid, face]]);
       const holds = courseAfter(laid).built.find((b) => b.at >= 0 && b.at <= face && face < b.at + b.width)?.uid ?? null;
       expect(engine.observe(laid).turn!.after.onFace, light).toBe(holds);
-      // A Lampstone and Light the Room go beside the course after their Work (standing.ts `goesBeside`); a Cairn keeps
-      // its block and covers the face.
-      expect(holds, light).toBe(light === "cairn" ? uid : null);
+      // A Lampstone goes beside the course after its Work (standing.ts `goesBeside`); a Cairn keeps its block and covers
+      // the face; the pool's Light the Room does as its card says (A3 r1, bold B3: P-lamplight's).
+      expect(holds, light).toBe(goesBeside(KINDS[light].course, rules.t) ? null : uid);
     }
   });
 
@@ -454,7 +455,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(engine.observe(layRow(s, [[a!, 0]])).turn!.scales[drive]).toBeUndefined();
   });
 
-  it("reads Raise the Fold's walls and step, and with two Folds exactly one counts, the one to the left (ask T5-fold-chip)", () => {
+  it("reads Raise the Fold's walls and step, and with two Folds both count (ask T5-fold-chip; A3 r1 cap 5)", () => {
     const one = fightWith(1, ["wall", "wall", "fold", "pick", "brace"]);
     const [w1, w2] = uidsOf(one, "wall");
     const fold = uidsOf(one, "fold")[0]!;
@@ -467,18 +468,52 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const scales = engine.observe(layRow(two, [[f1!, 0], [f2!, 1], [v1!, 2], [v2!, 3]])).turn!.scales;
     const folds = [scales[f1!], scales[f2!]] as Extract<Scale, { readonly op: "foldMend" }>[];
     expect(folds.map((x) => x.op)).toEqual(["foldMend", "foldMend"]);
-    expect(folds.map((x) => x.counts)).toEqual([true, false]);
+    expect(folds.map((x) => x.counts)).toEqual([true, true]);
     expect(folds.map((x) => x.count)).toEqual([2, 2]);
   });
 
+  // A3 r3 (2026-12-18; LN426): under the shipped bar (tuning.ts `temperBar` "card", A3 r2) a card works an edge and no
+  // metal does, so the worked edges here are Keld's Heirlooms and the bluesilver Pick beside them counts for nothing. The
+  // page read the count by the metal alone (standing.ts `isWorked`) and showed 0 beside a Work that lifted.
   it("reads Temper's worked edges and tiers: set this Work, it reads the worked edges to its right (ask T4-road-ops)", () => {
-    const s = fightWith(1, ["temper", ["pick", 2], ["pick", 2], "pick", "brace"]);
+    const s = fightWith(1, ["temper", ["heirloom", 2], ["heirloom", 2], ["pick", 2], "brace"]);
+    const temper = uidsOf(s, "temper")[0]!;
+    const worked = uidsOf(s, "heirloom");
+    const plain = uidsOf(s, "pick")[0]!;
+    const laid = layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]]);
+    const scales = engine.observe(laid).turn!.scales;
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+    // What the page reads is what the Work does: the Temper's own number after the forecast's Work is its lift.
+    expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe((scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>).tiers);
+  });
+
+  // A keepsake changes what the Work counts (Keld's Stamp: your Picks are worked, keepsakes.ts), and the page's count is
+  // the Work's own, read off the dry run with the keepsakes held as the turn's end lays it (A3 r3, 2026-12-18).
+  it("reads Temper's count with the keepsakes held, as the Work does: Keld's Stamp works the Picks", () => {
+    const deck: readonly Card[] = ["temper", "pick", "pick", "brace"];
+    const counts = (relics: readonly string[]) => {
+      const s = fightWith(1, deck, relics);
+      const temper = uidsOf(s, "temper")[0]!;
+      const picks = uidsOf(s, "pick");
+      const laid = layRow(s, [[temper, 0], [picks[0]!, 1], [picks[1]!, 2]]);
+      const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
+      expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n, relics.join()).toBe(read.tiers);
+      return read.count;
+    };
+    expect(counts([])).toBe(0);
+    expect(counts([keepsakeId("stamp")])).toBe(2);
+  });
+
+  // An edge a card works only inside a Work (Keld's Mark laid in the same Work: ops/edges.ts `workedNow`) is one no read
+  // of the deck sees, so the page takes the lift the Work gave the Temper as it fired it, and the count that gives it.
+  it("reads the edges a Keld's Mark works in the same Work, as the Work counts them", () => {
+    const s = fightWith(1, ["temper", "mark", "pick", "pick", "brace"]);
     const temper = uidsOf(s, "temper")[0]!;
     const picks = uidsOf(s, "pick");
-    const worked = picks.filter((p) => s.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
-    const plain = picks.find((p) => !worked.includes(p))!;
-    const scales = engine.observe(layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]])).turn!.scales;
-    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+    const laid = layRow(s, [[temper, 0], [uidsOf(s, "mark")[0]!, 1], [picks[0]!, 2], [picks[1]!, 3]]);
+    const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
+    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true), counts: true });
+    expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe(read.tiers);
   });
 
   /**
@@ -491,51 +526,37 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     return act(layRow(s, uids.map((u, i) => [u, i] as const)), KEY.work).state;
   };
 
-  // T7 r9 fixer, 2026-12-11 (the verifier's finding 3): with every Temper counted, no test failed, since none laid two.
-  // Two Tempers never add up (work.ts `edgeTiers`). Beside the course since an earlier Work, the first rings as it lifts
-  // the edges, and the second, lifting them no higher, rings nothing: the Work counts exactly one.
-  it("with two Tempers beside the course, counts one: the first to fire (ask T7-temper-counts)", () => {
-    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper", "temper"]);
-    const t = engine.observe(next).turn!;
-    const tempers = t.beside.filter((b) => b.card === kindId("temper")).map((b) => b.uid);
+  // A3 r1 cap 4 (temperCopies "add"): every Temper counts. Two Tempers on blocks 1 and 2 since an earlier Work (bold B1)
+  // both read the worked edge laid to their right and both count, as the Work adds their lifts (work.ts `edgeTiers`).
+  // The ask T7-temper-counts (which Temper the Work counts) is moot under "add".
+  it("with two Tempers standing, both count and each reads the worked edges to its right (A3 r1 cap 4)", () => {
+    const first = fightWith(1, ["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"]);
+    const tempers = uidsOf(first, "temper");
+    const next = besideThenHand(["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"], ["temper", "temper"]);
     expect(tempers).toHaveLength(2);
-    const edge = uidsOf(next, "pick").find((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2)!;
-    const scales = engine.observe(layRow(next, [[edge, 0]])).turn!.scales;
+    const edge = uidsOf(next, "heirloom")[0]!;
+    const scales = engine.observe(layRow(next, [[edge, 2]])).turn!.scales;
     const read = tempers.map((u) => scales[u] as Extract<Scale, { readonly op: "edgeTier" }>);
     expect(read.map((x) => x.op)).toEqual(["edgeTier", "edgeTier"]);
     expect(read.map((x) => x.count)).toEqual([1, 1]);
-    expect(read.map((x) => x.counts)).toEqual([true, false]);
+    expect(read.map((x) => x.counts)).toEqual([true, true]);
   });
 
-  // Waits on ask T7-temper-counts (gameplay): a Temper set this Work rings whether or not one beside the course lifts the
-  // edges more (work.ts `temperRings`), and the module names neither the Temper it counts nor its count, so with one
-  // beside and one set both read as counted. `fails` keeps the suite green while the defect stands; once the module names
-  // its Temper and the client reads it, this test passes, `fails` turns it red, and `.fails` is dropped.
-  it.fails("with a Temper beside the course and a second set this Work, counts exactly one (waits on ask T7-temper-counts)", () => {
-    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper"]);
-    const set = uidsOf(next, "temper")[0]!;
-    const edges = uidsOf(next, "pick").filter((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
-    const scales = engine.observe(layRow(next, [[set, 0], [edges[0]!, 1], [edges[1]!, 2]])).turn!.scales;
-    const tempers = Object.values(scales).filter((x): x is Extract<Scale, { readonly op: "edgeTier" }> => x.op === "edgeTier");
-    expect(tempers).toHaveLength(2);
-    expect(tempers.filter((x) => x.counts)).toHaveLength(1);
-  });
-
+  // A3 r1: the things beside the course are the Lampstone and the Glowworm Jar (Temper and Light the Room keep their
+  // blocks, bold B1 and B3); neither grows, so each one's number is 0.
   it("lists each thing beside the course with its card, its own number and its own fire as the Work starts (asks T4-beside, T5-beside-marks)", () => {
-    const s = fightWith(1, ["lamp", "lightroom", "pick", "brace", "chisel"]);
+    const s = fightWith(1, ["lamp", "glowworm", "pick", "brace", "chisel"]);
     const lamp = uidsOf(s, "lamp")[0]!;
-    const room = uidsOf(s, "lightroom")[0]!;
+    const room = uidsOf(s, "glowworm")[0]!;
     const next = act(layRow(s, [[lamp, 0], [room, 1]]), KEY.work).state;
     const t = engine.observe(next).turn!;
     expect(t.beside.map((b) => b.uid)).toEqual(t.course.beside.map((b) => b.uid));
-    expect(t.beside.map((b) => b.card).sort()).toEqual([kindId("lamp"), kindId("lightroom")].sort());
+    expect(t.beside.map((b) => b.card).sort()).toEqual([kindId("lamp"), kindId("glowworm")].sort());
     for (const b of t.beside) {
       expect(b.fires, b.name).toEqual(t.fires.filter((f) => f.uid === b.uid));
       expect(b.fires.map((f) => f.at), b.name).toEqual([-1]);
     }
-    const grown = t.beside.find((b) => b.uid === room)!;
-    expect(grown.n).toBe(t.course.beside.find((b) => b.uid === room)!.n);
-    expect(grown.n).toBeGreaterThan(0);
+    expect(t.beside.find((b) => b.uid === room)!.n).toBe(0);
     expect(t.beside.find((b) => b.uid === lamp)!.n).toBe(0);
   });
 });

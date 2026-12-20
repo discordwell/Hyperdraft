@@ -17,21 +17,25 @@
 // list before this file has run.
 
 import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState, RuleCtx } from "../types.ts";
 import { key } from "../types.ts";
+import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
+import { makersOf } from "../../content/statuses.ts";
 import { trophiesOf } from "./data.ts";
+import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
-import { cagePush, corneredStacks, frightOf } from "./rules.ts";
+import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
-/** The cage's core mechanics, by the names its counts give them. */
-export const CORE_MECHANICS = ["the cage", "the show"] as const;
+/** The cage's core mechanics, by the names its counts and its families' give them (A3 r1 synthesis 11: used up is the Giveaway's). */
+export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
-/** The ids of the counts the cage declares, in the order 2.9 lists them. */
-export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise"] as const;
+/** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
+export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
@@ -127,7 +131,8 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setFright(stateOf(s), e, n);
       },
-      says: "My scares and my noise fill it. Full, it runs into my cage, and the door shuts it in at the end of my turn.",
+      // A3 r1 (synthesis 9.1, judge-true-text): Creeped Out's tick lands Fright with his first card each turn too.
+      says: "My scares and my noise fill it, and Creeped Out adds to it with my first card each turn. Full, it runs into my cage, and the door shuts it in at the end of my turn.",
       // A burst lets it out at half its nerve (the turn); Duck calms the panic out of it (a card). Taken away, what is in
       // the cage is under its nerve and out of it, and the door does not shut on it.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }] },
@@ -144,11 +149,16 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setPanic(stateOf(s), e, n);
       },
-      says: "Noise after it is in my cage fills it past its nerve. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes it off.",
+      // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
+      // Scare 12 on a Hall Moth of nerve 8).
+      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes it off.",
       // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
+      // Only a thing in the cage holds panic (a loose thing at its nerve runs in), and every turn's end empties the cage:
+      // the door forgets it, a burst lets it out with none (LN354).
+      empties: "turn-end",
     },
     {
       id: "push",
@@ -160,6 +170,8 @@ export function cageCounts(): readonly CountDef[] {
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
+      // Every turn's end empties the cage, by a door or a burst, so the push is none as each turn starts (LN354).
+      empties: "turn-end",
     },
     {
       id: "bars",
@@ -173,6 +185,10 @@ export function cageCounts(): readonly CountDef[] {
       // hits him; a door he holds costs more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }, { move: "guards", when: "turn-end" }] },
       mechanic: "the cage",
+      // No `empties` (T5 r7, a decision on LN354, which named the bars with the push): an empty cage keeps its bars
+      // (promise 5), so a turn spent building is kept, and the bars are not back where they began each turn whatever he
+      // did. Stated, the fight-ends reading would no longer see bars piled over turns and then cut by a guard's Cut the
+      // Bars, the undoing LN154 asks it to find.
     },
     {
       id: "hype",
@@ -181,7 +197,8 @@ export function cageCounts(): readonly CountDef[] {
       // As the plate shows it (words.ts `cageView`): 0 while it is not drawn.
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
-      says: "Hype cards raise it. It never falls by itself. The cards that name it turn it into Fright, bars or Block.",
+      // A3 r2 (TT-9): Turn It Up draws with it, and Teleprompter, a trophy, reads it.
+      says: "Hype cards raise it. It never falls by itself. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
       // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
@@ -197,22 +214,51 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
-      says: "It got out of my cage. It hits half again as hard for each time, until I cage it.",
-      // Raised by a burst at the turn's end; it goes only with the thing, into a cell. Taken away, its hits land softer.
-      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "costs", when: "foes" }] },
+      // A3 r1: the pool's There, There takes it off (P-marks), so the sentence and its claims say a card lowers it.
+      says: "It got out of my cage. It hits half again as hard for each time, until I cage it or a card takes it off.",
+      // Raised by a burst at the turn's end; lowered by There, There, and gone with the thing into a cell. Taken away, its
+      // hits land softer.
+      claims: { raisedBy: ["turn"], loweredBy: ["card"], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",
     },
     {
       id: "noise",
       name: "big noise",
       on: "fight",
-      // Shown only in a deck that holds a card that reads it (2.9; words.ts `cageView`): 0 while not shown.
+      // Shown only while a card in his hand reads it and can use it now (2.9; words.ts `cageView`, T5 r6 and r7): 0 while
+      // not shown.
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
-      says: "The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends.",
-      // Raised by a card of Loud 3 or more; gone as the next turn starts. Taken away, Air Horn frightens less.
-      claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
+      // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
+      // A3 r2 referee (G4): the trophies that carry it are named from the pack (`NOISE_CARRIERS`), as a mark's makers are,
+      // so the sentence stays true under Feedback Loop, which carries all of it.
+      says: `The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
+      // Raised by a card of Loud 3 or more, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
+      // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
+      claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
-  ] satisfies readonly (CountDef & { readonly id: CageCountId; readonly mechanic: CoreMechanic })[];
+    {
+      // A3 r1 (synthesis 7, B7): Spooked stacks, so the chip carries its number, a count of its own (LN172). It asks for
+      // loud cards aimed at one thing, where Jittery asks for many aimed cards (LN174).
+      id: "spooked",
+      name: "Spooked",
+      on: "foe",
+      read: (es, s) => {
+        const c = stateOf(s);
+        return onEach(es, (e) => spookedOn(c, e.uid));
+      },
+      set: (es, s, n, foe) => {
+        const c = stateOf(s);
+        for (const e of named(es, foe)) c.spooked = [...c.spooked.filter((u) => u !== e.uid), ...Array.from({ length: whole(n) }, () => e.uid)];
+      },
+      // A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["spook", "spookLoose"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
+      // Raised by a card that spooks; it goes only with the thing, into a cell. Taken away, the Loud lands on it once.
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
+      mechanic: "the cage",
+    },
+    // A3 r1: each family's counts (ops/family.ts `counts`), each naming its core mechanic.
+    ...poolCounts(),
+  ] satisfies readonly CountDef[];
 }
