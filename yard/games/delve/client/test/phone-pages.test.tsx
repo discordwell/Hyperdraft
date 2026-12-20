@@ -832,3 +832,22 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
     expect(phoneMarksScales([{ at: 3, w: 160 }], c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4, 0).get(3)!.side).toBe("right");
   });
 });
+
+// ---- delve-merge mend r1: what the verifier's touch player met (verify-r1) ------------------------------------------
+
+describe("what the verifier met on a phone (delve-merge mend r1)", () => {
+  // Regression (verify-r1, blocking): her deck's heading kept the phone page's paper ink on the deck's paper, 1 to 1:
+  // a player who opened "Take a card out" read no instruction and no price.
+  it("writes her deck's words in the ink for paper, on its paper", () => {
+    const st = { ...frame(FRAME.trader) };
+    const rich = { ...st, inner: { ...st.inner, run: { ...st.inner.run, gold: 999 } } };
+    for (const s of PHONES) {
+      const open = onPhone(rich, s, "touch", (store) => store.send({ kind: "local", msg: OPEN_REMOVAL })).markup;
+      const deck = tagsWith(open, { "data-region": "removal" });
+      expect(deck.length, at(s)).toBe(1);
+      expect(deck[0], at(s)).toContain("background:var(--paper)");
+      expect(deck[0], at(s)).toContain("color:var(--on-paper)");
+      expect(open, at(s)).toContain(html(`Pick the card Tansy takes out of your deck, for ${fenceOf(rich).removalPrice} gold.`));
+    }
+  });
+});

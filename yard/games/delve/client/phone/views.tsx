@@ -289,7 +289,9 @@ function PhoneRemovalDeck(props: { readonly o: DelveObs; readonly cards: readonl
   const deck = rectOf(l, "deck")!;
   const back = rectOf(l, "back")!;
   return (
-    <div data-region="removal" role="dialog" aria-label="Take a card out" style={{ ...at(room), zIndex: "var(--z-dialog)", background: "var(--paper)" }}>
+    // Its words in the ink for paper, as the lane's desk deck has them (ADDENDUM-15 item 1). Regression (delve-merge
+    // verify-r1): on its paper the heading kept the phone page's paper ink, and read 1 to 1 at every phone size.
+    <div data-region="removal" role="dialog" aria-label="Take a card out" style={{ ...at(room), zIndex: "var(--z-dialog)", background: "var(--paper)", color: "var(--on-paper)" }}>
       <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, room)), margin: 0, fontSize: 14, lineHeight: 1.25, display: "flex", alignItems: "center" }}>
         {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
       </h2>
