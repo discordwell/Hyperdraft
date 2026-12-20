@@ -23,6 +23,8 @@ function enemy(id: string, hp: number, effect: Op[]): EnemyDef {
 }
 const RAGS = enemyId("n_rags");
 const CHALK = enemyId("n_chalk");
+/** Hits for 10 each turn, so a spent card's Block reads to the point. */
+const HITTER = enemyId("n_hitter");
 
 const testCards: CardDef[] = [
   skill("n_book", ["book"], []),
@@ -34,7 +36,11 @@ const testCards: CardDef[] = [
 
 const game = gameWith({
   cards: [...neutralCards, ...testCards],
-  enemies: [enemy("n_rags", 50, [{ op: "addJunk", card: "bruise" as never, to: "discard" }]), enemy("n_chalk", 50, [{ op: "addJunk", card: "chalked_palm" as never, to: "discard" }])],
+  enemies: [
+    enemy("n_rags", 50, [{ op: "addJunk", card: "bruise" as never, to: "discard" }]),
+    enemy("n_chalk", 50, [{ op: "addJunk", card: "chalked_palm" as never, to: "discard" }]),
+    enemy("n_hitter", 50, [{ op: "attack", amount: 10, times: 1 }]),
+  ],
   cases: [
     caseOf("n_post", { enemies: [POST], steps: [big] }),
     caseOf("n_three", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
@@ -51,6 +57,7 @@ const game = gameWith({
     caseOf("n_chalk", { enemies: [CHALK], steps: [oneOf("a", "lips")] }),
     caseOf("n_posts", { enemies: [POST, POST], steps: [big] }),
     caseOf("n_biter", { enemies: [BITER], steps: [big] }),
+    caseOf("n_hitter", { enemies: [HITTER], steps: [big] }),
     // Only books are asked for, so a spent lips card places nothing and the Floor gives its wild (rule 29).
     caseOf("n_books", { enemies: [POST], steps: [{ key: "books", goals: [symbolsGoal(40, "book")] as never }] }),
   ],
@@ -575,6 +582,7 @@ describe("the doubled pool's drinks", () => {
       return scryKeep(game, s, scryShows(s));
     };
     expect([e(keepAll(2, true)).piles.window.length, me(keepAll(2, true)).energy]).toEqual([4, 4]);
+    expect([e(keepAll(1, true)).piles.window.length, me(keepAll(1, true)).energy]).toEqual([3, 3]);
     expect([e(keepAll(0, true)).piles.window.length, me(keepAll(0, true)).energy]).toEqual([2, 3]);
     expect(me(keepAll(2, false)).energy).toBe(3);
   });
@@ -612,6 +620,8 @@ describe("the doubled pool's drinks", () => {
 
   it("Bender hits 4 once, plus once for each Drink card played before it this turn, never itself; upgraded, twice plus", () => {
     expect(hitsOf(begin("n_post", ["bender"]), 1, 1)).toEqual([[1, 4]]);
+    // A card played before it that is not a Drink card adds no hit.
+    expect(hitsOf(play(game, begin("n_post", ["n_book", "bender"]), 1), 2, 1)).toEqual([[1, 4]]);
     const afterTwo = play(game, play(game, begin("n_post", ["bourbon", "applejack", "bender"]), 1), 2);
     expect(hitsOf(afterTwo, 3, 1)).toEqual([[1, 4], [1, 4], [1, 4]]);
     expect(hitsOf(begin("n_post", [up("bender")]), 1, 1)).toEqual([[1, 4], [1, 4]]);
@@ -629,17 +639,24 @@ describe("the doubled pool's drinks", () => {
     expect(e(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });
     s = choose(s, 2, 3);
     expect([e(s).pending, e(s).piles.exhausted, me(s).energy, me(s).drunk]).toEqual([null, [2, 3], 5, 2]);
-    const u = done(play(game, begin("n_post", [up("firewater")]), 1));
-    expect([e(u).piles.exhausted, me(u).energy, me(u).drunk]).toEqual([[], 5, 1]);
+    const u = choose(play(game, begin("n_post", [up("firewater"), "n_lips", "n_key"]), 1), 2, 3);
+    expect([e(u).pending, e(u).piles.exhausted, me(u).energy, me(u).drunk]).toEqual([null, [2, 3], 5, 1]);
+    const none = done(play(game, begin("n_post", [up("firewater")]), 1));
+    expect([e(none).piles.exhausted, me(none).energy, me(none).drunk]).toEqual([[], 5, 1]);
   });
 
   it("Last Call gains 1 energy, plus 1 for each Drink card played before it this turn, and Exhausts; upgraded, it stays", () => {
     const alone = play(game, begin("n_post", ["last_call"]), 1);
     expect([me(alone).energy, me(alone).drunk, e(alone).piles.exhausted]).toEqual([4, 1, [1]]);
+    // A card played before it that is not a Drink card adds nothing.
+    expect(me(play(game, play(game, begin("n_post", ["n_book", "last_call"]), 1), 2)).energy).toBe(4);
     const third = play(game, play(game, play(game, begin("n_post", ["bourbon", "applejack", "last_call"]), 1), 2), 3);
     expect([me(third).energy, me(third).drunk]).toEqual([3 + 2 + 3, 3]);
     const u = play(game, begin("n_post", [up("last_call")]), 1);
-    expect([e(u).piles.exhausted, e(u).piles.discard]).toEqual([[], [1]]);
+    expect([e(u).piles.exhausted, e(u).piles.discard, me(u).energy]).toEqual([[], [1], 4]);
+    // Upgraded, still 1 more for each Drink card played before it: Bourbon's 2, then 1 plus 1.
+    const second = play(game, play(game, begin("n_post", ["bourbon", up("last_call")]), 1), 2);
+    expect([me(second).energy, me(second).drunk, e(second).piles.exhausted]).toEqual([3 + 2 + 2, 2, []]);
   });
 
   it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, Drink 1", () => {
@@ -659,10 +676,10 @@ describe("the doubled pool's other neutral cards", () => {
     expect([e(u).enemies.map((x) => x.uid as number), enemyHp(u, 3), status(u, 3, "exposed")]).toEqual([[3], 194, 1]);
   });
 
-  it.each([false, true])("Roundhouse (upgraded %s) spent gains 4 Block, which takes the Biter's 3", (u) => {
-    const spent = end(game, begin("n_biter", [u ? up("roundhouse") : "roundhouse"]), [1]);
-    const other = end(game, begin("n_biter", [u ? up("roundhouse") : "roundhouse"]), [2]);
-    expect([spent.run.hp, other.run.hp]).toEqual([70, 67]);
+  it.each([false, true])("Roundhouse (upgraded %s) spent gains 4 Block, which takes 4 of the Hitter's 10", (u) => {
+    const spent = end(game, begin("n_hitter", [u ? up("roundhouse") : "roundhouse"]), [1]);
+    const other = end(game, begin("n_hitter", [u ? up("roundhouse") : "roundhouse"]), [2]);
+    expect([spent.run.hp, other.run.hp]).toEqual([70 - 10 + 4, 70 - 10]);
   });
 
   it("Burn the Letter draws 3 and Exhausts itself, one more for the count of cards Exhausted", () => {
@@ -686,9 +703,9 @@ describe("the doubled pool's other neutral cards", () => {
     expect(e(s).piles.hand.some((h) => h.uid === 2)).toBe(true);
   });
 
-  it("Clipping upgraded spent gains 8 Block, which takes the Biter's 3; the base spent gains none", () => {
-    expect(end(game, begin("n_biter", [up("clipping")]), [1]).run.hp).toBe(70);
-    expect(end(game, begin("n_biter", ["clipping"]), [1]).run.hp).toBe(67);
+  it("Clipping upgraded spent gains 8 Block, which takes 8 of the Hitter's 10; the base spent gains none", () => {
+    expect(end(game, begin("n_hitter", [up("clipping")]), [1]).run.hp).toBe(70 - 10 + 8);
+    expect(end(game, begin("n_hitter", ["clipping"]), [1]).run.hp).toBe(70 - 10);
   });
 
   it("Run For It gains 12 Block and Exhausts itself; upgraded, 6 Block more as the next turn starts", () => {
@@ -789,6 +806,9 @@ describe("the doubled pool's other neutral cards", () => {
   it("On a Roll gains 1 energy and draws 2 once you played 3 or more cards this turn, and nothing before", () => {
     const alone = play(game, begin("n_post", ["on_a_roll"]), 1);
     expect([me(alone).energy, handSize(alone)]).toEqual([2, 4]);
+    // Two cards played before it are not 3.
+    const afterTwo = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "on_a_roll"]), 1), 2), 3);
+    expect([me(afterTwo).energy, handSize(afterTwo)]).toEqual([3 - 1, 5 - 3]);
     const third = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "n_book", "on_a_roll"]), 1), 2), 3);
     const fourth = play(game, third, 4);
     expect([me(fourth).energy, handSize(fourth)]).toEqual([3 - 1 + 1, 1 + 2]);
