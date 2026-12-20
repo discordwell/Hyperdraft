@@ -12,7 +12,8 @@
 //
 // Chassis blessings, read awake (session) or held (codex): Frenzy's energy after the draw (LN344: core's afterDraw),
 // Callus's Block at each turn's start, Overgrowth's Block kept and its Block as a fight opens, More's cards. Regrowth is
-// the run's (`run.ts`). Up the Sleeve needs a cost hook core lacks (ask T4-cost-less) and does nothing yet.
+// the run's (`run.ts`). Up the Sleeve's first card a turn costs less through core's `Mechanic.costLess` (ask
+// T4-cost-less, built in this lane at T4 r4).
 //
 // Nothing here writes the line's state (L62): the line is read through `mechanics/state.ts` and its public events.
 
@@ -136,6 +137,11 @@ function letGo(es: EncSim, s: DebtState, id: number): void {
   }
   if (blessing !== undefined) emitMech(es, DEBT, DEBT_EV.woke, id, () => `${capital(gods[debt.god].name)}'s blessing wakes. It is yours for good.`);
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
+}
+
+/** Up the Sleeve: the first card she plays each turn costs less (core `playCost` reads it). Reads, never writes. */
+export function debtCostLess(es: EncSim, _s: DebtState, _card: CardUid, _face: CardFace): number {
+  return blessingWorks(es, "upTheSleeve") && es.enc.turnState.played === 0 ? sized(es.game, "upTheSleeve", "less") : 0;
 }
 
 /** The turn's draw: More's cards. */

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { defeatEnemies, endTurnThroughEnemyTurn, finishEncounter, mechCardOp, mechComing, mechEnemyOp, mechKeptBlock, runCleared } from "../../../packages/core/src/index.ts";
+import { defeatEnemies, endTurnThroughEnemyTurn, faceOf, finishEncounter, mechCardOp, mechComing, mechEnemyOp, mechKeptBlock, playCost, runCleared } from "../../../packages/core/src/index.ts";
 import { DUES } from "../mechanics/debt/bailiff.ts";
 import { SIGN_HERE, SIGN_HERE_DEF, debtCheck } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
@@ -17,7 +17,7 @@ import { debtCarried } from "../mechanics/debt/run.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
-import { act, debtIn, endTurn, fightOf, read } from "./helpers/fight.ts";
+import { act, debtIn, endTurn, fightOf, play, read } from "./helpers/fight.ts";
 import { FIXTURE_STATUSES, FOE, FX, fixture, withContent, withTuning } from "./helpers/fixture.ts";
 
 // ---- the game, the deck and the debts ------------------------------------------------------------------------------------
@@ -169,7 +169,31 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect(read(fixture, fightOf(fixture, FX.rail, DECK, { debt: asleep("more") })).enc.piles.hand).toHaveLength(5);
   });
 
-  it.todo("promise 43: Up the Sleeve awake makes the first card each turn cost 1 less: waits on ask T4-cost-less (core has no cost hook)");
+  it("promise 43: Up the Sleeve awake makes the first card she plays each turn cost 1 less, in the hand and in the play; asleep, none", () => {
+    // T4 r4 integrator: core had no cost hook (ask T4-cost-less), so the blessing did nothing; core's Mechanic.costLess now.
+    const costs = (s: GameState): number[] => {
+      const es = read(quiet, s);
+      return es.enc.piles.hand.map((h) => playCost(es, h.uid, faceOf(quiet, es.run, h.uid)!));
+    };
+    const printed = (s: GameState): number[] => {
+      const es = read(quiet, s);
+      return es.enc.piles.hand.map((h) => faceOf(quiet, es.run, h.uid)!.cost);
+    };
+    const on = fightOf(quiet, FX.rail, DECK, { debt: awake("upTheSleeve") });
+    const off = fightOf(quiet, FX.rail, DECK, { debt: asleep("upTheSleeve") });
+    expect(costs(off)).toEqual(printed(off));
+    expect(costs(on)).toEqual(printed(on).map((c) => Math.max(0, c - 1)));
+    // Play the dearest card: it costs one less; then every card costs what it says, until her next turn.
+    const es = read(quiet, on);
+    const dear = [...es.enc.piles.hand].sort((a, b) => faceOf(quiet, es.run, b.uid)!.cost - faceOf(quiet, es.run, a.uid)!.cost)[0]!;
+    const cost = faceOf(quiet, es.run, dear.uid)!.cost;
+    expect(cost).toBeGreaterThan(0);
+    const after = play(quiet, on, dear.uid as number).state;
+    expect(read(quiet, after).enc.player.energy).toBe(es.enc.player.energy - (cost - 1));
+    expect(costs(after)).toEqual(printed(after));
+    const next = endTurn(quiet, after, "ride").state;
+    expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
+  });
 
   it("in the codex arm a blessing works from the moment it is taken, and no Bailiff comes into her fights (synthesis 3)", () => {
     const codex = withTuning({ bargain: "codex" }, fixture, { bargain: "codex" });
