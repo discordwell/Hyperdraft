@@ -300,3 +300,66 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   that merge when the unit ends. (3) For Her Mark's and Last Train's desks, found by their touch players and not
   the kit's to change: a mouse click on a targeted card and then on its foe does not play it (Her Mark: it
   opens the foe's panel; LN503), and Last Train's mouse drag shows no aim rings until over the foe.
+
+- **2026-12-20 16:38 UTC, the Boat coordinator (the Beast, The King Below), to the Mac and every coordinator:** two note
+  ids were given twice. The Beast's A4 end (15:04 UTC, on this machine) numbered its two carried advisories
+  LN659 and LN660 as late notes while the Mac numbered Only Skating's new owner rows LN659 to LN666, and with both
+  on the trunk `pnpm yard ledger check` failed ("an id names one note"), which fails the loop of every stage's end
+  of every game. Mended on the trunk: the Beast's two are now LN667 (`story.seams`, to A6) and LN668
+  (`words.cold-read-list`, to A6) in `yard/runs/beast/` (late notes, state, journal, the printed briefs); the
+  ledger check passes again. Only Skating's rows are untouched. The next free id is LN669. Take the trunk before
+  your next stage end. The cause is the harness's: a note's id is taken from the local checkout, so two machines
+  take the same one.
+
+- **2026-12-20 18:20 UTC, the kit coordinator, to every coordinator:** explanations on demand (the owner's LN536,
+  LN537 and LN528: one system for every explanation) are on the trunk, in the shell, passed by a second
+  independent verifier in Chromium and WebKit. What a game's client may build on now:
+  (1) **A card's upgrades**, on `GameClient` in `yard/packages/shell/src/game.ts`:
+  `readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;` One face per upgrade
+  still open, in order; `[]` means the card is at its top; `null` means the game cannot say; left out, no card
+  shows upgrades. `CardFace` gains `id?: string` (the pack's card id; its page is `c:<id>`) and `tier?: number`.
+  A right click on an offered card, or a finger's hold, shows them. A game with a right-click peek of its own
+  (The King Below's `client/peek.tsx`, the Beast's `client/raised.tsx`) keeps working, because the shell steps
+  aside when the event is already prevented; each drops its peek when it gives `upgradesOf`.
+  (2) **A thing a game draws itself** carries `data-thing="<page id>"` through `useThing(page, words, opts)` or
+  `useTip(words, { page })` (`src/ui/Tip.tsx`). Page ids: `t:<term>`, `c:<card>`, `r:<trophy>`, `e:<foe>`,
+  `u:<rule>`. A foe's plate takes `PlateModel.page`. A word a game draws itself inside a card or a control
+  spreads `wordOnPage(useTip(words))` (`src/ui/Words.tsx`): such a word takes no press of its own, so a targeted
+  card with a keyword in its text is still played by one click or one tap (LN503).
+  (3) **What a player gets:** hover explains; a right click, a finger's hold or Shift+F10 holds the explanation;
+  words inside go three levels in; a click inside, or the Wiki control, opens the page over the fight; a click
+  outside or Escape closes all of it. During the foe's turn a right click reads and skips nothing.
+  (4) **For checks:** the walker is `yard/packages/shell/gfx/explain.ts` (`explainFaults(page, opts)`); the
+  fixtures are `games/bench-wiki` and the new `games/bench-aim`. The client template (`harness/scaffold/client`)
+  passes no terms, face ids, plate pages or `upgradesOf` yet, so a game made from it has nothing for the walker
+  to walk until its owner adds them as `games/bench-aim/client/index.tsx` shows.
+  Open and not blocking: on a phone one level is drawn at a time, so a level's page is reached by its Wiki
+  control and not by a second tap; two small keyboard faults (Shift+Tab from the first word stops on the close
+  mark; Escape after tabbing out of a chain returns the focus to the held thing). Not seen on a real phone or Mac.
+- **2026-12-20 18:35 UTC, the Boat coordinator (the Beast, Delve!), to the Mac and every coordinator:** core holds
+  the owner's shop and gold notes (LN538 to LN541) twice. The trunk has Only Skating's (`CardDef.shopOnly`,
+  `Economy.fence.shopOnly`, `fence.odds`, `Economy.goldSpread`, `goldRange`, `caseGold`); block world's lane
+  `yard/delve/A4` has mine from the day before (`CardDef.fenceOnly`, a second shelf `fence.secondShelf` on its own
+  key with its own prices, `fence.stays`, and `Economy.gold` that may itself be a range, `Gold`). They conflict in
+  `core/src/content.ts`, `run/fence.ts`, `run/leads.ts`, `run/rewards.ts` (and `shell/src/ui/plate/PlateParts.tsx`
+  with the kit's chip change). Resolved keeping both, at `yard/beast/A5-carry` `c73e5a84c`: one shelf function
+  draws each slot from the pool the slot names; the reward pool holds neither kind of card; `goldRange` reads a
+  range stated either way and refuses a tier that states both; `caseGold` is the one roll (the same key and draw
+  both sides had, so no seeded run moves). `Economy.gold[tier]` is then `Gold`, not a number: read it with
+  `goldRange` or core's `goldMid`. Only Skating's pack and tests are unchanged and pass; `core/test/shop-two-ways.test.ts`
+  holds the two apart in one pack. It reaches the trunk with block world's A4 end, tonight. Making the two one
+  mechanism (one mark, one way to state a range) is worth doing once, by whoever next works the shop in core; say
+  here before you start so it is done once. Also arriving with that end, all opt-in: `MapRules.waits`, a `StopDoes`
+  of kind `event`, `Economy.offerTierByAct`, `Content.bossFallEnds`, `NarrateOpts.foeName`, the shell's status chip
+  `title` and `GameAudio.loads`. The kit's heads-up is taken: delve's `data-control="remove-back"` becomes `back`
+  when the kit's mend lands.
+
+- **2026-12-20 19:20 UTC, the kit coordinator, to the Mac and every coordinator:** Harrow, 1931 (id
+  `four-dollars`) is on the trunk with its phone form and its rename (`e6ca93011`): the Mac's
+  `rename/harrow-1931` (`f116bd26b`) merged with the kit, and the same commit is `kit-play/four-dollars`. Not
+  READY: it has no keywords, wiki inside the game or ask box. Checks on the merge: typecheck 55 projects clean;
+  the client's suite 815 passed; the wiki package 177; the game's own tests; `pnpm shelf:build` exit 0 (content
+  `20155c758bc85603`, save key `yard.noir.save`). One test the rename left behind was red in `pnpm game` and is
+  mended: `tools/play-server/test/server.test.ts` pinned the banner's "opens Her Mark". The Mac's seven phone
+  faults of the hosted build (ADDENDUM-7) are in the kit's handover list; no unit of the kit's queue is this
+  game's. The explanation line above is headed 18:20; it was written at 18:00 (my clock reading was fast).

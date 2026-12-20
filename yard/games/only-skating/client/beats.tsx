@@ -6,16 +6,19 @@
 // - A card played: Scuff's pose, named by the card's art slug, then her attack where the card hits a foe. A trick then
 //   flies from the hand to the line under her feet; the pack's move of it to the discard pile is silent. Any other card
 //   flies to the pile it ends in.
-// - A landing: her pose (`seven_twenty` for a 720 or more, else the slug of the line's last trick), then one
-//   attack at every foe the landing reaches, its hits landing on the hits' own cues, a fall on each that falls.
-// - A ride: Ridden stamped on each foe (the line's closing-in status), then a hold on the line's count.
+// - A landing (an `endTurn` block that holds the line's `landed`; T4 r4 unit client, 2026-12-20): her pose (`seven_twenty`
+//   when the bar she lands holds the 720's spins, else the slug of the line's last card), then one attack at every foe
+//   the landing reaches, its hits landing on the hits' own cues, a fall on each that falls; each Ultimate it lands is a
+//   stamp on her (LN509).
+// - A ride: a hold on the line's count; what Dead Hang holds is a stamp on her.
 // - A foe's act: the light moves to it, and it attacks her as often as it hits her, by the act's own way (a gun shoots,
-//   a brute bites, a knife walks up). What a hit on her does to the line rides that hit's cue, though the pack logs it
-//   after the hit (line/ride.ts `lineAfterHit`): a bail knocks her off the board and stamps the bail, a Hold spent
-//   stamps Hold, Marble Bearings' save stamps the part, and a loot stamps the coin on the foe who took it. Her marks (Grabbed, Roped, Whistled, the
-//   sand, Winded) are stamps on her; a seized trick is a stamp on its Wright.
-// - The gods: a debt opened is a crack stamped on her; a Bailiff told and a debt paid are holds; a Bailiff comes in
-//   from the right; a 720 that lets a debt go holds for the gods' line, and its Bailiff then walks off.
+//   a brute bites, a knife walks up). Coin a hit takes is stamped on the foe who took it. Her marks (Grabbed, Roped,
+//   Whistled, the sand, the Bought's mark) are stamps on her; a seized trick is a stamp on its Wright.
+// - Her turn's start: a Grip spent covering their turn is a stamp on her; a wipe-out knocks her off the board (LN501:
+//   the line is kept); decay is a hold on the line.
+// - The gods: a debt opened is a crack stamped on her; a Bailiff come in and most health cut are holds, the Bailiff
+//   walking in from the right; a feat that lets a debt go holds for the gods' line (LN264), and so does a feat they have
+//   seen (LN569).
 // - Block, healing, arrivals and falls are the shell's beats. A status that goes down is no stamp, so it takes no time.
 //   The page cuts where a fight starts or ends, the day turns or the run ends.
 //
@@ -31,7 +34,8 @@ import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
+import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
+import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { weightOf as sceneWeight } from "./table.tsx";
@@ -49,39 +53,38 @@ const HERO = FIG.hero;
  * maintainer's ruling on ask T7-off-pace), but for the gods' line, which takes as long to read at every level.
  */
 export const HOLD = {
-  /** The line rides on: Ridden's count on the line, after its stamps on each foe. */
+  /** The line rides on: its count on the line. */
   ride: 300,
-  /** The line loses tricks to a foe, the spot is eaten, a seized trick goes back to her pile. */
+  /** The line decays, loses a card to a foe, the spot is eaten, a seized trick goes back to her pile. */
   line: 300,
-  /** A Bailiff is told: he comes as her next turn starts. */
-  told: 450,
+  /** A Bailiff comes in for a debt, said over the stage as he walks in. */
+  bailiff: 900,
+  /** Most health cut for a debt left unpaid, said over the stage: long enough to read where it is the fight's last moment (T7 r2, first-timer 9). */
+  cut: 2400,
   /**
-   * A Bailiff beaten: the debt paid, and its gift gone with him, said over the stage ("Debt paid. The Bailiff takes Speed
-   * with him."): long enough to read where it is the fight's last moment (T7 r2, first-timer 9: 450 ms, then the cut).
-   */
-  paid: 2400,
-  /**
-   * A 720 lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off: a second, and the time a
+   * A feat lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off: a second, and the time a
    * caption's reader takes over each of its letters (T7 r2, looker-rules 5: at 1400 ms the line stood about 1.5 s, 54
    * letters, too short to read while the eye was on the landing).
    */
-  letOff: 1000 + 60 * OWNER_LINE.length,
+  letGo: 1000 + 60 * OWNER_LINE.length,
+  /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
+  seen: 1000 + 60 * SEEN_LINE.length,
 } as const;
 
 /**
  * The pose a stage shows for a pose it has no move for (`Beat.pose.as`). The 2D stage draws Scuff idle, at the attack
  * and hit (the packet's pose plan, section 6). Her attack is the pop, tail down and nose high, which is what a trick is,
  * so a trick and a landing fall back to it. A card that is no trick falls back to the shell's `play` (the 2D stage draws
- * her idle with its small lift, having no picture by that name; the shell's 3D stage leans into it). A bail falls back
- * to the hit.
+ * her idle with its small lift, having no picture by that name; the shell's 3D stage leans into it). A wipe-out falls
+ * back to the hit.
  */
-export const AS = { trick: "attack", card: "play", bail: "hit" } as const;
+export const AS = { trick: "attack", card: "play", wipeOut: "hit" } as const;
 
-/** A landing's pose where no card of the line names it (a line of nothing but what Wire Pads kept). */
+/** A landing's pose where no card of the line names it. */
 export const LAND_POSE = "land";
 
-/** A bail's pose: she comes off the board. A stage with no move for it shows her hit. */
-export const BAIL_POSE = "bail";
+/** A wipe-out's pose: she comes off the board, the pose plan's `bail` (style/poses.json), and gets back on with the line kept (LN501). A stage with no move for it shows her hit. */
+export const WIPE_OUT_POSE = "bail";
 
 /** Scuff moves small: a quick wind-up, a short pause at contact, a scurry where she steps out (stage/weight.ts). */
 const HERO_WEIGHT: Weight = "small";
@@ -197,39 +200,30 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
 
 // ---- a landing ---------------------------------------------------------------------------------------------------
 
-/** What a landing is in the log: its `landed`, its `spun`, and each foe's hit, health, Block, Rattled and fall after it. */
-const ofLanding = (e: GameEvent): boolean =>
-  isMech(e, LINE, LINE_EV.spun) || e.e === "defeated" || ((e.e === "hit" || e.e === "hp" || e.e === "block") && ("target" in e ? e.target : e.unit).unit === "enemy") || (e.e === "status" && e.unit.unit === "enemy");
+/** The line's `landed` event in a block of its own (not a nested one), or null: the block is a landing's turn end. */
+const landedIn = (block: Block<GameEvent>): Mech | null => (block.children.find((x): x is Mech => !isBlock(x) && isMech(x, LINE, LINE_EV.landed)) ?? null);
 
-/** The events of the landing whose `landed` this cue is, in order. */
-function landingEvents(cue: EventCue): GameEvent[] {
-  const { list, i } = placeOf(cue);
-  const out: GameEvent[] = [];
-  for (const x of list.slice(i + 1)) {
-    if (isBlock(x) || !ofLanding(x)) break;
-    out.push(x);
-  }
-  return out;
-}
-
-/** The art slug of the line's last trick held by a card, as the step's first observation shows the line; null for none. */
-function lastTrickSlug(at: At): string | null {
+/** The art slug of the line's last card, as the step's first observation shows the line; null for none. */
+function lastCardSlug(at: At): string | null {
   const o = at.before ?? null;
-  const tricks = mechOf(o)?.line.tricks ?? [];
-  for (const t of [...tricks].reverse()) {
-    const c = o?.run.deck.find((d) => cardLabel(d) === t.name);
+  const cards = mechOf(o)?.line.cards ?? [];
+  for (const t of [...cards].reverse()) {
+    const c = o?.run.deck.find((d) => (d.uid as number) === t.uid);
     if (c !== undefined) return cardSlug(c.card);
   }
   return null;
 }
 
-/** A landing: her pose (a 720, or the line's last trick), then one attack at every foe it reaches, named foe first. */
-function landingBeats(cue: EventCue, at: At): readonly Beat[] {
-  const after = landingEvents(cue);
-  const spun = after.find((e): e is Mech => isMech(e, LINE, LINE_EV.spun))?.n ?? 0;
-  const seven20 = spun >= lineTuning(playedBy(at.before ?? at.obs)).seven20;
-  const pose: Beat = { beat: "pose", who: HERO, pose: seven20 ? SEVEN_TWENTY : (lastTrickSlug(at) ?? LAND_POSE), as: AS.trick };
-  const hits = after.filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
+/**
+ * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it): her
+ * pose (the 720 when the bar holds its spins, or the line's last card), then one attack at every foe its hits reach,
+ * named foe first.
+ */
+function landingBeats(block: Block<GameEvent>, landed: Mech, at: At): readonly Beat[] {
+  const bar = unpackBar(landed.n);
+  const seven20 = bar.spin >= lineTuning(playedBy(at.before ?? at.obs)).seven20;
+  const pose: Beat = { beat: "pose", who: HERO, pose: seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE), as: AS.trick };
+  const hits = block.children.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
   if (hits.length === 0) return [pose];
   return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
 }
@@ -302,50 +296,32 @@ function actorAt(cue: EventCue, at: At): number | null {
   return i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
 }
 
-// ---- what a hit on her does to the line ------------------------------------------------------------------------------
-
-/** The line's events a hit on her makes (line/ride.ts `lineAfterHit`), logged after the hit, its Block and its health. */
-const RIDERS: ReadonlySet<string> = new Set([LINE_EV.bailed, LINE_EV.held, LINE_EV.saved, FOE_EV.paid]);
-const isRider = (e: GameEvent): boolean => e.e === "mech" && e.by === LINE && RIDERS.has(e.ev);
-
-/** Whether the last hit before this event in its block is on her: the event then rides that hit's cue. */
-function ridesHitBefore(cue: EventCue): boolean {
+/**
+ * Whether a hit on her follows this event in its block before any other hit: the coin a loot takes is logged before the
+ * hit it comes of (line/foes.ts `foesBeforeBlock`), and rides that hit's cue, so the foe winds up and strikes with nothing
+ * between (the motion unit's regression, 2026-12-14).
+ */
+function hitAfter(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
-  for (let j = i - 1; j >= 0; j--) {
-    const x = list[j]!;
+  for (const x of list.slice(i + 1)) {
     if (isBlock(x)) return false;
     if (x.e === "hit") return x.target.unit === "player";
   }
   return false;
 }
 
-/** The riders logged after this hit on her, up to the next hit or block. */
-function ridersOf(cue: EventCue): Mech[] {
+/** The coin a hit on her took as it came (each `gold` loss before it in its block, back to the last hit), stamped on its foe. */
+function lootOf(cue: EventCue, at: At): readonly Beat[] {
+  const by = actorAt(cue, at);
+  if (by === null) return [];
   const { list, i } = placeOf(cue);
-  const out: Mech[] = [];
-  for (const x of list.slice(i + 1)) {
+  const out: Beat[] = [];
+  for (let j = i - 1; j >= 0; j--) {
+    const x = list[j]!;
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "mech" && isRider(x)) out.push(x);
+    if (x.e === "gold" && x.delta < 0) out.unshift(stamp(FIG.foe(by), "gold", -x.delta));
   }
   return out;
-}
-
-/** A rider's beats: a bail knocks her off the board, a Hold or a save is stamped on her, a loot on the foe who took it. */
-function riderBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
-  switch (e.ev) {
-    case LINE_EV.bailed:
-      return [{ beat: "pose", who: HERO, pose: BAIL_POSE, as: AS.bail }, stamp(HERO, "bail")];
-    case LINE_EV.held:
-      return [stamp(HERO, "hold")];
-    case LINE_EV.saved:
-      return [stamp(HERO, "relic")];
-    case FOE_EV.paid: {
-      const by = actorAt(cue, at);
-      return by === null ? [] : [stamp(FIG.foe(by), "gold", e.n)];
-    }
-    default:
-      return [];
-  }
 }
 
 /** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Block took all of it. */
@@ -356,50 +332,60 @@ function hitBeat(e: Of<"hit">): Beat {
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
+/** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
+const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.netted]: "grip" };
+
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
-  if (isRider(e)) return ridesHitBefore(cue) ? [] : riderBeats(e, cue, at);
   switch (e.ev) {
-    case LINE_EV.landed:
-      return landingBeats(cue, at);
-    case LINE_EV.rides:
+    case LINE_EV.ultimate:
+      return KINDS[e.n] === undefined ? [] : [stamp(HERO, "ultimate")];
+    case LINE_EV.rode:
       return [hold(HOLD.ride, at.level)];
-    case FOE_EV.grabbed:
-      return [stamp(HERO, "grabbed")];
-    case FOE_EV.roped:
-      return [stamp(HERO, "roped")];
-    case FOE_EV.whistled:
-      return [stamp(HERO, "whistled")];
-    case FOE_EV.sanded:
-      return [stamp(HERO, "sand", e.n)];
+    case LINE_EV.held:
+    case LINE_EV.heldLanded:
+      return [stamp(HERO, "held", e.n)];
+    case LINE_EV.grip:
+      return [stamp(HERO, "grip")];
+    case LINE_EV.wipedOut:
+      return [{ beat: "pose", who: HERO, pose: WIPE_OUT_POSE, as: AS.wipeOut }, stamp(HERO, "wipeout")];
+    case LINE_EV.decayed:
+    case LINE_EV.velvet:
+      return [hold(HOLD.line, at.level)];
+    case LINE_EV.skated:
+      return [{ beat: "hold", ms: HOLD.letGo }];
     case FOE_EV.seized: {
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "seized")];
     }
-    case FOE_EV.lost:
+    case FOE_EV.polished:
     case FOE_EV.eaten:
     case FOE_EV.freed:
       return [hold(HOLD.line, at.level)];
-    default:
-      // A trick's flight is its card's leaving the hand; a spin is the landing's pose.
-      return [];
+    default: {
+      // A trick's flight is its card's leaving the hand; a landing is its turn end's block; coin a foe takes is its
+      // `gold` event's stamp.
+      const mark = ON_HER[e.ev];
+      return mark === undefined ? [] : [stamp(HERO, mark, mark === "grip" ? 1 : e.n)];
+    }
   }
 }
 
 function debtBeats(e: Mech, at: At): readonly Beat[] {
   switch (e.ev) {
     case DEBT_EV.owed:
+    case DEBT_EV.taken:
       return [stamp(HERO, "debt")];
-    case DEBT_EV.winded:
-      return [stamp(HERO, "winded")];
-    case DEBT_EV.told:
-      return [hold(HOLD.told, at.level)];
-    case DEBT_EV.paid:
-      return [hold(HOLD.paid, at.level)];
-    case DEBT_EV.letOff:
+    case DEBT_EV.bailiff:
+      return [hold(HOLD.bailiff, at.level)];
+    case DEBT_EV.cut:
+      return [hold(HOLD.cut, at.level)];
+    case DEBT_EV.letGo:
       // The gods' line takes as long to read whatever the motion; the Bailiff's walk off is his `defeated` after it.
-      return [{ beat: "hold", ms: HOLD.letOff }];
+      return [{ beat: "hold", ms: HOLD.letGo }];
+    case DEBT_EV.seen:
+      return [{ beat: "hold", ms: HOLD.seen }];
     default:
-      // A Bailiff's coming in is his `arrived`.
+      // A Bailiff's coming in is his `arrived`; a blessing waking or handed back is the run bar's.
       return [];
   }
 }
@@ -410,7 +396,14 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return e.by === LINE ? lineBeats(e, cue, at) : e.by === DEBT ? debtBeats(e, at) : [];
     case "hit":
-      return isHeroHit(e) ? [hitBeat(e), ...ridersOf(cue).flatMap((r) => riderBeats(r, cue, at))] : [hitBeat(e)];
+      return isHeroHit(e) ? [hitBeat(e), ...lootOf(cue, at)] : [hitBeat(e)];
+    case "gold": {
+      // Coin a foe's act takes is stamped on the foe who took it: a loot's on the blow that takes it (`lootOf`), any
+      // other (a fee, the strongbox) where it is taken.
+      if (e.delta >= 0 || hitAfter(cue)) return [];
+      const by = actorAt(cue, at);
+      return by === null ? [] : [stamp(FIG.foe(by), "gold", -e.delta)];
+    }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
@@ -442,6 +435,10 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
+    if (cue.block.block === "endTurn") {
+      const landed = landedIn(cue.block);
+      return landed === null ? [] : landingBeats(cue.block, landed, at);
+    }
     return [];
   },
   panels: () => [],

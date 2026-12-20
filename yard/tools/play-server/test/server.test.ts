@@ -157,7 +157,8 @@ describe("the play server", () => {
     expect(gameOfDir(copy)).toBe("stub");
     const stub = await playGameOf(gameOfDir(copy));
     expect(banner(stub, "http://127.0.0.1:1/", copy, logs)).toMatch(/^play server: http:\/\/127\.0\.0\.1:1\/ (opens Stub|lists Stub: )/);
-    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Her Mark, /);
+    // The first game's title is its game.json's: "Harrow, 1931" since 2026-12-20 (it was "Her Mark").
+    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Harrow, 1931, /);
     const elsewhere = mkdtempSync(join(tmpdir(), "yard-play-other-"));
     writeFileSync(join(elsewhere, "save-format.json"), `${JSON.stringify({ game: "no-such-game" })}\n`);
     expect(() => gameOfDir(elsewhere)).toThrow(/names game 'no-such-game', which is not in this checkout/);

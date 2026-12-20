@@ -55,6 +55,14 @@ type CardCommon = {
    */
   readonly kept?: true;
   /**
+   * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
+   * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts
+   * `rewardCards`), and the shop stocks `Economy.fence.shopOnly` of such cards (run/fence.ts), the last slots of its
+   * first shelf. Absent: the card is offered as its rarity says, at the shop and after fights alike. `fenceOnly` is
+   * the same promise for a shop with a second shelf; a card states one of the two.
+   */
+  readonly shopOnly?: true;
+  /**
    * Sold only at the shop, on its second shelf (`Fence.secondShelf`): the card side of the relic rarity `fence`. A fight's
    * reward, a prize's card and the shop's first shelf never draw it, and no list of offered cards may name it
    * (run/economy.ts `economyFaults`). Its rarity still sets its odds and its price there. LN538, 2026-12-19, the owner:
@@ -691,7 +699,23 @@ export type SecondShelf = {
  * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
  * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
  */
-export type FenceDef = { readonly cards: number; readonly relics: number; readonly halfPrice: number; readonly secondShelf?: SecondShelf; readonly stays?: "open" };
+export type FenceDef = {
+  readonly cards: number;
+  readonly relics: number;
+  readonly halfPrice: number;
+  readonly secondShelf?: SecondShelf;
+  readonly stays?: "open";
+  /**
+   * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
+   * slots (ask only-skating T3-coin-shop, LN538); absent, none.
+   */
+  readonly shopOnly?: number;
+  /**
+   * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
+   * sells at a hard fight's odds, its mechanic synthesis 2.11).
+   */
+  readonly odds?: "normal" | "elite";
+};
 
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
@@ -705,6 +729,15 @@ export type Economy = {
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
   /** A won fight's gold by its tier, each a flat number or a range (`Gold`); the last act's boss pays none (rule 102). */
   readonly gold: { readonly normal: Gold; readonly elite: Gold; readonly boss: Gold }; // 15, 30, 100 (rule 100)
+  /**
+   * How far a fight's gold strays from a flat `gold`, each way, by tier (ask only-skating T3-coin-shop; LN540, "we should
+   * be like spire and be a bit random"): a won fight pays a whole number from `gold - spread` to `gold + spread`, each as
+   * likely, drawn on the fight's own stream (rngKeys.gold); `goldRange` is the range a screen says.
+   * Absent: every fight pays `gold` exactly. `gold` stays the middle, so a reader of one number (the wiki, the sims'
+   * pay) reads the range's mean. The other way to state the same range is a `gold` that is itself a range (`Gold`); a
+   * tier states its range one way (`goldRange` throws for both).
+   */
+  readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
@@ -750,6 +783,24 @@ export type Economy = {
     readonly waveEarlier: number; // 1 (rule 134)
   };
 };
+
+/**
+ * Rule 100: what a won fight of this tier pays, as a range: the tier's `gold` where it is itself a range (`Gold`; LN540),
+ * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
+ * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
+ * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
+ * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
+ */
+export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+  const gold = eco.gold[tier];
+  const spread = eco.goldSpread?.[tier] ?? 0;
+  if (typeof gold !== "number") {
+    if (spread !== 0) throw new Error(`gold.${tier} is a range and goldSpread.${tier} is ${spread}: a tier states its range one way`);
+    return { lo: gold.min, hi: gold.max };
+  }
+  if (!Number.isSafeInteger(spread) || spread < 0 || spread > gold) throw new Error(`goldSpread.${tier} is ${spread}: a whole number from 0 to ${gold}, the tier's gold`);
+  return { lo: gold - spread, hi: gold + spread };
+}
 
 /**
  * The numbers bible part 1 section 9's forks vary, which the playtest bots

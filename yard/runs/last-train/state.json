@@ -724,7 +724,7 @@
       }
     },
     "A1": {
-      "status": "held",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -732,15 +732,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_96b19320-228",
+      "started": "2026-12-20T18:29:03.887Z",
+      "progress": "2026-12-20T18:29:03.887Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -993,42 +993,46 @@
       }
     },
     "G1": {
-      "status": "held",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.outline 6 out, art.screens 7 out, art.vibrancy-and-busyness 1 out",
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_2b4e6a9b-e17",
+      "started": "2026-12-20T20:15:56.707Z",
+      "progress": "2026-12-20T20:15:56.707Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T18:29:03.887Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (4)"
+        ]
+      },
+      "follow": null
     },
     "G2": {
       "status": "pending",
@@ -1617,7 +1621,7 @@
       "started": "2026-12-13T06:07:54.124Z"
     },
     "act1": {
-      "started": null
+      "started": "2026-12-20T18:27:12.133Z"
     },
     "finish": {
       "started": null
@@ -1626,7 +1630,7 @@
   "stops": {
     "1": {
       "reached": "2026-12-16T20:14:02.185Z",
-      "left": null,
+      "left": "2026-12-20T18:27:12.133Z",
       "visits": 1,
       "page": "stops/1/index.html"
     },

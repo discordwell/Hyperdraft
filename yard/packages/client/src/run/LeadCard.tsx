@@ -32,6 +32,8 @@ import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
 import { PieceMark } from "../shared/ui/Piece.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { useForm } from "../shared/layout/phone.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -120,11 +122,14 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
 export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
   const tip = useTip(props.tip);
+  // On a phone the row of dots is pressed as a tap's size (DESIGN 1.1; verify r1: 9 px tall).
+  const pad = useTapPad(true);
   return (
-    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: Math.max(1, props.left) }, (_, i) => (
         <span key={i} className="day-pip" />
       ))}
+      {pad.node}
     </span>
   );
 }
@@ -150,6 +155,8 @@ export function takeLine(slots: readonly OfferSlot[]): string {
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
+  // On a phone the rare corner on the extra pay is drawn only: its pad would lie over the pay's own, whose words say the rares.
+  const phone = useForm() === "phone";
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
   const daysTip =
@@ -180,7 +187,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
             {p.takes.map((take, k) => (
               <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
                 <Fact sym="gift" tip={{ title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
-                <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
+                <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={phone} />
               </span>
             ))}
           </span>
@@ -210,7 +217,13 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 /** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
 function NewPin() {
   const tip = useTip({ title: "New today", line: "" }, { focusable: false });
-  return <span {...tip} className="lead-pin" role="img" aria-label="New today" />;
+  // Positioned by its class already, so only the pad is added on a phone (a 16 px pin pressed as a tap's size).
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className="lead-pin" role="img" aria-label="New today">
+      {pad.node}
+    </span>
+  );
 }
 
 /** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */

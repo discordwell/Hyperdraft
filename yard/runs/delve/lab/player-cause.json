@@ -172,7 +172,7 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 1.109,
+  "spent": 1.175,
   "before": 0,
   "passes": 3,
   "ended": "budget",
@@ -184,12 +184,12 @@
  },
  "spent": {
   "runs": 60,
-  "threadHours": 1.109
+  "threadHours": 1.175
  },
- "contentHash": "92474a15d956e4ff",
+ "contentHash": "05281fa09dac25fc",
  "making": {
   "version": 1,
-  "mode": "full",
+  "mode": "changed",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -205,8 +205,8 @@
   ]
  },
  "code": {
-  "engineHash": "2c0327c3fb86ef48",
-  "playerHash": "ba4aa3a152238fd6",
+  "engineHash": "a34f59c696f60be1",
+  "playerHash": "4aaa0ad11d744623",
   "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }
