@@ -29,7 +29,7 @@ import { designPoint } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { Arrangement, ScryGeometry, ScryPending } from "./scry.ts";
-import { answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, scryGeometry, shownOf, slotRect, trayRect, unchanged } from "./scry.ts";
+import { answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, scryGeometry, shownOf, slotRect, trayRect, trayStack, unchanged } from "./scry.ts";
 
 /** A pointer drag of one card: where it is (panel pixels), where it was grabbed, and where a drop would put it. */
 type Held = { readonly uid: CardUid; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly to: number | "tray" | null };
@@ -142,8 +142,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const floor = layout.phone === true ? PHONE.rules : undefined;
   const marker = held?.to ?? null;
   const markerRect = typeof marker === "number" ? gapMarker(g, marker, a.kept.length) : null;
-  const outCard = { w: tray.w - 16, h: Math.round((tray.w - 16) * (g.card.h / g.card.w)) };
-  const outStep = a.out.length <= 1 ? 0 : Math.min(outCard.h * 0.36, (tray.h - 40 - outCard.h) / (a.out.length - 1));
+  const stack = trayStack(g, a.out.length, layout.phone === true);
+  const outCard = stack.card;
   return (
     <>
       {/* The stage behind the panel goes back a step, so what the panel stands over reads as behind it, not cut. */}
@@ -173,7 +173,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         {markerRect !== null && <div data-scry-marker="true" aria-hidden="true" style={at(markerRect, { background: "var(--spot)", pointerEvents: "none" })} />}
         <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={() => tapTray(null)}>
           {a.out.map((uid, i) => (
-            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8, top: 34 + i * outStep, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
+            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
               <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} typeWord={false} textFloor={floor} />
             </div>
           ))}

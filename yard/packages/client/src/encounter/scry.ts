@@ -254,6 +254,30 @@ export function gapAt(g: ScryGeometry, kept: number, x: number, y: number): numb
 }
 
 /** The discard tray, inside the panel: right of the row, as tall as the rows. */
+/** Where the tray's cards stand inside it: their size, the first one's top and how far each next one stands under it. */
+export type TrayStack = { readonly card: { readonly w: number; readonly h: number }; readonly first: number; readonly step: number };
+
+/**
+ * The tray's cards: a stack of faces under its glyph and count, each next a little lower, the last on top. On a phone
+ * the faces are as large as the room under the count to the panel's foot holds, and the stack never climbs: each card
+ * stands where the one before it stood or lower. Regression (unit hermark-phone, verify r2): at 750 by 340 a face the
+ * tray's width was 134 tall in a tray 102 tall, so with two sent the stack rose over the panel's head and lay over DONE.
+ */
+export function trayStack(g: ScryGeometry, n: number, phone = false): TrayStack {
+  const tray = trayRect(g);
+  const ratio = g.card.h / g.card.w;
+  const first = 34;
+  if (phone) {
+    const room = g.panel.h - tray.y - first - 4;
+    const h = Math.min(Math.round((tray.w - 16) * ratio), room);
+    const card = { w: Math.round(h / ratio), h };
+    return { card, first, step: n <= 1 ? 0 : Math.max(0, Math.min(h * 0.36, (room - h) / (n - 1))) };
+  }
+  const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * ratio) };
+  const step = n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1));
+  return { card, first, step };
+}
+
 export function trayRect(g: ScryGeometry): Rect {
   const top = g.pad + g.head;
   return { x: g.panel.w - g.pad - g.tray, y: top, w: g.tray, h: g.panel.h - top - g.pad };
