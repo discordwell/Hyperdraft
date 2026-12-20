@@ -214,7 +214,10 @@ const MOST_LOST = 3;
 
 /**
  * How a term is lost, from the page's own sentences and its readers' (each reader's first line, its name before it):
- * those that name a foe first where the question does. Empty where nothing says it.
+ * where the question names a foe, only those whose clause names one when any does (a foe's term is not lost by a
+ * sentence that spends your own), else those that name a foe first. Empty where nothing says it.
+ * Regression (shell-mend verify, round 1): "how do I take a foe's guard" also quoted Counterweight, whose "that Guard is
+ * spent" spends the player's own Guard.
  */
 function losingLines(q: string, p: AskPage, readers: readonly AskPage[], terms: CompiledTerms | null): { readonly own: string[]; readonly by: { readonly page: AskPage; readonly said: string }[] } {
   const finders = termFinders(p, terms);
@@ -226,16 +229,14 @@ function losingLines(q: string, p: AskPage, readers: readonly AskPage[], terms: 
     .filter((l) => l !== "" && !/^(Makes|Reads) it:/u.test(l) && (!/^To \p{L}/u.test(l) || LOSING_WAYS.has(lineWay(l).way)))
     .flatMap((l) => (/^To \p{L}/u.test(l) ? [l] : lostSentences(l, finders).map((x) => x.said)))
     .filter((s, i, all) => !shown.includes(s) && all.indexOf(s) === i);
-  const by = readers
-    .flatMap((r) => {
-      const line = r.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? "";
-      const body = line.replace(new RegExp(`^${escape(r.title)}(\\s*\\([^)]*\\))?\\+?:\\s*`, "u"), "");
-      const said = lostSentences(body, finders);
-      const best = said.find((x) => x.foe === foe) ?? said[0];
-      return best === undefined ? [] : [{ page: r, said: best.said, foe: best.foe }];
-    })
-    .sort((a, b) => Number(b.foe === foe) - Number(a.foe === foe))
-    .slice(0, MOST_LOST);
+  const all = readers.flatMap((r) => {
+    const line = r.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? "";
+    const body = line.replace(new RegExp(`^${escape(r.title)}(\\s*\\([^)]*\\))?\\+?:\\s*`, "u"), "");
+    const said = lostSentences(body, finders);
+    const best = said.find((x) => x.foe === foe) ?? said[0];
+    return best === undefined ? [] : [{ page: r, said: best.said, foe: best.foe }];
+  });
+  const by = (foe && all.some((x) => x.foe) ? all.filter((x) => x.foe) : all).sort((a, b) => Number(b.foe === foe) - Number(a.foe === foe)).slice(0, MOST_LOST);
   return { own, by: by.map(({ page, said }) => ({ page, said })) };
 }
 
