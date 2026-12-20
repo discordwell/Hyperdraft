@@ -6,7 +6,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { deckCards, leadDef } from "../engine/lookup.ts";
+import { deckCards, dropFromRun, leadDef } from "../engine/lookup.ts";
 import { runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
@@ -30,8 +30,8 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { applyHub, hubOffers, stopActHere, stopOffers } from "../mechanic.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, nextStops, onMap, playSceneAct, rowScenes, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -72,10 +72,12 @@ export function startDay(sim: Sim): void {
   for (const flag of calendar) setFlag(sim, flag);
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
   // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
-  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
+  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts); one that does a
+  // module's act does it now (`RowScene.does`), before the row's stops are chosen.
   if (onMap(game)) {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = nextStops(map);
     sim.log.close();
     state.screen = { screen: "board" };
@@ -166,11 +168,7 @@ export function endDay(sim: Sim): void {
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
-    for (const card of deckCards(run)) {
-      if (card.lifetime !== "act") continue;
-      delete run.deck[card.uid];
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
-    }
+    for (const card of deckCards(run)) if (card.lifetime === "act") dropFromRun(sim, card.uid);
   }
   startDay(sim);
 }
@@ -290,9 +288,14 @@ export function boardAction(sim: Sim, action: Action): void {
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);
-    case "mech":
+    case "mech": {
+      // One of the offers of the stop stood on (a module's act at a stop, content `StopDoes` mech): the stop's one act.
+      const here = stopActHere(sim.game, sim.state.run);
+      const atStop = here !== null && here.id === action.id && stopOffers(sim.game, sim.state.run, here).some((o) => o.payload === action.payload);
       applyHub(sim, action.id, action.payload);
+      if (atStop) markActed(sim.state.run.map!, here.stop);
       return goOnFromBoard(sim);
+    }
     case "travel":
       return travel(sim, action.stop);
     default:

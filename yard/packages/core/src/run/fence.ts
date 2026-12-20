@@ -6,7 +6,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { FenceStock, GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
-import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
+import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
@@ -190,10 +190,9 @@ export function fenceAction(sim: Sim, action: Action): void {
       const card = cardOf(run, action.card);
       if (!removable(game, run).includes(card)) throw new Error(`card ${action.card} cannot be removed`);
       pay(stock.removalPrice);
-      delete run.deck[card.uid];
+      dropFromRun(sim, card.uid);
       run.removals += 1;
       stock.removalUsed = true;
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
       return leaveIfOneWay(sim);
     }
     case "leaveFence":
