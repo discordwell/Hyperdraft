@@ -140,6 +140,47 @@ describe("a card's own text, read in order", () => {
   });
 });
 
+// The g4 verifier's reading (2026-12-20): Desk Job's "Your spend limit is 1 lower." was read as one spend fewer a turn
+// and its draw at the census's Floor, so its base face was worth -45.9 beyond its cost in every deck, and the card waited.
+// At a spend limit of 1 the Floor takes one spent card that places nothing, not two (rule 29).
+describe("a spend limit held at 1 brings the Floor for one spent card", () => {
+  const share = rates.hooks["floor"]! / rates.turns;
+  const onFloor: Trigger = { on: "floor", when: null, effect: [{ op: "draw", n: 3 }] };
+  const twin = (id: string, delta: number): CardDef => {
+    const face = { cost: 1, keywords: [] as never[], effect: [] as Effect, passives: { triggers: [onFloor], statics: delta === 0 ? [] : [{ mod: "spendLimitAlways", delta }] } as Passives };
+    return { id: id as CardId, name: id, rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"] as never, base: face, upgraded: face };
+  };
+  const game = gameWith({ cards: [twin("g4_held", -1), twin("g4_free", 0)] });
+
+  it("read in a deck, a Habit that holds the limit at 1 sees the Floor on the root of the census's share of turns", () => {
+    const draw = (id: string) => inDeck(game, id)["draw"]!;
+    // In play about half the encounter's turns.
+    expect(draw("g4_free")).toBeCloseTo(3 * share * (rates.turns / 2));
+    expect(draw("g4_held")).toBeCloseTo(3 * Math.sqrt(share) * (rates.turns / 2));
+    expect(share).toBeLessThan(0.25);
+  });
+
+  it("the limit's price gets back the Floor's wild: Night Shift's and Violin Case's Fill, read in a deck", () => {
+    const night = inDeck(noir, "night_shift");
+    expect(night["spend"]).toBeCloseTo(-rates.turns / 2);
+    expect(night["fill"]).toBeCloseTo((Math.sqrt(share) - share) * (rates.turns / 2));
+    const read = deckRates(noir, rates, deck(), []);
+    expect(relicFeatures(noir.content.relics["violin_case" as never]!, 10, read, 0, noir)["fill"]).toBeGreaterThan(0);
+  });
+
+  it("nothing changes on a face alone, or where the lowered limit stays above 1", () => {
+    expect(cardFeatures(noir, "night_shift", false, rates, EVEN)["fill"]).toBeUndefined();
+    const three: Game = { ...game, content: { ...game.content, tuning: { ...game.content.tuning, spendLimit: 3 } } };
+    expect(inDeck(three, "night_shift")["fill"]).toBeUndefined();
+    expect(inDeck(three, "g4_held")["draw"]).toBeCloseTo(inDeck(three, "g4_free")["draw"]!);
+  });
+
+  it("Desk Job's base face is worth something beyond its cost in the starter", () => {
+    expect(does(inDeck(noir, "desk_job"))).toBeGreaterThan(0);
+    expect(does(inDeck(noir, "desk_job", [], [], true))).toBeGreaterThan(does(inDeck(noir, "desk_job")));
+  });
+});
+
 // The U4 verifier's reading (2026-12-20): the drink weight held at 0 and nothing priced what Drunk takes, so Hip Flask,
 // Breath Mints, Iron Liver and Hair of the Dog were worth nothing to the drafter beside any card of the pool. Drunk's
 // cost is a deck's (rules 165-168): nothing up to the free line, then marks on the cards drawn, so it is read from the

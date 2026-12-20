@@ -94,8 +94,8 @@ const CARD_FILES: readonly CardFile[] = [
   { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [8, 14, 4], symbols: 42, wild: 4, pocket: 4 },
   { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [8, 14, 4], symbols: 49, wild: 6, pocket: 0 },
   { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [2, 17, 1], symbols: 40, wild: 0, pocket: 0 },
-  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [5, 3, 0], symbols: 9, wild: 2, pocket: 0 },
-  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [5, 7, 5], symbols: 20, wild: 6, pocket: 0 },
+  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [9, 6, 1], symbols: 17, wild: 6, pocket: 0 },
+  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [9, 17, 8], symbols: 42, wild: 10, pocket: 0 },
 ];
 
 describe("reward cards: part 1 section 5's, by source file, as part 4 prints them", () => {
@@ -196,7 +196,7 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
     desk_sergeants_ledger: { rarity: "boss" },
     blank_check: { rarity: "boss" },
     two_timer: { rarity: "rare" },
-    big_score: { rarity: "rare", built: false },
+    big_score: { rarity: "rare" },
   };
   const raises = (op: Op) => (op.op === "spendLimit" && op.delta > 0) || op.op === "giveBoth";
   const forTheEncounter = (op: Op) => op.op === "spendLimit" && op.delta > 0 && op.lasts === "encounter";
