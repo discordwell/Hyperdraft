@@ -171,6 +171,11 @@ const FALLEN_POSES = ["idle", "defeat"] as const;
  * Counting Man's size; for a figure with no picture, the size its stand-in is drawn at.
  */
 export function figureScale(key: string): number {
+  // Act 3's things the style painted before the pool named them stand at the art tables' heights, as the acts' other
+  // things do (`STYLE_ART`, `FIGURE_LOOK`). Regression (the cast-3d looker, 2026-12-20): at their paintings' heights,
+  // a tenth under the tables', the Thing from the Bottom, the biggest and oldest thing, stood under the moths beside it.
+  const table = STYLE_HEIGHT[key];
+  if (table !== undefined) return table;
   const id = finalOf(key);
   const heights = MANIFEST?.characters ?? {};
   const own = id === null ? undefined : heights[id]?.height;
@@ -193,6 +198,11 @@ export function figureScale(key: string): number {
 export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === null;
 
 export function figureReach(key: string): number {
+  // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
+  // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
+  // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
+  // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
+  if (STYLE_FIGURES.has(key)) return castReach(key);
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -1552,6 +1562,12 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
  * under the style's id, its kept pictures on the 2D stage and its own figure in the 3D cast (ask A4-act3-cast).
  */
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
+
+/** `STYLE_ART`'s figures' heights beside the Beast, the art tables' (art/tables.ts `KENNEL_DOG`, `FENCE_WALKER`, `RUNNER_FIGURE`). */
+const STYLE_HEIGHT: Readonly<Record<string, number>> = { "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
+
+/** The art keys of `STYLE_ART`'s figures. */
+const STYLE_FIGURES: ReadonlySet<string> = new Set(Object.values(STYLE_ART).map((id) => `enemy/${id}`));
 
 export const look: Look = {
   figureArt: (enemy) => {
