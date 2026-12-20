@@ -54,6 +54,14 @@ type CardCommon = {
    * thinned only the four cards left). Absent: the shop may take it.
    */
   readonly kept?: true;
+  /**
+   * Sold only at the shop, on its second shelf (`Fence.secondShelf`): the card side of the relic rarity `fence`. A fight's
+   * reward, a prize's card and the shop's first shelf never draw it, and no list of offered cards may name it
+   * (run/economy.ts `economyFaults`). Its rarity still sets its odds and its price there. LN538, 2026-12-19, the owner:
+   * "the card selection is just the same 3 cards you'd get after a fight but you're also paying money". Absent: any
+   * offer may draw it, as before.
+   */
+  readonly fenceOnly?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -648,6 +656,38 @@ export type FlagDef = { readonly id: FlagId; readonly meaning: string; readonly 
 
 export type ByRarity<T> = { readonly common: T; readonly uncommon: T; readonly rare: T };
 
+/**
+ * A whole number of gold from `min` to `max`, both included, each as likely: rolled once where it is paid, on a key of
+ * its own (rng-keys.ts `gold`), so no other roll of the run moves. Content holds min <= max, both whole and 0 or more
+ * (run/economy.ts `economyFaults`). LN540, 2026-12-19, the owner: "Giving a flat 15 gold per fight and 30 for an elite
+ * fight is kinda meh; we should be like spire and be a bit random."
+ */
+export type GoldRange = { readonly min: number; readonly max: number };
+
+/** Gold as content states it: a flat number, paid as it is with no roll, or a range (`GoldRange`). */
+export type Gold = number | GoldRange;
+
+/**
+ * The shop's second shelf (LN538): cards only the shop sells (CardDef `fenceOnly`), beside the first shelf's, drawn on a
+ * key of their own (rng-keys.ts `fenceSecond`) so the first shelf's cards are the same with it or without it. Each card's
+ * rarity is rolled at a normal fight's odds without pity, as the first shelf's, and any card left is taken when none of
+ * that rarity is.
+ */
+export type SecondShelf = {
+  /** How many different cards it holds; fewer when the shop's own cards run out. */
+  readonly cards: number;
+  /**
+   * What each costs by its rarity: `markup`, the first shelf's price (`cardPrice`) and these basis points of it more,
+   * rounded down (2000: a fifth more, as Slay the Spire prices its colourless cards); `byRarity`, a table of its own.
+   * One of the two, never both (economy.ts `economyFaults` says so of content that names both or neither). Absent: the
+   * first shelf's prices.
+   */
+  readonly price?: { readonly markup: Bps; readonly byRarity?: never } | { readonly byRarity: ByRarity<number>; readonly markup?: never };
+};
+
+/** The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf where the game gives one. */
+export type FenceDef = { readonly cards: number; readonly relics: number; readonly halfPrice: number; readonly secondShelf?: SecondShelf };
+
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
@@ -658,11 +698,12 @@ export type Economy = {
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
-  readonly gold: { readonly normal: number; readonly elite: number; readonly boss: number }; // 15, 30, 100 (rule 100)
+  /** A won fight's gold by its tier, each a flat number or a range (`Gold`); the last act's boss pays none (rule 102). */
+  readonly gold: { readonly normal: Gold; readonly elite: Gold; readonly boss: Gold }; // 15, 30, 100 (rule 100)
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
-  readonly fence: { readonly cards: number; readonly relics: number; readonly halfPrice: number }; // 6, 3, 1 (rule 126)
+  readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)

@@ -21,7 +21,7 @@ import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as an op's builder names them. */
-export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes";
+export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes" | "P-trader";
 
 /** A pool op's name. */
 export type PoolOpName = PoolOp["op"];

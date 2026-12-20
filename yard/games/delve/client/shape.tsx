@@ -376,6 +376,12 @@ export type Local = {
    * which card went (looker-first-timer F2: the deck went from 11 cards to 10 and no word said which). Absent: none.
    */
   readonly removed?: CardView | null;
+  /**
+   * ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal, by a press on her removal's
+   * offer (`CONTROL.remove`); closed by its Back (`CONTROL.removeBack`), Escape or any step, with nothing taken out and no
+   * gold spent. Absent: shut.
+   */
+  readonly removing?: boolean;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
@@ -396,7 +402,9 @@ export type Msg =
   | { readonly t: "rested"; readonly heal: number }
   // G2: a card's peek opened (its uid) or closed (null); the credits.
   | { readonly t: "peek"; readonly card: number | null }
-  | { readonly t: "credits" };
+  | { readonly t: "credits" }
+  // ADDENDUM-12 (LN539): the trader's deck opened for her removal, or shut with nothing taken.
+  | { readonly t: "removing"; readonly open: boolean };
 
 /**
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
@@ -459,6 +467,8 @@ export type Model = {
   readonly credits?: boolean;
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
+  /** ADDENDUM-12: as `Local`'s; absent: shut. */
+  readonly removing?: boolean;
   readonly shell: ShellState;
 };
 
@@ -517,6 +527,10 @@ export const CONTROL = {
   // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
   stats: "stats",
   credits: "credits",
+  // ADDENDUM-12 (2026-12-19; LN539): the trader's removal's offer, which opens her deck over her page, and that deck's
+  // way back, which shuts it with nothing taken out.
+  remove: "remove",
+  removeBack: "remove-back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
@@ -658,6 +672,8 @@ export const FRAME = {
   trader: "trader",
   /** G2 r1 p1: the trader once a card is taken out, that card in the removal row's place. */
   traderRemoved: "trader-removed",
+  // ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal.
+  traderRemoving: "trader-removing",
   rest: "rest",
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame

@@ -295,13 +295,19 @@ export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: numbe
  * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
  * blocks at the left hid Wren's plate, her health and what the course will leave her.
  */
-export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number): Rect {
+export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }): Rect {
   const w = Math.min(300, l.size.w - 2 * SIDE);
-  const mid = l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
+  const mid = point?.x ?? l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
-  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(BAR_H + GAP, plates - AFTER_ROOM - GAP - h), w, h };
+  // A card let go away from every block (the lane's `refusalBox`): its words over the point, clear of the finger and of
+  // the card flying back from there, inside the page under the run bar.
+  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : Math.min(point.y - AWAY_OVER - h, l.size.h - FOOT - h);
+  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(BAR_H + GAP, y), w, h };
 }
+
+/** How far over the point a card was let go its words stand on a phone: a fingertip's room and the card's lift. */
+export const AWAY_OVER = TAP;
 
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 

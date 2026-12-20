@@ -35,7 +35,7 @@ import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
 import type { EndingPanel, MapSceneShown } from "../events.ts";
-import { openPrize, panelsOf } from "./rewards.ts";
+import { isLastAct, openPrize, panelsOf } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { ModulePay } from "../mechanic.ts";
@@ -673,6 +673,11 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
   if (s.kind === LAST_STOP) {
     const boss = caseDef(game.content, bossCase(game, run));
     const modules = modulePays(game, boss.id);
+    // Rule 102 (LN541, 2026-12-19): the last act's boss wins the run and pays none of the chassis's rewards (rewards.ts
+    // `closeCase`), as Spire's Act 3 boss gives nothing; its stop promises none. It had said its tier's gold, relic and
+    // card. A module's pay is still paid (encounter.ts runs `runFightClose` before the case closes), so it is still said.
+    if (isLastAct(game, { ...run, act: run.map?.act ?? run.act }))
+      return { says: andList(modules.map((m) => m.words)), pays: { gold: 0, relic: false, card: false, takes: [] }, ...(modules.length === 0 ? {} : { modules }) };
     return { says: rewardText(game, run, boss, false, modules.map((m) => m.words)), pays: rewardOf(game, run, boss, false), ...(modules.length === 0 ? {} : { modules }) };
   }
   const d = rules.kinds[s.kind]!;

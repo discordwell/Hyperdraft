@@ -65,6 +65,11 @@ export type CardSkeleton = {
   readonly waits?: readonly string[];
   readonly for: readonly DeckTag[];
   readonly decided: string;
+  /**
+   * ADDENDUM-12 part 2 (2026-12-19; LN538): sold on the trader's second shelf alone, never a fight's reward, an event's
+   * or a start deck's (core `CardDef.fenceOnly`; content/pool/trader.ts). Not a reward card: the plan counts it apart.
+   */
+  readonly fenceOnly?: true;
 };
 
 // prettier-ignore
@@ -189,6 +194,16 @@ export const POOL = {
   commission: { name: "Keld's Commission", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["forgeFree"], usedUp: true, for: ["any", "ahead"], decided: "forgeFree(1); used up." },
   crust: { name: "Crust of Bread", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["mend"], usedUp: true, for: ["any"], decided: "mend(2M); used up." },
   clear: { name: "Clear the Rubble", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["exhaustJunk"], for: ["any", "answer"], decided: "exhaustJunk(draw)." },
+  // ADDENDUM-12 part 2 (2026-12-19; LN538, LN541, LN546): Tansy's own cards, the trader's second shelf (content/pool/
+  // trader.ts): each joins two roads no card of the pool joined, at a fifth over a card's price.
+  throughstone: { name: "Through-Stone", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["mendWalls"], feeds: "cairn", fenceOnly: true, for: ["any", "cairn", "mason"], decided: "mendWalls(right, M) at every Work; feeds cairn: a Cairn that mends the walls to its right, Buttress's act at half its size." },
+  cairnhammer: { name: "Cairn Hammer", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit", "hitPer"], fenceOnly: true, for: ["any", "cairn", "edge"], decided: "hit(front, M), hitPer(front, cairn, M): an edge, so Temper lifts it, that hits once more for M for each Cairn standing (one hit of the count, not Drive Home's separate hits)." },
+  claimcairn: { name: "Claim Cairn", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["seamAdd"], feeds: "cairn", fenceOnly: true, for: ["any", "cairn", "lode"], decided: "seamAdd(D) at every Work; feeds cairn: a Cairn that puts Dowsing's ore in the seam while it stands." },
+  walling: { name: "Walling Hammer", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit", "mendWalls"], fenceOnly: true, for: ["any", "mason", "edge"], decided: "hit(front, M), mendWalls(all, M): an edge, so Temper lifts its mend too." },
+  shalewall: { name: "Shale Wall", part: "P-trader", arch: "neutral", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["bites"], fenceOnly: true, for: ["any", "mason", "quarry"], decided: "wall(M+2, M), bites(cracks, M): Gate Hurdle's way, each foe whose hit it takes gains Cracks M." },
+  mallet: { name: "Burnished Mallet", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], fenceOnly: true, for: ["any", "edge", "lamplight"], decided: "hit(front, M), status(lit, blinded, 1): an edge that blinds every lit foe." },
+  prospector: { name: "Prospector's Lamp", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], fenceOnly: true, for: ["any", "lamplight", "lode"], decided: "light; beside the course after its Work; seamAdd(D) once as it is built (onBuild): the Glowworm Jar's way, with ore in place of a card." },
+  flaws: { name: "Look for Flaws", part: "P-trader", arch: "neutral", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["status"], fenceOnly: true, for: ["any", "lamplight", "quarry"], decided: "status(lit, cracks, M): every lit foe gains Cracks M." },
 } as const satisfies Readonly<Record<string, CardSkeleton>>;
 
 export type PoolKey = keyof typeof POOL;
@@ -322,8 +337,9 @@ export const STATUS_POOL = {
   cracks: {
     id: "cracks", name: "Cracks", behaviour: "overTime", ticks: "never", on: "foes",
     // A4 r2 (LN452): Scoring Iron, Drill the Line and Freeze and Thaw start Cracks too. A4 r3 (LN465): Spalling Hammer;
-    // (LN467) Wedge Cairn, the bridge of the Cairns and the Cracks.
-    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
+    // (LN467) Wedge Cairn, the bridge of the Cairns and the Cracks. ADDENDUM-12 (2026-12-19; LN538): the trader's Look
+    // for Flaws and Shale Wall.
+    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle", "faultline", "flaws", "shalewall"], keepsakes: ["wedgebag", "crackedbell"] },
     readBy: ["featherplug", "split", "shatter", "runcrack", "holdsplit", "weakspot", "splitting", "colours"],
     decided: "its owner loses its Cracks in health as its turn starts; Guard does not stop it; it never falls by itself (L122: a damage-over-time status that carries a build). Priced at the leaf by family status, since the classic price stops at the foe's life",
   },
@@ -335,7 +351,8 @@ export const STATUS_POOL = {
   },
   blinded: {
     id: "shaken", name: "Blinded", behaviour: "dealsLess", ticks: "sideEnd", sparesFresh: true, on: "foes",
-    appliedBy: { cards: ["moonstone", "noon", "hurdle", "penin"], keepsakes: ["glowglass"] },
+    // ADDENDUM-12 (2026-12-19; LN538): the trader's Burnished Mallet.
+    appliedBy: { cards: ["moonstone", "noon", "hurdle", "penin", "mallet"], keepsakes: ["glowglass"] },
     readBy: ["weakspot", "box", "colours"],
     decided: "its hits deal a third less, for as many of its turns as its stacks; spares a fresh stack (L116); core's classic shaken, which the leaf reads",
   },
@@ -376,7 +393,8 @@ export const RUN_POOL = {
     bossRaresOnly: true,
     rarePity: { start: 0, perCommon: 100 },
     upgradedOfferByAct: [0, 2500, 5000],
-    fence: { cards: 3, relics: 2 },
+    // ADDENDUM-12 part 2 (2026-12-19; LN538, LN541): Spire's shop, five cards and three keepsakes (content/index.ts).
+    fence: { cards: 5, relics: 3 },
   },
 } as const;
 
@@ -512,6 +530,11 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   "P-noise": {
     paths: ["yard/games/delve/mechanics/noise/**", "yard/games/delve/mechanics/course/ops/noise.ts", "yard/games/delve/client/ops/noise.tsx", "yard/games/delve/test/noise.test.ts", "yard/games/delve/test/pool/noise.test.ts"],
     builds: "the ops repeat, noise, hush (S36, S42, S43), the port's marks, hush and arrived, the noise keepsakes' hooks, and the noise's side of Bottomless Sack and Night's Bargain",
+  },
+  // ADDENDUM-12 part 2 (2026-12-19; LN538): Tansy's own cards, the trader's second shelf, out of the course's own ops.
+  "P-trader": {
+    paths: ["yard/games/delve/content/pool/trader.ts", "yard/games/delve/test/pool/trader.test.ts"],
+    builds: "the trader's second shelf: eight cards no fight offers, each joining two roads no card of the pool joined",
   },
   "P-keepsakes": {
     paths: ["yard/games/delve/content/keepsakes/**", "yard/games/delve/mechanics/course/keepsakes.ts", "yard/games/delve/test/pool/keepsakes.test.ts"],

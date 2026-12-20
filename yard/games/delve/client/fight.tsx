@@ -19,7 +19,8 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphs as glyphTable } from "./glyphs.tsx";
@@ -717,8 +718,11 @@ export function pressCard(turn: CourseTurn | null, aim: number | null, uid: numb
   return why === null ? { msg: { t: "aim", card: uid } } : { why };
 }
 
-/** The shown line under the course when a block refuses a card: the course's own words. */
-export type Refusal = { readonly why: string; readonly at: number; readonly n: number };
+/**
+ * The shown line under the course when a block refuses a card: the course's own words. `point`: where a card let go away
+ * from every block was let go, in design px, where its line stands instead (ADDENDUM-12 part 4, 2026-12-19).
+ */
+export type Refusal = { readonly why: string; readonly at: number; readonly n: number; readonly point?: { readonly x: number; readonly y: number } };
 
 const REFUSAL_MS = 2600;
 const REFUSAL_W = 300;
@@ -729,18 +733,60 @@ const REFUSAL_W = 300;
  * block's tooltip, opened as the card was dragged over it and saying the same, stood over the line and left "...ock 1"
  * of it.
  */
-export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number) => void {
-  return (why, block) => {
+export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number, point?: { readonly x: number; readonly y: number }) => void {
+  return (why, block, point) => {
     tips.clear();
     // A whole sentence, whatever words came (ask A1-refusal-stop): the course's are made whole where a turn reads them.
-    set((r) => ({ why: wholeSentence(why), at: block, n: (r?.n ?? 0) + 1 }));
+    set((r) => ({ why: wholeSentence(why), at: block, n: (r?.n ?? 0) + 1, ...(point === undefined ? {} : { point }) }));
   };
 }
 
-/** Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page. */
-function refusalBox(l: FightLayout, block: number): { readonly left: number; readonly top: number; readonly width: number } {
-  const mid = l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
-  return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - 16 - REFUSAL_W)), top: l.course.y - 4, width: REFUSAL_W };
+/** How far over the point a card was let go its line stands, in design px: clear of the card flying back from there. */
+const AWAY_LIFT = 44;
+
+/**
+ * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
+ * from every block, over the point it was let go at, kept inside the page under the run bar.
+ */
+function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
+  const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
+  const top = r.point === undefined ? l.course.y - 4 : Math.max(l.bar.y + l.bar.h + 8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
+  return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - 16 - REFUSAL_W)), top, width: REFUSAL_W };
+}
+
+/**
+ * ADDENDUM-12 part 4 (2026-12-19; ADDENDUM-11's gap): what a hand card let go away from every block says, where it was
+ * let go: the course's own words where it can be laid on no block this turn, else where it goes. Regression: it flew back
+ * to the hand with no word.
+ */
+export const AWAY_LINE = "Lay it on a block of the course.";
+export const awayWords = (turn: CourseTurn | null, uid: number): string => laysNowhere(turn, uid) ?? AWAY_LINE;
+
+/**
+ * Watches the page's drag for a hand card let go away from every block and outside the hand, which the shell flies back
+ * without asking the page (drag.ts `startDrag`: a drop on no target never reaches `onDrop`), and calls `say` with the card
+ * and the point it was let go at. A drop a block refused (its `onDrop` said why) and a card put back on the hand say
+ * nothing here. Returns its unsubscribe.
+ */
+export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void): () => void {
+  let last: DragState | null = null;
+  let seen = store.getBack()?.id ?? 0;
+  return store.subscribe(() => {
+    const s = store.get();
+    if (s !== null) {
+      last = s;
+      return;
+    }
+    const back = store.getBack();
+    if (back === null || back.id === seen) return;
+    seen = back.id;
+    const was = last;
+    last = null;
+    if (was === null || was.over !== null || was.from !== ZONE.hand) return;
+    const h = hand();
+    if (h !== null && h.w > 0 && was.x >= h.x && was.x <= h.x + h.w && was.y >= h.y && was.y <= h.y + h.h) return;
+    say(was.uid, { x: was.x, y: was.y });
+  });
 }
 
 /**
@@ -799,6 +845,16 @@ export function Fight(props: Props) {
     const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
     return () => clearTimeout(t);
   }, [refusal]);
+  // ADDENDUM-12 part 4: a hand card let go away from every block says why where it was let go.
+  useEffect(
+    () =>
+      watchAway(
+        drags,
+        () => designRect(document.querySelector(`[data-zone="${ZONE.hand}"]`)),
+        (uid, point) => refuser(setRefusal)(awayWords(latest.current.obs?.turn ?? null, uid), 0, point),
+      ),
+    [],
+  );
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   const l = layoutOfModel(m, box);
@@ -925,7 +981,7 @@ export function Fight(props: Props) {
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (
-        <div role="status" data-refusal={refusal.at} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const }))(phoneRefusal(phone, refusal.at)) : refusalBox(l, refusal.at)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>
+        <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const }))(phoneRefusal(phone, refusal.at, refusal.point)) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           {refusal.why}
         </div>
       )}

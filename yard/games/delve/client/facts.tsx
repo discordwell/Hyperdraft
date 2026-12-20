@@ -13,7 +13,7 @@
 // it. A moment the script cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
 
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cardsForSale, createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
 import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -41,6 +41,8 @@ export const RESTED_TAG = "rested";
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
+/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
+export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -308,11 +310,14 @@ const TOUGH = { hp: 999, maxHp: 999 } as const;
 /** A run's gold as given, set as `withHealth` sets health. */
 const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
 
-/** The gold at the trader that pays for her removal and still reaches her cheapest card after it. */
+/**
+ * The gold at the trader that pays for her removal and still reaches her cheapest card after it, on either of her shelves
+ * (core `cardsForSale`; ADDENDUM-12, 2026-12-19: it read her first shelf alone).
+ */
 function staysAfterRemoval(s: S): number {
   const o = engine.observe(s).inner.screen;
   if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
-  const unsold = o.cards.filter((c) => !c.sold).map((c) => c.price);
+  const unsold = cardsForSale(o).filter((c) => !c.slot.sold).map((c) => c.slot.price);
   if (unsold.length === 0) throw new Missed("the trader sells no card");
   return o.removalPrice + Math.min(...unsold);
 }
@@ -627,6 +632,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
         // removal and her cheapest card: her page is the one the removal stays on.
         if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
+        // ADDENDUM-12 (2026-12-19; LN539): her deck opened over her page for her removal, nothing taken yet.
+        if (id === FRAME.trader) moment("the trader's deck opened for her removal", () => push(FRAME.traderRemoving, at, [REMOVING_TAG]));
         // A4 r3 (2026-12-19; LN469, LN480): an event once its choice is taken (screens.json Treasure: what was found, or
         // what it cost), the first it lists that is not Walk on, then Go on. The bench's prize stop and its keepsakes
         // fixture are gone with it.
@@ -991,6 +998,8 @@ export const frames: FrameSource<Shape> = {
     // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every
     // press, since a step closes it.
     if (tags.includes(CREDITS_TAG)) send({ kind: "local", msg: { t: "credits" } });
+    // ADDENDUM-12 (LN539): `removing` opens the trader's deck for her removal, after every press, since a step shuts it.
+    if (tags.includes(REMOVING_TAG)) send({ kind: "local", msg: { t: "removing", open: true } });
     const peek = tags.find((t) => t.startsWith(`${PEEK_TAG}:`));
     if (peek !== undefined) send({ kind: "local", msg: { t: "peek", card: Number(peek.slice(PEEK_TAG.length + 1)) } });
   },

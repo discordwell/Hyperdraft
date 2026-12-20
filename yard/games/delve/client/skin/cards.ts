@@ -43,6 +43,11 @@ const items: Partial<Record<KindKey, Item>> = {
   spalling: ["fell","hammer",I.copper,"spike"],
   split: ["salt","hammer",I.iron,"ore"], kit: ["hall","chest"], commission: ["hall","chest",I.gold,"hammer"],
   counterweight: ["salt","monolith",I.slate,"timber"], digin: ["fell","pick",I.stone,"wall-flat"],
+  // ADDENDUM-12 part 2 (2026-12-19; LN538): Tansy's own cards, each the two things it joins (content/pool/trader.ts).
+  throughstone: ["hall","stands",I.stone,"wall"], cairnhammer: ["salt","hammer",I.stone,"stands"],
+  claimcairn: ["fell","stands",I.gold,"ore"], walling: ["hall","hammer",I.slate,"wall"],
+  shalewall: ["salt","wall",I.slate,"spike"], mallet: ["hall","hammer",I.lamp,"lantern"],
+  prospector: ["fell","lantern",I.gold,"ore"], flaws: ["salt","lantern",I.lamp,"spike"],
 };
 
 /**

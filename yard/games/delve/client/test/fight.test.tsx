@@ -34,7 +34,9 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { LINE_LEAST, afterLine, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
+import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
 import type { Waiting } from "../table.tsx";
@@ -1107,6 +1109,42 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: "Drystone Wall is already on block 1.", at: 0, n: 1 });
     refuser((f) => (shown = f(shown)))("block 3 is frozen", 2);
     expect(shown).toEqual({ why: "Block 3 is frozen.", at: 2, n: 2 });
+  });
+
+  // ADDENDUM-12 part 4 (2026-12-19; ADDENDUM-11's gap): a card dragged off the hand and let go away from every block flew
+  // back with no word (the shell never asks the page about a drop on no target, drag.ts `startDrag`). It says why where
+  // it was let go; a drop a block refused says the block's words alone, and a card put back on the hand says nothing.
+  it("says why a card let go away from every block flies back, where it was let go", () => {
+    const store = new DragStore();
+    const said: [number, { readonly x: number; readonly y: number }][] = [];
+    const hand: Rect = { x: 200, y: 600, w: 800, h: 160 };
+    const stop = watchAway(store, () => hand, (uid, point) => said.push([uid, point]));
+    const card = (over: string | null, x: number, y: number): DragState => ({ uid: 7, from: "hand", x, y, grab: { x: 10, y: 10 }, w: 96, h: 134, over });
+    const letGo = (s: DragState, back: boolean) => {
+      store.set(s);
+      store.set(null);
+      if (back) store.springBack(s);
+    };
+    letGo(card(null, 640, 240), true);
+    expect(said).toEqual([[7, { x: 640, y: 240 }]]);
+    // Put back on the hand, refused by a block, laid on one: no word here.
+    letGo(card(null, 400, 680), true);
+    letGo(card("block:2", 520, 420), true);
+    letGo(card("block:1", 480, 420), false);
+    expect(said).toHaveLength(1);
+    // Another card from the course, not the hand: not this page's hand card.
+    letGo({ ...card(null, 640, 240), from: "block:0" }, true);
+    expect(said).toHaveLength(1);
+    stop();
+    letGo(card(null, 640, 240), true);
+    expect(said).toHaveLength(1);
+    // Its words: where it goes, or the course's own where it can be laid on no block this turn.
+    expect(awayWords(turnOf() as CourseTurn, 1)).toBe(AWAY_LINE);
+    expect(awayWords({ ...turnOf(), spots: { 1: [{ why: "It can't be laid this turn" }] } } as unknown as CourseTurn, 1)).toBe("It can't be laid this turn");
+    // Said as a refusal is, a whole sentence, its line over the point it was let go at.
+    let shown: Refusal | null = null;
+    refuser((f) => (shown = f(shown)))(AWAY_LINE, 0, { x: 640, y: 240 });
+    expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
   it("works the row on W while Work is legal, and only then (M32)", () => {

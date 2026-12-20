@@ -13,6 +13,7 @@ import { createLog } from "../engine/log.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import { foundTier, openFirstChoice } from "./rewards.ts";
+import { economyFaults } from "./economy.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -94,6 +95,8 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   const content = game.content;
   const eco = content.economy;
   const act1 = content.acts[0];
+  const faults = economyFaults(content);
+  if (faults.length > 0) throw new Error(`the content's economy cannot run: ${faults.join("; ")}`);
   const coldOpen = coldOpenFor(game, setup);
   if (!act1.coldOpens.includes(coldOpen)) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
   const deck = setup.deck ?? [
