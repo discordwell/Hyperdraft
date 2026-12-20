@@ -1098,3 +1098,4 @@
 {"at":"2026-12-20T04:28:12.785Z","key":"referee-carried|T2|r5|11","event":"referee","stage":"T2","round":5,"note":"LN635","placed":"T5","what":"Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop."}
 {"at":"2026-12-20T04:28:12.785Z","key":"referee-superseded|T2|r5","event":"referee","stage":"T2","round":5,"what":"the referee lists of rounds before 5 are not carried: round 5's referee read the whole result again"}
 {"at":"2026-12-20T04:28:12.785Z","key":"ready|T6|r5|p0","event":"ready","stage":"T6","round":5,"part":0,"work":"several","role":"amend-packet"}
+{"at":"2026-12-20T04:34:23.734Z","key":"started|T6|r5|p0|wf_2ef15284-f47","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"wf_2ef15284-f47"}

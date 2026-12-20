@@ -125,7 +125,7 @@
       "follow": null
     },
     "T6": {
-      "status": "ready",
+      "status": "running",
       "round": 5,
       "part": 0,
       "role": "amend-packet",
@@ -133,9 +133,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T03:06:19.187Z",
+      "run": "wf_2ef15284-f47",
+      "started": "2026-12-20T04:34:23.734Z",
+      "progress": "2026-12-20T04:34:23.734Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
