@@ -3539,3 +3539,23 @@ Said between about 18:30 and 18:45 UTC.
   Google plan.** Until now every picture came through `codex_image.py`
   on his ChatGPT plan; whether a second route is added is his to decide
   after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.
