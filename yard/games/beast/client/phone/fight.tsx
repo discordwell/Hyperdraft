@@ -403,13 +403,17 @@ const TAB_MARKS_H = 13;
 /** The most lines a name takes on a tab of height `h`: what is left over the marks' row and the padding. */
 export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD - TAB_MARKS_H) / lineH(px));
 
-/** The width a name needs on a tab to stand whole in at most `lines` lines at `px` (its longest word at least). */
+/**
+ * The width a name needs on a tab to stand whole in at most `lines` lines at `px` (its longest word at least), in the
+ * face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured in the body
+ * face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
+ */
 export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
   const words = name.split(/\s+/).filter((x) => x !== "");
   const longest = Math.max(0, ...words.map((x) => x.length));
   let per = longest;
-  while (wrap(name, px, textW(per, px) + 0.01).lines > lines) per++;
-  return Math.ceil(textW(per, px) + 2 * TAB_PAD);
+  while (wrap(name, px, textW(per, px, "display") + 0.01, "display").lines > lines) per++;
+  return Math.ceil(textW(per, px, "display") + 2 * TAB_PAD);
 }
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */

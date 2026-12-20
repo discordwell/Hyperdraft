@@ -11,6 +11,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import { trophyId } from "../../content/keys.ts";
 import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
 import { FIGHT_CLOSES, FIGHT_LINES } from "../dress.tsx";
@@ -302,7 +303,9 @@ describe("the fight on a phone", () => {
         expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
         tabs.slots.forEach((r, k) => {
           expect(least(r), `${at(s)}: tab ${k + 1} of ${n}`).toBeGreaterThanOrEqual(TAP);
-          const name = wrap(names[k]!, tabs.px, r.w - 2 * TAB_PAD);
+          // In the face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured
+          // in the body face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
+          const name = wrap(names[k]!, tabs.px, r.w - 2 * TAB_PAD, "display");
           expect(name.fits && name.lines <= tabs.lines, `${at(s)}: "${names[k]}" whole on its tab (${r.w} px)`).toBe(true);
           if (k > 0) expect(r.x, `${at(s)}: tab ${k + 1} after tab ${k}`).toBeGreaterThan(tabs.slots[k - 1]!.x + tabs.slots[k - 1]!.w);
         });
@@ -310,8 +313,12 @@ describe("the fight on a phone", () => {
         if (tabs.scrolls && !scrollFrom.has(at(s))) scrollFrom.set(at(s), n);
       }
     }
-    // The pool's five longest names stand in sight, unscrolled, at every phone; a starting hand of five never scrolls.
-    for (const s of SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
+    // The pool's five longest names stand in sight, unscrolled, at the kit's four phones; a starting hand of five never
+    // scrolls at any size. (Measured in the display face the tabs draw in, five of the longest scroll on the shell's
+    // narrowest boxes, 660 by 340 and the like, where they were cut before; beast-wiki, 2026-12-20.)
+    for (const s of PHONE_SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
+    const starter = (["surprise", "put_up_bars", "duck", "hello", "surprise"] as const).map((k) => played.content.cards[kindId(k)]!.name);
+    for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, `${at(s)}: a starting hand`).toBe(false);
   });
 });
 
