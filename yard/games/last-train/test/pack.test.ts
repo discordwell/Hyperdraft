@@ -1,19 +1,20 @@
 // The probe pack's own test (T4 unit pack): what the pack holds, held to the T3 simulation and to the mechanic's
-// document, and whole runs played in the text game through its own path: the screen as text, the actions as a person
-// types them (a listed number, or a fight's action typed as its key), and what happened, until the run is over, on each
+// document, the fights it deals on the chart of the line (content/map.ts; test/chart.test.ts holds the chart itself),
+// and whole runs played in the text game through its own path: the screen as text, the actions as a person types them
+// (a listed number, or a fight's action typed as its key), and what happened, until the run is over, on each
 // difficulty. The soak (game.soak.test.ts) plays whole runs by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Difficulty, EnemyDef, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { CaseId, Difficulty, EnemyDef, GameState, MapStop, Op } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, harderKinds, initialRun, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
-import { greedyPolicy, makeBot, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
+import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
-import { wayIsHarder } from "../../../harness/checks/content/board-walk.ts";
 import * as pack from "../content/index.ts";
 import { EAR_TAG, game } from "../content/index.ts";
-import { ACTS, ROOMS, leadOf } from "../content/fights.ts";
+import { ACTS, ROOMS } from "../content/fights.ts";
+import { CHART } from "../content/map.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { STRENGTH } from "../content/foes.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
@@ -118,31 +119,22 @@ const SIM_FOES: Readonly<Record<FoeKey, readonly [number, Trouble, readonly stri
 };
 
 /**
- * The hard fights a board offers beside a plain way, walked as `content.board-ways` walks the board: every foe at 1
- * health and Daisy's health topped up, so the runs reach Act 3; on the board a plain way that is not the midpoint, else
- * a day off, else any way; the greedy policy elsewhere.
+ * The hard fights a sheet of the chart offers beside a plain way, read as `content.board-ways` reads a run on a map
+ * (harness/checks/content/board-walk.ts `readMaps`): each act's sheet as a run of the seed makes it, each stop's ways on
+ * and the first row's, a choice with a Hard fight and a stop of another kind among them.
  */
 function hardBeside(runs: number): ReadonlySet<CaseId> {
-  const g: Game = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, { ...e, hp: 1 }])) as Game["content"]["enemies"] } };
+  const harder = new Set(harderKinds(CHART));
   const out = new Set<CaseId>();
-  const r = rand(1);
   for (let n = 1; n <= runs; n++)
-    for (const difficulty of ["regular", "hard"] as const) {
-      let s = newRun(g, { seed: seed(70_000 + n), difficulty });
-      for (let i = 0; i < 3000 && s.screen.screen !== "over"; i++) {
-        const legal = legalActions(g, s);
-        let pick = legal[0]!;
-        if (s.screen.screen === "board") {
-          const ways = legal.filter((l) => l.action.t === "follow");
-          const harder = ways.filter((l) => wayIsHarder(g, s, l.action));
-          if (harder.length > 0 && harder.length < ways.length)
-            for (const l of harder) if (l.action.t === "follow") out.add((g.content.leads[l.action.lead]!.target as { readonly case: CaseId }).case);
-          const mid = g.content.acts.find((a) => a.act === s.run.act)?.midpoint;
-          pick = ways.find((l) => !harder.includes(l) && !(l.action.t === "follow" && l.action.lead === mid)) ?? legal.find((l) => l.action.t === "offDuty") ?? ways[0] ?? pick;
-        } else pick = greedyPolicy(r, legal, s, g);
-        const next = step(g, s, pick.action);
-        if (!next.ok) break;
-        s = { ...next.state, run: { ...next.state.run, hp: next.state.run.maxHp } };
+    for (const act of [1, 2, 3] as const) {
+      const run = initialRun(game, { seed: seed(70_000 + n), difficulty: "hard" });
+      const map = makeMap(game, { ...run, act }, act);
+      const byId = new Map(map.stops.map((x) => [x.id, x]));
+      const choices = [map.stops.filter((x) => x.row === 0), ...map.stops.map((x) => x.to.map((t) => byId.get(t)).filter((y): y is MapStop => y !== undefined))];
+      for (const ways of choices) {
+        const hard = ways.filter((w) => harder.has(w.kind));
+        if (hard.length > 0 && hard.length < ways.length) for (const w of hard) if (w.case !== null) out.add(w.case);
       }
     }
   return out;
@@ -209,22 +201,25 @@ describe("the probe pack", () => {
     expect(c.cases[fight("a3_devil")]!.name).toBe("The Devil Himself");
   });
 
-  it("stands the fights on three acts' lead boards: each fight is the cold open, a lead's or the boss, once", () => {
+  it("deals every fight on the chart: each act's cold open on its first row, its plain and hard fights on its stops, its boss at the end of the line", () => {
     expect(c.acts).toBe(ACTS);
-    const reached = c.acts.flatMap((a) => {
-      const led = [a.midpoint, ...a.elites, ...a.pool].map((l) => c.leads[l]!).map((l) => (l.target.kind === "case" ? l.target.case : null));
-      return [...a.coldOpens, a.boss.fallback, ...new Set(led)];
-    });
-    expect([...reached].sort()).toEqual(FIGHT_KEYS.map(fight).sort());
-    // The hard fights' leads are elite leads; Act 2's elite slot is its pool lead, no harder.
-    expect(c.acts.map((a) => a.elites.map((l) => c.leads[l]!.kind))).toEqual([["elite"], ["pool"], ["elite"]]);
-    expect(c.acts[1]!.elites).toEqual([leadOf("a2_committee")]);
-    // A street lead leads to its act's cold open, closed by day 2, so it is never dealt.
-    expect(c.acts.map((a) => c.leads[a.street[0]]!.target)).toEqual(c.acts.map((a) => ({ kind: "case", case: a.coldOpens[0] })));
+    expect(c.map).toBe(CHART);
+    const dealt = new Set<CaseId>();
+    for (let n = 1; n <= 20; n++)
+      for (const a of c.acts) {
+        const run = initialRun(game, { seed: seed(n), difficulty: "regular" });
+        const map = makeMap(game, { ...run, act: a.act }, a.act);
+        for (const s of map.stops) if (s.case !== null) dealt.add(s.case);
+        expect(map.stops.find((s) => s.kind === LAST_STOP)!.case).toBeNull();
+        dealt.add(a.boss.fallback);
+      }
+    expect([...dealt].sort()).toEqual(FIGHT_KEYS.map(fight).sort());
+    // Each fight stands on a stop of its act's sheet, its tier the stop's: the cold opens on the first row.
+    expect(c.acts.map((a) => a.coldOpens)).toEqual([[fight("a1_gate")], [fight("a2_gang")], [fight("a3_outriders")]]);
     expect(c.oneWay).toBe("on");
   });
 
-  it("offers each hard fight on a board beside a plain way, on some of twenty walked runs (content.board-ways, B5.24-harder-offered)", () => {
+  it("offers each hard fight on a sheet beside a plain way, on some of ten runs' sheets (content.board-ways, B5.24-harder-offered)", () => {
     expect([...hardBeside(10)].sort()).toEqual([fight("a1_inspector"), fight("a3_drovers")]);
   });
 

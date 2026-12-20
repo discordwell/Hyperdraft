@@ -1,8 +1,9 @@
 // The probe pack's slow tests (`pnpm game:soak`; T4 unit pack). Promise 18: each state a foe drives the train into,
 // planted through the foe's own word to the train, and a player that takes the state's answer wins from it; no fight
 // of the fourteen is left at the cap (by the greedy player on 40 dev seeds, the searching player on 20), and a planted
-// foe that undoes the train every turn with nothing to answer it is (the break). Whole runs on the lead board, on both
-// difficulties, with Tier 0's deep invariants on every step, by the searching player (t2) and by the greedy policy.
+// foe that undoes the train every turn with nothing to answer it is (the break). Whole runs on the chart of the line
+// (content/map.ts), on both difficulties, with Tier 0's deep invariants on every step, by the searching player (t2) and
+// by the greedy policy.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Op } from "../../../packages/core/src/index.ts";
@@ -207,7 +208,7 @@ describe("every fight of the probe ends", () => {
 
 // ---- whole runs ----------------------------------------------------------------------------------------------------
 
-describe("whole runs of the probe pack on the lead board", () => {
+describe("whole runs of the probe pack on the chart", () => {
   for (const difficulty of ["regular", "hard"] as const) {
     it(`t2, ${difficulty}: every run ends, past its first fights in some, and every step holds Tier 0's invariants, deep`, () => {
       const stats = emptyStats();
