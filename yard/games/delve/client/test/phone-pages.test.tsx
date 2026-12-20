@@ -27,9 +27,9 @@ import { CONTROL, FRAME, HERO } from "../shape.tsx";
 import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
-import { BESIDE_TITLE } from "../course.tsx";
+import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
-import { PHONE_MARKS_CSS } from "../phone/course.tsx";
+import { PHONE_MARKS_CSS, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
@@ -764,20 +764,43 @@ describe("a foe's intent as a finger presses it (delve-merge, the phone checks)"
 });
 
 describe("the marks over the course at the phone's floor (delve-merge, the phone checks)", () => {
+  // The shell's chip draws its number at 18 u, a row's chips at u 0.7: a row's smallest words.
+  const SMALLEST = 18 * 0.7;
   // Regression (2026-12-20, screen.phone-fits): a row of marks too wide for its block shrank to the desk's least, 0.65, and
-  // on a phone drew its numbers under the phone's 11 px (example-2's "1" at 8.65, hall-8-row's "8" at 9.87).
-  it("shrinks no row of marks on a phone past where a chip's number, its smallest words, stays at 11 px", () => {
+  // on a phone drew its numbers under the phone's 11 px (hall-8-row's "8" at 9.87, example-1's "1" at 10.11).
+  it("shrinks a row of marks on a phone no further than keeps a chip's number at 11 px where it has the room", () => {
     let shrunk = 0;
-    for (const id of ["example-2", "hall-8-row", "example-1"])
-      for (const s of PHONES) {
+    // example-1's second row has the room on the kit's four phones; at 712 by 300 it gives way to the row beside it.
+    for (const [id, sizes] of [["hall-8-row", PHONES], ["example-1", PHONE_SIZES]] as const)
+      for (const s of sizes) {
         const { markup } = onPhone(frame(id), s);
         for (const t of tagsWith(markup, { "data-marks-at": null })) {
           const k = Number(/data-marks-scale="([\d.]+)"/.exec(t)![1]);
-          // The shell's chip draws its number at 18 u, a row's chips at u 0.7.
-          expect(k * 18 * 0.7, `${id} ${at(s)} ${t.slice(0, 60)}`).toBeGreaterThanOrEqual(11);
+          expect(k * SMALLEST, `${id} ${at(s)} ${t.slice(0, 60)}`).toBeGreaterThanOrEqual(11);
           if (k < 1) shrunk++;
         }
       }
     expect(shrunk).toBeGreaterThan(0);
+  });
+
+  // At the phone's floor alone, example-2's last row (a fire twice, the face's take and its noise) stood over the row of
+  // the block before it at 750: a row the floor would stand over its neighbour's shrinks as far as clears it.
+  it("stands no row over its neighbour's: one that would shrinks as far as clears it, never under the desk's least", () => {
+    const c = { block: 50, gap: 4 };
+    const room = c.block + c.gap;
+    const ends = (at: number, w: number, k: number, len: number): { readonly l: number; readonly r: number } => {
+      const x = at * room;
+      const a = marksAnchor(at, len).justifyContent;
+      return a === "flex-end" ? { l: x + c.block - w * k, r: x + c.block } : a === "flex-start" ? { l: x, r: x + w * k } : { l: x + c.block / 2 - (w * k) / 2, r: x + c.block / 2 + (w * k) / 2 };
+    };
+    // Alone, a wide row keeps the floor.
+    expect(phoneMarksScales([{ at: 2, w: 2 * room }], c, 5, PHONE_MARKS_LEAST, MARKS_LEAST, 4).get(2)).toBe(PHONE_MARKS_LEAST);
+    // Beside a row, it clears it.
+    for (const w of [70, 90, 120, 160]) {
+      const rows = [{ at: 2, w: 34 }, { at: 3, w }];
+      const k = phoneMarksScales(rows, c, 4, PHONE_MARKS_LEAST, MARKS_LEAST, 4);
+      expect(k.get(3)!, `w ${w}`).toBeGreaterThanOrEqual(MARKS_LEAST);
+      if (k.get(3)! > MARKS_LEAST) expect(ends(3, w, k.get(3)!, 4).l - ends(2, 34, k.get(2)!, 4).r, `w ${w}`).toBeGreaterThanOrEqual(4);
+    }
   });
 });

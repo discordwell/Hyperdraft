@@ -36,7 +36,7 @@ import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./ta
 import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, marksAnchor } from "./phone/course.tsx";
+import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, marksAnchor, phoneMarksScales } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -867,6 +867,14 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       ...(face?.at === at ? faceMarkListed(course, dig, wakes, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
     ];
   };
+  // How wide each block's row of marks stands unscaled; on a phone, each row's scale (`phoneMarksScales`).
+  const widthAt = (at: number): number => {
+    const why = idle.find((x) => x.at === at);
+    const wall = walls.get(at) ?? null;
+    const sc = scaled.get(at) ?? null;
+    return rowMarksWidth(marks.get(at), why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
+  };
+  const phoneScales = phone ? phoneMarksScales(rowAt.map((at) => ({ at, w: widthAt(at) })), l.course, course.len, PHONE_MARKS_LEAST, MARKS_LEAST, MARKS_GAP) : null;
   // On a phone a laid card covers its blocks whole, and no finger reaches them: what each would list (its frost, what
   // stands on it, the marks over it) is listed in the card's words instead, block by block.
   const won = fired === 0 && shownTurn?.after.won === true;
@@ -898,9 +906,9 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const why = idle.find((x) => x.at === at);
         const wall = walls.get(at) ?? null;
         const sc = scaled.get(at) ?? null;
-        const width = rowMarksWidth(mark, why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
+        const width = widthAt(at);
         return (
-          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : rowMarksScale(width, l.course, phone ? PHONE_MARKS_LEAST : MARKS_LEAST)}>
+          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : (phoneScales?.get(at) ?? rowMarksScale(width, l.course))}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}

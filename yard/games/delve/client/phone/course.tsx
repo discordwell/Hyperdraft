@@ -52,6 +52,41 @@ export function marksAnchor(at: number, len: number): { readonly justifyContent:
   return at === len - 1 && at > 0 ? { justifyContent: "flex-end", transformOrigin: "right center" } : at === 0 && len > 1 ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
 }
 
+/**
+ * The scale of each row of marks over the course on a phone, by its block (`at`) and its width unscaled (`w`): whole
+ * where it fits its block, else shrunk, never under `least` (the phone's floor for its numbers) while its drawn extent
+ * (`marksAnchor`) stays clear of its neighbours' rows; a row the floor would stand over a neighbour's shrinks further,
+ * as far as clears it, never under `floor` (a row inside its block is never the one that gives way) (delve-merge, 2026-12-20, screen.phone-fits: rows shrunk to the desk's least
+ * drew their numbers at 8.65 px; at the phone's floor alone a wide row stood over the next block's).
+ */
+export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number): ReadonlyMap<number, number> {
+  const room = c.block + c.gap;
+  const down = (k: number): number => Math.floor(k * 100) / 100;
+  const sorted = [...rows].sort((a, b) => a.at - b.at);
+  const scale = new Map(sorted.map((r) => [r.at, r.w <= room ? 1 : Math.max(least, down(room / r.w))]));
+  const side = (at: number): "left" | "right" | "centre" => (marksAnchor(at, len).justifyContent === "flex-end" ? "right" : marksAnchor(at, len).justifyContent === "flex-start" ? "left" : "centre");
+  const extent = (r: { readonly at: number; readonly w: number }): { readonly l: number; readonly r: number } => {
+    const x = r.at * room;
+    const d = r.w * scale.get(r.at)!;
+    const s = side(r.at);
+    return s === "left" ? { l: x, r: x + d } : s === "right" ? { l: x + c.block - d, r: x + c.block } : { l: x + c.block / 2 - d / 2, r: x + c.block / 2 + d / 2 };
+  };
+  // Twice: a row shrunk only frees room for the rows beside it.
+  for (let pass = 0; pass < 2; pass++)
+    sorted.forEach((row, i) => {
+      const before = i > 0 ? extent(sorted[i - 1]!).r + gap : -Infinity;
+      const after = i < sorted.length - 1 ? extent(sorted[i + 1]!).l - gap : Infinity;
+      const e = extent(row);
+      // A row inside its block stands over no other: only one wider than its block gives way.
+      if (row.w <= room || (e.l >= before && e.r <= after)) return;
+      const x = row.at * room;
+      const s = side(row.at);
+      const most = s === "left" ? after - x : s === "right" ? x + c.block - before : 2 * Math.min(x + c.block / 2 - before, after - x - c.block / 2);
+      scale.set(row.at, Math.max(floor, Math.min(scale.get(row.at)!, down(most / row.w))));
+    });
+  return scale;
+}
+
 /** The course's blocks and what lies on them, in a window that scrolls along where the course is longer than it. */
 export function CourseWindow(props: { readonly l: FightLayout; readonly children: ReactNode }): ReactNode {
   const { l } = props;
