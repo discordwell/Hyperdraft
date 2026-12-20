@@ -157,8 +157,12 @@ The targets those checks read. Each number is in `yard/harness/targets.ts` and n
 
 ## Late notes at launch
 
-`LN2001`, `LN2002`, `LN2003`, `LN2004`, `LN2005`, `LN2006`, `LN2007`, `LN2008`, `LN2009`, `LN2010`, `LN2011`, `LN2012`, `LN2013`, `LN2019`, `LN2014`, `LN2015`, `LN2016`, `LN2017`, `LN2020`, `LN2018`, `LN2021`, `LN2022`, `LN2023`, `LN2024`, `LN2025`, `LN2026`, `LN2027`, `LN2028`, `LN2029`, `LN2030`, `LN2031`, `LN2032`, `LN2033`, `LN2034`, `LN2035`, `LN2036`, `LN2037`, `LN2038`, `LN2039`, `LN2040`, `LN2041`, `LN2042`, `LN2043`, `LN2044`, `LN2045`, `LN2046`, `LN2047`, `LN2048`, `LN2049`, `LN2050`, `LN2051`, `LN2052`, `LN2053`, `LN2054`, `LN2055`, `LN2056`, `LN2057`, `LN2058`, `LN2059`, `LN2060`, `LN2061`, `LN2062`, `LN2063`, `LN2064`, `LN2065`, `LN2066`, `LN2067`, `LN2068`, `LN2069`, `LN2070`, `LN2071`, `LN2072`, `LN2073`, `LN2074`, `LN2075`, `LN2076`, `LN2077`, `LN2078`, `LN2079`, `LN2080`, `LN2081`, `LN2082`, `LN2083`, `LN2084`, `LN2085` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN2001`, `LN2002`, `LN2003`, `LN2004`, `LN2005`, `LN2006`, `LN2007`, `LN2008`, `LN2009`, `LN2010`, `LN2011`, `LN2012`, `LN2013`, `LN2019`, `LN2014`, `LN2015`, `LN2016`, `LN2017`, `LN2020`, `LN2018`, `LN2021`, `LN2022`, `LN2023`, `LN2024`, `LN2025`, `LN2026`, `LN2027`, `LN2028`, `LN2029`, `LN2030`, `LN2031`, `LN2032`, `LN2033`, `LN2034`, `LN2035`, `LN2036`, `LN2037`, `LN2038`, `LN2039`, `LN2040`, `LN2041`, `LN2042`, `LN2043`, `LN2044`, `LN2045`, `LN2046`, `LN2047`, `LN2048`, `LN2049`, `LN2050`, `LN2051`, `LN2052`, `LN2053`, `LN2054`, `LN2055`, `LN2056`, `LN2057`, `LN2058`, `LN2059`, `LN2060`, `LN2061`, `LN2062`, `LN2063`, `LN2064`, `LN2065`, `LN2066`, `LN2067`, `LN2068`, `LN2069`, `LN2070`, `LN2071`, `LN2072`, `LN2073`, `LN2074`, `LN2075`, `LN2076`, `LN2077`, `LN2078`, `LN2079`, `LN2080`, `LN2081`, `LN2082`, `LN2083`, `LN2084`, `LN2085`, `LN2086`, `LN2087`, `LN2088`, `LN2089`, `LN2090`, `LN2091` are in `run/late-notes.md` now. Read them, and every row added while you work.
 A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.
+
+## Asks this stage must close
+
+Each of these open asks names this stage as the one to close it, and blocks its end until it is answered or declined: `T4-snow-word` (to graphics), `T4-settings-client` (to graphics), `T4-fall-view` (to graphics), `T4-card-head` (to graphics). Read each line in `run/asks.jsonl` by its id. When your work answers one, run, in the `yard/` folder of the checkout you started in, `pnpm yard ask --game pelagic --answer <id> --by <your name> --how "<what you did, and where>"`; when it is not this stage's to do, `--decline` it the same way and say who takes it.
 
 ## Inputs
 

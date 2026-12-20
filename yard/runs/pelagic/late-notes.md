@@ -635,3 +635,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T3's referee (round 1) found, for this stage: T15. Win in a crowd is Shoal's deed alone: 5 fights of 200 are won with five followers on the floor. It also pays for a wider floor at the win, which a slower win reaches (L76). Test: wins holding five with and without a Shoal card, and whether a win held back a turn reaches it.
 - placed: T5
+
+## LN2086
+
+- at: 2026-12-20T01:59:23.810Z
+- by: maintainer
+- rule: What T4 built for the screen, each an ask to graphics that this stage takes. (a) T4-card-head: Pelagic has no energy, so a card face's cost is null; each face carries head, the cost and kind in the game's words (as '1 mana + 1 Drift, 2/3 follower'); the card shows it, the cost as the colour's marks. (b) T4-settings-client: the basic sources and the balance button are settings between fights (the observation's settings on the board, reward and shop views, never in legal, taken by key); the client shows each with its now value and takes one by its key. (c) T4-fall-view: the fight's floor, sources, mana, the fall and the proposed turn end are mech.fall, typed FallView in the game's mechanics/fall/observe.ts. (d) T4-snow-word: no stand-in card; draw the pool's real cards from the game's content at both tiers.
+- placed: T7
+
+## LN2087
+
+- at: 2026-12-20T01:59:24.414Z
+- by: maintainer
+- rule: The game's terms are at yard/games/pelagic/wiki/terms.ts on the trunk and in this lane (69 terms, the fall's reading beside them). Tips and the wiki's links are drawn from them through the shell. The file is the words lane's: this stage reads it and does not change it; a missing or wrong term is an ask to gameplay.
+- placed: T7
+
+## LN2088
+
+- at: 2026-12-20T01:59:25.023Z
+- by: maintainer
+- rule: LN617: one mark for one thing. The mark for a colour, for mana, for a strike, a guard, the fall and ink is the same mark wherever it shows: a card's cost, a source, an intent, a tip, the wiki. A second mark for the same thing is a finding.
+- placed: T7
+
+## LN2089
+
+- at: 2026-12-20T01:59:25.621Z
+- by: maintainer
+- rule: LN539 and the harness: the shell's frames and runs still hold that every legal action's control is on the page drawn now, so a removal list shown only on a click fails them (removeCard:N is legal and its control is not on the page). The mend (a click gesture that names the control it sits behind, and a way back marked data-control=back) is not on this trunk yet. Build the removal as LN538 and LN539 ask, leave that one failure standing, name it in open, and do not work round it.
+- placed: T7
+
+## LN2090
+
+- at: 2026-12-20T01:59:26.182Z
+- by: maintainer
+- rule: This machine is slower than the one the loops' budgets were measured on (eight threads, Chromium on software GL). The integrator writes in its report how long pnpm gfx --game pelagic took in the lane, start to end, and whether it ended green. Pay is flat (15, 30, 100) and the shop has one shelf until the trunk's ranges and second shelf land: draw what the game gives, no range.
+- placed: T7
+
+## LN2091
+
+- at: 2026-12-20T01:59:26.782Z
+- by: maintainer
+- rule: LN563 and LN602, to measure beside the forks. (1) Stalling: whether a player gains by dragging out a fight with a weak hunt (followers fed for longer, cards drawn, health kept); report the win rate and health of a player who ends each plain fight as soon as it can against one who waits as long as it safely can. A gain from waiting is a finding. (2) Greed: a player who takes no hard fight, never inks past the given one and takes the safe way at every Unknown should lose the last fights more often than one who takes some; report both. Unknown stops are priced as an empty prize by the map policy (ask T4-event-route, open), so say that beside any route figure. The Study's price reads core's rule since cb4685ab8.
+- placed: T5
