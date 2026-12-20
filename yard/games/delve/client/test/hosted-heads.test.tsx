@@ -15,8 +15,8 @@ import { MOMENTS, fileOf, hostedFolders, opensAsLeft, playOn, savedIn, textIn, t
 
 const HOSTED = hostedFolders();
 
-it("reads the saves made at the head 8ca65e870 among the folders make-saves.test.tsx wrote", () => {
-  expect(HOSTED.map((h) => h.name)).toContain("hosted-8ca65e870");
+it("reads the saves made at the hosted f3793bc54 among the folders make-saves.test.tsx wrote", () => {
+  expect(HOSTED.map((h) => h.name)).toContain("hosted-f3793bc54");
 });
 
 for (const h of HOSTED) {

@@ -1,4 +1,30 @@
 {
+ "a1-event.json": {
+  "screen": "board",
+  "variant": null,
+  "act": 1,
+  "day": 3,
+  "hp": 70,
+  "maxHp": 70,
+  "gold": 116,
+  "deck": [
+   "delve_brace@1",
+   "delve_brace@1",
+   "delve_brace@1",
+   "delve_chisel@1",
+   "delve_lamp@1",
+   "delve_mattock@2",
+   "delve_pick@1",
+   "delve_pick@1",
+   "delve_pick@1",
+   "delve_rubble@0",
+   "delve_wall@1"
+  ],
+  "relics": [],
+  "laid": 0,
+  "undo": 0,
+  "event": "bench"
+ },
  "a1-fight-mid-turn.json": {
   "screen": "encounter",
   "variant": null,
@@ -22,7 +48,8 @@
   ],
   "relics": [],
   "laid": 1,
-  "undo": 1
+  "undo": 1,
+  "event": null
  },
  "a1-map.json": {
   "screen": "board",
@@ -47,7 +74,8 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
  },
  "a1-trader-bought.json": {
   "screen": "fence",
@@ -73,7 +101,8 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
  },
  "a1-trader.json": {
   "screen": "fence",
@@ -98,7 +127,34 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
+ },
+ "ring-and-a-half-a1-event.json": {
+  "screen": "board",
+  "variant": "ring-and-a-half",
+  "act": 1,
+  "day": 3,
+  "hp": 70,
+  "maxHp": 70,
+  "gold": 116,
+  "deck": [
+   "delve_brace@1",
+   "delve_brace@1",
+   "delve_brace@1",
+   "delve_chisel@1",
+   "delve_lamp@1",
+   "delve_mattock@2",
+   "delve_pick@1",
+   "delve_pick@1",
+   "delve_pick@1",
+   "delve_rubble@0",
+   "delve_wall@1"
+  ],
+  "relics": [],
+  "laid": 0,
+  "undo": 0,
+  "event": "bench"
  },
  "ring-and-a-half-a1-fight-mid-turn.json": {
   "screen": "encounter",
@@ -123,7 +179,8 @@
   ],
   "relics": [],
   "laid": 1,
-  "undo": 1
+  "undo": 1,
+  "event": null
  },
  "ring-and-a-half-a1-map.json": {
   "screen": "board",
@@ -148,7 +205,8 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
  },
  "ring-and-a-half-a1-trader-bought.json": {
   "screen": "fence",
@@ -174,7 +232,8 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
  },
  "ring-and-a-half-a1-trader.json": {
   "screen": "fence",
@@ -199,6 +258,7 @@
   ],
   "relics": [],
   "laid": 0,
-  "undo": 0
+  "undo": 0,
+  "event": null
  }
 }

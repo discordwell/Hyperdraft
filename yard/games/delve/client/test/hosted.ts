@@ -29,8 +29,11 @@ export const FIXTURES = join(import.meta.dirname, "fixtures");
 /** delve's save slot in the page's storage. */
 export const SLOT = "yard.delve.save";
 
-/** The moments of a run kept, in Act 1 under each variant: a fight mid-turn, the map, the Trader before and after a buy. */
-export const MOMENTS = ["a1-fight-mid-turn", "a1-map", "a1-trader", "a1-trader-bought"] as const;
+/**
+ * The moments of a run kept, in Act 1 under each variant: an event with its choice still open (ADDENDUM-16 item 0), a
+ * fight mid-turn, the map, the Trader before and after a buy.
+ */
+export const MOMENTS = ["a1-event", "a1-fight-mid-turn", "a1-map", "a1-trader", "a1-trader-bought"] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 /** A save's file: the moment, after its variant's name for any variant but the pack's own. */
@@ -64,6 +67,14 @@ export type Facts = {
   readonly laid: number;
   /** Steps the undo history holds. */
   readonly undo: number;
+  /** The event the run stands at with its choice still open, by its id, or null (`waiting`). */
+  readonly event: string | null;
+};
+
+/** The event a saved run stands at with its choice still open, by its id, or null. */
+export const waiting = (s: DelveState): string | null => {
+  const event = engine.observe(s).event;
+  return event !== undefined && event.chose === null ? event.id : null;
 };
 
 /** A folder of saves make-saves.test.tsx wrote: its name, how they were made, what each showed, and its files. */
@@ -124,6 +135,9 @@ export function opensAsLeft(h: Hosted, f: string): { readonly store: Store<Shape
   expect(o.inner.screen.view, `${f}: the page`).toBe(facts.screen);
   expect(o.row.length, `${f}: the row laid`).toBe(facts.laid);
   expect(store.getSnapshot().shell.undoDepth, `${f}: the undo history`).toBe(facts.undo);
+  // At an event with its choice open: the same event, still waiting on a choice the player can make.
+  expect(o.event !== undefined && o.event.chose === null ? o.event.id : null, `${f}: the event waiting`).toBe(facts.event);
+  if (facts.event !== null) expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("event:")), `${f}: a choice to make`).toBe(true);
   return page;
 }
 

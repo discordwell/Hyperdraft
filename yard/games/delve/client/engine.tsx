@@ -350,10 +350,11 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
  * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
  * ADDENDUM-15 (2026-12-20): every PLAYABLE head is hosted as soon as it is written, so a head lists its own hashes
- * here before the stage moves its content. 8ca65e870's (0528…, and 023e… its ring-and-a-half; the content of 78954b176,
- * whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-8ca65e870, made with its own code
- * by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the head's own hash opens
- * as stored (the shell asks no migration for it), so a head's listing changes nothing until its content moves.
+ * here before the stage moves its content. The hosted f3793bc54's (0528…, and 023e… its ring-and-a-half; the content
+ * of 78954b176, whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-f3793bc54, made at
+ * that commit's tree by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the
+ * head's own hash opens as stored (the shell asks no migration for it), so a head's listing changes nothing until its
+ * content moves.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
   [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc"]],
