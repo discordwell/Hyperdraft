@@ -169,15 +169,16 @@ export function collectMarks(): MarksRead {
     const name = el.getAttribute("data-glyph") ?? el.getAttribute("aria-label") ?? el.getAttribute("alt") ?? (el.getAttribute("src") ?? "").split("/").pop()?.slice(0, 40) ?? "";
     count(el.tagName === "IMG" ? "image" : "glyph", name, el);
   }
+  // An anchor or a label round a mark is the mark's: what it holds says what it means.
   for (const el of app.querySelectorAll("[title], [aria-label]")) {
-    if (!free(el) || el.matches(ACTING) || el.closest(ACTING) !== null || el.hasAttribute("data-region")) continue;
+    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.hasAttribute("data-region")) continue;
     if (el.matches("svg[data-glyph], img, [role=img], [data-card]")) continue;
     const role = el.getAttribute("role");
     if (role !== null && ["group", "region", "dialog", "navigation", "main", "list", "listitem", "toolbar", "status", "log", "alert", "progressbar", "presentation", "none"].includes(role)) continue;
     count("titled", el.getAttribute("title") ?? el.getAttribute("aria-label") ?? "", el);
   }
   for (const el of app.querySelectorAll("[data-tip]")) {
-    if (!free(el) || el.matches(ACTING) || el.closest(ACTING) !== null || el.matches("[data-card]")) continue;
+    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.matches("[data-card]")) continue;
     count("explained", el.getAttribute("data-tip") ?? "", el);
   }
 
