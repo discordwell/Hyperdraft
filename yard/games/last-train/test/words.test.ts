@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, MechEvent, Mechanic } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardTextAt, setPath, topTier } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardTextAt, observe, setPath, topTier } from "../../../packages/core/src/index.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import cardWordsCheck, { cardWords as gateCardWords } from "../../../harness/checks/content/card-words.check.ts";
@@ -23,9 +23,30 @@ import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { freshRun, freshTurn } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
-import { TRAIN_TELLS, cardWords, cinderWords, dataWords, faceWords, fittingWords, rulesAt, trainNarrate, trainObserve, trainRules, trainTell } from "../mechanics/train/words.ts";
+import {
+  TRAIN_TELLS,
+  berthOffer,
+  cardWords,
+  carWords,
+  cinderWords,
+  dataWords,
+  faceWords,
+  fittingWords,
+  hardJunkWords,
+  offerOffer,
+  offerSays,
+  pickUpOffer,
+  pickUpSays,
+  rulesAt,
+  trainNarrate,
+  trainObserve,
+  trainRules,
+  trainTell,
+} from "../mechanics/train/words.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { EAR_TAG, words as PACK_WORDS } from "../content/words.ts";
+import { endTurn, fightOf, fixture, read, trainIn } from "./helpers/train-fixture.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
@@ -144,8 +165,27 @@ describe("a card's words, read from its acts", () => {
     for (const k of CARD_KEYS) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier))]).toEqual([k, tier, false]);
   });
 
-  it("a card with no train data is left to the chassis", () => {
-    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, null]);
+  it("a card with no train data is left to the chassis, but Hard's junk, which the train lays as a dead car, says its lay", () => {
+    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, c.id === game.content.hardJunk ? hardJunkWords(game, c) : null]);
+    // Regression (ask T7-ear-tag-words; early slice, verifier r2 finding 7): the Ear Tag's face named no lay, and a lay took the train's lay floor.
+    const junk = Object.values(scaffold.content.cards).find((c) => c.id === game.content.hardJunk)!;
+    expect(cardWords(game, junk, 0)).toContain(`lay it for ${TRAIN_TUNING.layFloor}`);
+  });
+
+  it("the Ear Tag says why it is in the deck, that it can't be played, what its lay costs, and what it is", () => {
+    const tagged: Game = { ...game, words: { ...game.words, ...PACK_WORDS }, content: { ...game.content, cards: { ...game.content.cards, [EAR_TAG.id]: EAR_TAG }, hardJunk: EAR_TAG.id } } as Game;
+    const text = cardTextAt({ game: tagged, combat: null }, EAR_TAG, 0);
+    expect(text).toBe("Hard's price: it never leaves your deck. Can't be played; lay it for 1 as a dead car. Your lot number from the yards.");
+    // Read as the early slice's verifier read it (r1 finding 9): no workshop words.
+    expect(text).not.toMatch(/nothing takes it out|puts it in your deck/);
+  });
+
+  it("Open Her Up's highball says it runs the cars coupled now and that each throws a Cinder (asks T7-early-highball-words, T7-highball-cinder)", () => {
+    // Regression: the face said "the whole train runs again" (played the turn its cars are laid it runs none of them) and
+    // left out the Cinders.
+    expect(textAt("open_her_up", 0)).toBe("Play: Highball now: your coupled cars run again, the Drag clears, and each throws a Cinder. Couple: Activate the next carriage and throw 1 Cinder onto your next draw.");
+    // The rule it says: the highball's own, each car that ran throws a Cinder.
+    expect(rulesAt().find((r) => r.id === "train.highball")!.text).toMatch(/Each car that ran throws a Cinder onto your next draw\./);
   });
 
   it("every card fits the words a card holds at every tier, read by content.card-words' own reader against cards.words", async () => {
@@ -230,6 +270,8 @@ describe("the narration's lines", () => {
     expect(trainTell(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Car 3 fires: 12 damage.");
     expect(trainTell(ev("fire", 0, 1), CHASSIS_WORDS)).toBe("Car 1 fires.");
     expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Highball: the whole train runs again, 3 cars, and the Drag is gone.");
+    // Regression (ask T7-early-highball-words): a highball with no car coupled said "the whole train runs again, 0 cars".
+    expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("Highball: no car is coupled to run, and the Drag is gone.");
     expect(trainTell(ev("throw", 1), CHASSIS_WORDS)).toBe("1 Cinder thrown onto your next draw.");
     expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS)).toBe("Car 2 is knocked loose.");
     expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS)).toBe("A card couples on flatcar 1.");
@@ -268,6 +310,60 @@ describe("what the player sees of the train", () => {
     expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 16 damage.");
   });
 
+  // Regression (ask T7-car-words; early slice, verifier r4 finding 1): Coupling Rod on flatcar 1 beside Brace on 2 said
+  // "Swap two carriages. Activate both." on its car, and at the whistle swapped nothing and activated car 2 alone. A car's
+  // chip is what it will do where it stands: the cars its acts reach by number, and none where there is none, by the
+  // rules the acts read (acts.ts `swapPair`; ask T7-early-rod-ends: at an end the two cars nearest it).
+  it("a car's chip names the cars it reaches from where it stands, and says so where there is none", () => {
+    const named = {
+      "21": { name: "Coupling Rod", key: "coupling_rod", tier: 0 },
+      "22": { name: "Brace", key: "brace", tier: 0 },
+      "23": { name: "Headbutt", key: "headbutt", tier: 0 },
+      "24": { name: "Double Shift", key: "double_shift", tier: 0 },
+      "25": { name: "Open Her Up", key: "open_her_up", tier: 0 },
+      "26": { name: "Cut Loose", key: "cut_loose", tier: 0 },
+    };
+    const chips = (cars: Record<string, number>): readonly string[] => (trainObserve(game, { ...state(), drag: 0, boarders: {}, hook: [], cars }, named) as unknown as TrainView).flatcars.map((f) => f.chip);
+    expect(chips({ "1": 21, "2": 22, "3": 23 })[0]).toBe("Swap cars 2 and 3. Activate both.");
+    expect(chips({ "1": 22, "2": 23, "4": 21 })[3]).toBe("Swap cars 1 and 2. Activate both.");
+    expect(chips({ "1": 22, "2": 21, "4": 23 })[1]).toBe("Swap cars 1 and 4. Activate both.");
+    expect(chips({ "1": 21, "2": 22 })[0]).toBe("Only one other carriage, so nothing swaps. Activate car 2.");
+    expect(chips({ "3": 21 })[2]).toBe("No other carriage, so nothing swaps or activates.");
+    expect(chips({ "1": 24, "3": 22 })[0]).toBe("No carriage ahead of it to activate.");
+    expect(chips({ "1": 22, "3": 24 })[2]).toBe("Activate car 1 again.");
+    expect(chips({ "1": 22, "4": 25 })[3]).toBe("No carriage behind it to activate. Throw 1 Cinder onto your next draw.");
+    expect(chips({ "2": 25, "3": 22 })[1]).toBe("Activate car 3 and throw 1 Cinder onto your next draw.");
+    expect(chips({ "1": 26, "3": 22 })[0]).toBe("Uncouple car 3 to your hand.");
+    expect(chips({ "3": 26 })[2]).toBe("No carriage behind it to uncouple.");
+    // A car that reaches no car reads as its face; `carWords` is the chip's words for a card where it would stand.
+    expect(chips({ "1": 22 })[0]).toBe("Gain 2 Block.");
+    expect(carWords(game, "coupling_rod", 0, { flatcar: 2, coupled: [1, 2, 3] })).toBe("Swap cars 1 and 3. Activate both.");
+    // A card's own face keeps the owner's words (promise 14): only its car, where it stands, names the cars.
+    expect(faceWords(KINDS.coupling_rod.coupled[0], "coupled")).toBe("Swap two carriages. Activate both.");
+  });
+
+  // Ask T7-early-named: the fight brackets each car a foe's intent names, so the view says which they are. Read through
+  // the real module: the fixture's heeler snaps at the rear car every other turn.
+  it("names the flatcars the foes' intents name this turn, in train order, and none on a turn that names none", () => {
+    let s = fightOf("second", ["brace", "brace", "brace", "brace", "brace", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const namedNow = (): readonly number[] => {
+      const v = observe(fixture, s);
+      return ((v.screen.view === "encounter" ? v.screen.mech?.[TRAIN] : null) as unknown as TrainView).named;
+    };
+    // Turn 1: no car is coupled, so the snap at the rear car names none.
+    expect(namedNow()).toEqual([]);
+    const hand = read(s).enc.piles.hand.map((h) => h.uid as unknown as number);
+    s = endTurn(s, `${hand[0]}@1,${hand[1]}@2,${hand[2]}@3`).state;
+    // Turn 2: the heeler bites Daisy, and names no car.
+    expect(namedNow()).toEqual([]);
+    s = endTurn(s).state;
+    // Turn 3: the snap again, at the rear car, whichever flatcar that is now.
+    const coupled = Object.keys(trainIn(s).cars).map(Number);
+    expect(coupled.length).toBeGreaterThan(0);
+    expect(namedNow()).toEqual([Math.max(...coupled)]);
+    expect(trainIn(s).turn.named).toEqual([String(Math.max(...coupled))]);
+  });
+
   it("the text game's lines for the view", () => {
     expect(trainNarrate(trainObserve(game, state(), cards), CHASSIS_WORDS)).toEqual([
       "Train: Heat 4, Drag 1, 1 of 4 flatcars free.",
@@ -292,6 +388,25 @@ describe("what the player sees of the train", () => {
   });
 });
 
+describe("the words of the train's acts between fights (the Berth, a Pick-up, The Offer)", () => {
+  it("a Berth's offer says the card and its flatcar in words read cold (ask T7-cold-words)", () => {
+    // Regression: "Berth on flatcar 2: Brace, for free" did not read cold; the board reads "<name>, for <price>".
+    expect(berthOffer(2, "Brace")).toEqual({ name: "Brace starts every fight on flatcar 2", price: "free" });
+  });
+
+  it("a Pick-up brings a flatcar, and at the cap its riders' fare; the chart says which before the stop is chosen", () => {
+    expect(pickUpOffer(false, 15, "scrip")).toEqual({ name: "Pick up the riders and their flatcar", price: "free", gives: "One more flatcar for your train." });
+    expect(pickUpOffer(true, 15, "scrip")).toEqual({ name: "Take the riders' fare", price: "15 scrip", gives: "Your train has no room for another flatcar, so the riders pay 15 scrip." });
+    expect([pickUpSays(false, 15, "scrip"), pickUpSays(true, 15, "scrip")]).toEqual(["one more flatcar", "a fare of 15 scrip"]);
+  });
+
+  it("The Offer names the card and what it pays, and says the card leaves the deck for the run", () => {
+    const o = offerOffer("Coal Shovel", 50, "scrip");
+    expect([`${o.name}, for ${o.price}`, o.gives]).toEqual(["Sell Coal Shovel, for 50 scrip", "You get 50 scrip, and Coal Shovel leaves your deck for the rest of the run."]);
+    expect(offerSays("scrip")).toBe("sell a card from your deck for scrip");
+  });
+});
+
 describe("the fittings' words (8.3)", () => {
   it("every fitting has its words in whole sentences, with the tuning's numbers", () => {
     for (const k of FITTING_KEYS) expect([k, fittingWords(k)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
@@ -299,6 +414,15 @@ describe("the fittings' words (8.3)", () => {
     expect(fittingWords("spark_arrestor", TRAIN_TUNING, { ...ASH_TUNING, arrestor: 3 })).toBe("A highball throws 3 fewer Cinders.");
     expect(fittingWords("berth_2")).toBe("Choose a card for flatcar 2. It starts every fight on top of your draw pile and couples there free after your first draw.");
     expect(() => fittingWords("whistle")).toThrow(/no fitting whistle/);
+  });
+
+  it("the four fittings the cold read failed say what they do in words read cold, and Long Siding names no cap (asks T7-cold-words, T7-siding-cap)", () => {
+    expect(fittingWords("pressure_gauge")).toBe("Each pass, gain 1 energy if your cars show three or more colours.");
+    expect(fittingWords("headlamp")).toBe("A foe hidden in smoke still shows its intent.");
+    expect(fittingWords("asbestos_gloves")).toBe("A Cinder you hold at the end of your turn burns you for 1, not 2.");
+    expect(fittingWords("long_siding")).toBe("Two more flatcars for your train. Draw 1 fewer card each turn.");
+    expect(fittingWords("long_siding", { ...TRAIN_TUNING, longSiding: 1 })).toBe("One more flatcar for your train. Draw 1 fewer card each turn.");
+    for (const k of FITTING_KEYS) expect([k, fittingWords(k)]).toEqual([k, expect.not.stringMatching(/\bcap\b|\bpaints?\b|in the smoke/)]);
   });
 
   it("Flying Switch says each arm of its fork", () => {

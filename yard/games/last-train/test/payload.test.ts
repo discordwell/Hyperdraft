@@ -349,9 +349,11 @@ describe("the payload's name, read back", () => {
   it("names each end of the turn in the train's words, each card as the screen names it", () => {
     const x = section9(1);
     expect(whistleName("", onScreen(x.f))).toBe("End turn");
-    expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball");
+    // Regression (ask T7-cold-words): "End turn and highball" did not read cold; it says what a highball does.
+    expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball to run the whole train again");
     expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1");
-    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1 and Steam Hammer #12 on flatcar 2, and highball");
+    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1 and highball to run the whole train again");
+    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1 and Steam Hammer #12 on flatcar 2, and highball to run the whole train again");
     expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1, Steam Hammer #12 on flatcar 2 and Headbutt #1 on flatcar 4");
   });
 
@@ -363,6 +365,8 @@ describe("the payload's name, read back", () => {
     const x = section9(1);
     expect(whistleRead("end turn:   LAY coal shovel on flatcar 1 and steam hammer on flatcar 2, and highball", reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
     expect(whistleRead("End turn, and highball", reader(x.f))).toBe(":hb");
+    expect(whistleRead("end turn and highball to run the train again (2 energy, 1 Cinder)", reader(x.f))).toBe(":hb");
+    expect(whistleRead("End turn: lay coal shovel on flatcar 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
     expect(whistleRead("play Coal Shovel", reader(x.f))).toBeNull();
   });
 

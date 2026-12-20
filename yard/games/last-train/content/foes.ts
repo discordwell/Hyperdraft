@@ -139,9 +139,10 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
     cycle: [move("Production Line", null, [word("town", 6)])],
   },
   // sim `model`, at a fixed hit (the header). Its health is the Town's to set as it builds it. T5 r2 (2026-12-15): hits of
-  // 5, from 7, with the Town's shelling (above).
+  // 5, from 7, with the Town's shelling (above). Its name (A1 unit words, ask T7-cold-words: readers did not know what
+  // "Model" was): the Town's factory car, a Model T, with a cow pun (LN211); the story's Town still calls each a model.
   town_model: {
-    name: "Model", act: 2, role: "regular", hp: 16, data: { at: "ahead", role: "model" },
+    name: "Model T-Bone", act: 2, role: "regular", hp: 16, data: { at: "ahead", role: "model" },
     cycle: [move("Stamp", "club", [hit(5)]), move("Crush the Back Car", "club", [onCar(5, "car:rear")])],
   },
 

@@ -89,12 +89,14 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
 export function enemyOpText(ev: string, n: number): string {
   const word = enemyWord(ev);
   if (word === null) throw new Error(`the train has no words for the enemy word "${ev}"`);
+  // Ask T7-cold-words: the cold read (T7 r1, words.cold-read-list) found "lays 2 Drag", "boards your rear car" and
+  // "hooks your rear car" did not read; each is said as the client's intent tooltip says it (client/table.tsx).
   switch (word) {
     case "drag":
-      return `lays ${n} Drag`;
+      return `adds ${n} Drag to your train`;
     case "hook":
       // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-      return `hooks your rear car; the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each card on the hook`;
+      return `takes your rear car off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each car taken, until the hook car falls`;
     case "pull":
       // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
       return "pulls off your car that hit hardest last pass, or your front car if none hit";
@@ -103,7 +105,7 @@ export function enemyOpText(ev: string, n: number): string {
       return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
     default:
       // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
-      return `boards your ${BOARD_WORDS[word]} car, or the car nearest it`;
+      return `climbs onto your ${BOARD_WORDS[word]} car, or the car nearest it`;
   }
 }
 

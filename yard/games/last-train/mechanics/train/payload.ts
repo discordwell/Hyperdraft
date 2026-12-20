@@ -13,11 +13,12 @@
 //   Swing Coupling); a card twice, two cards on one flatcar, flatcar 0; the lays' cost and the highball's more than the
 //   energy left. In the train's words, each card by its name.
 // - `menu`: the plain end, the highball end where it can be paid and would run a car or clear Drag, then each hand card
-//   alone on each open flatcar (the first copy of a kind at a tier) where it can be paid. `name`: "End
-//   turn", "End turn and highball", "End turn: lay Coal Shovel #12 on flatcar 1 and Steam Hammer #13 on flatcar 2, and
-//   highball", each card as the screen names it; on a fight with its price after it, "End turn and highball (2 energy,
-//   3 Cinders)" (`whistlePrice`). `read`: `name`'s words back to the payload, case and spacing loose, a price at the end
-//   left off, or `{ refused }` for a card not in the hand, flatcar 0, a card twice or two cards on one flatcar.
+//   alone on each open flatcar (the first copy of a kind at a tier) where it can be paid. `name`: "End turn", "End turn
+//   and highball to run the whole train again", "End turn: lay Coal Shovel #12 on flatcar 1 and Steam Hammer #13 on
+//   flatcar 2, and highball to run the whole train again", each card as the screen names it; on a fight with its price
+//   after it, "End turn and highball to run the whole train again (2 energy, 3 Cinders)" (`whistlePrice`). `read`:
+//   `name`'s words back to the payload, case and spacing loose, a price at the end left off, "highball" alone taken as
+//   the highball, or `{ refused }` for a card not in the hand, flatcar 0, a card twice or two cards on one flatcar.
 // - `search.seeds`: the ends that lay nothing, then each hand card alone on each open flatcar, without and then with the highball.
 //   `search.grow`: each hand card not yet laid on every open flatcar the payload leaves, before, between and after the
 //   cards laid (HS-a; `search.one-order` in `mechanic.contract` fails one that grows one way). Of two copies of a kind at
@@ -302,10 +303,20 @@ export function whistleName(payload: string, card: Namer, price: (w: Whistle) =>
   const w = parsePayload(payload);
   if (w === null) return `End turn: ${payload}`;
   const paid = priceWords(price(w));
-  if (w.lays.length === 0) return (w.highball ? "End turn and highball" : "End turn") + paid;
+  if (w.lays.length === 0) return (w.highball ? `End turn and ${HIGHBALL_WORDS}` : "End turn") + paid;
   const laid = andList(w.lays.map((l) => `${card(l.card)} on flatcar ${l.flatcar}`));
-  return `End turn: lay ${laid}${!w.highball ? "" : w.lays.length === 1 ? " and highball" : ", and highball"}${paid}`;
+  return `End turn: lay ${laid}${!w.highball ? "" : w.lays.length === 1 ? ` and ${HIGHBALL_WORDS}` : `, and ${HIGHBALL_WORDS}`}${paid}`;
 }
+
+/**
+ * The highball in an end of the turn's name: the control's own word (HIGHBALL), and what it does. Regression (ask
+ * T7-cold-words): "End turn: lay Headbutt on flatcar 1 and highball" did not read cold (readers: "... and run the train
+ * again"). "Lay" stays: it is the word on the flatcars' control (LAY HERE) and in the rules.
+ */
+const HIGHBALL_WORDS = "highball to run the whole train again";
+
+/** The highball's words as `read` takes them back: the name's, or the bare word typed alone. */
+const HIGHBALL_TYPED = String.raw`highball(?:\s+to\s+run\s+the\s+(?:whole\s+)?train\s+again)?`;
 
 /** A name's price in brackets at its end, which `read` takes off: " (3 energy, 2 Cinders)". */
 const PRICE = /\s*\([^()]*\)$/;
@@ -317,10 +328,10 @@ const ITEM = /\s*(?:,\s*)?(?:and\s+)?(.+?)\s+on\s+flatcar\s+([0-9]{1,3})(?=$|\s*
 export function whistleRead(typed: string, card: (named: string) => number | null): string | { readonly refused: string } | null {
   const t = typed.replace(/\s+/g, " ").trim().replace(PRICE, "");
   if (/^end turn$/i.test(t)) return "";
-  if (/^end turn,? and highball$/i.test(t)) return HIGHBALL;
+  if (new RegExp(`^end turn,? and ${HIGHBALL_TYPED}$`, "i").test(t)) return HIGHBALL;
   const m = /^end turn:\s*lay\s+(.+)$/i.exec(t);
   if (m === null) return null;
-  const hb = /^(.+?),?\s+and\s+highball$/i.exec(m[1]!);
+  const hb = new RegExp(`^(.+?),?\\s+and\\s+${HIGHBALL_TYPED}$`, "i").exec(m[1]!);
   const body = hb === null ? m[1]! : hb[1]!;
   const lays: Lay[] = [];
   const names = new Map<number, string>();

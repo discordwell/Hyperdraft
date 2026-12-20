@@ -91,7 +91,9 @@ export const KINDS: Readonly<Record<CardKey, Kind>> = {
   runaway_boiler: { name: "Runaway Boiler", rarity: "rare", cost: [1, 0], attack: false, aimed: false, paint: "lemon", route: "firebox", owner: "LN217", played: both([{ do: "doubleHeat" }, { do: "boiler" }]), coupled: both([{ do: "doubleHeat" }, { do: "boiler" }]) },
   // 2026-12-13, LN217: the owner's Dining Car, Coupled "Whenever you draw your third card this turn, gain 1 energy." (4, reading 3: the opening draw counts; fork F5)
   dining_car: { name: "Dining Car", rarity: "uncommon", cost: [1, 1], attack: false, aimed: false, paint: "jade", route: "dining", owner: "LN217", played: [[draw(2), energy(1)], [draw(3), energy(1)]], coupled: both([{ do: "on", hears: "thirdDraw", then: [energy(1)] }]) },
-  // 2026-12-13, LN217: the owner's Coupling Rod, Coupled "Swap two carriages. Activate both." (4, reading 2: the cars either side of it)
+  // 2026-12-13, LN217: the owner's Coupling Rod, Coupled "Swap two carriages. Activate both." (4, reading 2: the cars either
+  // side of it; at an end of the train the two nearest it, so his words hold wherever two other cars stand: A1, ask
+  // T7-early-rod-ends, acts.ts `swapPair`)
   coupling_rod: { name: "Coupling Rod", rarity: "uncommon", cost: [1, 0], attack: false, aimed: false, paint: "bone", route: "works", owner: "LN217", played: both([{ do: "swap", which: "ends", fire: true }]), coupled: both([{ do: "swap", which: "sides", fire: true }]) },
 
   // ---- the three every judge named, mended (section 4)

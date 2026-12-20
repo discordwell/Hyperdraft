@@ -6,6 +6,7 @@ import type { FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/typ
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshTurn, runTrain } from "../mechanics/train/run.ts";
+import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -257,6 +258,16 @@ describe("the foes' words on the train", () => {
     const ctx = ctxOn(fakeFight());
     expect(() => enemyOpApply(ctx, "toString", 1, 100)).toThrow(/no enemy word/);
     expect(() => enemyOpText("board:caboose", 0)).toThrow(/no words/);
+  });
+
+  // Regression (ask T7-cold-words; T7 r1's cold read, words.cold-read-list): "lays 2 Drag", "boards your rear car" and
+  // "hooks your rear car" did not read cold. Each intent clause says what it does to the train in plain words.
+  it("the foes' words to the train say plainly what each does to it", () => {
+    expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
+    expect(enemyOpText("board:rear", 0)).toBe("climbs onto your rear car, or the car nearest it");
+    expect(enemyOpText("board:third", 0)).toBe("climbs onto your third car, or the car nearest it");
+    expect(enemyOpText("hook", 0)).toBe(`takes your rear car off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each car taken, until the hook car falls`);
+    for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
 });
 
