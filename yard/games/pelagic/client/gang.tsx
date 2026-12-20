@@ -165,7 +165,9 @@ const DRAWER_CARD = { w: 120, h: 170 } as const;
 
 /**
  * The gang (screens.json "Deck view"; T6's composed `gang` screen): the deck by card, each with how many the gang holds,
- * and between fights the strip, the sources set and the button pressed here as on the page.
+ * and between fights the strip, the sources set and the button pressed here as on the page. The strip stands first, over
+ * the deck: under it, the deck's rows pushed its controls and counts past the window's foot at every size, where the
+ * drawer's scroller does not end in the window (screen.clipping on run-gang; the slice's integrator, 2026-12-20).
  */
 export function GangDrawer(props: ViewProps<Shape>) {
   const o = pageObs(props.model);
@@ -177,6 +179,7 @@ export function GangDrawer(props: ViewProps<Shape>) {
       <span data-thing={THING.term(TERM.gang)} style={{ fontSize: "var(--fs-md)" }}>
         <span data-value-of="deck">{o.run.deck.length}</span> {GANG_WORDS.cards}
       </span>
+      {gang !== null && <GangStrip gang={gang} send={props.send} box={props.box} />}
       <div className="row" data-zone="deck" style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-start" }}>
         {cards.map((c) => (
           <span key={c.uid} className="col" data-thing={THING.card(c.face.card)} style={{ alignItems: "center", gap: 2 }}>
@@ -185,7 +188,6 @@ export function GangDrawer(props: ViewProps<Shape>) {
           </span>
         ))}
       </div>
-      {gang !== null && <GangStrip gang={gang} send={props.send} box={props.box} />}
     </div>
   );
 }

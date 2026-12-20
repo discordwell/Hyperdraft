@@ -136,6 +136,18 @@ describe("the gang strip between fights", () => {
     }
   });
 
+  it("draws the strip over the deck in the drawer, so its controls stand at the drawer's top, not past the window", () => {
+    // Regression (the slice's integrator, 2026-12-20): under the deck's rows the strip's controls and counts stood past
+    // the window's foot on run-gang at every size (screen.clipping).
+    const store = storeAt(atStop(STOP.shop));
+    store.send({ kind: "drawer", open: GANG_DRAWER });
+    const markup = draw(store, [1024, 768]);
+    const drawer = markup.slice(markup.indexOf('data-region="gang-drawer"'));
+    const firstSetting = Math.min(...obsOf(store).gang!.settings.map((s) => drawer.indexOf(`data-control="${CONTROL.setting(s.key)}"`)).filter((i) => i >= 0));
+    expect(Number.isFinite(firstSetting)).toBe(true);
+    expect(firstSetting).toBeLessThan(drawer.indexOf('data-zone="deck"'));
+  });
+
   it("draws every control a finger's size on a phone", () => {
     const store = storeAt(atStop(STOP.rest));
     const markup = draw(store, [750, 340], "phone");
