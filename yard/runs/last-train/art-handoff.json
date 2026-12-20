@@ -1,8 +1,8 @@
 {
  "game": "last-train",
  "title": "Last Train",
- "at": "2026-12-16T11:51:32.883Z",
- "commit": "0ffc3a445",
+ "at": "2026-12-20T20:42:07.680Z",
+ "commit": "0354f7853",
  "style": "night-line",
  "packet": "docs/yard/last-train/style/packet-night-line.md",
  "finals": "art-runs/yard-last-train/final/night-line",
@@ -396,7 +396,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/bg.low_country.line.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/bg.low_country.line.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -421,7 +421,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/bg.over_the_moon.trestles.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/bg.over_the_moon.trestles.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -446,7 +446,85 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/bg.steerworks.flats.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/bg.steerworks.flats.png",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.ox",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "ox",
+   "pose": null,
+   "name": "Buck",
+   "subject": null,
+   "waiting": "no person ox in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.stoker",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "stoker",
+   "pose": null,
+   "name": "Clinker",
+   "subject": null,
+   "waiting": "no person stoker in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.yokemate",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "yokemate",
+   "pose": null,
+   "name": "Bright",
+   "subject": null,
+   "waiting": "no person yokemate in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
    "standIn": null
   },
   {
@@ -654,7 +732,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.coal_shovel.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.coal_shovel.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -680,7 +758,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.coupling_rod.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.coupling_rod.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -784,7 +862,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.dining_car.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.dining_car.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -810,7 +888,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.double_shift.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.double_shift.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1096,7 +1174,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.runaway_boiler.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.runaway_boiler.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1226,7 +1304,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/card.steam_hammer.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/card.steam_hammer.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1303,7 +1381,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.brand_hand.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.brand_hand.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1328,7 +1406,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.brand_hand.hit.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.brand_hand.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1353,7 +1431,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.brand_hand.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.brand_hand.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1716,7 +1794,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_caboose.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_caboose.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1820,7 +1898,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_coal_shovel.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_coal_shovel.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1846,7 +1924,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_coal_shovel.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_coal_shovel.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -1898,7 +1976,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_coupling_rod.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_coupling_rod.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2054,7 +2132,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_dead_mans_switch.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_dead_mans_switch.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2080,7 +2158,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_dining_car.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_dining_car.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2106,7 +2184,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_dining_car.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_dining_car.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2158,7 +2236,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_double_shift.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_double_shift.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2209,7 +2287,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_empty.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_empty.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2729,7 +2807,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_runaway_boiler.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_runaway_boiler.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2755,7 +2833,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_salvage_crew.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_salvage_crew.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2781,7 +2859,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_salvage_crew.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_salvage_crew.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2963,7 +3041,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_steam_hammer.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_steam_hammer.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2989,7 +3067,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.car_steam_hammer.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.car_steam_hammer.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3482,7 +3560,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.devil_rider.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.devil_rider.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3507,7 +3585,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.devil_rider.hit.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.devil_rider.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3532,7 +3610,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.devil_rider.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.devil_rider.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3635,7 +3713,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.engine.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3660,7 +3738,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.engine_gothic.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.engine_gothic.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3867,7 +3945,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.herd.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.herd.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3996,7 +4074,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.hound.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.hound.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4021,7 +4099,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.hound.hit.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.hound.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4046,7 +4124,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.hound.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.hound.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4071,7 +4149,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.model_one.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.model_one.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4096,7 +4174,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.model_one.hit.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.model_one.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4121,7 +4199,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.model_one.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.model_one.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4224,7 +4302,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.player.attack.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.player.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4249,7 +4327,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.player.hit.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.player.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4274,7 +4352,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.player.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.player.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4533,7 +4611,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.stoker.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.stoker.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4620,7 +4698,7 @@
    "what": "a foe's pose (attack)",
    "id": "town_model",
    "pose": "attack",
-   "name": "Model",
+   "name": "Model T-Bone",
    "subject": null,
    "waiting": "no figure for town_model in the art tables (cast)",
    "prompt": null,
@@ -4646,7 +4724,7 @@
    "what": "a foe's pose (hit)",
    "id": "town_model",
    "pose": "hit",
-   "name": "Model",
+   "name": "Model T-Bone",
    "subject": null,
    "waiting": "no figure for town_model in the art tables (cast)",
    "prompt": null,
@@ -4672,7 +4750,7 @@
    "what": "a foe's pose (idle)",
    "id": "town_model",
    "pose": "idle",
-   "name": "Model",
+   "name": "Model T-Bone",
    "subject": null,
    "waiting": "no figure for town_model in the art tables (cast)",
    "prompt": null,
@@ -4739,7 +4817,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/char.villain.idle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4967,7 +5045,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/panel.act3_open.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/panel.act3_open.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5017,7 +5095,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/panel.devil_rides_up.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/panel.devil_rides_up.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5042,7 +5120,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/panel.home_cab.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/panel.home_cab.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5067,7 +5145,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/panel.intro_road.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/panel.intro_road.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5144,7 +5222,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/relic.bell.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/relic.bell.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5273,7 +5351,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/relic.big_whistle.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/relic.big_whistle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5403,7 +5481,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-last-train/final/night-line/relic.headlamp.webp",
-   "raw": "art-runs/yard-last-train/raw/night-line/relic.headlamp.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -5509,18 +5587,116 @@
    "final": "art-runs/yard-last-train/final/night-line/relic.swing_coupling.webp",
    "raw": null,
    "standIn": null
+  },
+  {
+   "file": "scene.a1-close",
+   "kind": "other",
+   "what": "a picture of act 1's closing",
+   "id": "a1-close",
+   "pose": null,
+   "name": null,
+   "subject": null,
+   "waiting": "the art tables have no words for it",
+   "prompt": null,
+   "named": [
+    "content"
+   ],
+   "checked": false,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "scene.a2-close",
+   "kind": "other",
+   "what": "a picture of act 2's closing",
+   "id": "a2-close",
+   "pose": null,
+   "name": null,
+   "subject": null,
+   "waiting": "the art tables have no words for it",
+   "prompt": null,
+   "named": [
+    "content"
+   ],
+   "checked": false,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "scene.a2-open",
+   "kind": "other",
+   "what": "a picture of act 2's opening",
+   "id": "a2-open",
+   "pose": null,
+   "name": null,
+   "subject": null,
+   "waiting": "the art tables have no words for it",
+   "prompt": null,
+   "named": [
+    "content"
+   ],
+   "checked": false,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "scene.a3-open",
+   "kind": "other",
+   "what": "a picture of act 3's opening",
+   "id": "a3-open",
+   "pose": null,
+   "name": null,
+   "subject": null,
+   "waiting": "the art tables have no words for it",
+   "prompt": null,
+   "named": [
+    "content"
+   ],
+   "checked": false,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
   }
  ],
  "unclaimed": [],
  "since": {
   "from": {
-   "file": "../scratch/T7/r2/p0/fixer/art-handoff.r1p1.json",
-   "at": "2026-12-16T00:12:53.433Z",
-   "commit": "a7c251fd7"
+   "file": "../../../yard-trunk/yard/runs/last-train/art-handoff.json",
+   "at": "2026-12-20T19:16:58.364Z",
+   "commit": "e1312b6a3"
   },
-  "added": [
-   "char.trader.idle"
-  ],
+  "added": [],
   "dropped": [],
   "renamed": [],
   "reworded": [],

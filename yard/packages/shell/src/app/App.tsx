@@ -15,9 +15,12 @@ import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
+import { SortLayer } from "../ui/Sort.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
+import { EXPLANATION } from "../ui/explain.ts";
+import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { kindOfPointer } from "./input.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -39,6 +42,12 @@ import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Panel.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+
+// A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
+setDragging(() => drags.get() !== null);
+// An explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx `Tips.wiki`): the chain closes, the panel
+// opens. Handed in here: the wiki's store imports the tooltips'.
+tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
@@ -131,7 +140,13 @@ export function Page(props: { readonly box: DesignBox }) {
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
   if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
-  return <V box={props.box} model={snap.model} send={send} />;
+  // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
+  return (
+    <>
+      <V box={props.box} model={snap.model} send={send} />
+      <SortLayer box={props.box} />
+    </>
+  );
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
@@ -223,6 +238,7 @@ export function App() {
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
+  /** The click of the mouse's press that skipped a replay goes nowhere: armed by that press, dropped by the next press. */
   const swallowClick = useRef(false);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
@@ -338,6 +354,11 @@ export function App() {
       aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
+        // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
+        // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right
+        // click during the foe's turn armed the swallow and no click came to spend it, so the next click, on a word in the
+        // explanation it held or on END TURN once the turn was over, did nothing.
+        swallowClick.current = false;
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
@@ -348,6 +369,10 @@ export function App() {
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           e.stopPropagation();
+          // A press of any button but the first reads or is the browser's: a right click holds the explanation of what it
+          // lands on (the kit's GRAMMAR.md rule 2) and skips nothing, as a finger's hold reads a chip during the foe's turn.
+          // Regression (shell-things verify r1): the right click that held the trophy's explanation also skipped the turn.
+          if (e.button !== 0) return;
           swallowClick.current = true;
           store.skip();
           return;
@@ -377,7 +402,13 @@ export function App() {
         e.preventDefault();
         e.stopPropagation();
       }}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={(e) => {
+        // The browser's menu stays shut under a finger (a long press calls it up on some phones) and on a thing, a word or
+        // an explanation, whose right click holds an explanation (the kit's GRAMMAR.md rule 2: "A right click anywhere
+        // else is the browser's").
+        const t = e.target instanceof Element ? e.target : null;
+        if (inputKind() === "touch" || t?.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) != null) e.preventDefault();
+      }}
     >
       {layers}
     </div>

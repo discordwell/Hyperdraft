@@ -7,6 +7,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Gesture, ShellHooks } from "../src/page.ts";
+import { clicksOf, firstControl } from "../src/page.ts";
 import type { Finger } from "./input/finger.ts";
 import { ACT_MS, tap } from "./input/finger.ts";
 
@@ -73,20 +74,41 @@ export async function perform(page: Page, key: string, by: By = DESK): Promise<G
   // A touch's click comes when the browser has read the gesture, after the finger lifts: the action is made when the
   // game's revision moves, and a touch that never moves it did not make the play.
   const was = by.kind === "touch" ? await page.evaluate(() => (window as unknown as Win).__yard.revision()) : 0;
-  // Every legal action has its control on the page drawn now.
-  const control = g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+  // Several gestures in turn (the shared look sorted, then DONE): each made as it comes, the action by the last.
+  const parts = g.kind === "steps" ? g.steps : [g];
+  for (const part of parts) await make(page, key, part, by);
+  const last = parts[parts.length - 1]!;
+  if (by.kind === "touch")
+    await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {
+      throw new Error(`${key}: a finger made its gesture (a ${last.kind === "click" ? `tap on ${last.at}` : `drag from ${last.kind === "drag" ? last.from : ""}`}) and the game did not move in ${ACT_MS / 1000} s`);
+    });
+  return g.kind;
+}
+
+/** One gesture of a legal action made on the page: a click, a drag or a key. Throws when its control is not drawn. */
+async function make(page: Page, key: string, g: Gesture, by: By): Promise<void> {
+  if (g.kind === "steps") {
+    for (const part of g.steps) await make(page, key, part, by);
+    return;
+  }
+  // Every legal action has its control on the page drawn now: its own, or the first a click is reached through (`via`).
+  const own = g.kind === "click" ? (await page.locator(g.at).count()) > 0 : false;
+  const control = firstControl(g, () => own);
   if (control !== null && (await page.locator(control).count()) === 0) {
     const kind = await page.evaluate(() => document.body.getAttribute("data-page-kind"));
     throw new Error(`${key} is legal and its control ${control} is not on the ${kind} page`);
   }
   if (g.kind === "click") {
-    // Pressed where it is seen: its middle, or the part a fan leaves in sight.
-    const control = page.locator(g.at).first();
-    await control.scrollIntoViewIfNeeded();
-    const p = await seenPoint(page, g.at);
-    if (p === null) throw new Error(`${key}: its control ${g.at} is drawn where no point of it can be pressed`);
-    if (by.kind === "touch") await tap(by.finger, p);
-    else await control.click({ position: { x: p.dx, y: p.dy } });
+    // Each pressed where it is seen: its middle, or the part a fan leaves in sight; one a `via` opens is waited for.
+    for (const at of clicksOf(g, () => own)) {
+      const control = page.locator(at).first();
+      await control.waitFor({ state: "visible" });
+      await control.scrollIntoViewIfNeeded();
+      const p = await seenPoint(page, at);
+      if (p === null) throw new Error(`${key}: its control ${at} is drawn where no point of it can be pressed`);
+      if (by.kind === "touch") await tap(by.finger, p);
+      else await control.click({ position: { x: p.dx, y: p.dy } });
+    }
   } else if (g.kind === "drag") {
     // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
     const a = await seenPoint(page, g.from);
@@ -112,9 +134,4 @@ export async function perform(page: Page, key: string, by: By = DESK): Promise<G
     }
   } else if (by.kind === "touch") throw new Error(`${key}: its only gesture is the key ${g.key}, and a phone has no keys: give it a control a finger presses (the game's gesture table)`);
   else await page.keyboard.press(g.key);
-  if (by.kind === "touch")
-    await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {
-      throw new Error(`${key}: a finger made its gesture (a ${g.kind === "click" ? `tap on ${g.at}` : `drag from ${g.kind === "drag" ? g.from : ""}`}) and the game did not move in ${ACT_MS / 1000} s`);
-    });
-  return g.kind;
 }

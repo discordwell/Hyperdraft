@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
-import { LAST_STOP, SYMBOLS, kindPools, modulesOf, removableAt } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym } from "@yard/core";
+import { LAST_STOP, SYMBOLS, cardsForSale, fenceOnlyCards, kindPools, modulesOf, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -586,6 +586,11 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       x["prize"] = 1;
       if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "event":
+      // No fight either: a choice the game's modules give there (delve's events, A4 r3), scored as a prize stop is, so a
+      // policy fitted on the prize stop it replaced (delve's bench) keeps its weight for it.
+      x["prize"] = 1;
+      return { x, hp };
   }
 }
 
@@ -817,17 +822,19 @@ function studyUpgrades(game: Game, relics: readonly string[]): number {
   return n;
 }
 
-type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | "relic" | "remove" };
+type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | "second" | "relic" | "remove" };
 
 /**
  * The Fence seen from the board: the expected features of the best purchase
  * the visit would make, over the public stock it rolls (rule 126: cards from
- * every reward card, relics from every relic not owned, one removal), given
- * the gold. A purchase is best when it scores highest among those shown,
- * affordable and above zero; shelves are drawn without replacement, so the
- * chance that item i is the best is the chance it is shown and every better
- * item of its shelf is not, times every better item of the other shelf not
- * shown. The half-price slot is left out.
+ * every reward card, relics from every relic not owned, one removal; and
+ * where the game has one, its second shelf of the cards only the Fence sells,
+ * at their own price: core content `SecondShelf`, LN538), given the gold. A
+ * purchase is best when it scores highest among those shown, affordable and
+ * above zero; shelves are drawn without replacement, so the chance that item
+ * i is the best is the chance it is shown and every better item of its shelf
+ * is not, times every better item of each other shelf not shown. The
+ * half-price slot is left out.
  */
 export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const eco = game.content.economy;
@@ -835,14 +842,20 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   const shares = b.shares;
   const owned = new Set(b.relics);
   const buys: Buy[] = [];
-  const cardPool = Object.values(game.content.cards).filter((c) => c.type !== "junk" && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare"));
+  // Each shelf's pool as core rolls it (run/fence.ts rollFenceStock): a card only the shop sells is on the second shelf alone.
+  const cardPool = rewardCards(game);
+  const secondPool = eco.fence.secondShelf === undefined ? [] : fenceOnlyCards(game);
   const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
-  for (const c of cardPool) {
-    const price = eco.cardPrice[c.rarity as "common" | "uncommon" | "rare"];
-    if (price > gold) continue;
-    const x = buyCardFeatures(game, b.deck.length, b.day, c.id, false, price, p.rates, shares);
-    buys.push({ x, v: dot(p.weights, x), group: "card" });
-  }
+  const shelf = (group: "card" | "second", pool: readonly RewardCard[], priceOf: (c: RewardCard) => number) => {
+    for (const c of pool) {
+      const price = priceOf(c);
+      if (price > gold) continue;
+      const x = buyCardFeatures(game, b.deck.length, b.day, c.id, false, price, p.rates, shares);
+      buys.push({ x, v: dot(p.weights, x), group });
+    }
+  };
+  shelf("card", cardPool, (c) => eco.cardPrice[c.rarity]);
+  shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
     const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
     if (price > gold) continue;
@@ -864,8 +877,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
     if (worst !== null) buys.push(worst);
   }
   const good = buys.filter((b) => b.v > 0).sort((a, b) => b.v - a.v);
-  const shown = { card: Math.min(eco.fence.cards, cardPool.length), relic: Math.min(eco.fence.relics, relicPool.length), remove: 1 };
-  const pool = { card: cardPool.length, relic: relicPool.length, remove: 1 };
+  const shown = { card: Math.min(eco.fence.cards, cardPool.length), second: Math.min(eco.fence.secondShelf?.cards ?? 0, secondPool.length), relic: Math.min(eco.fence.relics, relicPool.length), remove: 1 };
+  const pool = { card: cardPool.length, second: secondPool.length, relic: relicPool.length, remove: 1 };
   // P(none of `b` given items of a shelf of N, m shown, is shown) and P(a given item is shown and none of `b` better ones).
   const noneOf = (N: number, m: number, b: number) => {
     let q = 1;
@@ -873,10 +886,10 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
     return q;
   };
   const shownAndNone = (N: number, m: number, b: number) => (N === 0 ? 0 : (m / N) * noneOf(N - 1, m - 1, b));
-  const better = { card: 0, relic: 0, remove: 0 };
+  const better = { card: 0, second: 0, relic: 0, remove: 0 };
   const out: Features = {};
   for (const b of good) {
-    const others = (["card", "relic", "remove"] as const).filter((g) => g !== b.group);
+    const others = (["card", "second", "relic", "remove"] as const).filter((g) => g !== b.group);
     let prob = b.group === "remove" ? 1 : shownAndNone(pool[b.group], shown[b.group], better[b.group]);
     for (const g of others) prob *= g === "remove" ? (better.remove > 0 ? 0 : 1) : noneOf(pool[g], shown[g], better[g]);
     if (prob > 0) scaled(b.x, prob, out);
@@ -966,7 +979,8 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       return obs.legal.map((legal) => {
         const a = legal.action;
         if (a.t === "buyCard") {
-          const item = screen.cards.find((c) => c.card.card === a.card && !c.sold);
+          // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
+          const item = cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot;
           return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares) };
         }
         if (a.t === "buyRelic") {

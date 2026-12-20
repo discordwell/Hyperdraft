@@ -25,6 +25,7 @@ import { EnemyFace } from "../shared/ui/Face.tsx";
 import { MarkChip, StatusChip, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import type { Chip } from "./chips.ts";
 import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
@@ -94,6 +95,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         onClick: () => (aimKey !== undefined ? store.press(aimKey) : store.inspect({ kind: "enemy", uid })),
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
+      acts={aimKey !== undefined}
     />
   );
 }
@@ -117,7 +119,7 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined }) {
   const { m } = props;
   const justIn = props.justIn === true;
   const chips = justIn ? nextTurnChips(props.chips) : props.chips;
@@ -164,6 +166,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         alignItems: "flex-end",
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
+        ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: "0 100%",
         visibility: placed ? "visible" : "hidden",
         zIndex: "var(--z-live)",
@@ -172,7 +175,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     >
       {justIn && <JustInMark u={u} reduced={props.reduced} />}
       {chips.map((c, i) => (
-        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} />
+        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} />
       ))}
     </div>
   );
@@ -188,9 +191,10 @@ function JustInMark(props: { readonly u: number; readonly reduced: boolean }) {
 }
 
 /** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54). */
-export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean; readonly later?: boolean }) {
+export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean; readonly later?: boolean; readonly acts?: boolean | undefined }) {
   const { chip: c, u } = props;
-  const tip = useTip(c.tip, { reduced: props.reduced });
+  // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
+  const tip = useTip(c.tip, props.acts === true ? { reduced: props.reduced, acts: true } : { reduced: props.reduced });
   const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;
   return (
     <SymChip

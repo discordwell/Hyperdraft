@@ -3455,3 +3455,107 @@ carry (Augie witnessed the note that put Dot on account at nine).
   and a reading of the story by someone who only played it is the check.
 - The gap stays and is said in words; 1931 is the one year the game
   speaks in.
+
+### 5.64 The King Below is renamed DELVE; the mountain is Slop Mountain; he skips story (2026-12-20)
+
+> Honestly this might just be me on the story; like many roguelike
+> players I kinda skip through it to get straight to the gameplay.
+> yes agreed.
+> I would like to rename King Below to DELVE! The mountain can be named
+> "Slop Mountain"
+
+Said about 17:40 UTC, to the plan for Harrow, 1931's backstory (5.63).
+
+- **Many players skip story to reach the play, he among them.** A hook
+  cannot rest on being read. What a run needs the player to know is said
+  in a line he cannot miss, and nothing is added for him to click through.
+  The plan of 5.63 is agreed.
+- **The King Below's title is DELVE.** The exclamation mark is read as his
+  sentence's; he has been asked. The id, the address and the saves stay.
+- **The mountain is named Slop Mountain.**
+- The rename is the gameplay coordinator's on boat (its ADDENDUM-18), on
+  the hosted line first with every hosted build's saves carried.
+
+### 5.65 No test for spoken dates; the Beast's new build hosted; the title is Delve! (2026-12-20)
+
+> okay I don't think we need a test for spoken line dates; this seems a
+> bit like unproductive harness creep. Anyhow, can we get the new builds
+> for Everybody Back In
+>
+> Let's compromise and make the title "Delve!" I will probably change it
+> a couple more times :-/
+
+Said about 17:50 UTC.
+
+- **A wording decision gets its one source and at most one small test on
+  it.** A scan of a pack's words for a style rule is harness creep. Tests
+  for a class stay for real bugs.
+- **Everybody Back In's trunk build is hosted on his word** (`2fed09d51`,
+  pin on `main` at `38ad1ac83`).
+- **The title is "Delve!"**, and may change again: it lives in one place.
+
+### 5.66 The site keeps the latest stable build; higher gear on the build server and boat (2026-12-20)
+
+> Saves I'm not concerned about! New story is fine!
+
+> and status on Last Train? We really should keep the site updated to
+> the latest stable build!
+
+> to kick it into higher gear, check the remote build server; use a boat
+> machine (you can coordinate the working agents) if that's full too!
+> Polish on the card games can wait for a bit
+
+Said between about 17:58 and 18:10 UTC.
+
+- **The site always carries each game's latest stable build.** A build
+  whose own loop passed and that plays is pinned and deployed without
+  being asked for; the browser check runs beside it.
+- **Old saves need not carry**, and a rewritten story is no reason to
+  hold a build. A refused save says so in plain words.
+- **Heavy work goes to the build server, and to boat when that is full.**
+  The Mac coordinates. The gameplay coordinator's handover is set aside
+  and it carries on with the next stages (its ADDENDUM-20).
+- **The card games' wave 6 waits.**
+- Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
+  (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
+  (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.
