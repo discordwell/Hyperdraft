@@ -6,3 +6,21 @@ export const SCREEN_SIZES = [[2560, 1440], [1024, 768], [1280, 720]] as const;
 
 /** The sizes whose screens are shown for reading only: they set no line of the references, carry no mask, and add no scene. */
 export const SHOWN_ONLY: readonly string[] = ["1280x720"];
+
+/**
+ * The proof of her changes at the fight's size (T6 r5, the referee's finding 2): Scuff at the height she stands in a
+ * composed fight at 1024 x 768, in the pose she rides in, once on each ground she is seen against there (the slate
+ * behind her in Acts 1 to 3, the Last Park's lit concrete). On each row, left to right: unblessed, the changes of spin and
+ * grind, unblessed again in the middle (the measure's own check, where the print's darkened corners differ most from
+ * the first), the changes of flip and hands, then all four. The figures stand a whole number of pixels apart, so two of
+ * them differ only where their changes do. A ground is given in the
+ * stage's own terms: it renders as about (60, 89, 126) and (118, 113, 134), what the kept screens show behind her.
+ */
+export const CHANGES_AT_FIGHT = {
+  id: "panel.changes_fight",
+  width: 1024,
+  height: 768,
+  pitch: 146,
+  grounds: [0x859fbb, 0xb5b2c0],
+  sets: [[], ["spin"], ["grind"], [], ["flip"], ["hands"], ["spin", "grind", "flip", "hands"]],
+} as const;

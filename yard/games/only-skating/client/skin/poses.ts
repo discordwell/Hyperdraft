@@ -2,7 +2,7 @@ import type { Pt } from './materials.ts';
 
 export const skaterPoses = ['roll', 'pop', 'spin', 'grab', 'grind', 'land', 'attack', 'hit', 'defeat'] as const;
 export const guardPoses = ['idle', 'attack', 'hit', 'recover', 'defeat'] as const;
-export type Move = typeof skaterPoses[number] | typeof guardPoses[number] | 'flip' | 'sit' | 'march';
+export type Move = typeof skaterPoses[number] | typeof guardPoses[number] | 'flip' | 'sit' | 'march' | 'hang';
 export const timings = {
   ollie: [[0, 'roll'], [.15, 'land'], [.24, 'pop'], [.5, 'grab'], [.84, 'land'], [1, 'roll']],
   flip: [[0, 'roll'], [.21, 'pop'], [.49, 'flip'], [.78, 'land'], [1, 'roll']],

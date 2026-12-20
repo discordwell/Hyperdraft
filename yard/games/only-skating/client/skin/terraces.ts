@@ -7,7 +7,8 @@ import { box, cord, egg, group, plate, rod, type Pt } from './materials.ts';
 export const levels = [
   [[.165,.613],[.46,.738],[.638,.683],[.86,.728]],
   [[.165,.639],[.549,.74],[.85,.654]],
-  [[.165,.625],[.435,.721],[.63,.654],[.861,.735]]
+  [[.165,.625],[.435,.721],[.63,.654],[.861,.735]],
+  [[.157,.56],[.603,.726],[.38,.524],[.817,.54]]
 ] as const;
 
 export function terraces(root:T.Group, act:number) {

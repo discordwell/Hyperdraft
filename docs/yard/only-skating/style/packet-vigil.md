@@ -13,15 +13,21 @@ kind, a mark for each dark god, the top bar's gifts, debts and parts, Act 2's wh
 gift, the run page's key, one ink a kind, the hand's states, Wheels, the wagon scene, and a table from the look's
 symbols to the client's glyphs (section 14). `client/test/vigil.test.tsx` holds each.
 
+Round 5 (2026-12-19) follows the story's new round (`docs/yard/only-skating/story/synthesis.md`, T2 rounds 4 and 5):
+the four gods have names and shapes, a blessing changes her body and a debt cracks her board in its god's sign, the
+offer is held out in long hands from the dark, the bar holds eight blessings and stands on every screen, the read-out
+says the act's feat, and Act 4 is drawn: the pump room, the Last Park, Velvet as the last fight's foe and the Receiver.
+Everything else stands as round 4 left it.
+
 | Where | Holds |
 |---|---|
 | `yard/games/only-skating/client/skin/` | The look's code, where the client imports it: the palette and style paragraph, materials, the cast and its rig, the places, the pictures, the interface, the stage for composed screens, and `theatre.tsx`, the plug for the shell's 3D stage |
 | `yard/games/only-skating/client/skin/render/` | `render.ts`, the render script, and the page it opens (`index.html`, `page.ts`: every shot the look draws) |
 | `art-runs/yard-only-skating/final/vigil/` | The kept finals, rendered from the code: every figure in every pose, the places, the cards, the gift and the story pictures, each named as the catalog names it |
-| `art-runs/yard-only-skating/style/vigil/screens/` | The composed screens the theme stop shows: screens 1 to 5 are the kept style's own, screens 6 to 8 the same look one step beyond; `masks/` holds the figure masks of screens 1 to 5 |
-| `art-runs/yard-only-skating/style/vigil/sizes/` | Screens 1 to 8 at 1280 x 720, where the fight draws its words smallest: shown for reading, measured by nothing |
+| `art-runs/yard-only-skating/style/vigil/screens/` | The composed screens the theme stop shows: screens 1 to 5, 9 and 10 are the kept style's own (9 the Last Park's fight, 10 the gods' offer in the pump room), screens 6 to 8 and 11 the same look one step beyond; `masks/` holds the figure masks of the kept screens |
+| `art-runs/yard-only-skating/style/vigil/sizes/` | Every screen at 1280 x 720, where the fight draws its words smallest: shown for reading, measured by nothing |
 | `art-runs/yard-only-skating/style/vigil/scenes/` | The scenes shown whole: the intro's first picture and the wagon in the gate, each with its line |
-| `art-runs/yard-only-skating/style/vigil/proof/` | The cast at the stage's scale, and a fight drawn with no pass over the frame |
+| `art-runs/yard-only-skating/style/vigil/proof/` | The cast at the stage's scale, a fight drawn with no pass over the frame, Scuff with each god's change on her close up and at a fight's size, and the four gods' shapes in the dark |
 | `art-runs/yard-only-skating/style/vigil/render/` | The working renders (not committed) |
 | `yard/games/only-skating/style/poses.json` | The pose plan, as data |
 | `docs/yard/only-skating/style/references.json` | The references and the lines the art check holds, written by `art-runs/yard-only-skating/style/vigil/refs.mts` |
@@ -35,6 +41,16 @@ symbols to the client's glyphs (section 14). `client/test/vigil.test.tsx` holds 
   edge with a dim cold fill on its face. Warm light is small points only: candles in high windows, a furnace far off,
   sparks. Searchlights and flares are cold white. The dark gods are a crack of black edged violet, the same everywhere,
   and each god's mark is its kind of trick's symbol cut as that crack (LN624).
+- **Four gods, and a bargain that looks like one (LN577, LN624).** The Carver is spin's, the Scab grind's, the Kick
+  flip's and the Catch Hands's. Each is a shape past where the light reaches, and none has a colour, a number or a star
+  of its own. A blessing is held out in a long hand from the dark, wrapped in a torn zine page with DON'T on it, under
+  its own god's name and sign. Taken, it is on her body, one small change a god: a cut along her forearm that never
+  closes, a grey crust on an elbow and a knee, eyes that catch the dark light, fingers a joint too long. What she owes
+  is in her board: one crack a debt, cut in the shape of its god's sign. Nothing on the page names a price.
+- **Act 4 is drawn.** The Deep End's old pump room, with the one warm point of the act in its stove. The Last Park:
+  white concrete nobody has touched, unmarked by any joint, with no light of its own but the four signs burning in its
+  corners. Velvet hangs there at 1 health, where she cannot fall and no line holds her, and the Receiver is her shadow
+  stood up: a Bailiff's horns on her cropped head, her long coat open over her legs, the hooked blade low.
 - **Light and clothes never share a hue (L58).** Rose is the light alone, and nobody wears it. Scuff wears a
   weathered verdigris parka, the Levy a grey olive drab, the Unbending blackened iron and bone cloth, the Attendants
   charcoal slate coats over dark metal, Lord Alabaster a white frock coat, the Greedyguts their own green, the Bailiff
@@ -45,8 +61,8 @@ symbols to the client's glyphs (section 14). `client/test/vigil.test.tsx` holds 
   blades. A cathedral city, a front and a dome at a scale that dwarfs them all. Every design is the game's own
   ("Belongs to one work").
 - **The far future, not a gothic 1916 (LN258, LN519, B5.25-kind).** A void ship's hull hangs in the war sky over the
-  spires and the cathedral walks on machine legs; a lander lies in the mud of the front beside guns on tracked mounts
-  with cable runs; conduits and lit tubes run along the dome's ribs and a cold field glows round its plinths. The
+  spires and the cathedral walks on machine legs; drop ships cross the sky over the city and the front; a lander lies in
+  the mud of the front beside guns on tracked mounts with cable runs; conduits and lit tubes run along the dome's ribs and a cold field glows round its plinths. The
   Levy's rifles carry a power cell and a small lit sight, the knights armoured cables, pistons and a lit slit, the
   metal dead a lit core in the chest. Every cue is small and dark, so each trope still reads first.
 - **What a figure holds is a weapon of its kind (LN520, LN524).** The Attendants' "plungers" are gone: each carries a
@@ -55,7 +71,8 @@ symbols to the client's glyphs (section 14). `client/test/vigil.test.tsx` holds 
   handrail, the lip of a broken ramp, the pool's coping) and the foes stand on ground of their own.
 - **The controls are the game's own (L61).** Energy is a skate wheel with the count on its hub. End turn is a
   kicktail cut from a battered iron plate, and says END TURN, with the ride's glyph beside it while a line is open; at
-  each foe's feet a rose ring says what the line lands for there (LN501, LN502). Panels are flat.
+  each foe's feet a rose ring says what the line lands for there (LN501, LN502). The read-out says the act's feat and
+  how many more tricks land it (LN611, LN615). The top bar stands on every screen. Panels are flat.
 - **The run page is a map of the place (B5.27-run-page).** The act's place drawn across the zine's double page, dark
   and worn: her pen line behind her, the ways open dotted, a way shut scribbled over, a lifted spot a square hole on a
   chain, each stop by its kind, the boss drawn big at the far edge. The key names every mark and party face it draws.
@@ -64,7 +81,7 @@ symbols to the client's glyphs (section 14). `client/test/vigil.test.tsx` holds 
   read-out, beside a spot's name and on a skate spot of the run page. No kind wears the gods' violet or Scuff's
   verdigris.
 - **One step beyond is built too (L138).** The same code has a second setting, `beyond`: darker, nearer, heavier, more
-  war in the sky. Screens 6 to 8 show it beside the kept look. Section 2.
+  war in the sky. Screens 6 to 8 and 11 show it beside the kept look. Section 2.
 - **Drawn in three dimensions:** every figure, weapon, board and prop, the places, the card pictures, the gift, the
   story pictures and the stash things. **Drawn as SVG and HTML:** the plates, intents, chips, the line's read-out, the
   hand's frames, Energy, End turn, the run page and the captions. Section 3.
@@ -89,7 +106,7 @@ is held to it:
 | The fill | A dim cold slate blue | The side of a figure toward the camera, the haze |
 | Warm points | Candle and furnace yellow, a few pixels each | High windows, lamps, sparks off a grind |
 | Cold lights | White | Searchlights, flares, the Attendants' blade cores and eye points |
-| The gods | A crack, black at its heart and violet at its edges | Velvet's board, the wagon's armour, the cook's cleaver, the Oathless's plate, the Bailiff's hooks, the gift; a Bailiff's Dues; the cracks of her debts in her board on the top bar; each god's mark (`godMark` in `client/skin/ui.ts`): its kind's symbol, black edged violet, a crack through it |
+| The gods | A crack, black at its heart and violet at its edges, the same for all four | Velvet's board, the wagon's armour, the cook's cleaver, the Oathless's plate, the Bailiff's hooks and the sign of the god owed in his blade, a blessing's wrapping and the long hand that holds it; a Bailiff's Dues; each debt in her board on the top bar, a crack in the shape of its god's sign; each god's mark (`godMark` in `client/skin/ui.ts`): its kind's symbol, black edged violet, a crack through it; each god's shape in the dark (`godShape` in `client/skin/gods.ts`); the cut on her forearm and the points in her eyes; the four signs in the Last Park's corners; the Receiver's lip |
 | The kinds of trick | One pale ink a kind (`kindInk`): flip pale blue, spin pale gold, grind amber, Hands pale olive | A card's strip and kind symbol, the read-out, a spot's kinds, the run page |
 | The hero | Weathered verdigris | Scuff's parka, her pen on the run page, her plate's bar |
 | The ground | Black wet slate, dark mud, dark stained concrete | Under the feet, calm |
@@ -109,11 +126,11 @@ The owner asks that a direction he gives is built as the asked step and one step
 |---|---|---|
 | The sky | A rose band from the horizon up | A thin burning seam on the horizon, gun flashes inside the smoke, tracers, falling debris, ash coming down |
 | The dark | Shadow sides near black | The broad fields lower again |
-| The place | Colossal, behind the stage | Taller and nearer, looming over the stage |
+| The place | Colossal, behind the stage | Taller and nearer, looming over the stage; in the Last Park the sheet's folds nearer and the signs larger |
 | The knights | 1.70 of a trooper's height | A little bigger still |
 | Wear | Soot, mud, rust | Heavier soot streaks, rust, torn banners |
 
-Screens 6, 7 and 8 are the three fights one step beyond. They are shown, not kept: they carry no mask and set no line
+Screens 6, 7, 8 and 11 are the four fights one step beyond. They are shown, not kept: they carry no mask and set no line
 of the references. The client can offer both, since each is one export.
 
 ## 3. What is drawn in three dimensions, and what as SVG (LN526 (6))
@@ -121,11 +138,13 @@ of the references. The client can offer both, since each is one export.
 | Drawn in three dimensions (three.js 0.180.0, the shell's) | Drawn as SVG and HTML |
 |---|---|
 | Every figure, with its weapon, board, cart or wagon, on one rig a figure | Each figure's plate: name, health, block |
-| The four places: ground, ledges, rails, buildings, statues, guns, the dome's ribs | Each foe's intent: a symbol and a number |
+| The six places: ground, ledges, rails, buildings, statues, guns, the dome's ribs, the Last Park's concrete and its sheet, the pump room's pipes | Each foe's intent: a symbol and a number |
 | The sky, smoke, searchlights, flares, tracers and ash (canvas textures made at run time) | Status chips: an icon and a number |
-| The card pictures, the gift, the stash things | The line's read-out and the Grip count |
+| The card pictures, the gift, the stash things | The line's read-out, the act's feat and the Grip count |
+| The four gods' shapes, the long hands and the wrapped blessings they hold; the changes on Scuff's body; the sign in a Bailiff's blade; the Last Park's four signs | A blessing's plate at an offer: its god's mark and name, its name, what it gives, her board with the crack it will cost; the gods' line; the Rest's choices; DON'T and the god's name scrawled by a blot |
 | The story pictures (the intro's city, the wagon in the gate) | The hand's frames, costs, names, kind and rarity marks |
 | The surface wear of every material (noise made at run time) | Energy, End turn, the piles, the top bar |
+| | The top bar on every screen: her debts as cracks in their gods' signs, her blessings by god |
 | | The run page: the map, the roads, the stops, the key |
 | | Narration and speech under a scene |
 
@@ -147,10 +166,13 @@ packages (League Gothic, Courier Prime, Source Serif 4), which the client alread
 | 1, *Holy Ground* | Black wet slate on a landing of the holy stair, worn to a shine | The rose war sky behind the spires, searchlights crossing, candles in high windows, a cold slate haze low | The stair and its handrail, buttresses, bell towers, statues of armoured giants many storeys tall, torn plain banners, chains; a void ship's dark hull low in the war sky, rows of small lit ports along it; the cathedral on legs, its legs and pistons a machine |
 | 2, *No Man's Land* | Dark churned mud and puddles | A low cloud lit cold white from beneath by hanging flares and the far guns' flashes, the zenith bruised slate; the camp's furnace fires the only warm points | Gun barrels the size of towers on tracked mounts with cable runs and lit couplings, a searchlight on a pylon, a fallen lander, a sandbag parapet, wire on stakes, old bone, the flyover's broken end, a broken concrete ramp at a crater's rim |
 | 3, *The Deep End* | Dark stained concrete and old tiles, the pool's bowl in shadow | Black ribs close overhead, and between them whole panels painted as a noon sky: even, cold and shadowless, a dim clean blue kept like new, the only blue sky left. No war sky reaches inside. The Attendants' blades are the brightest cold light | The pool and its coping, plinths behind ropes on brass posts, each in a cold field's glow; conduits and lit tubes along the ribs |
+| 4, *Private Collection*: the Last Park | White, unmarked concrete, perfectly smooth, the palest ground in the game, falling off into black; no joint runs down its banks, so no line ends at a figure (T6 r5, the referee's finding 1) | None of its own (story 5.2): the four gods' signs burn in dark light in its four corners, and the cracks; no war sky, no rose, no warm point | A stair set with a rail, a bowl and a ramp in one piece; the white dust sheet slid off it, in heavy folds round its edge |
+| 4, *Private Collection*: the pump room | Dark iron plate and old tiles | The stove's small fire, the one warm point of the act; everything past its reach is the dark the god stands in | Iron pipes and valves, the iron stove, a sleeping bag on a hook that has never been unrolled, an old board on the wall with its tail worn through, a blot of ink over the stove in the shape of Hands' sign |
 | Home | Under the oldest rail in the city | As Act 1, nearer | The iron rail on its posts, the stash under it |
 
 The ground where figures stand is calm in every place: the detail is above and behind them. The catalog's keys are
-`bg.city.stair`, `bg.front.trench`, `bg.dome.pool` and `bg.city.rail`.
+`bg.city.stair`, `bg.front.trench`, `bg.dome.pool`, `bg.city.rail`, `bg.park.last` and `bg.park.pump`. The look's
+names for the places are `places` in `client/skin/world.ts`: the last two are `last-park` and `pump-room`.
 
 **A fight is staged on levels.** Scuff rides a rail, a lip or the coping, and each foe stands on a step, a plinth or
 a rim of its own; the plates stay on one row under the stage. The shell gives each figure its own feet point
@@ -169,12 +191,17 @@ a rim of its own; the plates stay on one row under the stage. The shell gives ea
 | | Attendant | 0.435 | 0.721 |
 | | Lord Alabaster, on a plinth | 0.630 | 0.654 |
 | | Gallery Attendant | 0.861 | 0.735 |
+| 4, *The Last Park* | Scuff, on the stair set's rail | 0.157 | 0.560 |
+| | Velvet, hanging a finger above the floor | 0.603 | 0.726 |
+| | Bailiff, on the bank's coping | 0.380 | 0.524 |
+| | Bailiff, on the ramp's lip | 0.817 | 0.540 |
 
 These are where wheels and soles touch the set. The shell centres a figure above the point it is given, so what the
 slice passes as `StageFigure.feet` is this contact lowered by 0.07 of the figure's drawn height, with its height the
 figure's size on the stage divided by 0.92. As shares of the stage's height: Scuff 0.279 tall, a Trooper 0.358, an
 Unbending Sentry 0.615, a Greedygut 0.586, a Bailiff 0.526, an Attendant 0.483, Lord Alabaster 0.494. The rigs carry
-the scale between parties themselves.
+the scale between parties themselves. In the cast's own unit (`heights` in `client/skin/pictures.ts`, a trooper 1)
+Velvet is 1.14, a Bailiff 1.47, a knight 1.72 and the Receiver 1.95.
 
 ## 5. The cast
 
@@ -182,15 +209,16 @@ One rig a figure, posed, so a figure is the same in every picture of it. A troop
 
 | Figure | Keys | Known at a glance by | Holds |
 |---|---|---|---|
-| **Scuff**, the hero | `hero`, `player` | A small, slight young woman in her twenties, grown in her face and build, the smallest fighter, in a weathered verdigris parka too big for her, a bag with the zine across her back, always on her board | Her board |
-| **Velvet**, the villain | `villain`, `velvet` | A tall, thin woman with a young face and old eyes, short dark hair in a woman's crop, a long black velvet coat worn shiny and cut to her waist, an old perfect board that hangs a finger above the ground with the gods' crack in it | Nothing: Velvet sells |
+| **Scuff**, the hero | `hero`, `player` | A small, slight young woman in her twenties, grown in her face and build, the smallest fighter, in a weathered verdigris parka too big for her, a bag with the zine across her back, always on her board; on her body the change of each god whose blessing she holds | Her board |
+| **Velvet**, the villain | `villain`, `velvet` | A tall, thin woman with a young face and old eyes, short dark hair in a woman's crop, a long black velvet coat worn shiny and cut to her waist, an old perfect board that hangs a finger above the ground with the gods' crack in it; in the last fight all air, her wheels never on the floor | Nothing: Velvet sells |
+| **The Receiver**, the last boss | `receiver`, `holder` | Velvet's shadow stood up off the floor: flat black, her narrow shoulders drawn out tall and wrong, her own cropped head with a Bailiff's horns (the collectors' kin), her long coat fitted at the waist and open from it to mid-calf over two legs that run down into the shadow it stood up from, two violet points for eyes, the gods' violet along one edge | One hooked blade, held low and forward with its point to the foe; the other hand empty |
 | **Wheels** | `mentor`, `wheels` | A small old woman with short pale hair and spectacles, a faded sulphur shawl over her shoulders, her legs ending below the knee in struts on skate wheels; her cart of boards stands beside her, a thing of its own | Her cart's handle |
 | **The Levy** | `trooper`, `sergeant`, `front_trooper`, `deep_trooper` | Tired young faces under mismatched dented helmets, long mud-heavy greatcoats in grey olive drab, empty sacks | Long bolt rifles with bayonets fixed, a power cell clamped on and a small lit sight |
 | **The Unbending** | `knight`, `knight_captain`, `oathless` | Giants in scarred, blackened gothic plate, 1.70 of a trooper's height and more than twice his width, a smooth bell helm with one slit lit cold, a torn bone tabard, armoured cables at the joints and neck, pistons at the elbows | A bell-headed war hammer as long as a man |
 | **The Attendants** | `attendant`, `crater_attendant`, `deep_attendant` | Tall skeletons of dark, ancient metal in long charcoal museum guards' coats, cold white points for eyes, a lit core in the chest | A tall staff ending in a long blade with a core lit cold white, a conduit up the staff |
 | **Lord Alabaster** | `lord` | The same dark metal, taller and thinner, in an alabaster-white frock coat, white gloves, a lens on a chain | Nothing: no staff |
 | **The Greedyguts** | `brute`, `cook` | Huge, hunched and green, a heavy jaw with tusks, scrap armour, a stained bib | A cleaver the size of a door, a meat hook on a chain |
-| **A Bailiff** | `bailiff` | Horned, hooved and tailed, a long dark coat, bruised violet-grey skin | Two long hooked blades edged in the gods' violet |
+| **A Bailiff** | `bailiff` | Horned, hooved and tailed, a long dark coat, bruised violet-grey skin | Two long hooked blades edged in the gods' violet, the sign of the god owed cut into the flat of one |
 | **The Pay Wagon** | `pay_wagon` | A strongbox on tracks with a cannon on top and the gods' crack across its armour | Its cannon |
 
 Each id of a built party has its own mark: the Sergeant a whistle on a cord and a pistol at his belt; the Front
@@ -203,14 +231,50 @@ his cleaver.
 **The knights' weight (LN553).** The story's glance calls them "as tall and narrow as a cathedral's pillars". LN519
 asks for the trope's weight, which a player knows by its bulk, so they are built massive.
 
-**Velvet is built as a woman.** The owner's words of 2026-12-19 call Velvet "she" (LN614, LN620, LN622); the story
-this look was drawn from says "he". The figure reads as a woman at a glance: a tall, thin woman with a fine face and
-old, tired eyes, short dark hair in a side-parted crop, narrow shoulders, the black velvet coat fitted at the waist and
-falling to her shins, her feet close and a hand on her hip. The story's next round settles the words.
+**Velvet is a woman, in the story and in the look (LN629).** The figure reads as one at a glance: a tall, thin woman
+with a fine face and old, tired eyes, short dark hair in a side-parted crop, narrow shoulders, the black velvet coat
+fitted at the waist and falling to her shins, her feet close and a hand on her hip.
 
-**Scuff is a grown woman.** She is small and slight, in her twenties, and the smallest fighter. Her head, for her
-height above her board, is no larger than the grown cast's, and her face and eyes are a grown woman's
+**Scuff is a grown woman (LN629).** She is small and slight, in her twenties, and the smallest fighter. Her head, for
+her height above her board, is no larger than the grown cast's, and her face and eyes are a grown woman's
 (`client/test/vigil.test.tsx`). The owner's secret ending has her and Velvet kiss (LN622).
+
+**A blessing is on her body (LN577; story 3.3).** `makeCast(key, rank, step, close, gods)` takes the gods on a figure
+by their kinds. For Scuff they are the blessings she holds, and each god changes her once, however many of its
+blessings she holds, for as long as she holds one. Each change is small, clear and never gory, and no god's sign is
+drawn on her:
+
+| God | Its change, a group of her rig |
+|---|---|
+| The Carver (spin) | `change:spin`: one thin cut along her forearm that never bleeds: black at its heart, two violet lips, a soft violet light on the sleeve round it |
+| The Scab (grind) | `change:grind`: a grey crust, as hard as plate, over one elbow and one knee and spreading past them: a matte, cool grey shell in broad lumps, chipped at its edge, the gods' violet in its hairline cracks |
+| The Kick (flip) | `change:flip`: her eyes catch the dark light, two violet points whose light fills the sockets |
+| The Catch (Hands) | `change:hands`: her fingers a joint too long, long and thin past her gloves, black with the violet at the knuckles, like the Catch's own hands |
+
+A second blessing of one god does not deepen its change: the count of a god's blessings is the bar's to say. In every
+composed fight she wears the changes of the blessings its bar shows. `proof/panel.changes` is Scuff unblessed, with
+each change, and with all four. Each change must read at the size she stands in a fight, about 135 pixels tall at
+1024 x 768 (T6 r5, the referee's finding 2), so the eyes, the cut's lips and the crust's cracks are drawn bolder at the
+stage's detail than close up. `proof/panel.changes_fight` holds that: Scuff at a fight's size in her riding pose, on
+the slate behind her in Acts 1 to 3 and on the Last Park's concrete, unblessed, with each change, unblessed again as the
+measure's check, and with all four (`client/skin/render/sizes.ts` `CHANGES_AT_FIGHT`). The client's test compares each
+blessed figure with the unblessed one beside it.
+
+**Velvet in the last fight, and the Receiver (story 7.4; LN614, LN620).** Velvet has three more moves: `attack` and
+`hit`, all air, and `hang`, the story's picture of her at 1 health: hanging in the air with her head down and her arms
+loose, her board a finger above the floor, nothing holding her up. The Receiver is no bigger Bailiff. A Bailiff is a
+horned, hooved, tailed man in a coat with two hooks; the Receiver is a woman's shadow, with no skin, no hooves and no
+tail, one blade, and a pool of shadow where its feet would be. It wears the Bailiffs' own horns, as their kin, on her
+cropped head, and nothing of an animated film's horned dark fairy: no tall horns curving up and in, no robe to the
+floor, no staff held upright, no high collar (T6 r5, the referee's finding 3). Its coat is a long coat open over its
+legs, and its hooked blade is held low and forward, as a blade.
+
+**A Bailiff wears the sign of the god owed (story 6.5).** Given a god, his rig cuts that god's sign into the flat of
+his blade (`sign:<kind>`). In the Last Park the Bailiffs come on Velvet's account and wear the Catch's.
+
+**Velvet's shadow (story 7.5), in pictures only.** At the home it lies on the flags under the rail, plainly bigger
+than she is (`velvet-shadow`). The later pictures of it, horned in the firelight on the front and up to the ribs in
+the dome, are scenes of a later stage; the Receiver's rig is what it stands up into.
 
 **Twelve parties are plain stand-ins.** `makeCast` answers every key the client asks, and an id whose party is not
 built draws a plain figure in place of throwing: `provost`, `sister`, `wright`, `marshal`, `shrine_walker`, `crawler`,
@@ -220,11 +284,11 @@ built draws a plain figure in place of throwing: `provost`, `sister`, `wright`, 
 |---|---|---|
 | The Provosts | Peaked caps, long black leather coats, a whistle, a heavy pistol drawn | No badge on the cap |
 | The Sisters of the Stair | Tall starched white headdresses over black plate, door-shaped shields, long swords, a hand bell | No fleur-de-lis |
-| The Wrights | Hooded robes of soot-black wool over iron bodies, brass hands, cutters and clamps on rigid jointed arms, smoking censers | No rust-red robe, no tendrils, no cog-and-skull |
+| The Wrights | Hooded robes of soot-grey wool over iron bodies, brass hands, a cutter or a clamp held in each hand, smoking censers | No rust-red robe, no tendrils, no jointed arms beyond their own two, no cog-and-skull |
 | The Teeming | Pale grey crawling things in thousands, chewing the concrete | No named swarm's forms |
-| The Bought | Skaters changed by what they bought: one floats, one cannot stop | Never gory |
+| The Bought | Skaters who wear the gods' changes, the same four Scuff can: the floating man's fingers a joint too long, the circling skater's eyes two violet points | Never gory; no sign of a god on a body |
 | The Licensed | Long coats, a stamped paper waved in one hand, a cutlass or heavy pistol | No seal on a ribbon |
-| The Huntsman | Tall, a plain brass visor, a long gun, a weighted net, a belt of trophies of wheels, boards and horns | No film hunter's mask, no skull trophies |
+| The Huntsman | Tall, bare-faced, a long gun, a string of skate wheels hung across the chest | No film hunter's mask or visor, no net, no trophy belt, no skull trophies |
 | The Mummers | Ragged painted masks, a cart stage, bells, thin blades they dance with | No shimmering suit that blurs, no acrobat's leaps |
 | The Forewarned | Tall and thin, long masks with the eyeholes too high, long thin glaives | No setting's elf helms |
 
@@ -248,15 +312,27 @@ read what is on the screen.
 - **The line's read-out over the hand:** the line's worth, and each of the four kinds always, once, with four pips:
   how far it has built toward its Ultimate at four of a kind (LN509). It names no 720. Grip is a count of its own
   beside it, a closed fist and a number (LN600).
-- **The top bar:** the act and its place, the spot's name with the symbol of each kind it helps (LN616), her health,
-  coin, cans, board parts, what she owes the gods as her board with a crack of dark light for each debt and the count,
-  each gift she holds by its god's mark, the deck and the map.
+- **The act's feat (LN611, LN615).** Beside the read-out stands the feat that lets the next debt go, by the screen's
+  own name for it (Ultimate or Hat Trick in Act 1, 4x4 in Act 2, Emperor's Own Groove in Act 3, and the 8x4 in the
+  Last Park), with how many more tricks land it. A feat the line already holds reads as reached. In the Last Park the
+  four kinds count to eight (LN621). The names and the sizes are the story's and the rules'; the look draws the name
+  and the number, and no sentence.
+- **Skate with her (LN621, LN622).** In the Last Park, while Velvet hangs at 1 health on a run that has earned it, a
+  second control stands beside END TURN, as plain and flat as the kicktail. Nothing on the screen says what it does.
+- **The top bar, on every screen:** the act and its place, the spot's name with the symbol of each kind it helps
+  (LN616), her health, coin, cans, board parts, what she owes the gods, the blessings she holds, the deck and the map.
+  What she owes is her board, with one crack of dark light for each debt, cut in the shape of its god's sign, and the
+  count. Her blessings are one mark a god, the god's own, with how many of that god's she holds: four marks carry all
+  eight a run can hold (LN612). A page that is no fight (the run page, the home, a Rest) carries the same bar, with
+  where she is in the spot's place (`RunState`, `runs` in `client/skin/ui.ts`).
 - **One symbol and one ink for each kind of trick (LN617),** the same everywhere the kind is shown: **flip** a
   halfpipe in pale blue, **spin** an arrow going round in pale gold, **grind** a rail on two posts in amber, **Hands**
   an open hand in pale olive. A trick of no kind carries none.
-- **The four dark gods (LN624).** Spin is a god of slaughter's, grind a god of rot's, flip a god of excess's, Hands a
-  god of schemes'. Each god's mark is its kind's own symbol cut as the gods' crack, black at heart, edged violet, a
-  crack through it: four marks in one treatment, with no star, rune or colour of a god. The story names the gods.
+- **The four dark gods (LN624).** Spin is the Carver's, the god of slaughter; grind the Scab's, the god of rot; flip
+  the Kick's, the god of excess; Hands the Catch's, the god of schemes (`godNames`; the bible's `gods` holds the
+  strings). Each god's mark is its kind's own symbol cut as the gods' crack, black at heart, edged violet, a crack
+  through it: four marks in one treatment, with no star, rune or colour of a god. A blessing shows its own god's name
+  beside that mark wherever it is offered.
 - **The hand:** five cards, each with its picture, cost, name, its kind's symbol on a strip of its kind's ink, and a
   rarity mark that is a shape set into the frame (a circle, a triangle, a diamond), so it reads in grey. A card too
   dear for the energy left is dimmed and its cost ring dashed. A card that takes a foe, held, stands raised above the
@@ -276,10 +352,19 @@ read what is on the screen.
   plain words and names every mark the page draws: Fight, Hard fight, Stash, Rest, Shop, Boss, Lifted, Scuff, each
   party's face by its name (The Levy, The Attendants, The Unbending) and the four kinds. The page is soot-dark,
   water-stained and burnt at its edges, with a few small stains clear of the stops, never a bright sheet.
-- **The home** is under the oldest rail: Velvet seated on the iron rail with the board hanging under her feet, Scuff
-  on her board, and Wheels with her cart beside it, and under the rail the stash: three things left by earlier skaters
-  and a fourth, the gods' gift, wrapped in a dark torn page tied with string, no bow, the gods' crack leaking through
-  the paper, and DON'T scrawled on it in old bone ink. Its label carries its god's mark (LN577).
+- **The home** is under the oldest rail: Velvet seated on the iron rail with the board hanging under her feet, her
+  shadow on the flags bigger than she is, Scuff on her board, and Wheels with her cart beside it, and under the rail
+  the stash: three things left by earlier skaters and a fourth, a god's blessing, wrapped in a dark torn page tied with
+  string, no bow, the gods' crack leaking through the paper, and DON'T scrawled on it in old bone ink. A long hand
+  holds it out from the dark under the rail, and the Carver, Act 1's god, is a shape past the rail's light. Its label
+  carries its own god's mark and name, and the god's line stands over it in the gods' lower case (LN577).
+- **The gods' offer at a Rest (screen 10; LN577, LN614; story 3.3, 6.5).** The pump room, Act 4's one Rest. Scuff
+  stands by the stove. The rest of the room is the dark, where the Catch is, the act's god: many long hands. Two of
+  them hold the last two blessings out into the stove's light, each wrapped as the stash's is. Over them is the god's
+  line, in lower case, in the gods' violet. Under each is a flat plate: its own god's mark and name, the blessing's
+  name, what it gives, and its price as a picture, her board with one more crack in that god's sign. No word on the
+  page names a price. The Rest's own choices stand apart: Rest, Fix the board, and Walk on, plainly a way past
+  (LN597). On the wall over the stove is the blot in Hands' sign, with the Catch written beside it and DON'T over it.
 - **The scenes** each end in the shell's Continue, drawn as a small iron plate at the caption's right. The wagon in
   the gate shows the two who speak, Scuff and Wheels, from behind in the near foreground, looking at the glowing
   wagon, and Velvet small beyond it, skating off.
@@ -293,15 +378,16 @@ as data is `yard/games/only-skating/style/poses.json`.
 |---|---|---|
 | Scuff | `idle`, `roll`, `pop`, `spin`, `grab`, `grind`, `land`, `attack`, `hit`, `defeat`, and `flip` | ollie: roll, land, pop at 0.24, grab at 0.5, land at 0.84. flip: pop at 0.21, flip at 0.49, land at 0.78. grind: pop at 0.19, grind from 0.32 to 0.83, land. spin: pop, spin at 0.4, land at 0.9 |
 | Every foe | `idle`, `attack`, `hit`, `recover`, `defeat` | strike: idle, attack at 0.36 (the contact frame: the blade, hammer, bayonet or cleaver at the point of contact), recover at 0.64, idle |
-| Velvet | `idle`, `sit` | |
+| Velvet | `idle`, `sit`, `attack`, `hit`, and `hang` | |
+| The Receiver | `idle`, `attack`, `hit`, `recover`, `defeat` | strike, as every foe: the hooked blade at the contact frame |
 | The Levy's column | `march` | |
 
 - `makeCast(key)` gives `{ root, animate(time, attack, hit) }`, a pure function of its arguments, so a replay draws
   the same twice. `attack` blends toward the contact frame and `hit` toward the recoil, as the shell's stage asks.
 - A hit throws the whole body: a hit trooper goes over backwards, a hit knight rocks back on his heels with the
   hammer swinging wide. Idle, attack and hit are three silhouettes.
-- **Rendered as pictures:** every foe in `idle`, `attack` and `hit`; Scuff in ten poses; Velvet standing and seated;
-  Wheels. In the figures alone one figure is one scale and one feet line in every pose.
+- **Rendered as pictures:** every foe in `idle`, `attack` and `hit`, the Receiver among them; Scuff in ten poses;
+  Velvet standing, seated, in `attack`, `hit` and `hang`; Wheels. In the figures alone one figure is one scale and one feet line in every pose.
 - **Not yet on the shell's stage:** the stage hands the cast time, attack and hit and never the pose's name, so on
   it every trick is one blend into `attack` (ask `T6-cinema-pose`).
 
@@ -316,12 +402,12 @@ No picture is painted and no image tool is used. Later stages use these and add 
    `yard/loops/picture-diff.ts`, in the machine's browser slot, and writes `art-runs/yard-only-skating/style/vigil/
    render/`. The composed screens are shot at 2560 x 1440 and 1024 x 768, the size grid's largest and smallest, and at
    1280 x 720, where the fight draws its words smallest (0.745 of their size), for reading only
-   (`client/skin/render/sizes.ts`). The full set, 102 shots and 16 masks, took 170 seconds on a loaded machine.
+   (`client/skin/render/sizes.ts`). The full set, 120 shots and 22 masks, took 263 seconds on a loaded machine.
 3. **Keep:** `python3 art-runs/yard-only-skating/style/vigil/keep.py` copies the renders to the finals, the screens,
    the scenes and the proofs (`--check` says whether they are current). It puts the 1280 x 720 screens in `sizes/`:
-   no mask, no line of the references.
-4. **Measure:** `pnpm yard art check art-runs/yard-only-skating/final/vigil --game only-skating`, the same on
-   `style/vigil/screens`, and `pnpm yard check --stage T6 --game only-skating`.
+   no mask, no line of the references. Which screens are the kept style's own is its `OWN` list, by number.
+4. **Measure:** from `yard/`, `pnpm yard art check ../art-runs/yard-only-skating/final/vigil --game only-skating`,
+   the same on `style/vigil/screens`, and `pnpm yard check --stage T6 --game only-skating`.
 5. **Record the references again** when the kept screens change:
    `node art-runs/yard-only-skating/style/vigil/refs.mts`.
 6. **Typecheck:** `node_modules/.bin/tsc -p games/only-skating/client` from `yard/`.
@@ -336,27 +422,28 @@ the references file's or `yard/harness/targets.ts`'s, read there.
 
 | Reading | Kept (`vigil`) | Line |
 |---|---|---|
-| The cast (58 figures): red plus orange | 0.8% | at most the references': pass |
-| The cast's lead hue | rose 2.9% (azure 2.5%, cyan 1.9%, yellow 1.6%, lime 1.4%) | not orange, not red |
-| The cast's near-black (printed, deciding nothing) | 38.6% | the references hold 32.2% |
-| The cast's chroma | 10.1 | inside the references' band: pass |
-| The cast's strong colour | 12.5% | the floor (11.1%) is this cast's own, its mean less two standard errors |
+| The cast (64 figures): red plus orange | 0.7% | at most the references': pass |
+| The cast's lead hue | rose 2.9% (azure 2.3%, cyan 1.8%, yellow 1.4%, lime 1.2%, violet 1.2%) | not orange, not red |
+| The cast's near-black (printed, deciding nothing) | 42.3%: the Receiver and Velvet's three poses are dark figures | the references hold 32.2% |
+| The cast's chroma | 10.0 | inside the references' band: pass |
+| The cast's strong colour | 12.1% | the floor (10.8%) is this cast's own, its mean less two standard errors |
 | The busiest plate's figure band | 4.7% (`bg.front.trench`) | under the accepted plates' busiest: pass |
-| Consistency | 58 figures, 0 faults | pass |
-| Kept screens: hues held | 4.01 to 6.72 | over the accepted screens' least: pass |
-| Kept screens: figure band | at most 11.8% at 1024 wide, 10.4% at 2560 wide | under the accepted screens' at each width: pass |
-| Kept screens: strong colour | 7.9% to 17.8% | the least is this style's own floor |
-| One step beyond: hues, figure band, strong colour | 3.98 to 6.50; at most 11.2% and 9.6%; 7.9% to 12.4% | pass |
-| Scenes: hues, figure band | 2.53 to 6.91; at most 20.3% | pass |
-| Outline: the weakest figure on a kept screen | a median of 25.6, 6.6% of its edge under 10 | this style's own line, read on its kept screens |
-| A fight's stage, mean lightness at 1024 x 768 | 25 to 26 in each act (the Codex agent's reading); one step beyond 20 to 22 | the draft read 36, 37 and 52 |
+| Consistency | 64 figures, 0 faults | pass |
+| Kept screens (1 to 5, 9 and 10): hues held | 4.02 to 7.02 | over the accepted screens' least: pass |
+| Kept screens: figure band | at most 11.8% at 1024 wide, 10.5% at 2560 wide | under the accepted screens' at each width: pass |
+| Kept screens: strong colour | 6.9% to 16.6% | the least is this style's own floor: the Last Park's fight at 2560 wide, a dark place lit by the gods' violet alone |
+| One step beyond (6 to 8 and 11): hues, figure band, strong colour | 3.98 to 6.52; at most 11.5% and 9.7%; 6.8% to 12.8% | hues and band pass; the Last Park one step beyond at 2560 wide reads 6.8%, a tenth of a point under the kept screens' least, which is the same fight a step lighter |
+| Scenes: hues, figure band | 2.58 to 6.91; at most 20.3% | pass |
+| Outline: the weakest figure on a kept screen | a median of 25.2; at most 13.5% of an edge under 10 | this style's own line, read on its kept screens: 42 figures on 14 screens |
+| A fight's stage, mean lightness at 1024 x 768 | 25 to 26 in Acts 1 to 3, 28.8 in the Last Park, 20.5 at the offer; one step beyond 20 to 22, and 26.4 in the Last Park | the draft read 36, 37 and 52 |
 | Act 2's low sky (`bg.front.trench`, the art check's colour method) | rose and magenta 0% of the top quarter's tinted pixels; white light 2.1% of the top half; warm points 0.14% of the place | the test's lines: under 25%, over 1.5%, over 0.03% |
+| Act 4's places, alone (the art check's colour method) | `bg.park.last`: red, orange and rose 0% of its tinted pixels, no bright warm point, mean L* 14.3: lit by the four signs only. `bg.park.pump`: bright warm points 0.16% of the place, the stove; mean L* 12.9 | the test's lines: under 10%, under 0.01%, under 40; over 0.03%, under 40 |
 
-- **The stage's gate passes:** `art.hue-spread` (58 examined), `art.public-paths` (200), `art.vibrancy-and-busyness` (62).
-- **`coverage` fails, as it does for every style sample:** the pool asks 179 keys and the style stage draws 58 figures,
-  4 places, 5 cards and a gift. Twelve foes' parties, nine faces, 28 cards, 12 board parts and 44 places are a later
+- **The stage's gate passes:** `art.hue-spread` (64 examined), `art.public-paths` (200), `art.vibrancy-and-busyness` (70).
+- **`coverage` fails, as it does for every style sample:** the pool asks 179 keys and the style stage draws 64 figures,
+  6 places, 5 cards and a gift. Twelve foes' parties, nine faces, 28 cards, 12 board parts and 44 places are a later
   stage's.
-- **The outline part faults screens 6 to 8** for having no mask: the step beyond is shown, not kept, and sets no line.
+- **The outline part faults screens 6 to 8 and 11** for having no mask: the step beyond is shown, not kept, and sets no line.
 - **Beside the yard's other looks (LN526 (5)).** No harness tool measures this (ask `T6-look-near`). Read by hand on
   each look's kept finals with the art check's `measure.py`, two ways, the line being delve's `voxel` to beast's
   `gloss`:
@@ -377,8 +464,9 @@ the references file's or `yard/harness/targets.ts`'s, read there.
 ## 11. What it costs, and what the tool did badly
 
 **The drawing.** A Codex agent (`gpt-6.3-astra`, reasoning `xhigh`) drew the look. The draft took three rounds
-(174 minutes). The pick took three more on one fresh thread, and round 4's look-fix three more on another, each
-briefed with the faults seen in the last renders:
+(174 minutes). The pick took three more on one fresh thread, round 4's look-fix three more on another, and round 5,
+which follows the story's new round, three more on a third, and round 5's fixer three more on a fourth, each briefed
+with the faults seen in the last renders:
 
 | Round | Wall clock | Input tokens (cached) | Output tokens | What it did |
 |---|---|---|---|---|
@@ -388,15 +476,22 @@ briefed with the faults seen in the last renders:
 | Look 4a | 20 min | 15.5 M (15.2 M) | 36 k | The lookers' 16 items, on a fresh thread (sections 6 and 7 as they stand) |
 | Look 4b | 10 min | 23.3 M (22.8 M) | 51 k | Act 1's hull and walker into the fight's frame, Slowed a weight, the wagon's crack, the gift's DON'T dimmer |
 | Look 4c | 4 min | 26.6 M (26.1 M) | 56 k | The wagon scene's band at 1024 wide, 22.9% to 20.3%: plainer gate masonry |
+| Story 5a | 39 min | 21.4 M (21.1 M) | 54 k | The story's twelve, on a fresh thread: the changes on her body, the gods' shapes and the offer, debts in their gods' signs, eight blessings in the bar, the bar on every screen, Act 4's two places and its fight, the feat, Velvet's fight poses, the Receiver, the Bailiff's sign, Velvet's shadow, drop ships |
+| Story 5b | 74 min | 35.6 M (34.7 M) | 89 k | Ten mends the seat saw: the signs into the park, the park a park, hands that read as hands, smaller changes, a feat that reads, one face for the gods, the bar's air, the pump room's light, a heavier Receiver, blunter ships |
+| Story 5c | 90 min, stopped at its limit | not reported | not reported | The Last Park lit by the gods alone, and screen 1's band off its line (12.1% to 11.8%). It was stopped before its own last render and message; the seat rendered and measured what it left |
+| Fix 5a | 13 min | 9.4 M (9.2 M) | 23 k | The referee's three, on a fresh thread: the Last Park's joints off its banks, her four changes bold enough to read at a fight's size, the Receiver with a Bailiff's horns, a split coat over legs and the blade low |
+| Fix 5b | 16 min | 18.9 M (18.6 M) | 47 k | Four the seat saw: the no-pass panel following the fights, the Receiver's coat a long coat and not shorts, the crust no longer ice, the cut's black heart |
+| Fix 5c | 13 min | 29.3 M (28.6 M) | 64 k | The crust a hard grey shell, no longer fur |
 
 The image plan spent nothing: no picture was generated.
 
-**The render.** Software GL in one browser slot: 92 shots and 16 masks in 182 seconds.
+**The render.** Software GL in one browser slot: 119 shots and 22 masks in 142 to 263 seconds, by the machine's load.
 
 **At the full count.** Rendering every key the pool asks is minutes. Drawing them is the cost: twelve parties are
 stand-ins (two or three rounds to build their rigs from the glance table), 28 more card pictures (the same rig at the
-tricks' spots: one round), 12 board parts (one round), the places as variations of the four grounds and Act 4's (one
-or two rounds), nine faces (one round): six to eight rounds of about half an hour, each on a fresh thread.
+tricks' spots: one round), 12 board parts (one round), the places as variations of the six grounds (one round), nine
+faces (one round), and the endings' pictures, Velvet old among them (one round): six to eight rounds of about half an
+hour to an hour, each on a fresh thread.
 
 **What the tool did badly.**
 
@@ -408,7 +503,15 @@ or two rounds), nine faces (one round): six to eight rounds of about half an hou
 - It sat Velvet on air twice before building the rail.
 - Faces and hands still show the primitives they are built from, and small kit (the Sergeant's whistle) does not read
   at 1024 x 768.
-- A long thread slows: brief a fresh thread from the notes for each batch.
+- A long thread slows: brief a fresh thread from the notes for each batch. Round 5's third turn, on a thread 36 M
+  tokens long, spent ninety minutes on two small mends and was stopped at its limit.
+- It built the long hands as strings of beads, Scuff's crust as boulders and her longer fingers as claws, and set the
+  Last Park's four signs at the corners of the frame like buttons, until told what each should read as.
+- It lights a figure's ground with a pool that has no source. Name every light's source in the brief.
+- Told to keep a picture byte for byte that the change should reach, it adds a special case to keep it. List only the
+  pictures the change cannot reach.
+- It drew a coat's open skirts as shorts, and a grey crust first as white ice and then as fur, until told what each
+  read as.
 
 **What it did well.** Weapons read as weapons from the first render. It measured its own renders against the lines,
 merged 3,952 draws to 88 without changing a picture, checked its own rigs in every pose, stayed in its paths, and
@@ -443,7 +546,7 @@ the row's `instead` (or an owner's row) gives to the trope; "Leaves off" is the 
 | grimdark-11, LN281 | "a giant in ceramite plate: rounded shoulder guards with a chapter badge, a two-headed eagle across the chest, wax purity seals with parchment strips, a backpack, a bolter" | The Unbending: giants in plate with a helm that hides the face ("a helmet that hides the face", the trope's), layered gothic plates close to the body, a smooth bell helm with one slit, a plain torn bone tabard, a bell-headed war hammer | Rounded shoulder guards, any badge, the eagle, seals and parchment, a backpack, any boxy rifle; LN281's grilled or beaked helm, numerals and heraldry |
 | grimdark-36 | "a two-headed eagle with spread wings, on armour, banners and buildings; a winged skull beside it" | Nothing: the only signs in the game are the gods' crack and the gods' four marks, each a kind of trick's symbol cut as that crack | Every eagle and winged skull |
 | grimdark-14 | "Cadian helmet with flak breastplate and shoulder plates and a lasgun; Krieg's gas mask and dark greatcoat" | The Levy: long greatcoats and steel helmets ("steel helmets, greatcoats and gas masks are the trench armies' and are history"), mismatched and dented, rifles with bayonets | The flak breastplate and shoulder plates, the lasgun, the gas mask; their coats are grey olive drab, faces bare |
-| grimdark-18, LN553 | "rust-red robes over a body of machine parts, mechadendrites, the Cog Mechanicum sigil" | Not built. The glance table gives the Wrights robes and rigid jointed tools ("robes and cybernetics are the trope's") in soot-black wool with brass | Rust red, tendrils, the cog-and-skull |
+| grimdark-18, LN553 | "rust-red robes over a body of machine parts, mechadendrites, the Cog Mechanicum sigil" | Not built. The glance table gives the Wrights robes over iron bodies ("robes and cybernetics are the trope's") in soot-grey wool with brass hands, their tools held in the hand | Rust red, tendrils, any jointed arm beyond their own two, the cog-and-skull |
 | grimdark-20 | "power armour with the Sisterhood's fleur-de-lis on the helm" | Not built | The fleur-de-lis; the glance table bars it |
 | grimdark-37 | "skulls set into armour, banners, buildings and machines; floating skulls with lenses" | Gothic stone ("Gothic architecture and ossuaries are public domain"): the city's spires, buttresses and statues in plain faceless bell helms | Every skull on stone, statue, banner or armour; the only skulls are the metal dead's own heads |
 | grimdark-16 | "a high-peaked cap with a death's-head badge, a black leather long coat, gloves and jackboots" | The Gallery Attendant's peaked cap, long coat and white gloves ("a political officer's peaked cap and long coat are history's") | The death's-head badge (his cap has a plain band), black leather (his coat is charcoal wool) |
@@ -451,13 +554,14 @@ the row's `instead` (or an owner's row) gives to the trope; "Leaves off" is the 
 | xenos-29 | "skeleton-like androids with Egyptian-styled heads, glyphs and the ankh-like Ankh of the Triarch, in pyramidal tomb complexes with Monoliths and viridian gauss beams" | The Attendants: metal skeletons ("the metal skeleton (The Terminator) ... are older works' cues") of dark ancient metal in museum guards' coats, cold white eye points and blade cores | Egyptian heads, glyphs, the ankh, pyramids, monoliths, any green light |
 | xenos-66 | "a chrome-plated metal skeleton under human skin, drawn by Cameron and built by Stan Winston's team" | A metal skeleton ("metal dead are an older image") | Chrome, skin over the frame, that film's skull and frame |
 | xenos-22, LN270 | "a richly adorned skeletal metal overlord of the Necrons, carrying a staff (the Empathic Obliterator)" | Lord Alabaster: a collector of the game's own, a plain metal skeleton in a white frock coat, one lens on a chain, white gloves | Every adornment, and any staff: nothing in his hand |
-| chaos-27 | "eight arrows from one centre" | Nothing: the gods are a crack of black edged violet, and each god's mark is its kind's own symbol cut as that crack ("a sign of the game's own for its dark gods") | Eight arrows, and any sign of that setting's gods |
+| chaos-27 | "eight arrows from one centre" | Nothing: the gods are a crack of black edged violet, and each god's mark is its kind's own symbol cut as that crack ("a sign of the game's own for its dark gods"); the four signs in the Last Park's corners are those four marks | Eight arrows, and any sign of that setting's gods |
 | chaos-60 | "an eight-pointed star of arrows from a centre, in the gods' colours" | Nothing | The star and the gods' colours |
 | chaos-61 | "a skull-like figure-eight rune in brass on red; the other gods' runes" | Four marks of the game's own ("marks of the game's own"): spin's arrow, grind's rail, flip's halfpipe and Hands's open hand, each black edged violet with a crack through it | Every rune, any skull, brass on red |
-| chaos-44 | Four rival gods with domains, sacred numbers and colours: no look of its own in the row | The owner's four gods of slaughter, rot, excess and schemes (LN624), told apart by their kinds' shapes only | The numbers 8, 7, 9 and 6, and the four colour sets: all four marks share the one gods' violet, and no kind's ink is a god's colour |
-| chaos-63 | "four great daemons, one a god, in the gods' colours" | The Bailiff: horns, hooves and a tail ("horns, hooves, tail and bat wings are the Christian art trope"), a long coat, hooked blades | The four designs, bat wings, the gods' colours |
-| xenos-89, LN553 | "a hunter from another world who takes skulls as trophies and hangs skinned prey" | Not built. The glance table gives the Huntsman trophies of wheels, boards and horns ("a hunter that collects trophies of its prey is open") and a plain brass visor | Skull trophies, skinned prey, that film's mask |
+| chaos-44 | Four rival gods with domains, sacred numbers and colours: no look of its own in the row | The owner's four gods of slaughter, rot, excess and schemes (LN624), under the story's own names (the Carver, the Scab, the Kick, the Catch), told apart by their kinds' signs and by four shapes in the dark: blades on a rack, a crusted mass, a scatter of eyes, long hands | The numbers 8, 7, 9 and 6, and the four colour sets: all four marks and shapes share the one gods' violet, and no kind's ink is a god's colour. Eight is the owner's count of blessings in a run (LN612), a count of things held and no god's number |
+| chaos-63 | "four great daemons, one a god, in the gods' colours" | The Bailiff: horns, hooves and a tail ("horns, hooves, tail and bat wings are the Christian art trope"), a long coat, hooked blades. The Receiver: horns on a woman's shadow in a long coat, one hooked blade | The four designs, bat wings, the gods' colours; the Receiver is flat black with the one violet lip, and is none of the four by sight |
+| xenos-89, LN553 | "a hunter from another world who takes skulls as trophies and hangs skinned prey" | Not built. The glance table gives the Huntsman a long gun and a string of skate wheels across the chest ("a hunter that collects trophies of its prey is open") and a bare face | Skull trophies, skinned prey, that film's mask, and with them any visor, net or trophy belt |
 | T6 r3's judge | A game villain's long silver hair over a long dark coat | Velvet's long dark coat | The long silver hair: hers is short and dark |
+| T6 r5's referee (ask `T6-belongs-horned` for the research's row) | An animated film's horned dark fairy: a tall thin woman in black, two tall horns curving up and in, a long black robe flared to the floor, a staff held upright | The Receiver: a tall thin woman's shadow in black, horned, in the story's long coat | Her horns are a Bailiff's, on her own cropped head; her coat opens over her legs and ends at mid-calf; her hooked blade is held low and forward; no high collar |
 | research, house rows | The nearest skating deckbuilder's zine of falls, its centrefold, a trick earning a page | A zine: the booklet she carries, and the run's map drawn across its double page | Falls, a centrefold, a page earned by a trick: the run page is a map of the place and nothing else |
 
 ## 13. A painted picture, if one is ever needed
@@ -497,7 +601,8 @@ which is round 1's. Until one set is drawn, a player of the slice sees two symbo
 | `parts` | `relic` | Board parts |
 
 The gods' four marks (`godMark`) stand for the client's gift glyphs by each gift's god, and her board with a crack a
-debt for its `debt`. The map's stop marks (`client/skin/map.ts`) stand for its `fight`, `hard`, `stash`, `rest`, `shop`
+debt, each in its god's sign, for its `debt`. The gods' names beside a blessing are the bible's (`gods`), and the
+client reads the answer to a blessing taken by its god's kind (ask `T2-gods-answer`, the slice's). The map's stop marks (`client/skin/map.ts`) stand for its `fight`, `hard`, `stash`, `rest`, `shop`
 and `boss`, a spot's kinds for its spot shapes, and the party faces for its faces.
 
 ## The blocks
@@ -563,6 +668,7 @@ these lines say what must not drift.
 
 - **Scuff**: a small, slight young woman in her twenties, a grown face and build, in a weathered verdigris parka too big for her, patched and grimy, dark leggings and boots, a canvas bag with a battered paper booklet, a short wooden board with pale wheels.
 - **Velvet**: a tall, thin woman, a young face and old tired eyes, short dark hair in a woman's crop, a long black velvet coat fitted at the waist and worn shiny at the elbows and shoulders, an old perfect board that hangs a finger above the ground with a crack of black edged violet in it.
+- **The Receiver**: a tall flat-black shadow in the shape of a thin woman with cropped hair and a Bailiff's horns, in a long coat open from the waist over two legs, with two small violet points for eyes and a thin violet edge down one side, one long hooked blade held low and forward, its legs running down into a pool of shadow.
 - **Wheels**: a small old woman with short pale hair, a faded sulphur shawl, her legs ending below the knee in two struts on skate wheels, pulling a small cart of boards.
 - **A trooper of the Levy**: a long mud-heavy greatcoat in grey olive drab, a dented steel helmet that does not match, an empty sack, a long rifle with a bayonet fixed, a tired young face.
 - **One of the Unbending**: scarred blackened iron plate with a bone-coloured tabard, a smooth bell helm with one slit, a bell-headed war hammer.
@@ -575,4 +681,5 @@ these lines say what must not drift.
 - **idle**: at rest, the weight set, the weapon held ready.
 - **attack**: the contact frame: the blade, hammer, bayonet or cleaver at the point of contact, the whole weight behind it.
 - **hit**: thrown back, the whole body, the weapon swinging wide.
+- **hang**: hanging in the air with the head down and the arms loose, the board a finger above the ground under the feet, nothing holding her up.
 - **sit**: seated sideways on a short length of old iron handrail, the board hanging under the feet a finger above the ground.

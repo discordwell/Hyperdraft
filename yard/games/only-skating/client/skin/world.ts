@@ -1,3 +1,4 @@
+import { park, pump } from './collection.ts';
 import { batches } from './batches.ts';
 import { levels, terraces } from './terraces.ts';
 import { sentinels, batteries } from './monuments.ts';
@@ -7,7 +8,7 @@ import { buildAt, atmosphere, finish, group, mesh, box, egg, rod, ring, cord, lo
 import { landing, fallout } from './landing.ts';
 import { horizon } from './sky.ts';
 
-export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home'] as const;
+export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home', 'last-park', 'pump-room'] as const;
 const screenVertex = `
 varying vec2 st;
 void main(){
@@ -792,11 +793,58 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
   shafts.renderOrder=4;
 }
 
-export function makeWorld(backdrop: string, title = false, step: Step = defaultStep) {
-  return buildAt('set', () => buildWorld(backdrop, title, step));
+// Stub planes on a low, blunt landing hull. Far enough off that the
+// cabin ports are pinpricks even against a flare.
+function dropShips(root:T.Group,intro:boolean) {
+  const ships=group(layer(root,-32));
+  ships.name='future:drop-ship';
+  const column=intro?[[558,350,.83],[588,410,.63]]:
+    [[-18,258,1],[91,312,.68],[182,346,.53]];
+  for(const [x,y,scale] of column as Pt[]) {
+    const hull=group(ships,x,y,0);
+    hull.scale.setScalar(scale);
+    // The hatch end faces the viewer. A square loading bay and flat
+    // underside show between two short, deep wing roots.
+    hull.rotation.set(-.264,.654,.159,'ZXY');
+    box(hull,P.dusk,0,0,0,65,22,36);
+    box(hull,P.deep,0,-10,0,65,4,39);
+    box(hull,P.iron,-33,0,0,3,18,28);
+    box(hull,P.tomb,-35,-1,0,2,14,20);
+    for(const side of [-1,1]) {
+      box(hull,P.deep,-6,-1,side*25,26,8,19);
+      box(hull,P.dusk,-6,-2,side*35,31,11,7);
+      box(hull,P.iron,-23,-2,side*35,4,7,7);
+      box(hull,P.ion,-25,-2,side*35,1,2.1,4);
+      box(hull,P.steel,0,-12.5,side*10,36,1.8,3);
+    }
+    for(let i=0;i<4;i++) box(hull,P.ion,-36.5,4,-10.5+7*i,1.45,3.4,3.5);
+    const light=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:screenVertex,
+      fragmentShader:`
+        varying vec2 st;
+        void main(){
+          float fall=max(0.,1.-length(2.*st-1.));
+          gl_FragColor=vec4(.33,.44,.66,.74*fall*fall);
+        }`
+    });
+    mesh(ships,light,new T.PlaneGeometry(73*scale,44*scale),x,y-18*scale,3);
+  }
 }
-function buildWorld(backdrop: string, title: boolean, step: Step) {
+
+export function makeWorld(backdrop: string, title = false, step: Step = defaultStep, aspect=16/9) {
+  return buildAt('set', () => buildWorld(backdrop, title, step,aspect));
+}
+function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number) {
   const beyond = step==='beyond';
+  const room=backdrop==='pump-room'||backdrop==='bg.park.pump';
+  if(room||backdrop==='last-park'||backdrop==='bg.park.last'){
+    const root=new T.Group();
+    if(room) pump(root,1000*aspect);
+    const reflect=room ? undefined : park(root,1000*aspect,beyond);
+    batches(root);
+    return {root,reflect,animate(_time:number){}};
+  }
   const intro = backdrop === 'procession';
   const front = backdrop.includes('no-mans-land') || backdrop.includes('front');
   const inside = backdrop.includes('deep-end') || backdrop.includes('pool') || backdrop.includes('dome');
@@ -810,6 +858,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step) {
   });
   // The camera looks up past the steeples in the procession.
   mesh(layer(root, -76), sky, new T.PlaneGeometry(2600, intro ? 726 : 640), 0, intro ? 223 : 180);
+  if(intro || backdrop==='no-mans-land' || backdrop==='bg.front.trench') dropShips(root,intro);
   if (front) {
     frontLine(root);
     batteries(layer(root,-18),beyond);

@@ -1,9 +1,10 @@
+import { symbols } from './signs.ts';
 import * as T from 'three';
-import { ground, shadow, heights } from './pictures.ts';
+import { underSheet, ground, shadow, heights } from './pictures.ts';
 import type { Stage } from './stage.ts';
 import { places } from './world.ts';
 import { levels } from './terraces.ts';
-import { random } from './palette.ts';
+import { random, type Step } from './palette.ts';
 
 export const ink = '#171b25', dark = '#293449', paper = '#f1ebd8', pearl = '#b9c5d3', gold = '#d6c58b',
   rose = '#ff8fbe', sea = '#7cdcbc', violet = '#ceacff', line = '#67646a';
@@ -43,10 +44,7 @@ export const icons: Record<string, string> = {
   polish:'M0-14L4-4L14 0L4 3L0 14L-4 3L-14 0L-4-4Z',
   rope:'M0-13Q14-12 7 1L4 5L10 11L6 13L0 7L-6 13L-10 11L-4 5L-8 0Q-13-12 0-13ZM0 3Q10-8 0-9Q-9-8 0 3Z',
   // Identical silhouettes on the card, in the line and beside a map face.
-  flip:'M-14-9H-6V-3C-6 8 6 8 6-3V-9H14V-5H10V-3C10 14-10 14-10-3V-5H-14Z',
-  spin:'M11 1A11.5 11.5 0 1 1 6-10L10-14L12-3L1-4L3-7A7.4 7.4 0 1 0 7 1Z',
-  grind:'M-14-6L14-10V-5L10-4V9H6V-4L-6-2V11H-10V-1H-14Z',
-  hands:'M-5 12L-14 0Q-15-4-11-3L-6 1L-9-8Q-9-12-6-10L-3-3L-4-12Q-2-16 0-12L1-3L3-11Q6-14 7-10L5-2L9-7Q13-9 12-5L8 7L5 12Z',
+  ...symbols,
   grip:'M-11-7Q-10-11-7-9V-3H-11ZM-6-10Q-4-14-2-10V-3H-6ZM-1-10Q1-13 3-10V-3H-1ZM4-8Q7-12 9-7V-3H4ZM-11-1H-6V4H1V2H-4V-1H11L10 5L6 9V13H-6V9L-11 5Z',
   sword: 'M-9 11l-2-2 5-5-4-4 2-2 3 2L6-12l6-1-1 6L0 4l2 4-2 2-4-4z',
   shield: 'M0-13L11-9 10 2Q9 8 0 13Q-9 8-10 2L-11-9ZM0-9V9Q7 5 7 1L8-7Z',
@@ -75,26 +73,48 @@ export function godMark(kind: TrickMark): string {
   return rent(kind,12);
 }
 
-export function bar(w: number, f: FightState) {
-  const act = f.act, space = w-1024;
-  const spot = 219+space*.32;
-  const status = 455+space*.6;
-  const gap = space*.4/7;
-  let board = path('M-20-6L-13-3H13L20-6L20 0L14 4H-14L-20 0Z',pitch,pearl,1.6)+
-    circle(-11,8,2.4,pearl)+circle(11,8,2.4,pearl);
-  for(let i=0;i<f.debts;i++) board+=tr((i-(f.debts-1)/2)*10,0,split('M-3-8L1-3L-2 0L2 6'));
-  const gifts=f.gifts.map((k,i)=>tr(325+5*gap+i*33,0,mark('gift',godMark(k),{kind:k}))).join('');
+// The plane of the deck is seen from just above the trucks. When it
+// fills, stack the cuts along its length, keeping the total outside it.
+export function debtBoard(kinds:readonly TrickMark[], tag=true) {
+  const step=Math.min(19,34/Math.max(1,kinds.length-1));
+  const deck=path('M-26-10L-17-7H17L26-10L26 3L17 8H-17L-26 3Z','#302d42',pearl,1.5)+
+    circle(-14,11,2.6,pearl)+circle(14,11,2.6,pearl);
+  return deck+kinds.map((kind,i)=>{
+    const crowded=kinds.length>4;
+    const cut=tr((i-(kinds.length-1)/2)*step,crowded?(i%2?3:-5):-1,
+      path(icons[kind]!,pitch,violet,crowded?2.9:2.25),crowded?.345:kinds.length>2?.46:.62);
+    return tag?mark('debt',cut,{kind}):cut;
+  }).join('');
+}
+
+export function bar(w:number, f:FightState|RunState) {
+  const act=f.act, space=w-1024, gods=[...new Set(f.gifts)];
+  const full=act===4||gods.length===4||gods.length<f.gifts.length;
+  const spot=(act===4?209:act===1&&'where' in f?203:219)+space*.32;
+  const status=(full?416:455)+space*.6;
+  const gap=space*.4/7;
+  const place='where' in f?f.where:f.spot;
+  const hero='hero' in f?f.hero:f;
+  const narrow=act===4 && w<1300;
+  const gifts=gods.map((kind,i)=>{
+    const n=f.gifts.filter(g=>g===kind).length;
+    const symbol=godMark(kind)+(n>1?text(19,8,n,19,violet):'');
+    return tr((full?305+45*i:332+33*i)+5*gap,0,mark('gift',symbol,{kind,n}),narrow?.89:1);
+  }).join('');
+  const x=(i:number,wide:number,tight:number)=>i*gap+(full?tight:wide);
   return rect(0,0,w,40,ink)+rect(0,39,w,1,gold)+path('M0 0H76L62 40H0Z','#514276')+
     text(34,28,'ACT '+act,22,gold,titleFont,1)+
-    text(86,28,['HOLY GROUND',"NO MAN’S LAND",'THE DEEP END'][act-1]!,22,paper,titleFont,1,'start')+
-    mark('spot',text(spot,26,f.spot,17,pearl,mono,.4,'start')+
-      f.spotKinds.map((k,i)=>mark('spot-kind',icon(k,spot+f.spot.length*10.6+23+31*i,20,11,kindInk[k]),{kind:k})).join(''))+
-    tr(status,20,icon('heart',0,0,10,sea)+text(44,8,f.hero.hp+' / '+f.hero.max,22)+
-      icon('coin',96+gap,0,10,gold)+text(119+gap,8,f.coin,22)+
-      icon('can',151+2*gap,0,11,pearl)+text(171+2*gap,6,'–',20,pearl)+
-      mark('parts',icon('parts',201+3*gap,0,10,gold)+text(222+3*gap,8,f.parts.length,22),{n:f.parts.length})+
-      mark('debts',tr(265+4*gap,0,board)+text(296+4*gap,8,f.debts,22,violet),{n:f.debts})+
-      gifts+icon('cards',429+6*gap,0,10,pearl)+text(453+6*gap,8,f.deck,22))+
+    text(86,28,['HOLY GROUND',"NO MAN’S LAND",'THE DEEP END','PRIVATE COLLECTION'][act-1]!,
+      narrow?19:22,paper,titleFont,narrow?.16:1,'start')+
+    mark('spot',text(spot,26,place,narrow?18:17,pearl,narrow?titleFont:mono,narrow?.08:.4,'start')+
+      ('spotKinds' in f?f.spotKinds.map((k,i)=>mark('spot-kind',
+        icon(k,spot+(narrow?86+30*i:place.length*10.6+23+31*i),20,narrow?9:11,kindInk[k]),{kind:k})).join(''):''))+
+    tr(status,20,icon('heart',0,0,10,sea)+text(44,8,hero.hp+' / '+hero.max,22)+
+      icon('coin',x(1,96,87),0,10,gold)+text(x(1,119,109),8,f.coin,22)+
+      icon('can',x(2,151,140),0,11,pearl)+text(x(2,171,155),6,'–',20,pearl)+
+      mark('parts',icon('parts',x(3,201,179),0,10,gold)+text(x(3,222,197),8,f.parts.length,22),{n:f.parts.length})+
+      mark('debts',tr(x(4,264,239),0,debtBoard(f.debts),narrow?.94:1)+text(x(4,304,279),8,f.debts.length,22,violet),{n:f.debts.length})+
+      gifts+icon('cards',x(6,429,479),0,10,pearl)+text(x(6,453,495),8,f.deck,22))+
     rect(w-93,6,80,28,'#334051','#84919d',4)+scars(w-88,10,70,20,37,'#9da7ad42')+
     circle(w-84,20,2.8,ink,pearl)+circle(w-22,20,2.8,ink,pearl)+text(w-53,27,'MAP',20,paper,titleFont,1.7);
 }
@@ -118,17 +138,23 @@ export type Fighter = {
   readonly chips: readonly Chip[];
   readonly move: string | null;
   readonly intent: readonly Part[];
+  /** A Bailiff's alone: the god whose debt he comes for, by its kind, whose sign he wears on his blade (story 6.5). */
+  readonly owed?: TrickMark;
 };
 /** A card of the composed hand: its name, picture key, cost, rule, tier (0 to 2), and whether it is held up. */
 export type HandCard = { readonly title: string; readonly key: string; readonly cost: number; readonly rule: string; readonly tier: 0 | 1 | 2; readonly held?: boolean };
 /**
  * What one composed fight shows, as the pack would hand it (every number a stand-in for the pack's): the act and the
  * spot (with the kinds of trick it helps), Scuff and the foes, the open line in play order with its worth and Grip, what
- * landing it deals each foe (in the foes' order), the energy left, the top bar's counts, the gifts she holds (each by
- * its god's kind, LN624) and the debts she owes, and the hand.
+ * landing it deals each foe (in the foes' order), the energy left, the top bar's counts, the gifts she holds (the
+ * story's blessings, each by its god's kind, in the order taken: a god may give more than one, and a run holds eight
+ * at most, LN612, LN624), the debts she owes (each by the kind of the god owed: a crack in her board in the shape of
+ * that god's sign, story 3.3), the feat that lets the next debt go in this act by the screen's name for it, with how
+ * many more tricks the line needs to land it (LN611, LN615), and the hand. `also` is a second control beside the
+ * landing, where the fight offers one (the Last Park's, the bible's `fight/redeem`).
  */
 export type FightState = {
-  readonly act: 1 | 2 | 3;
+  readonly act: 1 | 2 | 3 | 4;
   readonly spot: string;
   readonly spotKinds: readonly TrickMark[];
   readonly hero: Fighter;
@@ -143,13 +169,16 @@ export type FightState = {
   readonly draw: number;
   readonly discard: number;
   readonly gifts: readonly TrickMark[];
-  readonly debts: number;
+  readonly debts: readonly TrickMark[];
+  readonly feat: { readonly name: string; readonly more: number };
+  readonly also?: string;
   readonly parts: readonly string[];
   readonly hand: readonly HandCard[];
 };
 
 const foe = (key: string, enemy: string, name: string, height: number, hp: number, max: number, block: number,
-  chips: readonly Chip[], move: string | null, intent: readonly Part[]): Fighter => ({ key, enemy, name, height, hp, max, block, chips, move, intent });
+  chips: readonly Chip[], move: string | null, intent: readonly Part[], owed?: TrickMark): Fighter =>
+  ({ key, enemy, name, height, hp, max, block, chips, move, intent, ...(owed === undefined ? {} : { owed }) });
 const scuffAt = (hp: number, max: number, block: number): Fighter =>
   ({ key:'hero', enemy:null, name:'Scuff', height:1, hp, max, block, chips:[['ride',2]], move:null, intent:[] });
 const kickflip: HandCard = {title:'Kickflip',key:'flip',cost:1,rule:'Line +7',tier:0};
@@ -157,11 +186,11 @@ const fifty: HandCard = {title:'50-50',key:'grind',cost:1,rule:'+4  /  Block 4',
 const melon: HandCard = {title:'Melon',key:'grab',cost:1,rule:'+3 / Grip 1 / Draw 1',tier:0};
 const spin: HandCard = {title:'540',key:'spin',cost:2,rule:'+5  /  Spin',tier:2};
 const ollie: HandCard = {title:'Ollie',key:'pop',cost:1,rule:'Line +6',tier:0};
-/** The three composed fights, one an act. */
+/** The composed fights of Acts 1 to 3, one an act: every foe and move the pack's. Act 4's is `lastPark`. */
 export const fights: readonly FightState[] = [
   { act:1, spot:'The Holy Stair', spotKinds:['flip'], hero:scuffAt(54,65,7),
     line:['spin','flip','grind','hands'], worth:19, grip:1, lands:[19,16,7],
-    energy:1, coin:36, deck:14, draw:4, discard:3, gifts:['spin'], debts:1, parts:['slate_grip_tape'],
+    energy:1, coin:36, deck:14, draw:4, discard:3, gifts:['spin'], debts:['spin'], feat:{name:'Hat Trick',more:0}, parts:['slate_grip_tape'],
     hand:[kickflip,{title:'Pressure Flip',key:'flip',cost:1,rule:'+5 / Rattle a foe',tier:1,held:true},fifty,spin,melon],
     foes:[
       foe('trooper','trooper','Trooper',1.2,9,13,0,[['closing',4],['rattled',1]],'trooper_1',[['sword',11]]),
@@ -169,14 +198,14 @@ export const fights: readonly FightState[] = [
       foe('knight','knight','Unbending',1.5,40,40,12,[['closing',4],['slowed',1]],'knight_0',[['shield',12],['sword',8]])] },
   { act:2, spot:'Crater Rim', spotKinds:['spin'], hero:scuffAt(47,65,0),
     line:['spin','spin','flip','spin','grind'], worth:23, grip:0, lands:[23,18],
-    energy:2, coin:61, deck:17, draw:6, discard:5, gifts:['spin','grind'], debts:2, parts:['slate_grip_tape','trench_wheels'],
+    energy:2, coin:61, deck:17, draw:6, discard:5, gifts:['spin','grind'], debts:['spin','grind'], feat:{name:'4x4',more:2}, parts:['slate_grip_tape','trench_wheels'],
     hand:[kickflip,fifty,spin,ollie,melon],
     foes:[
       foe('brute','brute','Greedygut',1.5,28,36,0,[['closing',4]],'brute_1',[['sword',14],['jaw',null]]),
-      foe('bailiff','bailiff','Bailiff',1.35,25,32,5,[['closing',4],['dues',2]],'bailiff_0',[['sword',10]])] },
+      foe('bailiff','bailiff','Bailiff',1.35,25,32,5,[['closing',4],['dues',2]],'bailiff_0',[['sword',10]],'spin')] },
   { act:3, spot:'The Coping', spotKinds:['grind','flip'], hero:scuffAt(39,72,9),
     line:['grind','grind','flip','hands','grind'], worth:24, grip:1, lands:[24,18,24],
-    energy:2, coin:88, deck:21, draw:5, discard:8, gifts:['spin','grind','flip'], debts:1,
+    energy:2, coin:88, deck:21, draw:5, discard:8, gifts:['spin','grind','flip'], debts:['grind'], feat:{name:"Emperor's Own Groove",more:11},
     parts:['slate_grip_tape','trench_wheels','wire_pads'],
     hand:[kickflip,{...fifty,title:'50-50+',rule:'+6  /  Block 6',tier:1},melon,spin,ollie],
     foes:[
@@ -184,6 +213,60 @@ export const fights: readonly FightState[] = [
       foe('lord','lord','Lord Alabaster',1.5,116,125,6,[['closing',4],['rattled',1]],'lord_0',[['sword',13],['heave',2]]),
       foe('deep_attendant','deep_attendant','Gallery Attendant',1.5,21,40,0,[['closing',4]],'deep_attendant_1',[['sword',12],['rope',1]])] },
 ];
+/**
+ * The four dark gods by their kinds of trick, as the story names them (synthesis 3.2; the bible's `gods`): the name a
+ * blessing shows beside its god's mark wherever it is offered. A stand-in for the bible's string, as every number here
+ * is a stand-in for the pack's; client/test/vigil.test.tsx holds the two together.
+ */
+export const godNames = { spin:'the Carver', grind:'the Scab', flip:'the Kick', hands:'the Catch' } as const;
+/** Each act's god, who makes its offers (story 3.2): the Carver in the city, the Kick on the front, the Scab in the dome, the Catch at Velvet's door. */
+export const actGods = ['spin','flip','grind','hands'] as const;
+const each = (kinds: readonly ('flip'|'spin'|'grind'|'hands')[], n: number) => kinds.flatMap(k => Array.from({ length: n }, () => k));
+/**
+ * Act 4's composed fight, the Last Park, at the moment the secret opens (story 7.4; LN614, LN620 to LN622): Velvet
+ * hangs at 1 health, the Bailiffs sit along the rails on her account, Scuff holds all eight blessings and owes for
+ * none, the line holds eight of every kind (the 8x4), and Skate with her stands beside the landing. The rules of this
+ * fight are not built: Velvet is no foe of the pack yet and shows no intent, and every number is a stand-in. The
+ * Bailiffs here come on Velvet's account, so they wear the sign of her god, the Catch.
+ */
+export const lastPark: FightState = {
+  act:4, spot:'The Last Park', spotKinds:['flip','spin','grind','hands'], hero:{...scuffAt(58,80,6),chips:[['ride',3]]},
+  line:each(['spin','grind','flip','hands'],8), worth:212, grip:8, lands:[212,212,212],
+  energy:1, coin:143, deck:34, draw:2, discard:27,
+  gifts:['spin','flip','flip','grind','spin','hands','grind','hands'], debts:[], feat:{name:'8x4',more:0}, also:'Skate with her',
+  parts:['slate_grip_tape','trench_wheels','wire_pads','brass_kicktail','marble_bearings','hook_bearings'],
+  hand:[kickflip,fifty,melon,spin,ollie],
+  foes:[
+    { key:'velvet', enemy:null, name:'Velvet', height:1.3, hp:1, max:12, block:0, chips:[], move:null, intent:[] },
+    foe('bailiff','bailiff','Bailiff',1.35,14,14,0,[['closing',6],['dues',3]],'bailiff_0',[['sword',9]],'hands'),
+    foe('bailiff','bailiff','Bailiff',1.35,14,14,0,[['closing',6],['dues',3]],'bailiff_0',[['sword',9]],'hands')] };
+/**
+ * What the top bar shows on a screen that is no fight (screens.json, Top bar: every screen): the act, where she is, her
+ * health, coin, the deck, the board parts, the gifts she holds and what she owes, as `FightState` has them.
+ */
+export type RunState = Pick<FightState, 'act' | 'coin' | 'deck' | 'gifts' | 'debts' | 'parts'> & { readonly where: string; readonly hp: number; readonly max: number };
+/** The run as the three composed pages that are no fight show it: the home after the first fight, the run page of Act 1, and the pump room before the last fight. */
+export const runs: { readonly home: RunState; readonly page: RunState; readonly rest: RunState } = {
+  home: { act:1, where:'Under the Oldest Rail', hp:58, max:65, coin:21, deck:10, gifts:[], debts:[], parts:[] },
+  page: { act:1, where:'The Zine', hp:54, max:65, coin:36, deck:14, gifts:['spin'], debts:['spin'], parts:['slate_grip_tape'] },
+  rest: { act:4, where:'The Pump Room', hp:80, max:80, coin:143, deck:34, gifts:lastPark.gifts.slice(0,6), debts:['flip','hands'],
+    parts:lastPark.parts },
+};
+/** One blessing held out at an offer: its god's kind, and the pack's name for the gift and what it gives (stand-ins: which gift is which god's is the rules'). */
+export type Blessing = { readonly kind: TrickMark; readonly name: string; readonly gives: string };
+/**
+ * An offer of the dark gods as a composed screen shows it (story 3.3, 6.5): the act, its place, the act's god, who
+ * makes the offer from the dark, that god's line (the bible's `gods/offer/act-<n>`, in the gods' lower case, naming no
+ * price), and the blessings held out, each its own god's.
+ */
+export type Offer = { readonly act: 1 | 2 | 3 | 4; readonly place: string; readonly god: TrickMark; readonly line: string; readonly blessings: readonly Blessing[] };
+/** The two offers the look composes: the wrapped thing in the stash at Act 1's home, and the last two at Act 4's Rest, the pump room (LN614). */
+export const offers: { readonly home: Offer; readonly last: Offer } = {
+  home: { act:1, place:'Under the Oldest Rail', god:'spin', line:"they hurt you. wouldn't you like to hurt them back?",
+    blessings:[{ kind:'spin', name:'Speed', gives:'1 more energy every turn.' }] },
+  last: { act:4, place:'The Pump Room', god:'hands', line:'everybody who got this far said yes.',
+    blessings:[{ kind:'grind', name:'Nerve', gives:'5 Block at the start of each turn.' }, { kind:'hands', name:'Grip', gives:'Every new line starts with 1 Hold.' }] },
+};
 function plaque(f: Fighter, x: number, y: number, w: number, top: number, target: boolean) {
   const { key, name, hp, max, block: n, chips, intent } = f;
   const hero = key === 'hero', shade = hero ? sea : rose;
@@ -244,22 +327,47 @@ export type TrickMark = keyof typeof trickNames;
 export const kindInk:Record<TrickMark,string> = {
   flip:'#9bc8ea', grind:'#e3b16e', hands:'#c3d28d', spin:'#f2da85'
 };
-export function lineReadout(w:number, f: Pick<FightState, 'line' | 'worth' | 'grip'>) {
+export function lineReadout(w:number, f: Pick<FightState,'line'|'worth'|'grip'> & Partial<Pick<FightState,'act'|'feat'>>, step:Step='asked') {
+  const of=f.act===4?8:4;
+  // When a short line lands its feat, let the unused slots recede.
+  // Beyond keeps the stronger ticks against its darker print.
+  const quiet=step==='asked' && w<=1300 && of===4 && f.feat?.more===0;
+  const empty=quiet?'#28303e':'#343d4c';
   const counts=(Object.keys(trickNames) as TrickMark[]).map((kind,i)=>{
     const count=f.line.filter(k=>k===kind).length;
-    const pips=Array.from({length:4},(_,j)=>rect(16+j*9,-6,6,12,j<count?kindInk[kind]:'#495363')).join('');
-    return mark('kind',tr(-116+i*68,0,icon(kind,0,0,11,kindInk[kind])+pips),
-      {kind,count,of:4});
+    const pips=Array.from({length:of},(_,j)=>rect(16+(j%4)*9,of===4?-6:j<4?-10:1,6,of===4?12:9,
+      j<count?kindInk[kind]:empty)).join('');
+    return mark('kind',tr(-116+i*68,0,icon(kind,0,0,11,kindInk[kind])+pips),{kind,count,of});
   }).join('');
-  return tr(w*.5,0,mark('line',rect(-231,-17,381,34,'#171c27')+text(-202,7,'LINE',17,gold,mono,.4)+
-    icon('sword',-168,0,10,paper)+text(-148,8,f.worth,23)+counts+
-    mark('grip',rect(153,-15,69,30,'#563e28','#987849',4)+icon('grip',173,0,11,'#efd983')+
-      text(201,8,f.grip,23),{n:f.grip})));
+  let feat='', width=0;
+  if(f.feat) {
+    const {name,more}=f.feat, lit=more===0;
+    const title=name.length>10?167:name.length>4?80:47;
+    width=title+(lit?14:93);
+    // At the smaller scale of the wide layout give the light more
+    // room to fall off. Only the fill diffuses, never the title.
+    const blur=w>1300?5.8:3.6;
+    const plate=rect(228,-16,width-5,32,lit?violet:'#32374a','none',4);
+    const badge=lit?'<defs><filter id="watch" x="-25%" y="-50%" width="150%" height="200%"><feGaussianBlur stdDeviation="'+blur+'"/></filter></defs>'+
+      '<g filter="url(#watch)">'+plate+'</g>':plate;
+    const label=text(228+(lit?width-5:title)/2,8,name,23,lit?pitch:paper,titleFont,.55);
+    const needed=lit?'':text(228+title+16,8,more,23,paper)+
+      text(228+title+36,5,'more',16,pearl,mono,0,'start');
+    feat=mark('feat',badge+label+needed,{name,more});
+  }
+  return tr(w*.5-width/2,0,mark('line',rect(-238,-17,388,34,'#171c27')+text(-211,7,'LINE',17,gold,mono,.4)+
+    icon('sword',-177,0,10,paper)+text(-151,8,f.worth,23)+counts+
+    mark('grip',rect(153,-15,69,30,'#563e28',quiet?'#644a32':'#987849',4)+icon('grip',173,0,11,'#efd983')+
+      text(201,8,f.grip,23),{n:f.grip})+feat));
 }
+
 function hand(w: number, pics: Record<string, string>, f: FightState) {
   let s = rect(0, 0, w, 201, ink)+rect(0, 0, w, 2, '#30333e');
   s += scars(10, 8, w-10, 192, 621, '#cdc6da27');
   s += energy(f.energy)+kicktail(w,f.line.length>0);
+  if(f.also) s+=mark('also',tr(w-110,7,
+    rect(-92,-20,184,39,'#302940',violet,6)+circle(-78,0,3,ink,pearl)+circle(78,0,3,ink,pearl)+
+    text(0,8,f.also,24,paper,titleFont,.8)));
   for (let j = 0; j<2; j++) {
     const x = 41+j*65;
     s += icon('cards', x-10, 153, 12, pearl)+text(x+11, 159, j ? f.discard : f.draw, 21, paper, sans);
@@ -298,7 +406,7 @@ export const overlayHeight = (aspect: number) => aspect>1.6?966:768;
  * A composed fight's overlay, drawn over the stage: the top bar, the plates and intents, the line's read-out and the
  * hand. A pure function of what the fight shows and where its figures stand (Scuff first, then the foes in order).
  */
-export function fightOverlay(f: FightState, W: number, H: number, at: readonly Placed[], pics: Record<string,string>) {
+export function fightOverlay(f: FightState, W: number, H: number, at: readonly Placed[], pics: Record<string,string>, step:Step='asked') {
   const band=40, row=H-328;
   let overlay=bar(W,f);
   overlay+='<defs><linearGradient id="sill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#171b25" stop-opacity="0"/><stop offset=".46" stop-color="#171b25" stop-opacity=".91"/><stop offset="1" stop-color="#171b25"/></linearGradient></defs>';
@@ -310,34 +418,43 @@ export function fightOverlay(f: FightState, W: number, H: number, at: readonly P
     if(i && f.line.length) {
       // The near edge of each step, clear of a boot, trailing robe or hammer.
       const offset:Record<string,number>={trooper: -65, sergeant:-65, knight:-138, brute:-136,
-        bailiff:-96, attendant:79, lord:-74, deep_attendant:79};
+        velvet:-91, bailiff:-96, attendant:79, lord:-74, deep_attendant:79};
       const n=f.lands[i-1]!;
-      const dx=(offset[g.key]??-74)*(H-240)/528;
-      overlay+=tr(x+dx,Math.min(row-24,foot-8),mark('land',
-        circle(0,0,19,ink)+circle(0,0,16,'#451c34',rose,2.4)+text(0,8,n,24,paper),{n}));
+      const dx=(f.act===4 && g.key==='bailiff' ? -72 : offset[g.key]??-74)*(H-240)/528;
+      overlay+=tr(x+dx,Math.min(row-24,foot-8+(f.act===4&&g.key==='bailiff'?31:0)),mark('land',
+        circle(0,0,n>99?23:19,ink)+circle(0,0,n>99?20:16,'#451c34',rose,2.4)+text(0,8,n,24,paper),{n}));
     }
   });
-  return svg(W,H,overlay+tr(held ? (W>1300?153:132) : 0,H-219,lineReadout(W,f))+tr(0,H-200,hand(W,pics,f)));
+  return svg(W,H,overlay+tr(held ? (W>1300?221:198) : 0,H-219,lineReadout(W,f,step))+tr(0,H-200,hand(W,pics,f)));
 }
 
 // Exactly the same 5-unit stage as Cinema. The smaller print reserves
 // 40px for the title strip and 200px for the hand. The camera crops only.
 export function fight(s: Stage, act:number, mask:boolean, pics:Record<string,string>, bare=false) {
   const H=bare?768:overlayHeight(s.aspect), W=H*s.aspect, band=bare?0:40, sceneH=bare?H:H-240;
-  const k=5/H, slots=levels[act-1]!, f=fights[act-1]!;
-  if(!mask) ground(s,places[act-1]!);
+  const k=5/H, slots=levels[act-1]!, f=act===4?lastPark:fights[act-1]!;
+  // The drop ships cross the front in the opening, before the fight.
+  const place=act===4?'last-park':act===2?'fight/no-mans-land':places[act-1]!;
+  const world=mask ? undefined : ground(s,place,W/sceneH);
   if(!bare) s.sea.setViewOffset(s.w,s.h*sceneH/H,0,-s.h*band/H,s.w,s.h);
   const at: Placed[] = [];
   [f.hero,...f.foes].forEach((g,i)=>{
     const [u,v]=slots[i]!, x=u*W, foot=band+v*sceneH;
-    const height=sceneH*.329*heights[g.key]!;
+    // The two rear rails sit behind the flat where Velvet hangs.
+    const height=sceneH*.329*heights[g.key]!*(act===4&&i>1?.86:1);
     const X=(x-W/2)*k, Y=(H/2-foot)*k;
-    const model=s.place(g.key,X,Y,height*k,i===0?(act===1?'grind':'roll'):'idle',i*1.27,0,false);
-    if(!mask) shadow(s,X,Y,height*k,i?.76:.61);
+    const move=i===0?(act===1?'grind':'roll'):act===4?(g.key==='velvet'?'hang':'sit'):'idle';
+    const gods=i===0?[...new Set(f.gifts)]:g.owed?[g.owed]:[];
+    const model=s.place(g.key,X,Y,height*k,move,i*1.27,0,false,gods);
+    if(!mask) {
+      if(act===4) underSheet(model);
+      if(act!==4||i<2) shadow(s,X,Y,height*k,i?.76:.61);
+    }
     const crown=model.getObjectByName('crown')!;
     at.push({ x, foot, top: H/2-crown.getWorldPosition(new T.Vector3()).y/k-height*(g.key==='bailiff'?.218:.097) });
   });
-  return mask||bare?'':fightOverlay(f,W,H,at,pics);
+  if(world && 'reflect' in world) world.reflect?.(s.actors,k*sceneH,k*(H/2-band-sceneH/2));
+  return mask||bare?'':fightOverlay(f,W,H,at,pics,s.step);
 }
 
 export function narration(s: Stage, intro: boolean) {

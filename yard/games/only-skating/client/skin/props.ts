@@ -158,6 +158,7 @@ export function cleaver(p: Object3D) {
   for (let i = 0; i<7; i++) rod(p, P.steel, [-21, 20+i*4, 2.45], [-9, 26+i*4, 2.27], .24, .06);
 }
 export function hook(p: Object3D) {
+  p.name='hook';
   shaft(p, -8, 9);
   box(p, P.bronze, 0, 9, 0, 13, 2, 3, .51);
   plate(p, P.horn, [[-3, 10], [-3, 28], [-7, 42], [-12, 47], [-19, 45], [-23, 39], [-24, 49], [-17, 56], [-7, 56], [1, 49], [4, 38], [3, 10]], -1.51, 3);

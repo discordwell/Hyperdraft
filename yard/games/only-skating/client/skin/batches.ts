@@ -26,7 +26,9 @@ export function batches(root:T.Group, joints:T.Object3D[] = [], rig=false) {
   const fixed = new Set([root,...joints]);
   // These assemblies can be inspected or hidden independently of the rig.
   root.traverse(o=>{
-    if(o.name.startsWith('future:') || ['cart','string','crack','pay_wagon'].includes(o.name)) fixed.add(o);
+    if(/^(future|god|change|park|sign):/.test(o.name) ||
+      ['dust-sheet','pipes','stove','bed','worn-board','blot','horns','hooked-blade','shadow',
+       'offering','hand','page','edge','eye','crust','cart','string','crack','pay_wagon'].includes(o.name)) fixed.add(o);
   });
   root.updateWorldMatrix(true,true);
   for (const joint of fixed) {
@@ -34,18 +36,19 @@ export function batches(root:T.Group, joints:T.Object3D[] = [], rig=false) {
     const buckets=new Map<T.Material,T.BufferGeometry[]>();
     function visit(o:T.Object3D) {
       if (o!==joint && fixed.has(o)) return;
-      if (o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && o.material.uniforms['distant']) {
-        if(rig && !batch) {
+      if (o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && (o.material.uniforms['distant'] || o.material.userData['rigid'])) {
+        const shaded=rig && !o.material.userData['rigid'];
+        if(shaded && !batch) {
           batch=o.material.clone() as T.ShaderMaterial;
           batch.uniforms['grit']!.value=o.material.uniforms['grit']!.value;
           batch.defines={RIGID:1};
         }
-        const m:T.Material=batch ?? o.material;
+        const m:T.Material=shaded ? batch! : o.material;
         const geo:T.BufferGeometry=o.geometry;
         const transform=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld);
         const count=geo.getAttribute('position').count;
         geo.applyMatrix4(transform);
-        if(rig) colourPart(geo,o.material,o.userData['matte']===true);
+        if(shaded) colourPart(geo,o.material,o.userData['matte']===true);
         geo.deleteAttribute('uv');
         if(!geo.getAttribute('color')) geo.setAttribute('color',new T.BufferAttribute(new Float32Array(count*3).fill(1),3));
         if(!geo.index) geo.setIndex(new T.BufferAttribute(Uint32Array.from({length:count},(_,i)=>i),1));

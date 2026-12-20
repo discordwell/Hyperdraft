@@ -7,15 +7,18 @@ This script copies, and draws nothing:
 
   render/final/char.*, bg.*, card.*, relic.*, panel.intro_city, panel.wagon_gate
         -> final/vigil/<name>.webp          the kept finals, named as the catalog names them
-  render/final/panel.lineup, panel.no_pass
-        -> style/vigil/proof/<name>.png     the cast at the stage's scale; a fight drawn with no pass over the frame
-  render/screens/<n>-*.png (and masks/ of screens 1 to 5)
+  render/final/panel.lineup, panel.no_pass, panel.changes, panel.changes_fight, panel.gods
+        -> style/vigil/proof/<name>.png     the cast at the stage's scale; a fight drawn with no pass over the frame;
+                                            Scuff with each god's change on her, close and at a fight's size at
+                                            1024 x 768; the four gods' shapes in the dark
+  render/screens/<n>-*.png (and masks/ of the kept screens)
         -> style/vigil/screens/             the composed screens the theme stop shows; screens.json lists them
   render/scenes/*.png
         -> style/vigil/scenes/              the scenes shown whole
 
-Screens 1 to 5 are the kept style's own. Screens 6 to 8 are the same look one step beyond (L138): shown, not kept, so
-they carry no mask and set no line. Every screen at 1280 x 720, where the fight's words are drawn smallest, is shown
+Screens 1 to 5, 9 and 10 are the kept style's own (9 the Last Park's fight and 10 the gods' offer in the pump room,
+Act 4's, T6 r5). Screens 6 to 8 and 11 are the same look one step beyond (L138): shown, not kept, so they carry no mask
+and set no line. Every screen at 1280 x 720, where the fight's words are drawn smallest, is shown
 for reading in style/vigil/sizes/ and listed apart ("sizes"): no mask, no line. --check changes nothing and exits 1 when a kept file differs from its render.
 """
 import hashlib
@@ -30,7 +33,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.path.dirname(os.path.dirname(HERE))
 RENDER = os.path.join(HERE, "render")
 FINAL = os.path.join(RUN, "final", "vigil")
-PROOF = {"panel.lineup", "panel.no_pass"}
+PROOF = {"panel.lineup", "panel.no_pass", "panel.changes", "panel.changes_fight", "panel.gods"}
+# The kept style's own composed screens, by their numbers; every other screen is the look one step beyond.
+OWN = {"1", "2", "3", "4", "5", "9", "10"}
 CHECK = "--check" in sys.argv[1:]
 stale = []
 
@@ -84,7 +89,7 @@ for f in pngs(os.path.join(RENDER, "screens")):
         lists["sizes"].append(f)
         copy(os.path.join(RENDER, "screens", f), os.path.join(HERE, "sizes", f))
         continue
-    own = f[0] in "12345"
+    own = f.split("-")[0] in OWN
     lists["kept" if own else "beyond"].append(f)
     copy(os.path.join(RENDER, "screens", f), os.path.join(HERE, "screens", f))
     mask = os.path.join(RENDER, "screens", "masks", f)

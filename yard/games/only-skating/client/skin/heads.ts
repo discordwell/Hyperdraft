@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { both, box, egg, loft, rod, cord, plate, ring, group, type Pt } from './materials.ts';
+import { both, box, egg, loft, rod, cord, plate, ring, group, type Paint, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
 
 // The eyes are the datum on all nine heads. Each head can turn independently
@@ -205,6 +205,15 @@ export function skull(p: Object3D, lord: boolean) {
   }
 }
 
+export function horn(p:Object3D, s:number, body:Paint, ridge:Paint) {
+  let last: Pt = [s*5, 5, 0];
+  for (let i = 1; i <= 18; i++) {
+    const t = i/18, next: Pt = [s*(5+11*Math.sin(t*2.26)), 5+21*Math.pow(t, 1.69), -7*t+5*Math.sin(5*t)];
+    rod(p, i%4 ? body : ridge, last, next, 4.33*(1-t)+.44, 4.33*(1-t)+.08);
+    last = next;
+  }
+}
+
 export function beast(p: Object3D, demon: boolean) {
   const skin = demon ? P.bruise : P.green, shade = demon ? P.vein : P.darkGreen;
   loft(p, skin, [[-9, 4, 3, 0, 4], [-6, 7, 6, 0, 1], [-1, 8.1, 7], [5, 8, 7], [8, 5, 5], [9, 1, 2]], .8);
@@ -215,14 +224,7 @@ export function beast(p: Object3D, demon: boolean) {
     egg(p, demon ? P.fissure : P.deep, s*3.67, 0, 7.6, .38, .61, .35);
     rod(p, skin, [s*.66, 1.19, 7.83], [s*7.4, 3.44, 4.87], 1.33, 2, 8);
     rod(p, skin, [s*6.9, -.81, 5], [s*3, -3.7, 6.4], 1.62, 1.2, 8);
-    if (demon) {
-      let last: Pt = [s*5, 5, 0];
-      for (let i = 1; i <= 18; i++) {
-        const t = i/18, next: Pt = [s*(5+11*Math.sin(t*2.26)), 5+21*Math.pow(t, 1.69), -7*t+5*Math.sin(5*t)];
-        rod(p, i%4 ? P.horn : P.vein, last, next, 4.33*(1-t)+.44, 4.33*(1-t)+.08);
-        last = next;
-      }
-    }
+    if (demon) horn(p,s,P.horn,P.vein);
   }
   egg(p, skin, 0, -2.47, 7.76, demon ? 1.54 : 3.55, 1.83, 2.06);
   for (const s of both) egg(p, shade, s*(demon ? .78 : 1.8), -3, 9.33, demon ? .49 : .86, .57, .51);

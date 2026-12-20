@@ -1,7 +1,7 @@
 import { random } from './palette.ts';
 
 import type { Stage } from './stage.ts';
-import { icon, mark, kindInk, trickNames, type TrickMark, circle, ink, text, rect, path, svg, tr, mono, titleFont, paper, gold, scars, sea } from './ui.ts';
+import { bar, runs, icon, mark, kindInk, trickNames, type TrickMark, circle, ink, text, rect, path, svg, tr, mono, titleFont, paper, gold, scars, sea } from './ui.ts';
 
 // The zine is a field drawing. The print, water and pencil are different
 // layers, so a lifted square can actually be punched through to the slate.
@@ -184,11 +184,12 @@ function strongbox(mask:boolean) {
 export function mapPage(s:Stage,mask:boolean) {
   const w=768*s.aspect,r=random(529);
   const x=(i:number)=>w*stops[i]![0],y=(i:number)=>stops[i]![1];
+  const underBar=(body:string)=>tr(w*20/768,40,body,728/768);
   if (mask) {
     // A subpixel stroke on the tracks can antialias even with crispEdges.
     // Threshold coverage after both stamps have been scaled to the page.
     const cut = '<defs><filter id="cut"><feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer></filter></defs>';
-    return svg(w,768,cut+'<g filter="url(#cut)">'+tr(x(3),y(3),scuff(true),1.21)+tr(x(16),y(16),strongbox(true),.95)+'</g>');
+    return svg(w,768,cut+'<g filter="url(#cut)">'+underBar(tr(x(3),y(3),scuff(true),1.21)+tr(x(16),y(16),strongbox(true),.95))+'</g>');
   }
   let html=paperLeaf(w);
   html+=tr(55,61,path('M-2-5H209L198 64L-5 69Z','#131a20de')+text(9,34,'HOLY GROUND',39,paper,titleFont,2,'start')+
@@ -265,5 +266,5 @@ export function mapPage(s:Stage,mask:boolean) {
   (Object.keys(trickNames) as TrickMark[]).forEach((kind,i)=>{
     html+=entry(kind,.553+i*.102,695,mark('kind',icon(kind,0,0,12,kindInk[kind]),{kind}),trickNames[kind]);
   });
-  return svg(w,768,html);
+  return svg(w,768,rect(0,40,w,728,'#101419')+bar(w,runs.page)+underBar(html));
 }

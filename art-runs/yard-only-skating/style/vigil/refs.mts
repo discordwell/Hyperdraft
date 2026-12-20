@@ -9,7 +9,7 @@
 //                    (LN267).
 //   the picked style the kept style's cast (final/vigil: every figure in every pose, as the art check reads the kept
 //                    finals); the vibrancy floor is its strong-colour share less two standard errors, as record.ts
-//                    sets it. Its own kept composed screens' least strong colour (screens 1 to 5, never the step
+//                    sets it. Its own kept composed screens' least strong colour (screens 1 to 5, 9 and 10, never the step
 //                    beyond), and its own kept scenes' least hues.
 //   accepted         none of this game's yet. Carried until the owner accepts a screen of this game's: the first
 //                    game's accepted plates, composed screens and scenes (tools/art/check/references/
@@ -54,7 +54,7 @@ function castOf(dir: string, workers: number): Colour[] {
   return cs;
 }
 
-/** The kept style's own screens: screens 1 to 5 at both sizes, as screens.json lists them. */
+/** The kept style's own screens: screens 1 to 5, 9 and 10 at both sizes, as screens.json lists them. */
 function keptScreens(): string[] {
   const listed = JSON.parse(readFileSync(join(STYLE, "screens/screens.json"), "utf8")) as { readonly kept: readonly string[] };
   if (listed.kept.length === 0) throw new Error("screens.json lists no kept screen: run keep.py");
@@ -103,12 +103,12 @@ export function recordOnlySkating(workers: number, before: References | null): R
 
   const outline = recordOutline(
     join(STYLE, "screens"),
-    "the kept style's figures on its own kept composed screens (the style stage's round 3, art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5 with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of this game's",
+    "the kept style's figures on its own kept composed screens (the style stage's rounds 3 to 5, art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5, 9 and 10 with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of this game's",
     workers,
   );
   const screens = recordStyleScreens(
     keptScreens(),
-    "the kept style vigil's own kept composed screens: a fight in each act's place, the run and the home, at 1024x768 and 2560x1440 (art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5; the step beyond, screens 6 to 8, is not the style's), each measured whole by screen.py",
+    "the kept style vigil's own kept composed screens: a fight in each of the four acts' places, the run, the home and the gods' offer at Act 4's Rest, at 1024x768 and 2560x1440 (art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5, 9 and 10; the step beyond, screens 6 to 8 and 11, is not the style's), each measured whole by screen.py",
     workers,
     shown,
   );

@@ -110,7 +110,8 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
     plate(p, P.shadow, [[-4,29],[4,29],[0,14]],7.47,.4);
     for (const d of both) {
       const half=group(p); half.scale.x=d;
-      loft(half,P.velvet,[[-31,8.66,9.62,8.19,-1.61],[-24,8.15,9.46,7.36,-1.36],
+      // The standing shadow has its own open, longer tails.
+      if(raw!=='receiver') loft(half,P.velvet,[[-31,8.66,9.62,8.19,-1.61],[-24,8.15,9.46,7.36,-1.36],
         [-11,7.29,8.89,5.92,-.3],[-4,6.2,8.1,5.57,0],[1,5.69,7.31,5.25,0]],.82,.032,.32);
       plate(half,P.silk,[[0,12],[7.2,22],[5,24],[6.58,26],[3.2,29]],8.18,.52,.17);
       cord(half,P.silk,[[3.7,29,4.29],[8.43,26,3.54],[10.3,24,2]],.37);

@@ -265,7 +265,9 @@ export function paint(c: Paint) {
         // Dull salvage takes the cold key but has no mirror finish.
         rim*=1.-weave.x;
       #endif
-      #ifdef NOON
+      #ifdef UNDER
+        vec3 backlight=vec3(.706,.463,1.);
+      #elif defined(NOON)
         vec3 backlight=vec3(.46,.72,.96);
       #else
         vec3 backlight=vec3(1.,.187,.534);
@@ -292,6 +294,9 @@ export function paint(c: Paint) {
       col+=vec3(.012,.016,.024)*(1.-hard)*(1.-velvet)*smoothstep(.34,.72,key)*step(dye.r,.18);
       col=mix(col,vec3(.018,.023,.031)+col*vec3(.52,.57,.62),distant);
       if(distant>0.) col=mix(col,throughSmoke(col,site,grit,push),distant);
+      #ifdef UNDER
+        col*=vec3(.82,.84,.9);
+      #endif
       gl_FragColor=vec4(col,1.);
     }`
   }));

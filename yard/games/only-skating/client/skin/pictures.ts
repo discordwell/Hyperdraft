@@ -1,3 +1,4 @@
+import { talon, godShape } from './gods.ts';
 import * as T from 'three';
 import { chain } from './monuments.ts';
 import { P, random } from './palette.ts';
@@ -6,8 +7,8 @@ import { makeWorld, rail, payWagon, patina } from './world.ts';
 import type { Stage } from './stage.ts';
 import type { Move } from './poses.ts';
 
-export function ground(s: Stage, name: string) {
-  const world = makeWorld(name, false, s.step);
+export function ground(s: Stage, name: string, aspect=s.aspect) {
+  const world = makeWorld(name, false, s.step,aspect);
   world.animate(3.2); s.sky.add(world.root);
   return world;
 }
@@ -140,29 +141,6 @@ export function trick(s: Stage, kind: string) {
 
 // The hand narrows twice between swollen joints. A hooked nail grows on
 // the last bone. The tendons follow the same knuckles back to the wrist.
-function talon(p: T.Group, points: Pt[], radius: number) {
-  const cords: Pt[] = [];
-  for (let i = 0; i<points.length-1; i++) {
-    const a = points[i]!, b = points[i+1]!;
-    const w = radius*(1-i*.121);
-    const at = (k: number): Pt => [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k];
-    const nail = i === points.length-2;
-    if (nail) {
-      const c = at(.54); c[1] += .054; c[2] += .054;
-      rod(p, P.horn, a, c, w*1.05, w*.55, 5);
-      rod(p, P.nickel, c, b, w*.55, .001, 5);
-      rod(p, P.pewter, [c[0], c[1]+w*.27, c[2]+w*.35], b, w*.19, .001, 4);
-      break;
-    }
-    const waist = at(.62);
-    rod(p, P.purple, a, waist, w, w*.51, 7);
-    rod(p, P.purple, waist, b, w*.51, w*.87, 7);
-    egg(p, P.vein, ...b, w*1.08, w*1.27, w);
-    rod(p, P.horn, at(.89), at(.98), w*1.09, w*1.17, 7);
-    cords.push([a[0], a[1], a[2]+w*.97], [waist[0], waist[1], waist[2]+w*.63]);
-  }
-  cord(p, P.bruise, cords, radius*.114);
-}
 function offering(parent: T.Object3D, side: number, y: number, size: number, z: number, angle: number) {
   const p = group(parent, side*2.82, y, z);
   p.scale.set(-side*size, size, size);
@@ -430,13 +408,13 @@ export const heights: Record<string, number> = {
   hero:.78, player:.78, trooper:1, sergeant:1, front_trooper:1, deep_trooper:1,
   knight:1.72, knight_captain:1.72, oathless:1.72,
   attendant:1.35, deep_attendant:1.35, crater_attendant:1.35, lord:1.38,
-  brute:1.64, cook:1.64, bailiff:1.47, villain:1.14, mentor:.96, pay_wagon:1.92
+  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92
 };
 export function lineup(s:Stage) {
   ground(s,'art/holy-ground');
   const rows=[
     ['mentor','player','villain','trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless'],
-    ['pay_wagon','brute','cook','bailiff','attendant','crater_attendant','deep_attendant','lord']
+    ['pay_wagon','brute','cook','bailiff','attendant','crater_attendant','deep_attendant','lord','receiver']
   ].map(keys=>keys.map(key=>{
     const height=heights[key]!,actor=s.place(key,0,0,height);
     const b=new T.Box3().setFromObject(actor,true);
@@ -458,5 +436,32 @@ export function lineup(s:Stage) {
       shadow(s,x,y,h);
       cursor+=width+spacing;
     }
+  });
+}
+
+const byKind = ['spin','grind','flip','hands'] as const;
+
+export function proofChanges(s:Stage) {
+  box(s.actors,new T.MeshBasicMaterial({color:0x080a0e}),0,0,-3,10,5,.01);
+  [[],...byKind.map(k=>[k]),byKind].forEach((gods,i)=>{
+    const model=s.place('player',(i-2.5)*1.47,-.94,1.81,'idle',0,0,true,gods);
+    model.rotation.y=-.41;
+  });
+}
+
+export function proofGods(s:Stage) {
+  byKind.forEach((kind,i)=>{
+    const god=godShape(kind);
+    god.position.set((i-1.5)*2.16,0,0);
+    god.scale.setScalar(i===0?.015:.0116);
+    s.actors.add(god);
+    poolOfLight(s.actors,0x31243f,god.position.x,0,-3,2.86,4.82,.63);
+  });
+}
+
+// No war sky in the last act, even in reflection on a figure's coat.
+export function underSheet(model:T.Group) {
+  model.traverse(o=>{
+    if(o instanceof T.Mesh && o.material.defines?.['RIGID']) o.material.defines['UNDER']=1;
   });
 }

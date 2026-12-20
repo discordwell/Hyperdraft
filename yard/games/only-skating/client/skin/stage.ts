@@ -3,6 +3,7 @@ import * as T from 'three';
 import { heights } from './pictures.ts';
 import { makeCast, setPose } from './cast.ts';
 import { step as defaultStep, type Step } from './palette.ts';
+import type { TrickMark } from './ui.ts';
 import type { Move } from './poses.ts';
 
 export function stage(w: number, h: number, step: Step = defaultStep) {
@@ -11,8 +12,8 @@ export function stage(w: number, h: number, step: Step = defaultStep) {
   sea.position.z = 5;
   const eye = new T.OrthographicCamera(-2.5*aspect, 2.5*aspect, 2.5, -2.5, .01, 50);
   eye.position.z = 10;
-  function place(key: string, x: number, feet: number, size: number, action: Move = 'idle', time = 0, rank = 0, close = true) {
-    const actor = makeCast(key, rank, step, close); setPose(actor, action, time);
+  function place(key: string, x: number, feet: number, size: number, action: Move = 'idle', time = 0, rank = 0, close = true, gods: readonly TrickMark[] = []) {
+    const actor = makeCast(key, rank, step, close, gods); setPose(actor, action, time);
     actor.root.scale.setScalar(size); actor.root.position.set(x, feet+size/2, 0);
     actors.add(actor.root); return actor.root;
   }
