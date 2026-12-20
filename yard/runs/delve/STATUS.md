@@ -1,14 +1,14 @@
 # delve: waiting
 
-Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 10 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 28 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 116.1 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
+Bill: 124.7 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 246 rows; 179 taken, 67 placed, 0 open, 0 red.
+Late notes: 246 rows; 219 taken, 27 placed, 0 open, 0 red.
 Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
-| A4 | running | 3 | again |  |  |  | - 06:35 Gate (yard check --stage A4 at 38bf22150, about 3 h 30 min): every gate passes but content.a |
+| A4 | gating | 3 | again | 17.5 h | its gate's measures: a job makes them before its checks read them |  | - 16:05: gate done at 038c650f6: every gate passes but content.act-seams (owner ask A4-seam-scenes). |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -46,6 +46,13 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A4's gate's measures (round 3) (process 2120197, since 2026-12-20T01:38:18.961Z; its log jobs/A4/r3/gate/a9769fa3e7b6.log)
+  job:A4: 0 of 3 chunks done; FAILED: 0 of 3 chunks done when this start ended
+    sim:cause: 0 of 4 chunks done; oldest running cause 0 (cause, seeds 1000003 to 1000031) for 54 s
+      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
+
 ## Measured gates
 
 - A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 2 changed only (player-cause: 1 made, 0 stood; strength: 106 made, 0 stood; strength-tiers: 106 made, 0 stood; census: 376 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 3 changed only (player-cause: 1 made, 0 stood; strength: 106 made, 0 stood; strength-tiers: 106 made, 0 stood; census: 376 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -64,11 +71,12 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 - A3 carried page.look-alike (advisory, round 3) to A6 as late note LN430: 107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-al
 - A3 carried players.growth-use (advisory, round 3) to A6 as late note LN431: untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's f
 
-## Open asks: 34 to the harness, 0 a stage must close, 18 with no stage named, 2 to the owner
+## Open asks: 36 to the harness, 0 a stage must close, 18 with no stage named, 3 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
 - A4-bread (to owner, about yard/games/delve/content/map.ts): LN28 asked for food and ore carried between fights. Ore is carried (the forge spends it); food is not: a rest is a stop of each act's map, w
+- A4-first-morning (to owner, about yard/games/delve/content/seeds.ts): LN464/LN477 are met as written: no card offer reads the deck. Rewards and the Trader draw from every common, uncommon and rare car
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -105,6 +113,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN450-holder (to harness, about yard/harness/ledger/rows.json): Row LN450 ("A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.") waits 
 - LN452-holder (to harness, about yard/harness/ledger/rows.json): Row LN452 ("Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the f
 - A4-preview (to harness, about yard/harness/ledger/rows.json): delve's half of LN446/LN457 and LN447/LN458 is built at A4 r2: the one function the damage preview and the fight share is games/delve/mech
+- A4-handoff-since (to harness, about yard/tools/art/handoff.ts): pnpm art:handoff run in a game's lane with --out the trunk's run folder (the folder the brief names) writes its since file in art-handof
+- A4-machine-browser (to harness, about yard/packages/shell/gfx/browser.ts): On this machine pnpm gfx --game delve cannot open its browser: the repository's Playwright (1.65.0, packages/shell) wants chr
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 

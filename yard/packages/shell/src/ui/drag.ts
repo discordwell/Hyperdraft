@@ -153,6 +153,17 @@ export class DragStore {
 /** The page's one drag. */
 export const drags = new DragStore();
 
+/** The drags under way, each its own way to be taken away (`cancelDrags`). */
+const live = new Set<() => void>();
+
+/**
+ * Takes every drag under way away, as a lost pointer does: a card lifted springs back and nothing is dropped. A layer
+ * opened over the page mid-drag calls it (the in-game wiki, wiki/Panel.tsx), so no drop lands on the page under it.
+ */
+export function cancelDrags(): void {
+  for (const c of [...live]) c();
+}
+
 /** What a drop did: the view took it (it sent an action or changed its local state), or nothing took it. */
 export type DropResult = "taken" | "none";
 
@@ -221,6 +232,7 @@ export function startDrag(opts: {
     });
   };
   const stop = () => {
+    live.delete(lost);
     window.removeEventListener("pointermove", move, { capture: true });
     window.removeEventListener("pointerup", up, { capture: true });
     window.removeEventListener("pointercancel", cancel, { capture: true });
@@ -259,6 +271,8 @@ export function startDrag(opts: {
   const other = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
   };
+  const lost = () => cancel(new Event("lost"));
+  live.add(lost);
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
     try {
