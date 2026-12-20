@@ -15,9 +15,11 @@ import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
+import { EXPLANATION } from "../ui/explain.ts";
+import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { kindOfPointer } from "./input.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -39,6 +41,12 @@ import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Panel.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+
+// A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
+setDragging(() => drags.get() !== null);
+// An explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx `Tips.wiki`): the chain closes, the panel
+// opens. Handed in here: the wiki's store imports the tooltips'.
+tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
@@ -372,7 +380,13 @@ export function App() {
         e.preventDefault();
         e.stopPropagation();
       }}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={(e) => {
+        // The browser's menu stays shut under a finger (a long press calls it up on some phones) and on a thing, a word or
+        // an explanation, whose right click holds an explanation (the kit's GRAMMAR.md rule 2: "A right click anywhere
+        // else is the browser's").
+        const t = e.target instanceof Element ? e.target : null;
+        if (inputKind() === "touch" || t?.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) != null) e.preventDefault();
+      }}
     >
       {layers}
     </div>
