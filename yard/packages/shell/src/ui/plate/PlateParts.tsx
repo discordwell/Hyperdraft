@@ -101,11 +101,14 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
 /** A chip's look: its glyph and what follows it, in the chip's ink, a dashed edge for a chip not yet true. */
 /**
  * On a phone a chip is tapped for its words: its box is a tap's size, the chip drawn in its middle, and it takes no more
- * of its row's height than its ink (the room above and below is given back), so a status row stands as on desk.
+ * of its row's height than its ink (the room above and below is given back), so a status row stands as on desk. The
+ * room given back lies over what stands next to it, so the box is drawn over it (positioned): regression (shell-mend,
+ * 2026-12-20; the bench's `screen.phone-press-size`): a plate's second row of statuses had its top 2 px under the
+ * health bar (positioned, so drawn over the chips' room), each chip 44x42 to a finger.
  */
 export function chipRoom(drawnHigh: number, labels: boolean): CSSProperties {
   const y = labels ? 0 : Math.max(0, (PHONE.tap - drawnHigh) / 2);
-  return { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
+  return { position: "relative", minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
 }
 
 export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; readonly label: string }) {
