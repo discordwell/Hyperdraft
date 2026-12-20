@@ -5,7 +5,9 @@
 import type { CardDef, CardFaceView, CardId, Observation } from "../../../packages/core/src/index.ts";
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
+import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
@@ -69,3 +71,15 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     done: (s) => s.step?.action.t === "endTurn",
   },
 ];
+
+const COMPILED = compileTerms(terms);
+
+/**
+ * The wiki page of one of the game's own things by the words its tooltip opens with (LN496, the owner 2026-12-19:
+ * "hovering over something should bring up a tooltip and clicking should bring up the wiki"): the first term its title
+ * says ("Bars 4" is `t:bar`), or null where it says none. Drawn as `data-thing` (shell-things' contract).
+ */
+export function thingPage(title: string): string | null {
+  const hit = findTerms(COMPILED, title)[0];
+  return hit === undefined ? null : `t:${hit.term.id}`;
+}

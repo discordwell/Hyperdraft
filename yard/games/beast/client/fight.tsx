@@ -973,7 +973,7 @@ export function figureLine(stand: "loose" | "cage" | "shut", x: { readonly frigh
  * the reference (round 1's first-timer, 2026-12-11: a click on the moth showed its tooltip and played nothing). Pointed
  * at, it is the thing pointed at (`onOver`): a card held shows what it would do aimed there.
  */
-export function FigureTip(props: { readonly box: Rect; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void }) {
+export function FigureTip(props: { readonly box: Rect; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string }) {
   const arrived = useArrived(props.id);
   const words = useSaid({ title: props.title, line: props.line }, { focusable: false });
   const over = props.onOver;
@@ -994,11 +994,11 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
   const box = { ...at(props.box), ...arrivedStyle(arrived) } as const;
   if (props.actionKey !== undefined && props.actionKey !== null)
     return (
-      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
+      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id, ...(props.thing === undefined ? {} : { "data-thing": props.thing }) }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
         <span />
       </ActionButton>
     );
-  return <div {...tip} data-figure-tip={props.id} aria-hidden="true" style={box} />;
+  return <div {...tip} data-figure-tip={props.id} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={box} />;
 }
 
 /**
@@ -1594,7 +1594,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const s = l.stands.get(t.figure)!;
         const e = things.find((x) => (x.uid as unknown as number) === t.uid);
         const c = caged.find((x) => x.uid === t.uid);
-        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} title={c.name} line={figureLine("shut", null)} />;
+        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} thing={`e:${c.enemy}`} title={c.name} line={figureLine("shut", null)} />;
         if (t.stand === "shut") return null;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
@@ -1602,7 +1602,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
         const moves = movesLine(e.enemy as string, played);
         const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} thing={`e:${e.enemy as string}`} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (

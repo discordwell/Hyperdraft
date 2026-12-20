@@ -22,6 +22,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
+import { thingPage } from "./wiki.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -144,12 +145,14 @@ export function Count(props: {
   const tip = useTip(props.tip);
   const labels = useSnap().shell.settings.labels;
   const title = useGlyphTitle(props.glyph);
+  // Its wiki page, by the term its title says (LN496; `data-thing`, shell-things' contract).
+  const thing = thingPage(props.tip.title);
   const tone = props.tone ?? "plain";
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = props.chip === true || tone !== "plain";
   const size = props.size ?? 18;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none" }}>
+    <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none" }}>
       <span
         className="display"
         data-tone={tone === "plain" ? undefined : tone}
@@ -806,7 +809,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
-    <span {...tip} {...CLEAR} data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
+    <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
       <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
       <Glyph name="forfeit" size={14} />
@@ -821,7 +824,7 @@ function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readon
   const line = props.owed ? `A dare lost as the last room cleared: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands at the start of your next turn.${matSaid(props.mat)}`;
   const tip = useTip({ title: props.owed ? "Forfeit owed" : "Forfeit due", line });
   return (
-    <span {...tip} data-forfeit={props.owed ? "owed" : "due"} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, ...WARN, border: "1.5px solid var(--chip-frame)" }}>
+    <span {...tip} data-thing="t:forfeit" data-forfeit={props.owed ? "owed" : "due"} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, ...WARN, border: "1.5px solid var(--chip-frame)" }}>
       <Glyph name="forfeit" size={14} />
       {props.n}
     </span>
