@@ -26,7 +26,7 @@ import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { nameBox, nameSteps, syllables } from "./name.ts";
+import { nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -397,8 +397,8 @@ export function Card(props: CardProps) {
   const sizes = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
   const startPx = f.text.length > 90 ? 11 : narrow ? 12 : 13;
   const start: Fit = { name: 0, text: phone ? Math.max(0, sizes.indexOf(Math.max(startPx, PHONE.rules))) : TEXT_SIZES.indexOf(startPx), art: 0, names: "under" };
-  const steps = nameSteps(narrow, f.title.trim().includes(" "));
-  const names = phone ? steps.filter((n) => n.px >= PHONE.text) : steps;
+  const words = f.title.trim().includes(" ");
+  const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
