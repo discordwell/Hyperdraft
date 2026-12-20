@@ -993,17 +993,17 @@
       }
     },
     "G1": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.outline 6 out, art.screens 7 out, art.vibrancy-and-busyness 1 out",
       "work": [
         "art-batch"
       ],
-      "run": "wf_653419ef-742",
-      "started": "2026-12-20T18:29:03.887Z",
-      "progress": "2026-12-20T18:29:03.887Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T19:36:12.776Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1016,19 +1016,23 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T18:29:03.887Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (4)"
+        ]
+      },
+      "follow": null
     },
     "G2": {
       "status": "pending",
