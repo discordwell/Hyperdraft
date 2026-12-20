@@ -2,14 +2,15 @@
 // ui/card/Card.tsx), on the game served: every word, thing and card offered on a fight and a reward keeps the rules
 // (the walker, gfx/explain.ts); a held explanation goes three deep and no further and a click in it opens the wiki
 // (the words fixture's trophy); a right click on an offered card shows the pack's upgraded faces, and a click still takes it;
-// a hand card is picked up by a click on a word in its text and played on a foe (the aim fixture, LN503); the hold key and
-// Escape. By a finger: explain.touch.spec.ts.
+// a hand card is picked up by a click on a word in its text and played on a foe (the aim fixture, LN503); the hold key,
+// Tab into the held explanation and Escape; during the foe's turn a right click reads and skips nothing. By a finger:
+// explain.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, opened, revision } from "./finger.ts";
+import { ACT_MS, fightWhere, moveOn, opened, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -183,6 +184,80 @@ test("by the keys: the hold key holds the focused thing's explanation; Escape cl
   await opened(page);
   await anyFight(page);
   expect(faultLines(await keysHold(page))).toEqual([]);
+});
+
+/** Whether the page is playing a replay (page.ts `data-busy`). */
+const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
+
+/** A point on the app's page away from the run bar and the hand: a left press there during a replay is a skip. */
+const skipPoint = (page: Page): Promise<Point> =>
+  page.evaluate(() => {
+    const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+    return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
+  });
+
+/** The turn moved on by END TURN, its replay playing on the held clock (`frozen=1`), where only skips or the clock end it. */
+async function foeTurn(page: Page): Promise<void> {
+  const end = await moveOn(page);
+  if (end === null) throw new Error("no control moves the fight on here");
+  await page.mouse.click(end.x, end.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
+}
+
+// Regression (the kit's shell-things verify r1, 2026-12-20): during the foe's turn every mouse press skipped the replay
+// and armed the swallow of its click, the right press too, which sends no click. The right click that held the trophy's
+// explanation skipped the turn (a press meant to read acted), and the swallow it left took the next click, so the first
+// click on a word in that explanation opened no page.
+test("during the foe's turn a right click holds an explanation and skips nothing, and the first click on a word in it opens the page", async ({ page }) => {
+  await opened(page, "hooks=1&motion=light&frozen=1");
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+  const bell = await fightWhere(page, () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null)).catch(() => null);
+  test.skip(bell === null, "the words fixture's trophy is not on this game's fight");
+  const away = await skipPoint(page);
+  await foeTurn(page);
+  const at = await centreOf(page, '[data-held="relic/bench_bell"]');
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await expect.poll(() => chain(page)).toEqual([{ depth: 1, title: "Bench Bell", held: true }]);
+  const steady = await centreOf(page, '[data-explain="1"] [data-in-word][data-term="steady"]');
+  await page.mouse.click(steady.x, steady.y);
+  await expect.poll(() => wikiPage(page), { message: "the first click on the word opens its page" }).toBe("t:steady");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
+  // One skip: had the right click been a skip too, this one would end the replay (store.ts `skip`: the first plays the
+  // rest faster, which the held clock does not move; the second ends it).
+  await page.mouse.click(away.x, away.y);
+  await page.waitForTimeout(400);
+  expect(await busy(page), "one skip, the right click's none").toBe("true");
+  await page.mouse.click(away.x, away.y);
+  await expect.poll(() => busy(page), { message: "the second skip ends the replay" }).toBe("false");
+});
+
+// Regression (shell-things verify r1; App.tsx since the shell's first build): a right press during the foe's turn armed
+// the swallow of a click that never came, and the swallow took the player's next click, on END TURN once the turn was over.
+test("a right click during the foe's turn leaves the next click its own: END TURN acts once the turn is over", async ({ page }) => {
+  await opened(page, "hooks=1&motion=light&frozen=1");
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+  await anyFight(page);
+  test.skip((await moveOn(page)) === null, "no control moves the fight on here");
+  const away = await skipPoint(page);
+  await foeTurn(page);
+  await page.mouse.click(away.x, away.y, { button: "right" });
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Escape");
+  // The turn plays out on the clock, with no press.
+  await page.evaluate(async () => {
+    const y = (window as unknown as Win).__yard;
+    for (let n = 0; n < 300 && !y.idle(); n++) await y.clock.advance(100);
+  });
+  await expect.poll(() => busy(page)).toBe("false");
+  const end = await moveOn(page);
+  test.skip(end === null, "the fight is over after one turn here");
+  const was = await revision(page);
+  await page.mouse.move(end!.x, end!.y);
+  await page.mouse.click(end!.x, end!.y);
+  await page.evaluate(() => (window as unknown as Win).__yard.clock.advance(100));
+  await expect.poll(() => revision(page), { timeout: ACT_MS, message: "the click on END TURN acts" }).toBeGreaterThan(was);
 });
 
 /** A hand card with a target whose words hold a term (the aim fixture's Strike: "Deal 6 damage."): its word's centre, and the foe's. */

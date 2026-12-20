@@ -226,6 +226,7 @@ export function App() {
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
+  /** The click of the mouse's press that skipped a replay goes nowhere: armed by that press, dropped by the next press. */
   const swallowClick = useRef(false);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
@@ -341,6 +342,11 @@ export function App() {
       aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
+        // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
+        // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right
+        // click during the foe's turn armed the swallow and no click came to spend it, so the next click, on a word in the
+        // explanation it held or on END TURN once the turn was over, did nothing.
+        swallowClick.current = false;
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
@@ -351,6 +357,10 @@ export function App() {
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           e.stopPropagation();
+          // A press of any button but the first reads or is the browser's: a right click holds the explanation of what it
+          // lands on (the kit's GRAMMAR.md rule 2) and skips nothing, as a finger's hold reads a chip during the foe's turn.
+          // Regression (shell-things verify r1): the right click that held the trophy's explanation also skipped the turn.
+          if (e.button !== 0) return;
           swallowClick.current = true;
           store.skip();
           return;
