@@ -117,13 +117,13 @@ function offWindow(page: Page, sel: string): Promise<string[]> {
 }
 
 /**
- * Every control a finger meets on the page (a button, a link, a tab) whose middle lies under another part, so a tap
- * there presses that part instead, or that runs past the window.
+ * Every control a finger meets on the page, or in the part `within` names (a button, a link, a tab), whose middle lies
+ * under another part, so a tap there presses that part instead, or that runs past the window.
  */
-function coveredControls(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+function coveredControls(page: Page, within = "body"): Promise<string[]> {
+  return page.evaluate((within) => {
     const out: string[] = [];
-    for (const el of document.querySelectorAll("button, a[href], [role=button], [data-control]")) {
+    for (const el of document.querySelectorAll(`:is(${within}) :is(button, a[href], [role=button], [data-control])`)) {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || cs.visibility === "hidden" || cs.pointerEvents === "none" || el.closest("[aria-hidden=true], [inert]") !== null) continue;
@@ -136,7 +136,7 @@ function coveredControls(page: Page): Promise<string[]> {
       out.push(`${name} under ${at.tagName} ${at.closest("[data-tip]")?.getAttribute("data-tip") ?? at.getAttribute("data-region") ?? ""}`);
     }
     return out;
-  });
+  }, within);
 }
 
 /**
@@ -232,7 +232,8 @@ test("a card reward on a small phone draws no word under 11 px", async ({ page }
 // at 750 by 340 and 800 by 360, and at 844 by 390 with CONTINUE or THE LAST RUN over NEW RUN, cut off by the title's
 // hidden overflow; the new run's BACK ran 5 px past the foot at 750 by 340.
 test("the title and the new run keep every control in the window, with a run to continue and without", async ({ page, browserName }) => {
-  test.setTimeout(240_000);
+  // Twelve page loads, some 15 s apiece on a busy machine.
+  test.setTimeout(480_000);
   const errors = watchErrors(page);
   const restart = async () => {
     await page.reload();
@@ -242,7 +243,7 @@ test("the title and the new run keep every control in the window, with a run to 
   await page.goto("index.html?hooks=1");
   await hooks(page, (h) => h.ready());
   const f = await finger(page, browserName);
-  for (const kept of [null, ["turn-start"], ["screen:over"]] as const) {
+  for (const kept of [null, ["turn-start"], ["screen:won"]] as const) {
     await page.evaluate(() => localStorage.clear());
     if (kept !== null) await loadFrame(page, kept, { save: true });
     for (const size of [{ width: 750, height: 340 }, { width: 800, height: 360 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
@@ -584,7 +585,8 @@ test.describe("the fight on a phone", () => {
       await page.waitForTimeout(200);
     }
     await expect(page.locator("[data-scry-out]")).not.toHaveCount(0);
-    expect(await coveredControls(page)).toEqual([]);
+    // The panel is modal: the hand, the piles and END TURN lie under it until the scry is done, by design.
+    expect(await coveredControls(page, "[data-region=scry-panel]")).toEqual([]);
     await tap(f, await centre(page, "[data-region=scry-panel] button[data-action-key]"));
     await settle(page);
     const pending = await page.evaluate(() => (window as unknown as { __yard: { observation(): { screen: { pending?: { choice: string } | null } } } }).__yard.observation().screen.pending?.choice ?? "none");
