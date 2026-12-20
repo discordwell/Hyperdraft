@@ -21,6 +21,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -116,6 +117,14 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard" } as const;
 const DIAL = { r: 24, from: 210, to: -30 } as const;
 
 /**
+ * On a phone, the gauge's name with Names on stands on the dial's face under the needle's pin, in the needle's ink, as a
+ * gauge's maker prints it: the gauge keeps its place's width. Regression (last-train-phone verify r2, labels.mjs at 844,
+ * 800 and 750 in Chromium and WebKit): beside the count the name made the gauge 138 px wide in its 92, so it ran 11 px
+ * off the window's left edge and over the draw pile, and the name was cut to "ENER".
+ */
+const DIAL_NAME: CSSProperties = { position: "absolute", left: 0, right: 0, top: 32, display: "flex", justifyContent: "center", color: "var(--game-needle)", pointerEvents: "none" };
+
+/**
  * The energy as the boiler's pressure gauge (packet section 5, L61): a dial whose needle stands at the energy left of a
  * full boiler, and the count beside it. Blank until the fight's first turn has folded in.
  *
@@ -126,6 +135,9 @@ const DIAL = { r: 24, from: 210, to: -30 } as const;
  */
 function Gauge(props: { readonly n: number | null; readonly full: number }) {
   const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "The boiler's pressure: what you have left this turn to play cards and lay them on flatcars." });
+  const form = useForm();
+  const labels = useSnap().shell.settings.labels;
+  const phoneNamed = form === "phone" && labels;
   const share = props.n === null ? 0 : Math.max(0, Math.min(1, props.n / Math.max(1, props.full)));
   const deg = DIAL.from + (DIAL.to - DIAL.from) * share;
   const c = 28;
@@ -137,13 +149,18 @@ function Gauge(props: { readonly n: number | null; readonly full: number }) {
           <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
           <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
         </svg>
+        {phoneNamed && (
+          <span data-dial-name="" style={DIAL_NAME}>
+            <NameUnder of="energy" name="Energy" />
+          </span>
+        )}
         <svg data-needle="" width={56} height={56} viewBox="0 0 56 56" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${c}px ${c}px`, transform: `rotate(${-deg}deg)`, willChange: "transform" }}>
           <line x1={c} y1={c} x2={c + DIAL.r - 6} y2={c} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
           <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
         </svg>
       </span>
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.energy}>{props.n}</span>}
-      <NameUnder of="energy" name="Energy" />
+      {!phoneNamed && <NameUnder of="energy" name="Energy" />}
     </span>
   );
 }

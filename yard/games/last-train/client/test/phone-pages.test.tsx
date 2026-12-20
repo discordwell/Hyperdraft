@@ -532,4 +532,31 @@ describe("what a finger reads on a phone (verify r2)", () => {
         expect(boxOf(sheet[0]!).x, where).toBe(MONEY_ROOM);
       }
   });
+
+  // Regression (last-train-phone verify r2, labels.mjs at 844, 800 and 750 in Chromium and WebKit): with Settings > Names
+  // on, the gauge's name stood beside its count, the gauge 138 px wide in its 92 px place: 11 px off the window's left,
+  // over the draw pile, the name cut to "ENER".
+  it("prints the gauge's name on its dial with Names on, so the gauge keeps its place's width", () => {
+    const names = (s: Parameters<NonNullable<Parameters<typeof drawnAt>[4]>>[0]) => s.setSettings({ labels: true });
+    // The gauge's markup: from its tooltip's anchor to the end of its count.
+    const gaugeOf = (markup: string): string => {
+      const at = markup.search(/<span [^>]*aria-label="Energy( \d+)?"/);
+      expect(at).toBeGreaterThan(0);
+      return markup.slice(at, markup.indexOf("</span></span>", markup.indexOf(`data-value-of="${VALUE.energy}"`, at)) + 7);
+    };
+    for (const size of PHONES) {
+      const where = `${size.w}x${size.h}`;
+      const g = gaugeOf(onPhone("fight", size, "touch", names).markup);
+      // The name inside the dial's own box (56 by 44), before the needle; nothing after the count.
+      const dial = g.indexOf("width:56px;height:44px");
+      const name = g.indexOf('data-label-of="energy"');
+      expect(dial, where).toBeGreaterThan(0);
+      expect(name, where).toBeGreaterThan(dial);
+      expect(name, where).toBeLessThan(g.indexOf("data-needle"));
+      expect(g.slice(g.indexOf(`data-value-of="${VALUE.energy}"`)).includes("data-label-of"), where).toBe(false);
+    }
+    // The desk's gauge names it beside the count, as before.
+    const desk = gaugeOf(drawnAt("fight", { w: 1440, h: 900 }, "desk", "mouse", names).markup);
+    expect(desk.indexOf('data-label-of="energy"')).toBeGreaterThan(desk.indexOf(`data-value-of="${VALUE.energy}"`));
+  });
 });
