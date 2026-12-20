@@ -14,10 +14,13 @@ import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
+import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, TEXT_LEAST } from "../phone/rect.tsx";
+import { phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { seamPictures } from "../pages.tsx";
+import { pageObs } from "../shape.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -324,6 +327,61 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     expect(checked).toBeGreaterThan(10);
   });
 
+  // Regression (last-train-phone verify r1, frames.mjs at every phone size): two tooltips the game draws were 40 px tall:
+  // the water tower's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
+  it("stands the water tower's heal and the hook's cards a finger's size", () => {
+    for (const size of PHONES) {
+      const rest = overOnPhone("rest-fight", size);
+      const healed = [...rest.matchAll(/<span [^>]*>/g)].map((m) => m[0]).filter((t) => (attr(t, "data-tip") ?? "").startsWith("Healed"));
+      expect(healed.length, `${size.w}x${size.h}`).toBe(1);
+      expect(Number(styleOf(healed[0]!, "min-height")?.replace("px", "") ?? 0), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
+      const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
+      expect(hook.length, `${size.w}x${size.h}`).toBe(1);
+      const r = boxOf(hook[0]!);
+      expect(Math.min(r.w, r.h), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
+    }
+  });
+
+  // Regression (last-train-phone verify r1, seam.mjs in Chromium and WebKit): the act seam's words stood in a column
+  // centred in a window that hid what spilled, so a long line ran off its top and bottom, out of reach, and CONTINUE
+  // stood over the last line (seam-1-3 at 844 by 390: the speaker wholly hidden, the first line cut).
+  it("keeps every word of a scene in reach on a phone: its lines in a box a finger scrolls, CONTINUE apart from them", () => {
+    const seams = scripted.filter((f) => f.id.startsWith("seam")).map((f) => f.id);
+    expect(seams.length).toBeGreaterThan(0);
+    for (const id of seams)
+      for (const size of PHONES) {
+        const markup = overOnPhone(id, size);
+        const where = `${id} ${size.w}x${size.h}`;
+        const lines = markup.indexOf("data-scene-lines");
+        expect(lines, where).toBeGreaterThan(0);
+        // The nearest box round the lines that holds them scrolls; CONTINUE is not inside it.
+        const open = [...markup.slice(0, lines).matchAll(/<div [^>]*>/g)].map((m) => m[0]).reverse().find((t) => styleOf(t, "overflow-y") !== undefined || styleOf(t, "overflow") !== undefined);
+        expect(open === undefined ? undefined : (styleOf(open, "overflow-y") ?? styleOf(open, "overflow")), where).toBe("auto");
+        const scroller = markup.lastIndexOf(open!, lines);
+        const goOn = markup.indexOf('data-control="scene-continue"');
+        expect(goOn, where).toBeGreaterThan(0);
+        // CONTINUE comes after the scroller's own close: count the divs opened and shut between them.
+        const between = markup.slice(scroller, goOn);
+        expect((between.match(/<div[ >]/g) ?? []).length, where).toBeLessThanOrEqual((between.match(/<\/div>/g) ?? []).length);
+      }
+  });
+
+  it("fits every act seam's words beside its picture at the kit's phones, its words at 14 px or more, CONTINUE under them", () => {
+    for (const f of scripted.filter((x) => x.id.startsWith("seam")))
+      for (const size of PHONE_SIZES) {
+        const { model } = onPhone(f.id, size, "touch");
+        const panel = phoneSeamPanel(size);
+        const s = phoneSceneLayout(panel, seamPictures(pageObs(model)).map((p) => p.lines));
+        const where = `${f.id} ${size.w}x${size.h}`;
+        expect(s.fits, where).toBe(true);
+        expect(s.px, where).toBeGreaterThanOrEqual(14);
+        expect(s.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
+        expect(s.go.h, where).toBeGreaterThanOrEqual(TAP);
+        expect(s.words.y + s.words.h, where).toBeLessThanOrEqual(s.go.y);
+        expect(s.go.y + s.go.h, where).toBeLessThanOrEqual(panel.h);
+      }
+  });
+
   // Regression (last-train-phone verify r1, plate3.mjs in WebKit): with a card held for a foe aboard a flatcar, the
   // sheet covers most of its ring, and a tap on the middle of its plate met the plate's Strength chip and opened it.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {
@@ -344,14 +402,9 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     }
   });
 
-  // Regression (last-train-phone verify r1, frames.mjs at every phone size): the cards on the Hangman's hook were a
-  // tooltip a finger opens, 40 px tall.
-  it("stands the hook's cards a finger's size", () => {
-    for (const size of PHONES) {
-      const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
-      expect(hook.length, `${size.w}x${size.h}`).toBe(1);
-      const r = boxOf(hook[0]!);
-      expect(Math.min(r.w, r.h), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
-    }
+  // The shop's way back from the open deck is the harness's (harness-mend, page.ts WAY_BACK): [data-control="back"].
+  it("marks the way back from the shop's open deck as the harness reads it", () => {
+    for (const size of PHONES) expect(tagsWith(onPhone("shop-remove", size, "touch").markup, { "data-control": "back" }).length, `${size.w}x${size.h}`).toBe(1);
+    expect(tagsWith(drawnAt("shop-remove", { w: 1440, h: 900 }, "desk").markup, { "data-control": "back" }).length).toBe(1);
   });
 });

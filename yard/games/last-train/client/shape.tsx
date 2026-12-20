@@ -322,8 +322,11 @@ export const DROP = {
   flatcar: (flatcar: number): string => `flatcar:${flatcar}`,
 } as const;
 
-/** Named controls (`data-control`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "remove-back" } as const;
+/**
+ * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
+ * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
+ */
+export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {

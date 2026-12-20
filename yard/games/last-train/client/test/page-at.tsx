@@ -10,7 +10,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -66,6 +66,19 @@ export function redraw(store: Store<Shape>, size: Size, form: Form = "phone"): {
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
   return { markup, model: store.getSnapshot().model as unknown as Model, box };
 }
+
+/** The page a store is at now with what stands over it (`Views.over`: an act seam, a water stop's note), on a box of `form`. */
+export function redrawOver(store: Store<Shape>, size: Size, form: Form = "phone"): string {
+  const box = boxAt(size, form);
+  const model = store.getSnapshot().model as unknown as Model;
+  const over = client.views.over?.(model) ?? null;
+  const send = sendOf(store as unknown as Store<GameShape>);
+  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send })];
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, ...layers)));
+}
+
+/** A frame drawn on a phone's box with what stands over its page. */
+export const overOnPhone = (id: string, size: Size, kind: InputKind = "touch"): string => redrawOver(drawnAt(id, size, "phone", kind).store, size);
 
 /** A frame drawn on a phone's box. */
 export const onPhone = (id: string, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void) => drawnAt(id, size, "phone", kind, then);

@@ -33,6 +33,8 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace }
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf } from "./said.ts";
 import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
+import { TAP as PHONE_TAP } from "./phone/rect.tsx";
+import { PhoneScenePanel } from "./phone/scene.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -763,8 +765,11 @@ export function SeamOver(props: Props) {
   const picture = pictures[n];
   if (picture === undefined) return null;
   const { w, h } = props.box.size;
-  const rect = props.box.form === "phone" ? phoneSeamPanel(props.box.size) : { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+  const onGo = () => props.send({ kind: "local", msg: { t: "seam" } });
+  // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
+  if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
 }
 
 /** The rest's note over a page: its name as the page says it (`data-page-over`). */
@@ -796,7 +801,8 @@ export function RestOver(props: Props) {
   const place: CSSProperties = note === null ? { left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h } : { left: note.x, top: note.y, width: note.w, maxHeight: note.h, overflowY: "auto", boxSizing: "border-box" };
   return (
     <div data-region="rest-over" className="col" style={{ position: "absolute", ...place, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)", ...(note === null ? {} : { justifyContent: "flex-start", padding: "10px 14px", gap: 8 }) }}>
-      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
+      {/* On a phone a finger's size (regression, last-train-phone verify r1: 40 px tall, a tooltip a finger opens). */}
+      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)", ...(note === null ? {} : { minHeight: PHONE_TAP }) }}>
         <Glyph name="water" size={40} />
         <span>+{heal}</span>
       </span>

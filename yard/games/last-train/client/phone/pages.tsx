@@ -9,6 +9,8 @@
 // at 12 px; a row of cards wider than its room scrolls sideways by finger. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { captionNeed } from "./fight.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 
@@ -242,6 +244,41 @@ export function phoneRestNote(size: Size): Rect {
 /** The act seam's picture panel on a phone: the box under the bar, inside the sides. */
 export function phoneSeamPanel(size: Size): Rect {
   return { x: SIDE, y: BAR_H + GAP, w: size.w - 2 * SIDE, h: size.h - FOOT - BAR_H - GAP };
+}
+
+/**
+ * A scene in its panel on a phone: the picture's shares of the panel's width, largest first; the words' sizes, the
+ * speaker's beside each (the phone's least or more); the room round the words and CONTINUE's row under them.
+ */
+export const PHONE_SCENE = { shares: [0.58, 0.5, 0.42, 0.34, 0.26], px: [{ px: 16, name: 13 }, { px: 14, name: 12 }], pad: SIDE, gap: 8 } as const;
+
+/** The parts of a scene's panel on a phone, relative to the panel: the picture, the words, CONTINUE's row. */
+export type PhoneSceneLayout = { readonly picture: Rect; readonly words: Rect; readonly go: Rect; readonly px: number; readonly namePx: number; readonly fits: boolean };
+
+/**
+ * A scene's panel on a phone (`panel`, from `phoneSeamPanel`): the picture at the left, as large a share as leaves every
+ * picture's words (`lines`, one list a picture, so the picture stands still from page to page) whole beside it at 16
+ * px, else 14; its words in a column at the right that a finger scrolls where they still do not fit (`fits` false), and
+ * CONTINUE in a row under them, never over them.
+ * Regression (last-train-phone verify r1, seam.mjs): the shell's scene window gave the picture 58% and centred the words
+ * in a column that hid what spilled; a long line ran off its top and bottom out of reach, under CONTINUE.
+ */
+export function phoneSceneLayout(panel: Pick<Rect, "w" | "h">, lines: readonly (readonly Said[])[]): PhoneSceneLayout {
+  const s = PHONE_SCENE;
+  const at = (share: number, px: number, name: number, fits: boolean): PhoneSceneLayout => {
+    const pw = Math.round(panel.w * share);
+    const x = pw + s.pad;
+    const w = panel.w - x - s.pad;
+    const go: Rect = { x, y: panel.h - s.pad - TAP, w, h: TAP };
+    return { picture: { x: 0, y: 0, w: pw, h: panel.h }, words: { x, y: s.pad, w, h: go.y - s.gap - s.pad }, go, px, namePx: name, fits };
+  };
+  for (const share of s.shares)
+    for (const { px, name } of s.px) {
+      const l = at(share, px, name, true);
+      if (lines.every((x) => captionNeed(x, l.words.w, px, name) <= l.words.h)) return l;
+    }
+  const last = s.px[s.px.length - 1]!;
+  return at(s.shares[s.shares.length - 1]!, last.px, last.name, false);
 }
 
 // ---- the deck's drawer --------------------------------------------------------------------------------------------------
