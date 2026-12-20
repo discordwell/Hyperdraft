@@ -1108,3 +1108,80 @@
 {"at":"2026-12-20T10:24:44.798Z","key":"stated|T6|r5|2026-12-20T10:24:44.798Z","event":"gate","stage":"T6","round":5,"faults":["kept.changed docs/yard/only-skating/style/draft-1.md","kept.changed docs/yard/only-skating/style/draft-2.md","kept.changed docs/yard/only-skating/style/draft-codex.md","kept.changed docs/yard/only-skating/style/references.json","kept.changed yard/games/only-skating/art/tables.ts","kept.changed yard/games/only-skating/client/standins.tsx","kept.changed yard/games/only-skating/client/views.tsx","kept.changed yard/games/only-skating/client/vitest.config.ts","kept.changed yard/games/only-skating/game.json","kept.changed yard/games/only-skating/style/poses.json"],"then":"no round: the session states each in a line, and the next advance reads the end again"}
 {"at":"2026-12-20T10:24:44.798Z","key":"note-taken|LN630","event":"note","row":"LN630","state":"taken","by":["T6 r5 p0"]}
 {"at":"2026-12-20T10:24:44.798Z","key":"note-taken|LN633","event":"note","row":"LN633","state":"taken","by":["T6 r5 p0"]}
+{"at":"2026-12-20T10:25:37.399Z","key":"note|LN637","event":"note","row":"LN637","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-20T10:25:37.399Z","key":"note|LN638","event":"note","row":"LN638","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-20T10:25:37.399Z","key":"note|LN639","event":"note","row":"LN639","by":"maintainer","what":"appended to late-notes.md","placed":"G1"}
+{"at":"2026-12-20T10:25:37.399Z","key":"stated-read|T6|r5|2026-12-20T10:25:37.399Z","event":"gate","stage":"T6","round":5,"end":"merged","faults":["push.no-renew"]}
+{"at":"2026-12-20T10:25:37.399Z","key":"cell|T6|r5|art.hue-spread","event":"cell","stage":"T6","round":5,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T10:25:37.399Z","key":"cell|T6|r5|art.public-paths","event":"cell","stage":"T6","round":5,"check":"art.public-paths","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T10:25:37.399Z","key":"cell|T6|r5|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":5,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T10:25:37.399Z","key":"gate|T6|r5","event":"gate","stage":"T6","round":5,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-20T10:25:37.399Z","key":"listed|waiting|T6|r5","event":"listed","stage":"T6","round":5,"waiting":[{"what":"The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint.","asks":["T6-kept-result"]},{"what":"Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens.","asks":["T6-look-near"]}]}
+{"at":"2026-12-20T10:25:37.399Z","key":"ceiling|look-fix|T6|r5","event":"ceiling","stage":"T6","round":5,"loop":"look-fix","mode":"stop waiting","then":"Its one fix round is spent (LN377, LN385): open defects go to the page, worst first. A defect that blocks play is a gate."}
+{"at":"2026-12-20T10:25:37.399Z","key":"listed|defects|T6|r5","event":"listed","stage":"T6","round":5,"defects":["Findings 1 to 3 wait for the fixer: the Last Park's joint lines, her changes in a fight, the Receiver's outline.","The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint. (waits on ask T6-kept-result)","Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens. (waits on ask T6-look-near)"]}
+{"at":"2026-12-20T10:25:37.399Z","key":"merge|T6|r5","event":"merge","stage":"T6","round":5,"commit":"f3482e2177b56b7552c3a5309b768aad1e173897","outcome":"listed"}
+{"at":"2026-12-20T10:25:37.399Z","key":"referee-carried|T6|r5|3","event":"referee","stage":"T6","round":5,"note":"LN637","placed":"T3","what":"Finding 4. The offer's words are the pack's stand-ins and three sit badly: the home offers 'the Carver: Speed' where the story has Wheels ask the Kick to be fast; the Catch's blessing is named Grip, which is also the count beside the line (LN600); its text says '1 Hold'. Which gift is which god's, and its words, are the rules'."}
+{"at":"2026-12-20T10:25:37.399Z","key":"referee-carried|T6|r5|4","event":"referee","stage":"T6","round":5,"note":"LN638","placed":"T7","what":"Finding 5. The look's stand-in spots mark a Ramp with spin's arrow, a Floor with Hands and a Stair and a Gap with flip (screens 1 and 4), where story 6.9 proposes ramp for flip, floor for spin, stairs and gaps for Hands; flip's symbol is a halfpipe, so a ramp under spin's arrow is the confusion LN617 names. The slice draws a spot's kinds from the pack. And Act 2's drop ships stand behind the Greedygut in the composed fight, so that screen shows none."}
+{"at":"2026-12-20T10:25:37.399Z","key":"referee-carried|T6|r5|5","event":"referee","stage":"T6","round":5,"note":"LN639","placed":"G1","what":"Finding 6. No composed screen holds the Receiver's fight, the true last boss (LN620), and at 1.95 of a trooper it is the tallest figure the stage must fit. And Act 2's offer will set the Kick's eyes in the dark over hands that hold things out, near research row look-27 (a dealer's eyes in the dark): keep it a scatter of many eyes, never a pair over two hands."}
+{"at":"2026-12-20T10:25:37.399Z","key":"referee-superseded|T6|r5","event":"referee","stage":"T6","round":5,"what":"the referee lists of rounds before 5 are not carried: round 5's referee read the whole result again"}
+{"at":"2026-12-20T10:25:37.399Z","key":"ready|T3|r5|p0","event":"ready","stage":"T3","round":5,"part":0,"work":"several","role":"again"}
+{"at":"2026-12-20T10:25:37.399Z","key":"trunk|T3|r5|p0|launch","event":"trunk","stage":"T3","round":5,"part":0,"when":"launch","from":"b8bf84d27ec89d3ed60f69ba36779969291e0bca","to":"76be3568ba7946df624160d8322cff3e6436ac25"}
+{"at":"2026-12-20T10:30:40.497Z","key":"started|T3|r5|p0|wf_5bc57f58-d83","event":"started","stage":"T3","round":5,"part":0,"work":"several","run":"wf_5bc57f58-d83"}
+{"at":"2026-12-20T12:42:55.537Z","key":"result|T3|r5|p0","event":"result","stage":"T3","round":5,"part":0,"work":"several","result":"results/T3/r5/p0.json"}
+{"at":"2026-12-20T12:42:55.537Z","key":"hours|T3|r5|p0","event":"agent-hours","stage":"T3","round":5,"hours":2.2017358333333332,"from":"the workflow's wall time"}
+{"at":"2026-12-20T12:42:55.537Z","key":"model-runs|T3|r5|p0","event":"model-runs","stage":"T3","round":5,"runs":1}
+{"at":"2026-12-20T12:42:55.537Z","key":"judge|T3|r5","event":"gate","stage":"T3","round":5,"waits":"the session's judgment","gate":"the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them"}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN391","event":"note","row":"LN391","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN393","event":"note","row":"LN393","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN396","event":"note","row":"LN396","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN397","event":"note","row":"LN397","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN398","event":"note","row":"LN398","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN406","event":"note","row":"LN406","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN508","event":"note","row":"LN508","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN504","event":"note","row":"LN504","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN510","event":"note","row":"LN510","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN511","event":"note","row":"LN511","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN512","event":"note","row":"LN512","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN514","event":"note","row":"LN514","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN515","event":"note","row":"LN515","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN528","event":"note","row":"LN528","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN529","event":"note","row":"LN529","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN531","event":"note","row":"LN531","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN530","event":"note","row":"LN530","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN532","event":"note","row":"LN532","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN539","event":"note","row":"LN539","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN542","event":"note","row":"LN542","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN544","event":"note","row":"LN544","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN546","event":"note","row":"LN546","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN558","event":"note","row":"LN558","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN581","event":"note","row":"LN581","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN559","event":"note","row":"LN559","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN582","event":"note","row":"LN582","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN561","event":"note","row":"LN561","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN583","event":"note","row":"LN583","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN584","event":"note","row":"LN584","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN563","event":"note","row":"LN563","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN565","event":"note","row":"LN565","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN585","event":"note","row":"LN585","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN586","event":"note","row":"LN586","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN587","event":"note","row":"LN587","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN588","event":"note","row":"LN588","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN573","event":"note","row":"LN573","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN589","event":"note","row":"LN589","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN574","event":"note","row":"LN574","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN590","event":"note","row":"LN590","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN576","event":"note","row":"LN576","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN601","event":"note","row":"LN601","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN603","event":"note","row":"LN603","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN623","event":"note","row":"LN623","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN605","event":"note","row":"LN605","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN608","event":"note","row":"LN608","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN618","event":"note","row":"LN618","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN626","event":"note","row":"LN626","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN627","event":"note","row":"LN627","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN632","event":"note","row":"LN632","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN634","event":"note","row":"LN634","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN635","event":"note","row":"LN635","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN636","event":"note","row":"LN636","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN637","event":"note","row":"LN637","state":"taken","by":["T3 r5 p0"]}
+{"at":"2026-12-20T12:42:55.537Z","key":"note-taken|LN638","event":"note","row":"LN638","state":"taken","by":["T3 r5 p0"]}

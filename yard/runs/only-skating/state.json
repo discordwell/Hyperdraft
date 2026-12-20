@@ -125,7 +125,7 @@
       "follow": null
     },
     "T6": {
-      "status": "gating",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "amend-packet",
@@ -135,13 +135,13 @@
       ],
       "run": "wf_2ef15284-f47",
       "started": "2026-12-20T04:34:23.734Z",
-      "progress": "2026-12-20T10:24:44.798Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-20T10:25:37.399Z",
+      "merged": "f3482e2177b56b7552c3a5309b768aad1e173897",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "a line the session states: its checks passed and its end asks for a reason that changes no file",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
@@ -159,9 +159,9 @@
       "listed": {
         "bands": [],
         "defects": [
-          "Nearness to the yard's other looks has no harness measure, so LN526 (5) is read by hand, and by hand the kept look is under the line to last-train on both readings. (waits on ask T6-look-near)",
-          "The stage's end will fault the three drafts' code under yard/games/only-skating/look/ as outside the lane's paths. (waits on ask T6-look-paths)",
-          "The look is not on the shell's stage yet: every trick is one blend, the shell's own colours sit over the look, and bloom and grain are left out. (waits on ask T6-cinema-pose, T6-cinema-colours, T6-cinema-pass)"
+          "Findings 1 to 3 wait for the fixer: the Last Park's joint lines, her changes in a fight, the Receiver's outline.",
+          "The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint. (waits on ask T6-kept-result)",
+          "Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens. (waits on ask T6-look-near)"
         ],
         "pictures": [],
         "advisories": []
@@ -170,7 +170,7 @@
       "carried": []
     },
     "T3": {
-      "status": "pending",
+      "status": "gating",
       "round": 5,
       "part": 0,
       "role": "again",
@@ -178,15 +178,15 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:37:31.483Z",
+      "run": "wf_5bc57f58-d83",
+      "started": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T12:42:55.537Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -495,7 +495,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4, T6",
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
