@@ -513,77 +513,77 @@
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 99f5eacfa2592d51, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is 99f5eacfa2592d51, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 39a8297afd155954, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is 39a8297afd155954, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 84636afeef3892df, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is 84636afeef3892df, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is 2bd62ee845e09aa4, this build's is bad5f37673e16063"
+    "unread": "its content hash is 2bd62ee845e09aa4, this build's is 023e4e5f12ddb602"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the run runlog.jsonl",
     "fights": 0,
-    "unread": "its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff"
+    "unread": "its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc"
    },
    {
     "run": "the walk run-hard-1000773 (results/T5/r4/p0/looker-screen.md), by the expert",
@@ -1378,10 +1378,10 @@
    }
   ]
  },
- "contentHash": "92474a15d956e4ff",
+ "contentHash": "05281fa09dac25fc",
  "making": {
   "version": 1,
-  "mode": "full",
+  "mode": "changed",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -1397,8 +1397,8 @@
   ]
  },
  "code": {
-  "engineHash": "2c0327c3fb86ef48",
-  "playerHash": "ba4aa3a152238fd6",
+  "engineHash": "a34f59c696f60be1",
+  "playerHash": "4aaa0ad11d744623",
   "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionKey, actionText as renderAction, andList, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
+import { actionKey, actionText as renderAction, andList, buildExampleState, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 /** An example the wiki shows: an encounter's (the first game's `Example` is a `ModuleExample` with no module check or action), or a run's. */
@@ -135,7 +135,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     }
     case "buyCard": {
       const s = before?.screen;
-      const slot = s?.screen === "fence" ? s.stock.cards[a.at] : undefined;
+      const slot = s?.screen === "fence" ? cardsForSale(s.stock)[a.at]?.slot : undefined;
       return `Buy the Fence's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
     }
     case "buyRelic": {

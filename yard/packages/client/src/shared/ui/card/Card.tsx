@@ -17,6 +17,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
+import { PHONE } from "../../layout/phone.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
@@ -25,6 +26,7 @@ import { words } from "../../theme/symbols.ts";
 import { Sym, chipColours } from "../Sym.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { useTapPad } from "../TapPad.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
@@ -56,6 +58,12 @@ export type CardProps = {
    */
   readonly typeWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
+  /**
+   * The least rules text size, in pixels: the phone form's 12 (DESIGN 1.1 sizes). Past it the art strip gives the text
+   * its height instead. Absent, the text steps down to 11 as SPEC 5.6 says. The type tag's least size follows it, as
+   * PHONE.text to PHONE.rules: a face drawn at k on a phone passes PHONE.rules / k, and its tag draws at PHONE.text.
+   */
+  readonly textFloor?: number | undefined;
   readonly style?: CSSProperties | undefined;
   /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
   readonly marks?: CardMarks | undefined;
@@ -132,9 +140,14 @@ function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt"
 function PairedTab(props: { readonly bottom: number; readonly size: number }) {
   const w = words("link");
   const tip = useTip(w, { focusable: false });
+  // On a phone, where the face takes no tap of its own (a raised card), the mark is tapped as a tap's size; inside a hand
+  // card the pad is not drawn (theme/css.ts). Regression (unit hermark-phone, verify r2): pressed in 23 by 17. The mark
+  // is placed already (.enc-paired), so only the pad is added.
+  const pad = useTapPad(true);
   return (
     <span {...tip} className="enc-paired" data-paired-tab="true" role="img" aria-label={`${w.title}. ${w.line}`} style={{ bottom: props.bottom, ...({ "--cut": "var(--band)" } as object) }}>
       <Sym name="link" size={props.size} />
+      {pad.node}
     </span>
   );
 }
@@ -284,12 +297,13 @@ export function Card(props: CardProps) {
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
-  const start: Fit = { name: 0, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const sizes = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide).filter((px, i) => i === 0 || px >= (props.textFloor ?? 0));
+  const start: Fit = { name: 0, text: Math.min(sizes.length - 1, f.text.length > 90 ? (narrow ? 1 : 2) : 0), art: 0 };
   const names = nameSteps(narrow, f.name.trim().includes(" "));
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
-  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${props.was?.text ?? ""}|${w}|${h}|${paired}|${fonts}`;
+  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${props.was?.text ?? ""}|${w}|${h}|${paired}|${fonts}|${sizes.length}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -297,7 +311,7 @@ export function Card(props: CardProps) {
     const name = nameRef.current;
     const text = textRef.current;
     if (name === null || text === null) return;
-    const texts = narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide;
+    const texts = sizes;
     let next: Fit = now;
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
@@ -320,7 +334,7 @@ export function Card(props: CardProps) {
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const nameSize = nameStep.px;
-  const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
+  const textSize = sizes[now.text]!;
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
   const knocked = props.playable === false;
@@ -423,7 +437,8 @@ export function Card(props: CardProps) {
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (typeWord || props.temporary === true) && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
-            <span className="display enc-type-tag" style={BAR[f.type]}>
+            // Regression (unit hermark-phone, mend r1): a reward's faces at 750 by 340 drew "attack" at 10.6 px.
+            <span className="display enc-type-tag" style={props.textFloor === undefined ? BAR[f.type] : { ...BAR[f.type], fontSize: `max(var(--fs-2xs), ${(props.textFloor * PHONE.text) / PHONE.rules}px)` }}>
               {typeTag}
             </span>
           )}
@@ -493,12 +508,12 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly textFloor?: number | undefined }) {
   const { w, h } = skin.card.wide;
   return (
     <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} textFloor={props.textFloor} />
       </div>
     </div>
   );

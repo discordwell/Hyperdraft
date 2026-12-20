@@ -15,7 +15,7 @@ import { FED_WORDS, countWords } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
-import { atPoint, keptData } from "./keepsakes.ts";
+import { atPoint, faceTiers, keptData } from "./keepsakes.ts";
 import { digAt, sizeAt } from "./tiers.ts";
 
 /** A tier's name: wood to roots-metal, then "roots-metal +N" past it. */
@@ -62,8 +62,8 @@ const STONE: Tier = 1;
 
 /**
  * What a card's words need to know beside its op: whether it is a spike, what its number grows by at each fire,
- * whether it moves beside the course after its Work, the cards an edge is (Temper's word), and the starter's tier, above
- * which an edge is worked (Temper's count).
+ * whether it moves beside the course after its Work, the cards an edge is (Temper's word), and the starter's tier, which
+ * the edges Temper counts clear under `temperBar` "raised".
  */
 export type Say = {
   readonly spike: boolean;
@@ -145,17 +145,23 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A3 r1 (LN159: a rule every card of its kind follows is the keyword's; Light the Room's words were 67, a light's
       // shy alone 18): the meadow's shy (T5 r3 looker-first-timer F1; ask T7-lamp-words, its condition) is said by the
       // keywords "lit" and "meadow" every light's words show (client/index.tsx), so a light's face says only that it lights.
-      return "every foe is lit";
+      // A4 r2 (2026-12-18, LN442, LN444): a light's face says it is one, since the lights lit are one count every lamplight
+      // card reads and the fight page shows (the owner could not tell that Light the Room was no light).
+      return "it is a light: every foe is lit";
     case "edgeTier": {
       // Temper (round 5; LN92 (4)). A3 r1 (bold B1; the true-text judge's T2 and T3; LN159, the card's words were 78 at
-      // tier 1 over the 40 a card holds): it names edges and worked edges, keywords whose tooltips say which cards they
-      // are (client/index.tsx), and says its tiers for the worked edges to its right (standing.ts `temperTiers`: 1, 3,
-      // 6 at `temperPer` 1). looker-rules R4: the count has no top, so the words go on past three. That a second
-      // Temper's lift adds and that an edge dug on the face counts are rule course.temper-row's.
+      // tier 1 over the 40 a card holds): it names edges, a keyword whose tooltip says which cards they are
+      // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
+      // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
+      // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       const later = (k: number) => temperTiers(t, k, false);
-      const worked = t.temperBar === "place" ? "edge as hard as the seam" : "worked edge";
+      const counted = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
-      const line = `each edge ${where[0]} gains ${tiers(later(1))} with one ${worked} ${where[1]}, ${later(2)} with two, ${later(3)} with three, and more after`;
+      // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
+      const line =
+        t.temperShape === "flat"
+          ? `each edge ${where[0]} gains ${tiers(later(1))} for each ${counted} ${where[1]}`
+          : `each edge ${where[0]} gains ${tiers(later(1))} with one ${counted} ${where[1]}, ${later(2)} with two, ${later(3)} with three, and more after`;
       // A1 r1 verifier finding 11: what it does in the Work it is laid in decides where it goes in the row, so an arm
       // that waits says so, short (rule course.temper-row); as decided it waits for nothing and says nothing more.
       const set = t.temperSet === "waits" ? "It lifts nothing in the Work you lay it" : t.temperSet === "fewer" ? "In the Work you lay it, it lifts one step less" : null;
@@ -213,11 +219,13 @@ function standsText(data: CourseCardData, beside: boolean): string {
   // differ, so a card that stays never reads like one that leaves (B5.29-look-alike, LN101).
   if (!beside) return "Stays on its block";
   // That it leaves its block (LN87: the owner saw Light the Room stay); what standing beside the course is (no block,
-  // and it keeps working at every Work) is the keyword's to say.
+  // and it fires at every Work) is the keyword's to say.
   // The true-text judge's T1 (LN159): "Leaves its block after its Work" is the keyword's form, whose tooltip says it
   // stands beside the course and keeps working (client/index.tsx).
+  // A4 r2 (2026-12-18, LN442: "I think it should create a persistent light if it's going to 'move to the side'"): a
+  // light that leaves its block says it stays lit, in the one count of lights lit, for the rest of the fight.
   const light = data.ops.some((o) => o.op === "light");
-  return `Leaves its block after its Work${light ? ", still shining" : ""}`;
+  return `Leaves its block after its Work${light ? ", still lit all fight" : ""}`;
 }
 
 /**
@@ -278,8 +286,7 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, counted: boolea
 
 /**
  * A card's words at a tier (6.4's `cardText`), from its course data and the tuning's ladder. `edges` names the cards
- * Temper raises, as the hand names them; `starter` is the starter's tier, above which an edge is worked (stone when not
- * given; `cardText` passes the game's). T5 r4 (LN35 (1); looker-screen S30, looker-rules R8, looker-first-timer F6):
+ * Temper raises, as the hand names them; `starter` is the starter's tier (stone when not given; `cardText` passes the game's). T5 r4 (LN35 (1); looker-screen S30, looker-rules R8, looker-first-timer F6):
  * each line is what a person would say, with no term the screen has not shown ("Stands", "no top", "Used up", "in place
  * of the rest"). T4 round 4 (asks T7-spike-words, T7-wall-mend-words): a spike says what it does each time it fires,
  * never "its number"; a wall gains its mend each time it fires after it is built, in the same Work too.
@@ -344,8 +351,6 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
   if (data.footing !== undefined) out.push(`For this Work it counts as ${(data.footingAs ?? 1) === 1 ? `a ${FED_WORDS[data.footing][0]}` : `${numberWord(data.footingAs!)} ${FED_WORDS[data.footing][1]}`} standing to the cards on its right`);
   // S34: ops that fire once, as the thing is built.
   if (data.onBuild !== undefined && data.onBuild.length > 0) out.push(`As you lay it, ${data.onBuild.map((o) => opText(o, tier, t, say)).join(", and ")}`);
-  // An edge worked at any metal (Keld's Heirloom; the keyword "worked").
-  if (data.worked === true) out.push("It is worked whatever its metal");
   // S45: the forge raises it more tiers a raise.
   if (data.forgeStep !== undefined && data.forgeStep > 1) out.push(`The forge raises it ${numberWord(data.forgeStep)} tiers a time`);
   return out;
@@ -375,13 +380,14 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   if (printed === null) return null;
   const data = heldFace(held, printed, card.id);
   const t = courseTuning(game);
-  return `${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game), card.name)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+  // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
+  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
  * A card's data as its face says it under the keepsakes the run holds (A3 r2 fixer, the referee's F8; L52): what the Work
- * reads through them (keepsakes.ts `keptData`: Mason's Plumb's Fold from the first wall, Keld's Stamp's Picks worked and
- * digging no more), and Dovetail Gauge's footing as two Cairns, which the Work reads at its point `footing`. Before it
+ * reads through them (keepsakes.ts `keptData`: Mason's Plumb's Fold from the first wall, Keld's Stamp's Picks digging
+ * no more, and firing a tier higher, `faceTiers`), and Dovetail Gauge's footing as two Cairns, which the Work reads at its point `footing`. Before it
  * the face was the card as printed, and those three keepsakes made it false.
  */
 export function heldFace(held: readonly string[], data: CourseCardData, card: string): CourseCardData {
@@ -493,6 +499,9 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `You mend ${n}.`;
     case "revealed":
       return "Every foe's next move shows.";
+    // A4 r3 (LN468): the walls beside a Lamp Niche take its light.
+    case "lamped":
+      return n === 1 ? "A wall holds a light now, for as long as it stands." : `${n} walls hold a light now, for as long as they stand.`;
     case "again":
       return "Everything standing fires once more.";
     case "hushed":
@@ -558,6 +567,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} stands again${at}.`;
     case "kept":
       return `${card}${at} keeps ${n === 1 ? "a tier" : `${n} tiers`} for the rest of the fight.`;
+    case "lamped":
+      return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
       return `${card}${at} is laid over and goes to the discard pile.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
@@ -628,7 +639,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true } | null;
   readonly free: boolean;
   readonly rime: boolean;
   readonly face: boolean;
@@ -667,6 +679,17 @@ export type CourseView = {
   readonly diggers: number;
   /** Every foe is lit (a light stands, or the fight is lit). */
   readonly lit: boolean;
+  /**
+   * The lights lit (ops/counts.ts `lightsLit`): the one count of light every card that makes or reads a light uses, which
+   * the fight page shows on Wren's plate (A4 r2, 2026-12-18, LN444: "the fight screen shows the count on its left").
+   */
+  readonly lights: number;
+  /**
+   * The tiers each card keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's Mark, Keld's
+   * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
+   * that keeps none is absent.
+   */
+  readonly kept: Readonly<Record<number, number>>;
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that.

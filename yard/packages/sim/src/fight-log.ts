@@ -52,6 +52,7 @@ import { playMeasuredRun } from "./harness.ts";
 import { flat } from "./bot.ts";
 import type { Task } from "./task.ts";
 import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
+import { visitCards } from "./players.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
@@ -716,7 +717,7 @@ export class FightLog {
       return;
     }
     if (this.visit === null) {
-      this.visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c) => [c.offer.card, c.offer.tier > 0, c.price] as const), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
+      this.visit = { day: before.run.day, gold: before.run.gold, cards: visitCards(s.stock, (c) => c.offer.tier > 0), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
       this.fence.push(this.visit);
     }
     if (action.t === "buyCard") this.visit.bought.push(action.card);

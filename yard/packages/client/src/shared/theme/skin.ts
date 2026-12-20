@@ -59,7 +59,11 @@ export type Skin = {
     /** owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals. */
     readonly brand: string;
     readonly name: string;
-    readonly place: string;
+    /**
+     * The name's width in ems as the title screen sets it, in the display font's capitals at `trackDisplay`, from the
+     * font's own widths: the title keeps to one line, no wider than its cover (run/Title.tsx).
+     */
+    readonly nameEm: number;
   };
   /** The wiki, relative to the page, so the static site works from any subpath (SPEC §7.9). */
   readonly wikiHref: string;

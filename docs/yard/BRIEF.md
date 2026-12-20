@@ -3519,3 +3519,43 @@ Said between about 17:58 and 18:10 UTC.
 - Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
   (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
   (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.

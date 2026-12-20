@@ -1547,17 +1547,16 @@
     },
     "W1": {
       "status": "ready",
-      "round": 1,
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "look-fix",
+      "why": "open items name what is not there: Frames with no final stay empty (120 of 123 cards, every trophy, 37 of 42 things), and wiki.pages still passes a frame with no source. Also, in a checkout without the LFS art pulled, even the 25 filled finals drop to the drawn ground. (names band wiki.pages, which is not a band check at this stage); The credits page shows the client's CC BY-SA 3.0 setting line beside the wiki's 4.0 Licence part. (names band page.credits-shown, which is not a band check at this stage)",
       "work": [
-        "solo",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": null,
+      "progress": "2026-12-20T21:51:42.233Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1565,7 +1564,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1574,15 +1573,17 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T18:12:01.102Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "J1": {
       "status": "pending",

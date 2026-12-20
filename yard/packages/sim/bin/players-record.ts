@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gameArg, readManifest } from "../../core/node/manifest.ts";
 import type { BoardPick, CardPick, FenceVisit, PlayedFight, PlayerRun } from "../src/players.ts";
+import { visitCards } from "../src/players.ts";
 
 /** The batch's build is another commit's engine, loaded at run time, so its values are untyped here. */
 type Any = any;
@@ -105,7 +106,7 @@ function record(dir: string, name: string): PlayerRun {
       }
       if (s.screen === "fence") {
         if (visit === null) {
-          visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c: Any) => [c.offer.card, c.offer.upgraded, c.price]), relics: s.stock.relics.map((r: Any) => [r.relic, r.price]), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
+          visit = { day: before.run.day, gold: before.run.gold, cards: visitCards(s.stock, (c: Any) => c.offer.upgraded), relics: s.stock.relics.map((r: Any) => [r.relic, r.price]), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
           fence.push(visit);
         }
         if (action.t === "buyCard") visit.bought.push(action.card);
