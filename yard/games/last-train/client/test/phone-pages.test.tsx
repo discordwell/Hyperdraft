@@ -530,7 +530,10 @@ describe("what a finger reads on a phone (verify r2)", () => {
         const right = 12 + Math.max(TAP, 18 + 5 + textW(money!.length, 16, "digits"));
         expect(boxOf(sheet[0]!).x, where).toBeGreaterThanOrEqual(right);
         expect(boxOf(sheet[0]!).x, where).toBe(MONEY_ROOM);
+        // The day's item, under the sheet, is not drawn, so no sliver of its flag stands at the sheet's edge.
+        expect(markup, where).not.toMatch(/aria-label="Day \d+ of \d+"/);
       }
+    for (const id of aims) expect(drawnAt(id, { w: 1440, h: 900 }, "desk").markup, id).toMatch(/aria-label="Day \d+ of \d+"/);
   });
 
   // Regression (last-train-phone verify r2, labels.mjs at 844, 800 and 750 in Chromium and WebKit): with Settings > Names

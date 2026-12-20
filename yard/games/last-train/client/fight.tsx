@@ -664,6 +664,9 @@ export function Fight(props: Props) {
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  // On a phone a card's sheet stands over the bar from the money on (PhoneParts); the day's item, under it, is not drawn,
+  // so no sliver of its flag shows at the sheet's edge.
+  const sheetUp = phone !== null && choice === null && held.hand.some((h) => h.uid === (aim ?? read));
   const done = m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "doneChoosing")?.key ?? null;
   const cars = flatcarCards(m);
   const foes = new Map(enc.enemies.map((e) => [e.uid as unknown as number, e]));
@@ -697,7 +700,7 @@ export function Fight(props: Props) {
         left={
           <>
             <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`Money ${run.gold}`} tip={{ title: `Money: ${run.gold}`, line: "Spent at the Cash Cow between fights." }} />
-            <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />
+            {!sheetUp && <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />}
           </>
         }
         right={
