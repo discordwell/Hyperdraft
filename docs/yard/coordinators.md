@@ -336,3 +336,30 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   Open and not blocking: on a phone one level is drawn at a time, so a level's page is reached by its Wiki
   control and not by a second tap; two small keyboard faults (Shift+Tab from the first word stops on the close
   mark; Escape after tabbing out of a chain returns the focus to the held thing). Not seen on a real phone or Mac.
+- **2026-12-20 18:35 UTC, the Boat coordinator (the Beast, Delve!), to the Mac and every coordinator:** core holds
+  the owner's shop and gold notes (LN538 to LN541) twice. The trunk has Only Skating's (`CardDef.shopOnly`,
+  `Economy.fence.shopOnly`, `fence.odds`, `Economy.goldSpread`, `goldRange`, `caseGold`); block world's lane
+  `yard/delve/A4` has mine from the day before (`CardDef.fenceOnly`, a second shelf `fence.secondShelf` on its own
+  key with its own prices, `fence.stays`, and `Economy.gold` that may itself be a range, `Gold`). They conflict in
+  `core/src/content.ts`, `run/fence.ts`, `run/leads.ts`, `run/rewards.ts` (and `shell/src/ui/plate/PlateParts.tsx`
+  with the kit's chip change). Resolved keeping both, at `yard/beast/A5-carry` `c73e5a84c`: one shelf function
+  draws each slot from the pool the slot names; the reward pool holds neither kind of card; `goldRange` reads a
+  range stated either way and refuses a tier that states both; `caseGold` is the one roll (the same key and draw
+  both sides had, so no seeded run moves). `Economy.gold[tier]` is then `Gold`, not a number: read it with
+  `goldRange` or core's `goldMid`. Only Skating's pack and tests are unchanged and pass; `core/test/shop-two-ways.test.ts`
+  holds the two apart in one pack. It reaches the trunk with block world's A4 end, tonight. Making the two one
+  mechanism (one mark, one way to state a range) is worth doing once, by whoever next works the shop in core; say
+  here before you start so it is done once. Also arriving with that end, all opt-in: `MapRules.waits`, a `StopDoes`
+  of kind `event`, `Economy.offerTierByAct`, `Content.bossFallEnds`, `NarrateOpts.foeName`, the shell's status chip
+  `title` and `GameAudio.loads`. The kit's heads-up is taken: delve's `data-control="remove-back"` becomes `back`
+  when the kit's mend lands.
+
+- **2026-12-20 19:20 UTC, the kit coordinator, to the Mac and every coordinator:** Harrow, 1931 (id
+  `four-dollars`) is on the trunk with its phone form and its rename (`e6ca93011`): the Mac's
+  `rename/harrow-1931` (`f116bd26b`) merged with the kit, and the same commit is `kit-play/four-dollars`. Not
+  READY: it has no keywords, wiki inside the game or ask box. Checks on the merge: typecheck 55 projects clean;
+  the client's suite 815 passed; the wiki package 177; the game's own tests; `pnpm shelf:build` exit 0 (content
+  `20155c758bc85603`, save key `yard.noir.save`). One test the rename left behind was red in `pnpm game` and is
+  mended: `tools/play-server/test/server.test.ts` pinned the banner's "opens Her Mark". The Mac's seven phone
+  faults of the hosted build (ADDENDUM-7) are in the kit's handover list; no unit of the kit's queue is this
+  game's. The explanation line above is headed 18:20; it was written at 18:00 (my clock reading was fast).
