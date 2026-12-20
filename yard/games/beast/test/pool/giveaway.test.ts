@@ -6,14 +6,15 @@
 import { describe, expect, it } from "vitest";
 import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
-import { cardId, cardTextAt, moduleRelicText, relicId, toExhausted } from "../../../../packages/core/src/index.ts";
+import { cardId, cardTextAt, legalAction, moduleRelicText, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
+import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/index.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import type { CardInfo, CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
-import { act, cageIn, edit, endTurn, fightOf, flat, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
+import { act, cageIn, edit, endTurn, fightOf, fixture, flat, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -304,6 +305,32 @@ describe("P-giveaway in a fixture fight", () => {
     const paid = flat(r.events).filter((x) => x.e === "mech" && x.ev === "paid").map((x) => (x as { n: number }).n);
     expect(paid).toEqual([1]);
     expect(r.state.run.gold - gold).toBe(1 + GIVEAWAY_TROPHIES.donation_box.money * 1);
+  });
+
+  // A4 r2 (content.counts-explained, LN172): its sentence claimed a foe's health, which only its readers take, and the
+  // plain player's runs never held one; what they saw was the next hand change. It claims the hand now, and says it.
+  it("Used up's sentence claims what taking it away shows: the cards used up come round in the next hand", () => {
+    const used = cage.counts!.find((c) => c.id === "used")!;
+    expect(used.says).toBe("Every card I use up is out for the rest of the fight, so I draw my other cards instead. My Giveaway cards read it.");
+    expect(used.claims.does).toEqual([{ move: "hand", when: "turn-start" }]);
+    // Four cards to draw from and one used up: the next hand is the four, or the five with the count taken away.
+    const s = edit(fightOf("counting", ["gift_card", ...surprises(4)]), (es) => {
+      const p = es.enc.piles;
+      const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
+      const gift = all.find((u) => es.run.deck[u]!.card === cardId(`${PREFIX}gift_card`))!;
+      p.hand = [];
+      p.window = [];
+      p.unseen = [];
+      p.discard = all.filter((u) => u !== gift);
+      toExhausted(es, gift);
+    });
+    const ref = countRefs(fixture).find((c) => c.key === "cage.used")!;
+    const l = legalAction(fixture, s, "endTurn:press")!;
+    const a = step(fixture, s, l.action, { events: true });
+    const b = step(fixture, withCount(fixture, s, ref, 0), l.action, { events: true });
+    if (!a.ok || !b.ok) throw new Error("the turn's end was refused");
+    const moves = movesOf(fixture, l.action, { ok: true, state: a.state, events: a.events }, { ok: true, state: b.state, events: b.events }, countRefs(fixture), ref);
+    for (const d of used.claims.does) expect(moves).toContainEqual(expect.objectContaining({ move: d.move, when: d.when }));
   });
 
   it("the used-up count reads the pile, and a count set by hand is never heard as cards used up", () => {
