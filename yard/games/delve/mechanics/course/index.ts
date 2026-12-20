@@ -8,7 +8,7 @@
 
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
+import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
@@ -134,23 +134,28 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
   }
 }
 
-/** Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts `nextFrozen`). */
-function rime(es: EncSim, c: CourseState, frost: number): void {
+/**
+ * Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts
+ * `nextFrozen`). Returns the blocks it froze, told once the hit has landed (`afterHit`).
+ */
+function rime(es: EncSim, c: CourseState, frost: number): number {
   // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Sand the Blocks holds (ops/row.ts).
   const n = saltedNow(c) ? 0 : atPoint("rime", { es, c, n: frost });
-  if (n <= 0) return;
+  if (n <= 0) return 0;
   const until = es.enc.turn + 1;
   c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
-  emitMech(es, COURSE, "rimed", n);
+  return n;
 }
 
 /**
  * A hit strikes the walls (2.5, 2.8): the standing wall nearest the foes first; a battering hit strikes them `times` as
- * hard. A wall at no health lies flat and keeps its block, or under `wallFlat` "leaves" goes to the discard pile (a
- * spike that is a wall always keeps its block). Returns what passes them.
+ * hard. A wall at no health lies flat and keeps its block, or under `wallFlat` "leaves" leaves the course (a spike that
+ * is a wall always keeps its block). Returns what passes them, and each wall struck, told once the hit has landed
+ * (`tellStruck`); the walls' health and blocks change now, so the hit's next blow meets them as they are.
  */
-function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, t: CourseTuning, by: EnemyUid): number {
+function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, t: CourseTuning, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
   let pass = amount;
+  const struck: WallStruck[] = [];
   const data = dataFn(es.game);
   const walls = c.built.filter((b) => b.at >= 0 && !b.flat && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
@@ -160,25 +165,31 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number,
     const took = Math.min(w.health, pass * times);
     w.health -= took;
     pass -= Math.ceil(took / times);
-    const about = { card: w.uid, block: w.at };
-    // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
-    // beside "12 taken by your walls").
-    // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
-    if (times > 1) emitMech(es, COURSE, "walled", took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${took}: a battering hit of ${Math.ceil(took / times)} strikes a wall ${times === 2 ? "twice" : `${times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
-    else emitAbout(es, "walled", took, about);
     const wd = data(w.card).wall!;
     // A3 r1 S16 `bites` (Gate Hurdle): the foe whose hit the wall takes gains the status, sized at the wall's tier.
-    if (wd.bites !== undefined && took > 0) coursePort(es).status(by, wd.bites.status, sizeAt(t, wd.bites.stacks, w.tier), w.uid);
-    if (w.health > 0) continue;
-    w.flat = true;
-    if (wallLeaves(data(w.card), t)) {
-      // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
-      emitAbout(es, "broke", 1, about);
-      c.built = c.built.filter((b) => b !== w);
-      toDiscard(es, w.uid as CardUid);
-    } else emitAbout(es, "flat", 1, about);
+    const bites = wd.bites !== undefined && took > 0 ? { status: wd.bites.status, n: sizeAt(t, wd.bites.stacks, w.tier) } : null;
+    const fell = w.health > 0 ? null : wallLeaves(data(w.card), t) ? "broke" : "flat";
+    if (fell !== null) w.flat = true;
+    if (fell === "broke") c.built = c.built.filter((b) => b !== w);
+    struck.push({ uid: w.uid, at: w.at, took, times, by, bites, fell });
   }
-  return Math.max(0, pass);
+  return { pass: Math.max(0, pass), struck };
+}
+
+/** A wall a foe's hit struck, told after the hit: what it took, the status it gave the foe, and whether it lies flat or leaves. */
+function tellStruck(es: EncSim, w: WallStruck): void {
+  const about = { card: w.uid, block: w.at };
+  // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
+  // beside "12 taken by your walls").
+  // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
+  if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
+  else emitAbout(es, "walled", w.took, about);
+  if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
+  if (w.fell === "broke") {
+    // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
+    emitAbout(es, "broke", 1, about);
+    toDiscard(es, w.uid as CardUid);
+  } else if (w.fell === "flat") emitAbout(es, "flat", 1, about);
 }
 
 /**
@@ -209,22 +220,46 @@ function hitWords(game: Game, flag: string): string | null {
  * it passes Guard. A snap meets Guard wherever its foe stands, and no wall stands when one comes (rule course.snaps).
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
-  if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
   const c = st(s);
+  delete c.due;
+  if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
   const t = courseTuning(es.game);
+  const rimed: number[] = [];
   for (const f of hit.flags) {
     const n = rimeOf(f);
-    if (n !== null) rime(es, c, n);
+    const froze = n === null ? 0 : rime(es, c, n);
+    if (froze > 0) rimed.push(froze);
   }
+  const owe = (walls: readonly WallStruck[]): void => {
+    if (rimed.length > 0 || walls.length > 0) c.due = { rimed, walls };
+  };
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
   // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
   const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
   // A reach hit passes the walls, unless Get Behind the Wall holds this turn (ops/row.ts `reachMeetsWalls`).
-  if (by === null || (hit.flags.includes("reach") && !reachMeetsWalls(c))) return { pass: hit.amount, block: !unseen };
+  if (by === null || (hit.flags.includes("reach") && !reachMeetsWalls(c))) {
+    owe([]);
+    return { pass: hit.amount, block: !unseen };
+  }
   // Guard first (F2's other way): it takes its share before the walls see the rest.
   const guarded = t.wallsFirst || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
-  const past = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t, by);
-  return { pass: guarded + past, block: !unseen };
+  const { pass, struck } = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t, by);
+  owe(struck);
+  return { pass: guarded + pass, block: !unseen };
+}
+
+/**
+ * After a foe's hit has landed (core's `afterHit`): what it did to the course, its rime and the walls it struck, told
+ * now. ADDENDUM-13 item 2 (2026-12-20, LN523): told in `beforeBlock`, "Drystone Wall takes 6." came before the wolf's
+ * hit that caused it, and so did a frozen block, a bitten foe's status and a wall gone to the discard pile.
+ */
+function afterHit(es: EncSim, s: Json): void {
+  const c = st(s);
+  const due = c.due;
+  if (due === undefined) return;
+  delete c.due;
+  for (const n of due.rimed) emitMech(es, COURSE, "rimed", n);
+  for (const w of due.walls) tellStruck(es, w);
 }
 
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
@@ -692,6 +727,7 @@ export const course: Mechanic = {
     },
   },
   beforeBlock,
+  afterHit,
   // The turn's draw (rule course.draw): the course's length and `drawOver`, the chassis's own change, and the found cards'
   // (B12, `foundDraw`); then the keepsakes' points, `firstHand` on a fight's first turn (Hobnail Boots) and `draw`.
   draw: (es, s, chassis) => {

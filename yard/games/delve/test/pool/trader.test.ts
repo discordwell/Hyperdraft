@@ -130,7 +130,10 @@ describe("P-trader: what each does in a Work", () => {
         (es, c) => {
           if (stands) c.built.push({ uid: shale, card: es.run.deck[shale]!.card, tier: 1, at: 1, width: 1, health: 7, flat: false, n: 0 });
           es.enc.player.block = 0;
-          course.beforeBlock!(es, c as never, { amount: 3, attack: true, flags: [], source: { src: "enemy", enemy: foeAt(s, 0, g) } });
+          // The status the wall gives is told once the hit has landed (ADDENDUM-13 item 2).
+          const hit = { amount: 3, attack: true, flags: [], source: { src: "enemy" as const, enemy: foeAt(s, 0, g) } };
+          course.beforeBlock!(es, c as never, hit);
+          course.afterHit!(es, c as never, hit);
         },
         g,
       );

@@ -34,7 +34,7 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -1060,12 +1060,16 @@ describe("an after tag's words", () => {
   // "Its move then hits you for 12"; (looker-rules 5) a row that ends the fight said "The foes act after that."
   it("says a move of several hits as its hits, and a winning row as the fight's end", () => {
     const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }] };
-    expect(afterLine(foeFigure(2), a, 0)).toBe("50 health left. Its move then hits you 2 times for 6.");
-    const hero = { hp: 47, block: 0, down: false, lost: false, hit: null };
-    expect(afterLine("hero", hero, 1, true)).not.toContain("foes act");
-    expect(afterLine("hero", hero, 1, true)).toContain("This Work ends the fight.");
-    expect(afterLine(foeFigure(2), { ...hero, hp: 0, down: true }, 0, true)).not.toContain("foes act");
-    expect(afterLine("hero", hero, 0, false)).toContain("The foes act after that.");
+    expect(afterLine(a)).toBe("50 health left. Its move then hits you 2 times for 6.");
+    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null };
+    expect(afterLine(foe, true)).not.toContain("foes act");
+    expect(afterLine(foe, true)).toContain("This Work ends the fight.");
+    expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
+    expect(afterLine(foe, false)).toContain("The foes act after that.");
+    // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
+    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47 };
+    expect(nextLine(hero, 0, true)).not.toContain("foes");
+    expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
   });
 });
 

@@ -19,9 +19,12 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, stockLine, wareSize } from "../views.tsx";
+import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesWidth, stockLine, wareSize } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { CONTROL } from "../shape.tsx";
+import { INK, ramp } from "../skin.tsx";
+import { doorstep } from "../skin/world.ts";
+import { shares } from "./palette.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -172,6 +175,65 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       expect(size.w).toBeGreaterThanOrEqual(120);
       expect(pageOf(storeOf(base), w, h)).toContain(`width:${size.w}px`);
     }
+  });
+});
+
+// ADDENDUM-13 item 3 (2026-12-20): the Mac's browser check found her page "a bare slate page". It stands in a place of
+// her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `doorstep`): the house's door at
+// night and her handcart, each with its lamp, outside her shelves; under them, the night and the yard. It takes none of
+// the shelves' room (the fit above holds), and keeps LN9 as the difficulty page's scene does (new-run.test.tsx).
+describe("her place behind her shelves (ADDENDUM-13 item 3)", () => {
+  const base = frame(FRAME.trader);
+  const fence = fenceOf(base);
+  const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length, removal: true };
+  /** Her scene as theatre.tsx `TraderRoom` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar, and the texels her shelves leave free at each side. */
+  const sceneAt = (w: number, h: number) => {
+    const box = boxOf(w, h);
+    const world = Math.round((168 * box.size.w) / (box.size.h - BAR));
+    const clear = Math.min(1, shelvesWidth(wareSize(box.size, n), n) / box.size.w);
+    const side = Math.max(0, Math.floor((world * (1 - clear)) / 2));
+    return { r: doorstep(world, 168, side), side };
+  };
+  const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
+  // The door, the cart and their lamps: inks the night, the bluffs and the yard never use.
+  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep, INK.mist].map((ink) => new Set(ramp(ink)));
+
+  it("draws her page over her scene, under her shelves and in none of their room, at every size", () => {
+    for (const [w, h] of SIZES) {
+      const page = pageOf(storeOf(base), w, h);
+      expect(page, `${w}x${h}`).toContain('data-cinema="trader"');
+      const scene = page.slice(page.lastIndexOf("<div", page.indexOf('data-cinema="trader"')), page.indexOf('data-cinema="trader"'));
+      expect(scene).toContain("position:absolute");
+      expect(scene).toContain("z-index:-1");
+    }
+  });
+
+  it("keeps LN9 in the scene at every size, and leaves no texel unpainted", () => {
+    for (const [w, h] of SIZES) {
+      const { r } = sceneAt(w, h);
+      expect(r.pixels.every(Boolean), `${w}x${h}`).toBe(true);
+      const counts = new Map<string, number>();
+      for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0) + 1);
+      const { failed, report } = shares(counts);
+      expect(failed, `${w}x${h} ${report}`).toBe(false);
+    }
+  });
+
+  it("stands her door and her cart, and their lamps, outside her shelves at every size, and draws them where a side holds them", () => {
+    let drawn = 0;
+    for (const [w, h] of SIZES) {
+      const { r, side } = sceneAt(w, h);
+      const at = r.pixels.flatMap((ink, i) => (PIECES.some((p) => p.has(ink)) ? [i % r.w] : []));
+      expect(at.filter((x) => x >= side && x < r.w - side), `${w}x${h}, ${side} texels free at each side`).toEqual([]);
+      const door = r.pixels.filter((ink) => ramp(INK.wine).includes(ink)).length;
+      const cart = r.pixels.filter((ink) => ramp(INK.mantleDeep).includes(ink)).length;
+      if (side >= 19) {
+        expect([door, cart].every((k) => k > 5), `${w}x${h}: door ${door}, cart ${cart}`).toBe(true);
+        drawn++;
+      }
+    }
+    // The sizes most played at hold both; at 1024 by 768 her shelves take all but a few texels, and the night and the yard stand alone.
+    expect(drawn).toBeGreaterThanOrEqual(3);
   });
 });
 

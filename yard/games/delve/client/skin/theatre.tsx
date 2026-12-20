@@ -8,7 +8,7 @@ import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
-import { chamber, entrance, titleHero } from "./world.ts";
+import { chamber, doorstep, entrance, titleHero } from "./world.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { Raster, cached } from "./voxels.ts";
@@ -114,7 +114,17 @@ function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readonly Fx[]
   }
 }
 
-function Scenery({ title }: { title: boolean }) {
+/** The scenes painted whole behind a page: the title's mine entrance, the reward room, and Tansy's door. */
+type Scene = "title" | "reward" | "trader";
+
+/** A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's. */
+function sceneRaster(scene: Scene, w: number, h: number, clear: number) {
+  if (scene === "title") return entrance(w, h);
+  if (scene === "reward") return chamber(w, h);
+  return doorstep(w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
+}
+
+function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -130,24 +140,37 @@ function Scenery({ title }: { title: boolean }) {
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
+      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear);
       stamp(surface(world), 0, 0, w, h);
-      if (title) drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
+      if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [title, form]);
-  return <canvas ref={canvas} data-cinema={title ? "title" : "reward"} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+  }, [scene, clear, form]);
+  return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
 }
 
 export function Descent() {
-  return <Scenery title />;
+  return <Scenery scene="title" />;
+}
+
+/** A scene under a page's own things, in none of their room. */
+function Behind(props: { readonly scene: Scene; readonly clear?: number }) {
+  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} /></div>;
 }
 
 export function RewardRoom() {
-  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery title={false} /></div>;
+  return <Behind scene="reward" />;
+}
+
+/**
+ * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door and her handcart at night
+ * (world.ts `doorstep`). `clear`: the share of the page's width her shelves take, which the door and the cart stand outside.
+ */
+export function TraderRoom(props: { readonly clear: number }) {
+  return <Behind scene="trader" clear={props.clear} />;
 }
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.
