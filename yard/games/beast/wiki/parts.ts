@@ -4,12 +4,14 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import type { OwnPart } from "../../../packages/wiki/src/own.ts";
+import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
+const aName = (name: string): string => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const pct = (bps: number): string => `${bps / 100}%`;
 
@@ -43,7 +45,7 @@ function callsIn(game: Game, c: CaseDef): string[] {
     if (e === undefined) continue;
     for (const a of e.pattern.actions) {
       const brings = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [calls[op.n]] : [])).filter((x): x is string => x !== undefined);
-      if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => `a ${enemyOf(game, b)?.name ?? b}`))}.`);
+      if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
     }
   }
   return out.length === 0 ? [] : [...out, "Each call brings its thing in once a fight."];
@@ -56,7 +58,9 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   const out: OwnPart[] = [];
   const step = stepOf(game, caseId);
   if (step !== null) {
-    const how = step.judge.judge === "or-prize" ? `You may take it as the fight is won, in place of the fight's prize money: ${stepPays(game, step.pays)}.` : `It pays ${stepPays(game, step.pays)} as the fight is won, if the fight shows it.`;
+    // W1 r2, looker-rules F13: "if the fight shows it" said nothing; the cage judges the step as the fight is won and
+    // pays it then if it is done (mechanics/cage/steps.ts `stepNow`).
+    const how = step.judge.judge === "or-prize" ? `You may take it as the fight is won, in place of the fight's prize money: ${stepPays(game, step.pays)}.` : `Done by the time the fight is won, it pays ${stepPays(game, step.pays)}.`;
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
   if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
@@ -94,6 +98,34 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   return [{ title: "In the cage", lines }];
 }
 
+/**
+ * The map's kinds of stop, each once by its word, with what it holds or offers, as the manual's map part says it, and the
+ * word the front page's basics name it by (W1 r2, looker-first-timer 5: no stop kind there had a link or a tooltip).
+ */
+export function mapStops(game: Game): OwnStop[] {
+  const eco = game.content.economy;
+  const out: OwnStop[] = [];
+  for (const k of Object.values(game.content.map?.kinds ?? {})) {
+    if (out.some((s) => s.name === k.word)) continue;
+    const d = k.does;
+    const line =
+      d.does === "fight"
+        ? k.hidden === true
+          ? `It shows as ${k.word} until you reach it, and holds a fight.`
+          : d.tier === "elite"
+            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there."
+            : "It holds a fight."
+        : d.does === "prize"
+          ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
+          : d.does === "fence"
+            ? `Nan sells ${eco.fence.cards} cards and ${eco.fence.relics} trophies, and takes a card out of your deck for prize money.`
+            : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`;
+    const said = k.hidden === true ? `${k.word} stops` : k.word.endsWith("s") ? k.word : `${k.word}s`;
+    out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
+  }
+  return out;
+}
+
 /** The run between fights, as the manual tells it: the map's stops and what each gives, Nan's opening, and the starter deck. */
 export function runParts(game: Game): OwnPart[] {
   const eco = game.content.economy;
@@ -101,7 +133,8 @@ export function runParts(game: Game): OwnPart[] {
   const store = kinds.find((k) => k.does.does === "prize");
   const storeSays = store !== undefined && store.does.does === "prize" ? `A ${store.word} stop holds no fight: it offers a choice of ${store.does.relics ?? 0} trophies, and you take one or leave both.` : null;
   const first = game.content.firstChoice;
-  const nan = first === undefined ? null : `After your first fight, Nan offers ${first.drawRelics ?? first.relics.length} of her ${first.relics.length} trophies, drawn at random. Take one, or leave them.`;
+  const nanHas = first?.relics?.length ?? 0;
+  const nan = first === undefined || nanHas === 0 ? null : `After your first fight, Nan offers ${first.drawRelics ?? nanHas} of her ${nanHas} trophies, drawn at random. Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
   for (const id of starter) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -131,8 +164,12 @@ export function runParts(game: Game): OwnPart[] {
     },
     {
       title: "Hard",
-      // Rounded up as core/run/difficulty.ts does (mulBpsCeil): 29 nerve is 32 on Hard. W1 r1, looker-rules.
-      lines: [`On Hard, Hard fights and bosses have ${pct(eco.hard.eliteBossHp)} of their nerve, rounded up${junk === undefined ? "" : `, and your deck holds ${junk}, which Nan never takes out`}.`],
+      // Rounded up as core/run/difficulty.ts does (mulBpsCeil): 29 nerve is 32 on Hard. W1 r1, looker-rules. W1 r2,
+      // looker-rules F9: by the thing's own role, so a moth beside a Hard fight's thing or a boss keeps its nerve.
+      lines: [
+        `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
+        ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which Nan never takes out.`]),
+      ],
     },
   ];
 }

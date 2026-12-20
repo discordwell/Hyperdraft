@@ -2,12 +2,24 @@
 // drive it: elements with attributes, classes and children, the simple selectors the script asks for, events that bubble
 // to the document, and timers the test runs by hand. An `innerHTML` keeps its text and makes a child of each link in it,
 // which is all a tooltip's words need (W1 r1, looker-screen 4 and 7: the tooltip and the gallery filter had no test).
+//
+// An element stands in the window at its `rect`, which a test sets to put a word somewhere; a box the script places by
+// its style stands where that style puts it in the page, less the page's scroll (`FakePage.scroll`), so a test can read
+// where an explanation lands against the one it came from (W1 r2, looker-screen 4 and 7).
 
 import { runInNewContext } from "node:vm";
 
 type Listener = (ev: FakeEvent) => void;
 
 export type FakeEvent = { readonly type: string; readonly target: FakeEl; key?: string; defaultPrevented: boolean; preventDefault: () => void };
+
+/** Where an element stands in the window, as `getBoundingClientRect` says it. */
+export type Rect = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number; readonly height: number };
+
+export const rectAt = (left: number, top: number, width: number, height: number): Rect => ({ left, top, right: left + width, bottom: top + height, width, height });
+
+/** How far the page is scrolled, shared by a page's elements. */
+type View = { x: number; y: number };
 
 /** One simple selector: a tag, classes and attributes (`form[data-gallery-for]`, `.g-item`, `[data-f]`). */
 function matchesOne(el: FakeEl, sel: string): boolean {
@@ -38,11 +50,15 @@ export class FakeEl {
   readonly style: Record<string, string> = {};
   readonly offsetWidth = 200;
   readonly offsetHeight = 80;
+  /** Where it stands in the window while no style places it. */
+  rect: Rect = rectAt(100, 100, 60, 20);
+  private readonly view: View;
   private html = "";
   private readonly listeners = new Map<string, Listener[]>();
 
-  constructor(tag: string, attrs: Readonly<Record<string, string>> = {}) {
+  constructor(tag: string, attrs: Readonly<Record<string, string>> = {}, view: View = { x: 0, y: 0 }) {
     this.tagName = tag.toUpperCase();
+    this.view = view;
     for (const [k, v] of Object.entries(attrs)) this.attrs.set(k, v);
   }
 
@@ -121,7 +137,7 @@ export class FakeEl {
     return this.querySelectorAll(sel)[0] ?? null;
   }
   cloneNode(): FakeEl {
-    return new FakeEl(this.tagName.toLowerCase(), Object.fromEntries(this.attrs));
+    return new FakeEl(this.tagName.toLowerCase(), Object.fromEntries(this.attrs), this.view);
   }
   get innerHTML(): string {
     return this.html;
@@ -131,13 +147,16 @@ export class FakeEl {
     for (const c of this.children) c.parentNode = null;
     this.children = [];
     for (const m of h.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
-      const a = new FakeEl("a", Object.fromEntries([...m[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!.replace(/&quot;/g, '"').replace(/&amp;/g, "&")])));
+      const a = new FakeEl("a", Object.fromEntries([...m[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!.replace(/&quot;/g, '"').replace(/&amp;/g, "&")])), this.view);
       a.textContent = m[2]!.replace(/<[^>]*>/g, "");
       this.appendChild(a);
     }
   }
-  getBoundingClientRect(): { left: number; top: number; right: number; bottom: number; width: number; height: number } {
-    return { left: 100, top: 100, right: 160, bottom: 120, width: 60, height: 20 };
+  getBoundingClientRect(): Rect {
+    const left = this.style["left"];
+    const top = this.style["top"];
+    if (left === undefined || top === undefined) return this.rect;
+    return rectAt(parseFloat(left) - this.view.x, parseFloat(top) - this.view.y, this.offsetWidth, this.offsetHeight);
   }
   scrollIntoView(): void {}
   focus(): void {}
@@ -164,16 +183,20 @@ export type FakePage = {
   /** Runs every timer the scripts have set, as if their time had passed. */
   tick(): void;
   byId(id: string): FakeEl | null;
+  /** Scrolls the page to a place: what stands in it by its style moves in the window. */
+  scroll(x: number, y: number): void;
 };
 
 export function fakePage(search = ""): FakePage {
-  const html = new FakeEl("html", { "data-root": "" });
-  const body = new FakeEl("body");
+  const view: View = { x: 0, y: 0 };
+  const el = (tag: string, attrs: Readonly<Record<string, string>> = {}): FakeEl => new FakeEl(tag, attrs, view);
+  const html = el("html", { "data-root": "" });
+  const body = el("body");
   html.appendChild(body);
   const byId = (id: string): FakeEl | null => (html.id === id ? html : (html.querySelectorAll(`[id="${id}"]`)[0] ?? null));
-  const document = Object.assign(new FakeEl("#document"), { body, documentElement: html, activeElement: body });
+  const document = Object.assign(el("#document"), { body, documentElement: html, activeElement: body });
   document.appendChild(html);
-  Object.assign(document, { getElementById: byId, createElement: (t: string) => new FakeEl(t) });
+  Object.assign(document, { getElementById: byId, createElement: (t: string) => el(t) });
   let timers: { id: number; fn: () => void }[] = [];
   let next = 1;
   const window: Record<string, unknown> = {
@@ -183,6 +206,7 @@ export function fakePage(search = ""): FakePage {
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
   };
+  Object.defineProperties(window, { scrollX: { get: () => view.x, enumerable: true }, scrollY: { get: () => view.y, enumerable: true } });
   const context = {
     window,
     document,
@@ -197,7 +221,7 @@ export function fakePage(search = ""): FakePage {
   };
   return {
     document,
-    make: (tag) => new FakeEl(tag),
+    make: (tag) => el(tag),
     body,
     window,
     run: (js) => void runInNewContext(js, context),
@@ -207,5 +231,9 @@ export function fakePage(search = ""): FakePage {
       for (const t of due) t.fn();
     },
     byId,
+    scroll: (x, y) => {
+      view.x = x;
+      view.y = y;
+    },
   };
 }

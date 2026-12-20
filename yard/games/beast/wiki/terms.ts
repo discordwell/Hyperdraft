@@ -442,6 +442,16 @@ const say = (r: Ref): string => (r.kind === "card" ? `play ${game.content.cards[
 const THING = { one: "thing", many: "things" } as const;
 const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id), say, THING);
 
+/**
+ * The cards whose words count how much Starstruck a thing holds (the cage's `scareByStar`: frighten it N for each), read
+ * from their faces, so its page says what more of it does (W1 r2, looker-rules F15: the page said how to add more, and
+ * not that more makes its hits no softer).
+ */
+const starCounters = Object.values(game.content.cards)
+  .filter((def) => def.type !== "junk" && [def.base, def.upgraded].some((f) => f.effect.some((o) => (o as { readonly op: string; readonly ev?: string }).op === "mech" && (o as { readonly ev?: string }).ev === "scareByStar")))
+  .map((def) => def.name);
+const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
 type Row = Omit<GameTerm, "makes" | "reads">;
 const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
 
@@ -790,7 +800,11 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Starstruck"],
       short: "Its hits are a quarter softer until it is caged.",
-      page: ["A Starstruck thing's hits are a quarter softer until it is caged.", ...madeLines("Starstruck", T.starstruck)],
+      page: [
+        "A Starstruck thing's hits are a quarter softer until it is caged.",
+        `However much Starstruck a thing holds, its hits are no softer than that.${starCounters.length === 0 ? "" : ` ${listedAnd(starCounters)} ${starCounters.length === 1 ? "counts" : "count"} how much it holds.`}`,
+        ...madeLines("Starstruck", T.starstruck),
+      ],
       rules: [],
     }),
     row({

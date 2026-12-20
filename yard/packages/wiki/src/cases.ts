@@ -104,6 +104,16 @@ function sceneIntent(game: Game, a: ActionDef): Part {
 }
 
 /**
+ * The turns a move of a repeating cycle comes on, as a sentence lists them: the cycle starts after an opener of `opener`
+ * turns, is `length` long, and holds the move at `at` (0 first). "turns 1, 3, 5 and so on".
+ */
+export function cycleTurns(opener: number, length: number, at: readonly number[]): string {
+  const turns: number[] = [];
+  for (let round = 0; turns.length < Math.max(3, at.length * 2); round++) for (const i of at) turns.push(opener + 1 + round * length + i);
+  return `turns ${turns.join(", ")} and so on`;
+}
+
+/**
  * What a Scene does and when, in plain sentences: the turns of its opening
  * that do something, then what it does after. The claims are the pattern's
  * (describePattern), so the simulator checks them like an enemy's: a Scene's
@@ -127,7 +137,13 @@ export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): 
     if (doing.length < then.order.length) idle = true;
     if (doing.length > 0) {
       if (then.order.length === 1) sentences.push([`${from}: `, sceneIntent(game, act(then.order[0])), "."]);
-      else {
+      else if (doing.length < then.order.length) {
+        // A cycle with turns of nothing in it names the turns each move comes on, exactly (L54; W1 r2, looker-rules F4:
+        // "Every turn, in turn and repeating: After You: ..., then nothing." then "On other turns it does nothing.").
+        for (const id of new Set(then.order.filter((x) => !isNothing(act(x))))) {
+          sentences.push([`On ${cycleTurns(k, then.order.length, then.order.flatMap((x, i) => (x === id ? [i] : [])))}: `, sceneIntent(game, act(id)), "."]);
+        }
+      } else {
         const seq = then.order.flatMap((id, i) => [...(i === 0 ? [] : [", then "]), isNothing(act(id)) ? "nothing" : sceneIntent(game, act(id))]);
         sentences.push([`${from}, in turn and repeating: `, ...seq, "."]);
       }
@@ -607,12 +623,22 @@ export function tierSaid(game: Game, tier: CaseTier, street: boolean): string {
 }
 
 /**
- * An enemy's role as the game says it: on a map, an elite is its Hard fight's word without the fight ("Hard"; W1 r1,
- * looker-rules F13: "Elite" where the game says "Hard fight"). Elsewhere the role itself.
+ * An enemy's role as the game says it: on a map, an elite is its Hard fight's word whole ("Hard fight"; W1 r1,
+ * looker-rules F13: "Elite" where the game says "Hard fight"; W1 r2, looker-rules F7: "Hard" alone is the game's
+ * setting, and "Hard · 29" read as the figure on Hard). Elsewhere the role itself.
  */
 export function roleSaid(game: Game, role: string): string {
   if (role !== "elite" || !onMap(game)) return capitalize(role);
-  return tierSaid(game, "elite", false).replace(new RegExp(`\\s+${wordsOf(game).fight}$`, "i"), "");
+  return tierSaid(game, "elite", false);
+}
+
+/**
+ * A foe's health as a page states it, before any is lost: the game's word for what a foe loses ("nerve", where its row
+ * on the screen says "nerve left"), else its health word (W1 r2, looker-first-timer 3: "29 nerve left" for a full nerve).
+ */
+export function healthSaid(game: Game): string {
+  const w = wordsOf(game);
+  return w.healthLost ?? healthWord(w);
 }
 
 /** The tier as a word for the case list, a fight by the game's word for it (the first game's "case"). */

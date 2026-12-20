@@ -16,7 +16,7 @@ import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 import type { Finals } from "./pictures.ts";
-import { fillPictures } from "./pictures.ts";
+import { fillPictures, pointersNote } from "./pictures.ts";
 
 /**
  * What a game's wiki is built from: the module the manifest's `wiki` names exports one as `wikiGame` (the first game's
@@ -39,6 +39,8 @@ export type WikiGame = {
   readonly basedOn?: Readonly<Record<string, string>>;
   /** The game's art run's finals, which fill the pages' pictures that have one (pictures.ts); none: the client fills them. */
   readonly finals?: Finals;
+  /** The names of the art run's finals that are Git LFS pointers, not pictures (pictures.ts `pointersIn`): the report names them. */
+  readonly pointers?: readonly string[];
 };
 
 export type BuildOptions = {
@@ -60,6 +62,8 @@ export type BuildResult = {
   readonly pages: Readonly<Record<string, number>>;
   /** The pictures the site carries, by their path in it, each with the art run's final to copy there (pictures.ts). */
   readonly art: ReadonlyMap<string, string>;
+  /** What the report tells beside its checks, failing none: finals that are pointers and how to fetch them. */
+  readonly notes: readonly string[];
 };
 
 export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult {
@@ -86,7 +90,9 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
   checks.push(checkLinks(files, new Set(art.keys())));
-  const report = checksPage(model, checks);
+  const pointers = pointersNote(game.pointers ?? []);
+  const notes = pointers === null ? [] : [pointers];
+  const report = checksPage(model, checks, notes);
 
   const pages: Record<string, number> = {};
   for (const path of files.keys()) {
@@ -94,7 +100,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
     const folder = path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
     pages[folder] = (pages[folder] ?? 0) + 1;
   }
-  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages, art };
+  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages, art, notes };
 }
 
 /** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */
@@ -120,5 +126,6 @@ export function report(result: BuildResult): string {
     .map(([f, n]) => `${f === "" ? "top level" : f} ${n}`)
     .join(", ");
   lines.push(`${total} pages (${byFolder}); rule coverage ${result.coverage.covered.length} of ${result.coverage.total}`);
+  for (const n of result.notes) lines.push(`note ${n}`);
   return lines.join("\n");
 }

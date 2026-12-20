@@ -9,11 +9,11 @@
 // glossary, which are the sections every manual shares (below). It holds nothing met only after Act 1.
 
 import type { Rarity } from "@yard/core";
-import { hasEnergyPool, healthWord, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { andList, hasEnergyPool, healthWord, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
-import { roleSaid } from "./cases.ts";
+import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
 import { RARITY_ORDER } from "./model.ts";
 import type { Rule } from "./rules.ts";
@@ -114,9 +114,9 @@ export function enemiesSection(model: Model, lede: string): ManualSection {
   };
 }
 
-/** The enemy table's health column: the game's word for health, "HP" where it says none. */
+/** The enemy table's health column: the game's word for a foe's health (cases.ts `healthSaid`), "HP" where it says none. */
 const healthHead = (model: Model): string => {
-  const w = healthWord(wordsOf(model.game));
+  const w = healthSaid(model.game);
   return w === w.toUpperCase() ? w : cap(w);
 };
 
@@ -166,7 +166,9 @@ export function packManual(model: Model): Manual {
   const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
   const counts = new Map<string, number>();
   for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
-  const deckText = [...counts].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ");
+  // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
+  // F10: "2 Duck, Hello, Everybody!." read as two cards).
+  const deckText = andList([...counts].map(([n, k]) => `${k} ${n}`));
   const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name;
   const health = healthWord(words);
   const chapters: ManualSection[] = model.book.sections.map((s) => {

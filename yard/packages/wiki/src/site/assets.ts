@@ -66,6 +66,13 @@ svg.g { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16
 
 main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 56px; }
 main.wide { max-width: 1400px; }
+/* The starter deck: each card with its copies over it and its keywords' counts under it. */
+.starter-card { list-style: none; }
+.starter-card .copies { margin: 0 0 4px; font: 20px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
+.starter-card .small { margin: 6px 0 0; }
+
+/* A wide screen gives the galleries more columns (W1 r2, looker-screen 12: a column of about 1,070 px at 2560). */
+@media (min-width: 1920px) { main.wide, .masthead-inner, .sitenav { max-width: 1760px; } main { max-width: 1240px; } }
 .crumbs { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .crumbs a { color: var(--muted); }
 .kind { margin: 12px 0 0; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--red); }
@@ -87,9 +94,12 @@ a.kw-symbol, .sym { display: inline-grid; place-items: center; width: 1.45em; he
 a.kw-symbol:hover, a.sym:hover { background: var(--red); color: var(--cream); --cut: var(--red); }
 a.kw-symbol svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0; }
 
-/* Tooltip. */
-.tip { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); padding: 10px 12px; font: 15px/1.4 var(--serif); }
+/* Tooltip. It stands in the page, so a held one stays by its word as the page scrolls (W1 r2, looker-screen 7). The
+   first, until it is held, lets the pointer through to the words under it (looker-screen 5: a rule word on the next line
+   could not be hovered); a right click on its word holds it, and then the pointer can move into it (LN536). */
+.tip { position: absolute; z-index: 50; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); padding: 10px 12px; font: 15px/1.4 var(--serif); }
 .tip.held { border-color: var(--red); box-shadow: 5px 5px 0 var(--red); }
+#tip:not(.held) { pointer-events: none; }
 .tip[id^="tip-"] { z-index: 51; }
 .tip .tip-k { display: block; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
 .tip .tip-n { display: flex; align-items: center; gap: 6px; font: 24px/1.05 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 2px 0 4px; }
@@ -196,13 +206,16 @@ a.rm-name:hover { color: var(--red); }
 .tile-enemy:hover { color: var(--cream); border-color: var(--yellow); }
 .te-name { font: 24px/1 var(--display); text-transform: uppercase; color: var(--yellow); padding: 8px 10px 0; }
 .te-meta { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 6px; color: var(--cream); }
-.te-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 8px 10px; }
+/* The chips sit at the tile's foot, so a meta line that wraps leaves a row's chips level (W1 r2, looker-screen 13). */
+.te-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 8px 10px; margin-top: auto; }
 
 /* Intent chips: red costs you, slate hardens the enemy, paper moves people, yellow touches the case. */
 .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 4px; border-radius: 999px; border: 2px solid; font: 18px/1.15 var(--display); box-shadow: 2px 2px 0 var(--charcoal); white-space: nowrap; }
 .chip svg.g { width: 20px; height: 20px; vertical-align: 0; }
 .chip b { font-weight: 400; }
+/* A glyph the game gives no drawing: its name, small, where the drawing would stand. */
+.chip-word { font: 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 3px 0 2px; }
 .chip-harm, a.chip-harm:hover, a.chip-harm:focus { background: var(--chip-red); color: var(--cream); border-color: var(--cream); --cut: var(--chip-red); }
 .chip-self, a.chip-self:hover, a.chip-self:focus { background: var(--slate); color: var(--cream); border-color: var(--cream); --cut: var(--slate); }
 .chip-board, a.chip-board:hover, a.chip-board:focus { background: var(--paper); color: var(--ink); border-color: var(--ink); --cut: var(--paper); }
@@ -276,6 +289,9 @@ svg.gl-g { width: 30px; height: 30px; padding: 4px; border-radius: 50%; backgrou
 .gl-meta .own { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
 .gl-more { display: block; margin-top: 2px; }
 dl.glossary dt[id] { scroll-margin-top: 16px; }
+/* A flag: its name over its lines, in one entry (W1 r2, looker-screen 10: each name stood 17 px over its sentence). */
+.flag-entry dt { display: block; font: 22px/1.1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
+.flag-entry dd p + p { margin-top: 6px; }
 
 /* How it differs. */
 ul.standard { padding-left: 1.2em; }
@@ -519,9 +535,11 @@ export const JS = `
   });
 
   // Tooltips (LN496, LN536, LN537): hover, keyboard focus, or a long press on a touch screen shows a thing's explanation.
-  // The pointer may move into it. A right click while it shows holds it open until a click outside every explanation;
-  // inside a held one, hovering a rule word opens that word's explanation beside it, nested at most TIP_DEPTH deep, and
-  // a click on a word follows its link to the wiki's page. A tap still follows the link.
+  // Until it is held the pointer passes through it to the words it covers (the stylesheet's #tip:not(.held)). A right
+  // click on its word while it shows holds it open until a click outside every explanation, and the pointer can then
+  // move into it; inside a held one, hovering a rule word opens that word's explanation beside it, clear of the one it
+  // came from, nested at most TIP_DEPTH deep, and a click on a word follows its link to the wiki's page. A tap still
+  // follows the link.
   var TIP_DEPTH = 3;
   var tips = window.YARD_TIPS || {};
   var glyphs = window.YARD_GLYPHS || {};
@@ -561,14 +579,28 @@ export const JS = `
   function place(box, el, level) {
     var r = el.getBoundingClientRect();
     var w = box.offsetWidth, h = box.offsetHeight;
-    // A nested explanation stands beside its word, so the one it came from stays readable.
-    var x = level === 0 ? r.left + r.width / 2 - w / 2 : r.right + 12;
-    if (level > 0 && x + w > window.innerWidth - 8) x = r.left - w - 12;
-    x = Math.min(Math.max(8, x), window.innerWidth - w - 8);
-    var y = level === 0 ? r.bottom + 8 : r.top - 8;
-    if (y + h > window.innerHeight - 8) y = Math.max(8, level === 0 ? r.top - h - 8 : window.innerHeight - h - 8);
-    box.style.left = x + "px";
-    box.style.top = y + "px";
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var x, y;
+    if (level === 0) {
+      x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), vw - w - 8);
+      y = r.bottom + 8;
+      if (y + h > vh - 8) y = Math.max(8, r.top - h - 8);
+    } else {
+      // A nested explanation stands clear of the one it came from, so every word of that one stays readable and in
+      // reach (W1 r2, looker-screen 4: at its word's edge it lay over a quarter of its parent): to its right, else its
+      // left, else below it, else above it; only where none of these fits does it stand beside its word.
+      var p = stack[level - 1].box.getBoundingClientRect();
+      var top = Math.min(Math.max(8, r.top - 8), vh - h - 8);
+      var mid = Math.min(Math.max(8, r.left), vw - w - 8);
+      if (p.right + 8 + w <= vw - 8) { x = p.right + 8; y = top; }
+      else if (p.left - 8 - w >= 8) { x = p.left - 8 - w; y = top; }
+      else if (p.bottom + 8 + h <= vh - 8) { x = mid; y = p.bottom + 8; }
+      else if (p.top - 8 - h >= 8) { x = mid; y = p.top - 8 - h; }
+      else { x = Math.min(Math.max(8, r.right + 12), vw - w - 8); y = top; }
+    }
+    // In the page, not the window: the box keeps its place by its word as the page scrolls.
+    box.style.left = x + (window.scrollX || 0) + "px";
+    box.style.top = y + (window.scrollY || 0) + "px";
   }
   function hold(level) { for (var i = 0; i <= level && i < stack.length; i++) { stack[i].held = true; stack[i].box.classList.add("held"); } }
   function soon(fn) { if (hideTimer) clearTimeout(hideTimer); hideTimer = setTimeout(fn, 160); }
@@ -595,8 +627,11 @@ export const JS = `
     var node = ev.target;
     var inside = levelOf(node);
     var el = node.closest && node.closest("[data-tip]");
+    // On a word whose own explanation shows (a page word, or a word inside a held one), that explanation is held too.
+    var at = -1;
+    for (var i = 0; i < stack.length; i++) if (el && stack[i].anchor === el) at = i;
+    if (at >= 0) { ev.preventDefault(); hold(at); return; }
     if (inside >= 0) { ev.preventDefault(); hold(inside); return; }
-    if (el && stack.length > 0 && stack[0].anchor === el) { ev.preventDefault(); hold(0); return; }
     if (pressed && el) ev.preventDefault();
   });
   document.addEventListener("touchstart", function (ev) {

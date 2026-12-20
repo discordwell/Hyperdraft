@@ -29,7 +29,16 @@ export type OwnLines = {
   readonly people: string;
   /** The examples page's lede. */
   readonly examples: string;
+  /** The flags page's title, in the game's words; absent, "Flags" (W1 r2, looker-screen 10: the workshop's word). */
+  readonly flags?: string;
 };
+
+/**
+ * A kind of stop on a map game's map: its glossary entry (`stop-<id>`, its line in the game's words) and the words the
+ * front page's basics name it by, each linked to that entry with its tooltip (W1 r2, looker-first-timer 5: no stop kind
+ * in the basics had a link or a tooltip, L103). Only the basics link them: a stop's name is a common word elsewhere.
+ */
+export type OwnStop = { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] };
 
 /** A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. */
 export type OwnPart = { readonly title: string; readonly lines: readonly string[] };
@@ -55,6 +64,8 @@ export type WikiOwn = {
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
   /** The run between fights, each part a section of the manual after its start (looker-rules F9). None: no such section. */
   readonly runParts?: readonly OwnPart[];
+  /** The map's kinds of stop, in the glossary and linked from the front page's basics. None: a game with no map. */
+  readonly stops?: readonly OwnStop[];
   /**
    * Each term's page lines by its id, the mechanic's page (registry.ts `GameTerm.page`): shown under its line in the
    * glossary, so a status's page and how a player comes by it are on the site (W1 r1, looker-screen 13; LN4001).

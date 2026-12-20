@@ -229,7 +229,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "drunk":
       return `Your Drunk is ${check.is}.`;
     case "energy":
-      return `You have ${check.is} energy.`;
+      // A game with no energy says so, never "You have 0 energy." (W1 r2, looker-rules F12).
+      return game.content.economy.energy === 0 && check.is === 0 ? "There is no energy: every card is free." : `You have ${check.is} energy.`;
     case "gold":
       return `You have ${check.is} ${w.money ?? "gold"}.`;
     case "enemies":

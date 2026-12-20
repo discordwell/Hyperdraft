@@ -15,6 +15,7 @@
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import type { MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
@@ -23,9 +24,10 @@ import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, runParts } from "./parts.ts";
+import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -56,6 +58,8 @@ const FORFEIT = dareTuning(game).forfeit;
 const STEP = dareTuning(game).step;
 /** What a Hard fight walked past sets (content/map.ts `PLAN.passed`): its flag's meaning, the same for every Hard room. */
 const LOOSE_AHEAD = Object.values(game.content.map?.passed ?? {}).length > 0;
+/** The trophies a Stores stop offers (content/map.ts, the kind that `does: "prize"`). */
+const STORES = Object.values(game.content.map?.kinds ?? {}).flatMap((k) => (k.does.does === "prize" ? [k.does.relics ?? 0] : []))[0];
 
 /**
  * Each fight's own room, by its case, as the client draws it (client/art.tsx `ROOMS`): the style's plate of that room in
@@ -92,6 +96,31 @@ const PICTURES: Readonly<Record<string, string>> = {
   "person/beast_villain": "char/villain/idle",
 };
 
+/**
+ * The intent chips' glyphs, by the names and titles the client gives them (client/glyphs.tsx `glyphs`), each with what it
+ * means on a thing's intent (W1 r2, looker-rules F3, looker-screen 3: every chip was an empty pill, and the glossary's
+ * "hesitate" stood for a boss's call). The drawings stay the client's: its glyph set is a React module the wiki's build
+ * cannot load (ask W1-glyph-module), so until it can, a chip shows its glyph's name in words.
+ */
+const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
+  hit: { title: "Hit", line: "It hits you for N. Your Block takes the hit first." },
+  cut: { title: "Cuts the bars", line: "It cuts N bars off the cage." },
+  call: { title: "Calls one in", line: "It calls one more thing into the room. Each call brings its thing in once a fight." },
+  heal: { title: "Fright off", line: "It takes N Fright off itself." },
+  hesitate: { title: "Does nothing", line: "It does nothing this turn." },
+};
+
+/**
+ * The chips the fight draws for a thing's move on the cage, as the client does (client/facts.tsx `partChips`): a guard's
+ * cut with its bars, a boss's call; the cage's other moves draw none.
+ */
+const mechChips: MechChips = (op) => {
+  if (op.id !== CAGE) return [];
+  if (op.ev === "cut") return [{ glyph: "cut", n: typeof op.n === "number" ? String(op.n) : "X", family: "case" }];
+  if (op.ev === "call") return [{ glyph: "call", n: "", family: "board" }];
+  return [];
+};
+
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
   differ: {
@@ -100,9 +129,11 @@ export const wikiData: PackWikiData = {
     lede: "Everybody Back In is a roguelike deckbuilder. You play the Beast, and everything in the Site has got out. You don't beat them: you scare them into your cage and shut them in. If you have played a deckbuilder before, most of it will be familiar.",
     standard: [
       "Each turn you draw 5 cards, play them for their text, then end your turn.",
-      "Things show their intents before they act. Block stops their hits until your next turn.",
+      // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
+      // stops; looker-first-timer 5: the basics named Stores and never said what it is.
+      "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
       "After a fight you take a card from 3 or skip it. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
-      "Each act is a map of stops: Fights, Hard fights, Rests, Shops and Stores. Trophies are this game's relics.",
+      `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
       {
@@ -112,7 +143,9 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Every card is free",
-        text: "There is no energy. Every card in your hand can be played, and no card is played twice in a turn.",
+        // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
+        // its own thing waits for one that fits).
+        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
         rules: rules("cage.hand"),
       },
       {
@@ -144,13 +177,15 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The last door wins",
-        text: "A fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count.",
+        // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count.",
         rules: rules("cage.win"),
       },
       {
         title: "Dares",
-        // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight.
-        text: `A dare card bets that the next door you shut holds a number of things or more. Won, it pays ${PAYS} prize money for each thing it bets on. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each dare still open when you took it. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
+        // (looker-first-timer 6): "when you took it" read as the forfeit.
+        text: `A dare card bets that the next door you shut holds a number of things or more. Won, it pays ${PAYS} prize money for each thing it bets on. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
@@ -168,7 +203,9 @@ export const wikiData: PackWikiData = {
         ? [
             {
               title: "A Hard fight you pass waits for you",
-              text: "If you go past a Hard fight on the map, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there.",
+              // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
+              // led to it (core run/map.ts `travel`).
+              text: "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there.",
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },
@@ -182,12 +219,21 @@ export const wikiData: PackWikiData = {
   // The rules that have an example: the floor the build never drops below (`pnpm wiki:check --game beast --raise-baseline`).
   baseline: fileURLToPath(new URL("./coverage.json", import.meta.url)),
   pictures: PICTURES,
+  glyphs: GLYPHS,
+  mechChips,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts), then the
   // notice of the licence its SCP-derived text and pictures, and this wiki, are shared under (./notice.ts).
   credits: [...CREDITS, NOTICE],
   licence: LICENCE_LINE,
   basedOn: BASED_ON,
   // What the cage keeps in its own data, on the fight's and the thing's pages, and the run between fights for the manual
-  // (./parts.ts; W1 r1, looker-rules F3, F4 and F9).
-  own: { caseParts: (id) => caseParts(game, id), enemyParts: (id) => enemyParts(game, id), runParts: runParts(game) },
+  // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
+  // the workshop's (W1 r2, looker-screen 10).
+  own: {
+    caseParts: (id) => caseParts(game, id),
+    enemyParts: (id) => enemyParts(game, id),
+    runParts: runParts(game),
+    stops: mapStops(game),
+    lines: { flags: "What the run remembers" },
+  },
 };
