@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -401,8 +401,11 @@ describe("the run on the Site's plan", () => {
       if (s.been !== undefined) expect(s.says, s.id).toBe("");
     }
     const ahead = (kind: string) => plan.stops.filter((s) => s.kind === kind && s.been === undefined);
-    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts).
-    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${game.content.economy.gold.elite} prize money`);
+    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts), said before the fight
+    // as the range it is drawn from. Regression (A5): the plan said the range's middle as if it were the pay.
+    const { min, max } = goldBounds(game.content.economy.gold.elite);
+    expect(min).toBeLessThan(max);
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money`);
     for (const s of ahead("fight")) expect(s.says).toBe("win a card");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card

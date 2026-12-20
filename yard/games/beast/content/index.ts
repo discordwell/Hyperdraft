@@ -77,9 +77,9 @@ const economy: Economy = {
   // 2026-12-20, LN540 and LN541 (the owner, every game: "Giving a flat 15 gold per fight and 30 for an elite fight is
   // kinda meh; we should be like spire and be a bit random"; a fight's gold is "more for an elite and more again for a
   // boss"). Before this, a Hard fight paid less than a plain one (greedy, 80 dev runs: Act 1's a median 2 against 4)
-  // and a boss about a plain fight's (5). The cells still make each fight's pay vary; a range for the tier waits on
-  // core's (Economy.gold as { min, max }), which is not in this lane yet. Draft numbers: A6 tunes them.
-  gold: { normal: 0, elite: 6, boss: 20 },
+  // and a boss about a plain fight's (5). Since A5 each tier's pay is a range (core's `Gold`), each whole number in it as
+  // likely, rolled once a fight: 5 to 7 and 19 to 21, Spire's at a fifth. Draft numbers: A6 tunes them.
+  gold: { normal: 0, elite: { min: 5, max: 7 }, boss: { min: 19, max: 21 } },
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },

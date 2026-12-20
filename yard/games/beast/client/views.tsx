@@ -747,10 +747,14 @@ export function paidTitle(p: Paid): string {
   return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
 }
 
-/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay. */
+/**
+ * The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay:
+ * its range, and what this fight drew of it (LN540).
+ */
 export function paidLine(p: Paid): string {
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
-  const tier = p.tier === undefined ? "" : ` A ${TIER_SAID[p.tier.of].said} pays ${p.tier.n} more.`;
+  const t = p.tier;
+  const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
