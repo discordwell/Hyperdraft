@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: `pnpm yard play --game only-skating` serves the copy T2's end built at a9570bf1ab9b, of 2026-12-19, 7 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
@@ -16,7 +16,7 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, listed | 3 | revise |  |  |  | - Report: `run/results/T2/r3/p0/revise.md`. Nothing committed; the lane holds five changed files. |
-| T6 | ready | 3 | again |  |  |  | - Stage lightness, one method (mean L* of the stage's rows at 1024 x 768): draft-2 36.1, 36.9, 51.6; |
+| T6 | running | 3 | again | 6.3 h (over 3 h) |  |  | - Stage lightness, one method (mean L* of the stage's rows at 1024 x 768): draft-2 36.1, 36.9, 51.6; |
 | T3 | pending | 4 | again |  | needs T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | pending | 3 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | pending | 6 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
@@ -45,6 +45,11 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- T6's job (round 3) (process 44353, since 2026-12-20T01:34:15.557Z; its log results/T6/r3/p1.job.log)
+  no progress file yet
 
 ## Measured gates
 

@@ -15,5 +15,7 @@
     "./p1.json"
   ],
   "out": "./p1.json",
-  "log": "./p1.job.log"
+  "log": "./p1.job.log",
+  "pid": 44353,
+  "started": "2026-12-20T01:34:15.557Z"
 }

@@ -951,3 +951,4 @@
 {"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN617","event":"note","row":"LN617","state":"taken","by":["T6 r3 p0"]}
 {"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN620","event":"note","row":"LN620","state":"taken","by":["T6 r3 p0"]}
 {"at":"2026-12-20T01:34:07.486Z","key":"note-taken|LN622","event":"note","row":"LN622","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-20T01:34:15.557Z","key":"started|T6|r3|p1|job","event":"started","stage":"T6","round":3,"part":1,"work":"job","run":"job"}
