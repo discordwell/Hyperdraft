@@ -415,3 +415,4 @@
 {"at":"2026-12-20T20:35:46.212Z","key":"gate|T7|r1","event":"gate","stage":"T7","round":1,"blocking":[],"soft":["screen.phone-fits"],"bands":["art.screens"],"frozen":[],"verdicts":"verdicts/T7.json"}
 {"at":"2026-12-20T20:35:46.212Z","key":"round|T7|r2","event":"round","stage":"T7","round":2,"role":"look-fix","why":"the gate failed on what leaves the game playable: screen.phone-fits (fail: rules \"floor\" are drawn at 11.89 px, under the phone's 12 px)"}
 {"at":"2026-12-20T20:35:46.212Z","key":"ready|T7|r2|p0","event":"ready","stage":"T7","round":2,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-20T20:45:28.615Z","key":"started|T7|r2|p0|wf_355c6bec-a5d","event":"started","stage":"T7","round":2,"part":0,"work":"look-fix","run":"wf_355c6bec-a5d"}
