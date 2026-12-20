@@ -7080,6 +7080,18 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[fight_card].name",
+  "old": "Fight Card",
+  "new": "Fight Card",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[steel_toes].name",
+  "old": "Steel Toes",
+  "new": "Steel Toes",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[pocket_loupe].name",
   "old": "Pocket Loupe",
   "new": "Pocket Loupe",
@@ -7095,6 +7107,18 @@
   "key": "content.relics[bellboys_tip].name",
   "old": "Bellboy's Tip",
   "new": "Bellboy's Tip",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[monocle].name",
+  "old": "Monocle",
+  "new": "Monocle",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[range_finder].name",
+  "old": "Range Finder",
+  "new": "Range Finder",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
@@ -7116,6 +7140,18 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[party_line].name",
+  "old": "Party Line",
+  "new": "Party Line",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[dossier].name",
+  "old": "Dossier",
+  "new": "Dossier",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[skeleton_key].name",
   "old": "Skeleton Key",
   "new": "Skeleton Key",
@@ -7126,6 +7162,18 @@
   "old": "Sleeve Holdout",
   "new": "Sleeve Holdout",
   "why": "a holdout is a card cheat's device a newcomer cannot read; the relic keeps a card in your hand, as Pocket does Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the relic's picture is the rig up a sleeve, holding a card."
+ },
+ {
+  "key": "content.relics[two_headed_coin].name",
+  "old": "Two-Headed Coin",
+  "new": "Two-Headed Coin",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[shiner].name",
+  "old": "Shiner",
+  "new": "Shiner",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
   "key": "content.relics[reading_glasses].name",
@@ -7152,6 +7200,18 @@
   "why": "the little black book is Dot's, the story's own object; a relic of the same name says the player holds it (rule 5: one name, one thing)"
  },
  {
+  "key": "content.relics[ink_blotter].name",
+  "old": "Ink Blotter",
+  "new": "Ink Blotter",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[police_gazette].name",
+  "old": "Police Gazette",
+  "new": "Police Gazette",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[hip_flask].name",
   "old": "Hip Flask",
   "new": "Hip Flask",
@@ -7173,6 +7233,42 @@
   "key": "content.relics[bootleggers_truck].name",
   "old": "Bootlegger's Truck",
   "new": "Bootlegger's Truck",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[shot_glass].name",
+  "old": "Shot Glass",
+  "new": "Shot Glass",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[corner_booth].name",
+  "old": "Corner Booth",
+  "new": "Corner Booth",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[bar_mirror].name",
+  "old": "Bar Mirror",
+  "new": "Bar Mirror",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[bar_napkin].name",
+  "old": "Bar Napkin",
+  "new": "Bar Napkin",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[corkscrew].name",
+  "old": "Corkscrew",
+  "new": "Corkscrew",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[smelling_salts].name",
+  "old": "Smelling Salts",
+  "new": "Smelling Salts",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
@@ -7230,6 +7326,30 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[gossip_column].name",
+  "old": "Gossip Column",
+  "new": "Gossip Column",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[gold_tooth].name",
+  "old": "Gold Tooth",
+  "new": "Gold Tooth",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[sap_gloves].name",
+  "old": "Sap Gloves",
+  "new": "Sap Gloves",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[roll_of_nickels].name",
+  "old": "Roll of Nickels",
+  "new": "Roll of Nickels",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[loaded_dice].name",
   "old": "Loaded Dice",
   "new": "Loaded Dice",
@@ -7260,6 +7380,12 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[pullman_ticket].name",
+  "old": "Pullman Ticket",
+  "new": "Pullman Ticket",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[gin_mill].name",
   "old": "Gin Mill",
   "new": "Gin Mill",
@@ -7281,6 +7407,18 @@
   "key": "content.relics[retainer].name",
   "old": "Retainer",
   "new": "Retainer",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[old_badge].name",
+  "old": "Old Badge",
+  "new": "Old Badge",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[revolver].name",
+  "old": "Revolver",
+  "new": "Revolver",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {

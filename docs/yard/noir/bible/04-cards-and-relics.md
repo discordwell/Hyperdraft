@@ -281,9 +281,9 @@ Neutral symbols: 59 in all, 16 wild.
 
 ## 8. Relics
 
-56 relics: 23 common (18 common and 5 Fence-only, which `DESIGN.md` §5.1 prices as commons), 15 uncommon, 8 rare and 10 boss. By job: 20 archetype (4 each), 8 drinking, 13 case and neutral, 5 Fence-only, 10 boss. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
+79 relics: 33 common (27 common and 6 Fence-only, which `DESIGN.md` §5.1 prices as commons), 23 uncommon, 11 rare and 12 boss. By job: 30 archetype (6 each), 14 drinking, 17 case and neutral, 6 Fence-only, 12 boss. The doubled pool (2026-12-19) added 23, each table's new rows after its own, an archetype's after its deck's four. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
 
-### 8.1 Archetype relics (20)
+### 8.1 Archetype relics (30)
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
@@ -291,24 +291,34 @@ Neutral symbols: 59 in all, 16 wild.
 | Mouthguard | Common | Bruiser | Whenever an enemy applies a status to you, gain 3 Block. **(V28)** | Grabs and Distracts now cost the enemy a turn; your own Grit never triggers it. Pairs with Bad Temper. |
 | Lead Pipe | Uncommon | Bruiser | Whenever an enemy is defeated or flees on your turn, gain 2 Grit. **(V25)** | Swarm cases ramp you, with no top (2026-12-06, BRIEF 5.10: its stop at 4 was safety only). Grit dies with the fight (rule 97), so kills pay only inside it, by ending it sooner. |
 | Prize Belt | Rare | Bruiser | Whenever an enemy is defeated or flees on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn. **(V25)** | Rule change: a kill becomes a case spend, the "closes symbol steps late" half of Bruiser that only Throw Him Out served before; one a turn at the usual limit (the maintainer's ruling 13, 2026-12-04). |
+| Fight Card | Common | Bruiser | Whenever an enemy is defeated or flees on your turn, apply 2 Exposed to all enemies. | Doubled pool: a kill turns into the room's Exposed, so every hit after it lands harder, for a Bruiser or a Grifter alike. Lead Pipe turns the same kill into your Grit. |
+| Steel Toes | Uncommon | Bruiser | Whenever you spend a boot card, deal 3 damage to all enemies. | Doubled pool (F2): a boot card spent hits every enemy, so the Bruiser's case spends fight too. A wild card counts as a boot card (rule 2), and so do Revolver's boots. |
 | Pocket Loupe | Common | Legwork | Whenever you scry, scry 1 more. | Sample. |
 | Field Glasses | Common | Legwork | Whenever you scry, deal 3 damage to all enemies. **(V24)** | Not an attack (rule 64), so no status changes it; scry cards now clear rats. |
 | Flashlight | Uncommon | Legwork | At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy. **(V20, V8, V11)** | Read at the end of the turn, before the draw takes the window: a window left standing becomes next turn's energy. |
 | Bellboy's Tip | Rare | Legwork | At the start of your turn, if it is turn 1, draw 2 cards. | A fuller first hand: the opening spend and the first block both come sooner. Reworked by tune-fights (2026-12-06): putting the rightmost card back on the draw pile was worth -1.7 a STAND-IN bench fight. |
+| Monocle | Common | Legwork | Whenever you spend a lens card, next turn, draw 1 card. | Doubled pool (F2): Legwork's cards pay even when they go to the case: a card next turn for each lens card spent. |
+| Range Finder | Uncommon | Legwork | Whenever you gain Grit, deal 2 damage to all enemies for each card in your window. | Doubled pool (F4): Grit read by the window. Each gain of Grit, from a card, a Spent: text or a Habit, hits every enemy for each card still on top. |
 | Calling Card | Common | Grifter | At the start of each encounter, apply 2 Exposed to all enemies. | Exposed lasts your turn 1, so the first turn is a hitting turn. |
 | Switchblade | Common | Grifter | Whenever you apply Bleeding to an enemy, deal 3 damage to it. **(V28)** | A narrow Con Artist; damage, not a status, so no loop. |
 | Rap Sheet | Uncommon | Grifter | At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy. | Sample. The two statuses that pay in damage, not all three (2026-12-06, BRIEF 5.10: the narrowest condition in the game). |
 | Forged Warrant | Rare | Grifter | At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate. **(V17)** | Rule change: every fight opens with a free turn. Turn 1, not the encounter start, because rule 95 shows intents after start-of-encounter effects. |
+| Party Line | Common | Grifter | Whenever you spend a lips card, apply 1 Shaken to all enemies. | Doubled pool (F2): the case feeds the fight: each lips card spent softens every enemy's next hit. |
+| Dossier | Uncommon | Grifter | Whenever you apply Shaken to an enemy, deal 2 damage to it for each card in your window. | Doubled pool: Shaken read by the window, so the Grifter wants a window. Damage, not a status, so no status chain runs through it (T1). |
 | Matchbook | Common | Fixer | Whenever a card you draw becomes Paired, gain 2 Block. | Sample. |
 | Skeleton Key | Common | Fixer | At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn. | Four spends on turn 1 crack a first step before the enemies have hit (2 higher since tune-fights, 2026-12-06: at 1 it was worth nothing measurable). |
 | Marked Deck | Uncommon | Fixer | Whenever you spend a Paired card, next turn, draw 1 card. **(V19, V11)** | A Paired Pick the Lock now asks a real question: play it for 2 cards now, or spend it for its key and a card next turn. |
 | Sleeve Holdout | Rare | Fixer | At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand. **(V31)** | Pocket for any card: the left card waits and pairs with the first card drawn. |
+| Two-Headed Coin | Common | Fixer | Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies. | Doubled pool: Matchbook's hook, paid in Bleeding on every enemy, not Block. |
+| Shiner | Uncommon | Fixer | If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more. | Doubled pool (F1): pairs into the window. Read as each scry begins, with the scrying card out of the hand (rule 16). |
 | Reading Glasses | Common | Scholar | Whenever you get a Hunch, gain 4 Block. **(V21)** | Block arrives before the enemy turn, so a Hunch turn is a safe turn. |
 | Fountain Pen | Common | Scholar | Whenever the Floor gives you a wild, next turn, draw 1 card. **(V22, V11)** | Strand's pen. A turn with nothing to place still pays forward. |
 | Index Box | Uncommon | Scholar | At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both. **(V6, V8, V16)** | A fully varied hand plays its best card and spends it too. All 5, not 4, because 4 shows on most hands of any deck. |
 | Little Black Book | Rare | Scholar | Your book symbols are wild. | Sample. |
+| Ink Blotter | Common | Scholar | Whenever you get a Hunch, apply 2 Bleeding to all enemies. | Doubled pool: the Scholar's first Hunch relic that hurts; Reading Glasses pays the same Hunch in Block. |
+| Police Gazette | Rare | Scholar | Whenever you get a Hunch, deal 4 damage to all enemies for each card in your window. | Doubled pool: the window kept while you spend 4 different symbols pays all at once. |
 
-### 8.2 Drinking relics (8)
+### 8.2 Drinking relics (14)
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
@@ -320,8 +330,14 @@ Neutral symbols: 59 in all, 16 wild.
 | Hair of the Dog | Uncommon | Drinking | Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back. **(V23, V36)** | Rule change: a drink clears the head, one card a drink, so on a turn with dead symbols the drink goes before the spend. Each cure is another drink, read the next turn, so the binge rolls on until the player stops; it never touches a miss. The old Reeling cure, and before it a Hair that stopped the drop and locked every case under Gin Mill (pilot 1), are gone. |
 | Rosa's Tab | Uncommon | Drinking | Cards with dead symbols can be spent, and each shows 1 wild. **(V34c)** | Dead symbols made an upside: a card whose symbols are dead still tells the case something, and a wild fits any step. A case deck that finds it drinks to 6 or more on purpose, since 2 cards in 5 come up dead there and become its wild spends. The price: the misses rise with them, a wild adds no kind to a Hunch (rule 2), and a two-symbol card spends as one. |
 | Bootlegger's Truck | Rare | Drinking | Whenever an Attack card misses, deal 5 damage to all enemies. **(V35)** | The miss made an upside: you swing at air and the load behind you comes down on all of them. A miss loses its punch on one enemy and gives 5 to each, so a fighter facing two or more enemies drinks on purpose. It fires once for each card that misses, so its finder plays cheap Attacks while drunk. Relic damage, not an attack (rule 64), so Grit and Exposed do not change it, while the missed punch loses its Grit. |
+| Shot Glass | Common | Drinking | If your Drunk is 2 or more, whenever you scry, scry 2 more. | Doubled pool (F1): a deck that drinks wants Snoop and Canvass; a Legwork deck wants a drink. Read as each scry begins, so a drink played first counts. |
+| Corner Booth | Uncommon | Drinking | Whenever you play a Drink card, scry 2. | Doubled pool (F6): the owner's own example, word for word. The scry is the last step of your own play of the Drink card: its Drunk is already added, and every "Whenever you play a Drink card" relic fires after the answer (rule 173). A spent Drink card does not scry (rule 10). |
+| Bar Mirror | Rare | Drinking | Whenever you play a Drink card, draw cards equal to the number of cards in your window. | Doubled pool: set the window, then drink. Nothing for an empty window; beside Corner Booth each Drink card draws the window its own scry just made. |
+| Bar Napkin | Uncommon | Drinking | Whenever you play a Drink card, if your Drunk is 5 or more, Fill 1. | Doubled pool: drinking deep works the case. Sacramental Wine is one drink that fills; this makes every drink fill from Drunk 5. |
+| Corkscrew | Uncommon | Drinking | Whenever you spend a Drink card, next turn, gain 2 energy. | Doubled pool (F2): a Drink card spent goes to the case with no Drunk (rule 10), and pays 2 energy next turn. |
+| Smelling Salts | Common | Drinking | Whenever you get a Hunch, your Drunk drops by 1. | Doubled pool: a Scholar can drink a little more each turn. Breath Mints drops Drunk after a dry turn; this after a Hunch, drink or not. Kept at 1: more erased the bill for nothing. |
 
-### 8.3 Case and neutral relics (13)
+### 8.3 Case and neutral relics (17)
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
@@ -338,8 +354,12 @@ Neutral symbols: 59 in all, 16 wild.
 | Union Card | Uncommon | Neutral | At the start of your turn, if 3 or more enemies are on the board, draw 1 card. **(V4, V8)** | Crowds draw you cards. |
 | Thermos | Rare | Neutral | Unused energy carries over to your next turn, up to 10. **(V34e)** | Rule change: rule 17 off, up to 10, the printed top a meter needs (2026-12-06, BRIEF 5.10: 3 was safety). Two quiet turns buy a big one. |
 | Typewriter | Rare | Case | If you played 1 or fewer cards this turn, your spend limit is 1 higher. **(V33, V8, V2)** | Rule change: a turn of one play is a 3-spend turn. Read live, so the second card played takes the spend back. |
+| Gossip Column | Common | Case | Whenever the Floor gives you a wild, apply 2 Shaken to all enemies. | Doubled pool: a spend the case could not use still softens the room. Rabbit's Foot turns the same wild into Block. |
+| Gold Tooth | Rare | Case | Whenever an enemy is defeated or flees on your turn, Fill 1. | Doubled pool: every kill is a wild on the case, so a case with many enemies closes as they fall. |
+| Sap Gloves | Uncommon | Neutral | At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies. | Doubled pool (F3): the relic that reads your Block, beside Stiff-Arm, Dig In and Last Man Standing. Read at the end of your turn, before the enemies hit, so a Block deck hits back. End-of-turn effects come before your spend does anything (rule 21), so Block the spend gives (a Spent: text, Filing System) is not counted. |
+| Roll of Nickels | Common | Neutral | At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies. | Doubled pool: a turn of many cheap plays leaves every enemy Exposed for your next turn's hits. 4, not 5: the reference player plays 2.7 cards a turn. |
 
-### 8.4 Fence-only relics (5)
+### 8.4 Fence-only relics (6)
 
 Sold only at the Fence, at the common price.
 
@@ -350,8 +370,9 @@ Sold only at the Fence, at the common price.
 | Forged Library Card | Fence | Run | Study upgrades 3 cards, not 2. **(V32)** | Makes Study a real rival to Rest. |
 | Wanted Poster | Fence | Run | Leads stay open 1 day longer. **(V32)** | Routing slack; fewer leads go cold. Leads already on the board gain the day too. |
 | Shoeshine Kit | Fence | Run | When you close a case, heal 3. **(V27)** | 24 HP a run for the attrition deck. |
+| Pullman Ticket | Fence | Run | You may take 1 more day off in each act. | Doubled pool: a fifth day off an act, one more Study or Fence. Late Hours takes the same day away. |
 
-### 8.5 Boss relics (10)
+### 8.5 Boss relics (12)
 
 Most share Spire's pattern: the same upside, a different drawback, so the drawback is what changes the run.
 
@@ -367,6 +388,8 @@ Most share Spire's pattern: the same upside, a different drawback, so the drawba
 | Blank Check | Boss | Case | Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies. | "Now I close cases fast before the enemies' Grit adds up." |
 | Lamp Pin | Boss | Neutral | Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens. **(V29)** | Strand's brass lamp. The spend cost makes every case deck feel it, not only the Scholar. "Now I fight, build two-symbol decks and forget variety." |
 | The Float | Boss | Case | You heal no HP when you close a case. At the start of each encounter, Fill 2. **(V32)** | The game's one money object, with no line (story v3 2.6; id `float`). "Now every case is short, and I have to find HP at Rest and on relics." |
+| Old Badge | Boss | Legwork | Whenever you scry, scry 2 more. Draw 1 fewer card each turn. | Doubled pool: not more energy and a cost. Fewer cards, deeper looks, so the hand comes from a window you chose. "Now I scry before I draw, and every scry card counts." |
+| Revolver | Boss | Bruiser | Your boot symbols are wild. Hunch never happens. | Doubled pool: go all in on boot. A Bruiser's deck fills any step with its boots, and gives up Hunch. "Now I'm a Bruiser, and the case takes my fists." |
 
 ## 9. Junk (3)
 

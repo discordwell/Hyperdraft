@@ -235,12 +235,18 @@ export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
 /**
  * The sum of a numeric static modifier's values (n, delta) now in force; 0 if
  * none. A spendLimitAlways (V33) or a scryBonus (F1) with a condition counts
- * only while it holds, read now.
+ * only while it holds, read now; with `conditions` "none", not at all: a text
+ * that cannot know the state the effect will meet (a part printed after a
+ * choice, text/hand.ts) leaves such a bonus to its relic's own words.
  */
-export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways" | "drinkScries"): number {
+export function staticTotal(
+  es: EncSim,
+  kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways" | "drinkScries",
+  conditions: "now" | "none" = "now",
+): number {
   let total = 0;
   for (const { mod: s, source } of staticsWithSource(es, kind)) {
-    const holds = (when: Condition | undefined) => when === undefined || evalCondition(es, when, { source, target: null, subject: null, paired: false });
+    const holds = (when: Condition | undefined) => when === undefined || (conditions === "now" && evalCondition(es, when, { source, target: null, subject: null, paired: false }));
     switch (s.mod) {
       case "scryBonus":
         if (holds(s.when)) total += s.n;

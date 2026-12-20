@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
-import { cardId, observe, relicId, unusedParts, withTuning } from "@yard/core";
-import { DUMMY, POST, accepted, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeep, scryKeepAll, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardId, cardUid, observe, relicId, unusedParts, withTuning } from "@yard/core";
+import { DUMMY, POST, accepted, act, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeep, scryKeepAll, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const relic = (id: string, statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } });
@@ -58,6 +58,20 @@ describe("F1: a scry bonus that holds only while its condition does", () => {
     expect(revealed(play(g, setHand(base, [1, 2, 3, 4, 5], [2, 3]), 1))).toBe(3);
     // Snoop itself Paired is out of the hand as it scries (rule 16), so it does not count.
     expect(revealed(play(g, setHand(base, [1, 2, 3, 4, 5], [1, 2, 3]), 1))).toBe(3);
+  });
+
+  it("Shiner: a scry after a choice prints as its rule, and the bonus comes as the scry begins (Crime Scene's own Put)", () => {
+    // Crime Scene, then 19 Jabs: Crime Scene and 9 Jabs in hand, 3 of them Paired, and 10 unseen to reveal (the Put's
+    // cards go to the front of the window, rule 89, which a scry does not reveal).
+    const base = setHand(start(g, { case: "forms_post", deck: ["crime_scene", ...Array<string>(19).fill("jab")], relics: ["f1_shiner"] }), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 3, 4]);
+    // Its Put may take the Paired cards Shiner reads, or leave them, so the screen cannot know the 2 more.
+    expect(handText(g, base, 1)).toBe("Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.");
+    const put = (cards: number[]) => cards.reduce((s, c) => act(g, s, { t: "chooseCard", card: cardUid(c) }).state, play(g, base, 1));
+    // The Put leaves the three Paired cards: 2 more. It takes them: none.
+    expect(revealed(put([5, 6, 7, 8, 9]))).toBe(7);
+    expect(revealed(put([2, 3, 4, 5, 6]))).toBe(5);
+    // A scry the play reaches before any choice is known, and shows the bonus: Snoop beside the same three.
+    expect(handText(g, setHand(start(g, { case: "forms_post", deck: deck("snoop"), relics: ["f1_shiner"] }), [1, 2, 3, 4, 5], [2, 3, 4]), 1)).toBe("Scry 5. Draw 1 card.");
   });
 });
 
@@ -384,7 +398,9 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
     const unscried = (e: Effect): Effect => e.filter((op) => op.op !== "scry").map((op) => (op.op === "if" ? { ...op, then: unscried(op.then), else: unscried(op.else) } : op));
     const noScry = (f: CardFace): CardFace => ({ ...f, effect: unscried(f.effect) });
     const cards = Object.fromEntries(Object.values(g.content.cards).map((d) => [d.id, d.type === "junk" ? d : ({ ...d, base: noScry(d.base), upgraded: noScry(d.upgraded) } as CardDef)]));
-    const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => keep || r.id !== BOOTH.id).map((r) => [r.id, r]));
+    // The planted relic is the game's one relic with the static, kept or not: the pool's own Corner Booth (U13) is left out.
+    const scries = (r: RelicDef) => r.passives.statics.some((m) => m.mod === "drinkScries");
+    const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => !scries(r) || (keep && r.id === BOOTH.id)).map((r) => [r.id, r]));
     expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(true) } })).not.toContain("window");
     expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(false) } })).toContain("window");
   });

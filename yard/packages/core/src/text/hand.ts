@@ -6,7 +6,9 @@
 // has left the hand, its cost is paid, and the parts before it have happened.
 // A part after one that waits for a choice (a scry, a card to Exhaust), meets
 // cards the player has not seen (a draw from the unseen pile), or ends the
-// encounter cannot be known now, so its counts print as their rule. A damage
+// encounter cannot be known now, so its counts print as their rule, and a
+// scry there leaves out a bonus whose condition is read as it begins (Shiner's
+// Paired cards in hand, which Crime Scene's own Put may take). A damage
 // part also keeps the attacks the copy landed, so a hit that something between
 // two hits changed (Lead Pipe's Grit on a kill) shows as it lands (damage.ts).
 // A hit that lands after the copy met unseen cards between two hits (Back

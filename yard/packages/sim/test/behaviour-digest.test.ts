@@ -55,7 +55,9 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
   });
 
   it("where the trace gate's proof, the state's JSON, breaks on the same move", () => {
-    const start = CORE.encounter(noir, sampledSetup(noir, 7_300_001), 7_300_001);
+    // 7300028, the first sampled setup from 7300001 that starts with Drunk (Gin Mill's), since the doubled pool's relics
+    // (2026-12-20) moved the relics 7300001 draws.
+    const start = CORE.encounter(noir, sampledSetup(noir, 7_300_028), 7_300_028);
     const moved = moveDrunk(start);
     expect(JSON.stringify(moved.moved)).not.toBe(JSON.stringify(start));
     expect(unmoveDrunk(moved)).toEqual(start);
