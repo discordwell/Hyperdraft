@@ -47,8 +47,9 @@ function muzzle(head: Piece, jaw: Piece, fur: number) {
   head.ball(steel, 1.4, 3.6, 29.55, 1.35, .48, .65, -.28);
 }
 
-function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean) {
-  const fur = seated ? mist : bone, band = seated ? steel : 0x73a890;
+function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean, furOverride?: number,
+  bandOverride?: number, muzzleOverride?: number) {
+  const fur = furOverride ?? (seated ? mist : bone), band = bandOverride ?? (seated ? steel : 0x73a890);
   chest.ball(fur, 0, height - 12, 4, 7.8, 14, 7.6);
   chest.shape(band, new THREE.CylinderGeometry(8.4, 9, 5.3, 28), 0, height - 12.5, 4);
   for (const side of sides) chest.ring(seated ? slate : 0x416f65, 0, height - 12.5 + side * 2.25, 4, 8.65 - side * .3, .54, PI / 2);
@@ -71,7 +72,7 @@ function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean) {
     kit.eyes(head, 4.7, 8.6, 5.25, 2.96);
   }
   const jaw = kit.joint(head);
-  muzzle(head, jaw, fur);
+  muzzle(head, jaw, muzzleOverride ?? fur);
   for (const side of sides) {
     const ear = kit.joint(head, side * 7, 8, -.8);
     if (!seated && side > 0) {
@@ -145,26 +146,28 @@ const kennelDog: Build = kit => {
   }
 };
 
-// The Extra Dog — a still blue-grey triangle, twin pricked ears over a steel collar and a tail curled round its feet.
+const extraFur = coat(0x344b72, .34, .08), extraMuzzle = coat(0xf2e5c9, .03, .08), extraBand = coat(0x6f7d9a, .3, .1);
+
+// The Extra Dog — a still deep slate-blue triangle, twin pricked ears over a steel collar and a tail curled round its feet.
 // Tilts its head very slowly without blinking, springs up to snap, flinches once with both ears laid back.
 const extraDog: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.49);
   const chest = joint(body, 0, 16, -3);
-  chest.ball(mist, 0, 5, 0, 14.6, 17, 13);
-  chest.ball(mist, 0, 21, 2, 11.6, 23, 11);
-  chest.ball(mist, 0, 31, 4, 12.3, 15, 11.5);
-  houndHead(kit, chest, 58, true);
+  chest.ball(extraFur, 0, 5, 0, 14.6, 17, 13);
+  chest.ball(extraFur, 0, 21, 2, 11.6, 23, 11);
+  chest.ball(extraFur, 0, 31, 4, 12.3, 15, 11.5);
+  houndHead(kit, chest, 58, true, extraFur, extraBand, extraMuzzle);
   for (const side of sides) {
     // The folded thigh hides the hock until the dog stands up to bite.
     const haunch = joint(body, side * 13, 14, -5);
-    haunch.ball(mist, 0, 0, 0, 9.5, 14, 13, -side * .23);
-    body.cord(mist, 3.78, [side * 15, 4, 4], [side * 14, 10, -4], [side * 12, 20, -2]);
-    paw(body, mist, side * 15, 3.2, 4);
+    haunch.ball(extraFur, 0, 0, 0, 9.5, 14, 13, -side * .23);
+    body.cord(extraFur, 3.78, [side * 15, 4, 4], [side * 14, 10, -4], [side * 12, 20, -2]);
+    paw(body, extraFur, side * 15, 3.2, 4);
     const leg = joint(chest, side * 7.7, 31, 9);
-    leg.ball(mist, 0, -6, 0, 4.5, 9, 5);
-    leg.cord(mist, 3.25, [0, -7, 0], [0, -25, 2], [0, -43, 2]);
-    paw(leg, mist, 0, -43.8, 4);
+    leg.ball(extraFur, 0, -6, 0, 4.5, 9, 5);
+    leg.cord(extraFur, 3.25, [0, -7, 0], [0, -25, 2], [0, -43, 2]);
+    paw(leg, extraFur, 0, -43.8, 4);
     move((_time, attack, hit) => {
       haunch.position.set(side * (13 - 3 * attack), 14 + 12 * attack, -5 + 5 * attack);
       haunch.rotation.x = -.36 * attack;
@@ -172,8 +175,8 @@ const extraDog: Build = kit => {
     });
   }
   const tail = joint(body, 6, 11, -10);
-  tail.cord(mist, 3.25, [0, 0, 0], [11, -5, 0], [19, -7, 13], [13, -7.7, 27], [-4, -7.7, 30]);
-  tail.tuft(mist, -5, -7.65, 30, 3.48, 16, PI / 2);
+  tail.cord(extraFur, 3.25, [0, 0, 0], [11, -5, 0], [19, -7, 13], [13, -7.7, 27], [-4, -7.7, 30]);
+  tail.tuft(extraFur, -5, -7.65, 30, 3.48, 16, PI / 2);
   move((_time, attack, hit) => {
     body.rotation.set(0, -.49, 0); // Even the cast's usual idle sway stops here.
     chest.position.set(0, 16 + 18 * attack, -3 + 4 * attack);
@@ -213,13 +216,13 @@ function chainLink(net: Piece) {
   }
 }
 
-// Fence Walker — four knuckled stilts carrying a mesh-draped wet teal dome and a round cyan plate on a reed neck.
+// Fence Walker — four long knuckled stilts carrying a small mesh-draped wet teal body and a round cyan plate on a reed neck.
 // Sways and steps one foot, stabs down with the leading stilt, staggers back with two feet up and neck whipped back.
 const fenceWalker: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.25);
-  const dome = joint(body, 0, 65);
-  dome.scale.setScalar(1.16);
+  const dome = joint(body, 0, 90);
+  dome.scale.setScalar(1.15);
   dome.shape(wet, turned([[0, -11], [10, -11], [13.5, -9], [15, -4], [15, 2], [13, 6], [10, 8.8], [5, 11.5], [0, 12]]), 0, 0, 0);
   for (let i = 0; i < 10; i++) {
     const angle = i * .2 * PI;
@@ -227,10 +230,11 @@ const fenceWalker: Build = kit => {
   }
   const net = joint(dome, 0, 11.6);
   chainLink(net);
-  const neck = joint(dome, -10, 4, 7);
+  net.scale.setScalar(.78);
+  const neck = joint(dome, -8, 4, 7);
   neck.scale.setScalar(1 / dome.scale.x);
-  neck.cord(wet, 2.3, [0, 0, 0], [-8, 6, 4], [-10, 18, 4], [-18, 25, 6]);
-  const face = joint(neck, -18, 25, 6);
+  neck.cord(wet, 2.3, [0, 0, 0], [-6, 7, 4], [-8, 21, 4], [-13, 31, 6]);
+  const face = joint(neck, -13, 31, 6);
   face.ball(jointTeal, 0, 0, 0, 11.7, 11.7, 3.9);
   face.ring(wet, 0, 0, 1.5, 10.85, 1.02);
   face.ball(porcelain, 0, 0, 2.2, 10.65, 10.65, 1.85);
@@ -239,10 +243,10 @@ const fenceWalker: Build = kit => {
   move((time, attack, hit) => {
     // Tip above the hip sockets so the planted feet stay on their marks.
     body.rotation.x = body.rotation.z = 0;
-    dome.position.set(2.8 * sin(time * 1.8) - 9 * attack + 10 * hit, 65 + 1.3 * sin(time * 3.6) - 6 * attack - 7 * hit, 0);
-    dome.rotation.z = .06 * sin(time * 1.8) + .34 * attack - .27 * hit;
-    net.rotation.z = -.1 * sin(time * 1.8 - .7) - .42 * attack + .82 * hit;
-    neck.rotation.z = .11 * cos(time * 1.8) + .34 * attack - .94 * hit;
+    dome.position.set(1.2 * sin(time * 1.8) + .5 * attack + .5 * hit, 90 + 1.3 * sin(time * 3.6) - 1 * attack - 5 * hit, 0);
+    dome.rotation.z = .06 * sin(time * 1.8) + .03 * attack - .2 * hit;
+    net.rotation.z = -.1 * sin(time * 1.8 - .7) - .08 * attack + .22 * hit;
+    neck.rotation.z = .11 * cos(time * 1.8) + .03 * attack - .24 * hit;
     neck.scale.y = (1 + .34 * attack) / dome.scale.y;
     face.scale.y = 1 / (1 + .34 * attack);
   });
@@ -257,7 +261,7 @@ const fenceWalker: Build = kit => {
     part.quaternion.setFromUnitVectors(down, aim.normalize());
   }
   for (const side of sides) for (const outer of [false, true]) {
-    const x = side * (outer ? 12 : 6), z = (outer ? -1 : 1) * side * 7;
+    const x = side * (outer ? 9 : 4.5), z = (outer ? -1 : 1) * side * 5;
     const lead = outer && side < 0;
     const hip = new THREE.Vector3(), knee = new THREE.Vector3(), tip = new THREE.Vector3();
     dome.ball(knuckle, x, -6, z, 4.7);
@@ -267,7 +271,7 @@ const fenceWalker: Build = kit => {
     thigh.ball(knuckle, 0, -22, 0, 5.34);
     thigh.ball(stilt, 0, -22, 1.7, 4.48);
     thigh.ball(glint, .24, -20, 5.43, 1.74, .87, .58);
-    const hock: Point = [-side * (outer ? 8 : 5.5), -22, side * 3];
+    const hock: Point = [-side * (outer ? 4 : 3), -22, side * 2];
     shin.cord(stilt, 3.12, [0, 0, 0], hock);
     shin.ball(knuckle, ...hock, 4.63);
     shin.ball(stilt, hock[0], hock[1], hock[2] + 1.6, 3.85);
@@ -280,10 +284,10 @@ const fenceWalker: Build = kit => {
       const lift = side < 0 ? hit * (outer ? 19 : 12) : 0;
       const stab = lead ? attack : 0;
       hip.set(x, -6, z).multiply(dome.scale).applyQuaternion(dome.quaternion).add(dome.position);
-      knee.set(side * (outer ? 34 : 17) + dome.position.x * .62 - 8 * stab,
-        (outer ? 54 : 45) + side * 2 + 3 * step + .46 * lift + 4 * stab - 5 * hit, z * 1.5);
-      tip.set(side * (outer ? 44 : 14) - 36 * stab - 5 * step + .59 * lift,
-        .3 + 7 * step + lift + 17 * sin(PI * stab), z * 1.8);
+      knee.set(side * (outer ? 18 : 9) + dome.position.x * .35 - 3 * stab,
+        (outer ? 65 : 58) + side * 1.5 + 3 * step + .3 * lift + 2 * stab - 3 * hit, z * 1.2);
+      tip.set(side * (outer ? 20 : 9) - 2.5 * stab - 3 * step + .35 * lift,
+        .3 + 7 * step + lift + 13 * sin(PI * stab), z * 1.4);
       span(thigh, hip, knee, 22);
       span(shin, knee, tip, 50);
     });
@@ -510,9 +514,11 @@ const porter: Build = kit => {
   });
 };
 
-const putty = 0xe5dac1, mottle = 0x87929b, smallHand = 0x9ba9b2;
+const crawlerPlum = coat(0x66546f, .2, .08), crawlerMottle = coat(0x8f829d, .12, .08);
+const crawlerLilac = coat(0xcdb9d6, .08, .18), crawlerCrease = coat(0x493d55, .26, .08);
+const putty = crawlerPlum, mottle = crawlerMottle, smallHand = crawlerLilac;
 
-// Shutter Crawler — a short putty-cream rug with a high curled back, slate mottling and six grey hands.
+// Shutter Crawler — a short plum-grey rug with a high curled back, lilac mottling and six pale hands.
 // Ripples and pats the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in.
 const shutterCrawler: Build = kit => {
   const { body, joint, move } = kit;
@@ -526,7 +532,7 @@ const shutterCrawler: Build = kit => {
       const angle = i * .34, r = 16.5 - i * .41;
       seam.push([side * 33, 19.5 - r * cos(angle), -16 + r * sin(angle)]);
     }
-    body.cord(0x707c84, 1.4, ...seam);
+    body.cord(crawlerCrease, 1.4, ...seam);
     body.ball(mottle, side * 33, 19.5, -16, 1.4, 3.38, 3.38);
   }
   for (const [x, a, size] of [[-26, .6, 5], [-19, .37, 3], [-8, 1.3, 7], [15, .71, 8], [25, .49, 4]] as const) {
@@ -583,41 +589,28 @@ const shutterCrawler: Build = kit => {
   }
 };
 
-const ash = 0xb6cdd9, down = 0x849cae, bandTeal = 0x145861, mothEye = coat(0x11464f, .42, .15);
+const mothLilac = coat(0xcbb8df, .08, .16), mothViolet = coat(0x4b2f73, .24, .1);
+const mothUltramarine = coat(0x2f4f9d, .2, .12), mothBody = coat(0x728096, .28, .08);
+const ash = mothLilac, down = mothBody, bandTeal = mothViolet, mothEye = mothUltramarine;
 
-// A flattened wing with a heavy hanging tip. Three slices of the same sphere put
-// the band right through the wing. Map the veins and rain onto that same surface.
+// A broad, rounded powder wing. The forewing is the tall upper lobe and the
+// hindwing is the smaller lower lobe tucked behind it.
 function powderWing(wing: Piece, side: number, fore: boolean) {
-  const length = fore ? 97 : 68, width = fore ? 25 : 19;
-  function surface(t: number, cross: number, depth: number): Point {
-    const sag = fore ? 8 * sin(PI * t) - 24 * t ** 3 : 4 * sin(PI * t) - 32 * t;
-    return [side * (length * t + 4 * cross), sag + width * cross * (.69 + .59 * t), 5.5 * depth - 8 * t ** 2];
-  }
-  const boundary = (t: number) => Math.acos(2 * t - 1);
-  for (const [from, to, color, rows] of [[0, .66, fore ? ash : 0x9db9ca, 13], [.66, .86, bandTeal, 6], [.86, 1, ash, 8]] as const) {
-    const shell = new THREE.SphereGeometry(1, 32, rows, 0, PI * 2, boundary(to), boundary(from) - boundary(to));
-    const p = shell.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      p.setXYZ(i, ...surface((1 + p.getY(i)) / 2, -side * p.getX(i), p.getZ(i)));
-    }
-    shell.computeVertexNormals();
-    wing.shape(color, shell, 0, 0, 0);
-  }
-  function front(t: number, across: number): Point {
-    const radius = 2 * Math.sqrt(t * (1 - t));
-    return surface(t, radius * across, radius * Math.sqrt(1 - across ** 2));
-  }
-  wing.cord(cream, .82, front(.06, 0), front(.24, .11), front(.5, .13), front(.73, 0), front(.95, -.05));
-  for (const sign of sides) {
-    wing.cord(cream, .6, front(.24, .11), front(.42, .11 + sign * .31), front(.6, sign * .67), front(.7, sign * .89));
-    wing.cord(cream, .58, front(.5, .13), front(.65, .09 + sign * .21), front(.8, sign * .55), front(.87, sign * .72));
-  }
-  bead(wing, ...front(.76, .35), 1.46);
-  bead(wing, ...front(.55, -.36), 1.12);
-  if (fore) {
-    bead(wing, ...front(.82, .16), .96);
-    bead(wing, ...front(.4, .72), 1.48);
-  }
+  const height = fore ? 66 : 43, width = fore ? 35 : 25;
+  const centerX = fore ? 6 : 5, centerY = fore ? 45 : 26, tilt = side * (fore ? .08 : .05);
+  wing.ball(ash, side * centerX, centerY, 0, width, height, 4.2, tilt);
+  // A second soft cap keeps the top rounded when the wing beats.
+  wing.ball(ash, side * (centerX + 1.4), centerY + height * .33, .2, width * .72, height * .34, 3.7, tilt);
+  const spotX = side * (centerX + 1.5), spotY = centerY + height * .12;
+  wing.ball(mothViolet, spotX, spotY, 4.7, width * .22, width * .22, 1.2);
+  wing.ball(mothUltramarine, spotX - side * .35, spotY, 5.7, width * .105, width * .105, .8);
+  const front = (x: number, y: number, z = 4.4): Point => [side * x, y, z];
+  wing.cord(cream, .72, front(centerX - 1, centerY - height * .4), front(centerX + 2, centerY - height * .08),
+    front(centerX + 2, centerY + height * .26), front(centerX + 1, centerY + height * .42));
+  wing.cord(cream, .55, front(centerX + 2, centerY - height * .35), front(centerX + 8, centerY - height * .12),
+    front(centerX + 10, centerY + height * .18));
+  wing.cord(cream, .5, front(centerX - 1, centerY - height * .2), front(centerX - 7, centerY + height * .04),
+    front(centerX - 10, centerY + height * .25));
 }
 
 function fern(feeler: Piece, side: number) {
@@ -635,7 +628,7 @@ function fern(feeler: Piece, side: number) {
   }
 }
 
-// Floodlight Moth — two pairs of rain-heavy ash and teal wings, fern antennae and a cream ruff over six legs.
+// Floodlight Moth — two pairs of rain-heavy lilac and violet wings, fern antennae and a cream ruff over six legs.
 // Beats its wings in slow drooping strokes, sweeps them forward in a dive, folds them up as it tumbles back.
 const floodlightMoth: Build = kit => {
   const { body, joint, move } = kit;
@@ -681,30 +674,41 @@ const floodlightMoth: Build = kit => {
       powderWing(wing, side, fore);
       move((time, attack, hit) => {
         const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit);
-        const sweep = side < 0 ? .56 : .88;
-        wing.rotation.set(0, -side * (.19 + .34 * beat + sweep * attack + .29 * hit),
-          side * (.083 * beat + (fore ? 1.12 : .91) * hit), 'ZYX');
+        wing.rotation.set(0, -side * (.08 + .12 * attack),
+          -.1 * attack + side * (.04 * beat + .42 * hit), 'ZYX');
       });
     }
   }
   move((time, attack, hit) => {
     body.rotation.x = body.rotation.z = 0;
-    flight.position.set(-32 * attack + 16 * hit, 49 - 2.1 * cos(time * 2.3) - 2 * attack + 12 * hit, 9 * attack);
-    flight.rotation.z = .055 * attack - .44 * hit;
-    thorax.rotation.set(.18 * attack, -.09 - .27 * attack, .035 * sin(time * 2.3) + .46 * attack - .35 * hit);
+    flight.position.set(-.6 * attack, 49 - 2.1 * cos(time * 2.3) - 1 * attack, 4 * attack);
+    flight.rotation.z = .055 * attack - .08 * hit;
+    // A short forward pitch gives the dive its force while keeping the wings
+    // inside their tall rest envelope.
+    thorax.rotation.set(.12 * attack, -.09 - .16 * attack, .06 * attack - .1 * hit + .035 * sin(time * 2.3));
   });
 };
 
 const drainSlate = coat(0x344f68, .38, .14), grateSteel = coat(0x88a8ba, .51, .15);
-const concrete = coat(0xafc1cc, .23, .1), waterline = coat(0xd3edf3, .27, .15);
+const stormArmColor = coat(0x4c3d6d, .28, .1), stormPalm = coat(0xc7b9d2, .08, .16);
+const concrete = stormArmColor, waterline = stormPalm;
 
 function stormGrate(kit: Kit) {
   // Pitch the mouth of the drain towards the low stage camera. Its front lip sits on the floor.
   const frame = kit.joint(kit.body, 0, 12, 0);
   frame.rotation.x = .26;
+  // The square mouth is broad enough to own the arms' reach, while its centre
+  // sits a little toward the Beast so the attack can grab forward inside it.
+  frame.scale.set(1.58, 1, 1.58);
+  frame.position.x = -12;
   frame.box(0x103832, 0, -.46, 0, 68, 3.8, 68);
-  const grate = kit.joint(kit.body, 56, 35.8, -25);
-  grate.rotation.set(-.29, -.36, -.18);
+  // The grate is a vertical square behind the drain, toward the back of the
+  // room. Keeping its centre on the drain makes three neighbouring arms read
+  // as three columns instead of one sideways tangle.
+  const grate = kit.joint(kit.body, 0, 36, -34);
+  grate.scale.set(1.58, 1, 1.58);
+  grate.position.x = -12;
+  grate.rotation.set(-.18, 0, 0);
   for (const side of sides) {
     frame.box(drainSlate, 0, 0, side * 33, 72, 6, 6);
     frame.box(drainSlate, side * 33, 0, 0, 6, 6, 62);
@@ -730,27 +734,27 @@ const stormArm: Build = kit => {
   move(() => { body.rotation.x = body.rotation.z = 0; });
   for (const i of [-1, 0, 1]) {
     const lead = i < 0, middle = i === 0;
-    const side = middle ? -1 : i, depth = middle ? -14 : 11;
-    const rise = middle ? 49 : lead ? 39 : 33, bend = middle ? 6 : i * 15;
-    const arm = joint(body, 17 * i, 12 - depth * .26, depth);
+    const side = middle ? -1 : i, depth = middle ? -10 : 7;
+    const rise = middle ? 72 : lead ? 64 : 58, bend = middle ? 3 : i * 4;
+    const arm = joint(body, 11 * i, 12 - depth * .26, depth);
     arm.cord(concrete, 13, [0, -3, 0], [bend * .17, rise * .38, 2], [bend * .86, rise * .74, 1], [bend, rise, 0]);
     arm.ball(concrete, bend, rise, 0, 13.2);
     arm.cord(waterline, .98, [bend * .34 + 2, rise * .5, 14.68], [bend * .82 + 2, rise * .72, 13.72], [bend + 1.8, rise, 12.79]);
     const fore = joint(arm, bend, rise, 0);
-    const reach = middle ? -9 : i * 11;
+    const reach = middle ? -3 : i * 5;
     fore.cord(concrete, 12.18, [0, 0, 0], [-side * 2.6, rise * .39, 2], [reach * .48, rise * .77, 4], [reach, rise, 5]);
     bead(fore, -side * 2.4, rise * .42, 14.37, 1.48);
     const size = middle ? 1.55 : 1.46;
-    const palm = kit.hand(fore, [reach, rise, 5], size, concrete, -side, 5);
+    const palm = kit.hand(fore, [reach, rise, 5], size, stormPalm, -side, 5);
     move((time, attack, hit) => {
       // The same current reaches the upper bend and the fingers a little later.
       const wave = time * 1.95 + i * .71;
       const flow = (1 - .82 * attack) * (1 - .63 * hit);
       arm.position.y = 12 - depth * .26 + 1.42 * attack;
-      arm.rotation.z = .19 * sin(wave) * flow + (lead ? .42 : -.17 * i) * attack - .09 * hit;
+      arm.rotation.z = .08 * sin(wave) * flow + (lead ? .1 : -.06 * i) * attack - .05 * hit;
       arm.scale.y = 1 - (middle ? .59 : .49) * hit;
       fore.rotation.set(.15 * cos(wave) + .26 * attack, 0,
-        .32 * sin(wave - 1.26) * flow + (lead ? .85 : middle ? .47 : -.44) * attack + i * .27 * hit);
+        .18 * sin(wave - 1.26) * flow + (lead ? .25 : middle ? .16 : -.18) * attack + i * .18 * hit);
       palm.rotation.set(.16 + .16 * cos(wave) + (lead ? .72 : .46) * attack + .78 * hit,
         -.18 * side, .38 * sin(wave - 2.42) * flow - side * .19 + (lead ? .54 : -.2) * attack + i * .41 * hit);
       palm.scale.y = size * (1 + .46 * hit);
@@ -760,6 +764,7 @@ const stormArm: Build = kit => {
 
 // The cloth is caught at the hoist, with two waves and a sag towards the free edge.
 function tangledFlag(flag: Piece) {
+  const flagSlate = coat(0x384d73, .32, .08), flagHazard = coat(0xd0c34d, .08, .12);
   for (const half of sides) for (const face of sides) {
     const cloth = new THREE.PlaneGeometry(46, 11, 24, 5);
     if (face < 0) cloth.rotateY(PI);
@@ -770,30 +775,33 @@ function tangledFlag(flag: Piece) {
       p.setXYZ(i, x, y - 5 * t + 2.6 * t * wave, 3.6 * wave - 4 * t + .22 * face);
     }
     cloth.computeVertexNormals();
-    flag.shape(half > 0 ? pool : cream, cloth, 0, 0, 0);
+    flag.shape(flagSlate, cloth, 0, 0, 0);
   }
+  // A small hazard-yellow hoist stripe is the only bright warning colour.
+  flag.box(flagHazard, 7, 0, .7, 7, 1.6, .7);
 }
 
-const cling = 0xb7c0c6, underside = 0x8294a4;
+const cling = 0xb7c0c6, underside = coat(0x8294a4, .12, .06);
+const polePale = coat(0xaab7d5, .12, .16);
 
 // Three arms on each side of the face keep their grip. Wind each in from a
 // different point on the body, then behind, under and back across the shaft.
 function wraps(knot: Piece, side: number) {
   for (let i = 0; i < 3; i++) {
-    const color = i % 2 ? underside : cling;
+    const color = i % 2 ? underside : polePale;
     const start = 6.4 + i * 3.8, radius = 4.05 + i * .49;
     const arc: Point[] = [[13, side * 5, 0], [20 + i * 2, side * (5.5 + i * 3.2), 4], [11, side * start, 7]];
     for (let j = 0; j <= 9; j++) {
       const a = .54 * j;
       arc.push([-sin(a) * radius, side * (start + j * .22), cos(a) * radius]);
     }
-    knot.cord(color, 2.04, ...arc);
+    knot.cord(color, 1.55, ...arc);
     knot.ball(color, ...arc[arc.length - 1]!, 2.08);
   }
 }
 
-// The Thing up the Flagpole — a frightened grey ball in twelve coils, a cyan and cream flag and a tall steel pole.
-// Shivers as the flag flaps, unwinds six arms in a lashing fan, squeezes higher with its eyes screwed shut.
+// The Thing up the Flagpole — a frightened grey ball in twelve coils, a slate and hazard-yellow flag and a tall steel pole.
+// Shivers as the flag flaps, unwinds a large pale arm knot in a lashing fan, squeezes higher with its eyes screwed shut.
 const flagpole: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.18);
@@ -808,29 +816,33 @@ const flagpole: Build = kit => {
   pole.ring(grateSteel, 0, 205, 0, 4.33, 1.18, PI / 2);
   pole.ball(silver, 0, 209, 0, 6.21);
   const flag = joint(pole, 0, 186, -3);
-  flag.scale.set(2.08, 1.74, 1.2);
+  flag.scale.set(.72, 1.1, 1.05);
   tangledFlag(flag);
   for (const side of sides) pole.ring(silver, 0, 186 + side * 16, 0, 3.88, .9, PI / 2);
   const knot = joint(pole, 0, 177.5);
   const head = joint(knot, 10, 0, -1.75);
-  head.ball(cling, 0, 0, 0, 14.1, 13.83, 14);
-  kit.eyes(head, 1, 13, 6.25, 5.29);
+  head.ball(cling, 0, 0, 0, 17.2, 16.9, 16.8);
+  kit.eyes(head, 1, 16, 7.1, 6.05);
   for (const side of sides) {
     head.ball(0x415869, side * 6.2, 8.4, 11.24, 4.65, 1.09, 1.56, -.47 * side);
     wraps(knot, side);
     for (let i = 0; i < 3; i++) {
       // Each free end turns about its last curve around the pole. In the
       // clinging pose the hook at the tip returns across the shaft.
-      const shade = i % 2 ? cling : 0xa0adb8;
+      const shade = i % 2 ? underside : polePale;
       const y = side * (1.7 + 3.5 * i), z = i % 2 ? 3.2 : -4;
       const anchor: Point = [-6.2, y, z];
       knot.cord(shade, 2.36, [8, side * 4, 0], [2, y - side, z * 2.4], anchor);
       knot.ball(shade, ...anchor, 2.54);
       const arm = joint(knot, ...anchor);
       const curl = side * (6 + 1.52 * i);
-      arm.cord(shade, 2.35, [0, 0, 0], [-9, -curl * .94, -z], [-18, -curl * .72, -z * 2.2],
-        [-25, side * 2, -z * 2.9], [-30, side * 6, -z * 3]);
-      arm.ball(shade, -30, side * 6, -z * 3, 2.4);
+      arm.cord(shade, 2.05, [0, 0, 0], [-6, -curl * .78, -z], [-11, -curl * .56, -z * 1.7],
+        [-15, side * 2, -z * 2.2], [-18, side * 5, -z * 2.5]);
+      arm.ball(shade, -18, side * 5, -z * 2.5, 2.25);
+      for (const finger of sides) {
+        arm.cord(shade, .55, [-18, side * 5, -z * 2.5], [-21, side * (5 + finger * 1.7), -z * (2.55 + .12 * finger)]);
+        arm.ball(shade, -21, side * (5 + finger * 1.7), -z * (2.55 + .12 * finger), .72);
+      }
       move((time, attack, hit) => {
         const flick = sin(time * 7 + i * 1.7 + side);
         const coil = 1.62 + .12 * sin(i * 2 + side);
@@ -838,25 +850,27 @@ const flagpole: Build = kit => {
         // Turn out from the shaft before the lash extends so it clears the finial.
         const unwind = 1 - (1 - attack) ** 2.35;
         arm.rotation.z = -side * coil * (1 - unwind) + lash * unwind;
-        const folded = .27 - .018 * i;
-        arm.scale.set(folded + (2.62 - .34 * i - folded) * attack ** 2 - .07 * hit,
-          1 - .38 * hit - .26 * attack, 1);
+        const folded = .62 - .018 * i;
+        arm.scale.set(folded + (1.05 - .1 * i - folded) * attack ** 2 - .04 * hit,
+          1 - .2 * hit - .1 * attack, 1);
       });
     }
   }
   move((time, attack, hit) => {
     const shiver = sin(21 * time) * (.6 + .4 * sin(time * 3)) * (1 - attack);
     body.rotation.set(0, -.18, 0);
-    pole.rotation.z = .012 * shiver + .054 * attack - .06 * hit;
+    pole.rotation.z = .012 * shiver + .02 * attack - .06 * hit;
     flag.rotation.set(0, .29 * sin(time * 4.2) + .22 * attack, .06 + .075 * cos(time * 4.2) - .012 * hit);
+    knot.position.x = 5 * attack;
     knot.position.y = 177.5 + .52 * shiver + 4 * hit;
-    knot.scale.set(1.7, 1.6 - .27 * hit, 1.7);
-    head.position.set(10 + .7 * shiver - 6 * attack - 2 * hit, 0, -1.75 + 5 * attack);
+    knot.scale.set(2.3, 1.6 - .16 * hit, 1.65);
+    head.position.set(10 + .7 * shiver - 1 * attack - 2 * hit, 0, -1.75 + 5 * attack);
     head.rotation.z = .067 * shiver + .24 * attack - .13 * hit;
   });
 };
 
-const hide = 0xb6cfc2, belly = 0xd4e4d8, crease = 0x779b91, pupil = 0x103f37;
+const hide = coat(0xb6cfc2, .04, .08), belly = coat(0xd4e4d8, .02, .1);
+const crease = coat(0x587d72, .12, .07), bottomIris = coat(0x35e4dc, .03, .22), pupil = coat(0x103f37, .12, .04);
 
 // Each fold carries a row of eyes. The whites can squeeze shut behind the
 // crease in the hide, and a separate heavy upper lid slides down over the iris.
@@ -867,7 +881,7 @@ function bottomEye(fold: Piece, eyes: Piece, lids: Piece, x: number, y: number, 
   eyes.shape(white, new THREE.SphereGeometry(1, 18, 10).scale(r, r, .73 * r), x, y, z + .46 * r);
   const look = x - r * .19;
   eyes.shape(0x127a75, new THREE.SphereGeometry(1, 14, 7).scale(.76 * r, .77 * r, .29 * r), look, y, z + r);
-  eyes.shape(pool, new THREE.SphereGeometry(1, 14, 7).scale(.7 * r, .71 * r, .25 * r), look, y, z + 1.1 * r);
+  eyes.shape(bottomIris, new THREE.SphereGeometry(1, 14, 7).scale(.7 * r, .71 * r, .25 * r), look, y, z + 1.1 * r);
   eyes.ball(pupil, look - .095 * r, y, z + 1.33 * r, .205 * r, .23 * r, .11 * r);
   eyes.ball(white, look + .12 * r, y + .23 * r, z + 1.32 * r, .125 * r);
   const lid = new THREE.SphereGeometry(1, 16, 8);
@@ -882,20 +896,20 @@ function bottomEye(fold: Piece, eyes: Piece, lids: Piece, x: number, y: number, 
 
 function bottomArms(kit: Kit, fold: Piece) {
   for (const side of sides) {
-    const arm = kit.joint(fold, side * 65, -10, 11);
+    const arm = kit.joint(fold, side * 48, -10, 11);
     arm.ball(crease, 0, 0, 0, 17, 14, 18);
-    arm.cord(hide, 13, [0, 0, 0], [side * 16, -2, 12], [side * 22, 4, 26]);
-    const tip = kit.joint(arm, side * 22, 4, 26);
+    arm.cord(hide, 13, [0, 0, 0], [side * 12, -2, 12], [side * 17, 4, 23]);
+    const tip = kit.joint(arm, side * 17, 4, 23);
     tip.ball(hide, 0, 0, 0, 13.2);
-    tip.cord(hide, 11.6, [0, 0, 0], [side * 2, 14, 6], [-side * 5, 27, 12]);
-    tip.ball(hide, -side * 5, 27, 12, 11.8);
-    tip.ball(belly, -side * 4, 23, 19, 8, 11.1, 5.3, side * .31);
+    tip.cord(hide, 11.6, [0, 0, 0], [side * 2, 14, 6], [-side * 4, 27, 12]);
+    tip.ball(hide, -side * 4, 27, 12, 11.8);
+    tip.ball(belly, -side * 3, 23, 19, 8, 11.1, 5.3, side * .31);
     kit.move((time, attack, hit) => {
       arm.rotation.set(-.68 * attack - .55 * hit, (side < 0 ? .07 : -.32) * attack,
         side * (.08 * cos(time * 3.2) + .77 * attack + .39 * hit));
-      tip.rotation.set(.08 + .12 * sin(time * 2.7 + side) + 1.87 * attack, -.7 * attack,
-        side * (.12 + .12 * sin(time * 6) - .69 * hit) + .77 * attack);
-      tip.scale.y = 1 + .42 * attack + .88 * hit;
+      tip.rotation.set(.08 + .12 * sin(time * 2.7 + side) + .72 * attack, -.42 * attack,
+        side * (.12 + .12 * sin(time * 6) - .46 * hit) + .32 * attack);
+      tip.scale.y = 1 + .24 * attack + .5 * hit;
     });
   }
 }
@@ -905,21 +919,23 @@ function bottomArms(kit: Kit, fold: Piece) {
 const bottom: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.22);
-  body.ball(belly, 0, 11, 0, 94, 11, 44);
-  body.ball(crease, 0, 16, -4, 90, 11, 43);
+  // A high, heaped stack keeps the Bottom Thing imposing while pulling the
+  // shoulders in from the broad floor-hugging silhouette.
+  body.ball(belly, 0, 13, 0, 90, 13, 40);
+  body.ball(crease, 0, 20, -4, 87, 14, 39);
   // Stagger the eyes along the natural rolls of the hide. Each triple is x, rise and radius.
   const rows: Point[][] = [
-    [[-65, 1, 6.8], [-44, -1, 8.6], [-19, 2, 9.4], [9, 0, 10.1], [34, -1, 7.3], [55, 2, 7.9]],
-    [[-53, -2, 8.1], [-31, 1, 7.6], [-6, 0, 10.7], [22, 2, 8.2], [46, -2, 9.1]],
-    [[-42, -2, 8.5], [-16, 1, 10.4], [10, -2, 7.4], [34, -1, 9.6]],
+    [[-58, 1, 6.8], [-40, -1, 8.6], [-18, 2, 9.4], [8, 0, 10.1], [31, -1, 7.3], [49, 2, 7.9]],
+    [[-48, -2, 8.1], [-28, 1, 7.6], [-6, 0, 10.7], [20, 2, 8.2], [40, -2, 9.1]],
+    [[-37, -2, 8.5], [-15, 1, 10.4], [9, -2, 7.4], [30, -1, 9.6]],
   ];
   move((_time, attack, hit) => {
     body.rotation.x = body.rotation.z = 0;
-    body.position.x = 10 * hit - 6 * attack;
+    body.position.x = 2 * hit - 3 * attack;
   });
   rows.forEach((row, i) => {
     const fold = joint(body), eyes = joint(fold), lids = joint(fold);
-    const width = 91 - i * 14, depth = 45 - i * 3;
+    const width = 84 - i * 10, depth = 40 - i * 3;
     const front = (x: number) => depth * Math.sqrt(1 - (x / width) ** 2);
     fold.ball(hide, 0, 0, 0, width, 23, depth);
     fold.ball(hide, 4 - i * 4, 3, -9, width * .88, 25, depth * .93, .06 * (i - 1));
@@ -934,14 +950,16 @@ const bottom: Build = kit => {
     if (i === 1) bottomArms(kit, fold);
     move((time, attack, hit) => {
       const ripple = sin(time * 4 - i * 1.24);
-      const height = 23 + i * (23 + 15 * attack);
-      fold.position.set(i * 5 - 12 * i ** 2 * attack + (6 * i + ripple * 4) * hit,
-        height * (1 - .54 * hit) + hit + i * ripple * .64, -2 * i + i ** 2 * 5 * attack);
-      fold.scale.set(1 + .12 * hit + .035 * attack * i, 1 - .52 * hit, 1);
-      fold.rotation.set(.115 * i * attack, 0, -.025 * i + .086 * i * attack + .018 * ripple);
-      eyes.scale.y = (1 - .29 * attack) * (1 - .94 * hit);
-      eyes.position.set(.62 * sin(3.7 * time - i) - .74, 0, -10 * hit ** 3);
-      lids.position.set(0, -3.3 * attack - 4 * hit, 5.4 * attack);
+      const height = 25 + i * (25 + 10 * attack);
+      fold.position.set(i * 3 - 4 * i * attack + (3 * i + ripple * 2.4) * hit,
+        height * (1 - .42 * hit) + hit + i * ripple * .42, -2 * i + i ** 2 * 3 * attack);
+      fold.scale.set(1 + .08 * hit + .02 * attack * i, 1 - .4 * hit, 1);
+      fold.rotation.set(.08 * i * attack, 0, -.02 * i + .05 * i * attack + .012 * ripple);
+      // Half-lidded, sidelong eyes in fear. The attack restores their full
+      // height and hard forward stare.
+      eyes.scale.y = (.46 + .54 * attack) * (1 - .94 * hit);
+      eyes.position.set(.82 * sin(3.7 * time - i) - 1.15, 0, -5 * hit ** 3);
+      lids.position.set(0, -2.2 - 2.8 * hit + 4.8 * attack, 3.8 * attack);
     });
   });
 };
@@ -1022,21 +1040,22 @@ const siteVan: Build = kit => {
   });
 };
 
-const tallGrey = 0xd6e2e5, shadeBlue = 0x94adbd, ultramarine = coat(0x233fc6, .14, .24);
+const tallGrey = 0xd6e2e5, shadeBlue = 0x94adbd, tallViolet = coat(0x5a438f, .2, .12);
+const ultramarine = coat(0x233fc6, .14, .24);
 
-// The Tall Thing — a bare, straight line of pale grey with a blue-grey shadow and two small ultramarine eyes.
+// The Tall Thing — a bare, straight pale-grey line with attached violet arms and two small ultramarine eyes.
 // Barely sways while its eyes slide, falls stiffly from the feet, wobbles back and forth when struck.
 const tallThing: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.21);
   const spine = joint(body, 0, 69);
   // A continuous stripe on the far side follows the slight tuck at the waist.
-  function column(part: Piece, x: number, bottom: number, height: number, radius: number, torso = false) {
+  function column(part: Piece, x: number, bottom: number, height: number, radius: number, torso = false, strong = false) {
     const profile = [[0, 0], [.73, .01], [.95, .04], [1, .12], [torso ? .84 : .99, .34],
       [torso ? .9 : .98, .49], [.98, .73], [1, .94], [.84, .98], [0, 1]]
       .map(([r, h]) => new THREE.Vector2(r! * radius, h! * height));
-    part.shape(torso ? 0x68869c : shadeBlue, new THREE.LatheGeometry(profile, 7, -1.65, 1.26), x, bottom, 0);
-    part.shape(tallGrey, new THREE.LatheGeometry(profile, 23, -.39, PI * 2 - 1.26), x, bottom, 0);
+    part.shape(torso || strong ? tallViolet : shadeBlue, new THREE.LatheGeometry(profile, 7, -1.65, 1.26), x, bottom, 0);
+    part.shape(torso ? tallViolet : tallGrey, new THREE.LatheGeometry(profile, 23, -.39, PI * 2 - 1.26), x, bottom, 0);
   }
   column(spine, 0, -4, 56, 9.8, true);
   spine.cord(tallGrey, 4.82, [0, 48, 0], [0, 57, 0]);
@@ -1047,10 +1066,10 @@ const tallThing: Build = kit => {
     column(body, side * 5.3, 1, 70, 4.42);
     body.ball(shadeBlue, side * 5.3, 2.75, 1.91, 5.04, 2.75, 7.1);
     body.ball(tallGrey, side * 5.3, 3.56, 1.64, 4.96, 3.14, 7);
-    const arm = side * 12.72;
-    spine.ball(tallGrey, side * 9.42, 48, 0, 6.62, 4.3, 4.91);
-    column(spine, arm, -14, 63, 3.36);
-    spine.ball(tallGrey, arm, -13, .21, 3.48, 5.65, 3.83);
+    spine.ball(tallGrey, side * 11, 48, 0, 6.62, 4.3, 4.91);
+    spine.cord(tallGrey, 2.6, [side * 7.5, 48, 0], [side * 14, 48, 0]);
+    column(spine, side * 14, -14, 63, 3.36, false, true);
+    spine.ball(tallViolet, side * 14, -13, .21, 3.48, 5.65, 3.83);
     const x = side * 3.48;
     gaze.ball(ink, x, 0, 8.21, 2.96, 3.2, 1.98);
     gaze.ball(white, x, 0, 8.99, 2.66, 2.81, 1.94);
@@ -1060,20 +1079,23 @@ const tallThing: Build = kit => {
   }
   move((time, attack, hit) => {
     const sway = .009 * sin(.82 * time);
-    const fall = 1.28 * attack ** 2;
-    const tilt = sway + fall + hit * (.15 * sin(time * 13) - .18);
+    const fall = .37 * attack ** 2;
+    const tilt = sway + fall + hit * (.12 * sin(time * 13) - .14);
     body.rotation.set(0, -.21, tilt, 'ZYX');
+    body.position.x = 8 * attack;
     // Pivot on the lower of the two rounded feet.
     const sole = Math.hypot(2.75 * cos(tilt), 5.15 * sin(tilt));
     body.position.y = 5.18 * Math.abs(sin(tilt)) + .4 * sin(tilt) + sole - 2.75 * cos(tilt);
-    spine.rotation.z = .16 * hit * sin(time * 13 - 1.4);
+    spine.rotation.z = -.3 * attack + .16 * hit * sin(time * 13 - 1.4);
     gaze.rotation.y = -.13 + .22 * sin(.94 * time) - .16 * attack;
-    gaze.scale.y = 1.2 * (1 - .92 * hit - .12 * attack * (1 - hit));
+    // The house eye is a narrow shut lid in fear. It opens hard only for the
+    // attack, while the hit squeezes it tighter still.
+    gaze.scale.y = (0.1 + 1.0 * attack) * (1 - .55 * hit);
   });
 };
 
-const haze = coat(0xbacbd5, 0, .23), vapour = coat(0xd5e0e5, 0, .24);
-const cloudTop = coat(0xe8eff0, 0, .26), cloudBase = coat(0x89a7bb, 0, .18);
+const haze = coat(0xc8bed3, 0, .2), vapour = coat(0xdedbe6, 0, .24);
+const cloudTop = coat(0xedeaf0, 0, .26), cloudBase = coat(0x554b80, .08, .14);
 
 // Turn the normals gently up and out into the bank. Neighbouring puffs share
 // a soft light instead of each casting a deep round shadow along its edge.
