@@ -33,3 +33,15 @@ describe("a press's own click", () => {
     }
   });
 });
+
+describe("a press's own click let go on where it may land", () => {
+  it("goes on where `pass` says, and the guard ends; it is taken where `pass` says no", () => {
+    const on = new EventTarget();
+    swallowReleaseClick(on, () => true);
+    expect(click(on), "let go on").toBe(false);
+    const off = new EventTarget();
+    swallowReleaseClick(off, () => false);
+    expect(click(off), "taken").toBe(true);
+    expect(click(off), "only that one").toBe(false);
+  });
+});

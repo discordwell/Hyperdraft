@@ -431,6 +431,21 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /**
+   * A finger's tap on a control during a replay the player did not start (App.tsx): the replay jumps to its end, and
+   * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
+   */
+  skipToEnd(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.emit();
+  }
+
+  /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
+  goOn(): void {
+    this.inertUntil = 0;
+    this.emit();
+  }
+
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
     this.replayer.skip();
