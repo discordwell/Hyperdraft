@@ -346,10 +346,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * ADDENDUM-12 part 5 (2026-12-19): the lane's pushed head a87f8dc1b (94bd…, and 9b1e… its ring-and-a-half), whose Trader
  * sold three cards and two keepsakes; a visit saved there keeps the stock it had, and the next visit is the head's. Its
  * saves are test/fixtures/lane-a87f8dc1b, made with that commit's own code.
+ * ADDENDUM-15 item 0 (2026-12-20): the hosted pin b5251c643 (9247…, and bad5… its ring-and-a-half). Its content was the
+ * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
+ * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063"]],
 ];
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
