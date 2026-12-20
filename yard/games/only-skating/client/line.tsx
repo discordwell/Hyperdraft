@@ -17,9 +17,15 @@
 //   it costs past health: a Grip spent, a wipe-out, a hit Dead Hang holds. Off, with why, while she cannot ride.
 //
 // Words at rest: the counter's and the sticker's two. Every number is the engine's, every other sentence behind a hover.
+//
+// T7 r5 (the fight unit, 2026-12-20; LN496, LN606): each thing of the line that has a meaning anchors its term (shape.tsx
+// `TERM`, wiki/terms.ts): each kind on the bar, whose popout says first what the kind is for, as a small tutorial would
+// (the term's own short, else `KIND_FOR`), Grip, the closing-in hit, what Dead Hang holds, the line's points and the
+// counter, by the feat it counts toward. A hover opens its words, a mouse's click opens its wiki page, and a finger's
+// popout carries the way to it (`useTermTip`). The counter's words mark the rule words they hold (the shell's `Words`).
 
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useId } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useId, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -29,12 +35,17 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
+import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape } from "./shape.tsx";
-import { CONTROL, FIG, KINDS, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
+import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -75,6 +86,61 @@ const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
   flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
 };
 
+// ---- a thing that anchors its term (LN496) --------------------------------------------------------------------------------
+
+/** The last time a drag lifted something off the page, read so a press that became a drag opens no page. */
+let liftedAt = -1;
+let lifts = 0;
+drags.subscribe(() => {
+  if (drags.get() !== null) liftedAt = ++lifts;
+});
+
+/** A real control's label a term may stand in: its click is its own (the shell's ui/Words.tsx). */
+const LABEL_OF = "button, a[href], input, select, textarea, summary, label";
+
+/**
+ * A thing on the page that has a meaning, as its term's anchor (shape.tsx `TERM`; LN496): its tooltip with the term's
+ * page as its way on (`more`, a finger's popout), and a mouse's click opening that page in the game's wiki, but where it
+ * stands in a control's label or the press lifted the line into a drag. With no such term (no terms given, a part drawn
+ * alone in a test) it is its tooltip alone. `words` is given the term's name and popout line, to open with.
+ */
+export function useTermTip(term: string | null, words: (t: { readonly name: string; readonly short: string } | null) => TipWords): { readonly tip: TipProps; readonly attrs: Readonly<Record<string, unknown>> } {
+  const terms = useTerms();
+  const t = term === null ? null : (terms?.byId.get(term) ?? null);
+  const page = t === null ? null : termPage(t.id);
+  const w = words(t === null ? null : { name: t.name, short: t.short });
+  const tip = useTip(page === null ? w : { ...w, more: { label: "More", go: () => openWiki(page) } });
+  const by = useRef({ type: "", lift: -1 });
+  if (page === null) return { tip, attrs: {} };
+  return {
+    tip,
+    attrs: {
+      "data-term-of": t!.id,
+      onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+        by.current = { type: e.pointerType, lift: lifts };
+        tip.onPointerDown(e);
+      },
+      onClick: (e: ReactMouseEvent<HTMLElement>) => {
+        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null) return;
+        e.stopPropagation();
+        openWiki(page);
+      },
+    },
+  };
+}
+
+/**
+ * The feat a line's counter counts toward, by its term (LN611; 2.6): the 8x4 at the Last Park, the Emperor's Own Groove
+ * in Act 3, the 4x4 in Act 2; in Act 1 an Ultimate where the counter's missing symbols finish four of one kind, else a
+ * Hat Trick of three kinds.
+ */
+export function featTerm(line: Pick<LineView, "bar" | "missing">, act: number, park: boolean): string {
+  if (park || act >= 4) return TERM.eightByFour;
+  if (act === 3) return TERM.groove;
+  if (act === 2) return TERM.fourByFour;
+  return KINDS.some((k) => line.missing[k] > 0 && line.bar[k] + line.missing[k] >= 4) ? TERM.ultimate : TERM.hatTrick;
+}
+
 /** The landing ends open now, by the foe each lands on. */
 export function landings(turn: LineTurn | null): ReadonlyMap<number, End> {
   return new Map((turn?.ends ?? []).flatMap((e) => (e.kind === "land" && e.foe !== null ? [[e.foe, e] as const] : [])));
@@ -98,11 +164,14 @@ export function lineFace(line: LineView): CardFace {
   return { uid: LINE_UID, title: "Line", text: `${pointsOf(line)}${bar.length === 0 ? "" : `: ${bar.join(", ")}`}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
 }
 
-/** A small number with its glyph, with the tooltip that says it. `valueOf` names the field the facts' truth gives. */
-function Count(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly title: string; readonly line: string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
-  const tip = useTip({ title: props.title, line: props.line });
+/**
+ * A small number with its glyph, with the tooltip that says it, anchoring its term where it has one (`useTermTip`; the
+ * line `lead` opens with, given the term's short). `valueOf` names the field the facts' truth gives.
+ */
+function Count(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly title: string; readonly line: string; readonly term?: string | null; readonly lead?: (short: string | null) => string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+  const { tip, attrs } = useTermTip(props.term ?? null, (t) => ({ title: props.title, line: props.lead === undefined ? props.line : `${props.lead(t?.short ?? null)} ${props.line}`.trim() }));
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
+    <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
       <Glyph name={props.glyph} size={20} />
       <span data-value-of={props.valueOf}>{props.n}</span>
       {props.children}
@@ -190,6 +259,24 @@ function Spot(props: { readonly line: LineView }) {
   );
 }
 
+/** 2026-12-19, LN509 (the owner's number, as shape.tsx `ultimatesOn` and mechanics/feats.ts read it): four of a kind is an Ultimate. */
+export const ULTIMATE_AT = 4;
+
+/**
+ * How far a kind has built toward its Ultimate (packet section 6: "each of the four kinds always, once, with four pips"):
+ * four pips in a row under its count, one filled for each symbol on the bar up to four, drawn by eye with no word. They
+ * take no room in the row (a long line's chips keep theirs: T7 r2, looker-screen 4).
+ */
+function Pips(props: { readonly n: number; readonly at: number }) {
+  return (
+    <span data-pips={Math.min(props.n, props.at)} aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: -8, transform: "translateX(-50%)", display: "flex", gap: 2, pointerEvents: "none" }}>
+      {Array.from({ length: props.at }, (_, i) => (
+        <span key={i} style={{ width: 4, height: 4, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", background: i < props.n ? "currentColor" : "transparent" }} />
+      ))}
+    </span>
+  );
+}
+
 /** One kind on the bar: its symbol and count, ringed while it leads, the symbols the counter is missing drawn as outlines. */
 function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
   const v = props.line;
@@ -199,9 +286,11 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
   const missing = v.missing[k];
   const name = KIND_NAME[k];
   const said = n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${lead ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= 4 ? `: land them for an ${ULTIMATE}.` : "."}`;
-  const line = `${KIND_FOR[k]} ${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
+  const line = `${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
+  // LN606: what the kind is for comes first, the term's own words where the game gives them, as a small tutorial says it.
   return (
-    <Count glyph={kindGlyph(k)} n={n} valueOf={VALUE.bar(k)} title={name.title} line={line} attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }} style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: 1, borderRadius: 4 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}>
+    <Count glyph={kindGlyph(k)} n={n} valueOf={VALUE.bar(k)} title={name.title} line={line} term={TERM.kind[k]} lead={(short) => short ?? KIND_FOR[k]} attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }} style={{ position: "relative", ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: 1, borderRadius: 4 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}>
+      <Pips n={n} at={ULTIMATE_AT} />
       {Array.from({ length: Math.min(3, missing) }, (_, i) => (
         <span key={i} data-missing={k} aria-hidden="true" style={{ display: "inline-flex", opacity: 0.55, border: "var(--stroke-hair) dashed currentColor", borderRadius: 3 }}>
           <Glyph name={kindGlyph(k)} size={11} />
@@ -215,11 +304,24 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
 export const LINE_ROW_H = 40;
 
 /**
+ * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, anchoring the term of the feat
+ * it counts toward (`feat`, `featTerm`).
+ */
+function Counter(props: { readonly words: string; readonly feat: string | null }) {
+  const { tip, attrs } = useTermTip(props.feat, (t) => ({ title: t?.name ?? "The next debt", line: t?.short ?? props.words }));
+  return (
+    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: 10, top: LINE_ROW_H + 2, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>
+      <Words text={props.words} />
+    </span>
+  );
+}
+
+/**
  * The line under her feet. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere
  * else springs back. With nothing open to land it on, it is not lifted. `held` says it is being dragged, so the page rings
- * every foe it can land on (LN503).
+ * every foe it can land on (LN503). `feat`: the term of the feat the counter counts toward (`featTerm`), or none.
  */
-export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean }) {
+export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null }) {
   const v = props.line;
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
@@ -266,7 +368,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
           {more.length > 0 && <MoreChip cards={more} />}
         </span>
         {props.dealt ? (
-          <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" line={`What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
+          <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
         ) : (
           <span style={{ minWidth: "2em" }} />
         )}
@@ -275,16 +377,12 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
             <KindCount key={k} line={v} kind={k} />
           ))}
         </span>
-        <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
-        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
-        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
+        <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
+        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
+        {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
-      {v.counter !== null && (
-        <span data-words="line" data-counter="" style={{ position: "absolute", left: 10, top: LINE_ROW_H + 2, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>
-          {v.counter}
-        </span>
-      )}
+      {v.counter !== null && <Counter words={v.counter} feat={props.feat ?? null} />}
     </div>
   );
 }

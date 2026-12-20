@@ -10,8 +10,8 @@
 // of their turn cannot be known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one,
 // and the page shows none of it.
 
-import type { Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cardLabel, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -19,7 +19,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
 import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
-import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took } from "./shape.tsx";
+import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
 
 /** What one end's step did. */
@@ -208,3 +208,21 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
     return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
 }
+
+/**
+ * What a card becomes at each upgrade a run can give it (shape.tsx `UpgradesOf`; LN528; T7 r5, the fight unit,
+ * 2026-12-20), each tier above its own up to the game's top (core `topTier`) as the face it becomes: the next tier as
+ * the card's own `upgrade` prints it (core's printed peek, the parts she holds counted), each further tier from the
+ * pack's card definition (`cardTextAt`). Empty for Junk, a card the pack does not know, and a card at its top tier.
+ */
+export const upgradesOf: UpgradesOf = (card) => {
+  if (card.type === "junk") return [];
+  const def = game.content.cards[card.card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return [];
+  const out: CardFaceView[] = [];
+  for (let tier = card.tier + 1; tier <= topTier(game); tier++) {
+    const printed = tier === card.tier + 1 && card.upgrade !== null ? card.upgrade.to : { cost: def.upgraded.cost, text: cardTextAt({ game, combat: null }, def, tier) };
+    out.push({ ...card, tier, upgraded: true, cost: card.cost === null ? null : printed.cost, text: printed.text, tierMark: tierMark(game, def, tier), upgrade: null });
+  }
+  return out;
+};
