@@ -22,6 +22,7 @@ import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { EndingRules } from "../ui/RunBar.tsx";
+import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
@@ -61,9 +62,15 @@ export type Ask = Extract<BoxResult, { readonly ok: false }>["reason"];
  */
 const lastBox = new WeakMap<object, DesignBox>();
 
-/** The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before one ever has. */
-export function framing(fit: BoxResult, last: DesignBox | null): { readonly box: DesignBox | null; readonly ask: Ask | null } {
-  return fit.ok ? { box: fit.box, ask: null } : { box: last, ask: fit.reason };
+/**
+ * The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before
+ * one ever has. Where no finger can touch the page (`finger` false: a desk's window, by mouse or keys), the ask to turn
+ * the phone is the desk's own, in its shipped words. Regression (shell-mend, 2026-12-20): a phone-form game in a narrow
+ * tall desk window (600 by 1000) said "Turn the phone.".
+ */
+export function framing(fit: BoxResult, last: DesignBox | null, finger: boolean): { readonly box: DesignBox | null; readonly ask: Ask | null } {
+  if (fit.ok) return { box: fit.box, ask: null };
+  return { box: last, ask: fit.reason === "turn" && !finger ? "landscape" : fit.reason };
 }
 
 /**
@@ -236,7 +243,7 @@ export function App() {
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fit = useBox(store.game.forms ?? DESK_ONLY);
   if (fit.ok) lastBox.set(store, fit.box);
-  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null);
+  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
