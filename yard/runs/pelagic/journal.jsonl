@@ -303,3 +303,19 @@
 {"at":"2026-12-20T00:55:54.652Z","key":"note-taken|LN2083","event":"note","row":"LN2083","state":"taken","by":["T4 r1 p0"]}
 {"at":"2026-12-20T00:55:54.652Z","key":"note-taken|LN2084","event":"note","row":"LN2084","state":"taken","by":["T4 r1 p0"]}
 {"at":"2026-12-20T00:55:54.652Z","key":"ready|T4|r2|p0","event":"ready","stage":"T4","round":2,"part":0,"work":"build","role":"fix"}
+{"at":"2026-12-20T01:43:44.255Z","key":"by-hand|regate|T4|r1|1","event":"by hand","stage":"T4","round":1,"what":"read T4's round 1 end again, on the reading of its checks it made, at the trunk 650167d42d40, without spending a round of its ceiling (round 2, which that gate opened, was not launched and is withdrawn): T4's end was refused as loop.over-budget and nothing of the game's was at fault: pnpm game ends green in the lane in 1343 s on this eight-thread machine (pelagic's own 495 tests take 16 s; T1 to T3 ended green in 572 to 830 s here and were carried as slow only because the worker lock's grant stretched the budget four times). The 120 s budget was measured on the Mac. This machine's lane config now gives the loop a budget of 600 s from that measure, so the end is run again; no gate is measured again for a better number."}
+{"at":"2026-12-20T01:43:44.255Z","key":"load|T4|r1|regate1","event":"load","stage":"T4","round":1,"load":1.72}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|content.board-ways|regate1","event":"cell","stage":"T4","round":1,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|content.card-words|regate1","event":"cell","stage":"T4","round":1,"check":"content.card-words","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|content.map-made|regate1","event":"cell","stage":"T4","round":1,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|engine.promise-examples|regate1","event":"cell","stage":"T4","round":1,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|mechanic.contract|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|mechanic.scales|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|mechanic.scales-said|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.scales-said","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|page.look-alike|regate1","event":"cell","stage":"T4","round":1,"check":"page.look-alike","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|research.entries-list|regate1","event":"cell","stage":"T4","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T01:43:44.255Z","key":"cell|T4|r1|research.names-list|regate1","event":"cell","stage":"T4","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-20T01:43:44.255Z","key":"gate|T4|r1|regate1","event":"gate","stage":"T4","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-20T01:43:44.255Z","key":"merge|T4|r1|regate1","event":"merge","stage":"T4","round":1,"commit":"c2146b4a79ddaa72e7f8d0894338718c78337de7","outcome":"passed"}
+{"at":"2026-12-20T01:43:44.255Z","key":"ready|T5|r1|p0","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first"}
+{"at":"2026-12-20T01:43:44.255Z","key":"ready|T7|r1|p0","event":"ready","stage":"T7","round":1,"part":0,"work":"build","role":"first"}

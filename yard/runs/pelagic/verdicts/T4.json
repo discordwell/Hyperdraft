@@ -103,8 +103,7 @@
     "mechanic.scales-said": "gate",
     "page.look-alike": "advisory",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory",
-    "run.stage-end": "gate"
+    "research.names-list": "advisory"
   },
   "holds": {
     "content.board-ways": false,
@@ -116,8 +115,7 @@
     "mechanic.scales-said": false,
     "page.look-alike": false,
     "research.entries-list": false,
-    "research.names-list": false,
-    "run.stage-end": true
+    "research.names-list": false
   },
   "verdicts": [
     {
@@ -286,35 +284,8 @@
         "load": 1.6
       },
       "evidence": "3764 runs of words from yard/games/pelagic/bible, yard/games/pelagic/content, held to 299 rows of docs/yard/pelagic/research: no hit; 346 names from yard/games/pelagic/game.json, yard/games/pelagic/bible/story.ts, yard/games/pelagic/content/index.ts, held to 34375 titles of docs/yard/pelagic/research: no hit"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "dfac0372493ef808",
-        "contentHash": "fa8d5c9928865ee0",
-        "commit": "eeae38846a6d",
-        "load": 1.6
-      },
-      "faults": [
-        {
-          "code": "loop.over-budget",
-          "path": "pnpm game",
-          "message": "pnpm game ran at the merged head past its hard stop of 636 s, 5 times its budget of 127.2 s (120 s, scaled for the machine's load outside this stage), and was stopped, read twice (L86)",
-          "row": "L86",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

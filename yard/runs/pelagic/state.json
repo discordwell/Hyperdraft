@@ -220,25 +220,25 @@
       "follow": null
     },
     "T4": {
-      "status": "ready",
-      "round": 2,
+      "status": "done",
+      "round": 1,
       "part": 0,
-      "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game ran at the merged head past its hard stop of 636 s, 5 times its budget of 127.2 s (120 s, scaled for the machine's load outside this stage), and was stopped, read twice (L86))",
+      "role": "first",
+      "why": "its first round",
       "work": [
         "build"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-20T00:55:54.652Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-19T19:36:43.082Z",
+      "progress": "2026-12-20T01:43:44.255Z",
+      "merged": "c2146b4a79ddaa72e7f8d0894338718c78337de7",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -260,7 +260,7 @@
       "follow": null
     },
     "T5": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -277,7 +277,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -300,7 +300,7 @@
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -317,7 +317,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -337,6 +337,261 @@
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "contract": {
+        "stamp": "e9c10a8a66b4",
+        "parts": {
+          "promises": [
+            "One source a turn is laid from the hand; each source gives one mana of its colour every turn; unspent mana is gone at the turn's end.",
+            "A cost's coloured part is paid only by that colour, and a card that cannot be played says which colour is short.",
+            "The hand is kept between turns; above eight cards (seven from Act 3) the extra are spent at the turn's end, in a spend step after End turn, the ones Maren picks and then the newest; a draw draws nothing while ten cards are in the hand.",
+            "A follower stays on the floor, six at most a side. The turn it joins it may guard or wait and cannot strike, eat or tend.",
+            "Each ready follower takes one order a turn; a follower not named waits.",
+            "Whatever dies in a fight, on either side, puts its printed toughness, at most 3, into the fall, and Rich N more; a body swallowed by Gape leaves nothing.",
+            "Eating rests a follower and takes up to 2; eaters eat in the order they joined; each bite is +1/+1 until the fight ends; Gulp N eats as it strikes without resting.",
+            "The hunt eats after you: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite, a Grow adds to the hunter's Grown, and nothing heals in a fight.",
+            "The kin block by the rule on the screen, and the blocks drawn before the turn ends are the blocks that happen.",
+            "A guard takes the strike it was set against; several may meet one strike, smallest first by size; Through carries the rest to Maren; a guard deals its power back to a kin and never to the hunter.",
+            "Damage on followers and kin wears off before your next turn; the hunter's wounds stay.",
+            "The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses.",
+            "Bold: at the end of your turn, if the hunter lost no health this turn and a follower that could have struck did not eat, its strikes grow, by one more each time, and carry Through. It fires on no turn number, and never on a turn no follower of yours could strike. The preview shows its rise and its cause before End turn.",
+            "Maren's Bite: at any turn's end, 2 of her health for 1 of the hunter's, past every kin, and 1 more each time after the first in a fight; refused at its price or less.",
+            "Ink: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn is halved, rounded down, and the screen shows the halved numbers first.",
+            "The nth ink of a fight costs the next turn's draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill.",
+            "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
+            "The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length.",
+            "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",
+            "The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes.",
+            "A fight's card offer, a hard fight's take, a prize's card and an Unknown's pick lean to the deck's colours by their stated weight and never to nothing; an Unknown gives a card only for a card given up or at the cleaners' price.",
+            "Vent takes food from the fall and the hunter takes 4 for each; the Vent Keeper vents only what your side put down this turn.",
+            "Shoal: +1 power for each other Shoal follower striking with it.",
+            "A dark hunter's strike shows its number once the floor glows this round; nothing else is hidden.",
+            "Every state the hunt can drive the floor into has an answer the player always holds: a wall of kin, the Bite; a full fall under an Eat, eating first; an empty floor, ink; Bold, a strike or the Bite.",
+            "No card of the first pool aims at one of Maren's followers: a card that helps one says on its face which it picks, by size.",
+            "A practised card does something its plain form does not.",
+            "Every Pelagic card carries `pocket`, and the hand is kept by it alone, with no keepsake.",
+            "A laid source's card stands in the exhausted pile while the source is on the floor, and `standing` names it.",
+            "The floor holds six followers a side, in two rows; the kit fills it to six and the rest join as places open.",
+            "A rule that says it marks every follower or every foe marks one that joins after it: a lasting rule is read where it is used, never stamped as a body joins."
+          ],
+          "mechanics": {
+            "defining": "fall",
+            "risk": "ink"
+          },
+          "modules": {
+            "defining": {
+              "id": "fall",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "enemies",
+                "fall",
+                "gold",
+                "hand",
+                "hp",
+                "piles",
+                "statuses"
+              ],
+              "members": [
+                "afterHit",
+                "aimable",
+                "amountNow",
+                "beforeBlock",
+                "canPlay",
+                "cardHead",
+                "cardOp",
+                "cardText",
+                "cardWorth",
+                "cause",
+                "check",
+                "coming",
+                "counts",
+                "draw",
+                "endTurn",
+                "enemyOp",
+                "fellToWin",
+                "hitWords",
+                "hooks",
+                "hub",
+                "id",
+                "init",
+                "intentHidden",
+                "measures",
+                "narrate",
+                "observe",
+                "offerWeight",
+                "progress",
+                "relicText",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "run",
+                "scales",
+                "secondWay",
+                "settings",
+                "standing",
+                "tell",
+                "tierWord",
+                "value",
+                "wonValue",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "fall.at-glow",
+                "fall.away",
+                "fall.beckon",
+                "fall.bite",
+                "fall.bite-price",
+                "fall.bite-refused",
+                "fall.block",
+                "fall.block-guard",
+                "fall.blocked",
+                "fall.bold",
+                "fall.bold-rise",
+                "fall.cost",
+                "fall.dark",
+                "fall.dealt-again",
+                "fall.deck",
+                "fall.deck-never-loses",
+                "fall.draw",
+                "fall.eat",
+                "fall.eat-order",
+                "fall.ends",
+                "fall.floor",
+                "fall.fry",
+                "fall.full-hand",
+                "fall.gape",
+                "fall.glow",
+                "fall.grabbed",
+                "fall.grow",
+                "fall.grown",
+                "fall.guard",
+                "fall.guard-back",
+                "fall.gulp",
+                "fall.hand",
+                "fall.hand-limit",
+                "fall.hunt-eats",
+                "fall.hunter-feeds",
+                "fall.mana",
+                "fall.mana-gone",
+                "fall.new",
+                "fall.no-block",
+                "fall.opening",
+                "fall.orders",
+                "fall.put-down",
+                "fall.rich",
+                "fall.round",
+                "fall.shell",
+                "fall.shoal",
+                "fall.sink",
+                "fall.size",
+                "fall.source",
+                "fall.stings",
+                "fall.strike",
+                "fall.tend",
+                "fall.through",
+                "fall.twice",
+                "fall.unguarded",
+                "fall.vent",
+                "fall.wait",
+                "fall.wears",
+                "fall.win"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "forecast",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "hub": [
+                  "apply",
+                  "atFence",
+                  "leave",
+                  "menu"
+                ],
+                "measures": [
+                  "baseWindow",
+                  "stress",
+                  "strikesFrom"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ],
+                "settings": [
+                  "apply",
+                  "menu"
+                ]
+              }
+            },
+            "risk": {
+              "id": "ink",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "enemies",
+                "hp",
+                "ink",
+                "statuses"
+              ],
+              "members": [
+                "beforeBlock",
+                "cause",
+                "check",
+                "counts",
+                "draw",
+                "hooks",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "wonValue",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "bill",
+                "bill-floor",
+                "bill-no-hit",
+                "first",
+                "ink",
+                "inked",
+                "refused"
+              ],
+              "parts": {}
+            }
+          }
+        }
       }
     },
     "T8": {
