@@ -204,12 +204,14 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  * meets it (gfx/controls.ts, gfx/drive.ts):
  * - The page draws the click's own control, or a control of its `via`: in the page, with a box, shown, and not cut away
  *   or put out of reach. The last of `via` it draws is where the way starts now, so a page with a part of it open goes
- *   on from there.
+ *   on from there (not the first, as `firstControl` above reads it: the harness does not call it).
  * - Each is pressed in turn and the next waited for. A press of one takes no action, then or within 1.5 s, and puts
  *   nothing that acts where it was pressed, from the press for 500 ms (a double click's time) or once the page is still.
- * - What each opens has a way back of its own, one its press draws, shows or marks so, and pressing it takes no action
- *   and closes what that press opened (a step back, or more). The proof backs out of each in turn: a list two presses
- *   away has two ways back.
+ *   Every element of each that is drawn is pressed so.
+ * - What each opens has a way back of its own, and pressing it takes no action. Either its press draws, shows or marks
+ *   one (not there before it, as an element nor in its place), which closes what that press opened (a step back, or
+ *   more); or, past the first part, the way back of the part under it stays (a drawer's one BACK), and pressing it is a
+ *   step back to that press's control. The proof backs out of each in turn: a list two presses away has two ways back.
  */
 // The owner, 2026-12-19 (ledger row LN539), on a shop's card removal: "should only show your deck when you click and
 // should allow you to back out". So an action's control may stand behind a click, and the harness holds the way back.

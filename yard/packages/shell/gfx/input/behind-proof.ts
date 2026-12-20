@@ -5,13 +5,13 @@
 // last of them drawn), each element of its way in drawn: the way opened a control at a time and each part backed out
 // of by its own marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where each control of the
 // way was pressed, while it opens and once open, takes nothing (`pressAgain`: a double click, two quick taps; every
-// element of the way in, the first drawn past it; the page loaded afresh after each); then an action behind it opened
-// again and taken (`perform`), the game moved by it.
+// element of each control of the way drawn, the page loaded afresh after each); then an action behind it opened again
+// and taken (`perform`), the game moved by it.
 
 import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
 import type { By } from "../drive.ts";
-import { backOut, behindNow, perform, pressAgain, still } from "../drive.ts";
+import { backOut, behindNow, perform, pressAgain, still, wayDrawn } from "../drive.ts";
 import { wayWords } from "../controls.ts";
 import { ACT_MS } from "./finger.ts";
 
@@ -57,8 +57,16 @@ export async function proveBehind(page: Page, by: By, fresh: (page: Page) => Pro
       // so a deck drawn where the second stood passed). A second press may leave what it opened open: the page is loaded
       // afresh after each.
       for (let nth = 0; nth < n; nth++) said.push(await backOut(page, key, by, nth));
+      // Every element drawn of every control of the way, past the way in too (the kit verifier of harness-via, round 1,
+      // 2026-12-20: only the first drawn past it was pressed, so a second CARDS that opened nothing passed on a game
+      // whose frames start no way part-way): how many each names drawn, read as the way opens.
+      const counts = depth > 1 ? await wayDrawn(page, key, by) : [n];
+      if (depth > 1) {
+        await fresh(page);
+        await load(f.save);
+      }
       for (let d = 0; d < depth; d++)
-        for (let nth = 0; nth < (d === 0 ? n : 1); nth++) {
+        for (let nth = 0; nth < (counts[d] ?? 1); nth++) {
           said.push(await pressAgain(page, key, by, nth, d));
           await fresh(page);
           await load(f.save);

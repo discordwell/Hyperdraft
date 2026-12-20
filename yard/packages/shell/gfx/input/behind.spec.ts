@@ -262,6 +262,37 @@ test.describe("a removal more than one press away", () => {
     await expect(page.locator(SERVICES)).toHaveCount(1);
   });
 
+  // The kit verifier of harness-via, round 1, 2026-12-20: a drawer that shows one part at a time under one BACK, kept
+  // across the parts as React keeps a component's header, each press of it a step back, failed the proof ("what pressing
+  // [data-control="cards"] opened has no way back"): a part's own way back was told by element alone, so the BACK the
+  // part under it drew, kept, was never this part's, though a player steps back by it a part at a time.
+  test("a drawer of one part at a time under one BACK kept across the parts, a step back at each press: backed out of a part at a time, and proved", async ({ page }) => {
+    test.setTimeout(300_000);
+    await chain(page, { chain: 3, drawer: "steps" });
+    expect(await missing(page)).toEqual([]);
+    expect(await backOut(page, "removeCard:2")).toBe(backedOut("removeCard:2", wayOf(3), removal(2)));
+    expect(await revision(page)).toBe(0);
+    await chain(page, { chain: 3, drawer: "steps" });
+    expect(await proveBehind(page, DESK)).toEqual([
+      expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(3), removal(1)))}(; removeCard:1: a second press where .* took nothing){3}; opened again, removeCard:1 taken$`)),
+      expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [CARDS, OPENER], removal(1)))}(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$`)),
+    ]);
+  });
+
+  // The kit verifier of harness-via, round 1, 2026-12-20: on a page that makes its elements anew at each draw, a part's
+  // own way back was taken to be the BACK of the part under it, made anew: a good page failed ("did not close what
+  // [data-control="cards"] opened") and a part with no way back passed.
+  test("a page that makes its elements anew at each draw is judged as one that keeps them", async ({ page }) => {
+    test.setTimeout(300_000);
+    await chain(page, { chain: 3, recreate: true });
+    expect(await proveBehind(page, DESK)).toEqual([
+      expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(3), removal(1)))}; .*; opened again, removeCard:1 taken$`)),
+      expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [CARDS, OPENER], removal(1)))}; .*; opened again, removeCard:1 taken$`)),
+    ]);
+    await chain(page, { chain: 3, drawer: "steps", recreate: true });
+    expect(await backOut(page, "removeCard:2")).toBe(backedOut("removeCard:2", wayOf(3), removal(2)));
+  });
+
   test.describe("each way a game breaks it fails, named", () => {
     test("a part of the way that opens with no way back, first or in the middle", async ({ page }) => {
       test.setTimeout(180_000);
@@ -271,6 +302,24 @@ test.describe("a removal more than one press away", () => {
       await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
       await chain(page, { chain: 3, noBackAt: 1 });
       await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back`);
+    });
+
+    // The kit verifier of harness-via, round 1, 2026-12-20: with every element made anew at each draw, the BACK of the
+    // part under a part with none, made anew, was taken for its own, and the part passed.
+    test("a part with no way back of its own: with the elements made anew, and in a drawer whose one BACK shuts it whole", async ({ page }) => {
+      test.setTimeout(180_000);
+      await chain(page, { chain: 3, noBackAt: 1, recreate: true });
+      await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
+      await chain(page, { chain: 3, drawer: "shuts" });
+      await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK}`);
+    });
+
+    // The kit verifier of harness-via, round 1, 2026-12-20: past the way in, the proof pressed only the first element a
+    // control of the way names, so a second CARDS that opens nothing passed on a game whose frames start no way part-way.
+    test("a second of a later control of the way drawn that opens nothing", async ({ page }) => {
+      test.setTimeout(180_000);
+      await chain(page, { chain: 3, deadDupAt: 1, oneFrame: true });
+      await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: pressing ${CARDS} (the 2nd of 2 drawn) did not bring ${OPENER}, the next on the way to its control ${removal(1)}, in 20 s`);
     });
 
     test("a second control of the way that takes an action when pressed twice", async ({ page }) => {
