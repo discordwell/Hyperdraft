@@ -53,6 +53,19 @@ const sha = (...parts: readonly (string | Buffer)[]) => {
 };
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 
+/** Each page's title in the build's wiki file, by its id (none where it has no file). */
+const wikiTitles = (page: Page): Promise<Record<string, string>> =>
+  page.evaluate(async () => {
+    try {
+      const r = await fetch("wiki/ask.json");
+      if (!r.ok) return {};
+      const f = (await r.json()) as { pages?: { id: string; title?: string }[] };
+      return Object.fromEntries((f.pages ?? []).map((p) => [p.id, p.title ?? ""]));
+    } catch {
+      return {};
+    }
+  });
+
 /** What decides the explanation pass's read: this pass, the marks reader, the two walkers and the finger. */
 export const EXPLAIN_WALKER = sha(String(MARKS_VERSION), read("./explain-facts.ts"), read("../packages/shell/gfx/marks.ts"), read("../packages/shell/gfx/explain.ts"), read("../packages/shell/gfx/explain-finger.ts"), read("../packages/shell/gfx/input/finger.ts")).slice(0, 12);
 
@@ -328,6 +341,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   const kinds = new Map<string, string | null>();
   const pagesRead = await Promise.all(Array.from({ length: Math.max(1, Math.min(o.workers, o.jobs.length)) }, () => openAt(o.browser, o.url, o.query, DESK, null)));
   const pages = await wikiPages(pagesRead[0]!);
+  const titles = await wikiTitles(pagesRead[0]!);
   let next = 0;
   await Promise.all(
     pagesRead.map(async (page) => {
@@ -420,7 +434,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   const plants = laid.plants;
   const notLaid = laid.notLaid;
   lap("plants");
-  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], ms: Math.round(performance.now() - t0) };
+  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], titles, ms: Math.round(performance.now() - t0) };
   writeFileSync(cache, JSON.stringify({ index, plants, notLaid, failed }));
   return { index, failed, plants, notLaid, ms: index.ms, phases, cached: false };
 }

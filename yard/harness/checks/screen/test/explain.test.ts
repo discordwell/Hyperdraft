@@ -8,7 +8,7 @@ import { symbolClashes, symbolMeaning } from "../../../../packages/shell/gfx/mar
 import type { Check, Plant } from "../../types.ts";
 import { PACK_GAME, plantExplainRoot } from "../../../plants/screen/explain-base.ts";
 import keywordMarked from "../keyword-marked.check.ts";
-import hoverWiki from "../hover-tooltip-click-wiki.check.ts";
+import hoverWiki, { pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
 import holds from "../right-click-holds-the-explanation.check.ts";
 import nested from "../nested-explanations-click-to-wiki.check.ts";
 import upgrades from "../right-click-shows-upgrades.check.ts";
@@ -210,5 +210,30 @@ describe("the parts", () => {
     expect(c.drawings).toEqual([]);
     const d = symbolClashes([{ frame: "a", symbols: [{ ...coin, anchor: { by: "tip", title: "Gold 1" } }] }, { frame: "b", symbols: [{ drawing: "svg:purse", how: "svg", name: "purse", anchor: { by: "tip", title: "Gold 7" } }] }], () => null);
     expect(d.meanings.map((m) => m.meaning)).toEqual(["word:gold"]);
+  });
+
+  // Regressions (harness-words, 2026-12-20, bench-wiki's first explanation pass): its hit glyph on Attack cards and on
+  // its foe's Hit was called one drawing of two meanings, and its shop's "Remove a card: 75 gold" (a card and a coin in
+  // one anchor) one meaning drawn two ways.
+  it("reads a card's kind and a foe's intent that say one act as one meaning, and two acts as two", () => {
+    const hit = { drawing: "svg:hit", how: "svg" as const, name: "hit" };
+    expect(symbolClashes([{ frame: "fight", symbols: [{ ...hit, anchor: { by: "card", kind: "attack" } }, { ...hit, anchor: { by: "intent", title: "Hit" } }] }], () => null).drawings).toEqual([]);
+    const hand = { drawing: "svg:hand", how: "svg" as const, name: "hand" };
+    expect(symbolClashes([{ frame: "fight", symbols: [{ ...hand, anchor: { by: "card", kind: "grab" } }, { ...hand, anchor: { by: "intent", title: "Shove 4" } }] }], () => null).drawings.map((d) => d.name)).toEqual(["hand"]);
+  });
+
+  it("reads one of several symbols in one anchor of words as a part of what it says, no meaning of its own", () => {
+    expect(symbolMeaning({ by: "part", title: "Remove a card: 75 gold" }, () => null)).toBeNull();
+    const c = symbolClashes([{ frame: "fence", symbols: [{ drawing: "svg:junk", how: "svg", name: "junk", anchor: { by: "part", title: "Remove a card: 75 gold" } }, { drawing: "svg:coin", how: "svg", name: "gold", anchor: { by: "part", title: "Remove a card: 75 gold" } }] }], () => null);
+    expect({ meanings: c.meanings, unmeant: c.read.unmeant }).toEqual({ meanings: [], unmeant: 2 });
+  });
+
+  it("reads an anchor of words with no mark as a fault where the wiki holds its page, and lists it plainly where it holds none", () => {
+    const frames = [{ frame: "fight", kind: "fight", marks: { unmarked: [{ what: "explained", name: "Scaffold Dummy", region: "fight" }, { what: "explained", name: "99 gold", region: "run-bar" }, { what: "explained", name: "114 gold", region: "run-bar" }, { what: "glyph", name: "last", region: "ahead" }] } }] as never;
+    const got = unmarkedThings(frames, { "e:scaffold_dummy": "Scaffold Dummy", "t:block": "Block" });
+    expect(got.faults.map((f) => f.message)).toEqual([expect.stringMatching(/^an anchor of words "Scaffold Dummy" in fight explains itself .*\(e:scaffold_dummy/), expect.stringMatching(/^a glyph "last" in ahead carries no mark and no explanation/)]);
+    expect(got.alone).toEqual(["# gold"]);
+    expect(pageNamed("Block 5", { "t:block": "Block" })).toBe("t:block");
+    expect(pageNamed("Remove a card: 75 gold", { "t:block": "Block" })).toBeNull();
   });
 });

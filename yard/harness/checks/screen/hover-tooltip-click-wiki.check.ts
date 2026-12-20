@@ -19,9 +19,12 @@
 //   (`screen.wiki-no-close`), and closing returns to the same moment, the same view and revision, page and layer
 //   (`screen.wiki-moment-lost`); none reached is `screen.wiki-unreached`;
 // - the census, every frame: what looks like it means something and carries neither mark, a card face, a glyph or an
-//   image, anything with a title or an aria-label, an anchor of words that is no control, in the game's regions
-//   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so a game cannot pass by marking nothing,
-//   and one whose pages mark no word and no thing at all is `screen.nothing-marked`.
+//   image, anything with a title or an aria-label, with no explanation either, in the game's regions
+//   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so is an anchor of words that is no control
+//   and carries no mark where its words name a page the build's wiki file holds (a foe's plate named as its page is, with
+//   no `PlateModel.page`); one whose words name no page explains itself on a hover and has no page to open: those are
+//   listed once, `screen.thing-no-page`, a plain finding. A game cannot pass by marking nothing: one whose pages mark no
+//   word and no thing at all is `screen.nothing-marked`.
 //
 // A game that names no terms says so once (`wiki.no-registry`, a plain finding); its things are read as any game's.
 
@@ -35,29 +38,52 @@ const ROW = "LN496";
 
 const WHAT: Readonly<Record<string, string>> = { card: "a card face", glyph: "a glyph", image: "an image", titled: "a title or a label", explained: "an anchor of words" };
 
-/** The census: each thing that carries no mark, once, at the first frame that draws it, with how many frames draw it. */
-export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[]): Fault[] {
+/** The page of the build's wiki file whose title an anchor's words name (its title whole, or before a colon, its count dropped), or null. */
+export function pageNamed(name: string, titles: Readonly<Record<string, string>>): string | null {
+  const fold = (s: string) => s.replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const said = [fold(name), fold(name.split(":")[0] ?? "")].filter((s) => s !== "");
+  for (const [id, title] of Object.entries(titles)) if (said.includes(fold(title))) return id;
+  return null;
+}
+
+/**
+ * The census: each thing that carries no mark, once, at the first frame that draws it, with how many frames draw it.
+ * A card face, a glyph, a picture or a label with no mark and no explanation is a fault. An anchor of words with no mark
+ * explains itself (a hover shows it): it is a fault where its words name a page the wiki file holds (`titles`, page id to
+ * title), which no click on it reaches, and else is listed in `alone` (no page to reach: the wiki holds none of it).
+ */
+export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[], titles: Readonly<Record<string, string>> = {}): { readonly faults: Fault[]; readonly alone: readonly string[] } {
   const found = new Map<string, { fault: Fault; n: number }>();
+  const alone = new Set<string>();
   for (const f of frames)
     for (const u of f.marks.unmarked) {
+      const page = u.what === "explained" ? pageNamed(u.name, titles) : null;
+      if (u.what === "explained" && page === null) {
+        alone.add(u.name.replace(/\d+/g, "#"));
+        continue;
+      }
       const key = `${u.what}\u0000${u.name.replace(/\d+/g, "#")}`;
       const had = found.get(key);
       if (had !== undefined) {
         had.n++;
         continue;
       }
+      const where = u.region === null ? "" : ` in ${u.region}`;
       found.set(key, {
         n: 1,
         fault: {
           code: "screen.thing-unmarked",
           path: `${f.frame} (${f.kind ?? "a page"})`,
-          message: `${WHAT[u.what] ?? u.what} "${u.name}"${u.region === null ? "" : ` in ${u.region}`} carries no mark: no data-thing, data-term or data-term-of on it or round it, so no explanation and no page are reached from it`,
+          message:
+            page !== null
+              ? `${WHAT[u.what]} "${u.name}"${where} explains itself but carries no mark, so no click reaches its page, though the wiki file holds it (${page}, "${titles[page]}")`
+              : `${WHAT[u.what] ?? u.what} "${u.name}"${where} carries no mark and no explanation: no data-thing, data-term or data-term-of on it or round it, so neither an explanation nor a page is reached from it`,
           row: ROW,
-          fix: u.what === "card" ? "give the card face its pack id (CardFace `id`, page c:<id>): the shell marks it data-thing" : "draw it through the shell's anchors with its page: useThing(page, words) or useTip(words, { page }) (packages/shell/src/ui/Tip.tsx), a term's chip with data-term-of",
+          fix: u.what === "card" ? "give the card face its pack id (CardFace `id`, page c:<id>): the shell marks it data-thing" : page !== null ? `give its anchor its page: useTip(words, { page: "${page}" }) or useThing (a foe's plate: PlateModel.page)` : "draw it through the shell's anchors with its page: useThing(page, words) or useTip(words, { page }) (packages/shell/src/ui/Tip.tsx), a term's chip with data-term-of",
         },
       });
     }
-  return [...found.values()].map(({ fault, n }) => (n === 1 ? fault : { ...fault, message: `${fault.message} (on ${n} frames)` }));
+  return { faults: [...found.values()].map(({ fault, n }) => (n === 1 ? fault : { ...fault, message: `${fault.message} (on ${n} frames)` })), alone: [...alone] };
 }
 
 const check: Check = {
@@ -77,14 +103,17 @@ const check: Check = {
     const t = await termsFor(ctx);
     const notes: Fault[] = t.terms === null ? [note("wiki.no-registry", t.file, `no registry: the game names no terms (no ${t.file}), so no word is marked or walked; its things are`, "LN473", "copy the scaffold's yard/harness/scaffold/wiki/terms.ts to yard/games/<game>/wiki/terms.ts and state each of the game's terms in it")] : [];
     const walked = walkFaults(index.ways, ["show", "wiki"], ROW);
-    const census = unmarkedThings(index.frames);
+    const census = unmarkedThings(index.frames, index.titles ?? {});
     const spots = spotsOf(index.ways, ["show", "wiki"]);
+    const listed = census.alone.slice(0, 12).map((n) => `"${n}"`).join(", ");
+    if (census.alone.length > 0)
+      notes.push(note("screen.thing-no-page", got.set.dir, `${census.alone.length} anchors of words explain themselves on a hover and carry no page, and the wiki file holds none of them, so a click on them opens nothing (LN496 asks it to open the wiki): ${listed}${census.alone.length > 12 ? ` and ${census.alone.length - 12} more` : ""}`, ROW, "give the wiki a page of each (a rule's page, u:<rule>) and its anchor that page (useTip(words, { page }))"));
     const marked = index.frames.reduce((n, f) => n + f.marks.spots.filter((s) => s.kind !== "pick").length, 0);
     const none: Fault[] = marked === 0 ? [{ code: "screen.nothing-marked", path: got.set.dir, message: `no page of the ${index.frames.length} read marks a word or a thing (data-term, data-thing): nothing on screen explains itself or reaches the wiki`, row: ROW, fix: "draw the game's words through <Words> with its terms, and mark each thing with its page (useThing, a card face's id)" }] : [];
-    const faults = [...none, ...walked, ...census];
+    const faults = [...none, ...walked, ...census.faults];
     const said = [
       walkedSaid(index.ways, ["show", "wiki"]),
-      `the census read ${index.frames.length} frames: ${census.length} things with no mark`,
+      `the census read ${index.frames.length} frames: ${census.faults.length} things with no mark and no way to their page, ${census.alone.length} anchors of words with no page in the wiki`,
       `wiki file: ${index.pages.length} pages`,
       ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`]),
     ];

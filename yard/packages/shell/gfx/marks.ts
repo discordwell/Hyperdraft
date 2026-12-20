@@ -27,7 +27,9 @@ export type Sentence = { readonly text: string; readonly marks: readonly MarkedR
  * A thing that looks like it means something and carries no mark (no `[data-term]`, `[data-thing]` or `[data-term-of]`
  * on it or round it): a card face, a glyph or an image, an element with a `title` or an `aria-label`, or an anchor of
  * words (`[data-tip]`) that is no control. A control (a button, a link, a `data-control`) is the control's own: its icon
- * and its label are not counted.
+ * and its label are not counted. A card offered (`[data-pick]`) is its offer's; a glyph, a picture or a label in a card
+ * face or an anchor of words is theirs (the anchor is counted once, as `explained`); a label of a set of controls (a
+ * radio group) is theirs.
  */
 export type Unmarked = { readonly what: "card" | "glyph" | "image" | "titled" | "explained"; readonly name: string; readonly region: string | null };
 
@@ -38,6 +40,8 @@ export type SymbolAnchor =
   | { readonly by: "card"; readonly kind: string }
   | { readonly by: "intent"; readonly title: string }
   | { readonly by: "tip"; readonly title: string }
+  /** One of several symbols in one anchor of words ("Remove a card: 75 gold" with a card and a coin): a part of what it says, no meaning of its own. */
+  | { readonly by: "part"; readonly title: string }
   | { readonly by: "none" };
 
 /**
@@ -161,24 +165,28 @@ export function collectMarks(): MarksRead {
     unmarked.push({ what, name: name.slice(0, 60), region: regionOf(el) });
   };
   const free = (el: Element): boolean => el.closest(OFF) === null && el.closest(MARK) === null && shown(el);
-  for (const el of app.querySelectorAll("[data-card]")) if (free(el)) count("card", el.getAttribute("data-card") ?? "", el);
+  // A card offered is marked by its offer (`data-pick`): its held explanation is the way to its page (GRAMMAR rules 6, 7).
+  for (const el of app.querySelectorAll("[data-card]")) if (free(el) && el.closest("[data-pick]") === null) count("card", el.getAttribute("data-card") ?? "", el);
+  // A glyph or a picture in an anchor of words is the anchor's part: the anchor is counted, once.
   for (const el of app.querySelectorAll("svg[data-glyph], img, [role=img]")) {
-    if (!free(el) || el.closest("[data-card]") !== null || el.closest(ACTING) !== null) continue;
+    if (!free(el) || el.closest("[data-card]") !== null || el.closest(ACTING) !== null || el.closest("[data-tip]") !== null) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
     const name = el.getAttribute("data-glyph") ?? el.getAttribute("aria-label") ?? el.getAttribute("alt") ?? (el.getAttribute("src") ?? "").split("/").pop()?.slice(0, 40) ?? "";
     count(el.tagName === "IMG" ? "image" : "glyph", name, el);
   }
-  // An anchor or a label round a mark is the mark's: what it holds says what it means.
+  // An anchor or a label round a mark is the mark's: what it holds says what it means. A label round a control, or of a
+  // set of controls (a radio group, a tab list), is the control's; a label in a card face or an anchor of words is theirs.
+  const SETS = ["group", "radiogroup", "radio", "tablist", "tab", "tabpanel", "menu", "menubar", "menuitem", "slider", "switch", "checkbox", "option", "listbox", "combobox", "grid", "row", "cell", "table", "tree", "treeitem", "heading", "region", "dialog", "navigation", "main", "list", "listitem", "toolbar", "status", "log", "alert", "progressbar", "presentation", "none"];
   for (const el of app.querySelectorAll("[title], [aria-label]")) {
-    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.hasAttribute("data-region")) continue;
-    if (el.matches("svg[data-glyph], img, [role=img], [data-card]")) continue;
+    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.querySelector(ACTING) !== null || el.hasAttribute("data-region")) continue;
+    if (el.matches("svg[data-glyph], img, [role=img], [data-card]") || el.closest("[data-card], [data-tip]") !== null) continue;
     const role = el.getAttribute("role");
-    if (role !== null && ["group", "region", "dialog", "navigation", "main", "list", "listitem", "toolbar", "status", "log", "alert", "progressbar", "presentation", "none"].includes(role)) continue;
+    if (role !== null && SETS.includes(role)) continue;
     count("titled", el.getAttribute("title") ?? el.getAttribute("aria-label") ?? "", el);
   }
   for (const el of app.querySelectorAll("[data-tip]")) {
-    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.matches("[data-card]")) continue;
+    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.closest("[data-card]") !== null) continue;
     count("explained", el.getAttribute("data-tip") ?? "", el);
   }
 
@@ -195,7 +203,9 @@ export function collectMarks(): MarksRead {
     if (thing !== null && !(a.hasAttribute("data-card") && thing.startsWith("c:"))) return { by: "thing", page: thing };
     if (a.hasAttribute("data-card")) return { by: "card", kind: a.getAttribute("data-card-kind") ?? "" };
     if (a.hasAttribute("data-chip-glyph")) return { by: "intent", title: a.getAttribute("data-tip") ?? a.getAttribute("data-chip-glyph") ?? "" };
-    return { by: "tip", title: a.getAttribute("data-tip") ?? "" };
+    const title = a.getAttribute("data-tip") ?? "";
+    const kinds = new Set([...a.querySelectorAll("svg[data-glyph]")].map((g) => g.getAttribute("data-glyph") ?? ""));
+    return kinds.size > 1 ? { by: "part", title } : { by: "tip", title };
   };
   const keep = (s: SymbolRead) => {
     const k = `${s.drawing}\u0000${JSON.stringify(s.anchor)}`;
@@ -320,6 +330,8 @@ export type ExplainIndex = {
   readonly ways: readonly WayRead[];
   /** The pages the build's wiki file holds (none where it has no file). */
   readonly pages: readonly string[];
+  /** Each page's title, by its id (the census reads an anchor's words against them). */
+  readonly titles?: Readonly<Record<string, string>>;
   readonly ms: number;
 };
 
@@ -327,14 +339,25 @@ export type ExplainIndex = {
 // What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).
 
 /**
+ * The words a card's kind or a foe's intent says one act by, folded to one: a card that attacks and a foe about to hit
+ * are drawn alike on purpose (the scaffold's Attack cards and its foes' Hit, both the hit glyph). Regression
+ * (harness-words, 2026-12-20): bench-wiki's hit glyph on its Attack cards and its foe's Hit was called one drawing of
+ * two meanings. The fault the check was made for stays one: a kind of trick and a foe's intent that say two acts.
+ */
+const ACTS: Readonly<Record<string, string>> = { attack: "attack", attacks: "attack", hit: "attack", hits: "attack", strike: "attack", damage: "attack", block: "block", guard: "block", defend: "block", defence: "block", defense: "block" };
+
+/**
  * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
  * an intent or a tip whose title names a term), a thing's page, else the word a card's kind or a foe's intent says
  * (`word:attack` for an Attack card and a foe's "Attack": one meaning). `strong`: it names what the symbol means by a
  * mark; a tip's title that names no term is weak, held to one drawing but never counted as a second meaning (its
- * words say more than the symbol: "Gold 99" and "Costs 50 gold" are both the coin). Null: no anchor says.
+ * words say more than the symbol: "Gold 99" and "Costs 50 gold" are both the coin). A card's kind and a foe's intent
+ * that say one act are one meaning (`ACTS`: an Attack card and a foe's Hit). One of several symbols in one anchor is a
+ * part of what it says (`part`). Null: no anchor says.
  */
 export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null): { readonly meaning: string; readonly strong: boolean } | null {
   const word = (s: string) => s.replace(/\d+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const act = (s: string) => `word:${ACTS[word(s)] ?? word(s)}`;
   switch (a.by) {
     case "term":
       return { meaning: `t:${a.term}`, strong: true };
@@ -343,12 +366,14 @@ export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => str
     case "card": {
       if (a.kind === "") return null;
       const t = termNamed(a.kind);
-      return { meaning: t === null ? `word:${word(a.kind)}` : `t:${t}`, strong: true };
+      return { meaning: t === null ? act(a.kind) : `t:${t}`, strong: true };
     }
     case "intent": {
       const t = termNamed(a.title);
-      return word(a.title) === "" ? null : { meaning: t === null ? `word:${word(a.title)}` : `t:${t}`, strong: true };
+      return word(a.title) === "" ? null : { meaning: t === null ? act(a.title) : `t:${t}`, strong: true };
     }
+    case "part":
+      return null;
     case "tip": {
       const t = termNamed(a.title);
       if (t !== null) return { meaning: `t:${t}`, strong: true };
