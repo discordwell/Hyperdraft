@@ -170,6 +170,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   earplugs: "show.muffled",
   megaphoneHit: "megaphone.blast",
   spareKey: "keys.jingle",
+  // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
+  // prize money, a card to pick).
+  step: "crowd.wild",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
