@@ -2047,3 +2047,13 @@
 {"at":"2026-12-20T06:56:31.221Z","key":"round|A4|r4","event":"round","stage":"A4","round":4,"role":"fix","why":"the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)"}
 {"at":"2026-12-20T06:56:31.221Z","key":"ready|A4|r4|p0","event":"ready","stage":"A4","round":4,"part":0,"work":"author","role":"fix"}
 {"at":"2026-12-20T07:15:53.640Z","key":"started|A4|r4|p0|wf_7c8a7568-4b0","event":"started","stage":"A4","round":4,"part":0,"work":"author","run":"wf_7c8a7568-4b0"}
+{"at":"2026-12-20T15:31:52.181Z","key":"result|A4|r4|p0","event":"result","stage":"A4","round":4,"part":0,"work":"author","result":"results/A4/r4/p0.json"}
+{"at":"2026-12-20T15:31:52.181Z","key":"hours|A4|r4|p0","event":"agent-hours","stage":"A4","round":4,"hours":6.393206111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-20T15:31:52.181Z","key":"trunk|A4|r4|gate","event":"trunk","stage":"A4","round":4,"when":"gate","from":"c2ed5c82d7b71302f387f6ff66266077e958d6d8","to":"bba36f1c56bdcbf090c61ddc40d7bf6d4d604795"}
+{"at":"2026-12-20T15:31:52.181Z","key":"measures|A4|r4|179beb2f8d51|1","event":"gate","stage":"A4","round":4,"pid":2671391,"measures":["player-cause","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-20T15:31:52.181Z","key":"note-taken|LN370","event":"note","row":"LN370","state":"taken","by":["A4 r4 p0"]}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN670","event":"note","row":"LN670","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"note|LN671","event":"note","row":"LN671","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:31:33.155Z","key":"intake|2026-12-20T17:31:33.155Z","event":"note","what":"intake","rows":["LN670","LN671"],"fixes":[]}
+{"at":"2026-12-20T17:54:11.548Z","key":"note|LN672","event":"note","row":"LN672","by":"owner","what":"appended to late-notes.md","placed":"A5"}
+{"at":"2026-12-20T17:54:11.548Z","key":"intake|2026-12-20T17:54:11.548Z","event":"note","what":"intake","rows":["LN672"],"fixes":[]}

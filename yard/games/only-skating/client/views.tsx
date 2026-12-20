@@ -82,7 +82,7 @@ const under = (props: Props, opts: { readonly bottom?: number } = {}): Rect => {
 
 /**
  * The band at the page's foot the gods' offer takes while it stands, or while the gods answer the step just taken on it
- * (T7 r2: a gift taken or Walk on pressed closed the band, so the gods' answer was never drawn and the stash's parts
+ * (T7 r2: a blessing taken or Walk on pressed closed the band, so the gods' answer was never drawn and the stash's parts
  * jumped down the page; looker-rules 13, first-timer 9).
  */
 const bandOf = (o: SkateObs | null, answer: Answer | null = null): number | undefined => (offerOf(o).length > 0 || (o !== null && answer !== null && godsAnswer(o.run.act, answer) !== null) ? OFFER_BAND : undefined);
@@ -94,11 +94,11 @@ function BandOffer(props: Props & { readonly o: SkateObs | null }) {
   if (o === null || bandOf(o, answer) === undefined) return null;
   const { w, h } = props.box.size;
   const rect = { x: 2 * PAD, y: h - PAD - OFFER_BAND, w: w - 4 * PAD, h: OFFER_BAND };
-  // After a gift is taken or the offer walked past, the gods answer it (the rules looker's found 9: their answers were
+  // After a blessing is taken or the offer walked past, the gods answer it (the rules looker's found 9: their answers were
   // written and never shown); else they make the offer.
   const said = answer === null ? null : godsAnswer(o.run.act, answer);
   if (offerOf(o).length === 0) return said === null ? null : <GodsAnswer rect={rect} line={said} />;
-  return <Offer offer={offerOf(o)} owed={o.owed} rect={rect} say={said ?? godsLine(o.run.act)} />;
+  return <Offer offer={offerOf(o)} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} />;
 }
 
 /** Every legal action a page draws no other control for, each a button with its plain word. */

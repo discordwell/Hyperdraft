@@ -1,72 +1,62 @@
-// The debt's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (sections 2.5,
-// 5, 13.3 and 15.1 to 15.3) and the T3 simulation it cites (`sim7.py` in the T3 r2 revise seat's scratch: `SAVE`,
-// `FIGHT_COST` and the `WEIGH*` numbers are its `weigh`'s, LN345). The pack states every key under
-// `content.tuning.mech.debt`; the module reads them through `debtTuning`. Owned by the T4 architect.
+// The debt's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (round 5:
+// sections 2.7, 2.8, 2.10, 3) and each attempt's rules (attempts/session/rules.json, attempts/codex/rules.json). The
+// pack states every key under `content.tuning.mech.debt`; the module reads them through `debtTuning`. Owned by the T4
+// architect.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
-import type { DebtTuning, GiftSizes, SkateGameTuning } from "../types.ts";
-
-/** 2.5's table: each gift about a strong board part (round 2). */
-const SMALL: GiftSizes = {
-  speed: { energy: 1, everyTurn: false },
-  air: { lands: 0.25 },
-  grip: { hold: 1, pass: 2 / 3 },
-  nerve: { block: 2 },
-  luck: { cards: 1 },
-};
-
-/** 15.2's round 1 rules: fork gift-size's other table (LN349: measured with the Bailiff at round 1's size). */
-const ROUND1: GiftSizes = {
-  speed: { energy: 1, everyTurn: true },
-  air: { lands: 0 },
-  grip: { hold: 1, pass: 1 },
-  nerve: { block: 5 },
-  luck: { cards: 1 },
-};
+import type { DebtTuning, SkateGameTuning } from "../types.ts";
 
 export const DEBT_TUNING: DebtTuning = {
-  // 2.5 (LN321, LN322): an offer she may leave, ordered by the weighing. "unasked" is LN318's example as given: the
-  // owner, 2026-12-13, "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to
-  // do." It is built as an arm of this switch; the default stays "weighed" on T3's measure (15.1: 13 and 17 runs of 200
-  // against 26 and 31), and T5 reads both (forks.json `offer`).
+  // The switch (synthesis 3, LN636): `session` is built first and the checks read it until ask T3-arm-read is answered.
+  bargain: "session",
+  // LN321, LN322, LN324: an offer she may leave; the measuring players weigh it (fork arms `always` and `never` are T5's).
   offer: "weighed",
-  // 2.5: one wrapped gift at Act 1's stash, two at a Rest.
-  shown: { stash: 1, rest: 2 },
-  // 13.3's forks, each at its built arm.
-  letoffWhen: "owes",
-  gifts: "small",
-  bar: "flat",
-  sizes: { small: SMALL, round1: ROUND1 },
-  breath: "winded",
-  // 2.5: 20, 30 or 40 health, hits of 6, 9 or 12, half again for each other debt owed; round 1's are half again bigger.
-  bailiff: { hp: [20, 30, 40], hit: [6, 9, 12], perOwed: 0.5, scale: 100 },
-  // Promise 28: one card fewer, never two.
-  winded: 1,
-  // 2.5 and LN345: the weighing as simulated (sim7.py `weigh`).
+  // 2026-12-19, LN612: two blessings an act and eight a run at most, built as given; two shown at each offer (2.7).
+  shown: 2,
+  perAct: 2,
+  perRun: 8,
+  // LN569: the gods have seen it, in Act 1 (2.6).
+  seen: "act1",
+  // Synthesis 3, the session arm: 30, 60, 120, 180 health by act; a first hit of 4, 6, 8, 16, 35% more for each blessing
+  // she held when she took his, doubling each turn he stands.
+  bailiff: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 16], perBlessing: 0.35, times: 2 },
+  // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
+  manners: { cut: 1.5, rot: 0.5, grip: 1 },
+  // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.
+  cut: { maxHp: 4, floor: 30 },
+  // Synthesis 3, the codex arm: 6 health and 6 most health at taking; a toll of 10, 14, 18, 20; his line of hands of
+  // three, five hands at most, hitting 3, 4, 5, 4 by act and 2, 3, 4, 9 more a ride. Waits on asks T3-judge-line,
+  // T3-rest-service and T3-reward-first.
+  codex: { priceHp: 6, priceMaxHp: 6, toll: [10, 14, 18, 20], handSize: 3, hands: 5, lineHit: [3, 4, 5, 4], lineHitPerRide: [2, 3, 4, 9] },
+  // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
+  park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
+  // The session arm's twelve blessings (attempts/session/rules.json `gods.blessings`), each one's numbers.
+  blessings: {
+    frenzy: { energy: 1 },
+    edge: { spins: 1 },
+    bloodIn: { share: 1 / 3, hp: 1 },
+    callus: { block: 5 },
+    overgrowth: { block: 8 },
+    regrowth: { maxHp: 15, heal: 6 },
+    more: { cards: 2 },
+    again: { times: 2 },
+    afterglow: { saves: 1, energy: 1 },
+    foresight: { grip: 1 },
+    loophole: { late: 2 },
+    upTheSleeve: { less: 1 },
+  },
+  // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
+  // that makes it and the unit sets these from it.
   weigh: {
-    // T5 r2 (looker-rules finding 6 with finding 3): once a Bailiff is priced by the turns he stands, the always-on
-    // gifts are priced by the leaf's own prices too: Nerve's 2 Block a turn over a fight's four turns, half of it
-    // meeting a hit, is 4 health, half an Act 1 to 3 plain fight's 6 to 10; Luck's card a turn at the leaf's 3, played
-    // when the energy allows, two fifths. The ride's gifts keep theirs.
-    share: { nerve: 0.5, grip: 0.2, luck: 0.4, speed: 0.2, air: 0.1 },
-    airSpinCards: 3,
     fightCost: {
-      "1": { plain: 6, hard: 8, boss: 30 },
-      "2": { plain: 7, hard: 12, boss: 40 },
-      "3": { plain: 10, hard: 25, boss: 50 },
+      "1": { plain: 8, hard: 16, boss: 30 },
+      "2": { plain: 12, hard: 24, boss: 40 },
+      "3": { plain: 16, hard: 30, boss: 50 },
+      "4": { plain: 0, hard: 0, boss: 60 },
     },
-    // T5 fixer (finding 5): the chance is a fight's, read over the fights a let-off can come in. At 0.14 a deck that can
-    // turn a 720 lets its debt go before the boss at 0.6 from the stash's six fights, as the simulation's flat p did.
-    perFight: 0.14,
-    pBlind: 0.05,
-    halvesFor: 5,
-    breath: 0.5,
-    bailiffHits: 1.2,
-    laterPlain: 4,
+    bailiffTurns: 2,
     margin: 0,
   },
-  // Section 5: Bailiff's Receipt brings a Bailiff in at half health.
-  receipt: 0.5,
 };
 
 /** The debt's tuning in this game: the content's `tuning.mech.debt` over the defaults. */

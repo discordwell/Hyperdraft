@@ -186,32 +186,36 @@ const fifty: HandCard = {title:'50-50',key:'grind',cost:1,rule:'+4  /  Block 4',
 const melon: HandCard = {title:'Melon',key:'grab',cost:1,rule:'+3 / Grip 1 / Draw 1',tier:0};
 const spin: HandCard = {title:'540',key:'spin',cost:2,rule:'+5  /  Spin',tier:2};
 const ollie: HandCard = {title:'Ollie',key:'pop',cost:1,rule:'Line +6',tier:0};
-/** The composed fights of Acts 1 to 3, one an act: every foe and move the pack's. Act 4's is `lastPark`. */
+/**
+ * The composed fights of Acts 1 to 3, one an act: every foe and move the pack's. Act 4's is `lastPark`. T4 r4 (unit
+ * client, 2026-12-20): the closing-in hit is the line's own count since T4 r4, no foe's status, and Rattled and Slowed
+ * are gone with round 2's rules, so no foe wears them; the Bailiffs are the pack's one a god and the rails' ones.
+ */
 export const fights: readonly FightState[] = [
   { act:1, spot:'The Holy Stair', spotKinds:['flip'], hero:scuffAt(54,65,7),
     line:['spin','flip','grind','hands'], worth:19, grip:1, lands:[19,16,7],
     energy:1, coin:36, deck:14, draw:4, discard:3, gifts:['spin'], debts:['spin'], feat:{name:'Hat Trick',more:0}, parts:['slate_grip_tape'],
     hand:[kickflip,{title:'Pressure Flip',key:'flip',cost:1,rule:'+5 / Rattle a foe',tier:1,held:true},fifty,spin,melon],
     foes:[
-      foe('trooper','trooper','Trooper',1.2,9,13,0,[['closing',4],['rattled',1]],'trooper_1',[['sword',11]]),
-      foe('sergeant','sergeant','Sergeant',1.2,28,28,3,[['closing',4]],'sergeant_0',[['sword',11],['sack',null]]),
-      foe('knight','knight','Unbending',1.5,40,40,12,[['closing',4],['slowed',1]],'knight_0',[['shield',12],['sword',8]])] },
+      foe('trooper','trooper','Trooper',1.2,9,13,0,[],'trooper_1',[['sword',11]]),
+      foe('sergeant','sergeant','Sergeant',1.2,28,28,3,[],'sergeant_0',[['sword',11],['sack',null]]),
+      foe('knight','knight','Unbending',1.5,40,40,12,[],'knight_0',[['shield',12],['sword',8]])] },
   { act:2, spot:'Crater Rim', spotKinds:['spin'], hero:scuffAt(47,65,0),
     line:['spin','spin','flip','spin','grind'], worth:23, grip:0, lands:[23,18],
     energy:2, coin:61, deck:17, draw:6, discard:5, gifts:['spin','grind'], debts:['spin','grind'], feat:{name:'4x4',more:2}, parts:['slate_grip_tape','trench_wheels'],
     hand:[kickflip,fifty,spin,ollie,melon],
     foes:[
-      foe('brute','brute','Greedygut',1.5,28,36,0,[['closing',4]],'brute_1',[['sword',14],['jaw',null]]),
-      foe('bailiff','bailiff','Bailiff',1.35,25,32,5,[['closing',4],['dues',2]],'bailiff_0',[['sword',10]],'spin')] },
+      foe('brute','brute','Greedygut',1.5,28,36,0,[],'brute_1',[['sword',14],['jaw',null]]),
+      foe('bailiff','bailiff_spin','Bailiff',1.35,25,32,5,[['dues',2]],'bailiff_spin_0',[['sword',10]],'spin')] },
   { act:3, spot:'The Coping', spotKinds:['grind','flip'], hero:scuffAt(39,72,9),
     line:['grind','grind','flip','hands','grind'], worth:24, grip:1, lands:[24,18,24],
     energy:2, coin:88, deck:21, draw:5, discard:8, gifts:['spin','grind','flip'], debts:['grind'], feat:{name:"Emperor's Own Groove",more:11},
     parts:['slate_grip_tape','trench_wheels','wire_pads'],
     hand:[kickflip,{...fifty,title:'50-50+',rule:'+6  /  Block 6',tier:1},melon,spin,ollie],
     foes:[
-      foe('attendant','attendant','Attendant',1.5,17,21,0,[['closing',4]],'attendant_0',[['sword',8],['polish',1]]),
-      foe('lord','lord','Lord Alabaster',1.5,116,125,6,[['closing',4],['rattled',1]],'lord_0',[['sword',13],['heave',2]]),
-      foe('deep_attendant','deep_attendant','Gallery Attendant',1.5,21,40,0,[['closing',4]],'deep_attendant_1',[['sword',12],['rope',1]])] },
+      foe('attendant','attendant','Attendant',1.5,17,21,0,[],'attendant_0',[['sword',8],['polish',1]]),
+      foe('lord','lord','Lord Alabaster',1.5,116,125,6,[],'lord_0',[['shield',9],['sword',13]]),
+      foe('deep_attendant','deep_attendant','Gallery Attendant',1.5,21,40,0,[],'deep_attendant_1',[['sword',12],['rope',1]])] },
 ];
 /**
  * The four dark gods by their kinds of trick, as the story names them (synthesis 3.2; the bible's `gods`): the name a
@@ -238,8 +242,8 @@ export const lastPark: FightState = {
   hand:[kickflip,fifty,melon,spin,ollie],
   foes:[
     { key:'velvet', enemy:null, name:'Velvet', height:1.3, hp:1, max:12, block:0, chips:[], move:null, intent:[] },
-    foe('bailiff','bailiff','Bailiff',1.35,14,14,0,[['closing',6],['dues',3]],'bailiff_0',[['sword',9]],'hands'),
-    foe('bailiff','bailiff','Bailiff',1.35,14,14,0,[['closing',6],['dues',3]],'bailiff_0',[['sword',9]],'hands')] };
+    foe('bailiff','rails_bailiff','Bailiff',1.35,14,14,0,[['dues',3]],'rails_bailiff_0',[['sword',9]],'hands'),
+    foe('bailiff','rails_bailiff','Bailiff',1.35,14,14,0,[['dues',3]],'rails_bailiff_0',[['sword',9]],'hands')] };
 /**
  * What the top bar shows on a screen that is no fight (screens.json, Top bar: every screen): the act, where she is, her
  * health, coin, the deck, the board parts, the gifts she holds and what she owes, as `FightState` has them.

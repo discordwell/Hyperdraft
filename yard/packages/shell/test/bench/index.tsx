@@ -15,6 +15,7 @@ import { SLOTS } from "./engine.tsx";
 import { glyphs } from "../../../../harness/scaffold/client/glyphs.tsx";
 import { skins } from "../../../../harness/scaffold/client/skin.tsx";
 import { slice } from "./slice.tsx";
+import { upgradesOf } from "./upgrades.ts";
 import { views } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -52,4 +53,6 @@ export default defineGame<Shape>({
   facts,
   audio: null,
   hooks: null,
+  // A held card shows what it becomes (the kit's GRAMMAR.md rule 7), from the scaffold's pack.
+  upgradesOf,
 });

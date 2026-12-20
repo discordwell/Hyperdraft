@@ -1953,3 +1953,30 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The voxel look (LN471) is in the lane since f8be7de73: the rooms, blocks, tools, Wren, every foe, the cards' pictures, keepsakes and marks are drawn in code from grid models under client/skin (voxels.ts, cast.ts, land.ts, rooms.ts, cards.ts, keepsakes.ts, tools.ts), with no picture file. Round 3 builds on it: a new card, trophy, event or assistant's item gets its drawing from those models, never a picture file or art.tsx's old file table; a new foe or thing gets a model. The palette check of LN9 (client/test/palette.ts, look.test.tsx: no screen led by red plus orange or by near-black) and voxels.test.tsx hold over what round 3 draws.
 - placed: A4
+
+## LN670
+
+- at: 2026-12-20T17:31:33.155Z
+- by: owner
+- rule: Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story.
+- quote: I would like to rename King Below to DELVE!
+- mark: instruction, kept
+- placed: A5
+
+## LN671
+
+- at: 2026-12-20T17:31:33.155Z
+- by: owner
+- rule: Wherever block world names its mountain to the player, the mountain is Slop Mountain.
+- quote: The mountain can be named "Slop Mountain"
+- mark: instruction, kept
+- placed: A5
+
+## LN672
+
+- at: 2026-12-20T17:54:11.548Z
+- by: owner
+- rule: Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again.
+- quote: Let's compromise and make the title "Delve!" I will probably change it a couple more times :-/
+- mark: instruction, kept
+- placed: A5

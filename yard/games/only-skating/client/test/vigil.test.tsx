@@ -39,7 +39,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
 const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver"];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "owing", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
 
 /**
  * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
@@ -319,9 +319,10 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
   it("puts only the pack's own statuses under a foe, each in a drawing no intent, want, Block or kind of trick wears", () => {
     const statuses = new Set((game.statuses ?? []).map((d) => String(d.id)));
     const meant = new Set<string>(["shield", "grip", ...KINDS, ...fights.flatMap((f) => f.foes.flatMap((g) => g.intent.map(([s]) => s)))]);
+    // Since T4 r4 most foes wear no status (the closing-in hit is the line's own count): some foe of the fights wears one.
+    expect(fights.some((f) => f.foes.some((g) => g.chips.length > 0))).toBe(true);
     for (const f of fights) {
       for (const g of f.foes) {
-        expect(g.chips.length, g.key).toBeGreaterThan(0);
         for (const [s] of g.chips) {
           expect(statuses.has(s), `${g.key}: ${s} is a status of the pack`).toBe(true);
           expect(meant.has(s), `${g.key}: ${s} already means something else`).toBe(false);
