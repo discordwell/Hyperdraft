@@ -129,9 +129,9 @@ describe("reward cards: part 1 section 5's, by source file, as part 4 prints the
 /** Part 1 section 5's relics by source file, each with the part 4 section that prints them: [common, Fence-only, uncommon, rare, boss]. */
 type RelicFile = { readonly file: string; readonly heading: string; readonly relics: readonly RelicDef[]; readonly rarity: readonly [number, number, number, number, number] };
 const RELIC_FILES: readonly RelicFile[] = [
-  { file: "relics/archetype.ts", heading: "### 8.1 Archetype relics", relics: archetypeRelics, rarity: [15, 0, 9, 6, 0] },
+  { file: "relics/archetype.ts", heading: "### 8.1 Archetype relics", relics: archetypeRelics, rarity: [15, 0, 8, 6, 0] },
   { file: "relics/drinking.ts", heading: "### 8.2 Drinking relics", relics: drinkingRelics, rarity: [6, 0, 6, 2, 0] },
-  { file: "relics/neutral.ts", heading: "### 8.3 Case and neutral relics", relics: neutralRelics, rarity: [6, 0, 8, 3, 0] },
+  { file: "relics/neutral.ts", heading: "### 8.3 Case and neutral relics", relics: neutralRelics, rarity: [6, 0, 8, 2, 0] },
   { file: "relics/fence.ts", heading: "### 8.4 Fence-only relics", relics: fenceRelics, rarity: [0, 6, 0, 0, 0] },
   { file: "relics/boss.ts", heading: "### 8.5 Boss relics", relics: bossRelics, rarity: [0, 0, 0, 0, 12] },
 ];
@@ -141,7 +141,7 @@ const DECK_RELICS: Readonly<Record<string, readonly [number, number, number]>> =
   Bruiser: [3, 2, 1],
   Legwork: [3, 2, 1],
   Grifter: [3, 2, 1],
-  Fixer: [3, 2, 1],
+  Fixer: [3, 1, 1],
   Scholar: [3, 1, 2],
 };
 

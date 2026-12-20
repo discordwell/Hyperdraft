@@ -1,9 +1,10 @@
-// Bible part 4 section 8.3: the 17 case and neutral relics (13, and four the
-// doubled pool added), in the section's table order. Press Card is part 1 section 6.3's sample.
+// Bible part 4 section 8.3: the 16 case and neutral relics (13, and three the
+// doubled pool added; its Gold Tooth waits, bible part 4 section 8), in the
+// section's table order. Press Card is part 1 section 6.3's sample.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
-import { allEnemies, apply, block, damage, draw, fill, gainEnergy } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, gainEnergy } from "../dsl.ts";
 
 export const neutralRelics: readonly RelicDef[] = [
   {
@@ -68,10 +69,6 @@ export const neutralRelics: readonly RelicDef[] = [
   {
     id: relicId("gossip_column"), name: "Gossip Column", rarity: "common",
     passives: { triggers: [{ on: "floor", when: null, effect: [apply("shaken", 2, allEnemies)] }], statics: [] },
-  },
-  {
-    id: relicId("gold_tooth"), name: "Gold Tooth", rarity: "rare",
-    passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [fill(1)] }], statics: [] },
   },
   {
     // Form F3 of the doubled pool: your Block, the number on screen, in a compare.

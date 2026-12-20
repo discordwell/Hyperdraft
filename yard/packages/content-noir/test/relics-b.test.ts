@@ -10,7 +10,7 @@ import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
 import { A1_6 } from "../src/index.ts";
-import { act, ADVANCER, attackCard, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -28,9 +28,7 @@ const cards = [
   skill("r_cost2", [], [], 2),
   skill("r_fill1", ["wild"], [{ op: "fill", n: 1 }]),
   skill("r_opt2", ["wild"], [{ op: "fill", n: 2, on: "optional" }]),
-  // For the doubled pool's relics: a hit on every enemy once for each enemy, a Bleeding, a scry.
-  attackCard("r_sweep", ["boot"], [{ op: "damage", amount: 5, times: { base: 0, per: 1, of: { count: "enemies" } }, target: { sel: "allEnemies" } }]),
-  skill("r_bleed", ["lips"], [{ op: "applyStatus", status: "bleeding", stacks: 5, target: { sel: "chosen" } }]),
+  // For the doubled pool's relics: a scry.
   skill("r_scry2", ["lens"], [{ op: "scry", n: 2 }]),
 ];
 
@@ -116,7 +114,6 @@ describe("text: every relic prints the bible's text", () => {
     float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     gossip_column: "Whenever the Floor gives you a wild, apply 2 Shaken to all enemies.",
-    gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
     sap_gloves: "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies.",
     roll_of_nickels: "At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies.",
     pullman_ticket: "You may take 1 more day off in each act.",
@@ -124,9 +121,9 @@ describe("text: every relic prints the bible's text", () => {
     revolver: "Your boot symbols are wild. Hunch never happens.",
   };
 
-  it("covers 16 case and neutral, 6 Fence-only and 10 boss relics, with the bible's rarities", () => {
+  it("covers 15 case and neutral, 6 Fence-only and 10 boss relics, with the bible's rarities", () => {
     expect(Object.keys(designed).sort()).toEqual(ours.map((r) => r.id).sort());
-    expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([16, 6, 10]);
+    expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([15, 6, 10]);
     expect(fenceRelics.every((r) => r.rarity === "fence")).toBe(true);
     expect(bossRelics.every((r) => r.rarity === "boss")).toBe(true);
     const rarity = Object.fromEntries(neutralRelics.filter(notSample).map((r) => [r.id, r.rarity]));
@@ -134,7 +131,7 @@ describe("text: every relic prints the bible's text", () => {
       pawn_ticket: "common", rabbits_foot: "common", umbrella: "common", ashtray: "common",
       telephone_slug: "uncommon", ward_bosss_card: "uncommon", dime_novel: "uncommon", rubber_stamp: "uncommon", getaway_car: "uncommon", union_card: "uncommon",
       thermos: "rare", typewriter: "rare",
-      gossip_column: "common", gold_tooth: "rare", sap_gloves: "uncommon", roll_of_nickels: "common",
+      gossip_column: "common", sap_gloves: "uncommon", roll_of_nickels: "common",
     });
   });
 
@@ -365,16 +362,6 @@ describe("doubled pool: 8.3 case and neutral relics", () => {
     const floor = spendAll(setHand(begin("r_two_posts", ["r_boot", "r_boot"], ["gossip_column"]), [1, 2]), [1, 2]);
     expect([wildsOf(floor.events, "floor"), applied(floor.events, "shaken", 2)]).toEqual([1, [2, 2]]);
     expect(applied(spendAll(setHand(begin("r_ab", ["r_lips", "r_boot"], ["gossip_column"]), [1, 2]), [1, 2]).events, "shaken", 1)).toEqual([0]);
-  });
-
-  it("Gold Tooth: each enemy defeated on your turn is Fill 1", () => {
-    expect(caseShape(play(G, begin("r_three", ["r_sweep"], ["gold_tooth"]), 1))).toEqual(["2/40"]);
-    expect(caseShape(play(G, begin("r_three", ["r_sweep"]), 1))).toEqual(["0/40"]);
-  });
-
-  it("Gold Tooth: an enemy defeated in the enemy turn fills nothing", () => {
-    const s = end(G, play(G, begin("r_two", ["r_bleed"], ["gold_tooth"]), 1, 1));
-    expect([enc(s).enemies.length, caseShape(s)]).toEqual([1, ["0/40"]]);
   });
 
   it("Sap Gloves: a turn that ends with 10 Block or more deals 5 damage to every enemy; 9 deals nothing", () => {

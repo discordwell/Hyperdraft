@@ -29930,30 +29930,6 @@
    "act": null
   },
   {
-   "key": "content.relics[shiner].name",
-   "text": "Shiner",
-   "words": 1,
-   "kind": "relic name",
-   "screen": "a relic, its name",
-   "who": null,
-   "when": "when the relic is held or offered",
-   "picture": "relic/shiner",
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "content.relics[shiner]#text",
-   "text": "If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more.",
-   "words": 16,
-   "kind": "rules",
-   "screen": "a relic, its text",
-   "who": null,
-   "when": "when the relic is held or offered",
-   "picture": null,
-   "status": "rules",
-   "act": null
-  },
-  {
    "key": "content.relics[reading_glasses].name",
    "text": "Reading Glasses",
    "words": 2,
@@ -30761,30 +30737,6 @@
    "key": "content.relics[gossip_column]#text",
    "text": "Whenever the Floor gives you a wild, apply 2 Shaken to all enemies.",
    "words": 13,
-   "kind": "rules",
-   "screen": "a relic, its text",
-   "who": null,
-   "when": "when the relic is held or offered",
-   "picture": null,
-   "status": "rules",
-   "act": null
-  },
-  {
-   "key": "content.relics[gold_tooth].name",
-   "text": "Gold Tooth",
-   "words": 2,
-   "kind": "relic name",
-   "screen": "a relic, its name",
-   "who": null,
-   "when": "when the relic is held or offered",
-   "picture": "relic/gold_tooth",
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "content.relics[gold_tooth]#text",
-   "text": "Whenever an enemy is defeated or flees on your turn, Fill 1.",
-   "words": 12,
    "kind": "rules",
    "screen": "a relic, its text",
    "who": null,
