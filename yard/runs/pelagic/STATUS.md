@@ -1,4 +1,4 @@
-# pelagic: launches printed
+# pelagic: waiting
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
-| T5 | ready | 1 | first |  |  |  |  |
-| T7 | running | 1 | first |  |  |  |  |
+| T5 | running | 1 | first |  |  |  |  |
+| T7 | running | 1 | first | 0 h |  |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -45,6 +45,11 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- T5's job (round 1) (process 1133710, since 2026-12-20T02:00:22.754Z; its log results/T5/r1/p0.job.log)
+  no progress file yet
 
 ## Open asks: 15 to the harness, 4 a stage must close, 0 with no stage named, 0 to the owner
 
