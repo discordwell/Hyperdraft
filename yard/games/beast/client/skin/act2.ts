@@ -400,7 +400,7 @@ function masked(kit: Kit) {
   move((time, attack, hit) => hose.rotateZ(.09 * sin(time * 2.3) + .26 * attack - .85 * hit));
 }
 
-// The Captain — broad teal-grey fire suit with a cream band, steel-banded peak, twin cylinders and a long low wand.
+// The Captain — broad teal-grey fire suit, harness straps, steel-banded peak, twin cylinders and a long low wand.
 // Holds square with the wand down, braces and sweeps a blue jet out, steps back as the cylinders rock.
 function captain(kit: Kit) {
   const { body, joint, move } = kit;
@@ -417,11 +417,13 @@ function captain(kit: Kit) {
   chest.box(smokedTeal, 0, -1, 0, 60, 39, 41);
   chest.box(ink, 0, -15, 0, 61, 7, 42);
   chest.box(steel, 0, -15, 21, 12, 7, 2.5);
-  chest.box(cream, 0, 3, 0, 61, 7.4, 42.4);
   for (const side of sides) {
     chest.ball(smokedTeal, side * 29, 7, 0, 13.4, 13.6, 16);
-    chest.cord(rubber, 3.6, [side * 23, -4, -20], [side * 22, 18, -6], [side * 21, 17, 9], [side * 19, 7, 19]);
-    chest.box(steel, side * 19, 9.4, 19.7, 8.2, 4.6, 3);
+    // Twin tank harnesses follow the suit's front curve from the shoulders down to the waist.
+    chest.cord(rubber, 2.45, [side * 22, 19, 17], [side * 17, 10, 21], [side * 14, -11, 21]);
+    chest.box(steel, side * 14, 2.5, 22, 4.8, 5.2, 2.1, side * .08);
+    chest.cord(rubber, 2.45, [side * 23, -4, -20], [side * 22, 18, -6], [side * 21, 17, 9], [side * 19, 7, 19]);
+    chest.box(steel, side * 19, 9.4, 19.7, 6.4, 3.5, 2.4);
   }
   const head = respirator(kit, chest, true);
 
