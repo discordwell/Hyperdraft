@@ -179,9 +179,11 @@ export type BeastObs = Observation & {
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
- * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all.
+ * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
+ * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540); absent after a
+ * plain fight.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean };
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss" } };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -390,8 +392,9 @@ export const VALUE = {
   hitsPast: "hits-past",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
-  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it. */
+  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it, and for its tier. */
   paid: "paid",
+  paidTier: "paid-tier",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,

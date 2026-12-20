@@ -388,7 +388,8 @@ describe("the run on the Site's plan", () => {
       if (s.been !== undefined) expect(s.says, s.id).toBe("");
     }
     const ahead = (kind: string) => plan.stops.filter((s) => s.kind === kind && s.been === undefined);
-    for (const s of ahead("hard")) expect(s.says).toBe("win a trophy and a card");
+    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts).
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${game.content.economy.gold.elite} prize money`);
     for (const s of ahead("fight")) expect(s.says).toBe("win a card");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card

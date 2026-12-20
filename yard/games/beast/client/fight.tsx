@@ -168,7 +168,9 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
  */
 // G2 r2 p0 (the looker-rules 1, 2026-12-17): "more the more it holds" never named the square that makes a crowd in one
 // cell pay; the line says the rule (cage run close, dare `pays`).
-export const PRIZE_LINE = "A won fight pays each cell the square of what it holds: three in one pay 9. A dare won pays what it names. Spend it at a shop.";
+// A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540); the
+// last floor's boss ends the run and pays none.
+export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${game.content.economy.gold.elite} more, and the boss of each floor but the last ${game.content.economy.gold.boss} more. A dare won pays what it names. Spend it at a shop.`;
 export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
