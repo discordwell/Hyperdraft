@@ -25,12 +25,12 @@ import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { DARE } from "../mechanics/types.ts";
-import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
-import { HERO, thingFigure } from "./shape.tsx";
+import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
 
@@ -589,8 +589,30 @@ export function sceneWith(dress: Dress | null): SceneOf {
       else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
+    const porter = sceneFigureOf(g, enc.case.id as string, l.stage, hero);
+    // Behind the things on the 2D stage, which draws in this order.
+    if (porter !== null) figures.splice(1, 0, porter);
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string), figures, acting: null, bandTop: l.bandTop };
   };
+}
+
+/** How much smaller a figure stands for each share of the stage's height its feet are lifted toward the back. */
+const BACK_SHRINK = 2.5;
+
+/**
+ * The case's Scene that acts, in the picture and not in the fight (beast cast-3d, 2026-12-20; ask A4-gate-porter): the
+ * front gate's Porter (content/act3 `GATE_SCENE`), small and neat in the gateway at the back of the yard, in the middle
+ * of the 3D Site where its gate stands (skin/world.ts), his feet lifted toward the back by the Scene's `at` and smaller
+ * for it. Regression: the gate's caption names him "standing in the open gate", and the stage showed nobody there but
+ * SCP-3125's pale oval. Null for a case with no Scene that acts, or one with no figure (art.tsx `SCENE_ART`).
+ */
+export function sceneFigureOf(g: Game, caseId: string, stage: Rect, hero: { readonly feet: Point; readonly height: number }): StageFigure | null {
+  const scene = (g.content.cases as Readonly<Record<string, { readonly scene?: { readonly name: string; readonly pattern: unknown; readonly at?: { readonly lift: number } } } | undefined>>)[caseId]?.scene;
+  const art = scene?.pattern ? SCENE_ART[scene.name] : undefined;
+  if (scene === undefined || art === undefined) return null;
+  const lift = scene.at?.lift ?? 0;
+  const feet = { x: stage.w / 2, y: hero.feet.y - stage.y - lift * stage.h };
+  return { id: SCENE_FIGURE, art, faces: "left", feet, height: hero.height * figureScale(art) * (1 - BACK_SHRINK * lift), weight: "medium", kind: "bystander", dark: false };
 }
 
 /** The contract's `sceneOf`: the stage in the game's own dress (dress.tsx `DRESS`, handed in by fight.tsx). */
