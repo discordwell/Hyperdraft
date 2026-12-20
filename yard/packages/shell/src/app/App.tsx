@@ -15,6 +15,7 @@ import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { kindOfPointer } from "./input.ts";
@@ -131,7 +132,13 @@ export function Page(props: { readonly box: DesignBox }) {
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
   if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
-  return <V box={props.box} model={snap.model} send={send} />;
+  // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
+  return (
+    <>
+      <V box={props.box} model={snap.model} send={send} />
+      <SortLayer box={props.box} />
+    </>
+  );
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */

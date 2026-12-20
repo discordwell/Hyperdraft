@@ -1,0 +1,256 @@
+// The shared look at the draw pile (ui/sort.ts): while the engine waits on a look, the shell draws its cards face up in
+// the order they will be drawn, over the fight and clear of the hand, and the player sorts them and sends the order.
+// A game gets it with no code of its own; one that gives `GameClient.sort.face` has the cards drawn in its own faces,
+// and its skin's card frame dresses them either way.
+//
+// Sorting, by any input:
+// - a drag of a card to another card's place, by the mouse or a finger (the card follows the pointer; the place under
+//   it on release takes it);
+// - a click or tap on a card, then on the card whose place it takes (the first is lifted until the second; a second
+//   press on the lifted card puts it down);
+// - the keyboard: Tab reaches each card, its discard switch and DONE; Enter or Space lifts a card as a click does, and
+//   the left and right arrows move the focused card a place.
+// Each card's switch under it marks it to discard (DISCARD) or keeps it again (KEEP). DONE sends the order: the cards
+// kept, the first drawn first, the rest discarded.
+
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ActionKey, CardFace, DesignBox } from "../game.ts";
+import { useSnap, useStore } from "../app/context.tsx";
+import { Card } from "./card/Card.tsx";
+import { focusQuietly, useTip } from "./Tip.tsx";
+import type { SortCardView, SortChoice } from "./sort.ts";
+import { SORT, SORT_WORDS, moveTo, plainFace, sortChoiceOf, sortKey } from "./sort.ts";
+
+/** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
+const DRAG_SLOP = 8;
+/** The largest a card is drawn (the shell's card size) and the least. */
+const CARD = { w: 152, h: 212, least: 96 } as const;
+const GAP = 14;
+const PAD = 16;
+/** Room in the panel besides the cards: the line, the discard switches, DONE and the gaps between. */
+const ROOM = { line: 28, switch: 40, done: 52, gaps: 3 * 10 } as const;
+
+/**
+ * Where the panel stands in the design box and how large its cards are: across the middle of the box's width, from a
+ * little under its top down to no lower than `foot` of its height, so the hand under it stays in sight.
+ */
+export function sortLayout(box: Pick<DesignBox, "size" | "form">, n: number): { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly card: { readonly w: number; readonly h: number } } {
+  const { w, h } = box.size;
+  const phone = box.form === "phone";
+  const top = Math.round(h * (phone ? 0.04 : 0.08));
+  const foot = Math.round(h * (phone ? 0.7 : 0.72));
+  const byHeight = foot - top - 2 * PAD - ROOM.line - ROOM.switch - ROOM.done - ROOM.gaps;
+  const count = Math.max(1, n);
+  const byWidth = Math.floor((w - 48 - 2 * PAD - (count - 1) * GAP) / count / (CARD.w / CARD.h));
+  const ch = Math.max(CARD.least, Math.min(CARD.h, byHeight, byWidth));
+  const cw = Math.round((ch * CARD.w) / CARD.h);
+  const width = Math.min(w - 24, Math.max(360, count * cw + (count - 1) * GAP + 2 * PAD));
+  const height = 2 * PAD + ROOM.line + ch + ROOM.switch + ROOM.done + ROOM.gaps;
+  return { left: Math.round((w - width) / 2), top, width, height, card: { w: cw, h: ch } };
+}
+
+/** The look the engine waits on now, drawn over the page once nothing plays; nothing otherwise. */
+export function SortLayer(props: { readonly box: DesignBox }) {
+  const snap = useSnap();
+  if (snap.shell.screen !== "game" || snap.shell.busy) return null;
+  const choice = sortChoiceOf(snap.obs);
+  if (choice === null) return null;
+  // A new look (other cards) starts sorted as shown.
+  return <SortPanel key={choice.cards.map((c) => c.uid).join(",")} choice={choice} box={props.box} />;
+}
+
+type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly dx: number; readonly dy: number; readonly moved: boolean };
+
+export function SortPanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
+  const store = useStore();
+  const snap = useSnap();
+  const shown = props.choice.cards;
+  const [order, setOrder] = useState<readonly number[]>(() => shown.map((c) => c.uid));
+  const [out, setOut] = useState<ReadonlySet<number>>(() => new Set());
+  const [picked, setPicked] = useState<number | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  /** A press that ended a drag is no click. */
+  const dragged = useRef(false);
+  const slots = useRef(new Map<number, HTMLElement>());
+  const done = useRef<HTMLButtonElement>(null);
+  const focusOn = useRef<number | null>(null);
+  const L = sortLayout(props.box, shown.length);
+  const scale = props.box.scale > 0 ? props.box.scale : 1;
+  const byUid = new Map(shown.map((c) => [c.uid, c]));
+  const faceOf = (c: SortCardView): CardFace => store.game.sort?.face?.(c, snap.obs) ?? plainFace(c);
+  const key = sortKey(order, out);
+  const doneTip = useTip(SORT_WORDS.doneTip);
+  const cardTip = useTip(SORT_WORDS.cardTip);
+
+  // The page itself focuses DONE as the look opens, opening no tooltip, so a keyboard player starts on the panel.
+  useEffect(() => focusQuietly(done.current), []);
+  // A card moved by a key keeps the focus.
+  useLayoutEffect(() => {
+    const uid = focusOn.current;
+    focusOn.current = null;
+    if (uid !== null) focusQuietly(slots.current.get(uid) ?? null);
+  }, [order]);
+
+  const move = (uid: number, index: number) => setOrder((o) => moveTo(o, uid, index));
+  /** The place a point (in the window) stands over: the slot whose middle is nearest across. */
+  const placeAt = (clientX: number): number => {
+    let best = 0;
+    let far = Infinity;
+    order.forEach((u, i) => {
+      const r = slots.current.get(u)?.getBoundingClientRect();
+      if (r === undefined) return;
+      const d = Math.abs(clientX - (r.left + r.width / 2));
+      if (d < far) {
+        far = d;
+        best = i;
+      }
+    });
+    return best;
+  };
+  const press = (uid: number) => {
+    if (picked === null) setPicked(uid);
+    else if (picked === uid) setPicked(null);
+    else {
+      move(picked, order.indexOf(uid));
+      setPicked(null);
+    }
+  };
+  const onPointerDown = (uid: number) => (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragged.current = false;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false });
+  };
+  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null || drag.pointerId !== e.pointerId) return;
+    const dx = (e.clientX - drag.x0) / scale;
+    const dy = (e.clientY - drag.y0) / scale;
+    setDrag({ ...drag, dx, dy, moved: drag.moved || Math.hypot(dx, dy) > DRAG_SLOP });
+  };
+  const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
+    if (drag === null || drag.pointerId !== e.pointerId) return;
+    if (drag.moved) {
+      dragged.current = true;
+      move(drag.uid, placeAt(e.clientX));
+      setPicked(null);
+    }
+    setDrag(null);
+  };
+  const onKeyDown = (uid: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    // The arrows are the panel's while a card has the focus: no game key reads them.
+    e.preventDefault();
+    e.stopPropagation();
+    const at = order.indexOf(uid);
+    focusOn.current = uid;
+    move(uid, at + (e.key === "ArrowLeft" ? -1 : 1));
+  };
+  const toggle = (uid: number) =>
+    setOut((s) => {
+      const next = new Set(s);
+      if (next.has(uid)) next.delete(uid);
+      else next.add(uid);
+      return next;
+    });
+
+  const tag = (label: string): CSSProperties => ({ fontSize: "var(--fs-sm)", minHeight: 36, padding: "4px 10px", width: Math.max(L.card.w, 96), ...(label === SORT_WORDS.keep ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) });
+  return (
+    <div
+      role="dialog"
+      aria-label={SORT_WORDS.title}
+      data-region={SORT.region}
+      className="col"
+      style={{ position: "absolute", left: L.left, top: L.top, width: L.width, height: L.height, boxSizing: "border-box", zIndex: "var(--z-inspect)", padding: PAD, gap: 10, alignItems: "center", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px var(--shadow)" }}
+    >
+      <span data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center" }}>
+        {SORT_WORDS.line}
+      </span>
+      <div className="row" style={{ gap: GAP, justifyContent: "center", flexWrap: "nowrap", position: "relative" }}>
+        {order.map((uid, i) => {
+          const c = byUid.get(uid)!;
+          const face = faceOf(c);
+          const isOut = out.has(uid);
+          const lifted = picked === uid;
+          const moving = drag !== null && drag.uid === uid && drag.moved;
+          return (
+            <div key={uid} className="col" style={{ gap: 8, alignItems: "center" }}>
+              <button
+                type="button"
+                {...cardTip}
+                ref={(el) => {
+                  if (el === null) slots.current.delete(uid);
+                  else slots.current.set(uid, el);
+                }}
+                {...{ [SORT.cardAttr]: String(uid) }}
+                {...(isOut ? { [SORT.outAttr]: "true" } : {})}
+                data-selected={lifted ? "true" : undefined}
+                aria-label={`${face.title}, ${i + 1} of ${order.length}${isOut ? ", to discard" : ""}`}
+                aria-pressed={lifted}
+                onPointerDown={(e) => {
+                  cardTip.onPointerDown?.(e);
+                  onPointerDown(uid)(e);
+                }}
+                onPointerMove={(e) => {
+                  cardTip.onPointerMove?.(e);
+                  onPointerMove(e);
+                }}
+                onPointerUp={(e) => {
+                  cardTip.onPointerUp?.(e);
+                  onPointerUp(e);
+                }}
+                onPointerCancel={(e) => {
+                  cardTip.onPointerCancel?.(e);
+                  setDrag(null);
+                }}
+                onClick={() => {
+                  if (dragged.current) {
+                    dragged.current = false;
+                    return;
+                  }
+                  press(uid);
+                }}
+                onKeyDown={onKeyDown(uid)}
+                style={{
+                  padding: 0,
+                  minHeight: 0,
+                  minWidth: 0,
+                  border: "none",
+                  background: "transparent",
+                  color: "inherit",
+                  touchAction: "none",
+                  cursor: moving ? "grabbing" : "grab",
+                  opacity: isOut ? 0.45 : 1,
+                  transform: moving ? `translate(${drag.dx}px, ${drag.dy}px)` : lifted ? "translateY(-12px)" : undefined,
+                  transition: moving ? "none" : "transform var(--t-fast)",
+                  zIndex: moving || lifted ? 1 : undefined,
+                  outline: lifted ? "var(--stroke-heavy) solid var(--focus)" : undefined,
+                  borderRadius: "var(--radius-card)",
+                }}
+              >
+                <Card face={face} w={L.card.w} h={L.card.h} tips={false} selected={lifted} />
+              </button>
+              <button type="button" {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={isOut} aria-label={`${isOut ? "Keep" : "Discard"} ${face.title}`} onClick={() => toggle(uid)} style={tag(isOut ? SORT_WORDS.keep : SORT_WORDS.discard)}>
+                {isOut ? SORT_WORDS.keep : SORT_WORDS.discard}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button
+        ref={done}
+        type="button"
+        {...doneTip}
+        data-control={SORT.done}
+        data-action-key={key}
+        data-action-name={SORT_WORDS.doneTip.title}
+        data-move-on="done"
+        aria-label={SORT_WORDS.doneTip.title}
+        onClick={() => store.send({ kind: "act", key: key as ActionKey })}
+        style={{ fontSize: "var(--fs-xl)", minWidth: 160, minHeight: 48 }}
+      >
+        {SORT_WORDS.done}
+      </button>
+    </div>
+  );
+}

@@ -169,7 +169,9 @@ export const sel = {
 export type Gesture =
   | { readonly kind: "click"; readonly at: string }
   | { readonly kind: "drag"; readonly from: string; readonly to: string }
-  | { readonly kind: "key"; readonly key: string };
+  | { readonly kind: "key"; readonly key: string }
+  /** Several gestures in turn, the action made by the last: the shared look's cards sorted, then DONE (ui/sort.ts `sortGesture`). */
+  | { readonly kind: "steps"; readonly steps: readonly Gesture[] };
 
 /**
  * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads

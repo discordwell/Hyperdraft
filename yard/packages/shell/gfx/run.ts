@@ -123,7 +123,8 @@ function controlsMissing(): string[] {
   if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return [];
   return y.legal().flatMap((l) => {
     const g = y.gesture!(l.key);
-    const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+    const first = g?.kind === "steps" ? (g.steps[0] ?? null) : g;
+    const at = first === null ? null : first.kind === "click" ? first.at : first.kind === "drag" ? first.from : null;
     return at !== null && document.querySelector(at) === null ? [`${l.key} is legal and its control ${at} is not on the ${kind} page`] : [];
   });
 }

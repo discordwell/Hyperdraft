@@ -14,6 +14,7 @@ import type { Store } from "../app/store.ts";
 import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
+import { sortChoiceOf, sortGesture } from "../ui/sort.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -175,6 +176,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {
       const obs = store.obs();
+      // The shared look's answers are the shell's to make (ui/sort.ts): any order of its cards, listed or not.
+      const look = sortChoiceOf(obs);
+      if (look !== null) return sortGesture(look, key);
       const l = store.getSnapshot().legal.find((x) => (x.key as string) === key);
       return obs === null || l === undefined ? null : game.gestures(l, obs);
     },
