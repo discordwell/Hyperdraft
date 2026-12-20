@@ -19,7 +19,9 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { BAR, stockLine, wareSize } from "../views.tsx";
+import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, stockLine, wareSize } from "../views.tsx";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
+import { CONTROL } from "../shape.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -155,14 +157,14 @@ describe("the Trader's shelves (LN538, LN541)", () => {
   });
 
   it("stands both her rows, her line and her way out in the window at every size the game is played at", () => {
-    const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length };
+    const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length, removal: true };
     for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const) {
       const box = boxOf(w, h);
       const size = wareSize(box.size, n);
       const room = box.size.w - 32;
-      // Her bust (square, a ware's height) and five cards; her own two and three keepsakes, two groups.
+      // Her bust (square, a ware's height) and five cards; her own two, three keepsakes and her removal, three groups.
       const first = size.h + 36 + 5 * size.w + 4 * 14;
-      const second = 5 * size.w + 3 * 14 + 36;
+      const second = 6 * size.w + 3 * 14 + 2 * 36;
       const tall = 36 + 44 + 3 * 12 + 2 * (size.h + 30) + 24;
       expect([w, h, first <= room, second <= room, tall <= box.size.h - BAR - 32]).toEqual([w, h, true, true, true]);
       // Never larger than a card, and no smaller than a hand card at its least (table.tsx HAND_LEAST is 80).
@@ -170,5 +172,85 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       expect(size.w).toBeGreaterThanOrEqual(120);
       expect(pageOf(storeOf(base), w, h)).toContain(`width:${size.w}px`);
     }
+  });
+});
+
+// ADDENDUM-12 part 3 (2026-12-19; LN539): her removal is an offer with its price; her deck opens over her page only on a
+// press of it, and its Back (or Escape) shuts it with no card taken out and no gold spent.
+describe("her removal behind a press, with a way back (LN539)", () => {
+  const base = withGold(frame(FRAME.trader), 999);
+  const removeKeys = (s: DelveState) => engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+  const runOf = (store: Store<Shape>) => {
+    const run = store.getSnapshot().obs!.inner.run;
+    return { gold: run.gold, deck: run.deck.map((c) => c.uid as unknown as number).sort((a, b) => a - b) };
+  };
+
+  it("shows her removal as an offer with its price, and her deck nowhere until it is pressed", () => {
+    const fence = fenceOf(base);
+    const page = pageOf(storeOf(base));
+    expect(page).toContain(`data-control="${CONTROL.remove}"`);
+    expect(page).toContain('data-removal="open"');
+    expect(page).toContain(html(removalLine("open", fence.removalPrice, 999)));
+    const offer = page.slice(page.indexOf('data-removal="open"'));
+    expect(offer.slice(0, offer.indexOf('data-move-on="leave"'))).toContain(`<span>${fence.removalPrice}</span>`);
+    expect(page).not.toContain('data-zone="remove"');
+    expect(page).not.toContain('data-region="removal"');
+    for (const l of removeKeys(base)) expect(page, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
+    // Its cards are reached through the offer, which the page draws (gfx/run.ts holds every gesture's first control).
+    for (const l of removeKeys(base)) expect(firstControl(client.gestures(l, engine.observe(base)), (at) => page.includes(at.slice(1, -1)))).toBe(`[data-control="${CONTROL.remove}"]`);
+  });
+
+  it("opens her deck on a press, and Back shuts it: no card out, no gold spent", () => {
+    const store = storeOf(base);
+    const was = runOf(store);
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    const open = pageOf(store);
+    expect(open).toContain('data-region="removal"');
+    expect(open).toContain(`data-control="${CONTROL.removeBack}"`);
+    for (const l of removeKeys(base)) expect(open, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    store.send({ kind: "local", msg: SHUT_REMOVAL });
+    const shut = pageOf(store);
+    expect(shut).not.toContain('data-region="removal"');
+    expect(runOf(store)).toEqual(was);
+    expect(store.getSnapshot().obs!.inner.screen.view).toBe("fence");
+  });
+
+  it("shuts her deck on Escape too, with nothing taken", () => {
+    const store = storeOf(base);
+    const was = runOf(store);
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(pageOf(store)).toContain('data-region="removal"');
+    store.send({ kind: "cancel" });
+    expect(pageOf(store)).not.toContain('data-region="removal"');
+    expect(runOf(store)).toEqual(was);
+  });
+
+  it("takes out the card pressed in the opened deck, for its price, and shows that card in the offer's place", () => {
+    const store = storeOf(base);
+    const was = runOf(store);
+    const price = fenceOf(base).removalPrice;
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    const one = removeKeys(base)[0]!;
+    const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
+    store.settleNow();
+    expect(store.press(one.key)).toBeNull();
+    store.settleNow();
+    const now = runOf(store);
+    expect(now.gold).toBe(was.gold - price);
+    expect(now.deck).toEqual(was.deck.filter((u) => u !== uid));
+    const page = pageOf(store);
+    expect(page).not.toContain('data-region="removal"');
+    expect(page).toContain(`data-removed="${uid}"`);
+    expect(page).not.toContain(`data-control="${CONTROL.remove}"`);
+  });
+
+  it("says why the offer cannot be pressed when the gold does not reach it", () => {
+    const poor = withGold(frame(FRAME.trader), 40);
+    const price = fenceOf(poor).removalPrice;
+    expect(removeKeys(poor)).toHaveLength(0);
+    const page = pageOf(storeOf(poor));
+    expect(page).toContain('data-removal="short"');
+    expect(page).toContain(html(removalLine("short", price, 40)));
+    expect(page).toMatch(new RegExp(`data-control="${CONTROL.remove}"[^>]*disabled=""|disabled=""[^>]*data-control="${CONTROL.remove}"`));
   });
 });

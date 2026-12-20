@@ -144,9 +144,13 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
   return step.before.inner.run.deck.find((c) => (c.uid as unknown) === uid) ?? null;
 }
 
-/** Escape (`Slice.cancel`): a peek held open closes, else the pick goes, or nothing is held. */
+/**
+ * Escape (`Slice.cancel`): a peek held open closes, else the trader's deck opened for her removal shuts with nothing
+ * taken (ADDENDUM-12, LN539), else the pick goes, or nothing is held.
+ */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
+  if (l.removing === true) return { ...l, removing: false };
   return l.aim === null ? null : { ...l, aim: null };
 };
 
@@ -168,6 +172,7 @@ export const slice: Slice<Shape> = {
     hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
+    removing: i.local.removing ?? false,
     shell: i.shell,
   }),
   update: (local, msg) => {
@@ -182,6 +187,8 @@ export const slice: Slice<Shape> = {
         return { ...local, peek: msg.card };
       case "credits":
         return { ...local, credits: true };
+      case "removing":
+        return { ...local, removing: msg.open };
     }
   },
   // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
@@ -231,6 +238,7 @@ export const slice: Slice<Shape> = {
       hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,
       removed: removedBy(step),
+      removing: false,
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.

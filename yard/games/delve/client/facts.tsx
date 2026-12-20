@@ -41,6 +41,8 @@ export const RESTED_TAG = "rested";
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
+/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
+export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -630,6 +632,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
         // removal and her cheapest card: her page is the one the removal stays on.
         if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
+        // ADDENDUM-12 (2026-12-19; LN539): her deck opened over her page for her removal, nothing taken yet.
+        if (id === FRAME.trader) moment("the trader's deck opened for her removal", () => push(FRAME.traderRemoving, at, [REMOVING_TAG]));
         // A4 r3 (2026-12-19; LN469, LN480): an event once its choice is taken (screens.json Treasure: what was found, or
         // what it cost), the first it lists that is not Walk on, then Go on. The bench's prize stop and its keepsakes
         // fixture are gone with it.
@@ -994,6 +998,8 @@ export const frames: FrameSource<Shape> = {
     // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every
     // press, since a step closes it.
     if (tags.includes(CREDITS_TAG)) send({ kind: "local", msg: { t: "credits" } });
+    // ADDENDUM-12 (LN539): `removing` opens the trader's deck for her removal, after every press, since a step shuts it.
+    if (tags.includes(REMOVING_TAG)) send({ kind: "local", msg: { t: "removing", open: true } });
     const peek = tags.find((t) => t.startsWith(`${PEEK_TAG}:`));
     if (peek !== undefined) send({ kind: "local", msg: { t: "peek", card: Number(peek.slice(PEEK_TAG.length + 1)) } });
   },

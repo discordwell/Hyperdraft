@@ -28,7 +28,7 @@ import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, RewardRoom, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -43,7 +43,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
-import type { DelveObs, GlyphName, Model, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
+import type { DelveObs, GlyphName, Model, Msg, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
 import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Stats, runCounts } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -1290,8 +1290,8 @@ export function stockLine(stock: Stock, price: number, gold: number, thing: "car
   return full === undefined ? `Buy it for ${price} gold.` : `Half price: buy it for ${price} gold, not ${full}.`;
 }
 
-/** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake. A picture, never a control. */
-function SoldMark(props: { readonly glyph: "deck" | "relic" }) {
+/** A glyph over a ware bought on this visit: the deck's over a card, now in the deck; a keepsake's over a keepsake; the removal's over her removal, used. A picture, never a control. */
+function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
   return (
     <span aria-hidden="true" data-sold-mark="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
       <span style={{ display: "grid", placeItems: "center", width: 52, height: 52, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--ink)" }}>
@@ -1418,15 +1418,17 @@ const TRADER_REST = 36 + 44 + 3 * 12;
 /**
  * The size the trader draws her wares at (ADDENDUM-12, 2026-12-19; LN538): a card's, or smaller where the window does
  * not hold both her rows at it. Her first row is her bust (square, a ware's height) and her first shelf; her second, her
- * own shelf and her keepsakes, each group its wares side by side. Both rows and her line and way out stand in the page.
+ * own shelf, her keepsakes and her removal's offer (LN539), each group its wares side by side. Both rows and her line and
+ * way out stand in the page.
  */
-export function wareSize(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number }): Size {
+export function wareSize(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number; readonly removal: boolean }): Size {
   const k = CARD.h / CARD.w;
   const w = box.w - 2 * PAD;
   const h = box.h - BAR - 2 * PAD;
   const row = (count: number, groups: number) => ({ count, gaps: Math.max(0, count - groups) * WARE_GAP + Math.max(0, groups - 1) * GROUP_GAP });
   const first = row(n.first, 1);
-  const second = row(n.own + n.keepsakes, (n.own > 0 ? 1 : 0) + (n.keepsakes > 0 ? 1 : 0));
+  const removal = n.removal ? 1 : 0;
+  const second = row(n.own + n.keepsakes + removal, (n.own > 0 ? 1 : 0) + (n.keepsakes > 0 ? 1 : 0) + removal);
   const byFirst = (w - GROUP_GAP - first.gaps) / (first.count + k);
   const bySecond = second.count === 0 ? Infinity : (w - second.gaps) / second.count;
   const byHeight = (h - TRADER_REST - 2 * WARE_PRICE - (n.own > 0 ? OWN_CAPTION : 0)) / (2 * k);
@@ -1444,18 +1446,99 @@ function OwnCaption() {
   );
 }
 
+/** What her removal's offer is now: to be opened, past the gold's reach, used on this visit, or with no card to take. */
+export type RemovalStock = "open" | "short" | "used" | "none";
+
+/** The tooltip's line on her removal's offer, by what it is now (ADDENDUM-12, 2026-12-19; LN539). */
+export function removalLine(stock: RemovalStock, price: number, gold: number): string {
+  if (stock === "used") return "Tansy takes one card out a visit, and she has.";
+  if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
+  if (stock === "none") return "No card of your deck can come out.";
+  return `Opens your deck. Press the card she takes out, for ${price} gold, or go back with nothing taken.`;
+}
+
+/** The message her removal's offer sends, and its deck's way back (ADDENDUM-12, 2026-12-19; LN539). */
+export const OPEN_REMOVAL: Msg = { t: "removing", open: true };
+export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
+
+/**
+ * Her removal's offer (ADDENDUM-12, 2026-12-19; LN539): its glyph and its words at a ware's size, its price under it as a
+ * ware's is. A press opens her deck over her page (`CONTROL.remove`); nothing is taken until a card of it is pressed.
+ * Past the gold's reach it is dimmed, its price in rose, and its tooltip says why; used on this visit, the card she took
+ * out stands in its place (or, after a reload, which keeps no card, the offer faded under the removal's glyph).
+ * Regression: her deck was drawn under her shelves at every visit, a press on any card of it took it out at once, and
+ * there was no reading it without taking one.
+ */
+function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: number; readonly gold: number; readonly size: Size; readonly gone: CardView | null; readonly o: Observation; readonly send: Props["send"] }) {
+  const tip = useTip({ title: "Take a card out", line: removalLine(props.stock, props.price, props.gold) });
+  const glyph = Math.round(props.size.w * 0.42);
+  if (props.stock === "used" && props.gone !== null)
+    return (
+      <span className="col" data-removal={props.stock} style={{ alignItems: "center", gap: 4 }}>
+        <span style={{ display: "grid", placeItems: "center", width: props.size.w, height: props.size.h }}>
+          <GoneCard card={props.gone} o={props.o} />
+        </span>
+        <span style={{ height: WARE_PRICE - 4 }} />
+      </span>
+    );
+  const ink = props.stock === "open" ? 1 : props.stock === "used" ? STOCK_INK.sold : STOCK_INK.short;
+  return (
+    <span className="col" data-removal={props.stock} style={{ alignItems: "center", gap: 4 }}>
+      <UiButton control={CONTROL.remove} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={bare}>
+        <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) dashed var(--hot)", background: "var(--paper)", opacity: ink }}>
+            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)" }}>
+              <Glyph name="out" size={Math.round(glyph * 0.6)} />
+            </span>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+              Take a card out
+            </span>
+          </span>
+          {props.stock === "used" && <SoldMark glyph="out" />}
+        </span>
+      </UiButton>
+      <WarePrice price={props.price} stock={props.stock === "short" ? "short" : props.stock === "used" ? "sold" : "open"} reach={props.stock === "open"} claims={{}} />
+    </span>
+  );
+}
+
+/**
+ * Her deck opened over her page for her removal (ADDENDUM-12, 2026-12-19; LN539): what to do, each card the engine would
+ * take out (its `removeCard` actions) at the removal's price in the removal's ring, and Back, which shuts it with no card
+ * taken out and no gold spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert.
+ */
+function RemovalDeck(props: { readonly removable: readonly { readonly card: CardView; readonly key: ActionKey }[]; readonly price: number; readonly o: Observation; readonly send: Props["send"] }) {
+  const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no gold is spent." });
+  return (
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", background: "var(--paper)" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+        {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
+      </h2>
+      <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(props.removable.length), flex: "none", ...REMOVE_RING }}>
+        <RemoveMark price={props.price} />
+        {props.removable.map(({ card: c, key }) => (
+          <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={props.o} price={props.price} zone="remove" line={`Take it out of your deck for ${props.price} gold.`} small leaves />
+        ))}
+      </div>
+      <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })}>
+        Back
+      </UiButton>
+    </div>
+  );
+}
+
 /**
  * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): her bust by the cards she sells, each its
- * price in gold; then, while the visit's removal is not used, each card the engine would take out (its `removeCard`
- * actions) at the removal's price, in a ring of their own with the removal's mark; once one is taken out, that card in
- * the ring's place; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
+ * price in gold; her removal, each card the engine would take out (its `removeCard` actions) at the removal's price, in
+ * a ring of their own with the removal's mark; once one is taken out, that card in the removal's place; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
  * use). Regression (A1 r2 verifier finding 2): every card of the deck was drawn for removal, Hard's Rubble among them,
  * which the engine never takes out (core run/fence.ts `removable`), so the page kept a rule of its own.
  *
  * ADDENDUM-12 (2026-12-19; LN538, LN541): her shelves are Spire's shop's. Her first row is her bust and five cards a
  * fight could offer, one at half price and marked so; her second, her own shelf of two cards no fight gives (core
- * `FenceView.secondShelf`, read with the first through `cardsForSale`) and her three keepsakes, each drawn with its price
- * whether or not the gold reaches it. Every ware stands at the size `wareSize` sets.
+ * `FenceView.secondShelf`, read with the first through `cardsForSale`), her three keepsakes, each drawn with its price
+ * whether or not the gold reaches it, and her removal's offer. Every ware stands at the size `wareSize` sets. Her deck
+ * is drawn for the removal only once its offer is pressed (LN539), over her page, with a way back (`RemovalDeck`).
  */
 function Trader(props: Props) {
   const o = pageObs(props.model);
@@ -1479,8 +1562,9 @@ function Trader(props: Props) {
   const drawn = [...forSale.map((c) => buy(c.slot.card.card)), ...fence.relics.map((r) => keep(r.relic)), ...removable.map((r) => r.key), leave];
   const reach = forSale.filter((c) => !c.slot.sold && buy(c.slot.card.card) !== null).length;
   const line = traderLine(fence, removable.length, reach, fence.relics.filter((r) => !r.sold && keep(r.relic) !== null).length);
-  const gone = removable.length === 0 ? (props.model.removed ?? null) : null;
-  const size = wareSize(props.box.size, { first: first.length, own: own.length, keepsakes: fence.relics.length });
+  const removal: RemovalStock = fence.removalUsed ? "used" : removable.length > 0 ? "open" : gold < fence.removalPrice ? "short" : "none";
+  const opened = props.model.removing === true && removal === "open";
+  const size = wareSize(props.box.size, { first: first.length, own: own.length, keepsakes: fence.relics.length, removal: true });
   const prices = playedGame(o.inner).content.economy.cardPrice;
   const card = (c: (typeof forSale)[number], uid: number) => {
     const k = c.slot.sold ? null : buy(c.slot.card.card);
@@ -1491,19 +1575,19 @@ function Trader(props: Props) {
   };
   return (
     <Page {...props} region="fence" body={{ gap: 12 }}>
-      {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
-        {line}
-      </h2>
-      <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP }}>
-        <HostBust who="trader" size={size.h} />
-        {first.length > 0 && (
-          <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
-            {first.map((c) => card(c, 3000 + c.index))}
-          </div>
-        )}
-      </div>
-      {own.length + fence.relics.length > 0 && (
+      <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: 12 }}>
+        {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
+          {line}
+        </h2>
+        <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP }}>
+          <HostBust who="trader" size={size.h} />
+          {first.length > 0 && (
+            <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
+              {first.map((c) => card(c, 3000 + c.index))}
+            </div>
+          )}
+        </div>
         <div className="row" style={{ justifyContent: "center", alignItems: "flex-end", gap: GROUP_GAP }}>
           {own.length > 0 && (
             <div className="col" style={{ alignItems: "center", gap: 0 }}>
@@ -1520,23 +1604,16 @@ function Trader(props: Props) {
               ))}
             </div>
           )}
+          <RemovalOffer stock={removal} price={fence.removalPrice} gold={gold} size={size} gone={props.model.removed ?? null} o={o.inner} send={props.send} />
         </div>
-      )}
-      {removable.length > 0 && (
-        <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(removable.length), flex: "none", ...REMOVE_RING }}>
-          <RemoveMark price={fence.removalPrice} />
-          {removable.map(({ card: c, key }) => (
-            <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={o.inner} price={fence.removalPrice} zone="remove" line={`Take it out of your deck for ${fence.removalPrice} gold.`} small leaves />
-          ))}
-        </div>
-      )}
-      {gone !== null && <GoneCard card={gone} o={o.inner} />}
-      {leave !== null && (
-        <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip}>
-          Leave
-        </ActionButton>
-      )}
-      <Leftover legal={leftOver(legal, drawn)} />
+        {leave !== null && (
+          <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip}>
+            Leave
+          </ActionButton>
+        )}
+        <Leftover legal={leftOver(legal, drawn)} />
+      </div>
+      {opened && <RemovalDeck removable={removable} price={fence.removalPrice} o={o.inner} send={props.send} />}
     </Page>
   );
 }

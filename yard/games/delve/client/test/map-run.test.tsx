@@ -20,7 +20,8 @@ import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
-import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { OPEN_REMOVAL, REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 
@@ -174,15 +175,26 @@ describe("the stops of the map that are no fight", () => {
     expect(page).toContain(`data-art="bust/trader"`);
     const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
     expect(kinds).toContain("leaveFence");
-    for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    // Every legal action has its control on the page by its gesture, as the frames runner holds it (gfx/run.ts): her
+    // removal's cards through her removal's offer, which opens her deck (ADDENDUM-12, 2026-12-19; LN539).
+    const drawnHere = (at: string): boolean => {
+      const m = /^\[([^=]+)="(.*)"\]$/.exec(at);
+      return m !== null && page.includes(`${m[1]}="${html(m[2]!.replace(/\\(["\\])/g, "$1"))}"`);
+    };
+    for (const l of o.legal) {
+      const at = firstControl(client.gestures(l, o), drawnHere);
+      expect(at === null || drawnHere(at), l.key).toBe(true);
+    }
     // Every card she sells is drawn with its price, bought or not.
     expect(fence?.cards.length ?? 0).toBeGreaterThan(0);
     for (const c of fence!.cards) {
       expect(page, c.card.name).toContain(html(c.card.name));
       expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
     }
-    // Each card she would take out says its price, and no card she would not is drawn for it.
-    expect(page.split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(removals.length);
+    // Each card she would take out says its price once her deck is opened, and no card she would not is drawn for it.
+    expect(page.split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(0);
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(pageOf(store).split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(removals.length);
   });
 
   // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): the deck's cards stood over the same gold price as her
@@ -197,6 +209,8 @@ describe("the stops of the map that are no fight", () => {
     if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
     const s = f.save as DelveState;
     const store = storeOf(s);
+    // Her deck, opened over her page for her removal (ADDENDUM-12, 2026-12-19; LN539).
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
     const page = pageOf(store);
     const o = engine.observe(s);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
@@ -280,7 +294,9 @@ describe("the stops of the map that are no fight", () => {
     expect(o.inner.run.deck.some((c) => (c.uid as unknown as number) === rubble)).toBe(true);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
     expect(removals.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard" && (l.action.action.card as unknown as number) === rubble)).toBe(false);
-    const page = pageOf(storeOf(s));
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    const page = pageOf(opened);
     const zone = page.slice(page.indexOf('data-zone="remove"'));
     expect(zone).not.toContain("Rubble");
     const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
@@ -305,7 +321,9 @@ describe("the stops of the map that are no fight", () => {
   it("lays her removal row in lines set by its count of cards, never by the window's width", () => {
     const s = frame(FRAME.trader);
     const n = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
-    const zone = pageOf(storeOf(s)).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    const zone = pageOf(opened).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
     expect(zone).toContain(`width:${removeRowWidth(n)}px`);
     expect(zone).not.toContain("max-width");
     for (let k = 1; k <= 40; k++) {

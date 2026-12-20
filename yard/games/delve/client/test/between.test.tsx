@@ -35,7 +35,7 @@ import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -543,8 +543,11 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    // ADDENDUM-12 (2026-12-19; LN538): both her shelves.
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + removals.length);
+    // ADDENDUM-12 (2026-12-19; LN538, LN539): both her shelves, and her deck once it is opened for her removal.
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length);
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(peeks(pageOf(opened))).toBe(cardsForSale(fence!).length + removals.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {
