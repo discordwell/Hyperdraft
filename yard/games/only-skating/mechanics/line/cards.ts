@@ -1,139 +1,194 @@
-// The probe pack's 31 card kinds as data (docs/yard/only-skating/mechanic/synthesis.md section 8), and their card
-// definitions. Owned by the T4 architect; the units read it and change it only through the integrator.
+// The probe pack's 58 cards as data (docs/yard/only-skating/mechanic/synthesis.md 6.3, with the four readers it adds)
+// and their card definitions. The T4 architect wrote the shape; unit `pool` wrote the table and the faces (round 4,
+// 2026-12-20).
 //
-// A trick's face is its cost, its one operation to the line, `{ op: "mech", id: "line", ev: "trick", n: <adds> }`, and
-// any core operations beside it (Block, a draw, energy, a status on a foe), in the order its words read. A card act
-// (`CardAct`) is its own operation, `{ op: "mech", id: "line" | "debt", ev: <act>, n: 1 }`, after the trick's. Its line
-// data (`mech.line`) says the rest: kind, half turns, Hold, reader. The line words every card that carries it
-// (`line/words.ts`); Brace and Lockdown carry none and the chassis words them from their faces.
+// A card that joins the line carries `mech.line` (types.ts `CardLine`) and its face is its cost, then
+// `{ op: "mech", id: "line", ev: "trick", n: <points> }`, then each card act's `{ op: "mech", id: "line", ev: <act>, n: 1 }`,
+// then core's operations (Block, a draw, energy) in the order its words read. A trick prints symbols; a plain card prints
+// none and its points add after spin (2.3). A card that only gives Block, a draw or energy (Brace, Scout, Bail Out,
+// Mixtape) joins no line, carries no line data, and the chassis words it from its face.
 //
-// A fix (section 8; topTier 1) adds `LineTuning.fix.adds` to a trick, `fix.per` to a reader's step, `fix.block` to a
-// cover card's Block (Brace, Lockdown). Section 8 names no fix for Wind Up, Ask Them, Scout the Spot and Bail Out; each
-// fixed draws one card more (the T4 architect's choice, listed in the report for the owner).
+// A card that joins the line is an attack and the rest are skills, so the shop's removal never takes her last card that
+// adds to a line (core run/fence.ts `removableAt`).
+//
+// A fix changes the card's cost, its symbols or its clause, never a number alone (promise 36, LN529, LN650). The ten
+// fixes of 6.3 that raised a number alone are replaced, each marked below.
 
-import type { ActionCardDef, CardFace, Op, Rarity } from "../../../../packages/core/src/index.ts";
-import { ownStatus } from "../../../../packages/core/src/index.ts";
-import { type CardKey, CARD_KEYS, STATUS, card } from "../../content/keys.ts";
-import { type ByTier, type CardAct, type CardLine, type Reader, type TrickKind, DEBT, LINE } from "../types.ts";
-import { LINE_TUNING } from "./tuning.ts";
+import type { ActionCardDef, CardFace, Keyword, Op, Rarity } from "../../../../packages/core/src/index.ts";
+import { type CardKey, CARD_KEYS, card } from "../../content/keys.ts";
+import { type ByTier, type CardAct, type CardLine, type Kind, type Reader, type Symbols, LINE } from "../types.ts";
 
-/** One kind's spec: its name, rarity, cost at each tier, and what it does. `block`, `draw`, `energy` and `status` are core operations at each tier. */
-type Kind = {
+/**
+ * One card of the pool. `points` absent: the card joins no line. `kind` is 6.3's column (the kind the pool files it
+ * under), null for a plain card. Every number is by tier: index 0 the card as dealt, index 1 fixed.
+ */
+export type PoolCard = {
   readonly name: string;
   readonly rarity: Rarity;
+  readonly kind: Kind | null;
   readonly cost: ByTier<number>;
-  /** A trick (+N to the line): its kind (null: plain) and N at tier 0; tier 1 adds the fix. Absent: not a trick. */
-  readonly trick?: { readonly kind: TrickKind | null; readonly adds: number };
-  readonly half?: number;
-  readonly hold?: number;
-  /** A reader: its count and its step at tier 0; tier 1 adds the fix. */
-  readonly reader?: { readonly count: Reader["count"]; readonly per: number };
+  readonly points?: ByTier<number>;
+  readonly symbols?: ByTier<Symbols>;
+  readonly reader?: Reader;
   readonly acts?: readonly CardAct[];
   readonly block?: ByTier<number>;
+  readonly scry?: ByTier<number>;
   readonly draw?: ByTier<number>;
-  readonly energy?: number;
-  /** A status put on the foe the card is aimed at (Rattle, Slow): the card is aimed. */
-  readonly status?: "rattled" | "slowed";
+  readonly energy?: ByTier<number>;
+  /** Energy at her next turn's start (core `delay`). */
+  readonly energyNext?: ByTier<number>;
+  /** Pocket: the card stays in her hand at the turn's end. */
+  readonly pocket?: ByTier<boolean>;
 };
 
-const F = LINE_TUNING.fix;
-const plain = (adds: number) => ({ kind: null, adds }) as const;
-const of = (kind: TrickKind, adds: number) => ({ kind, adds }) as const;
-const same = (n: number): ByTier<number> => [n, n];
-/** A fixed card with no fix of section 8's draws one card more. */
-const drawOnFix = (n: number): ByTier<number> => [n, n + 1];
+const same = <T>(x: T): ByTier<T> => [x, x];
+/** A fix that costs one less. */
+const less = (n: number): ByTier<number> => [n, n - 1];
+/** A fix that adds a clause of `n` (a draw, a scry, energy next turn) the card did not have. */
+const adds = (n: number): ByTier<number> => [0, n];
+const sym = (s: Symbols, fixed: Symbols = s): ByTier<Symbols> => [s, fixed];
+const reads = (count: Reader["count"], pays: Reader["pays"], per: number): Reader => ({ count, pays, per: same(per) });
 
-export const KINDS: Readonly<Record<CardKey, Kind>> = {
-  // The starter (LN77; promise 19): plain tricks and cover, no kind, no spin, no Hold.
-  ollie: { name: "Ollie", rarity: "starter", cost: same(1), trick: plain(6) },
-  brace: { name: "Brace", rarity: "starter", cost: same(1), block: [5, 5 + F.block] },
-  boneless: { name: "Boneless", rarity: "starter", cost: same(1), trick: plain(4), block: same(4) },
-  // Flips: the Quick Line.
-  kickflip: { name: "Kickflip", rarity: "common", cost: same(1), trick: of("flip", 7) },
-  heelflip: { name: "Heelflip", rarity: "common", cost: same(0), trick: of("flip", 3) },
-  pressure_flip: { name: "Pressure Flip", rarity: "common", cost: same(1), trick: of("flip", 5), status: "rattled" },
-  late_flip: { name: "Late Flip", rarity: "uncommon", cost: same(1), trick: of("flip", 4), reader: { count: "spinning", per: 5 } },
-  roll_away: { name: "Roll Away", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "flips", per: 6 } },
-  // Grinds: the Long Line, whose Block is the cover that lets a line ride.
-  fifty_fifty: { name: "50-50", rarity: "common", cost: same(1), trick: of("grind", 4), block: same(4) },
-  boardslide: { name: "Boardslide", rarity: "common", cost: same(1), trick: of("grind", 3), block: same(6) },
-  nosegrind: { name: "Nosegrind", rarity: "common", cost: same(2), trick: of("grind", 6), block: same(8) },
-  crooked_grind: { name: "Crooked Grind", rarity: "uncommon", cost: same(1), trick: of("grind", 4), acts: ["drawIfRidden"] },
-  pop_out: { name: "Pop Out", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "grinds", per: 6 } },
-  lockdown: { name: "Lockdown", rarity: "uncommon", cost: same(1), block: [11, 11 + F.block] },
-  // Grabs: Hold.
-  tail_grab: { name: "Tail Grab", rarity: "common", cost: same(1), trick: of("grab", 4), hold: 1 },
-  melon: { name: "Melon", rarity: "common", cost: same(1), trick: of("grab", 3), hold: 1, draw: same(1) },
-  stalefish: { name: "Stalefish", rarity: "uncommon", cost: same(1), trick: of("grab", 2), hold: 2 },
-  // T5 (fork hold-reader closed on its cut, LN353): Hang On reads the ride, not the Hold spent, which it alone read.
-  hang_on: { name: "Hang On", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "ridden", per: 6 } },
-  // Spin: the 720.
-  // T5 r2 (looker-rules finding 10, LN85, LN88): it did Kick Turn's work less its Block at the same cost and rarity, and
-  // read +0.66 in the census to Kick Turn's +2.10. Its place is the cheap half turn: it costs nothing, so a spin deck
-  // winds it into a turn's line beside its costly spin tricks; Kick Turn stays the half turn that covers.
-  frontside_180: { name: "Frontside 180", rarity: "common", cost: same(0), trick: of("spin", 3), half: 1 },
-  kick_turn: { name: "Kick Turn", rarity: "common", cost: same(1), trick: of("spin", 3), half: 1, block: same(3) },
-  three_sixty: { name: "360", rarity: "uncommon", cost: same(2), trick: of("spin", 4), half: 2 },
-  five_forty: { name: "540", rarity: "rare", cost: same(2), trick: of("spin", 5), half: 3 },
-  wind_up: { name: "Wind Up", rarity: "uncommon", cost: same(0), acts: ["windUp"], draw: drawOnFix(0) },
-  // Debts: the Bargain.
-  owe_it: { name: "Owe It", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "gifts", per: 4 } },
-  ask_them: { name: "Ask Them", rarity: "uncommon", cost: same(0), acts: ["owe"], energy: 2, draw: drawOnFix(2) },
-  borrowed_air: { name: "Borrowed Air", rarity: "uncommon", cost: same(1), trick: of("spin", 3), half: 2, acts: ["owe"] },
-  // The rest of section 8.
-  everybody_falls: { name: "Everybody Falls", rarity: "rare", cost: same(2), trick: plain(10), reader: { count: "bails", per: 10 } },
-  scout_the_spot: { name: "Scout the Spot", rarity: "common", cost: same(0), acts: ["scout"], draw: drawOnFix(0) },
-  mixtape: { name: "Mixtape", rarity: "uncommon", cost: same(1), trick: plain(2), reader: { count: "kinds", per: 2 } },
-  bail_out: { name: "Bail Out", rarity: "common", cost: same(0), acts: ["bailOut"], draw: drawOnFix(0) },
-  carve: { name: "Carve", rarity: "common", cost: same(1), trick: plain(4), status: "slowed" },
+export const POOL: Readonly<Record<CardKey, PoolCard>> = {
+  // ---- the starter (LN77) and the plain cards: no kind, no symbol (promise 18) ----
+  ollie: { name: "Ollie", rarity: "starter", kind: null, cost: less(1), points: same(6), symbols: sym({}) },
+  brace: { name: "Brace", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
+  boneless: { name: "Boneless", rarity: "starter", kind: null, cost: same(1), points: same(4), symbols: sym({}, { hands: 1 }), block: same(4) },
+  // 2026-12-20, LN650: 6.3's fix drew 3 for 2, a number alone; fixed, it looks at two cards before it draws (L26).
+  scout: { name: "Scout", rarity: "common", kind: null, cost: same(0), scry: adds(2), draw: same(2) },
+  bail_out: { name: "Bail Out", rarity: "common", kind: null, cost: less(1), block: same(11) },
+  // 2026-12-20, LN650: 6.3's fix gave 2 energy for 1, a number alone; fixed, it gives 1 more energy next turn.
+  mixtape: { name: "Mixtape", rarity: "uncommon", kind: null, cost: same(0), draw: same(1), energy: same(1), energyNext: adds(1) },
+
+  // ---- spin: the Carver's ----
+  frontside_180: { name: "Frontside 180", rarity: "common", kind: "spin", cost: same(0), points: same(4), symbols: sym({ spin: 1 }), draw: adds(1) },
+  kick_turn: { name: "Kick Turn", rarity: "common", kind: "spin", cost: same(1), points: same(7), symbols: sym({ spin: 1 }, { spin: 2 }), block: same(3) },
+  three_sixty: { name: "360", rarity: "common", kind: "spin", cost: less(1), points: same(5), symbols: sym({ spin: 2 }) },
+  revert: { name: "Revert", rarity: "common", kind: "spin", cost: same(1), points: same(8), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }) },
+  pivot: { name: "Pivot", rarity: "common", kind: "spin", cost: same(1), points: same(4), symbols: sym({ spin: 1 }), block: same(5), draw: adds(1) },
+  body_varial: { name: "Body Varial", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1, flip: 1 }, { spin: 2, flip: 1 }) },
+  // 2026-12-20, LN650: 6.3's fix gave the next spin trick two more spins, a number alone; fixed, it costs nothing.
+  wind_up: { name: "Wind Up", rarity: "common", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
+  five_forty: { name: "540", rarity: "uncommon", kind: "spin", cost: less(2), points: same(6), symbols: sym({ spin: 3 }) },
+  // 6.3's McTwist and Caballerial, named by their spin: each is a skater's name (research belongs skate-47, skate-48).
+  inverted_540: { name: "Inverted 540", rarity: "uncommon", kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
+  // 2026-12-20, LN650: 6.3's fix read 5 more a spin, a number alone; fixed, it prints a flip beside its spin, the flip
+  // that carries the spins through a ride (5.2, the Carver's route).
+  carve: { name: "Carve", rarity: "uncommon", kind: "spin", cost: same(1), points: same(3), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }), reader: reads("otherSpins", "points", 3) },
+  fakie_360: { name: "Fakie 360", rarity: "uncommon", kind: "spin", cost: same(1), points: same(6), symbols: sym({ spin: 1, hands: 1 }, { spin: 2, hands: 1 }) },
+  nine_hundred: { name: "900", rarity: "rare", kind: "spin", cost: less(3), points: same(8), symbols: sym({ spin: 4 }) },
+
+  // ---- grind: the Scab's. Every card that prints a grind gives Block (LN607) ----
+  fifty_fifty: { name: "Fifty-Fifty", rarity: "common", kind: "grind", cost: same(1), points: same(5), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(5) },
+  boardslide: { name: "Boardslide", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(6), draw: adds(1) },
+  nosegrind: { name: "Nosegrind", rarity: "common", kind: "grind", cost: less(1), points: same(6), symbols: sym({ grind: 1 }), block: same(4) },
+  // 2026-12-20, LN650: 6.3's fix gave 7 Block for 3, a number alone; fixed, it prints two grinds.
+  rail_ride: { name: "Rail Ride", rarity: "common", kind: "grind", cost: same(0), points: same(2), symbols: sym({ grind: 1 }, { grind: 2 }), block: same(3) },
+  smith: { name: "Smith", rarity: "common", kind: "grind", cost: same(1), points: same(5), symbols: sym({ spin: 1, grind: 1 }, { spin: 1, grind: 2 }), block: same(3) },
+  feeble: { name: "Feeble", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ flip: 1, grind: 1 }, { flip: 1, grind: 2 }), block: same(4) },
+  crooked_grind: { name: "Crooked Grind", rarity: "uncommon", kind: "grind", cost: same(2), points: same(8), symbols: sym({ grind: 2 }, { grind: 3 }), block: same(8) },
+  // 2026-12-13, LN608: the owner's example, a card that gives Block by the grinds the line holds, built as given. 2026-12-20,
+  // LN650: 6.3's fix read 4 Block a grind, a number alone; fixed, it costs nothing.
+  dig_in: { name: "Dig In", rarity: "uncommon", kind: "grind", cost: less(1), points: same(0), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "block", 3) },
+  long_rail: { name: "Long Rail", rarity: "uncommon", kind: "grind", cost: less(2), points: same(6), symbols: sym({ grind: 3 }), block: same(6) },
+  // 6.3's Grinder's Due, renamed: "due" is the Bailiff's Dues (LN450). 2026-12-20, LN650: 6.3's fix read 6 more a grind,
+  // a number alone; fixed, it draws a card.
+  darkslide: { name: "Darkslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "points", 4), block: same(2), draw: adds(1) },
+  lockdown: { name: "Lockdown", rarity: "uncommon", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), block: same(5) },
+  scab_over: { name: "Scab Over", rarity: "rare", kind: "grind", cost: less(2), points: same(0), symbols: sym({ grind: 2 }), acts: ["scabOver"], block: same(6) },
+
+  // ---- Hands: the Catch's ----
+  tail_grab: { name: "Tail Grab", rarity: "common", kind: "hands", cost: same(1), points: same(5), symbols: sym({ hands: 1 }, { hands: 2 }) },
+  melon: { name: "Melon", rarity: "common", kind: "hands", cost: same(1), points: same(6), symbols: sym({ hands: 1 }), block: same(3), draw: adds(1) },
+  stalefish: { name: "Stalefish", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), draw: same(1) },
+  hang_on: { name: "Hang On", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 2 }, { hands: 3 }) },
+  one_foot: { name: "One Foot", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), draw: adds(1) },
+  nosebone: { name: "Nosebone", rarity: "common", kind: "hands", cost: same(1), points: same(5), symbols: sym({ flip: 1, hands: 1 }, { flip: 1, hands: 2 }) },
+  indy: { name: "Indy", rarity: "uncommon", kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
+  // 2026-12-20, LN650: 6.3's fix read 6 more a Hands, a number alone; fixed, it prints two Hands, so two Grip.
+  hold_tight: { name: "Hold Tight", rarity: "uncommon", kind: "hands", cost: same(1), points: same(2), symbols: sym({ hands: 1 }, { hands: 2 }), reader: reads("handsWithGrip", "points", 4) },
+  japan: { name: "Japan", rarity: "uncommon", kind: "hands", cost: less(1), points: same(4), symbols: sym({ spin: 1, hands: 1 }), block: same(2) },
+  madonna: { name: "Madonna", rarity: "uncommon", kind: "hands", cost: same(2), points: same(8), symbols: sym({ grind: 1, hands: 1 }, { grind: 1, hands: 2 }), block: same(4) },
+  // 2026-12-20, LN650: 6.3's fix read 3 Block a Hands, a number alone; fixed, it prints a grind beside its Hands, a join
+  // to the kind that blocks (LN546, LN607).
+  late_grab: { name: "Late Grab", rarity: "uncommon", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }, { hands: 1, grind: 1 }), reader: reads("handsWithGrip", "block", 2) },
+  // 6.3's Death Grip (a stand-in for draft-1's Dead Hang, the god trick's name now), named Handplant: "Grip" is the count
+  // beside the bar (LN600, LN450).
+  handplant: { name: "Handplant", rarity: "rare", kind: "hands", cost: less(2), points: same(6), symbols: sym({ hands: 3 }), acts: ["deathGrip"] },
+
+  // ---- flip: the Kick's ----
+  kickflip: { name: "Kickflip", rarity: "common", kind: "flip", cost: same(1), points: same(9), symbols: sym({ flip: 1 }), draw: adds(1) },
+  heelflip: { name: "Heelflip", rarity: "common", kind: "flip", cost: less(1), points: same(8), symbols: sym({ flip: 1 }), draw: same(1) },
+  pop_shove_it: { name: "Pop Shove-It", rarity: "common", kind: "flip", cost: same(0), points: same(5), symbols: sym({ flip: 1 }), draw: adds(1) },
+  late_flip: { name: "Late Flip", rarity: "common", kind: "flip", cost: same(0), points: same(4), symbols: sym({ flip: 1 }, { flip: 2 }), draw: same(1) },
+  varial: { name: "Varial", rarity: "common", kind: "flip", cost: same(1), points: same(5), symbols: sym({ spin: 1, flip: 1 }, { spin: 1, flip: 2 }) },
+  pressure_flip: { name: "Pressure Flip", rarity: "common", kind: "flip", cost: same(1), points: same(8), symbols: sym({ flip: 1 }, { flip: 2 }), block: same(3) },
+  double_flip: { name: "Double Flip", rarity: "uncommon", kind: "flip", cost: same(2), points: same(16), symbols: sym({ flip: 2 }, { flip: 3 }) },
+  // 2026-12-20, LN650: 6.3's fix read 8 more a flip, a number alone; fixed, it costs nothing.
+  showboat: { name: "Showboat", rarity: "uncommon", kind: "flip", cost: less(1), points: same(3), symbols: sym({ flip: 1 }), reader: reads("otherFlips", "points", 5) },
+  hardflip: { name: "Hardflip", rarity: "uncommon", kind: "flip", cost: less(1), points: same(6), symbols: sym({ flip: 1, grind: 1 }), block: same(3) },
+  casper: { name: "Casper", rarity: "uncommon", kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1, hands: 1 }, { flip: 2, hands: 1 }) },
+  laser_flip: { name: "Laser Flip", rarity: "uncommon", kind: "flip", cost: less(2), points: same(12), symbols: sym({ flip: 2 }), draw: same(1) },
+  triple_flip: { name: "Triple Flip", rarity: "rare", kind: "flip", cost: less(3), points: same(24), symbols: sym({ flip: 3 }), draw: same(1) },
+
+  // ---- the readers 6.3 adds for the gods' road, the long ride and the mix (5.2): plain cards ----
+  // Owe It reads blessings held (the session arm: awake); fixed, it costs nothing.
+  owe_it: { name: "Owe It", rarity: "uncommon", kind: null, cost: less(1), points: same(3), symbols: sym({}), reader: reads("blessings", "points", 3) },
+  // Pay Them Back reads debts let go this run (draft-2's +5); fixed, it draws a card.
+  pay_them_back: { name: "Pay Them Back", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), reader: reads("debtsLetGo", "points", 6), draw: adds(1) },
+  // Long Way Round reads rides paid for on this line (draft-2's +4); fixed, it stays in her hand until the ride has paid.
+  long_way_round: { name: "Long Way Round", rarity: "uncommon", kind: null, cost: same(1), points: same(4), symbols: sym({}), reader: reads("paidRides", "points", 8), pocket: [false, true] },
+  // Lean On It adds half the Block of the grind tricks in the line (LN141, LN607); fixed, it costs nothing. 2026-12-20, the
+  // T4 r4 fixer: it read the Block she held, which the starter and the plain Bail Out give (promise 18, LN297).
+  lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(0), symbols: sym({}), reader: reads("grindBlock", "points", 0.5) },
 };
 
-/** A kind's line data, or null for a card the chassis words alone (Brace, Lockdown). */
+/** A card's line data by its key, or null for a card that carries none (it joins no line). */
 export function lineDataOf(key: CardKey): CardLine | null {
-  const k = KINDS[key];
-  if (k.trick === undefined && k.acts === undefined) return null;
+  const c = POOL[key];
+  if (c.points === undefined) return null;
   return {
     key,
-    trick: k.trick !== undefined,
-    kind: k.trick?.kind ?? null,
-    adds: k.trick === undefined ? [0, 0] : [k.trick.adds, k.trick.adds + F.adds],
-    ...(k.half === undefined ? {} : { half: k.half }),
-    ...(k.hold === undefined ? {} : { hold: k.hold }),
-    ...(k.reader === undefined ? {} : { reader: { count: k.reader.count, per: [k.reader.per, k.reader.per + F.per] } }),
-    ...(k.acts === undefined ? {} : { acts: k.acts }),
+    kind: c.kind,
+    points: c.points,
+    symbols: c.symbols ?? sym({}),
+    ...(c.reader === undefined ? {} : { reader: c.reader }),
+    ...(c.acts === undefined ? {} : { acts: c.acts }),
   };
 }
 
-/** A kind's chassis face at a tier: its cost, the line's operation for a trick, each act's, then core's, as its words read. */
+/** A card's face at a tier: its cost, the line's operation, each act's, then core's in the order its words read. */
 function faceAt(key: CardKey, tier: 0 | 1): CardFace {
-  const k = KINDS[key];
-  const chosen = { sel: "chosen" } as const;
+  const c = POOL[key];
   const ops: Op[] = [];
-  if (k.trick !== undefined) ops.push({ op: "mech", id: LINE, ev: "trick", n: k.trick.adds + (tier === 1 ? F.adds : 0) });
-  for (const act of k.acts ?? []) ops.push({ op: "mech", id: act === "owe" ? DEBT : LINE, ev: act, n: 1 });
-  if (k.block !== undefined) ops.push({ op: "block", amount: k.block[tier] });
-  if (k.energy !== undefined) ops.push({ op: "gainEnergy", n: k.energy });
-  if (k.draw !== undefined && k.draw[tier] > 0) ops.push({ op: "draw", n: k.draw[tier] });
-  if (k.status !== undefined) ops.push({ op: "applyStatus", status: ownStatus(STATUS[k.status]), stacks: 1, target: chosen });
-  return { cost: k.cost[tier], keywords: [], effect: ops };
+  const n = (by: ByTier<number> | undefined): number => by?.[tier] ?? 0;
+  if (c.points !== undefined) ops.push({ op: "mech", id: LINE, ev: "trick", n: c.points[tier] });
+  for (const act of c.acts ?? []) ops.push({ op: "mech", id: LINE, ev: act, n: 1 });
+  if (n(c.block) > 0) ops.push({ op: "block", amount: n(c.block) });
+  if (n(c.scry) > 0) ops.push({ op: "scry", n: n(c.scry) });
+  if (n(c.draw) > 0) ops.push({ op: "draw", n: n(c.draw) });
+  if (n(c.energy) > 0) ops.push({ op: "gainEnergy", n: n(c.energy) });
+  if (n(c.energyNext) > 0) ops.push({ op: "delay", effect: [{ op: "gainEnergy", n: n(c.energyNext) }] });
+  const keywords: Keyword[] = c.pocket?.[tier] === true ? ["pocket"] : [];
+  return { cost: c.cost[tier], keywords, effect: ops };
 }
 
-/** The card definition of a kind: both chassis faces, and its line data. A trick is an attack; the rest are skills. */
+/** A card's definition: both faces, its rarity and its line data. A card that joins the line is an attack; the rest are skills. */
 export function cardDefOf(key: CardKey): ActionCardDef {
-  const k = KINDS[key];
+  const c = POOL[key];
   const data = lineDataOf(key);
   return {
     id: card(key),
-    name: k.name,
-    rarity: k.rarity,
-    archetype: k.rarity === "starter" ? "starter" : "neutral",
-    type: k.trick !== undefined ? "attack" : "skill",
+    name: c.name,
+    rarity: c.rarity,
+    archetype: c.rarity === "starter" ? "starter" : "neutral",
+    type: data === null ? "skill" : "attack",
     symbols: [],
     base: faceAt(key, 0),
     upgraded: faceAt(key, 1),
     ...(data === null ? {} : { mech: { [LINE]: data } }),
-  } as ActionCardDef;
+  };
 }
 
-/** Every card the probe pack deals. */
+/** Every card the pack deals, in content/keys.ts's order. */
 export const CARD_DEFS: readonly ActionCardDef[] = CARD_KEYS.map(cardDefOf);

@@ -11,7 +11,7 @@ import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty } from "./off-duty.ts";
-import { foundTier, gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { foundTier, gainGold, giveRelic, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -33,17 +33,25 @@ export function removalPrice(game: Game, run: RunState): number {
 /**
  * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
  * half price), 3 relics, one removal. Card rarities follow a normal case's
- * offer odds (rule 123) without pity; relics are any non-boss relic not owned.
+ * offer odds (rule 123) without pity, or the odds `fence.odds` names; relics are
+ * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
+ * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
+ * the rest from the reward pool, which never holds them.
  */
 export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
-  const pool = rewardCards(game);
+  const odds = eco.offerOdds[eco.fence.odds ?? "normal"];
+  const fromReward = eco.fence.cards - (eco.fence.shopOnly ?? 0);
+  if (fromReward < 0 || fromReward > eco.fence.cards) throw new Error(`fence.shopOnly is ${eco.fence.shopOnly}: from 0 to the stock's ${eco.fence.cards} cards`);
+  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
   const cards: FenceStock["cards"] = [];
   for (let i = 0; i < eco.fence.cards; i++) {
-    const left = pool.filter((c) => !cards.some((s) => s.offer.card === c.id));
-    if (left.length === 0) break;
-    const rarity = rollRarity(eco.offerOdds.normal, 0, rollBelow(run.seed, key, 2 * i, 10000));
+    // A slot whose pool is spent stays empty, so a shop-only slot never sells a reward card and the stock never
+    // grows past `cards`.
+    const left = pools[i < fromReward ? "reward" : "shopOnly"].filter((c) => !cards.some((s) => s.offer.card === c.id));
+    if (left.length === 0) continue;
+    const rarity = rollRarity(odds, 0, rollBelow(run.seed, key, 2 * i, 10000));
     const ofRarity = left.filter((c) => c.rarity === rarity);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;

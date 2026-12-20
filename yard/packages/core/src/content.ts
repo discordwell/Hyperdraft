@@ -54,6 +54,13 @@ type CardCommon = {
    * thinned only the four cards left). Absent: the shop may take it.
    */
   readonly kept?: true;
+  /**
+   * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
+   * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts
+   * `rewardCards`), and the shop stocks `Economy.fence.shopOnly` of such cards (run/fence.ts). Absent: the card is
+   * offered as its rarity says, at the shop and after fights alike.
+   */
+  readonly shopOnly?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -659,10 +666,24 @@ export type Economy = {
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
   readonly gold: { readonly normal: number; readonly elite: number; readonly boss: number }; // 15, 30, 100 (rule 100)
+  /**
+   * How far a fight's gold strays from `gold`, each way, by tier (ask only-skating T3-coin-shop; LN540, "we should be
+   * like spire and be a bit random"): a won fight pays a whole number from `gold - spread` to `gold + spread`, each as
+   * likely, drawn on the fight's own stream (rngKeys.gold); `goldRange` is the range a screen says.
+   * Absent: every fight pays `gold` exactly. `gold` stays the middle, so a reader of one number (the wiki, the sims'
+   * pay) reads the range's mean.
+   */
+  readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
-  readonly fence: { readonly cards: number; readonly relics: number; readonly halfPrice: number }; // 6, 3, 1 (rule 126)
+  /**
+   * Rule 126's stock: `cards` cards, `relics` relics, `halfPrice` of the cards at half price. `shopOnly` (ask only-skating
+   * T3-coin-shop, LN538): how many of the `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`),
+   * the last slots of the stock; absent, none. `odds`: the offer odds (`offerOdds`) the stock's rarities are rolled at;
+   * absent, a normal fight's (only-skating's shop sells at a hard fight's odds, its mechanic synthesis 2.11).
+   */
+  readonly fence: { readonly cards: number; readonly relics: number; readonly halfPrice: number; readonly shopOnly?: number; readonly odds?: "normal" | "elite" }; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
@@ -702,6 +723,19 @@ export type Economy = {
  * change through `withTuning` (rules.ts). The engine reads each one wherever
  * its rule applies; the content's values are the defaults.
  */
+/**
+ * Rule 100: what a won fight of this tier pays, as a range (`Economy.goldSpread`; ask only-skating T3-coin-shop, LN540):
+ * one number, `lo` equal to `hi`, where the game sets no spread. The fight draws its gold with run/rewards.ts `caseGold`,
+ * and a screen that says a fight's pay before the fight says this range. Throws for a spread that is not a whole number
+ * from 0 to the tier's gold, which would pay a fraction or take gold.
+ */
+export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+  const mid = eco.gold[tier];
+  const spread = eco.goldSpread?.[tier] ?? 0;
+  if (!Number.isSafeInteger(spread) || spread < 0 || spread > mid) throw new Error(`goldSpread.${tier} is ${spread}: a whole number from 0 to ${mid}, the tier's gold`);
+  return { lo: mid - spread, hi: mid + spread };
+}
+
 export type Tuning = {
   /**
    * Whose a damage-over-time tick is (ask delve A3-tick-credit): absent, a tick names no source (the first game's play);

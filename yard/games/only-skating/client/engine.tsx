@@ -3,10 +3,11 @@
 // holder of the state; everything here is a function of it. The shell records the run itself, from the setup and the
 // action keys (packages/shell/src/session/record.ts), so a game's engine carries no recorder.
 //
-// Only Skating's (T7 r1, unit engine, 2026-12-14; the contract is shape.tsx): the client template's engine with the
-// pack's state, actions and keys unwrapped, so a landing (`endTurn:land:<uid>`) and a ride (`endTurn:ride`) are the
-// pack's own ends of the turn and every one is offered. The observation is the pack's, with each end of the turn open
-// now priced by its own step (`turn`) and the run's debts beside it (`owed`; turn.tsx). Every file is .tsx so the
+// Only Skating's (T7 r1, unit engine, 2026-12-14; T4 r4 unit client, 2026-12-20; the contract is shape.tsx): the client
+// template's engine with the pack's state, actions and keys unwrapped, so a landing (`endTurn:land:<uid>`), a ride
+// (`endTurn:ride`) and the Last Park's skate (`endTurn:skate:<uid>`) are the pack's own ends of the turn and every one is
+// offered. The observation is the pack's, with each end of the turn open now priced by its own step (`turn`), the run's
+// gods (`gods`) and the tricks the Wrights hold (`seized`) beside it (turn.tsx). Every file is .tsx so the
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Profile } from "../../../packages/core/src/index.ts";
@@ -15,7 +16,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { Shape } from "./shape.tsx";
-import { owedOf, turnIn } from "./turn.tsx";
+import { godsIn, seizedOf, turnIn } from "./turn.tsx";
 
 export type { Local, Model, Msg, Shape } from "./shape.tsx";
 
@@ -63,7 +64,7 @@ export const engine: Engine<Shape> = {
   observe: (state) => {
     const g = played(state);
     const obs = observe(g, state);
-    return { ...obs, turn: turnIn(g, state, obs), owed: owedOf(state) };
+    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
@@ -85,7 +86,7 @@ export const engine: Engine<Shape> = {
   },
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (WORDS.md rule 7): an end of the turn by
-  // the pack's own name for it ("Land on Trooper 2 for 12", "Ride on"), any other by protocol `spokenName`.
+  // the pack's own name for it, any other by protocol `spokenName`.
   name: (obs, key) => obs.endTurnNames?.[key] ?? spokenName(obs, key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
