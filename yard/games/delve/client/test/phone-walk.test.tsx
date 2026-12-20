@@ -15,7 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { frames, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Layer } from "../peek.tsx";
-import { KEPT_LIVE, inertBeside } from "../peek.tsx";
+import { KEPT_LIVE, holdsClick, inertBeside } from "../peek.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 
 const frame = (id: string): { readonly save: DelveState; readonly tags: readonly string[] } => {
@@ -164,5 +164,17 @@ describe("a sheet over the whole box (delve-merge)", () => {
     expect([page, drawer, already, tip, sheet].map((l) => l.hasAttribute("inert"))).toEqual([true, true, true, false, false]);
     live();
     expect([page, drawer, already, tip, sheet].map((l) => l.hasAttribute("inert"))).toEqual([false, false, true, false, false]);
+  });
+});
+
+describe("the click after a hold (delve-merge)", () => {
+  // Regression (2026-12-20, by touch in Chromium and WebKit at 844 by 390): after a hold on a laid card on the fight, whose
+  // release clicks nothing, the sheet's close shut it only at its second tap; the first was taken for the hold's release.
+  it("takes only a click on the held card for the hold's release on a phone; a click in its sheet is the sheet's", () => {
+    expect(holdsClick(true, true, true)).toBe(true);
+    expect(holdsClick(true, true, false)).toBe(false);
+    expect(holdsClick(false, true, true)).toBe(false);
+    // The desk's as the lane has it: any click through the card's wrapper after a hold.
+    expect(holdsClick(true, false, false)).toBe(true);
   });
 });

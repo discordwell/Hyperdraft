@@ -82,6 +82,17 @@ export function inertBeside(layers: readonly Layer[], sheet: Layer): () => void 
   return () => made.forEach((el) => el.removeAttribute("inert"));
 }
 
+/**
+ * Whether a click is the release of the hold that opened the peek, which clicks nothing (`pressed`: a hold opened it, and
+ * no click has been taken since). On a phone only a click on the card itself is: the sheet the hold opened is drawn
+ * through a portal, so React passes its clicks by the card's wrapper too, and where the release clicked nothing (a laid
+ * card on the fight) the sheet's close took the next tap for the release (delve-merge, 2026-12-20: after a hold on a laid
+ * card, the close shut the sheet only at its second tap, in Chromium and WebKit). The desk's is as the lane has it.
+ */
+export function holdsClick(pressed: boolean, phone: boolean, onCard: boolean): boolean {
+  return pressed && (!phone || onCard);
+}
+
 /** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
 type At = { readonly x: number; readonly y: number; readonly side: PeekSide; readonly host: HTMLElement; readonly rel: Rel };
 
@@ -388,7 +399,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
   };
   const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
-    if (!pressed.current) return;
+    if (!holdsClick(pressed.current, phone, wrap.current?.contains(e.target as Node) ?? false)) return;
     pressed.current = false;
     e.stopPropagation();
     e.preventDefault();
