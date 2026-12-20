@@ -18,9 +18,9 @@
 //   explanation); the page opens over the game (`screen.wiki-not-over`), is its own (`screen.wiki-other`), closes
 //   (`screen.wiki-no-close`), and closing returns to the same moment, the same view and revision, page and layer
 //   (`screen.wiki-moment-lost`); none reached is `screen.wiki-unreached`;
-// - the census, every frame: what looks like it means something and carries neither mark, a card face, a glyph or an
-//   image, anything with a title or an aria-label, with no explanation either, in the game's regions
-//   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so is an anchor of words that is no control
+// - the census, every frame: what looks like it means something and carries neither mark, a card face, a glyph,
+//   anything with a title or an aria-label, with no explanation either, in the game's regions
+//   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so is a named picture, or an anchor of words that is no control
 //   and carries no mark where its words name a page the build's wiki file holds (a foe's plate named as its page is, with
 //   no `PlateModel.page`); one whose words name no page explains itself on a hover and has no page to open: those are
 //   listed once, `screen.thing-no-page`, a plain finding. A game cannot pass by marking nothing: one whose pages mark no
@@ -48,20 +48,23 @@ export function pageNamed(name: string, titles: Readonly<Record<string, string>>
 
 /**
  * The census: each thing that carries no mark, once, at the first frame that draws it, with how many frames draw it.
- * A card face, a glyph, a picture or a label with no mark and no explanation is a fault. An anchor of words with no mark
- * explains itself (a hover shows it): it is a fault where its words name a page the wiki file holds (`titles`, page id to
- * title), which no click on it reaches, and else is listed in `alone` (no page to reach: the wiki holds none of it).
+ * A card face, a glyph or a label with no mark and no explanation is a fault. A named picture is one where its name names
+ * a page the wiki file holds (`titles`, page id to title), and else is art with no page of its own. An anchor of words
+ * with no mark explains itself (a hover shows it): it is a fault where its words name a page the wiki file holds, which
+ * no click on it reaches, and else is listed in `alone` (no page to reach: the wiki holds none of it).
  */
 export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[], titles: Readonly<Record<string, string>> = {}): { readonly faults: Fault[]; readonly alone: readonly string[] } {
   const found = new Map<string, { fault: Fault; n: number }>();
   const alone = new Set<string>();
   for (const f of frames)
     for (const u of f.marks.unmarked) {
-      const page = u.what === "explained" ? pageNamed(u.name, titles) : null;
+      const page = u.what === "explained" || u.what === "image" ? pageNamed(u.name, titles) : null;
       if (u.what === "explained" && page === null) {
         alone.add(u.name.replace(/\d+/g, "#"));
         continue;
       }
+      // A picture named by no page (the title's, an ending's art) is legitimately without one (harness-words, 2026-12-20).
+      if (u.what === "image" && page === null) continue;
       const key = `${u.what}\u0000${u.name.replace(/\d+/g, "#")}`;
       const had = found.get(key);
       if (had !== undefined) {

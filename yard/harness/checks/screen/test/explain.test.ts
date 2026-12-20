@@ -245,4 +245,13 @@ describe("the parts", () => {
     expect(pageNamed("Block 5", { "t:block": "Block" })).toBe("t:block");
     expect(pageNamed("Remove a card: 75 gold", { "t:block": "Block" })).toBeNull();
   });
+
+  // Regression (harness-words, 2026-12-20): last-train's title picture, named the game's title, was called a thing with no
+  // mark; a picture with no page of its own (a title, an ending's art) is legitimately without one.
+  it("reads a named picture as a fault only where its name names a page the wiki file holds", () => {
+    const frames = [{ frame: "title", kind: "title", marks: { unmarked: [{ what: "image", name: "Last Train", region: "title" }, { what: "image", name: "Scaffold Dummy", region: "fight" }] } }] as never;
+    const got = unmarkedThings(frames, { "e:scaffold_dummy": "Scaffold Dummy" });
+    expect(got.faults.map((f) => f.message)).toEqual([expect.stringMatching(/^an image "Scaffold Dummy" in fight .*\(e:scaffold_dummy/)]);
+    expect(got.alone).toEqual([]);
+  });
 });

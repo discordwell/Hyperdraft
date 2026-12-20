@@ -167,15 +167,18 @@ export function collectMarks(): MarksRead {
   const free = (el: Element): boolean => el.closest(OFF) === null && el.closest(MARK) === null && shown(el);
   // A card offered is marked by its offer (`data-pick`): its held explanation is the way to its page (GRAMMAR rules 6, 7).
   for (const el of app.querySelectorAll("[data-card]")) if (free(el) && el.closest("[data-pick]") === null) count("card", el.getAttribute("data-card") ?? "", el);
-  // A glyph or a picture in an anchor of words is the anchor's part: the anchor is counted, once.
+  // A glyph or a picture in an anchor of words is the anchor's part: the anchor is counted, once. So is one in a named
+  // picture (a `role=img` with a label, as a rest's "Healed 15" round its glyph and its number): the picture is counted.
   for (const el of app.querySelectorAll("svg[data-glyph], img, [role=img]")) {
     if (!free(el) || el.closest("[data-card]") !== null || el.closest(ACTING) !== null || el.closest("[data-tip]") !== null) continue;
+    if (el.parentElement?.closest("[role=img][aria-label], [role=img][title]") != null) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
     // A picture says something where it is named (its alt, title or label); one with none is the page's art.
     const named = el.getAttribute("aria-label") || el.getAttribute("alt") || el.getAttribute("title") || "";
-    if (el.tagName === "IMG" && named === "") continue;
-    count(el.tagName === "IMG" ? "image" : "glyph", el.getAttribute("data-glyph") ?? named, el);
+    const glyph = el.getAttribute("data-glyph");
+    if (glyph === null && named === "") continue;
+    count(glyph === null ? "image" : "glyph", glyph ?? named, el);
   }
   // An anchor or a label round a mark is the mark's: what it holds says what it means. A label round a control, or of a
   // set of controls (a radio group, a tab list), is the control's; a label in a card face or an anchor of words is theirs.

@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import { emptyPoint, faultLines, rightClickHolds } from "../explain.ts";
 import { clearPoint } from "../explain-finger.ts";
+import { collectMarks } from "../marks.ts";
 
 test.use({ viewport: { width: 1000, height: 700 } });
 
@@ -78,4 +79,20 @@ test("a finger's place where nothing is stands clear of a held explanation by it
   const off = Math.max(250 - at!.x, at!.x - 550, 150 - at!.y, at!.y - 550);
   expect(off).toBeGreaterThanOrEqual(24);
   expect(await emptyPoint(page)).not.toBeNull();
+});
+
+// The census (marks.ts `collectMarks`): a glyph in a named picture is the picture's part, and a named picture is a
+// picture, however drawn. Regression (harness-words, 2026-12-20): the scaffold's rest, a `role=img` "Healed 15" round its
+// glyph and its number, was counted twice, as two glyphs.
+test("the census counts a named picture once, as a picture, and not the glyph inside it", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <div data-region="rest"><span role="img" aria-label="Healed 15" style="display:inline-flex"><svg data-glyph="rest" width="64" height="64"><rect width="64" height="64"/></svg><span>+15</span></span></div>
+    <div data-region="title"><img alt="Last Train" width="200" height="80" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+    <div data-region="ahead"><svg data-glyph="last" width="24" height="24"><circle cx="12" cy="12" r="10"/></svg><span>Day 5: The Boss</span></div>
+  </body>`);
+  expect((await page.evaluate(collectMarks)).unmarked).toEqual([
+    { what: "image", name: "Healed 15", region: "rest" },
+    { what: "image", name: "Last Train", region: "title" },
+    { what: "glyph", name: "last", region: "ahead" },
+  ]);
 });
