@@ -34,7 +34,7 @@ import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { DIRECTOR, SMUDGE } from "./skin/cast.ts";
+import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
 import { Theatre } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -464,7 +464,45 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
   [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.2, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
+  // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
+  // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
+  ...actThings({
+    beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
+    beast_shoes: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
+    beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
+    beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
+    beast_old_wing: [0.95, PALETTE.grey, PALETTE.sage, PALETTE.teal],
+    beast_a2_security: [0.72, PALETTE.night, PALETTE.doorDark, PALETTE.steel],
+    beast_a2_clerk: [0.6, PALETTE.steel, PALETTE.steelDark, PALETTE.teal],
+    beast_a2_typewriter: [0.35, PALETTE.green, PALETTE.hedge, PALETTE.cream],
+    beast_a2_lab_rat: [0.3, PALETTE.paper, PALETTE.lilac, PALETTE.door],
+    beast_a2_specimen: [0.3, PALETTE.tileLight, PALETTE.tile, PALETTE.nightLight],
+    beast_a2_masked: [0.74, PALETTE.steel, PALETTE.sage, PALETTE.pool],
+    beast_a2_head: [0.8, PALETTE.grey, PALETTE.night, PALETTE.green],
+    beast_a2_vents: [0.9, PALETTE.tile, PALETTE.teal, PALETTE.nightLight],
+    beast_a2_white: [0.85, PALETTE.paper, PALETTE.steel, PALETTE.nightLight],
+    beast_a2_quiet: [0.6, PALETTE.lilac, PALETTE.steel, PALETTE.teal],
+    beast_a2_copier: [0.7, PALETTE.cream, PALETTE.door, PALETTE.pool],
+    beast_a2_copy: [0.95, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
+    beast_a2_choir: [1.0, PALETTE.creamLight, PALETTE.lilac, PALETTE.nightLight],
+    beast_a2_captain: [0.8, PALETTE.teal, PALETTE.steel, PALETTE.cream],
+    beast_a3_crawler: [0.3, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
+    beast_a3_big_moth: [0.9, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
+    beast_a3_storm_arm: [0.9, PALETTE.grey, PALETTE.door, PALETTE.tile],
+    beast_a3_gate_guard: [0.72, PALETTE.hedge, PALETTE.door, PALETTE.steel],
+    beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
+    beast_a3_pole: [1.1, PALETTE.grey, PALETTE.steel, PALETTE.tile],
+    beast_a3_van: [0.7, PALETTE.creamLight, PALETTE.door, PALETTE.pool],
+    beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],
+    beast_a3_fog: [0.7, PALETTE.paper, PALETTE.grey, PALETTE.floorLight],
+  }),
 };
+
+/** The acts' things' looks, each `[height beside the Beast, main ink, second, accent]`, drawn as heaps on the 2D stage. */
+function actThings(rows: Readonly<Record<string, readonly [number, string, string, string]>>): Readonly<Record<string, FigureLook>> {
+  return Object.fromEntries(Object.entries(rows).map(([id, [scale, main, second, accent]]) => [id, { family: "heap", scale, main, second, accent }] as const));
+}
 
 /** A figure's look by its key: a fallen person's by role, its art id's own, else a heap of its key's hash. */
 function lookOf(key: string): FigureLook {
@@ -1356,6 +1394,9 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE };
 
+/** The figure a case's Scene that acts stands as, by its name: the Porter holding the front gate (content/act3). */
+export const SCENE_ART: Readonly<Record<string, string>> = { "The Porter": PORTER };
+
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
 const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3" };
 
@@ -1487,10 +1528,16 @@ const CARD_FINAL: Readonly<Record<string, string>> = {
  */
 export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {};
 
+/**
+ * Act 3's things the style painted before the pool named them, by the key behind `beast_`: each draws the style's figure
+ * under the style's id, its kept pictures on the 2D stage and its own figure in the 3D cast (ask A4-act3-cast).
+ */
+export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
+
 export const look: Look = {
   figureArt: (enemy) => {
     const key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
-    const own = (THING_ART as Readonly<Record<string, string>>)[key];
+    const own = (THING_ART as Readonly<Record<string, string>>)[key] ?? STYLE_ART[key];
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;

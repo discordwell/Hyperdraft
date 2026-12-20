@@ -27,13 +27,13 @@ const FIGURES: Readonly<Record<string, Build>> = { ...ACT_ONE_FIGURES, ...ACT_TW
  * where the cast has no figure of its own for it and builds the stand-in.
  */
 export function castKind(key: string): string | null {
-  const kind = castKind(key) ?? 'stand_in';
+  const id = key.replace(/^enemy\//, '').replace(/^beast_/, '');
+  const kind = aliases[id] ?? id;
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
 
 export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
-  const id = key.replace(/^enemy\//, '').replace(/^beast_/, '');
-  const kind = aliases[id] ?? id;
+  const kind = castKind(key) ?? 'stand_in';
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
   root.add(rig);
@@ -534,8 +534,19 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
 /** The art key SCP-3125 stands as, on the 2D stage and here. */
 export const SMUDGE = 'enemy/scp_3125';
 
-/** The art key the Director stands as (client/art.tsx draws her in code; skin/theatre.tsx builds the Hall Monitor's rig). */
+/** The art key the Director stands as (client/art.tsx draws her in code; skin/act2.ts builds her). */
 export const DIRECTOR = 'enemy/beast_director';
+
+/** The art key the Porter stands as, the front gate's Scene (the style's `villain`; skin/act3.ts builds him). */
+export const PORTER = 'enemy/villain';
+
+/**
+ * Which figure the 3D stage builds for a key (skin/theatre.tsx `cast`): a fallen person, SCP-3125's smudge, a kind of the
+ * cast (`castKind`), or null where the cast has no figure of its own for it and builds the stand-in.
+ */
+export function figureOf(key: string): string | null {
+  return key.startsWith('fallen/') ? 'fallen' : key === SMUDGE ? 'smudge' : castKind(key);
+}
 
 export function makeSmudge(key: string): { root: THREE.Group; animate: Motion } {
   const root = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group();
