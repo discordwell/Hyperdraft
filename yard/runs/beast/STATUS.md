@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
-| W1 | ready | 1 | first |  |  |  |  |
+| W1 | running | 1 | first |  |  |  |  |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
