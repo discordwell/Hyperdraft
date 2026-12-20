@@ -319,6 +319,21 @@ describe("the act's page on a phone", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  // T7 r5 integrator: the phone run stopped on the map read the key's four party faces as anchors of words at 20 by 20,
+  // under the press floor; on a phone they are pictures, and the key's words and each stop's say the rest.
+  it("anchors no words on the key's party faces, which are pictures on a phone", () => {
+    const f = frames.find((x) => x.id === "run")!;
+    const { html } = phoneMarkup(f.save as GameState, [844, 390], null);
+    const key = html.slice(html.indexOf('data-region="map-key"'));
+    expect(key.length).toBeGreaterThan(0);
+    const faces = [...key.matchAll(/<span([^>]*)><svg[^>]*data-glyph="face-[^"]+"/g)].map((m) => m[1]!);
+    expect(faces.length).toBeGreaterThan(0);
+    for (const attrs of faces) {
+      expect(attrs).toContain('aria-hidden="true"');
+      expect(attrs).not.toContain("data-tip");
+    }
+  });
+
   it("draws the act's page in a box that scrolls both ways on the run page and in the map's drawer", () => {
     const f = frames.find((x) => x.id === "run")!;
     for (const drawer of [null, "map"] as const) {

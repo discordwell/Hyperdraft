@@ -21,6 +21,7 @@ import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -397,12 +398,17 @@ function KeyItem(props: { readonly glyph: string; readonly word: string; readonl
   );
 }
 
-/** A party's face in the key, its party named when pointed at (packet 7: the key names each party face it draws). */
+/**
+ * A party's face in the key, its party named when pointed at (packet 7: the key names each party face it draws). On a
+ * phone it is the picture alone: four faces side by side leave no finger's press room each (the phone run read them at
+ * 20 by 20 against the press floor; T7 r5 integrator), and each fight's stop names its party when held.
+ */
 function KeyFace(props: { readonly glyph: string }) {
   const party = (Object.keys(parties) as PartyId[]).find((p) => partyGlyph(p) === props.glyph) ?? null;
   const tip = useTip({ title: party === null ? props.glyph : partyName(party), line: party === null ? "" : `A fight against ${parties[party].name}.` }, { focusable: false });
+  const phone = useForm() === "phone";
   return (
-    <span {...tip} style={{ display: "inline-flex" }}>
+    <span {...(phone ? { "aria-hidden": true } : tip)} style={{ display: "inline-flex" }}>
       <Glyph name={props.glyph} size={20} />
     </span>
   );
