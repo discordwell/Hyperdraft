@@ -671,11 +671,13 @@ function stopModulePays(game: Game, rules: MapRules, act: ActNo, s: MapStop, kas
 /** What a stop holds and pays, in words. */
 function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<MapStopView, "says" | "pays" | "modules"> {
   if (s.kind === LAST_STOP) {
-    // Rule 102 (LN541, 2026-12-19): the last act's boss wins the run and pays nothing (rewards.ts `closeCase`), as Spire's
-    // Act 3 boss gives nothing; its stop promises nothing. It had said its tier's gold, relic and card.
-    if (isLastAct(game, { ...run, act: run.map?.act ?? run.act })) return { says: "", pays: { gold: 0, relic: false, card: false, takes: [] } };
     const boss = caseDef(game.content, bossCase(game, run));
     const modules = modulePays(game, boss.id);
+    // Rule 102 (LN541, 2026-12-19): the last act's boss wins the run and pays none of the chassis's rewards (rewards.ts
+    // `closeCase`), as Spire's Act 3 boss gives nothing; its stop promises none. It had said its tier's gold, relic and
+    // card. A module's pay is still paid (encounter.ts runs `runFightClose` before the case closes), so it is still said.
+    if (isLastAct(game, { ...run, act: run.map?.act ?? run.act }))
+      return { says: andList(modules.map((m) => m.words)), pays: { gold: 0, relic: false, card: false, takes: [] }, ...(modules.length === 0 ? {} : { modules }) };
     return { says: rewardText(game, run, boss, false, modules.map((m) => m.words)), pays: rewardOf(game, run, boss, false), ...(modules.length === 0 ? {} : { modules }) };
   }
   const d = rules.kinds[s.kind]!;
