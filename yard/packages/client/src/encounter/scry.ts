@@ -255,13 +255,15 @@ export function gapAt(g: ScryGeometry, kept: number, x: number, y: number): numb
 
 /** The discard tray, inside the panel: right of the row, as tall as the rows. */
 /** Where the tray's cards stand inside it: their size, the first one's top and how far each next one stands under it. */
-export type TrayStack = { readonly card: { readonly w: number; readonly h: number }; readonly first: number; readonly step: number };
+/** The tray's cards: their size, the first one's top in the tray, and how far each next one stands lower and right. */
+export type TrayStack = { readonly card: { readonly w: number; readonly h: number }; readonly first: number; readonly step: number; readonly dx: number };
 
 /**
  * The tray's cards: a stack of faces under its glyph and count, each next a little lower, the last on top. On a phone
  * the faces are as large as the room under the count to the panel's foot holds, and the stack never climbs: each card
- * stands where the one before it stood or lower. Regression (unit hermark-phone, verify r2): at 750 by 340 a face the
- * tray's width was 134 tall in a tray 102 tall, so with two sent the stack rose over the panel's head and lay over DONE.
+ * stands where the one before it stood or lower, and to its right while the tray's width has room, so each card under
+ * the last still shows its edge. Regression (unit hermark-phone, verify r2): at 750 by 340 a face the tray's width was
+ * 134 tall in a tray 102 tall, so with two sent the stack rose over the panel's head and lay over DONE.
  */
 export function trayStack(g: ScryGeometry, n: number, phone = false): TrayStack {
   const tray = trayRect(g);
@@ -271,11 +273,13 @@ export function trayStack(g: ScryGeometry, n: number, phone = false): TrayStack 
     const room = g.panel.h - tray.y - first - 4;
     const h = Math.min(Math.round((tray.w - 16) * ratio), room);
     const card = { w: Math.round(h / ratio), h };
-    return { card, first, step: n <= 1 ? 0 : Math.max(0, Math.min(h * 0.36, (room - h) / (n - 1))) };
+    const step = n <= 1 ? 0 : Math.max(0, Math.min(h * 0.36, (room - h) / (n - 1)));
+    const dx = n <= 1 ? 0 : Math.max(0, Math.min(card.w * 0.6, (tray.w - 16 - card.w) / (n - 1)));
+    return { card, first, step, dx };
   }
   const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * ratio) };
   const step = n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1));
-  return { card, first, step };
+  return { card, first, step, dx: 0 };
 }
 
 export function trayRect(g: ScryGeometry): Rect {

@@ -173,7 +173,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         {markerRect !== null && <div data-scry-marker="true" aria-hidden="true" style={at(markerRect, { background: "var(--spot)", pointerEvents: "none" })} />}
         <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={() => tapTray(null)}>
           {a.out.map((uid, i) => (
-            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
+            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8 + i * stack.dx, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
               <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} typeWord={false} textFloor={floor} />
             </div>
           ))}

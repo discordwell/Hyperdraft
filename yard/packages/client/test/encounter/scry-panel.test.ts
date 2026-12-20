@@ -129,11 +129,14 @@ describe("the scry panel's geometry", () => {
             const tray = trayRect(g);
             for (let n = 1; n <= shown; n++) {
               const s = trayStack(g, n, true);
+              // Each card under the last shows its edge, where the tray has room for one.
+              if (n > 1 && s.card.w < tray.w - 16) expect(s.step + s.dx, `${n} of ${shown} sent at ${w}x${h}: one over another`).toBeGreaterThan(0);
               for (let i = 0; i < n; i++) {
                 const top = tray.y + s.first + i * s.step;
                 const at = `${n} of ${shown} sent, card ${i}, at ${w}x${h}`;
                 expect(top, `under the tray's top: ${at}`).toBeGreaterThanOrEqual(tray.y + 30);
                 expect(top + s.card.h, `inside the panel: ${at}`).toBeLessThanOrEqual(g.panel.h);
+                expect(8 + i * s.dx + s.card.w, `inside the tray's width: ${at}`).toBeLessThanOrEqual(tray.w - 8 + 0.01);
                 // A press as large as the row's cards are, and a tap's size where they are.
                 expect(Math.min(s.card.w, s.card.h), `a press: ${at}`).toBeGreaterThanOrEqual(Math.min(44, g.card.w) - 1);
               }
@@ -148,7 +151,7 @@ describe("the scry panel's geometry", () => {
     const tray = trayRect(g);
     for (let n = 1; n <= 5; n++) {
       const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * (g.card.h / g.card.w)) };
-      expect(trayStack(g, n)).toEqual({ card, first: 34, step: n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1)) });
+      expect(trayStack(g, n)).toEqual({ card, first: 34, step: n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1)), dx: 0 });
     }
   });
 
