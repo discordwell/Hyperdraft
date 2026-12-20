@@ -46,12 +46,37 @@ function termFinders(p: AskPage, terms: CompiledTerms | null): RegExp[] {
   return [new RegExp(`(?<![\\p{L}\\p{N}])${escape(p.title)}s?(?![\\p{L}\\p{N}])`, "iu")];
 }
 
-/** The score of one page for a question; 0 is no match. */
-export function scorePage(q: string, qTokens: readonly string[], p: AskPage, terms: CompiledTerms | null): number {
+/** Where a question says something: a span of it. */
+type Span = { readonly start: number; readonly end: number };
+
+const anyCase = (re: RegExp, flags: string): RegExp => new RegExp(re.source, flags);
+
+/**
+ * Where a question names a thing whole, in any case: a card's, trophy's or foe's title, or a name the game's terms read
+ * first. Read in one pass beside the terms, as the matcher marks words (packages/wiki/src/match.ts `findHits`): a term's
+ * word inside a name is the name's, and a name that is a term's word whole is the term.
+ */
+function namedSpans(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): Span[] {
+  const things = [...pages.filter((p) => p.kind === "card" || p.kind === "trophy" || p.kind === "foe").map((p) => p.title), ...(terms?.names ?? []).map((n) => n.thing)];
+  const items = [
+    ...pages.filter((p) => p.kind === "term").map((p) => ({ name: false, matchers: termFinders(p, terms).map((re) => anyCase(re, "giu")) })),
+    ...[...new Set(things.map((n) => n.trim()))].filter((n) => n !== "").map((n) => ({ name: true, matchers: nameMatchers(n).map((re) => anyCase(re, "gi")) })),
+  ];
+  return findHits(items, q).filter((h) => h.term.name);
+}
+
+/**
+ * The score of one page for a question; 0 is no match. A term counts where the question says it outside every name in
+ * `named` (namedSpans).
+ * Regression (shell-mend, 2026-12-20): "what does Break Guard do" was answered with the term Guard, "Behind the Wall"
+ * with wall, bench-wiki's "Scaffold Guard" with the guard term: a term's word inside a name scored over the name.
+ */
+export function scorePage(q: string, qTokens: readonly string[], p: AskPage, terms: CompiledTerms | null, named: readonly Span[] = []): number {
   let score = 0;
   if (p.kind === "term") {
+    const outside = (m: RegExpExecArray) => named.every((s) => m.index + m[0].length <= s.start || m.index >= s.end);
     const hit = termFinders(p, terms)
-      .map((re) => q.match(re)?.[0].length ?? 0)
+      .flatMap((re) => [...q.matchAll(anyCase(re, "giu"))].filter(outside).map((m) => m[0].length))
       .reduce((a, b) => Math.max(a, b), 0);
     if (hit > 0) score += 10_000 + hit;
   }
@@ -68,8 +93,9 @@ export function scorePage(q: string, qTokens: readonly string[], p: AskPage, ter
 /** The pages ranked for a question, best first; none that match nothing. */
 export function rankPages(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
   const qTokens = tokensOf(q);
+  const named = namedSpans(q, pages, terms);
   return pages
-    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms) }))
+    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.p);
