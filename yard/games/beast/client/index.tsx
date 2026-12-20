@@ -188,8 +188,16 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
   audio,
   hooks: null,
-  // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears.
-  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o) },
+  // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
+  // and says where the kept cards go.
+  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
 };
+
+/**
+ * The look's line: the cards kept wait on top for the next hand, as a card put back does (cage.put-back), so a card's
+ * draw after the look (Sneak Peek's own) takes from under them. Regression (the check of the look, 2026-12-20): the
+ * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
+ */
+export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
 export default defineGame<Shape>(clientWith(DRESS));

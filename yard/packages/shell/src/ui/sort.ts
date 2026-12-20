@@ -4,11 +4,12 @@
 // The look is core's `scry` operation and its one pending choice, `scryPlace` (packages/core/src/engine/scry.ts): it
 // shows the cards on top of the draw pile at once and takes one answer, the cards to keep, front first; each card left
 // out is discarded. Every game on the chassis raises it with no code of its own, and this file reads it off the
-// observation by its shape alone, so the shell draws it for any such game (a game whose observation is not the
-// chassis's has no look here). The answer is core's key, `scryPlace:` and the kept cards' uids in order, which the
-// engine's step takes for any arrangement of the cards shown (core actions.ts `ActionKey`), listed or not.
+// chassis's observation by its shape alone, so the shell draws it for any such game: a game whose observation wraps the
+// chassis's names where it is (`GameClient.sort.observation`, `lookIn`). The answer is core's key, `scryPlace:` and the
+// kept cards' uids in order, which the engine's step takes for any arrangement of the cards shown (core step.ts
+// `legalAction`), listed or not.
 
-import type { CardFace, Gesture, Rarity } from "../game.ts";
+import type { CardFace, GameClient, GameShape, Gesture, ObsOf, Rarity } from "../game.ts";
 
 /** A card a look shows, as the chassis's observation gives it (core observe.ts `CardView`): the fields read here. */
 export type SortCardView = {
@@ -42,6 +43,18 @@ export function sortChoiceOf(obs: unknown): SortChoice | null {
   const cards = [...p.window, ...p.revealed];
   if (!cards.every(isCard)) return null;
   return { cards, by: isCard(p.by) ? p.by : null };
+}
+
+/** The look the engine waits on in a game's observation, read off the chassis's observation inside it, or null. */
+export function lookIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null): SortChoice | null {
+  if (obs === null) return null;
+  const read = game.sort?.observation;
+  return sortChoiceOf(read === undefined ? obs : read(obs));
+}
+
+/** The look's one line: the shell's (`SORT_WORDS.line`), or the game's own (`GameClient.sort.line`). */
+export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string {
+  return game.sort?.line?.(choice, obs) ?? SORT_WORDS.line(choice.cards.length);
 }
 
 /** A card's face as the shell draws it when the game gives none (`GameClient.sort.face`): its name, words, kind and cost. */
@@ -87,12 +100,14 @@ export const SORT = {
   discardAttr: "data-sort-discard",
   outAttr: "data-sort-out",
   done: "sort-done",
+  peek: "sort-peek",
 } as const;
 
 export const sortSel = {
   card: (uid: number): string => `[${SORT.cardAttr}="${uid}"]`,
   discard: (uid: number): string => `[${SORT.discardAttr}="${uid}"]`,
   done: `[data-control="${SORT.done}"]`,
+  peek: `[data-control="${SORT.peek}"]`,
 } as const;
 
 /**
@@ -122,17 +137,26 @@ export function sortGesture(choice: SortChoice, key: string): Gesture | null {
 
 /** The panel's words (the owner, 2026-12-20: "show the next X cards and let you sort them"). */
 export const SORT_WORDS = {
-  /** The one line: which card is drawn first. */
-  line: "The card on the left is drawn first.",
+  /**
+   * The one line, as the chassis draws: the kept cards come off the pile first, the left one first. With one card there
+   * is no left.
+   */
+  line: (n: number): string => (n === 1 ? "Keep it on top, or discard it." : "The card on the left is drawn first."),
   title: "Sort the cards",
   done: "DONE",
+  /** A card's switch: DISCARD marks it, and marked it reads DISCARDED, lit, until a press keeps it again. */
   discard: "DISCARD",
-  keep: "KEEP",
+  discarded: "DISCARDED",
   doneTip: { title: "Done", line: "The cards go back in this order. Any marked to discard go to your discard pile." },
   /** What a card of the panel says to a screen reader: how it moves. */
   cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
   /** A card's tooltip, under its name. */
   cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
   discardTip: { title: "Discard", line: "It goes to your discard pile when you press Done." },
-  keepTip: { title: "Keep", line: "It goes back on your draw pile when you press Done." },
+  discardedTip: { title: "Discarded", line: "It goes to your discard pile when you press Done. Press again to keep it." },
+  /** The control that hides the panel to show what it covers, and brings it back. */
+  peek: "PEEK",
+  back: "BACK",
+  peekTip: { title: "Peek", line: "Hide these cards to see what is under them." },
+  backTip: { title: "Back", line: "Show the cards again." },
 } as const;
