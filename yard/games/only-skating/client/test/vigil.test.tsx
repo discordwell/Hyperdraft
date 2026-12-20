@@ -925,12 +925,18 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
 
 /** The kept style's own folder: its composed screens with their figure masks, and the proofs beside the lineup. */
 const VIGIL = join(ROOT, "art-runs/yard-only-skating/style/vigil");
+/**
+ * Whether this checkout holds the style's renders. Only the graphics lane checks that folder out: the trunk and the
+ * other lanes keep `final/` alone. A test that measures a render runs where the look is made and changed, and is
+ * skipped elsewhere, where the file it reads is not on disk and nothing can have moved it.
+ */
+const HAS_RENDERS = existsSync(join(VIGIL, "screens"));
 
 describe("the look as the referee of T6 r5 read it: the Last Park's bare concrete, her changes in a fight, the Receiver's own outline", () => {
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
+  it.runIf(HAS_RENDERS)("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
     // The story: "white, unmarked concrete, perfectly smooth" (5.2), and Velvet beaten once "hanging in the air with her
     // head down ... and nothing holds her up" (7.4). The referee found the banks' joint lines ending at the heads of
     // Scuff, Velvet and a Bailiff, so they hung on wires. A wire here: a thin line (darker or lighter than both its sides
@@ -990,7 +996,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  it("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
+  it.runIf(HAS_RENDERS)("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
     // The story asks each change "small and clear" in every picture (3.3), LN577 that the bargain read as more sinister
     // in what it does to her, and LN526 (5) that every figure reads at the smallest size. The proof stands her as a
     // composed fight does at 1024 x 768 on the two grounds she is seen against (render/sizes.ts CHANGES_AT_FIGHT) and

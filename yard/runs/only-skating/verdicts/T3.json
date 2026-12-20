@@ -3,7 +3,7 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-20T12:43:02.942Z",
+  "at": "2026-12-20T12:43:44.491Z",
   "machine": {
     "mechanicsHash": "fe7d616b7820a46d",
     "contentHash": "739368efba3c1639",
@@ -89,9 +89,59 @@
       "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden."
     ]
   },
-  "classes": {},
-  "holds": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate",
+    "run.stage-end": "gate"
+  },
+  "holds": {
+    "session.judged": false,
+    "run.stage-end": true
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "3a6a70a5a6bd",
+        "load": 2.11
+      },
+      "evidence": "judged by the session, by hand: Read the page's sections 5.1 and 9 against core: every member it names (endTurn with menu, problem and search seeds, cardOp, enemyOp, beforeBlock, afterHit with flags, afterDraw, keepsBlock, hub with leave worth, run close, counts, progress, value) is in packages/core/src/mechanic.ts, and forecastTurn, addEnemy and defeatEnemies with fled are core's; what core lacks is asked by name in six rows. Four growth systems stand without the road (deck, fixes, parts, blessings) and they multiply in one landing. The built debt module's writes name nothing of the line, and the page keeps it so: a Bailiff's manner is a flag on his hit that line reads in its own afterHit. That the Kick's and the Catch's manners still cost her flips' saves and a Grip is the referee's reading 1, asked of the owner at the stop, not a failed word of the gate."
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "fe7d616b7820a46d",
+        "contentHash": "739368efba3c1639",
+        "commit": "3a6a70a5a6bd",
+        "load": 2.11
+      },
+      "faults": [
+        {
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (76.7 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL games/only-skating/client tests (82.4 s): Test Files 1 failed | 21 passed (22); Tests 2 failed | 255 passed (257); FAIL games/only-skating/client tests: test/vigil.test.tsx failed under load and is not the stage's, run again alone (4.9 s): Test Files 1 failed (1); Tests 2 failed | 47 passed (49) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log)",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "stage end failed: loop.failed"
+    }
+  ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "run.stage-end"
+  ]
 }
