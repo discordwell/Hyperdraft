@@ -993,7 +993,7 @@
       }
     },
     "G1": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "band",
@@ -1001,9 +1001,9 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T19:36:12.776Z",
+      "run": "wf_2b4e6a9b-e17",
+      "started": "2026-12-20T20:15:56.707Z",
+      "progress": "2026-12-20T20:15:56.707Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
