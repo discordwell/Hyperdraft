@@ -1,0 +1,3894 @@
+{
+  "shape": "author",
+  "game": "beast",
+  "stage": "A4",
+  "round": 2,
+  "part": 0,
+  "role": "band",
+  "agents": [
+    {
+      "role": "author",
+      "name": "fix",
+      "model": "session",
+      "report": "yard/runs/beast/results/A4/r2/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed T1 (premise); this round mends the share reading and two count sentences only"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed T1; no part of this round's faults"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed T1; no part of this round's faults"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed T1; no part of this round's faults"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed T6; no part of this round's faults"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed T6; no part of this round's faults"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed with the harness; not this lane's"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed T6; no part of this round's faults"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed T6; no part of this round's faults"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed T6,T2; no part of this round's faults"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed T6; no part of this round's faults"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed A1; no part of this round's faults"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed A2; no part of this round's faults"
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN116",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN119",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN124",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "placed A1; no part of this round's faults"
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "placed G4; no part of this round's faults"
+        },
+        {
+          "id": "LN127",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN151",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN152",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN155",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN153",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN154",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN156",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN160",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "placed A1; no part of this round's faults"
+        },
+        {
+          "id": "LN163",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN165",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN169",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN170",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN171",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN181",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN172",
+          "status": "taken",
+          "how": "content.counts-explained (which holds it) passes: the share probe no longer credits a held trophy to every card, so Hype is re-read with its own readers and shows what it does in 86 of 108 fights; Used up now says and claims what play shows (the next hand), and On Camera claims a foe's health too"
+        },
+        {
+          "id": "LN173",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN182",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN174",
+          "status": "not mine",
+          "how": "placed T3; count-twice still passes after this round"
+        },
+        {
+          "id": "LN175",
+          "status": "taken",
+          "how": "Hype kept as built: its sentence, rules and cards unchanged; only the share reading that read it wrongly was mended"
+        },
+        {
+          "id": "LN176",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN183",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN177",
+          "status": "taken",
+          "how": "content.core-share (which holds it) passes: a trophy that acts as a count rises is read as paying it (Charon's Ashes in the reference), so Used up has 3 trophies (The Must Go, Gift Bag, The Prize Wheel), all making or spending"
+        },
+        {
+          "id": "LN178",
+          "status": "not mine",
+          "how": "placed T1; the count it asks for was made at T3"
+        },
+        {
+          "id": "LN179",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN184",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN180",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN185",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN188",
+          "status": "not mine",
+          "how": "placed T1; no part of this round's faults"
+        },
+        {
+          "id": "LN189",
+          "status": "not mine",
+          "how": "placed T3 (the research made); this round reads trophies as it counts them"
+        },
+        {
+          "id": "LN192",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN193",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN194",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN195",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN196",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN197",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN198",
+          "status": "not mine",
+          "how": "placed T2; no part of this round's faults"
+        },
+        {
+          "id": "LN199",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN200",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN201",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN202",
+          "status": "not mine",
+          "how": "placed G5; the graphics lane's"
+        },
+        {
+          "id": "LN203",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN204",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN205",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN206",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN207",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN208",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN229",
+          "status": "taken",
+          "how": "Used up and On Camera are redeclared in the module's counts with a player's sentence, claims and core mechanic, as it asks"
+        },
+        {
+          "id": "LN230",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN231",
+          "status": "not mine",
+          "how": "placed W1; the words lane's"
+        },
+        {
+          "id": "LN232",
+          "status": "not mine",
+          "how": "placed T4; done there"
+        },
+        {
+          "id": "LN246",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN247",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN248",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN249",
+          "status": "not mine",
+          "how": "placed T4; no part of this round's faults"
+        },
+        {
+          "id": "LN250",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN251",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN252",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN253",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN254",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN255",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN256",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN293",
+          "status": "not mine",
+          "how": "placed A2; no part of this round's faults"
+        },
+        {
+          "id": "LN354",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN356",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN364",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN367",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN383",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "LN384",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN385",
+          "status": "not mine",
+          "how": "placed T5; no part of this round's faults"
+        },
+        {
+          "id": "LN386",
+          "status": "not mine",
+          "how": "placed T3; no part of this round's faults"
+        },
+        {
+          "id": "LN388",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN389",
+          "status": "not mine",
+          "how": "placed F3; not this stage"
+        },
+        {
+          "id": "LN390",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN399",
+          "status": "not mine",
+          "how": "placed G2; the graphics lane's"
+        },
+        {
+          "id": "LN400",
+          "status": "not mine",
+          "how": "placed G2; the graphics lane's"
+        },
+        {
+          "id": "LN401",
+          "status": "not mine",
+          "how": "placed G2; the graphics lane's"
+        },
+        {
+          "id": "LN402",
+          "status": "not mine",
+          "how": "placed G2; the graphics lane's"
+        },
+        {
+          "id": "LN403",
+          "status": "not mine",
+          "how": "placed G1; the graphics lane's"
+        },
+        {
+          "id": "LN412",
+          "status": "not mine",
+          "how": "placed T7; no part of this round's faults"
+        },
+        {
+          "id": "S1-Q1",
+          "status": "not mine",
+          "how": "placed on ask T1-notice; not this round's"
+        },
+        {
+          "id": "S1-Q2",
+          "status": "not mine",
+          "how": "placed on ask T7-hook-site; not this round's"
+        },
+        {
+          "id": "LN415",
+          "status": "not mine",
+          "how": "placed A1; no part of this round's faults"
+        },
+        {
+          "id": "LN416",
+          "status": "not mine",
+          "how": "placed G3; the graphics lane's"
+        },
+        {
+          "id": "LN423",
+          "status": "not mine",
+          "how": "placed G4; the graphics lane's"
+        },
+        {
+          "id": "LN424",
+          "status": "not mine",
+          "how": "placed G4; the graphics lane's"
+        },
+        {
+          "id": "LN425",
+          "status": "not mine",
+          "how": "placed G4; the graphics lane's"
+        },
+        {
+          "id": "LN432",
+          "status": "not mine",
+          "how": "placed A3; no part of this round's faults"
+        },
+        {
+          "id": "LN434",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN435",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN436",
+          "status": "taken",
+          "how": "its fault is answered at A4 r2: content.core-share reads 3 trophies on used up (The Must Go makes and pays, Gift Bag and The Prize Wheel pay) and passes"
+        },
+        {
+          "id": "LN437",
+          "status": "not mine",
+          "how": "placed A6; its big-noise fault was not in A4's verdict and content.counts-explained passes after this round"
+        },
+        {
+          "id": "LN483",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN484",
+          "status": "not mine",
+          "how": "placed A6 (Thumbnail Face's tuning); On Camera's new claim changes no play"
+        },
+        {
+          "id": "LN485",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN486",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN487",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN488",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        },
+        {
+          "id": "LN489",
+          "status": "not mine",
+          "how": "placed A6; a later stage's tuning"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "story.seams (advisory) reads no safe place at any of beast's seams: the check passes no safe place to the content reader, so each next act's cold open reads as a forced fight after the boss",
+          "worst": 1,
+          "ask": [
+            "A4-seams-safe"
+          ],
+          "band": "",
+          "of": "gate"
+        },
+        {
+          "what": "words.cold-read-list (advisory) examined nothing: the gate's browser is not the build Playwright looks for, so no frame facts were made; installing one is the machine's set-up",
+          "worst": 1,
+          "ask": [
+            "A4-gate-browser"
+          ],
+          "band": "",
+          "of": "gate"
+        },
+        {
+          "what": "yard/games/beast/audio/audio.test.ts:209 holds the pack's bosses to one and the pack has three, so pnpm game has one red step",
+          "worst": 1,
+          "ask": [
+            "A4-audio-bosses"
+          ],
+          "band": "",
+          "of": "gate"
+        }
+      ],
+      "left": [
+        "The whole-game loop (pnpm game) was not run by this seat: it is the integrator's.",
+        "yard/games/beast/test/counts.test.ts 'Give It Away's pick raises Used up as a card, never as the turn' takes 5.1 to 5.5 s against vitest's 5 s default, the same with HEAD's giveaway.ts; it passes at a 30 s limit and was not changed.",
+        "Delve's lode count now reads five more trophies as paying dug (Pick Strap, and the noise trophies that act on every dig); lode already passed, and delve's gate was not rerun.",
+        "Seventeen asks filed to the gameplay lane before this stage stay open; none is a finding of A4's gate."
+      ],
+      "tests": [
+        "yard/packages/sim/test/share-trophies.test.ts: Call Out, which never reads the ropes, does not pay them though the run holds Echo; Lasso makes them",
+        "yard/packages/sim/test/share-trophies.test.ts: Strike, which never reads the ropes, does not pay them in a run that holds Spool",
+        "yard/packages/sim/test/share-trophies.test.ts: Knot, a point of Block for each rope thrown, pays the ropes",
+        "yard/packages/sim/test/share-trophies.test.ts: Bell, Block as a foe is roped in, does not: it acts on no step that throws a rope (guard against over-reading)",
+        "yard/games/beast/test/pool/giveaway.test.ts: Used up's sentence claims what taking it away shows: the cards used up come round in the next hand",
+        "yard/games/beast/test/pool/show.test.ts: On Camera's claims test (updated to count, hurts and guards) and what its sentence says shows when it is taken away: The Unboxing, hurts / The Unboxing, count / Thumbnail Face, guards"
+      ],
+      "decisions": [
+        {
+          "kind": "reading",
+          "what": "The share probe reads a card at each probe state twice, with the run's trophies held and with them set aside, and keeps a role only where both reads show it (yard/packages/sim/src/share.ts rolesAt, cardRoles, gatedRoles, withCard's held).",
+          "alternative": "Keep HEAD's read with trophies held, or set the trophies aside only (the first step of this fix), or read cards on runs that never take a trophy.",
+          "evidence": "Held only: Running Commentary made 104 beast card kinds read as paying Hype, against 7 without it. Set aside only: only-skating's line read as paid by every card (26 to 32 of 32), because Slate Grip Tape's Hold stayed on a line the probe started again without the trophy. Both reads: beast's three bands pass, and only-skating stays at 26 of 32 as at HEAD.",
+          "overrule": "Make rolesAt's set-aside read (or the adds check in cardRoles and gatedRoles) go, and the probe reads with the trophies held as at HEAD."
+        },
+        {
+          "kind": "reading",
+          "what": "A trophy pays a count when, over its fights, most of the steps it acts on raise the count and it acts on most of the steps that raise it (share.ts hearing, relicRoles).",
+          "alternative": "Lower the used-up trophy floor in the game's plan, or rebuild Gift Bag and The Prize Wheel to read Used up standing instead of as it rises.",
+          "evidence": "The reference research counts Charon's Ashes and Dead Branch, which act whenever a card is exhausted, as paying exhaust. Gift Bag and The Prize Wheel act the same way on each card used up, and HEAD read them as acting on nothing. On delve it adds Pick Strap and four noise trophies as payers of dug, a looser reading, but lode passed already.",
+          "overrule": "Delete the line in relicRoles that adds 'pays' from heard (and the hearing call)."
+        },
+        {
+          "kind": "words",
+          "what": "Used up says 'Every card I use up is out for the rest of the fight, so I draw my other cards instead. My Giveaway cards read it.' and claims the hand at the turn's start, not a foe's health.",
+          "alternative": "Keep the claim of a foe's health and ask the harness to re-read Used up with its readers (Bargain Bin, Empty the Warehouse) in the deck.",
+          "evidence": "The plain runs took Used up away on 1483 steps and never saw a foe's health move; they saw the next hand change in 16 fights. The readers' Fright is said on each reader's own face.",
+          "overrule": "Restore says and claims in yard/games/beast/mechanics/cage/ops/giveaway.ts and the matching test in test/pool/giveaway.test.ts."
+        },
+        {
+          "kind": "claims",
+          "what": "On Camera claims a foe's health as a card is played, beside the count and Block; its sentence is unchanged.",
+          "alternative": "Rewrite its sentence to say only Block, or drop the Fright readers from its decks.",
+          "evidence": "Read on both players' runs, its main move after Hype is a foe's health (49 steps in 13 fights), with Block at 32 steps in 28; its sentence already says the Hype turns into Fright or Block.",
+          "overrule": "Take the hurts entry out of On Camera's claims in yard/games/beast/mechanics/cage/ops/show.ts and the matching show.test.ts cases."
+        }
+      ]
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "model": "session",
+      "report": "yard/runs/beast/results/A4/r2/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed at T6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "carried: the acts' lines that show the horrors afraid of the Beast stand as A4 r1 wrote them; this round changed no line, and the story checks pass at 7fa39182c"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at harness; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed at T6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T6,T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at A1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN116",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN119",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN124",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "placed at A1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "placed at G4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN127",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN151",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN152",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN155",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN153",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "fights.every-fight-ends (gate) passes at 7fa39182c: 3739 fights of 200 Hard runs, 0 cannot end; the first-time player's 30 runs played on by the strongest and a five-times-wider player, 0 soft locks"
+        },
+        {
+          "id": "LN156",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN160",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "placed at A1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN163",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN165",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN169",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN170",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN171",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN181",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN172",
+          "status": "taken",
+          "how": "content.counts-explained (band) passes at 7fa39182c: the fix seat's Used up sentence and claims and On Camera's claims, and Hype re-read with its real readers (shows in 86 of 108 fights)"
+        },
+        {
+          "id": "LN173",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN182",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN174",
+          "status": "taken",
+          "how": "content.count-twice (band) passes at 7fa39182c, 15 counts"
+        },
+        {
+          "id": "LN175",
+          "status": "taken",
+          "how": "Hype's sentence and rules are unchanged; content.counts-explained passes with Hype read as built"
+        },
+        {
+          "id": "LN176",
+          "status": "taken",
+          "how": "carried: this round adds no card; content.core-share now credits Used up's three trophies (Gift Bag, The Prize Wheel, The Must Go)"
+        },
+        {
+          "id": "LN183",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN177",
+          "status": "taken",
+          "how": "content.core-share (band) passes at 7fa39182c on the fix seat's share reading: Used up has 3 trophies, all making or spending it"
+        },
+        {
+          "id": "LN178",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN179",
+          "status": "taken",
+          "how": "fights.safe-wait (band) passes at 7fa39182c: waiting 4 turns costs 20 health in the middle normal fight, 18 elite, 90 boss; no rule changed this round"
+        },
+        {
+          "id": "LN184",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN180",
+          "status": "taken",
+          "how": "fights.safe-wait (band) passes at 7fa39182c: waiting costs in every tier"
+        },
+        {
+          "id": "LN185",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN186",
+          "status": "not mine",
+          "how": "a run-level direction placed at no stage; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN187",
+          "status": "not mine",
+          "how": "a run-level direction placed at no stage; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN188",
+          "status": "not mine",
+          "how": "placed at T1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN189",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN192",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN193",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN194",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN195",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN196",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN197",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN198",
+          "status": "not mine",
+          "how": "placed at T2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN199",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN200",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN201",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN202",
+          "status": "not mine",
+          "how": "placed at G5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN203",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN204",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN205",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN206",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN207",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN208",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN229",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN230",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN231",
+          "status": "not mine",
+          "how": "placed at W1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN232",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN246",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN247",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN248",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN249",
+          "status": "not mine",
+          "how": "placed at T4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN250",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN251",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN252",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN253",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN254",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN255",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN256",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN293",
+          "status": "not mine",
+          "how": "placed at A2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN354",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN356",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN364",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN367",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN383",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN384",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN385",
+          "status": "not mine",
+          "how": "placed at T5; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN386",
+          "status": "not mine",
+          "how": "placed at T3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN388",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN389",
+          "status": "not mine",
+          "how": "placed at F3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN390",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN399",
+          "status": "not mine",
+          "how": "placed at G2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN400",
+          "status": "not mine",
+          "how": "placed at G2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN401",
+          "status": "not mine",
+          "how": "placed at G2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN402",
+          "status": "not mine",
+          "how": "placed at G2; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN403",
+          "status": "not mine",
+          "how": "placed at G1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN412",
+          "status": "not mine",
+          "how": "placed at T7; this round's join changes nothing it asks"
+        },
+        {
+          "id": "S1-Q1",
+          "status": "not mine",
+          "how": "placed at ask T1-notice; this round's join changes nothing it asks"
+        },
+        {
+          "id": "S1-Q2",
+          "status": "not mine",
+          "how": "placed at ask T7-hook-site; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN415",
+          "status": "not mine",
+          "how": "placed at A1; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN416",
+          "status": "not mine",
+          "how": "placed at G3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN423",
+          "status": "not mine",
+          "how": "placed at G4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN424",
+          "status": "not mine",
+          "how": "placed at G4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN425",
+          "status": "not mine",
+          "how": "placed at G4; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN432",
+          "status": "not mine",
+          "how": "placed at A3; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN434",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN435",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN436",
+          "status": "taken",
+          "how": "content.core-share passes now: used up 3 trophies of 58, 3 making or spending it (share.ts reads a trophy that acts as the count rises; cff71ecab)"
+        },
+        {
+          "id": "LN437",
+          "status": "taken",
+          "how": "content.counts-explained passes now: all 15 counts, Hype, On Camera and Used up among them (cff71ecab)"
+        },
+        {
+          "id": "LN483",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN484",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN485",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN486",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN487",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN488",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        },
+        {
+          "id": "LN489",
+          "status": "not mine",
+          "how": "placed at A6; this round's join changes nothing it asks"
+        }
+      ],
+      "found": [
+        {
+          "what": "The fix seat's unit turned the loop red. In 'tsc tsconfig.test.json', yard/packages/sim/test/share-trophies.test.ts(96,26) failed with error TS2322: Type '\"relic\"' is not assignable to type 'CountSource'. The Spool fixture count claimed raisedBy [\"relic\"], and CountSource is \"card\" | \"turn\". This seat mended it to \"turn\" in 7fa39182c, and pnpm game is green at that head. No fixer needs to act.",
+          "worst": 1,
+          "of": "gate",
+          "stage": "A4"
+        }
+      ],
+      "open": [
+        {
+          "what": "No tested player wins a run. The greedy player dies in Acts 1 to 3 on both settings. The Director kills 82% of greedy runs that reach her on Regular, and all 9 on Hard. Random play dies in Act 1. This is A6's tuning at draft numbers (L92), as at r1.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The A1-optional-steps work is still not built: the judge in the cage close, the step's line on the fight page, the pay, and the bots' use. The ask was declined to this lane at r1. No page offers a step, so nothing on screen says anything false.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "story.seams (advisory) has 6 entries, the same as at r1. Neither seam reads a safe place before the first case of the next act, so each act's first rooms read as forced fights after the boss. The check passes the content reader no safe place, and the bible's seams name the Beast's own block after the heal and the opening.",
+          "worst": 1,
+          "ask": [
+            "A4-seams-safe"
+          ],
+          "band": ""
+        },
+        {
+          "what": "words.cold-read-list (advisory) examined nothing because there are no frame facts for beast. The lane's Playwright 1.65 wants Chromium build 1254, and the machine has build 1260. Installing a browser is machine set-up.",
+          "worst": 1,
+          "ask": [
+            "A4-gate-browser"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Tuning the Director and the front gate so a strong player can win (A6).",
+        "A1-optional-steps: the judge, the page's line, the pay and the bots' use.",
+        "Art: the kept figures of kennel_dog, fence_walker and runner move to the pool's ids, and the client's stand-ins for the new things are replaced (graphics, A4-act1-cast and A4-act3-cast).",
+        "A4-audio-bosses: audio.test.ts is green, and the ask is still open on the ledger for graphics to close."
+      ],
+      "tests": [
+        "yard/packages/sim/test/share-trophies.test.ts (fix seat; typed by this seat in 7fa39182c): Call Out does not pay the ropes though the run holds Echo; Strike does not pay them in a run that holds Spool; Knot pays the ropes; Bell does not",
+        "yard/games/beast/test/pool/giveaway.test.ts: Used up's sentence claims what taking it away shows: the cards used up come round in the next hand",
+        "yard/games/beast/test/pool/show.test.ts: On Camera's claims, and one test for each claimed move shown with the count taken away (The Unboxing hurts, The Unboxing count, Thumbnail Face guards)"
+      ],
+      "decisions": [
+        {
+          "kind": "code",
+          "what": "The Spool test fixture's count claims raisedBy [\"turn\"]. Core's CountSource did not gain a \"relic\" source.",
+          "alternative": "Add \"relic\" to CountSource in yard/packages/core/src/mechanic.ts and teach sim/src/counts.ts to tell a trophy's raise from a turn's.",
+          "evidence": "The count exists only in the test. readShare never reads a count's claims. With \"turn\", tsc -p tsconfig.test.json is clean, share-trophies has 4 green tests, and pnpm game is ok at 7fa39182c.",
+          "overrule": "Add the source to core and change the fixture back to \"relic\"."
+        },
+        {
+          "kind": "story",
+          "what": "story.seams' entries are left as the reader's gap (ask A4-seams-safe), as A4 r1 judged. No safe stop was added to the map before each act's cold open.",
+          "alternative": "Add a no-fight stop, the Beast's own block, as row 0 of Acts 2 and 3, ahead of the cold open fight.",
+          "evidence": "Each seam heals all missing health on Regular and 0.9 of it on Hard, then plays the closing and the opening, before the first fight. The bible's seams put the safe place in the same spot. The check passes the content reader no safe place.",
+          "overrule": "Ask for a block stop at each act's start. That is a map change in yard/games/beast/content/map.ts and its tests."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "yard/runs/beast/results/A4/r2/p0/fixer.md",
+      "found": [],
+      "open": [
+        {
+          "what": "No tested player wins a run (greedy Regular 3/32/5 and Hard 15/24/1 won/lost/ended, random 0 wins). Tuning that belongs to A6.",
+          "worst": 3,
+          "ask": [],
+          "band": "",
+          "of": "tuning",
+          "stage": "A6"
+        },
+        {
+          "what": "LN538: Nan's cards are drawn from a plain fight's pool at its odds (59/35/6% over 158 visits), not from a selection of her own. Core's second shelf (fenceOnly cards) is on coord/core-eco and the delve lane, not in this lane.",
+          "worst": 1,
+          "ask": [],
+          "band": "",
+          "of": "owner",
+          "stage": "A4"
+        },
+        {
+          "what": "LN540/LN541: a Hard fight's and a boss's extra prize money is a flat 6 and 20 until core's Economy.gold {min,max} range reaches this lane. The cells still make each fight's pay vary.",
+          "worst": 1,
+          "ask": [],
+          "band": "",
+          "of": "owner",
+          "stage": "A4"
+        },
+        {
+          "what": "Pre-existing: the text game's last stop names the tier's pay and a trophy, which the last boss never pays (the number it names is now 20 where it was 0). Core's fix b5251c643 is on delve's lane, not here.",
+          "worst": 1,
+          "ask": [],
+          "band": "",
+          "of": "gate",
+          "stage": "A4"
+        },
+        {
+          "what": "story.seams (advisory) finds no safe place to read; left as the integrator left it.",
+          "worst": 1,
+          "ask": [
+            "A4-seams-safe"
+          ],
+          "band": "",
+          "of": "gate",
+          "stage": "A4"
+        },
+        {
+          "what": "words.cold-read-list (advisory) reads nothing: the lane's Playwright 1.65.0 wants chromium 1254 and the machine has 1260. Installing a browser is machine setup.",
+          "worst": 1,
+          "ask": [
+            "A4-gate-browser"
+          ],
+          "band": "",
+          "of": "gate",
+          "stage": "A4"
+        }
+      ],
+      "left": [
+        "The shop's Spire shape (a second shelf of Nan's own cards, one card at half price, a third trophy), once core's second shelf and fenceOnly cards land in this lane (LN538)",
+        "Tier prize money as ranges (about 5 to 7 for a Hard fight, 19 to 21 for a boss), once core's Economy.gold {min,max} lands (LN540)",
+        "Amend the prize-money lines in docs/yard/beast/mechanic/synthesis.md (12.2 and section 11) at a checkpoint with --amends; this seat does not commit",
+        "A6 tunes the economy numbers and win rates",
+        "A4-seams-safe and A4-gate-browser stay with the harness"
+      ],
+      "tests": [
+        "yard/games/beast/test/tier-pay.test.ts: a Hard fight pays more than a plain fight with the same cells, and an act's boss more again",
+        "yard/games/beast/test/tier-pay.test.ts: in Act 2 too, a Hard fight pays more than a plain fight, and the boss more again",
+        "yard/games/beast/test/tier-pay.test.ts: the last floor's boss wins the run and pays only its cells (guard)",
+        "yard/games/beast/test/tier-pay.test.ts: the plan says before the fight what a Hard fight and the boss pay on top, the number the fight then pays",
+        "yard/games/beast/client/test/tier-paid.test.tsx: draws what the Hard fight paid on top of its cells, and its hover says both",
+        "yard/games/beast/client/test/tier-paid.test.tsx: draws what the boss paid on top of its cells",
+        "yard/games/beast/client/test/tier-paid.test.tsx: draws the cells' pay alone (guard)"
+      ],
+      "decisions": [
+        {
+          "kind": "tuning",
+          "what": "economy.gold set to normal 0, elite 6, boss 20 in yard/games/beast/content/index.ts. Spire's elite and boss gold at the fifth its prices take here. A plain fight's pay is still its cells' alone (promise 22). Marked with a dated comment naming LN540/LN541.",
+          "alternative": "Use a {min,max} range per tier, or leave the gold at zero for A6",
+          "evidence": "Gold probe over 80 greedy dev runs. Before: Act 1 Hard fight median 2 against a plain fight's 4, boss 5. After: plain 4, Hard 8, boss 25. In Act 2, Hard 12.7 and boss 23.3. tier-pay.test.ts goes red with the gold at zero",
+          "overrule": "Edit economy.gold in yard/games/beast/content/index.ts"
+        },
+        {
+          "kind": "scope",
+          "what": "The shop (fence) is unchanged this round: no half-price card, still 2 trophies. Its Spire shape waits for core's second shelf, the way delve did it",
+          "alternative": "Set fence halfPrice to 1 and relics to 3 now",
+          "evidence": "Without fenceOnly cards, a half-price slot alone does not make the selection different (LN538)",
+          "overrule": "Edit the fence line in yard/games/beast/content/index.ts"
+        },
+        {
+          "kind": "docs",
+          "what": "synthesis.md 12.2/11 prize-money lines not amended; 11's '5 prize money' still describes the cells' pay correctly",
+          "alternative": "Amend them with a checkpoint --amends",
+          "evidence": "The doc row is incomplete but not false, and an amendment needs a checkpoint, which this seat cannot make",
+          "overrule": "Amend at the stage end's checkpoint"
+        },
+        {
+          "kind": "ask",
+          "what": "Answered A4-audio-bosses with the ask command: commit 96294ad6b in the gameplay lane meets it, and the audio suite is 22 green",
+          "alternative": "Leave it open for the graphics lane",
+          "evidence": "The audio suite passes at this lane's head",
+          "overrule": "Reopen the ask in run/asks.jsonl"
+        },
+        {
+          "kind": "copy",
+          "what": "The reward page labels the tier's extra pay 'Hard fight +6' or 'Boss +20' next to the cells' pay. Its hover says 'T prize money: P for your cells and N for the Hard fight/boss'",
+          "alternative": "Fold the tier's pay into one total with no label",
+          "evidence": "Players see why a Hard fight pays more (LN540: more for an elite, more again for a boss)",
+          "overrule": "Edit TIER_SAID and paidTitle in yard/games/beast/client/views.tsx"
+        }
+      ],
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed at T6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "carried: the acts' lines that show the horrors afraid of the Beast stand as A4 r1 wrote them; this seat changed no line of the story"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at harness; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed at T6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T6,T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at A1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN116",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN119",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN124",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "placed at A1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "placed at G4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN127",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN151",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN152",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN155",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN153",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "carried: a fight's tier pay changes no fight's rules; every whole run of random and greedy on both settings ended (160 runs, none capped); the stage's end makes the fight-ends reading again for this content"
+        },
+        {
+          "id": "LN156",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN160",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "placed at A1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN163",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN165",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN169",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN170",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN171",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN181",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN172",
+          "status": "taken",
+          "how": "content.counts-explained (band) passes after this seat's change (15 counts); the reward page now says what a Hard fight and a boss pay beside the cells' pay, so the prize money count is explained where it rises"
+        },
+        {
+          "id": "LN173",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN182",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN174",
+          "status": "taken",
+          "how": "content.count-twice (band) passes after this seat's change (15 counts)"
+        },
+        {
+          "id": "LN175",
+          "status": "taken",
+          "how": "Hype's sentence and rules are unchanged; content.counts-explained passes with Hype read as built"
+        },
+        {
+          "id": "LN176",
+          "status": "taken",
+          "how": "carried: this seat adds no card; content.core-share passes with Used up's 3 trophies"
+        },
+        {
+          "id": "LN183",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN177",
+          "status": "taken",
+          "how": "content.core-share (band) passes after this seat's change: Used up 32 of 122 with 3 trophies, the show 79 of 122"
+        },
+        {
+          "id": "LN178",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN179",
+          "status": "taken",
+          "how": "fights.safe-wait (band) passes after this seat's change: waiting 4 turns costs 18 health in the middle plain fight and 18 in the middle elite fight; no rule of the pen changed"
+        },
+        {
+          "id": "LN184",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN180",
+          "status": "taken",
+          "how": "fights.safe-wait (band) passes after this seat's change, 171 examined: waiting costs in every tier"
+        },
+        {
+          "id": "LN185",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN186",
+          "status": "not mine",
+          "how": "a run-level direction placed at no stage; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN187",
+          "status": "not mine",
+          "how": "a run-level direction placed at no stage; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN188",
+          "status": "not mine",
+          "how": "placed at T1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN189",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN192",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN193",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN194",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN195",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN196",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN197",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN198",
+          "status": "not mine",
+          "how": "placed at T2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN199",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN200",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN201",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN202",
+          "status": "not mine",
+          "how": "placed at G5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN203",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN204",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN205",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN206",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN207",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN208",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN229",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN230",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN231",
+          "status": "not mine",
+          "how": "placed at W1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN232",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN246",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN247",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN248",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN249",
+          "status": "not mine",
+          "how": "placed at T4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN250",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN251",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN252",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN253",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN254",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN255",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN256",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN293",
+          "status": "not mine",
+          "how": "placed at A2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN354",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN356",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN364",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN367",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN383",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN384",
+          "status": "taken",
+          "how": "kept: this seat built on the round's committed work and discarded nothing"
+        },
+        {
+          "id": "LN385",
+          "status": "not mine",
+          "how": "placed at T5; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN386",
+          "status": "not mine",
+          "how": "placed at T3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN388",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN389",
+          "status": "not mine",
+          "how": "placed at F3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN390",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN399",
+          "status": "not mine",
+          "how": "placed at G2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN400",
+          "status": "not mine",
+          "how": "placed at G2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN401",
+          "status": "not mine",
+          "how": "placed at G2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN402",
+          "status": "not mine",
+          "how": "placed at G2; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN403",
+          "status": "not mine",
+          "how": "placed at G1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN412",
+          "status": "not mine",
+          "how": "placed at T7; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "S1-Q1",
+          "status": "not mine",
+          "how": "placed at ask T1-notice; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "S1-Q2",
+          "status": "not mine",
+          "how": "placed at ask T7-hook-site; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN415",
+          "status": "not mine",
+          "how": "placed at A1; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN416",
+          "status": "not mine",
+          "how": "placed at G3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN423",
+          "status": "not mine",
+          "how": "placed at G4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN424",
+          "status": "not mine",
+          "how": "placed at G4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN425",
+          "status": "not mine",
+          "how": "placed at G4; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN432",
+          "status": "not mine",
+          "how": "placed at A3; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN434",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN435",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN436",
+          "status": "taken",
+          "how": "content.core-share passes at this seat's head: Used up's trophies 3 of 58, all making or spending it"
+        },
+        {
+          "id": "LN437",
+          "status": "taken",
+          "how": "content.counts-explained passes at this seat's head: all 15 counts"
+        },
+        {
+          "id": "LN483",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN484",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN485",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN486",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN487",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN488",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        },
+        {
+          "id": "LN489",
+          "status": "not mine",
+          "how": "placed at A6; this seat's change (a fight's tier pay) touches nothing it asks"
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1 (premise); this round mends the share reading and two count sentences only)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1; no part of this round's faults)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1; no part of this round's faults)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1; no part of this round's faults)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6; no part of this round's faults)",
+        "integrator: not mine (placed at T6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6; no part of this round's faults)",
+        "integrator: not mine (placed at T6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: taken (carried: the acts' lines that show the horrors afraid of the Beast stand as A4 r1 wrote them; this round changed no line, and the story checks pass at 7fa39182c)",
+        "fixer: taken (carried: the acts' lines that show the horrors afraid of the Beast stand as A4 r1 wrote them; this seat changed no line of the story)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed with the harness; not this lane's)",
+        "integrator: not mine (placed at harness; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at harness; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6; no part of this round's faults)",
+        "integrator: not mine (placed at T6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6; no part of this round's faults)",
+        "integrator: not mine (placed at T6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6,T2; no part of this round's faults)",
+        "integrator: not mine (placed at T6,T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6,T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6; no part of this round's faults)",
+        "integrator: not mine (placed at T6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A1; no part of this round's faults)",
+        "integrator: not mine (placed at A1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2; no part of this round's faults)",
+        "integrator: not mine (placed at A2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN115",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN116",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN119",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN124",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN125",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A1; no part of this round's faults)",
+        "integrator: not mine (placed at A1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN126",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G4; no part of this round's faults)",
+        "integrator: not mine (placed at G4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN127",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN151",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN152",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN155",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN153",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN154",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: taken (fights.every-fight-ends (gate) passes at 7fa39182c: 3739 fights of 200 Hard runs, 0 cannot end; the first-time player's 30 runs played on by the strongest and a five-times-wider player, 0 soft locks)",
+        "fixer: taken (carried: a fight's tier pay changes no fight's rules; every whole run of random and greedy on both settings ended (160 runs, none capped); the stage's end makes the fight-ends reading again for this content)"
+      ]
+    },
+    {
+      "id": "LN156",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN160",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN161",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A1; no part of this round's faults)",
+        "integrator: not mine (placed at A1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN163",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN165",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN169",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN170",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN171",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN181",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN172",
+      "status": "taken",
+      "by": [
+        "fix: taken (content.counts-explained (which holds it) passes: the share probe no longer credits a held trophy to every card, so Hype is re-read with its own readers and shows what it does in 86 of 108 fights; Used up now says and claims what play shows (the next hand), and On Camera claims a foe's health too)",
+        "integrator: taken (content.counts-explained (band) passes at 7fa39182c: the fix seat's Used up sentence and claims and On Camera's claims, and Hype re-read with its real readers (shows in 86 of 108 fights))",
+        "fixer: taken (content.counts-explained (band) passes after this seat's change (15 counts); the reward page now says what a Hard fight and a boss pay beside the cells' pay, so the prize money count is explained where it rises)"
+      ]
+    },
+    {
+      "id": "LN173",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN182",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN174",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T3; count-twice still passes after this round)",
+        "integrator: taken (content.count-twice (band) passes at 7fa39182c, 15 counts)",
+        "fixer: taken (content.count-twice (band) passes after this seat's change (15 counts))"
+      ]
+    },
+    {
+      "id": "LN175",
+      "status": "taken",
+      "by": [
+        "fix: taken (Hype kept as built: its sentence, rules and cards unchanged; only the share reading that read it wrongly was mended)",
+        "integrator: taken (Hype's sentence and rules are unchanged; content.counts-explained passes with Hype read as built)",
+        "fixer: taken (Hype's sentence and rules are unchanged; content.counts-explained passes with Hype read as built)"
+      ]
+    },
+    {
+      "id": "LN176",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: taken (carried: this round adds no card; content.core-share now credits Used up's three trophies (Gift Bag, The Prize Wheel, The Must Go))",
+        "fixer: taken (carried: this seat adds no card; content.core-share passes with Used up's 3 trophies)"
+      ]
+    },
+    {
+      "id": "LN183",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN177",
+      "status": "taken",
+      "by": [
+        "fix: taken (content.core-share (which holds it) passes: a trophy that acts as a count rises is read as paying it (Charon's Ashes in the reference), so Used up has 3 trophies (The Must Go, Gift Bag, The Prize Wheel), all making or spending)",
+        "integrator: taken (content.core-share (band) passes at 7fa39182c on the fix seat's share reading: Used up has 3 trophies, all making or spending it)",
+        "fixer: taken (content.core-share (band) passes after this seat's change: Used up 32 of 122 with 3 trophies, the show 79 of 122)"
+      ]
+    },
+    {
+      "id": "LN178",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1; the count it asks for was made at T3)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN179",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: taken (fights.safe-wait (band) passes at 7fa39182c: waiting 4 turns costs 20 health in the middle normal fight, 18 elite, 90 boss; no rule changed this round)",
+        "fixer: taken (fights.safe-wait (band) passes after this seat's change: waiting 4 turns costs 18 health in the middle plain fight and 18 in the middle elite fight; no rule of the pen changed)"
+      ]
+    },
+    {
+      "id": "LN184",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN180",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: taken (fights.safe-wait (band) passes at 7fa39182c: waiting costs in every tier)",
+        "fixer: taken (fights.safe-wait (band) passes after this seat's change, 171 examined: waiting costs in every tier)"
+      ]
+    },
+    {
+      "id": "LN185",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN188",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1; no part of this round's faults)",
+        "integrator: not mine (placed at T1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN189",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3 (the research made); this round reads trophies as it counts them)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN192",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN193",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN194",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN195",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN196",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN197",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN198",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; no part of this round's faults)",
+        "integrator: not mine (placed at T2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN199",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN200",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN201",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN202",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G5; the graphics lane's)",
+        "integrator: not mine (placed at G5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN203",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN204",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN205",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN206",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN207",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN208",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN229",
+      "status": "taken",
+      "by": [
+        "fix: taken (Used up and On Camera are redeclared in the module's counts with a player's sentence, claims and core mechanic, as it asks)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN230",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN231",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed W1; the words lane's)",
+        "integrator: not mine (placed at W1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at W1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN232",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; done there)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN246",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN247",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN248",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN249",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4; no part of this round's faults)",
+        "integrator: not mine (placed at T4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN250",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN251",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN252",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN253",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN254",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN255",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN256",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN293",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2; no part of this round's faults)",
+        "integrator: not mine (placed at A2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN354",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN356",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN364",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN367",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN383",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN384",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: taken (kept: this seat built on the round's committed work and discarded nothing)"
+      ]
+    },
+    {
+      "id": "LN385",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5; no part of this round's faults)",
+        "integrator: not mine (placed at T5; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T5; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN386",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3; no part of this round's faults)",
+        "integrator: not mine (placed at T3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN388",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN389",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed F3; not this stage)",
+        "integrator: not mine (placed at F3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at F3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN390",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN399",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2; the graphics lane's)",
+        "integrator: not mine (placed at G2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN400",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2; the graphics lane's)",
+        "integrator: not mine (placed at G2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN401",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2; the graphics lane's)",
+        "integrator: not mine (placed at G2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN402",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2; the graphics lane's)",
+        "integrator: not mine (placed at G2; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G2; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN403",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G1; the graphics lane's)",
+        "integrator: not mine (placed at G1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN412",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7; no part of this round's faults)",
+        "integrator: not mine (placed at T7; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at T7; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "S1-Q1",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed on ask T1-notice; not this round's)",
+        "integrator: not mine (placed at ask T1-notice; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at ask T1-notice; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "S1-Q2",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed on ask T7-hook-site; not this round's)",
+        "integrator: not mine (placed at ask T7-hook-site; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at ask T7-hook-site; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN415",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A1; no part of this round's faults)",
+        "integrator: not mine (placed at A1; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A1; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN416",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G3; the graphics lane's)",
+        "integrator: not mine (placed at G3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN423",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G4; the graphics lane's)",
+        "integrator: not mine (placed at G4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN424",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G4; the graphics lane's)",
+        "integrator: not mine (placed at G4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN425",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G4; the graphics lane's)",
+        "integrator: not mine (placed at G4; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at G4; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN432",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3; no part of this round's faults)",
+        "integrator: not mine (placed at A3; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A3; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN434",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN435",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN436",
+      "status": "taken",
+      "by": [
+        "fix: taken (its fault is answered at A4 r2: content.core-share reads 3 trophies on used up (The Must Go makes and pays, Gift Bag and The Prize Wheel pay) and passes)",
+        "integrator: taken (content.core-share passes now: used up 3 trophies of 58, 3 making or spending it (share.ts reads a trophy that acts as the count rises; cff71ecab))",
+        "fixer: taken (content.core-share passes at this seat's head: Used up's trophies 3 of 58, all making or spending it)"
+      ]
+    },
+    {
+      "id": "LN437",
+      "status": "taken",
+      "by": [
+        "fix: not mine (placed A6; its big-noise fault was not in A4's verdict and content.counts-explained passes after this round)",
+        "integrator: taken (content.counts-explained passes now: all 15 counts, Hype, On Camera and Used up among them (cff71ecab))",
+        "fixer: taken (content.counts-explained passes at this seat's head: all 15 counts)"
+      ]
+    },
+    {
+      "id": "LN483",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN484",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6 (Thumbnail Face's tuning); On Camera's new claim changes no play)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN485",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN486",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN487",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN488",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN489",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A6; a later stage's tuning)",
+        "integrator: not mine (placed at A6; this round's join changes nothing it asks)",
+        "fixer: not mine (placed at A6; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN186",
+      "status": "not mine",
+      "by": [
+        "integrator: not mine (a run-level direction placed at no stage; this round's join changes nothing it asks)",
+        "fixer: not mine (a run-level direction placed at no stage; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    },
+    {
+      "id": "LN187",
+      "status": "not mine",
+      "by": [
+        "integrator: not mine (a run-level direction placed at no stage; this round's join changes nothing it asks)",
+        "fixer: not mine (a run-level direction placed at no stage; this seat's change (a fight's tier pay) touches nothing it asks)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/packages/sim/test/share-trophies.test.ts: Call Out, which never reads the ropes, does not pay them though the run holds Echo; Lasso makes them",
+    "yard/packages/sim/test/share-trophies.test.ts: Strike, which never reads the ropes, does not pay them in a run that holds Spool",
+    "yard/packages/sim/test/share-trophies.test.ts: Knot, a point of Block for each rope thrown, pays the ropes",
+    "yard/packages/sim/test/share-trophies.test.ts: Bell, Block as a foe is roped in, does not: it acts on no step that throws a rope (guard against over-reading)",
+    "yard/games/beast/test/pool/giveaway.test.ts: Used up's sentence claims what taking it away shows: the cards used up come round in the next hand",
+    "yard/games/beast/test/pool/show.test.ts: On Camera's claims test (updated to count, hurts and guards) and what its sentence says shows when it is taken away: The Unboxing, hurts / The Unboxing, count / Thumbnail Face, guards",
+    "yard/packages/sim/test/share-trophies.test.ts (fix seat; typed by this seat in 7fa39182c): Call Out does not pay the ropes though the run holds Echo; Strike does not pay them in a run that holds Spool; Knot pays the ropes; Bell does not",
+    "yard/games/beast/test/pool/giveaway.test.ts: Used up's sentence claims what taking it away shows: the cards used up come round in the next hand",
+    "yard/games/beast/test/pool/show.test.ts: On Camera's claims, and one test for each claimed move shown with the count taken away (The Unboxing hurts, The Unboxing count, Thumbnail Face guards)",
+    "yard/games/beast/test/tier-pay.test.ts: a Hard fight pays more than a plain fight with the same cells, and an act's boss more again",
+    "yard/games/beast/test/tier-pay.test.ts: in Act 2 too, a Hard fight pays more than a plain fight, and the boss more again",
+    "yard/games/beast/test/tier-pay.test.ts: the last floor's boss wins the run and pays only its cells (guard)",
+    "yard/games/beast/test/tier-pay.test.ts: the plan says before the fight what a Hard fight and the boss pay on top, the number the fight then pays",
+    "yard/games/beast/client/test/tier-paid.test.tsx: draws what the Hard fight paid on top of its cells, and its hover says both",
+    "yard/games/beast/client/test/tier-paid.test.tsx: draws what the boss paid on top of its cells",
+    "yard/games/beast/client/test/tier-paid.test.tsx: draws the cells' pay alone (guard)"
+  ],
+  "left": [
+    "The whole-game loop (pnpm game) was not run by this seat: it is the integrator's.",
+    "yard/games/beast/test/counts.test.ts 'Give It Away's pick raises Used up as a card, never as the turn' takes 5.1 to 5.5 s against vitest's 5 s default, the same with HEAD's giveaway.ts; it passes at a 30 s limit and was not changed.",
+    "Delve's lode count now reads five more trophies as paying dug (Pick Strap, and the noise trophies that act on every dig); lode already passed, and delve's gate was not rerun.",
+    "Seventeen asks filed to the gameplay lane before this stage stay open; none is a finding of A4's gate.",
+    "Tuning the Director and the front gate so a strong player can win (A6).",
+    "A1-optional-steps: the judge, the page's line, the pay and the bots' use.",
+    "Art: the kept figures of kennel_dog, fence_walker and runner move to the pool's ids, and the client's stand-ins for the new things are replaced (graphics, A4-act1-cast and A4-act3-cast).",
+    "A4-audio-bosses: audio.test.ts is green, and the ask is still open on the ledger for graphics to close.",
+    "The shop's Spire shape (a second shelf of Nan's own cards, one card at half price, a third trophy), once core's second shelf and fenceOnly cards land in this lane (LN538)",
+    "Tier prize money as ranges (about 5 to 7 for a Hard fight, 19 to 21 for a boss), once core's Economy.gold {min,max} lands (LN540)",
+    "Amend the prize-money lines in docs/yard/beast/mechanic/synthesis.md (12.2 and section 11) at a checkpoint with --amends; this seat does not commit",
+    "A6 tunes the economy numbers and win rates",
+    "A4-seams-safe and A4-gate-browser stay with the harness"
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "reading",
+      "what": "The share probe reads a card at each probe state twice, with the run's trophies held and with them set aside, and keeps a role only where both reads show it (yard/packages/sim/src/share.ts rolesAt, cardRoles, gatedRoles, withCard's held).",
+      "alternative": "Keep HEAD's read with trophies held, or set the trophies aside only (the first step of this fix), or read cards on runs that never take a trophy.",
+      "evidence": "Held only: Running Commentary made 104 beast card kinds read as paying Hype, against 7 without it. Set aside only: only-skating's line read as paid by every card (26 to 32 of 32), because Slate Grip Tape's Hold stayed on a line the probe started again without the trophy. Both reads: beast's three bands pass, and only-skating stays at 26 of 32 as at HEAD.",
+      "overrule": "Make rolesAt's set-aside read (or the adds check in cardRoles and gatedRoles) go, and the probe reads with the trophies held as at HEAD."
+    },
+    {
+      "kind": "reading",
+      "what": "A trophy pays a count when, over its fights, most of the steps it acts on raise the count and it acts on most of the steps that raise it (share.ts hearing, relicRoles).",
+      "alternative": "Lower the used-up trophy floor in the game's plan, or rebuild Gift Bag and The Prize Wheel to read Used up standing instead of as it rises.",
+      "evidence": "The reference research counts Charon's Ashes and Dead Branch, which act whenever a card is exhausted, as paying exhaust. Gift Bag and The Prize Wheel act the same way on each card used up, and HEAD read them as acting on nothing. On delve it adds Pick Strap and four noise trophies as payers of dug, a looser reading, but lode passed already.",
+      "overrule": "Delete the line in relicRoles that adds 'pays' from heard (and the hearing call)."
+    },
+    {
+      "kind": "words",
+      "what": "Used up says 'Every card I use up is out for the rest of the fight, so I draw my other cards instead. My Giveaway cards read it.' and claims the hand at the turn's start, not a foe's health.",
+      "alternative": "Keep the claim of a foe's health and ask the harness to re-read Used up with its readers (Bargain Bin, Empty the Warehouse) in the deck.",
+      "evidence": "The plain runs took Used up away on 1483 steps and never saw a foe's health move; they saw the next hand change in 16 fights. The readers' Fright is said on each reader's own face.",
+      "overrule": "Restore says and claims in yard/games/beast/mechanics/cage/ops/giveaway.ts and the matching test in test/pool/giveaway.test.ts."
+    },
+    {
+      "kind": "claims",
+      "what": "On Camera claims a foe's health as a card is played, beside the count and Block; its sentence is unchanged.",
+      "alternative": "Rewrite its sentence to say only Block, or drop the Fright readers from its decks.",
+      "evidence": "Read on both players' runs, its main move after Hype is a foe's health (49 steps in 13 fights), with Block at 32 steps in 28; its sentence already says the Hype turns into Fright or Block.",
+      "overrule": "Take the hurts entry out of On Camera's claims in yard/games/beast/mechanics/cage/ops/show.ts and the matching show.test.ts cases."
+    },
+    {
+      "kind": "code",
+      "what": "The Spool test fixture's count claims raisedBy [\"turn\"]. Core's CountSource did not gain a \"relic\" source.",
+      "alternative": "Add \"relic\" to CountSource in yard/packages/core/src/mechanic.ts and teach sim/src/counts.ts to tell a trophy's raise from a turn's.",
+      "evidence": "The count exists only in the test. readShare never reads a count's claims. With \"turn\", tsc -p tsconfig.test.json is clean, share-trophies has 4 green tests, and pnpm game is ok at 7fa39182c.",
+      "overrule": "Add the source to core and change the fixture back to \"relic\"."
+    },
+    {
+      "kind": "story",
+      "what": "story.seams' entries are left as the reader's gap (ask A4-seams-safe), as A4 r1 judged. No safe stop was added to the map before each act's cold open.",
+      "alternative": "Add a no-fight stop, the Beast's own block, as row 0 of Acts 2 and 3, ahead of the cold open fight.",
+      "evidence": "Each seam heals all missing health on Regular and 0.9 of it on Hard, then plays the closing and the opening, before the first fight. The bible's seams put the safe place in the same spot. The check passes the content reader no safe place.",
+      "overrule": "Ask for a block stop at each act's start. That is a map change in yard/games/beast/content/map.ts and its tests."
+    },
+    {
+      "kind": "tuning",
+      "what": "economy.gold set to normal 0, elite 6, boss 20 in yard/games/beast/content/index.ts. Spire's elite and boss gold at the fifth its prices take here. A plain fight's pay is still its cells' alone (promise 22). Marked with a dated comment naming LN540/LN541.",
+      "alternative": "Use a {min,max} range per tier, or leave the gold at zero for A6",
+      "evidence": "Gold probe over 80 greedy dev runs. Before: Act 1 Hard fight median 2 against a plain fight's 4, boss 5. After: plain 4, Hard 8, boss 25. In Act 2, Hard 12.7 and boss 23.3. tier-pay.test.ts goes red with the gold at zero",
+      "overrule": "Edit economy.gold in yard/games/beast/content/index.ts"
+    },
+    {
+      "kind": "scope",
+      "what": "The shop (fence) is unchanged this round: no half-price card, still 2 trophies. Its Spire shape waits for core's second shelf, the way delve did it",
+      "alternative": "Set fence halfPrice to 1 and relics to 3 now",
+      "evidence": "Without fenceOnly cards, a half-price slot alone does not make the selection different (LN538)",
+      "overrule": "Edit the fence line in yard/games/beast/content/index.ts"
+    },
+    {
+      "kind": "docs",
+      "what": "synthesis.md 12.2/11 prize-money lines not amended; 11's '5 prize money' still describes the cells' pay correctly",
+      "alternative": "Amend them with a checkpoint --amends",
+      "evidence": "The doc row is incomplete but not false, and an amendment needs a checkpoint, which this seat cannot make",
+      "overrule": "Amend at the stage end's checkpoint"
+    },
+    {
+      "kind": "ask",
+      "what": "Answered A4-audio-bosses with the ask command: commit 96294ad6b in the gameplay lane meets it, and the audio suite is 22 green",
+      "alternative": "Leave it open for the graphics lane",
+      "evidence": "The audio suite passes at this lane's head",
+      "overrule": "Reopen the ask in run/asks.jsonl"
+    },
+    {
+      "kind": "copy",
+      "what": "The reward page labels the tier's extra pay 'Hard fight +6' or 'Boss +20' next to the cells' pay. Its hover says 'T prize money: P for your cells and N for the Hard fight/boss'",
+      "alternative": "Fold the tier's pay into one total with no label",
+      "evidence": "Players see why a Hard fight pays more (LN540: more for an elite, more again for a boss)",
+      "overrule": "Edit TIER_SAID and paidTitle in yard/games/beast/client/views.tsx"
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

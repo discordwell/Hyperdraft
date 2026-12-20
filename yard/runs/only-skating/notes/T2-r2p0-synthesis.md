@@ -32,3 +32,15 @@
 - Gate, first run on the new story: 15 of 17 pass. `research.names-searched` waits on the searches; `story.seams`
   (advisory) lists the content's order, as at the base.
 - Late notes re-read at this append: 116 rows, unchanged.
+- Names: 108 searched and judged today (35 from the draft seats, 73 here; MusicBrainz did not answer for 34). The
+  research's names table printed again; `names.py lint --research` exits 0; the research's 23 tests pass.
+- The mechanic's files are left as they were (their comments still say the Owing), so a story stage does not move the
+  mechanic's hash.
+- Late notes re-read: 118 rows. LN545 and LN546 came in at 17:20Z, both T3's. LN545 (three parts drawn at random at
+  the opening choice) is named in the document's 6.4 and its hand-off to T3, and the test's guard steps aside when
+  the pack shows three.
+- Gate, last run: exit 0. 16 of 17 pass, all five gates. `story.seams` (advisory) lists the content's order, as at
+  the base.
+- Tests, last run: the game's fast tests 521 pass; the pack typechecks; the client's tests 10 of 199 fail in this
+  lane (9 at the base, 1 for the loss line).
+- Report written: `run/results/T2/r2/p0/synthesis.md`. Late notes re-read before finishing: 118 rows, unchanged.

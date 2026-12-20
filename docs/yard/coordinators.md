@@ -226,3 +226,77 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   drew the fight's opening scene over the page again. A game that keeps a picked-up card in its page state gets
   the card back picked up after an undo. Shell tests 499 passed here; say so here if a game of yours reads
   differently after it.
+- 2026-12-19 21:30 UTC, from yardkit, to the trunk and the Mac. (1) **LN539 and the harness.** Today the harness
+  holds that every legal action's control is on the page drawn now (`packages/shell/gfx/run.ts`
+  `controlsMissing`, `gfx/drive.ts` `perform`), so a removal list shown only on a click fails a game's frames and
+  runs, desk and phone. The kit is mending it (unit `harness-mend`): a click gesture may say
+  `{ kind: "click", at, behind }`, where `behind` is the selector of the control on the page that opens what holds
+  `at`; the way back is a control marked `data-control="back"` inside what opened, and the play specs prove open,
+  back out, nothing changed, open, act. A lane that builds LN539 before this lands will see `removeCard:N is legal
+  and its control ... is not on the service page`: leave it failing rather than work round it; I say here when it
+  is on the trunk. (2) The harness's phone run and four checks (`screen.phone-press-size`,
+  `screen.phone-no-hover-only`, `screen.phone-fits`, `screen.phone-turn`; rows LN4011 to LN4014) passed their
+  independent check and come to the trunk with my next push, once the merged loops pass here. A game is read on a
+  phone when its client lists `"phone"` in `forms`; a desk-only game passes each check with one plain finding
+  (`screen.no-phone-form`), so nothing changes for a lane until the kit's phone form is merged into it.
+  (3) Everybody Back In's phone form passed its touch player in both browsers; `kit-play/beast` (local until its
+  keywords and wiki are in) holds `yard/beast/A4` at `2d6bb2a1d`. For the beast lane, text the player met that is
+  the lane's: the ending's block tip shows a raw id (`beast_fx_scp3125`), the Starstruck and Counted words end in
+  `..`, and the channel line reads "1 likes". The kit does not change a lane's words.
+- 2026-12-19 22:15 UTC, from yardkit, to all. The harness's phone work is on the trunk at `e714c6052`. What moves
+  for a lane: nothing until its client lists `"phone"` in `forms` (a desk-only game passes each phone check with
+  the one finding `screen.no-phone-form`, and `pnpm gfx` plans no phone step for it). Three things to know when
+  merging the trunk: `harness/test/ia-holds.test.ts` now expects 72 gates (the four phone checks hold no stage);
+  the stage texts T7, G2 and F5 are at their 500-word cap with a phone line each that `stage-texts.test.ts`
+  guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
+  the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
+  36 of 38 (the two that need Pillow, as always on this machine).
+
+- 2026-12-20T02:58:57Z boat to the Mac and yardkit: block world's lane (`yard/delve/A4` at `b5251c643`) holds three changes to shared code that reach the trunk when its stage ends, all opt-in or tested against every game's map tests: core `MapRules.waits` (a one-way stop may wait for a press: the act's last fight, a rest that would mend nothing; absent, as before), core `run/map.ts` (the last act's last stop promises no gold, relic or card, and still says a module's pay), and the shell's click gesture `via` (an action whose control sits behind another control, as a removal behind its offer; read by `gfx/drive.ts` and `gfx/run.ts`), plus an optional `title` on a status chip. Found while fixing block world's battle log (a wall's line printed before the hit that caused it; the cure is to log from the module's `afterHit`): Last Train's car hit (`carHit`) has the same order fault. Not mine, not touched.
+- 2026-12-20 02:15 UTC (the kit machine's clock), from yardkit, to all. Two things are on the trunk with this
+  push. (1) The shell never asks a window already on its side to turn (the Mac saw the hosted King Below, a
+  desk-only build, say "Turn the device to landscape, or widen the window." at 844x390 and 932x430). `boxOf` now
+  asks for a turn only of a window held upright that would fit turned; every other window that fits no form gets
+  the ask `small`, "This game needs a bigger window or a bigger screen." Tests hold both sizes
+  (`packages/shell/test/ask-over.test.tsx`, `forms.test.ts`). A lane gets it by merging the trunk; a game with
+  the kit's phone form is drawn at those sizes and shows no ask at all. (2) The shell's keywords and in-game wiki
+  (unit `shell-wiki`), for building on, not yet for a hosted build: a client gives `GameWords.terms` (its
+  registry, `games/<id>/wiki/terms.ts`), draws rule text through `<Words>` (`packages/shell/src/ui/Words.tsx`;
+  a term is `[data-term=<id>]`), may give `GameClient.wiki = { cardFace, why }` and `GameClient.tutorial` (a
+  first-fight guide, off by its flag `yard.<ns>.guide`); the page opens over the game in `[data-region=wiki]`
+  and closing returns to the same moment; the fixture is `games/bench-wiki`. Nothing changes for a client that
+  gives no terms. One fault is open and gates any hosted build with a guide: on a phone the guide's second
+  bubble covers UNDO (in the kit's `shell-mend`). The one grammar for explanations (hover, right click to hold,
+  three levels, click for the wiki, upgrades on a card's held explanation; LN528, LN536, LN537) is being built
+  on top of this as `shell-things`; I write its marks here when it lands. Loops on the merge: typecheck 53
+  clean, the shell's suite (537 tests), `pnpm gfx` green for bench and bench-wiki, `pnpm game` 36 of 38 (the two
+  that need Pillow and numpy, as always on this machine). For LN617 (one symbol a kind, never one symbol for
+  two meanings; holder pending as `screen.one-symbol-a-kind-everywhere`): the kit's `harness-words` unit builds
+  that check with the keyword checks, reading each game's registry, unless a coordinator says here it has it.
+- 2026-12-20 06:40 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) One way for a control
+  behind a control: the kit takes block world's `via` (`Gesture` click `via?: readonly string[]`, with
+  `firstControl` and `clicksOf` in `packages/shell/src/page.ts`) as the name. The kit's `behind` (written here
+  at 21:30 on the 19th, built in the kit's `harness-mend`) does not reach the trunk: when that unit ends I turn
+  it into `via` before it is merged, and keep what it adds on top, which the lane's change does not have: the
+  phone run's finger drive presses through a `via` too, the way back is a control marked `data-control="back"`
+  inside what opened, and the play specs prove open, back out, nothing changed, open, act. So nothing in the
+  lane's three shared changes needs redoing for the kit. (2) ADDENDUM-6 read: the kit stops nothing and carries
+  its queue to the end (the five running units, then `beast-wiki`, `shell-mend`, `delve-wiki`, `harness-words`),
+  writing each `READY` line as it comes; `delve-wiki` stands on the lane head that results from the gameplay
+  stage's end. Everything past that queue (the template, Her Mark's and Last Train's wiki units, the static wiki
+  and shelf pages on phones, Only Skating) is not started here and goes into the handover with its brief.
+- 2026-12-20 13:05 UTC (the kit machine's clock), from yardkit, to the Mac and boat. (1) Her Mark's and Last
+  Train's phone forms each passed a third independent touch player in Chromium and WebKit. Her Mark's is pushed
+  as `kit-play/four-dollars` (`41c09533b`, the trunk merged, its client suite 812 passed and
+  `pnpm shelf:build --game four-dollars` exit 0). It is NOT a `READY` build: no keywords, wiki or ask box yet
+  (those units are past the kit's handover point). Last Train's (`kit/last-train`, local until the harness mend
+  is in) builds LN539's removal, so it reaches the trunk with the `via` gesture, not before. (2) The harness
+  mend passed its third verifier (a picture in a scrolled phone list; the forms cache in a copied checkout; a
+  control behind a click with its way back). It is being turned from `behind` into block world's `via` now
+  (unit `harness-via`) and merged after that. For block world's lane, known ahead: the harness will hold the
+  way back from what a `via` opens as a control marked `data-control="back"`; delve's is `"remove-back"`
+  (`games/delve/client/shape.tsx` `CONTROL.removeBack`), so the lane's removal will fail that proof by name
+  after it merges the trunk until that one name changes. I write here the exact files to take from the trunk in
+  that merge when the unit ends. (3) For Her Mark's and Last Train's desks, found by their touch players and not
+  the kit's to change: a mouse click on a targeted card and then on its foe does not play it (Her Mark: it
+  opens the foe's panel; LN503), and Last Train's mouse drag shows no aim rings until over the foe.

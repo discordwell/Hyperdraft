@@ -774,7 +774,7 @@ function payWagon(pose: Pose): string {
   return figureSvg(400, `<g transform="translate(60 0)">${body}</g>`);
 }
 
-/** Scuff, if her finals were missing: a small girl in a rose parka on her board, facing right. */
+/** Scuff, if her finals were missing: a small, slight woman in a rose parka on her board, facing right. */
 const SCUFF: Person = {
   h: 170,
   wide: 0.14,
