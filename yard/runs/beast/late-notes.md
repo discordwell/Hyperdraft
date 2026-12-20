@@ -1244,3 +1244,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The 3D cast's second look left pose and colour faults that hold no build: Thing in Gold's attack reads as fright, Thing from the Bottom is sleepy at rest and startled in attack (the art table asks the reverse), Tall Thing's Fall on You is a lean of about 5 degrees, the Porter's room at 1024 by 768 shrinks the Beast's rival below the things beside it, the Flagpole thing and the Fog carry no colour of their own, and Thing in the Old Wing rests with arms down and its head showing.
 - placed: G3
+
+## LN695
+
+- at: 2026-12-20T23:32:49.676Z
+- by: maintainer
+- rule: LN690, LN692 and LN693 are done on the trunk by the Mac's later look commits (the pile counts the cards kept on top; a PEEK control shows the board while sorting; the look's line fits one card), and LN691 is not a fault by the Mac's word (with all five kept there is truly no card left to draw under the cage's put-back rule, and the pile's count shows the five): do not redo them, only check they hold.
+- placed: A5
