@@ -352,13 +352,21 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   };
   const clipName = (w: boolean, a: boolean) => (w && a ? "both" : w ? "window" : a ? "ancestor" : "none") as Clip;
   const shownOf = (el: Element) => getComputedStyle(el).visibility !== "hidden" && (el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false;
-  /** The drawn scale around an element: its box over its layout size, through every transform. */
+  /**
+   * The drawn scale around an element: its box over its layout size, through every transform. Read on the widest box that
+   * shares its scale (it and the boxes round it, up to the first one transformed or zoomed itself), since a layout size is
+   * a whole number. Regression (shell-mend, 2026-12-20): read on the word's own box, the rounding alone moved a 32 px
+   * word's size by 1.5%: the bench's 11 px card names read as 10.88 px and its 12 px rules as 11.97 on every phone page.
+   */
   const scaleOf = (el: Element): number => {
+    let widest: { readonly w: number; readonly k: number } | null = null;
     for (let e: Element | null = el; e !== null; e = e.parentElement) {
       const h = e as HTMLElement;
-      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
+      const s = getComputedStyle(e);
+      if (s.transform !== "none" || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
-    return 1;
+    return widest?.k ?? 1;
   };
 
   // What the game says of the page, where the page has the hooks.

@@ -522,12 +522,16 @@ export function collectPhone(): PhoneRead {
     if (el.closest("[data-card]") !== null) return "cards";
     return "screen";
   };
+  /** The drawn scale around an element, as facts.ts `scaleOf` reads it: on the widest box that shares it. */
   const scaleOf = (el: Element): number => {
+    let widest: { readonly w: number; readonly k: number } | null = null;
     for (let e: Element | null = el; e !== null; e = e.parentElement) {
       const h = e as HTMLElement;
-      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
+      const s = getComputedStyle(e);
+      if (s.transform !== "none" || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
-    return 1;
+    return widest?.k ?? 1;
   };
   const scrolledWords: { text: string; kind: string; font: number; in: string }[] = [];
   const runs = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
