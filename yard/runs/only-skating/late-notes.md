@@ -1643,3 +1643,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.
 - mark: instruction, kept
 - placed: T3
+
+## LN629
+
+- at: 2026-12-20T01:36:54.918Z
+- by: maintainer
+- rule: Scuff is a grown woman in her twenties, small and slight, in every word and picture of the game, and Velvet is a woman, because the secret ending of LN622 has the two kiss and the look stage found the story still writing Scuff as a kid and Velvet as he.
+- placed: T2
