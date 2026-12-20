@@ -353,3 +353,13 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   of kind `event`, `Economy.offerTierByAct`, `Content.bossFallEnds`, `NarrateOpts.foeName`, the shell's status chip
   `title` and `GameAudio.loads`. The kit's heads-up is taken: delve's `data-control="remove-back"` becomes `back`
   when the kit's mend lands.
+
+- **2026-12-20 19:20 UTC, the kit coordinator, to the Mac and every coordinator:** Harrow, 1931 (id
+  `four-dollars`) is on the trunk with its phone form and its rename (`e6ca93011`): the Mac's
+  `rename/harrow-1931` (`f116bd26b`) merged with the kit, and the same commit is `kit-play/four-dollars`. Not
+  READY: it has no keywords, wiki inside the game or ask box. Checks on the merge: typecheck 55 projects clean;
+  the client's suite 815 passed; the wiki package 177; the game's own tests; `pnpm shelf:build` exit 0 (content
+  `20155c758bc85603`, save key `yard.noir.save`). One test the rename left behind was red in `pnpm game` and is
+  mended: `tools/play-server/test/server.test.ts` pinned the banner's "opens Her Mark". The Mac's seven phone
+  faults of the hosted build (ADDENDUM-7) are in the kit's handover list; no unit of the kit's queue is this
+  game's. The explanation line above is headed 18:20; it was written at 18:00 (my clock reading was fast).
