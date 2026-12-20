@@ -20,8 +20,10 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import { tierName } from "../mechanics/course/words.ts";
+import type { SheetNote } from "./phone/sheet.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import type { Model, Msg } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
@@ -260,9 +262,11 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * false: a card laid in its block, whose frame is the block's own (course.tsx `LAID_WINDOW`).
  *
  * In a page drawn in the app's box (a browser) the open peek is drawn over the whole box, beside where the card stands;
- * drawn alone (a test's markup), it stands beside the card in the wrapper.
+ * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
+ * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
+ * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
  */
-export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
@@ -272,6 +276,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   // On a phone a held card opens its sheet (phone/sheet.tsx): its face, its words and its raised face, in the page's room.
   const phone = useForm() === "phone";
   const room = useContext(SheetRoom);
+  const box = useDesignBox();
   const model = snap.model as unknown as Model;
   const open = (model.peek ?? null) === props.uid;
   const faced = open ? nextFace(props.card, props.uid, props.o) : null;
@@ -359,10 +364,14 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
   const under = snap.shell.drawer !== null && !drawn;
   const tier = props.card.tier + 1;
+  // Drawn alone (a test's markup), the sheet stands in the wrapper, in the room of the box the page is drawn in.
+  const sheet = (r: Rect) => <PhoneSheet room={r} uid={props.uid} tier={props.card.tier} faced={faceOf(props.card, props.uid, props.o)} raised={faced} close={() => send(null)} box={(el) => (peek.current = el)} {...(props.note === undefined ? {} : { note: props.note })} />;
   const face = phone ? (
-    open && !under && at !== null ? (
-      createPortal(<PhoneSheet room={room ?? { x: 0, y: 0, w: at.host.offsetWidth, h: at.host.offsetHeight }} uid={props.uid} tier={props.card.tier} faced={faceOf(props.card, props.uid, props.o)} raised={faced} close={() => send(null)} box={(el) => (peek.current = el)} />, at.host)
-    ) : null
+    !open || under ? null : at !== null ? (
+      createPortal(sheet(room ?? { x: 0, y: 0, w: at.host.offsetWidth, h: at.host.offsetHeight }), at.host)
+    ) : (
+      sheet(room ?? { x: 0, y: 0, w: box?.size.w ?? 0, h: box?.size.h ?? 0 })
+    )
   ) : faced === null || under ? null : at !== null ? (
       createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
     ) : (

@@ -24,6 +24,13 @@ import { TAP, TEXT_LEAST } from "./rect.tsx";
  */
 export const SheetRoom = createContext<Rect | null>(null);
 
+/**
+ * The words of the thing held where it is more than its card: a forge's tile says what the raise costs and what the card
+ * will read (views.tsx `offerWords`), which on a desk is the tile's tooltip and on a phone stands in the sheet its hold
+ * opens (LN496; delve-merge, 2026-12-20: the hold opened the card's sheet and the tile's own words opened nowhere).
+ */
+export type SheetNote = { readonly title: string; readonly line: string };
+
 /** The close mark's words, and the raised face's. */
 export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as const;
 const raisedWords = (name: string, tier: number) => ({ title: `${name}, raised to ${tierName(tier)}`, line: "Tap it to read it raised. Tap the card to read it as it is." });
@@ -38,6 +45,8 @@ export type SheetProps = {
   readonly raised: Faced | null;
   readonly close: () => void;
   readonly box?: (el: HTMLDivElement | null) => void;
+  /** The held thing's own words, under the face where the room holds them, else above the card's in its words. */
+  readonly note?: SheetNote;
 };
 
 /** A card's sheet in `room` (page coordinates of the app's box). */
@@ -71,7 +80,9 @@ export function PhoneSheet(props: SheetProps) {
       <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
         <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
+      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} style={rel(s.note)} />}
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
+        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} />}
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {shown.said.title}
         </div>
@@ -91,6 +102,18 @@ export function PhoneSheet(props: SheetProps) {
       <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
+    </div>
+  );
+}
+
+/** A sheet's note: the held thing's title and its line, the line at the rules' size. */
+function SheetNoteWords(props: { readonly note: SheetNote; readonly style?: CSSProperties }) {
+  return (
+    <div data-sheet-note="" style={{ ...props.style, overflowY: "auto", color: "var(--paper)", ...(props.style === undefined ? { marginBottom: 6 } : {}) }}>
+      <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
+        {props.note.title}
+      </div>
+      <div style={{ fontSize: SHEET_RULES_PX, lineHeight: 1.32 }}>{props.note.line}</div>
     </div>
   );
 }

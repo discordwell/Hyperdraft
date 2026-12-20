@@ -25,16 +25,17 @@ import { HINTS } from "../hints.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { FRAME, HERO } from "../shape.tsx";
 import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
-import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
+import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { choiceLine } from "../views.tsx";
+import { choiceLine, forgeRaises, offerWords } from "../views.tsx";
 import { keepersHeld } from "../stats.tsx";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
@@ -445,5 +446,48 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
     expect(PHONE_BAR_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
+  });
+});
+
+describe("what the second touch player left open (delve-merge)", () => {
+  // Fault (5e): a forge tile's own words, what the raise costs and what the card will read, were its desk tooltip; on a
+  // phone the tile's hold opened its card's sheet, and the words opened nowhere. The sheet the hold opens says them.
+  it("says a forge tile's words in the sheet its hold opens, for a raise the ore reaches and one it does not", () => {
+    let held = 0;
+    for (const id of [FRAME.forgePeek, FRAME.forgeAll]) {
+      const s = frame(id);
+      const raises = forgeRaises(client.engine.observe(s));
+      expect(raises.length, id).toBeGreaterThan(0);
+      for (const size of TWO)
+        for (const r of raises) {
+          const { markup } = onPhone(s, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
+          expect(tagsWith(markup, { "data-sheet-of": String(r.card.uid) }).length, `${id} ${at(size)} ${r.card.name}`).toBe(1);
+          const words = offerWords(r);
+          const note = /<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup);
+          expect(note, `${id} ${at(size)} ${r.card.name}: no note in its sheet`).not.toBeNull();
+          expect(note![1], `${id} ${at(size)}`).toContain(html(words.title));
+          expect(note![1], `${id} ${at(size)}`).toContain(html(words.line));
+          held++;
+        }
+    }
+    expect(held).toBeGreaterThan(3);
+  });
+
+  it("stands those words whole under the sheet's face on every phone, the line at the rules' size or more", () => {
+    for (const id of [FRAME.forgePeek, FRAME.forgeAll, FRAME.forgeRoots]) {
+      const o = client.engine.observe(frame(id));
+      for (const size of PHONES) {
+        const note = phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }).note;
+        expect(note, `${id} ${at(size)}`).not.toBeNull();
+        for (const r of forgeRaises(o)) {
+          const have = r.ore === null ? 0 : (o.ore[String(r.ore.metal)] ?? 0);
+          const words = offerWords(r);
+          const line = `${r.ore === null || have >= r.ore.n ? "" : `You need ${r.ore.n - have} more ${metalName(r.ore.metal)} ore for it. `}${words.line}`;
+          const title = wrap(words.title, SHEET_TITLE_PX, note!.w, "display");
+          const body = wrap(line, SHEET_RULES_PX, note!.w);
+          expect(title.fits && body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(SHEET_RULES_PX) <= note!.h, `${id} ${at(size)} ${words.title}: ${line}`).toBe(true);
+        }
+      }
+    }
   });
 });

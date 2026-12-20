@@ -225,7 +225,8 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
 function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observation; readonly named: boolean }) {
   const { offer } = props;
   const c = offer.card;
-  const tip = useSaid(offerWords(offer));
+  const words = offerWords(offer);
+  const tip = useSaid(words);
   if (c === null)
     return (
       <ActionButton actionKey={offer.key} tip={tip}>
@@ -233,7 +234,7 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
       </ActionButton>
     );
   return (
-    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h} face={CARD}>
+    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h} face={CARD} note={words}>
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
       <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(c.tier + 1), color: "var(--paper)" }}>
@@ -252,9 +253,10 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
   const words = offerWords(props.raise);
   const have = ore === null ? 0 : (props.o.ore[String(ore.metal)] ?? 0);
   const lacks = ore === null ? "" : `You need ${ore.n - have} more ${metalName(ore.metal)} ore for it. `;
-  const tip = useSaid({ title: words.title, line: `${lacks}${words.line}` });
+  const said = { title: words.title, line: `${lacks}${words.line}` };
+  const tip = useSaid(said);
   return (
-    <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={TILE.w} h={TILE.h} face={CARD}>
+    <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={TILE.w} h={TILE.h} face={CARD} note={said}>
       <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier + 1), opacity: 0.5, borderStyle: "dashed" }}>
         <TileBody card={c} o={props.o.inner} to={c.tier + 1} ore={ore} price={props.raise.hub.price} named={props.named} />
       </span>
