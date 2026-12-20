@@ -121,25 +121,25 @@
       "follow": null
     },
     "T6": {
-      "status": "running",
-      "round": 4,
+      "status": "pending",
+      "round": 5,
       "part": 0,
-      "role": "look-fix",
-      "why": "1 defect still open: Act 2's low sky is also rose where the story lights it white. (Referee finding 3, the part not mended. The referee's words: the story's low sky is lit white; the look's is rose with white flares.)",
+      "role": "amend-packet",
+      "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3)); and it follows what changed before it while round 4 worked: follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); his words keep its result",
       "work": [
-        "look-fix"
+        "several"
       ],
-      "run": "wf_4c0fd9b7-9bf",
-      "started": "2026-12-20T01:34:55.186Z",
-      "progress": "2026-12-20T01:34:55.186Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T03:06:19.187Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 1,
         "redo": 0,
@@ -162,13 +162,8 @@
         "pictures": [],
         "advisories": []
       },
-      "follow": {
-        "round": 4,
-        "why": [
-          "follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); his words keep its result"
-        ],
-        "since": "2026-12-20T01:37:31.483Z"
-      }
+      "follow": null,
+      "carried": []
     },
     "T3": {
       "status": "pending",
