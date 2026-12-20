@@ -6594,12 +6594,6 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
-  "key": "content.cards[desk_job].name",
-  "old": "Desk Job",
-  "new": "Desk Job",
-  "why": "passes: a name a newcomer reads, beside the card's picture and text"
- },
- {
   "key": "content.cards[bruise].name",
   "old": "Bruise",
   "new": "Bruise",

@@ -144,7 +144,7 @@ Each carries both home symbols and does something both decks want, without namin
 
 Bridge symbols: 20, all on their two home symbols.
 
-## 7. Neutral (50: 18 common, 23 uncommon, 9 rare; 16 drinks)
+## 7. Neutral (49: 18 common, 23 uncommon, 8 rare; 16 drinks)
 
 Drinks, plain damage and Block, symbol fixers, and the support for optional steps, rivals, Junk, Exhaust and the end of the turn.
 
@@ -199,9 +199,8 @@ Drinks, plain damage and Block, symbol fixers, and the support for optional step
 | Wade In | Uncommon | 2 | Attack | boot | Deal 4 damage to all enemies once, plus once for each enemy on the board. | Deal 4 damage to all enemies twice, plus once for each enemy on the board. | P | The act's cases are single enemies. | Doubled pool: hits every enemy once, and once more for each enemy on the board as it starts, each with Grit: 8 to a lone enemy, 12 to each of two, 16 to each of three. Upgraded, one hit more. Moved from the Bruiser. |
 | Up in Smoke | Rare | 2 | Habit | book, wild | At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter. | Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter. | P | The deck Exhausts under four cards a fight. | Doubled pool: the count of cards Exhausted as damage every turn, 2 to every enemy for each. Upgraded, it Exhausts up to 3 cards as it lands. "Now every card I burn hits them all, every turn." |
 | Big Score | Rare | 2 | Skill | key, wild | Your spend limit is 1 higher this encounter. Exhaust. | Your spend limit is 1 higher this encounter. Draw 2 cards. Exhaust. | U | The deck can't hold three useful cards to spend. | Doubled pool: a third spend every turn for the rest of the fight, once a fight: one of T3's seven spends that last past the turn. Upgraded, it draws 2. "Now I give the case three cards every turn." |
-| Desk Job | Rare | 1 | Habit | book | Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards. | Draw 1 card. Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards and gain 1 energy. | E/P | The deck needs both spends. | Doubled pool: your spend limit is 1 lower, so one spent card that fits no step brings the Floor's wild (rule 29), and then 3 more cards next turn: the price is the engine. Upgraded, it draws 1 as it lands, and the Floor's next turn gains 1 energy. "Now I give the case one card a turn and draw what the Floor brings." |
 
-Neutral symbols: 59 in all, 16 wild.
+Neutral symbols: 58 in all, 16 wild.
 
 ## 8. Relics
 

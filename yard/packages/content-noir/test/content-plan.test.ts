@@ -94,7 +94,7 @@ const CARD_FILES: readonly CardFile[] = [
   { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [4, 7, 2], symbols: 23, wild: 3, pocket: 0 },
   { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [0, 10, 0], symbols: 20, wild: 0, pocket: 0 },
   { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [9, 6, 1], symbols: 17, wild: 6, pocket: 0 },
-  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [9, 17, 8], symbols: 42, wild: 10, pocket: 0 },
+  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [9, 17, 7], symbols: 41, wild: 10, pocket: 0 },
 ];
 
 describe("reward cards: part 1 section 5's, by source file, as part 4 prints them", () => {
