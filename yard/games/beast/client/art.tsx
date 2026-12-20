@@ -35,7 +35,8 @@ import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
-import { Theatre } from "./skin/theatre.tsx";
+import { Box3, Vector3 } from "three";
+import { Theatre, cast } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
 import { story } from "../bible/story.ts";
@@ -199,8 +200,26 @@ export function figureReach(key: string): number {
     const idleH = c.height * perUnit;
     return Math.max(c.anchor, c.canvas[0] - c.anchor) / idleH;
   }
+  // An act's thing stands in the 3D cast as its own figure, as wide as that figure stands (beast cast-3d, 2026-12-20): a
+  // car-wide moth measured as the 2D heap's narrow box stood over both its neighbours.
+  if (lookOf(key).family === "heap" && fallenRoleOf(key) === null) return castReach(key);
   const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
   return w! / 2 / h!;
+}
+
+/** Each 3D figure's reach, measured once: half its width at rest for each unit of its height, as the stage stands it. */
+const CAST_REACH = new Map<string, number>();
+
+/** The 3D stage stands a figure at this share of its idle's height (the shell's cinema stage, `size`). */
+const CAST_HEIGHT = 0.92;
+
+function castReach(key: string): number {
+  const known = CAST_REACH.get(key);
+  if (known !== undefined) return known;
+  const size = new Box3().setFromObject(cast(key).root, true).getSize(new Vector3());
+  const reach = Math.round(((CAST_HEIGHT * size.x) / 2 / size.y) * 1000) / 1000;
+  CAST_REACH.set(key, reach);
+  return reach;
 }
 
 // ---- the drawing kit: flat colour, one even ink line ------------------------------------------------------------------

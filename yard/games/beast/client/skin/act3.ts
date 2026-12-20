@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
-import { coat, cream, ink, navy, sides, slate, steel, white } from './kit.ts';
+import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 
 // Act 3's things (content/act3/things.ts) and the Porter in the 3D cast (beast cast-3d, 2026-12-20), each a figure of its own, built by Codex from the art tables' words
 // (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind: the key behind `enemy/` and `beast_`.
@@ -182,6 +182,8 @@ const extraDog: Build = kit => {
 };
 
 const wet = coat(0x316d79, .36, .1), jointTeal = coat(0x164758, .32, .09);
+const stilt = coat(0x70b4bb, .34, .19), knuckle = coat(0x418290, .31, .16);
+const glint = coat(0xb9ede9, .32, .24);
 const wire = coat(0xdcdcca, .31, .17), porcelain = coat(0xb3f6f3, .14, .24);
 
 // Each row of links hangs a little farther from the dome. Neighbouring diagonals share
@@ -215,6 +217,7 @@ const fenceWalker: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.25);
   const dome = joint(body, 0, 65);
+  dome.scale.setScalar(1.16);
   dome.shape(wet, turned([[0, -11], [10, -11], [13.5, -9], [15, -4], [15, 2], [13, 6], [10, 8.8], [5, 11.5], [0, 12]]), 0, 0, 0);
   for (let i = 0; i < 10; i++) {
     const angle = i * .2 * PI;
@@ -223,6 +226,7 @@ const fenceWalker: Build = kit => {
   const net = joint(dome, 0, 11.6);
   chainLink(net);
   const neck = joint(dome, -10, 4, 7);
+  neck.scale.setScalar(1 / dome.scale.x);
   neck.cord(wet, 2.3, [0, 0, 0], [-8, 6, 4], [-10, 18, 4], [-18, 25, 6]);
   const face = joint(neck, -18, 25, 6);
   face.ball(jointTeal, 0, 0, 0, 11.7, 11.7, 3.9);
@@ -237,8 +241,8 @@ const fenceWalker: Build = kit => {
     dome.rotation.z = .06 * sin(time * 1.8) + .34 * attack - .27 * hit;
     net.rotation.z = -.1 * sin(time * 1.8 - .7) - .42 * attack + .82 * hit;
     neck.rotation.z = .11 * cos(time * 1.8) + .34 * attack - .94 * hit;
-    neck.scale.y = 1 + .34 * attack;
-    face.scale.y = 1 / neck.scale.y;
+    neck.scale.y = (1 + .34 * attack) / dome.scale.y;
+    face.scale.y = 1 / (1 + .34 * attack);
   });
 
   // Both parts aim between their endpoints. The long lower part has a fixed backward
@@ -254,22 +258,26 @@ const fenceWalker: Build = kit => {
     const x = side * (outer ? 12 : 6), z = (outer ? -1 : 1) * side * 7;
     const lead = outer && side < 0;
     const hip = new THREE.Vector3(), knee = new THREE.Vector3(), tip = new THREE.Vector3();
-    dome.ball(jointTeal, x, -6, z, 3.2);
+    dome.ball(knuckle, x, -6, z, 4.7);
     const thigh = joint(body), shin = joint(body);
-    thigh.cord(wet, 1.78, [0, 0, 0], [0, -22, 0]);
-    thigh.ball(jointTeal, 0, -22, 0, 3.04);
-    thigh.ball(wet, 0, -22, 1.3, 2.48);
-    const hock: Point = [-side * 8, -22, side * 3];
-    shin.cord(wet, 1.55, [0, 0, 0], hock);
-    shin.ball(jointTeal, ...hock, 2.54);
-    shin.ball(wet, hock[0], hock[1], hock[2] + 1, 2.05);
-    shin.cord(wet, 1.34, hock, [-side * 1.3, -45.5, .5]);
-    shin.tuft(jointTeal, -side, -46.7, .36, 1.82, 6, PI + side * .28);
+    thigh.cord(stilt, 3.48, [0, 0, 0], [0, -22, 0]);
+    thigh.ball(glint, .65, -10, 3.3, .62, 6.4, .46);
+    thigh.ball(knuckle, 0, -22, 0, 5.34);
+    thigh.ball(stilt, 0, -22, 1.7, 4.48);
+    thigh.ball(glint, .24, -20, 5.43, 1.74, .87, .58);
+    const hock: Point = [-side * (outer ? 8 : 5.5), -22, side * 3];
+    shin.cord(stilt, 3.12, [0, 0, 0], hock);
+    shin.ball(knuckle, ...hock, 4.63);
+    shin.ball(stilt, hock[0], hock[1], hock[2] + 1.6, 3.85);
+    shin.ball(glint, hock[0], -20.4, hock[2] + 4.85, 1.48, .78, .47);
+    shin.cord(stilt, 2.67, hock, [-side * 1.3, -45.5, .5]);
+    shin.cord(glint, .48, [hock[0] * .8, -27.6, hock[2] * .8 + 2.58], [hock[0] * .36, -40, hock[2] * .36 + 2.58]);
+    shin.tuft(knuckle, -side * 1.3, -45.5, .48, 3.43, 7.5, PI + side * .28);
     move((time, attack, hit) => {
       const step = lead ? Math.max(0, sin(2.45 * time)) ** 2 * (1 - attack) : 0;
       const lift = side < 0 ? hit * (outer ? 19 : 12) : 0;
       const stab = lead ? attack : 0;
-      hip.set(x, -6, z).applyQuaternion(dome.quaternion).add(dome.position);
+      hip.set(x, -6, z).multiply(dome.scale).applyQuaternion(dome.quaternion).add(dome.position);
       knee.set(side * (outer ? 34 : 17) + dome.position.x * .62 - 8 * stab,
         (outer ? 54 : 45) + side * 2 + 3 * step + .46 * lift + 4 * stab - 5 * hit, z * 1.5);
       tip.set(side * (outer ? 44 : 14) - 36 * stab - 5 * step + .59 * lift,
@@ -500,6 +508,654 @@ const porter: Build = kit => {
   });
 };
 
+const putty = 0xe5dac1, mottle = 0x87929b, smallHand = 0x9ba9b2;
+
+// Shutter Crawler — a short putty-cream rug with a high curled back, slate mottling and six grey hands.
+// Ripples and pats the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in.
+const shutterCrawler: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.4);
+  const roll = turned([[0, -33], [15, -33], [18.5, -31], [19, -27], [19.5, -12],
+    [18.9, 6], [19.5, 22], [19, 31], [17.3, 33], [0, 33]]);
+  body.shape(putty, roll.rotateZ(-PI / 2), 0, 19.5, -16);
+  for (const side of sides) {
+    const seam: Point[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const angle = i * .34, r = 16.5 - i * .41;
+      seam.push([side * 33, 19.5 - r * cos(angle), -16 + r * sin(angle)]);
+    }
+    body.cord(0x707c84, 1.4, ...seam);
+    body.ball(mottle, side * 33, 19.5, -16, 1.4, 3.38, 3.38);
+  }
+  for (const [x, a, size] of [[-26, .6, 5], [-19, .37, 3], [-8, 1.3, 7], [15, .71, 8], [25, .49, 4]] as const) {
+    const spot = new THREE.SphereGeometry(1, 16, 10).scale(size, size * .64, 1.05).rotateX(-a);
+    body.shape(mottle, spot, x, 19.5 + 19.1 * sin(a), -16 + 19.1 * cos(a));
+  }
+  // Two overlapping folds hinge across the width. The eyes ride the front fold.
+  const sheet = joint(body, 0, 8.7, -14);
+  sheet.box(putty, 0, 0, 9, 68, 9, 29);
+  const edge = joint(sheet, 0, 0, 20);
+  edge.box(putty, 0, 0, 7.5, 69, 8, 24);
+  for (let i = -2; i <= 2; i++) {
+    edge.ball(putty, i * 12.25, .16, 16 - .58 * i ** 2, 10.2, 4.28, 7.3);
+    if (i) edge.ball(mottle, i * 12.3, 3.78, 12 + 3 * sin(i * 2), 5 + 2 * cos(i * 3), 1, 4);
+  }
+  for (const side of sides) {
+    edge.ball(putty, side * 6.3, 5.6, 9, 8.62, 8.18, 8.65);
+    edge.ball(mottle, side * 6.3, 8.6, 13, 6.52, 5.9, 5.38);
+  }
+  kit.eyes(edge, 10.1, 16.9, 6.35, 5.12);
+  move((time, charge, hit) => {
+    const attack = charge * (1 - hit);
+    body.rotation.x = body.rotation.z = 0;
+    // Press the soft leading edge flat while the thicker roll holds its shape.
+    body.scale.set(1 - .11 * hit, 1 - .16 * hit, 1 - .11 * hit);
+    sheet.scale.y = 1 - .47 * hit;
+    sheet.position.y = 8.7 * sheet.scale.y + .52 * hit;
+    sheet.rotation.x = .055 + .015 * sin(time * 3.5) - .49 * attack;
+    edge.rotation.set(.037 + .035 * sin(time * 3.5 - 1.5) - .65 * attack, -.13 * attack, .017 * cos(time * 3.5));
+  });
+  for (let i = 0; i < 6; i++) {
+    const x = (i - 2.5) * 11.42, z = 18 - .002 * x ** 2;
+    const grasp = i === 0 || i === 2;
+    const wrist = grasp ? joint(edge, x, 0, z) : null;
+    wrist?.cord(smallHand, 2.52, [0, 0, 0], [0, 1.7, 11], [0, 0, 24]);
+    const palm = kit.hand(edge, [x, 0, z + 4.6], .45, smallHand, Math.sign(x));
+    const contact = new THREE.Vector3();
+    move((time, charge, hit) => {
+      const attack = charge * (1 - hit);
+      const pat = (.5 + .5 * sin(time * 5 - i * .89)) ** 3 * (1 - attack) * (1 - hit);
+      const yaw = x * .006 - Math.sign(x) * hit * 1.45;
+      if (wrist) {
+        wrist.rotation.set(1.04 * attack, -(i === 0 ? .61 : .85) * attack, 0);
+        wrist.scale.z = .19 + (i === 0 ? .68 : .55) * attack ** 2;
+        palm.position.set(0, 0, 24 * wrist.scale.z).applyQuaternion(wrist.quaternion).add(wrist.position);
+      }
+      // Follow the height of the ripple with the wrist so each pat reaches the floor.
+      contact.copy(palm.position).applyQuaternion(edge.quaternion).add(edge.position).applyQuaternion(sheet.quaternion);
+      const rest = (sheet.position.y + contact.y - 2.1) / 8.1 - sheet.rotation.x - edge.rotation.x;
+      palm.scale.y = .45 * (1 + (grasp ? .46 : 0) * attack - .44 * hit);
+      palm.rotation.set(PI / 2 + rest * (1 - attack) - .46 * pat + (grasp ? .75 : -.12) * attack - .34 * hit,
+        yaw - (grasp ? .53 * attack : 0), 0, 'YXZ');
+    });
+  }
+};
+
+const ash = 0xb6cdd9, down = 0x849cae, bandTeal = 0x145861, mothEye = coat(0x11464f, .42, .15);
+
+// A flattened wing with a heavy hanging tip. Three slices of the same sphere put
+// the band right through the wing. Map the veins and rain onto that same surface.
+function powderWing(wing: Piece, side: number, fore: boolean) {
+  const length = fore ? 97 : 68, width = fore ? 25 : 19;
+  function surface(t: number, cross: number, depth: number): Point {
+    const sag = fore ? 8 * sin(PI * t) - 24 * t ** 3 : 4 * sin(PI * t) - 32 * t;
+    return [side * (length * t + 4 * cross), sag + width * cross * (.69 + .59 * t), 5.5 * depth - 8 * t ** 2];
+  }
+  const boundary = (t: number) => Math.acos(2 * t - 1);
+  for (const [from, to, color, rows] of [[0, .66, fore ? ash : 0x9db9ca, 13], [.66, .86, bandTeal, 6], [.86, 1, ash, 8]] as const) {
+    const shell = new THREE.SphereGeometry(1, 32, rows, 0, PI * 2, boundary(to), boundary(from) - boundary(to));
+    const p = shell.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      p.setXYZ(i, ...surface((1 + p.getY(i)) / 2, -side * p.getX(i), p.getZ(i)));
+    }
+    shell.computeVertexNormals();
+    wing.shape(color, shell, 0, 0, 0);
+  }
+  function front(t: number, across: number): Point {
+    const radius = 2 * Math.sqrt(t * (1 - t));
+    return surface(t, radius * across, radius * Math.sqrt(1 - across ** 2));
+  }
+  wing.cord(cream, .82, front(.06, 0), front(.24, .11), front(.5, .13), front(.73, 0), front(.95, -.05));
+  for (const sign of sides) {
+    wing.cord(cream, .6, front(.24, .11), front(.42, .11 + sign * .31), front(.6, sign * .67), front(.7, sign * .89));
+    wing.cord(cream, .58, front(.5, .13), front(.65, .09 + sign * .21), front(.8, sign * .55), front(.87, sign * .72));
+  }
+  bead(wing, ...front(.76, .35), 1.46);
+  bead(wing, ...front(.55, -.36), 1.12);
+  if (fore) {
+    bead(wing, ...front(.82, .16), .96);
+    bead(wing, ...front(.4, .72), 1.48);
+  }
+}
+
+function fern(feeler: Piece, side: number) {
+  const stem = (t: number): Point => [side * (9 * t + 22 * t * t), 41 * t - 13 * t * t, -5 * t];
+  feeler.cord(bandTeal, 1.42, stem(0), stem(.29), stem(.6), stem(1));
+  for (let i = 1; i <= 9; i++) {
+    const t = .14 + .09 * i, [x, y, z] = stem(t);
+    const tangent = Math.atan2(9 + 44 * t, 41 - 26 * t);
+    const length = 6 + 8 * sin(t * PI);
+    for (const edge of sides) {
+      const angle = -side * (tangent + edge * .98);
+      feeler.tuft(edge > 0 ? bandTeal : wet, x - .41 * length * sin(angle), y + .41 * length * cos(angle), z,
+        1.75, length, angle);
+    }
+  }
+}
+
+// Floodlight Moth — two pairs of rain-heavy ash and teal wings, fern antennae and a cream ruff over six legs.
+// Beats its wings in slow drooping strokes, sweeps them forward in a dive, folds them up as it tumbles back.
+const floodlightMoth: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.2);
+  const flight = joint(body, 0, 49), thorax = joint(flight);
+  thorax.ball(down, 0, -5, 0, 22.5, 26.5, 22);
+  thorax.ball(ash, 0, -6, 5, 20.6, 24.6, 20);
+  for (let i = -3; i <= 3; i++) {
+    thorax.tuft(i % 2 ? ash : down, 5.42 * i, -22 + .91 * i ** 2, 13 - .44 * i ** 2, 5.3, 16, PI + i * .21);
+  }
+  thorax.ball(cream, 0, 10, 9, 26.2, 13.6, 19);
+  for (let i = -6; i <= 6; i++) {
+    const a = i * .229;
+    thorax.tuft(i % 3 ? cream : white, 23 * sin(a), 12 - 11 * cos(a), 11 + 15 * cos(a), 5.89, 18, PI + a);
+  }
+  thorax.ball(ash, 0, 24, 11, 18.6, 16.7, 16.8);
+  for (const side of sides) {
+    const x = side * 10.12;
+    thorax.ball(bandTeal, x, 24, 23, 9.85, 10.4, 7.93);
+    thorax.ball(mothEye, x, 24, 25.1, 9.32, 9.7, 8.23);
+    thorax.ball(white, x - 3, 27.6, 32.05, 2.64, 2.92, 1.12);
+    thorax.ball(pool, x + 1.85, 24.8, 33.05, 1.33);
+    const antenna = joint(thorax, side * 7.72, 36, 12);
+    fern(antenna, side);
+    move((time, attack, hit) => {
+      antenna.rotation.z = side * (.085 * sin(time * 2.3) - .48 * attack + .26 * hit);
+      antenna.rotation.x = -.42 * attack + .31 * hit;
+    });
+    const legs = joint(thorax, side * 10, -10, 10);
+    for (let i = 0; i < 3; i++) {
+      const root = side * (6 - 4 * i), knee = side * (23 - i * 7), z = -5 + i * 8;
+      const foot = side * (31 - i * 14), end = -23 - 5 * i;
+      legs.cord(bandTeal, 1.75, [root, 3 - 4 * i, z], [knee, -5 - 2 * i, z + 3]);
+      legs.ball(wet, knee, -5 - 2 * i, z + 3, 2.58);
+      legs.cord(bandTeal, 1.43, [knee, -5 - 2 * i, z + 3], [foot, end, z + 9]);
+      legs.ball(wet, foot, end, z + 9, 2.59, 1.84, 3.8);
+    }
+    move((_time, attack, hit) => {
+      legs.rotation.set(-.59 * attack, 0, side * (.53 * attack + .29 * hit));
+    });
+    for (const fore of [false, true]) {
+      const wing = joint(flight, side * 12, fore ? 17 : 8, fore ? -1 : -10);
+      powderWing(wing, side, fore);
+      move((time, attack, hit) => {
+        const beat = sin(2.3 * time - (fore ? 0 : .61)) * (1 - attack) * (1 - hit);
+        const sweep = side < 0 ? .56 : .88;
+        wing.rotation.set(0, -side * (.19 + .34 * beat + sweep * attack + .29 * hit),
+          side * (.083 * beat + (fore ? 1.12 : .91) * hit), 'ZYX');
+      });
+    }
+  }
+  move((time, attack, hit) => {
+    body.rotation.x = body.rotation.z = 0;
+    flight.position.set(-32 * attack + 16 * hit, 49 - 2.1 * cos(time * 2.3) - 2 * attack + 12 * hit, 9 * attack);
+    flight.rotation.z = .055 * attack - .44 * hit;
+    thorax.rotation.set(.18 * attack, -.09 - .27 * attack, .035 * sin(time * 2.3) + .46 * attack - .35 * hit);
+  });
+};
+
+const drainSlate = coat(0x344f68, .38, .14), grateSteel = coat(0x88a8ba, .51, .15);
+const concrete = coat(0xafc1cc, .23, .1), waterline = coat(0xd3edf3, .27, .15);
+
+function stormGrate(kit: Kit) {
+  // Pitch the mouth of the drain towards the low stage camera. Its front lip sits on the floor.
+  const frame = kit.joint(kit.body, 0, 12, 0);
+  frame.rotation.x = .26;
+  frame.box(0x103832, 0, -.46, 0, 68, 3.8, 68);
+  const grate = kit.joint(kit.body, 56, 35.8, -25);
+  grate.rotation.set(-.29, -.36, -.18);
+  for (const side of sides) {
+    frame.box(drainSlate, 0, 0, side * 33, 72, 6, 6);
+    frame.box(drainSlate, side * 33, 0, 0, 6, 6, 62);
+    frame.box(grateSteel, 0, 2.98, side * 30.7, 61, .85, 1.46);
+    frame.box(grateSteel, side * 30.7, 2.98, 0, 1.46, .85, 61);
+    for (const corner of sides) frame.ball(steel, side * 33, 3, corner * 33, 1.78, .95, 1.78);
+    grate.box(drainSlate, 0, side * 31.5, 0, 68, 5.6, 6.6);
+    grate.box(drainSlate, side * 31.5, 0, 0, 5.6, 60, 6.6);
+    grate.box(grateSteel, 0, side * 31.5, 2.13, 67, 4.68, 3.5);
+    grate.box(grateSteel, side * 31.5, 0, 2.13, 4.68, 60, 3.5);
+    for (const corner of sides) grate.ball(steel, side * 31.5, corner * 31.5, 4, 1.74, 1.74, .95);
+  }
+  for (let i = -3; i <= 3; i++) grate.box(grateSteel, i * 8.35, 0, 0, 3.85, 60, 5.8);
+  for (let i = -1; i <= 1; i++) grate.box(drainSlate, 0, i * 16, -2, 60, 3.8, 4);
+}
+
+// Storm Drain Arm — three thick wet concrete-grey arms in a square slate drain, the steel grate tipped up beside it.
+// Sways in a current, snatches left with one hand while the others feel about, recoils down into the drain.
+const stormArm: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.22);
+  stormGrate(kit);
+  move(() => { body.rotation.x = body.rotation.z = 0; });
+  for (const i of [-1, 0, 1]) {
+    const lead = i < 0, middle = i === 0;
+    const side = middle ? -1 : i, depth = middle ? -14 : 11;
+    const rise = middle ? 49 : lead ? 39 : 33, bend = middle ? 6 : i * 15;
+    const arm = joint(body, 17 * i, 12 - depth * .26, depth);
+    arm.cord(concrete, 13, [0, -3, 0], [bend * .17, rise * .38, 2], [bend * .86, rise * .74, 1], [bend, rise, 0]);
+    arm.ball(concrete, bend, rise, 0, 13.2);
+    arm.cord(waterline, .98, [bend * .34 + 2, rise * .5, 14.68], [bend * .82 + 2, rise * .72, 13.72], [bend + 1.8, rise, 12.79]);
+    const fore = joint(arm, bend, rise, 0);
+    const reach = middle ? -9 : i * 11;
+    fore.cord(concrete, 12.18, [0, 0, 0], [-side * 2.6, rise * .39, 2], [reach * .48, rise * .77, 4], [reach, rise, 5]);
+    bead(fore, -side * 2.4, rise * .42, 14.37, 1.48);
+    const size = middle ? 1.55 : 1.46;
+    const palm = kit.hand(fore, [reach, rise, 5], size, concrete, -side, 5);
+    move((time, attack, hit) => {
+      // The same current reaches the upper bend and the fingers a little later.
+      const wave = time * 1.95 + i * .71;
+      const flow = (1 - .82 * attack) * (1 - .63 * hit);
+      arm.position.y = 12 - depth * .26 + 1.42 * attack;
+      arm.rotation.z = .19 * sin(wave) * flow + (lead ? .42 : -.17 * i) * attack - .09 * hit;
+      arm.scale.y = 1 - (middle ? .59 : .49) * hit;
+      fore.rotation.set(.15 * cos(wave) + .26 * attack, 0,
+        .32 * sin(wave - 1.26) * flow + (lead ? .85 : middle ? .47 : -.44) * attack + i * .27 * hit);
+      palm.rotation.set(.16 + .16 * cos(wave) + (lead ? .72 : .46) * attack + .78 * hit,
+        -.18 * side, .38 * sin(wave - 2.42) * flow - side * .19 + (lead ? .54 : -.2) * attack + i * .41 * hit);
+      palm.scale.y = size * (1 + .46 * hit);
+    });
+  }
+};
+
+// The cloth is caught at the hoist, with two waves and a sag towards the free edge.
+function tangledFlag(flag: Piece) {
+  for (const half of sides) for (const face of sides) {
+    const cloth = new THREE.PlaneGeometry(46, 11, 24, 5);
+    if (face < 0) cloth.rotateY(PI);
+    const p = cloth.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) + 23, t = x / 46, y = p.getY(i) + half * 5.5;
+      const wave = sin(t * 10 + y * .055);
+      p.setXYZ(i, x, y - 5 * t + 2.6 * t * wave, 3.6 * wave - 4 * t + .22 * face);
+    }
+    cloth.computeVertexNormals();
+    flag.shape(half > 0 ? pool : cream, cloth, 0, 0, 0);
+  }
+}
+
+const cling = 0xb7c0c6, underside = 0x8294a4;
+
+// Three arms on each side of the face keep their grip. Wind each in from a
+// different point on the body, then behind, under and back across the shaft.
+function wraps(knot: Piece, side: number) {
+  for (let i = 0; i < 3; i++) {
+    const color = i % 2 ? underside : cling;
+    const start = 6.4 + i * 3.8, radius = 4.05 + i * .49;
+    const arc: Point[] = [[13, side * 5, 0], [20 + i * 2, side * (5.5 + i * 3.2), 4], [11, side * start, 7]];
+    for (let j = 0; j <= 9; j++) {
+      const a = .54 * j;
+      arc.push([-sin(a) * radius, side * (start + j * .22), cos(a) * radius]);
+    }
+    knot.cord(color, 2.04, ...arc);
+    knot.ball(color, ...arc[arc.length - 1]!, 2.08);
+  }
+}
+
+// The Thing up the Flagpole — a frightened grey ball in twelve coils, a cyan and cream flag and a tall steel pole.
+// Shivers as the flag flaps, unwinds six arms in a lashing fan, squeezes higher with its eyes screwed shut.
+const flagpole: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.18);
+  body.box(0x728697, 0, 2.1, 0, 36, 4.2, 34);
+  body.box(0xb7bdbf, 0, 5.8, 0, 32, 5.4, 30);
+  body.box(slate, 0, 8.7, 0, 22, 1.8, 21);
+  for (const side of sides) for (const corner of sides) body.ball(steel, side * 8, 9.8, corner * 8, 1.75);
+  const pole = joint(body, 0, 9);
+  pole.shape(steel, new THREE.CylinderGeometry(3.26, 4.45, 206, 20), 0, 103, 0);
+  pole.shape(grateSteel, new THREE.CylinderGeometry(5.8, 7.7, 10, 20), 0, 5, 0);
+  pole.ring(navy, 0, 10, 0, 5.7, 1.2, PI / 2);
+  pole.ring(grateSteel, 0, 205, 0, 4.33, 1.18, PI / 2);
+  pole.ball(silver, 0, 209, 0, 6.21);
+  const flag = joint(pole, 0, 186, -3);
+  flag.scale.set(2.08, 1.74, 1.2);
+  tangledFlag(flag);
+  for (const side of sides) pole.ring(silver, 0, 186 + side * 16, 0, 3.88, .9, PI / 2);
+  const knot = joint(pole, 0, 177.5);
+  const head = joint(knot, 10, 0, -1.75);
+  head.ball(cling, 0, 0, 0, 14.1, 13.83, 14);
+  kit.eyes(head, 1, 13, 6.25, 5.29);
+  for (const side of sides) {
+    head.ball(0x415869, side * 6.2, 8.4, 11.24, 4.65, 1.09, 1.56, -.47 * side);
+    wraps(knot, side);
+    for (let i = 0; i < 3; i++) {
+      // Each free end turns about its last curve around the pole. In the
+      // clinging pose the hook at the tip returns across the shaft.
+      const shade = i % 2 ? cling : 0xa0adb8;
+      const y = side * (1.7 + 3.5 * i), z = i % 2 ? 3.2 : -4;
+      const anchor: Point = [-6.2, y, z];
+      knot.cord(shade, 2.36, [8, side * 4, 0], [2, y - side, z * 2.4], anchor);
+      knot.ball(shade, ...anchor, 2.54);
+      const arm = joint(knot, ...anchor);
+      const curl = side * (6 + 1.52 * i);
+      arm.cord(shade, 2.35, [0, 0, 0], [-9, -curl * .94, -z], [-18, -curl * .72, -z * 2.2],
+        [-25, side * 2, -z * 2.9], [-30, side * 6, -z * 3]);
+      arm.ball(shade, -30, side * 6, -z * 3, 2.4);
+      move((time, attack, hit) => {
+        const flick = sin(time * 7 + i * 1.7 + side);
+        const coil = 1.62 + .12 * sin(i * 2 + side);
+        const lash = .26 - side * (.18 * i + .042) + .048 * flick;
+        // Turn out from the shaft before the lash extends so it clears the finial.
+        const unwind = 1 - (1 - attack) ** 2.35;
+        arm.rotation.z = -side * coil * (1 - unwind) + lash * unwind;
+        const folded = .27 - .018 * i;
+        arm.scale.set(folded + (2.62 - .34 * i - folded) * attack ** 2 - .07 * hit,
+          1 - .38 * hit - .26 * attack, 1);
+      });
+    }
+  }
+  move((time, attack, hit) => {
+    const shiver = sin(21 * time) * (.6 + .4 * sin(time * 3)) * (1 - attack);
+    body.rotation.set(0, -.18, 0);
+    pole.rotation.z = .012 * shiver + .054 * attack - .06 * hit;
+    flag.rotation.set(0, .29 * sin(time * 4.2) + .22 * attack, .06 + .075 * cos(time * 4.2) - .012 * hit);
+    knot.position.y = 177.5 + .52 * shiver + 4 * hit;
+    knot.scale.set(1.7, 1.6 - .27 * hit, 1.7);
+    head.position.set(10 + .7 * shiver - 6 * attack - 2 * hit, 0, -1.75 + 5 * attack);
+    head.rotation.z = .067 * shiver + .24 * attack - .13 * hit;
+  });
+};
+
+const hide = 0xb6cfc2, belly = 0xd4e4d8, crease = 0x779b91, pupil = 0x103f37;
+
+// Each fold carries a row of eyes. The whites can squeeze shut behind the
+// crease in the hide, and a separate heavy upper lid slides down over the iris.
+function bottomEye(fold: Piece, eyes: Piece, lids: Piece, x: number, y: number, z: number, r: number) {
+  const slope = x < 0 ? -.34 : .34;
+  fold.shape(crease, new THREE.SphereGeometry(1, 16, 9).scale(1.31 * r, 1.27 * r, .84 * r), x, y, z);
+  fold.cord(0x47685f, .79, [x - r, y, z + .55 * r], [x, y - 1, z + .85 * r], [x + r, y, z + .55 * r]);
+  eyes.shape(white, new THREE.SphereGeometry(1, 18, 10).scale(r, r, .73 * r), x, y, z + .46 * r);
+  const look = x - r * .19;
+  eyes.shape(0x127a75, new THREE.SphereGeometry(1, 14, 7).scale(.76 * r, .77 * r, .29 * r), look, y, z + r);
+  eyes.shape(pool, new THREE.SphereGeometry(1, 14, 7).scale(.7 * r, .71 * r, .25 * r), look, y, z + 1.1 * r);
+  eyes.ball(pupil, look - .095 * r, y, z + 1.33 * r, .205 * r, .23 * r, .11 * r);
+  eyes.ball(white, look + .12 * r, y + .23 * r, z + 1.32 * r, .125 * r);
+  const lid = new THREE.SphereGeometry(1, 16, 8);
+  const p = lid.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const high = p.getY(i);
+    p.setXYZ(i, p.getX(i) * 1.16 * r, high * (high < 0 ? .18 : .71) * r, p.getZ(i) * .61 * r);
+  }
+  lid.computeVertexNormals();
+  lids.shape(hide, lid, x, y + .85 * r, z + .48 * r, slope);
+}
+
+function bottomArms(kit: Kit, fold: Piece) {
+  for (const side of sides) {
+    const arm = kit.joint(fold, side * 65, -10, 11);
+    arm.ball(crease, 0, 0, 0, 17, 14, 18);
+    arm.cord(hide, 13, [0, 0, 0], [side * 16, -2, 12], [side * 22, 4, 26]);
+    const tip = kit.joint(arm, side * 22, 4, 26);
+    tip.ball(hide, 0, 0, 0, 13.2);
+    tip.cord(hide, 11.6, [0, 0, 0], [side * 2, 14, 6], [-side * 5, 27, 12]);
+    tip.ball(hide, -side * 5, 27, 12, 11.8);
+    tip.ball(belly, -side * 4, 23, 19, 8, 11.1, 5.3, side * .31);
+    kit.move((time, attack, hit) => {
+      arm.rotation.set(-.68 * attack - .55 * hit, (side < 0 ? .07 : -.32) * attack,
+        side * (.08 * cos(time * 3.2) + .77 * attack + .39 * hit));
+      tip.rotation.set(.08 + .12 * sin(time * 2.7 + side) + 1.87 * attack, -.7 * attack,
+        side * (.12 + .12 * sin(time * 6) - .69 * hit) + .77 * attack);
+      tip.scale.y = 1 + .42 * attack + .88 * hit;
+    });
+  }
+}
+
+// The Thing from the Bottom — a dropped sack of pale sage hide, fifteen pool-cyan eyes and two blunt folded arms.
+// Cringes behind both arms, rears into a glaring wave that curls left, collapses in ripples with arms flung high.
+const bottom: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.22);
+  body.ball(belly, 0, 11, 0, 94, 11, 44);
+  body.ball(crease, 0, 16, -4, 90, 11, 43);
+  // Stagger the eyes along the natural rolls of the hide. Each triple is x, rise and radius.
+  const rows: Point[][] = [
+    [[-65, 1, 6.8], [-44, -1, 8.6], [-19, 2, 9.4], [9, 0, 10.1], [34, -1, 7.3], [55, 2, 7.9]],
+    [[-53, -2, 8.1], [-31, 1, 7.6], [-6, 0, 10.7], [22, 2, 8.2], [46, -2, 9.1]],
+    [[-42, -2, 8.5], [-16, 1, 10.4], [10, -2, 7.4], [34, -1, 9.6]],
+  ];
+  move((_time, attack, hit) => {
+    body.rotation.x = body.rotation.z = 0;
+    body.position.x = 10 * hit - 6 * attack;
+  });
+  rows.forEach((row, i) => {
+    const fold = joint(body), eyes = joint(fold), lids = joint(fold);
+    const width = 91 - i * 14, depth = 45 - i * 3;
+    const front = (x: number) => depth * Math.sqrt(1 - (x / width) ** 2);
+    fold.ball(hide, 0, 0, 0, width, 23, depth);
+    fold.ball(hide, 4 - i * 4, 3, -9, width * .88, 25, depth * .93, .06 * (i - 1));
+    const lip: Point[] = [];
+    for (let j = -4; j <= 4; j++) {
+      const x = j * width * .23;
+      lip.push([x, -11 + 2.4 * sin(j * 1.65 + i), front(x) * .79]);
+    }
+    fold.cord(i ? hide : belly, 7.8, ...lip);
+    for (const end of [lip[0]!, lip[lip.length - 1]!]) fold.ball(i ? hide : belly, ...end, 7.82);
+    for (const [x, y, r] of row) bottomEye(fold, eyes, lids, x, y, front(x) - .2 * r, r);
+    if (i === 1) bottomArms(kit, fold);
+    move((time, attack, hit) => {
+      const ripple = sin(time * 4 - i * 1.24);
+      const height = 23 + i * (23 + 15 * attack);
+      fold.position.set(i * 5 - 12 * i ** 2 * attack + (6 * i + ripple * 4) * hit,
+        height * (1 - .54 * hit) + hit + i * ripple * .64, -2 * i + i ** 2 * 5 * attack);
+      fold.scale.set(1 + .12 * hit + .035 * attack * i, 1 - .52 * hit, 1);
+      fold.rotation.set(.115 * i * attack, 0, -.025 * i + .086 * i * attack + .018 * ripple);
+      eyes.scale.y = (1 - .29 * attack) * (1 - .94 * hit);
+      eyes.position.set(.62 * sin(3.7 * time - i) - .74, 0, -10 * hit ** 3);
+      lids.position.set(0, -3.3 * attack - 4 * hit, 5.4 * attack);
+    });
+  });
+};
+
+const panel = 0xf4edd7, tyre = 0x243b52, windscreen = coat(0x173851, .33, .12);
+const beam = coat(0xdeffff, .04, .94);
+
+function vanWheel(wheel: Piece, side: number) {
+  wheel.shape(tyre, turned([[0, -7], [13, -7], [16, -4.5], [16, 4.5], [13, 7], [0, 7]])
+    .rotateZ(-side * PI / 2), 0, 0, 0);
+  for (let i = 0; i < 14; i++) {
+    const a = i * PI / 7;
+    wheel.shape(0x2d485e, new THREE.BoxGeometry(10, 1.7, 4.7).rotateX(a), 0, 15.49 * cos(a), 15.49 * sin(a));
+  }
+  wheel.shape(steel, new THREE.TorusGeometry(8.68, 1.38, 7, 22).rotateY(PI / 2), side * 7, 0, 0);
+  wheel.ball(grateSteel, side * 7, 0, 0, 1.89, 8, 8);
+  wheel.ball(drainSlate, side * 8.6, 0, 0, 1.16, 4.34, 4.34);
+  for (let i = 0; i < 5; i++) {
+    const a = i * PI * .4;
+    wheel.ball(silver, side * 8.5, 6.26 * cos(a), 6.26 * sin(a), 1.1);
+  }
+}
+
+// The Site Van — a cream delivery box with a slate stripe, empty night-blue cab, staring lamps and gritted grille.
+// Shudders on its springs with lamps pulsing, surges nose-down with lamps flaring, rocks back on the rear axle.
+const siteVan: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.9);
+  // The origin is the rear axle. Only the sprung body dips when it accelerates.
+  const van = joint(body, 0, -16, 52);
+  van.box(ink, 0, 19, 0, 71, 11, 150);
+  van.box(panel, 0, 54, -26, 78, 74, 110);
+  van.box(panel, 0, 54, 36, 77, 72, 52);
+  van.box(panel, 0, 90, -10, 80, 7, 145);
+  van.box(0xd1cdbd, 0, 86.6, -10, 79, 2, 144);
+  van.box(ink, 0, 69, 60.8, 72, 32, 5);
+  van.box(windscreen, 0, 69, 63.2, 68, 28, 3);
+  van.box(0x467187, -17, 70, 64.93, 4.3, 23, .7, -.53);
+  van.box(0x467187, -10, 73, 64.93, 1.8, 15, .7, -.53);
+  van.box(panel, 0, 36, 63, 78, 38, 40);
+  van.box(white, 0, 54.4, 69, 76, 4.4, 27);
+  van.box(drainSlate, 0, 20.6, 80, 83, 10, 12);
+  van.box(grateSteel, 0, 22.6, 85, 79, 4.6, 4);
+  van.box(ink, 0, 36, 82.6, 33, 19, 5);
+  for (let i = -3; i <= 3; i++) van.box(steel, i * 4.18, 36, 85.1, 2.63, 15, 2.51);
+  for (const side of sides) {
+    van.box(panel, side * 38, 53, -27, 4, 66, 105);
+    van.box(0xc8c8b8, side * 39, 53, 43, 3, 66, 38);
+    van.box(panel, side * 40, 53, 43, 2, 63, 35);
+    van.box(ink, side * 41, 69, 43, 2.5, 29, 32);
+    van.box(windscreen, side * 42, 69, 43, 2, 25, 28);
+    van.box(slate, side * 40.34, 43, -8, 3.1, 10.7, 140);
+    van.box(steel, side * 42, 51, 33, 2, 2.71, 9);
+    van.cord(drainSlate, 1.66, [side * 40, 58, 55], [side * 47, 58, 57], [side * 48, 64, 56]);
+    van.box(navy, side * 48, 65, 56, 7, 13, 6);
+    van.box(steel, side * 48, 65, 53, 5.8, 11, 1.4);
+    for (const axle of [-52, 52]) {
+      van.shape(drainSlate, new THREE.TorusGeometry(17.6, 2.55, 8, 24, PI).rotateY(PI / 2), side * 40, 16, axle);
+      const wheel = joint(body, side * 39, 0, axle + 52);
+      vanWheel(wheel, side);
+      move((_time, attack, hit) => { wheel.rotation.x = 2.1 * attack - .31 * hit; });
+    }
+    const x = side * 26.7;
+    van.ball(ink, x, 40, 81, 11.72, 11.72, 4.8);
+    van.ring(steel, x, 40, 84.2, 10.45, 1.24);
+    van.ball(glass, x, 40, 84, 9.55, 9.55, 4);
+    const lamp = joint(van, x, 40, 86);
+    lamp.ball(beam, 0, 0, 0, 8.52, 8.52, 3.95);
+    move((time, attack) => { lamp.scale.setScalar(.93 + .085 * sin(7 * time) + .43 * attack); });
+  }
+  for (const [x, z, r] of [[-24, 43, 1.66], [3, 56, 1.24], [29, 37, 2.04], [36, 23, 1.3],
+    [33, -16, 1.65], [24, -49, 2.15], [34, -61, 1.27]] as const) bead(van, x, 93.46, z, r);
+  move((time, attack, hit) => {
+    body.rotation.set(-.255 * hit, -.9, 0, 'YXZ');
+    body.position.x = -34 * attack + 6 * hit;
+    van.position.y = -16 + .39 * sin(31 * time) - 1.7 * attack;
+    van.rotation.set(.006 * sin(24 * time) + .066 * attack - .028 * hit, 0, .009 * cos(31 * time));
+  });
+};
+
+const tallGrey = 0xd6e2e5, shadeBlue = 0x94adbd, ultramarine = coat(0x233fc6, .14, .24);
+
+// The Tall Thing — a bare, straight line of pale grey with a blue-grey shadow and two small ultramarine eyes.
+// Barely sways while its eyes slide, falls stiffly from the feet, wobbles back and forth when struck.
+const tallThing: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.21);
+  const spine = joint(body, 0, 69);
+  // A continuous stripe on the far side follows the slight tuck at the waist.
+  function column(part: Piece, x: number, bottom: number, height: number, radius: number, torso = false) {
+    const profile = [[0, 0], [.73, .01], [.95, .04], [1, .12], [torso ? .84 : .99, .34],
+      [torso ? .9 : .98, .49], [.98, .73], [1, .94], [.84, .98], [0, 1]]
+      .map(([r, h]) => new THREE.Vector2(r! * radius, h! * height));
+    part.shape(torso ? 0x68869c : shadeBlue, new THREE.LatheGeometry(profile, 7, -1.65, 1.26), x, bottom, 0);
+    part.shape(tallGrey, new THREE.LatheGeometry(profile, 23, -.39, PI * 2 - 1.26), x, bottom, 0);
+  }
+  column(spine, 0, -4, 56, 9.8, true);
+  spine.cord(tallGrey, 4.82, [0, 48, 0], [0, 57, 0]);
+  spine.ball(tallGrey, 0, 62, 0, 10.2, 10.55, 10.2);
+  const gaze = joint(spine, 0, 62);
+  gaze.scale.set(1.2, 1.2, 1.09);
+  for (const side of sides) {
+    column(body, side * 5.3, 1, 70, 4.42);
+    body.ball(shadeBlue, side * 5.3, 2.75, 1.91, 5.04, 2.75, 7.1);
+    body.ball(tallGrey, side * 5.3, 3.56, 1.64, 4.96, 3.14, 7);
+    const arm = side * 12.72;
+    spine.ball(tallGrey, side * 9.42, 48, 0, 6.62, 4.3, 4.91);
+    column(spine, arm, -14, 63, 3.36);
+    spine.ball(tallGrey, arm, -13, .21, 3.48, 5.65, 3.83);
+    const x = side * 3.48;
+    gaze.ball(ink, x, 0, 8.21, 2.96, 3.2, 1.98);
+    gaze.ball(white, x, 0, 8.99, 2.66, 2.81, 1.94);
+    gaze.ball(ultramarine, x - .53, 0, 10.53, 2.08, 2.36, .98);
+    gaze.ball(ink, x - .89, 0, 11.34, .87, 1.33, .34);
+    gaze.ball(white, x - .36, .81, 11.63, .45);
+  }
+  move((time, attack, hit) => {
+    const sway = .009 * sin(.82 * time);
+    const fall = 1.28 * attack ** 2;
+    const tilt = sway + fall + hit * (.15 * sin(time * 13) - .18);
+    body.rotation.set(0, -.21, tilt, 'ZYX');
+    // Pivot on the lower of the two rounded feet.
+    const sole = Math.hypot(2.75 * cos(tilt), 5.15 * sin(tilt));
+    body.position.y = 5.18 * Math.abs(sin(tilt)) + .4 * sin(tilt) + sole - 2.75 * cos(tilt);
+    spine.rotation.z = .16 * hit * sin(time * 13 - 1.4);
+    gaze.rotation.y = -.13 + .22 * sin(.94 * time) - .16 * attack;
+    gaze.scale.y = 1.2 * (1 - .92 * hit - .12 * attack * (1 - hit));
+  });
+};
+
+const haze = coat(0xbacbd5, 0, .23), vapour = coat(0xd5e0e5, 0, .24);
+const cloudTop = coat(0xe8eff0, 0, .26), cloudBase = coat(0x89a7bb, 0, .18);
+
+// Turn the normals gently up and out into the bank. Neighbouring puffs share
+// a soft light instead of each casting a deep round shadow along its edge.
+function billow(part: Piece, color: number, x: number, y: number, z: number, width: number, height: number, depth: number) {
+  const sphere = new THREE.SphereGeometry(1, 18, 11).scale(width, height, depth);
+  const normals = sphere.getAttribute('normal'), normal = new THREE.Vector3();
+  for (let i = 0; i < normals.count; i++) {
+    normal.fromBufferAttribute(normals, i);
+    normal.y += .48;
+    normal.z += .42;
+    normal.normalize();
+    normals.setXYZ(i, normal.x, normal.y, normal.z);
+  }
+  part.shape(color, sphere, x, y, z);
+}
+
+function fogCurl(part: Piece, length: number, height: number, color: number, at: Point = [0, 0, 0]) {
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(), new THREE.Vector3(-.39 * length, -3, 7),
+    new THREE.Vector3(-.84 * length, .05 * height, 12), new THREE.Vector3(-length, .69 * height, 13),
+    new THREE.Vector3(-.83 * length, height, 12), new THREE.Vector3(-.69 * length, .7 * height, 13),
+  ]);
+  const steps = 30, radial = 12;
+  const tube = new THREE.TubeGeometry(path, steps, 1, radial);
+  const p = tube.getAttribute('position'), v = new THREE.Vector3(), n = tube.getAttribute('normal');
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.floor(i / (radial + 1)) / steps;
+    v.fromBufferAttribute(n, i).multiplyScalar(12 * (1 - t) ** 1.3 + 1.6);
+    p.setXYZ(i, p.getX(i) + v.x, p.getY(i) + v.y, p.getZ(i) + v.z);
+  }
+  tube.computeVertexNormals();
+  part.shape(color, tube, ...at);
+  billow(part, color, ...at, 16.2, 14.6, 15.4);
+  part.ball(color, at[0] - .69 * length, at[1] + .7 * height, at[2] + 13, 2.65);
+}
+
+// The Fog — low blue-grey ground mist under overlapping pale billows, with three curling fingers out in front.
+// Drifts and swells in slow rolls, rises and reaches left to swallow the light, thins and draws back.
+const fog: Build = kit => {
+  const { body, joint, move } = kit;
+  kit.turn(.16);
+  billow(body, cloudBase, 0, 10, 0, 98, 10, 39);
+  billow(body, haze, -2, 16, 3, 95, 15, 41);
+  // The back rank rises through the middle. A lower offset rank flows across
+  // its feet, breaking up the outline of each of the taller billows.
+  for (const back of [true, false]) for (let i = -2; i <= 2; i++) {
+    const x = 32 * i + (back ? 4 : -6);
+    const bank = joint(body, x, 0, back ? -6 : 18);
+    const height = back ? 73 - 10.5 * i ** 2 + 5 * sin(4.3 * i) : 39 - 4 * i ** 2 + 6 * cos(3.6 * i);
+    const r = back ? 34 - i ** 2 : 24;
+    const swell = back && i === 0 ? .064 : .12;
+    billow(bank, back ? haze : cloudBase, 0, height * .43, 0, r * 1.23, height * .42, r);
+    billow(bank, back ? vapour : haze, 4, height * .58, 4, r, height * .39, r * .84);
+    billow(bank, back ? cloudTop : vapour, -4, height * .72, 4, r * .73, height * .32, r * .64);
+    billow(bank, vapour, -r * .64, height * .53, 9, r * .57, height * .32, r * .52);
+    billow(bank, back ? vapour : haze, r * .63, height * .41, 12, r * .6, height * .36, r * .57);
+    billow(bank, haze, 7, height * .31, r * .66, r * .83, height * .27, r * .53);
+    if (!back) billow(bank, cloudBase, -10, 5, 18, 27, 5, 14);
+    if (back && i === 2) fogCurl(bank, -31, 18, vapour, [5, 18, 2]);
+    move((time, attack, hit) => {
+      const phase = time * .97 + i * 1.19 + (back ? 0 : 1.79);
+      bank.position.x = x + 5.1 * sin(phase) - (back ? 24 : 13) * attack + 5 * hit;
+      bank.scale.set(1 + .08 * cos(phase), 1 + swell * sin(phase + .73) + (back ? .53 : .34) * attack, 1 + .09 * sin(phase));
+      bank.rotation.y = .19 * cos(phase);
+    });
+  }
+  for (let i = 0; i < 3; i++) {
+    const curl = joint(body, -68 + 41 * i, 16 - i, 21 + i * 12);
+    fogCurl(curl, 39 - i * 4, 21 - i * 4, i === 0 ? vapour : haze);
+    move((time, attack, hit) => {
+      const roll = sin(1.47 * time + i * 2);
+      curl.position.y = 18.5 - i + 6 * attack;
+      curl.rotation.set(.08 * roll, .14 * roll, -.1 * roll - (.3 - i * .09) * attack);
+      curl.scale.set(1 + .1 * roll + (1.02 + i * .22) * attack - .42 * hit, 1 + .35 * attack, 1);
+    });
+  }
+  move((_time, attack, hit) => {
+    body.rotation.x = body.rotation.z = 0;
+    body.position.x = -23 * attack + 25 * hit;
+    // Draw the edges back with the crown so the flattened bank still fits its space.
+    body.scale.set(.86 * (1 - .42 * hit), 1.24 * (1 - .45 * hit), .94 * (1 - .38 * hit));
+  });
+};
+
 export const ACT_THREE_FIGURES: Readonly<Record<string, Build>> = {
   // The art tables retain the original style keys alongside the Yard's a3_ fight keys.
   kennel_dog: kennelDog, a3_kennel_dog: kennelDog,
@@ -507,4 +1163,12 @@ export const ACT_THREE_FIGURES: Readonly<Record<string, Build>> = {
   fence_walker: fenceWalker, a3_fence_walker: fenceWalker,
   a3_gate_guard: gateGuard,
   villain: porter,
+  a3_crawler: shutterCrawler,
+  a3_big_moth: floodlightMoth,
+  a3_storm_arm: stormArm,
+  a3_pole: flagpole,
+  runner: bottom, a3_runner: bottom,
+  a3_van: siteVan,
+  a3_tall: tallThing,
+  a3_fog: fog,
 };
