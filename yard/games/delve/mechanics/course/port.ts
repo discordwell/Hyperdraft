@@ -121,7 +121,14 @@ export function coursePort(es: EncSim): WorkPort {
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),
-    emit: (ev, n, about) => emitAbout(es, ev, n, about),
+    // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
+    // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
+    // foe's fall is told as it falls, so the Work says its unfired cards at once.
+    emit: (ev, n, about) => {
+      const c = courseState(es);
+      if (ev === "unfired" && es.enc.outcome === "loss" && c !== null) c.unfired = n;
+      else emitAbout(es, ev, n, about);
+    },
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
     // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
     // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).

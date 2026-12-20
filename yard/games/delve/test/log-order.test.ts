@@ -6,6 +6,13 @@
 //
 // Held here: the tester's case on the pack's first fights with the starter, and the class on real fights in each act
 // with decks of walls: every event a foe's hit causes on the course comes after that hit, and before the next hit.
+//
+// ADDENDUM-16 item 1 (2026-12-20): a fight that ends in the middle of the course. The Mac's browser check of the hosted
+// f3793bc54, Wren going down to a snap-back with cards laid to its right: "You take 6. The fight is over, so the 2
+// cards to the right do not fire. You go down." The Work said its unfired cards as it stopped, and core tells "You go
+// down" as the fight closes (encounter.ts `finishEncounter`). The lines told only because a fight is over are the
+// course's `unfired` and the noise's `neverCame` (a won fight's arrivals told and not come); each comes after the event
+// that says why the fight ended: Wren's going down, or the last foe's fall.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, CardUid, EventBlock, GameEvent, GameState } from "../../../packages/core/src/index.ts";
@@ -18,7 +25,7 @@ import { STATUS_ID } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { COURSE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 import { flat } from "./helpers/course-fixture.ts";
 
 type Hit = Extract<GameEvent, { e: "hit" }>;
@@ -141,5 +148,101 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: walls struck plain and battered, walls lying flat and leaving, biting walls, and rime.
     for (const k of ["hits", "walled", "battered", "flat", "broke", "rimed", "bites"] as const) expect(seen[k], k).toBeGreaterThan(0);
+  });
+});
+
+/** The events told only because the fight is over (ADDENDUM-16 item 1): every place that writes one. */
+const OVER: readonly (readonly [by: string, ev: string])[] = [
+  [COURSE, "unfired"],
+  [NOISE, "neverCame"],
+];
+const isOver = (e: GameEvent): boolean => e.e === "mech" && OVER.some(([by, ev]) => e.by === by && e.ev === ev);
+
+/** Rows of several cards: the hand in `n` orders, each card laid at the first block after the last one the step takes. */
+function rowsLaid(s: GameState, n: number): string[] {
+  if (s.screen.screen !== "encounter") return [];
+  const hand = s.screen.enc.piles.hand.map((h) => h.uid as number);
+  const out = new Set<string>();
+  for (let k = 0; k < n; k++) {
+    const order = [...hand].sort((a, b) => ((a * 7919 + k * 104729) % 97) - ((b * 7919 + k * 104729) % 97));
+    let row: string[] = [];
+    let at = 0;
+    for (const uid of order)
+      for (let b = at; b < at + 4; b++) {
+        const next = [...row, `${uid}@${b}`];
+        if (endTurn(s, next.join(",")) === null) continue;
+        row = next;
+        at = b + 1;
+        break;
+      }
+    if (row.length > 0) out.add(row.join(","));
+  }
+  return [...out];
+}
+
+/** Where a step that ends the fight tells a line the fight's end causes before the event that says why it ended. */
+function overTooSoon(events: readonly GameEvent[]): { readonly result: "victory" | "loss"; readonly over: readonly string[]; readonly wrong: readonly string[] } | null {
+  const end = events.findIndex((e) => e.e === "encounterEnded");
+  if (end < 0) return null;
+  const ended = events[end] as Extract<GameEvent, { e: "encounterEnded" }>;
+  // Why it ended: Wren goes down (core's "You go down", the fight's end), or its last foe falls (or flees).
+  const fell = events.findLastIndex((e, i) => i < end && e.e === "defeated");
+  const why = ended.result === "loss" || fell < 0 ? end : fell;
+  const over = events.flatMap((e, i) => (isOver(e) && e.e === "mech" ? [{ i, name: `${e.by}.${e.ev}` }] : []));
+  return { result: ended.result, over: over.map((x) => x.name), wrong: over.filter((x) => x.i < why).map((x) => `"${x.name}" before ${ended.result === "loss" ? "Wren goes down" : "the last foe falls"}`) };
+}
+
+describe("the battle log tells why a fight ended before what its end does (ADDENDUM-16 item 1)", () => {
+  it("the tester's case: Wren goes down to a wolf's snap-back with cards to its right, and the log says so first", () => {
+    const deck = (["pick", "pick", "pick", "mattock", "mattock", "chisel", "chisel", "lamp"] as const).map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
+    let lines: readonly string[] = [];
+    for (let sd = 1; sd < 40 && lines.length === 0; sd++) {
+      const s = encounterState(game, { caseId: fightId(1), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 3 }, sd);
+      for (const payload of rowsLaid(s, 6)) {
+        const r = endTurn(s, payload);
+        if (r === null || !r.events.some((e) => course(e, "unfired")) || !r.events.some((e) => course(e, "snapped"))) continue;
+        lines = narrate(r.log, observe(game, s), observe(game, r.state)).map((l) => l.trim());
+        break;
+      }
+    }
+    const down = lines.findIndex((l) => /^You go down/.test(l));
+    const over = lines.findIndex((l) => /^The fight is over, so the (?:card|\d+ cards) to the right/.test(l));
+    expect(down, lines.join("\n")).toBeGreaterThan(0);
+    expect(lines[down - 1], lines.join("\n")).toMatch(/^You take \d+\.$/);
+    expect(over, lines.join("\n")).toBeGreaterThan(down);
+  });
+
+  it("on real fights in each act, Wren going down or the last foe falling mid-course, each line the end causes comes after why", () => {
+    const decks: readonly (readonly KindKey[])[] = [
+      ["pick", "pick", "pick", "mattock", "mattock", "chisel", "chisel", "lamp"],
+      ["mattock", "mattock", "mattock", "chisel", "chisel", "chisel", "pick", "pick"],
+      ["wall", "wall", "brace", "pick", "pick", "mattock", "chisel", "lamp"],
+    ];
+    const reached = { lostMidCourse: 0, wonMidCourse: 0, neverCame: 0 };
+    const wrong: string[] = [];
+    for (const act of [1, 2, 3])
+      for (const c of Object.values(game.content.cases).filter((x) => x.act === act))
+        for (const hp of [3, 6, 12, 20])
+          for (const [d, keys] of decks.entries()) {
+            const deck = keys.map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
+            let s = encounterState(game, { caseId: c.id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 700 + d + hp);
+            for (let t = 0; t < 8 && waits(s); t++) {
+              const rows = rowsLaid(s, 4);
+              for (const payload of rows) {
+                const r = endTurn(s, payload);
+                const told = r === null ? null : overTooSoon(r.events);
+                if (told === null) continue;
+                wrong.push(...told.wrong.map((w) => `[${c.id}] hp ${hp} deck ${d} turn ${t + 1} row "${payload}": ${w}`));
+                if (told.over.includes(`${COURSE}.unfired`)) reached[told.result === "loss" ? "lostMidCourse" : "wonMidCourse"]++;
+                if (told.over.includes(`${NOISE}.neverCame`)) reached.neverCame++;
+              }
+              const next = endTurn(s, rows[0] ?? "");
+              if (next === null) break;
+              s = next.state;
+            }
+          }
+    expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
+    // The sweep reaches the class: a fight lost and a fight won with cards still to fire, and a won fight's arrivals.
+    for (const k of ["lostMidCourse", "wonMidCourse", "neverCame"] as const) expect(reached[k], k).toBeGreaterThan(0);
   });
 });

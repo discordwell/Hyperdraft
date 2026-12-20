@@ -884,6 +884,27 @@ describe("a row that wins before its last card", () => {
     expect(row).toContain(html(UNFIRED_FACE));
     expect(row).not.toContain("digs ore instead of hitting");
   });
+
+  // ADDENDUM-16 item 1 (2026-12-20): a Work Wren goes down in says its unfired cards as the fight closes, after "You go
+  // down", which the forecast's turn end does not reach; the cards it never fires are marked all the same.
+  it("marks each card that never fires when Wren goes down to a snap-back before it", () => {
+    const s0 = firstFight();
+    const s: DelveState = { ...s0, inner: { ...s0.inner, run: { ...s0.inner.run, hp: 1 } } };
+    const strikes = new Set(["pick", "mattock", "chisel"].map((k) => kindId(k as never) as string));
+    type Lay = { readonly t: "lay"; readonly card: number; readonly at: number };
+    const lays = (x: DelveState): readonly { readonly key: string; readonly lay: Lay }[] => engine.observe(x).legal.flatMap((l) => (l.action.t === "lay" ? [{ key: l.key as string, lay: l.action as unknown as Lay }] : []));
+    const first = lays(s).find((x) => x.lay.at === 0 && strikes.has(s.inner.run.deck[x.lay.card as never]!.card))!;
+    const r1 = engine.step(s, first.key as never);
+    if (!r1.ok) throw new Error(r1.reason);
+    const last = [...lays(r1.state)].sort((a, b) => b.lay.at - a.lay.at)[0]!;
+    const r2 = engine.step(r1.state, last.key as never);
+    if (!r2.ok) throw new Error(r2.reason);
+    const t = engine.observe(r2.state).turn!;
+    expect(t.after.hero.snapped, "a wolf snaps back at the first card").toBeGreaterThan(0);
+    expect(t.after.won, "the fight is not won").toBe(false);
+    expect(t.fires.some((f) => f.uid === last.lay.card), "the card to its right never fires").toBe(false);
+    expect(t.idle).toContainEqual({ at: last.lay.at, uid: last.lay.card, why: "unfired" });
+  });
 });
 
 describe("a card held over a card laid", () => {

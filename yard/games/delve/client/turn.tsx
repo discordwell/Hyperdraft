@@ -204,19 +204,20 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
 /**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Swing
- * Through and a Drive Home was said to have nothing to its right). And each card of the row that never fires, once the
- * course says the fight ended first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
+ * Through and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
+ * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
  * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it).
  */
 export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
   let k = 0;
-  let ended = false;
+  // ADDENDUM-16 item 1 (2026-12-20): the fight over in the Work, read off the fight after it. A Work Wren goes down in
+  // says its unfired cards as the fight closes (course/port.ts), which the forecast's turn end does not reach.
+  const ended = f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
   for (const e of flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE) continue;
     if (e.ev === "fired") k++;
-    if (e.ev === "unfired") ended = true;
     const fire = fires[k - 1];
     if ((e.ev !== "nothing" && e.ev !== "alone") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
     out.push(e.ev === "alone" ? { at: fire.at, uid: fire.uid, why: "alone", right: e.n } : { at: fire.at, uid: fire.uid, why: "nothing" });
