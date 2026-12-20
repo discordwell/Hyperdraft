@@ -1,0 +1,89 @@
+// A card's head (LN2052, LN2088; asks T4-card-head, T7-face-head; the T7 fight unit, round 1, 2026-12-20): every card of
+// the pool the fall plays, at both its tiers, has a head read from the pack's own data, never from its words: its kind,
+// a follower's body, and its cost under the tuning, one mark for each pip of a colour (the colour's own mark, the one
+// the source and the tip draw); a source has no cost. The face the page draws carries that head, and a plain card's
+// upgrades show its practised face; a practised card shows none.
+// From yard/:
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/cards.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { CardDef, CardFaceView, CardId } from "../../../../packages/core/src/index.ts";
+import { mechCardHead, mechCardText, tierMark } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
+import { costOf } from "../../mechanics/fall/mana.ts";
+import { fallTuning } from "../../mechanics/fall/tuning.ts";
+import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, upgradesOf } from "../cards.tsx";
+import { GLYPHS } from "../shape.tsx";
+
+const TOP = game.content.tuning.topTier ?? 1;
+const POOL = (Object.values(game.content.cards) as CardDef[]).filter((d) => cardOf(game, d.id) !== null);
+const COLOURS = ["glow", "drift", "heat"] as const;
+
+/** A card's face at a tier as the observation gives it (core's words for its head and text). */
+function viewOf(def: CardDef, tier: number): CardFaceView {
+  const head = mechCardHead(game, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: null, ...(head === null ? {} : { head }), symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text: mechCardText(game, def, tier) ?? "", upgrade: null };
+}
+
+describe("every card of the pool, at both tiers", () => {
+  it("is in the pool: the cards are read from the pack", () => {
+    expect(POOL.length).toBeGreaterThan(0);
+  });
+
+  it("has a head of its kind, its body and its cost, read from the pack's data", () => {
+    const t = fallTuning(game);
+    for (const def of POOL)
+      for (let tier = 0; tier <= TOP; tier++) {
+        const fc = cardOf(game, def.id as CardId)!;
+        const head = headOf(def.id, tier);
+        const at = `${def.id} at tier ${tier}`;
+        if (head === null) throw new Error(`${at}: no head`);
+        expect(head.kind, at).toBe(fc.kind);
+        expect(head.words.length, at).toBeGreaterThan(0);
+        if (fc.kind === "source") expect(head.cost, at).toBeNull();
+        else expect(head.cost, at).toEqual(costOf(fc, tier, t));
+        const body = fc.kind === "follower" ? (faceAt(game, fc, tier).body ?? null) : null;
+        expect(head.body, at).toEqual(body === null ? null : { power: body.power, toughness: body.toughness });
+      }
+  });
+
+  it("draws one mark for each pip of a colour, each the colour's own mark, and a face's mark is one the game has", () => {
+    for (const def of POOL)
+      for (let tier = 0; tier <= TOP; tier++) {
+        const head = headOf(def.id, tier)!;
+        const at = `${def.id} at tier ${tier}`;
+        expect(GLYPHS as readonly string[], at).toContain(glyphOfCard(def.id));
+        if (head.cost === null) continue;
+        const pips = pipsOf(head.cost);
+        for (const c of COLOURS) expect(pips.filter((p) => p === c).length, `${at}: ${c}`).toBe(head.cost.pips[c] ?? 0);
+        for (const p of pips) expect(GLYPHS as readonly string[], at).toContain(p);
+      }
+  });
+
+  it("is faced with that head, its kind in the words table's kinds and its name as printed at the plain tier", () => {
+    for (const def of POOL)
+      for (let tier = 0; tier <= TOP; tier++) {
+        const view = viewOf(def, tier);
+        const face = faceOf(view, 1);
+        const head = headOf(def.id, tier)!;
+        const at = `${def.id} at tier ${tier}`;
+        expect(headOfFace(face)?.cost ?? null, at).toEqual(head.cost);
+        expect(headOfFace(face)?.kind, at).toBe(head.kind);
+        expect(face.kind, at).toBe(KIND_WORD[head.kind]);
+        expect(face.cost, at).toBeNull();
+        if (tier === 0) expect(face.title, at).toBe(def.name);
+        expect(face.upgraded, at).toBe(tier > 0);
+      }
+  });
+
+  it("shows its practised face as its upgrade while plain, and none once practised", () => {
+    for (const def of POOL) {
+      const up = upgradesOf(def.id, false);
+      expect(up.length, def.id).toBe(TOP);
+      expect(up.every((f) => f.upgraded), def.id).toBe(true);
+      expect(headOfFace(up[0]!)?.cost ?? null, def.id).toEqual(headOf(def.id, 1)!.cost);
+      expect(upgradesOf(def.id, true), def.id).toEqual([]);
+    }
+  });
+});
