@@ -3455,3 +3455,23 @@ carry (Augie witnessed the note that put Dot on account at nine).
   and a reading of the story by someone who only played it is the check.
 - The gap stays and is said in words; 1931 is the one year the game
   speaks in.
+
+### 5.64 The King Below is renamed DELVE; the mountain is Slop Mountain; he skips story (2026-12-20)
+
+> Honestly this might just be me on the story; like many roguelike
+> players I kinda skip through it to get straight to the gameplay.
+> yes agreed.
+> I would like to rename King Below to DELVE! The mountain can be named
+> "Slop Mountain"
+
+Said about 17:40 UTC, to the plan for Harrow, 1931's backstory (5.63).
+
+- **Many players skip story to reach the play, he among them.** A hook
+  cannot rest on being read. What a run needs the player to know is said
+  in a line he cannot miss, and nothing is added for him to click through.
+  The plan of 5.63 is agreed.
+- **The King Below's title is DELVE.** The exclamation mark is read as his
+  sentence's; he has been asked. The id, the address and the saves stay.
+- **The mountain is named Slop Mountain.**
+- The rename is the gameplay coordinator's on boat (its ADDENDUM-18), on
+  the hosted line first with every hosted build's saves carried.
