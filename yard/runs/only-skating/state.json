@@ -170,7 +170,7 @@
       "carried": []
     },
     "T3": {
-      "status": "running",
+      "status": "gating",
       "round": 5,
       "part": 0,
       "role": "again",
@@ -180,13 +180,13 @@
       ],
       "run": "wf_5bc57f58-d83",
       "started": "2026-12-20T10:30:40.497Z",
-      "progress": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T12:42:55.537Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 0,
         "premise": false,
