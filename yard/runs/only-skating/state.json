@@ -81,7 +81,7 @@
       }
     },
     "T2": {
-      "status": "ready",
+      "status": "running",
       "round": 5,
       "part": 0,
       "role": "revise",
@@ -89,9 +89,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T03:46:54.707Z",
+      "run": "wf_ee39c6bb-fc8",
+      "started": "2026-12-20T03:47:46.140Z",
+      "progress": "2026-12-20T03:47:46.140Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
