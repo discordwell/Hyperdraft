@@ -115,7 +115,10 @@ export type PhoneFightParts = {
   readonly endTurn: Rect;
   /** The draw pile's, the discard pile's and the Cinders' counts, left to right after the gauge. */
   readonly piles: readonly [Rect, Rect, Rect];
-  /** The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it. */
+  /**
+   * The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it;
+   * from the bar's money on (`MONEY_ROOM`), which stays in sight (LN294).
+   */
   readonly sheet: Rect;
   /** A tab's height. */
   readonly tabH: number;
@@ -402,7 +405,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const unplacedNow = unplaced(intents);
   const foeSpots: FoeSpot[] = placed.map(({ row: _row, ...f }) => ({ ...f, intent: intents.get(f.uid) ?? at(f.feet.x, f.feet.y - f.height - INTENT.gap) }));
   const gone = new Set(input.foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
-  const sheet: Rect = { x: 0, y: 0, w: W, h: rows.chipRow };
+  const sheet: Rect = { x: MONEY_ROOM, y: 0, w: W - MONEY_ROOM, h: rows.chipRow };
   const l: PhoneTrainLayout = {
     bar,
     stage: { x: 0, y: 0, w: W, h: stageHigh(W, rail) },
@@ -552,6 +555,15 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
 }
 
 // ---- a raised card: its face and its words ---------------------------------------------------------------------------
+
+/**
+ * The run bar's money at its left on a phone, as the shell's RunBar and BarItem draw it: the bar's padding, the money's
+ * glyph (18) and its gap (5), four digits at 16 px; and a gap after it. A raised card's sheet stands from there on, so
+ * the money stays in sight while a card is held (LN294: the run's money on screen at every point of a run).
+ * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
+ * bar, and while a card was held the money lay under the card's face.
+ */
+export const MONEY_ROOM = SIDE + 18 + 5 + Math.ceil(textW(4, 16, "digits")) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;

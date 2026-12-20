@@ -21,7 +21,9 @@ import { PHONE_SIZES, TEXT_LEAST } from "../phone/rect.tsx";
 import { phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
-import { BAR_H } from "../phone/rect.tsx";
+import { BAR_H, textW } from "../phone/rect.tsx";
+import { MONEY_ROOM } from "../phone/fight.tsx";
+import { VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -508,5 +510,26 @@ describe("what a finger reads on a phone (verify r2)", () => {
       }
     // The desk draws no such rule.
     for (const size of [{ w: 1440, h: 900 }, { w: 1024, h: 768 }]) expect(drawnAt(INTROS[1]!, size, "desk").markup.includes("data-intro-room"), `${size.w}x${size.h}`).toBe(false);
+  });
+
+  // Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): a held card's sheet stood over
+  // the whole run bar, and while a card was held the run's money lay under the card's face (LN294: the money on screen
+  // at every point of a run).
+  it("leaves the run's money in sight beside a held card's sheet", () => {
+    const aims = scripted.filter((f) => f.tags.some((t) => t.startsWith("aim:"))).map((f) => f.id);
+    expect(aims.length).toBeGreaterThan(0);
+    for (const id of aims)
+      for (const size of PHONES) {
+        const where = `${id} ${size.w}x${size.h}`;
+        const { markup } = onPhone(id, size, "touch");
+        const sheet = tagsWith(markup, { "data-region": "sheet" });
+        expect(sheet.length, where).toBe(1);
+        // The money as the bar draws it at its left: the bar's padding, then its item (a tap wide at least: the glyph, its gap, the digits).
+        const money = new RegExp(`data-value-of="${VALUE.gold}">(\\d+)<`).exec(markup)?.[1];
+        expect(money, where).toBeDefined();
+        const right = 12 + Math.max(TAP, 18 + 5 + textW(money!.length, 16, "digits"));
+        expect(boxOf(sheet[0]!).x, where).toBeGreaterThanOrEqual(right);
+        expect(boxOf(sheet[0]!).x, where).toBe(MONEY_ROOM);
+      }
   });
 });
