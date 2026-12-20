@@ -235,6 +235,85 @@ function perched(widths: readonly number[], lefts0: readonly number[], ranks: re
   return { pins: best.pins, lefts: best.lefts };
 }
 
+/** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
+const PERCH_AT = { w: 1440, h: 900 } as const;
+
+/**
+ * A fight's geometry at a window size: the stage, its contacts and plates' row, the one share every figure is drawn at,
+ * each foe's room and reach, and the rooms shared out on the floor (`lefts0`). Pure.
+ */
+function rooms(size: { readonly w: number; readonly h: number }, foes: readonly { readonly enemy: string }[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
+  const set: SetLevels = SET[place];
+  const { w: W, h: H } = size;
+  const bandTop = H - BAND_H;
+  const stage: Rect = { x: 0, y: BAR_H, w: W, h: bandTop - BAR_H };
+  const on = (s: Share): Point => ({ x: stage.x + s.x * stage.w, y: stage.y + s.y * stage.h });
+  // The plates' row and the line stand from the band up; the contacts are the set's.
+  const plateY = bandTop - (UNDER.band + LINE_H + UNDER.line + PLATE_H);
+  const heroAt = on(set.hero);
+  const floorY = stage.y + set.floor * stage.h;
+  const perchesX = set.perches.map((p) => on(p).x);
+  const perchY = set.perches.map((p) => on(p).y);
+  const unit = SCUFF_SHARE * stage.h;
+  const from = Math.round(W * Math.min(FOES_FROM, ...set.perches.map((p) => p.x - PERCH_REACH)));
+  const to = W - EDGE;
+  const part = to - from;
+  // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
+  const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
+  const spans = foes.map((f) => spanOf(look.figureArt(f.enemy)));
+  // One share for every figure: the rooms fit across the part, each head and its intent under the stage's top as it stands
+  // on the floor or on the perch it is given (`perchOf`), and the tallest over the least a fight reads at.
+  const wide = drawnWanted.reduce((s, d, i) => s + (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), 0);
+  const fitsW = wide === 0 ? 1 : (part - GAP * foes.length) / wide;
+  // The share at which every perched foe's room stands about its perch and the foes between fit beside it (`arrange`):
+  // each room's width and reach grow with the share, so each stretch between two perches, or a perch and an end, bounds it.
+  const fitsPerched = (): number => {
+    const at1 = drawnWanted.map((d, i) => ({ w: (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), reach: (d / DRAWN_SHARE) * spans[i]!.left }));
+    const pinned = perchOf.flatMap((p, i) => (p === null || p === undefined ? [] : [{ i, x: on(set.perches[p]!).x }]));
+    const between = (a: number, b: number): number => at1.slice(a, b).reduce((s, r) => s + r.w, 0);
+    let bound = Infinity;
+    let edge = from;
+    let edgeGrows = 0;
+    let first = 0;
+    for (const p of pinned) {
+      const grows = at1[p.i]!.reach + edgeGrows + between(first, p.i);
+      if (grows > 0) bound = Math.min(bound, (p.x - edge) / grows);
+      edge = p.x;
+      edgeGrows = at1[p.i]!.w - at1[p.i]!.reach;
+      first = p.i + 1;
+    }
+    const after = edgeGrows + between(first, foes.length);
+    if (pinned.length > 0 && after > 0) bound = Math.min(bound, (to - edge) / after);
+    return bound;
+  };
+  const standsAt = (i: number): number => {
+    const p = perchOf[i];
+    return p === undefined || p === null ? floorY : perchY[p]!;
+  };
+  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / d), (heroAt.y - stage.y - GAP) / unit);
+  const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
+  const least = (LEAST_TALLEST * H) / tallest;
+  const k = Math.min(fitsH, fitsPerched(), Math.max(least, Math.min(1, fitsW)));
+  const drawn = drawnWanted.map((d) => d * k);
+  const heights = drawn.map((d) => d / DRAWN_SHARE);
+  const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
+  const reach = heights.map((h, i) => h * spans[i]!.left);
+  const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
+  const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
+  return { stage, bandTop, plateY, heroAt, floorY, perchesX, perchY, unit, k, drawn, heights, widths, reach, lefts0, from, to, headroom };
+}
+
+/**
+ * Which foe stands on which perch, the fight's own at every window size: chosen at `PERCH_AT` among the foes a perch is
+ * for (a boss, a hard fight's lead, a Bailiff: `perchRank` above 0), the plain foes on the floor. Pure.
+ */
+function pinsOf(foes: readonly { readonly enemy: string }[], place: FightPlace): readonly { readonly i: number; readonly perch: number }[] {
+  const g = rooms(PERCH_AT, foes, place);
+  const ranks = foes.map((f) => perchRank(f.enemy));
+  const headroom = g.headroom.map((ok, i) => (p: number) => ranks[i]! > 0 && ok(p));
+  return perched(g.widths, g.lefts0, ranks, g.perchesX, g.from, g.to, g.reach, headroom).pins.map((p) => ({ i: p.i, perch: p.perch }));
+}
+
 /**
  * The fight's layout for a box, the foes standing now in board order and the place it stands in (shape.tsx
  * `FightLayout`, `LayoutOf`). Pure.
@@ -249,46 +328,23 @@ function perched(widths: readonly number[], lefts0: readonly number[], ranks: re
  * verifier's finding 1, 2026-12-15).
  */
 export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") => {
-  const set: SetLevels = SET[place];
-  const { w: W, h: H } = box.size;
-  const bandTop = H - BAND_H;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: bandTop - BAR_H };
-  const on = (s: Share): Point => ({ x: stage.x + s.x * stage.w, y: stage.y + s.y * stage.h });
-  // The plates' row and the line stand from the band up; the contacts are the set's.
-  const plateY = bandTop - (UNDER.band + LINE_H + UNDER.line + PLATE_H);
-  const heroAt = on(set.hero);
-  const floorY = stage.y + set.floor * stage.h;
-  const perchesX = set.perches.map((p) => on(p).x);
-  const perchY = set.perches.map((p) => on(p).y);
-  const unit = SCUFF_SHARE * stage.h;
+  const W = box.size.w;
+  // Which foe stands on which perch is the fight's, chosen once at the reference size (`PERCH_AT`), so a foe never
+  // moves from the floor to a perch as the window is resized (B5.13-resize: the resize sweep caught the cold open's
+  // troopers jumping 100 px at 1254 by 725; the integrator, T7 r5); every figure is drawn small enough for a perched
+  // foe's head to stand under the stage's top. Where the choice's rooms do not fit across, all stand on the floor.
+  const chosen = pinsOf(foes, place);
+  const g = rooms(box.size, foes, place, foes.map((_, i) => chosen.find((c) => c.i === i)?.perch ?? null));
+  const { stage, bandTop, plateY, heroAt, floorY, perchY, unit, k, drawn, heights, widths, reach, lefts0, from, to } = g;
   const heroX = Math.round(heroAt.x);
   const heroPlateW = Math.min(HERO_PLATE_W, 2 * (heroX - EDGE));
-  const from = Math.round(W * Math.min(FOES_FROM, ...set.perches.map((p) => p.x - PERCH_REACH)));
-  const to = W - EDGE;
-  const part = to - from;
-  // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
-  const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
-  const spans = foes.map((f) => spanOf(look.figureArt(f.enemy)));
-  const reachOf = (i: number, height: number): number => height * spans[i]!.left;
-  // One share for every figure: the rooms fit across the part, each head and its intent under the stage's top as it stands
-  // on the floor (a perch takes a foe whose head it leaves room for: `perched`), and the tallest over the least a fight
-  // reads at.
-  const wide = drawnWanted.reduce((s, d, i) => s + (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), 0);
-  const fitsW = wide === 0 ? 1 : (part - GAP * foes.length) / wide;
-  const fitsH = Math.min(...drawnWanted.map((d) => (floorY - stage.y - INTENT_ROOM) / d), (heroAt.y - stage.y - GAP) / unit);
-  const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
-  const least = (LEAST_TALLEST * H) / tallest;
-  const k = Math.min(fitsH, Math.max(least, Math.min(1, fitsW)));
-  const drawn = drawnWanted.map((d) => d * k);
-  const heights = drawn.map((d) => d / DRAWN_SHARE);
-  const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
-  const reach = heights.map((h, i) => reachOf(i, h));
-  const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
-  const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
-  const { pins, lefts } = perched(widths, lefts0, foes.map((f) => perchRank(f.enemy)), perchesX, from, to, reach, headroom);
+  const pins = chosen.map((c) => ({ ...c, x: g.perchesX[c.perch]!, left: reach[c.i]! }));
+  const arranged = pins.length === 0 ? null : arrange(widths, from, to, pins);
+  const placed = arranged === null ? { pins: [] as typeof pins, lefts: lefts0 } : { pins, lefts: arranged };
+  const { lefts } = placed;
   const feetX = lefts.map((l, i) => l + reach[i]!);
   const contactY = foes.map((_, i) => {
-    const p = pins.find((x) => x.i === i);
+    const p = placed.pins.find((x) => x.i === i);
     return p === undefined ? floorY : perchY[p.perch]!;
   });
   // A foe's plate stands under its feet, inside its own part of the row between its neighbours' feet.

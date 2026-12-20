@@ -240,6 +240,27 @@ describe("the fight's set", () => {
       expect(perched, place).toBeGreaterThan(0);
     });
 
+  // T7 r5 integrator: gfx:input's resize sweep caught the cold open's troopers jumping about 100 px between 1229 by 730
+  // and 1254 by 725 (the window explained 48): a perch took a trooper once the room allowed. A foe stands where it stands
+  // at every size of the window, so a perch is a boss's, a hard fight's lead's or a Bailiff's, chosen once per fight.
+  it("keeps every foe on the same floor or perch as the window is resized, on every set", () => {
+    const sizes: (readonly [number, number])[] = [];
+    for (let w = 1024; w <= 2560; w += 6) for (const r of [0.5, 0.5625, 0.625, 0.75]) sizes.push([w, Math.round(w * r)]);
+    for (const place of PLACES)
+      for (const kinds of fights) {
+        const seen = new Map<string, string>();
+        for (const [w, h] of sizes) {
+          const b = boxFor({ w, h });
+          if (!b.ok) continue;
+          const l = layoutOf(b.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place);
+          const y = (share: number) => l.stage.y + share * l.stage.h;
+          const where = l.foes.map((f) => SET[place].perches.findIndex((p) => Math.abs(contact(f) - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1)).join(",");
+          seen.set(where, seen.get(where) ?? `${w}x${h}`);
+        }
+        expect([...seen.entries()], `${kinds.join(", ")} on ${place}`).toHaveLength(1);
+      }
+  });
+
   it("holds four foes, the line and ten cards inside 1024 by 768 on every set, with no part over another", () => {
     const box = boxes[0]!.box;
     for (const place of PLACES) {
