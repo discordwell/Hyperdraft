@@ -4,8 +4,14 @@
 // act in three poses, the armoured knights in three poses, four places, two story pictures, and a few tricks and board
 // parts painted ahead of the content.
 //
-// A figure's `look` here is its shape. Its inks are the style packet's (`docs/yard/only-skating/style/
-// packet-hot-rose.md`, "Character colours"), found by its `name`.
+// A figure's `look` here is its shape. Its colours are the style packet's ("Character colours"), found by its `name`.
+//
+// 2026-12-19 (T6 r3; LN518, LN526): the kept style is `vigil`, drawn in code (`client/skin/`; the packet is
+// `docs/yard/only-skating/style/packet-vigil.md`), and nothing is painted from these tables this round. The foes'
+// looks and poses below say what `vigil` builds, so a painted picture, if one is ever asked, holds what the owner
+// asked for: weapons that read as weapons (LN520, LN524) and knights known by their bulk (LN519, LN553). The places',
+// panels' and cards' scenes are still round 1's, in the inks of the retired style `hot-rose`: a painted picture in
+// `vigil` is a paint-over of a render (the packet, "A painted picture, if one is ever needed"), never these words.
 //
 // The ids are the story's keys where it gives one (`player`, `villain`, `mentor`). The foes' ids are this stage's: the
 // pool (T4, A3) names its own, and the art stage after it moves these rows to them.
@@ -23,15 +29,15 @@ import { cardPicture, relicPicture } from "../../../tools/art/jobs.ts";
 import type { Repaint } from "../../../tools/art/scenes.ts";
 import { PANEL_FRAME, placePicture } from "../../../tools/art/scenes.ts";
 
-const WORLD = "a game about a teenage girl crossing a grim gothic far future at war on a skateboard";
-const GAME = "a card game about a teenage girl crossing a grim gothic far future at war on a skateboard";
+const WORLD = "a game about a young woman crossing a grim gothic far future at war on a skateboard";
+const GAME = "a card game about a young woman crossing a grim gothic far future at war on a skateboard";
 const LEFT = "three-quarter view facing screen-left";
 
 const SCUFF =
-  "A small, thin girl of about fourteen, wiry and quick, standing on her skateboard. Messy short hair with a straight blunt fringe; a narrow, cheerful, stubborn face with a small sticking plaster on her chin and a few freckles; a small plain oval scab on each elbow. An oversized parka worn open, its sleeves shoved up past her elbows, with three big square patches held on with big safety pins; a plain T-shirt under it; leggings ripped at both knees; plain high-top canvas shoes with a plain toe cap and no badge, stripe or mark of any maker. A canvas bag hangs across her back on a strap, and a fat, battered paper booklet sticks out of it. Her skateboard is a battered deck with chipped edges and one crude, fat, filled-in arrow drawn on it in marker, pointing to the board's nose, plain trucks and four plain wheels; there is no star, no circle and no other mark on the board or on her";
+  "A small, slight young woman in her twenties, wiry and quick, standing on her skateboard. Messy short hair with a straight blunt fringe; a narrow, cheerful, stubborn grown face with a small sticking plaster on her chin and a few freckles; a small plain oval scab on each elbow. An oversized parka worn open, its sleeves shoved up past her elbows, with three big square patches held on with big safety pins; a plain T-shirt under it; leggings ripped at both knees; plain high-top canvas shoes with a plain toe cap and no badge, stripe or mark of any maker. A canvas bag hangs across her back on a strap, and a fat, battered paper booklet sticks out of it. Her skateboard is a battered deck with chipped edges and one crude, fat, filled-in arrow drawn on it in marker, pointing to the board's nose, plain trucks and four plain wheels; there is no star, no circle and no other mark on the board or on her";
 
 const VELVET =
-  "A tall, thin, elegant man on a skateboard: a young unlined face with old, tired, heavy-lidded eyes and a small easy smile; long straight hair to his shoulders. A long velvet coat to his shins, worn shiny at the elbows and shoulders; a shirt open at the neck; narrow trousers and old canvas shoes. His skateboard is old and beautifully kept, with pale trucks and four pale wheels, and it never touches the ground: it floats a finger's width above it on one thin, flat line of light";
+  "A tall, thin, elegant woman on a skateboard: a young unlined face with old, tired, heavy-lidded eyes and a small easy smile; short dark hair in a woman's crop. A long black velvet coat fitted at the waist and falling to her shins, worn shiny at the elbows and shoulders; a shirt open at the neck; narrow trousers and old canvas shoes. Her skateboard is old and beautifully kept, with pale trucks and four pale wheels, and it never touches the ground: it floats a finger's width above it on one thin, flat line of light";
 
 const WHEELS =
   "A small, sharp, wiry old woman with a lined, shrewd face and short spiky hair, a long scarf wound twice round her neck. A mechanic's jacket with the sleeves rolled up over strong forearms, its pockets stuffed with spanners, and work trousers cut off at the knee. Below each knee her legs are two thin steel struts, each ending in a skate truck with two wheels, so she stands and rolls on four wheels. She pulls a small two-wheeled hand cart behind her, stacked with skateboard decks";
@@ -40,16 +46,16 @@ const TROOPER =
   "A thin, tired young soldier, a conscript, in a long greatcoat far too big for him, its hem dragging, a dented round steel helmet like an upturned pot that does not match his coat, cloth wound round his shins, and huge boots. An empty canvas sack is tied to his belt. He carries a long plain bolt-action rifle with a long bayonet. His face is thin and hungry, with a hopeful grin. No mask, no breathing hose, no goggles, no badge, no emblem, no eagle and no skull anywhere on him. It is read by its silhouette: a long coat, a pot helmet, a long rifle and a sack";
 
 const UNBENDING =
-  "A giant in tall, narrow plate armour, chipped and dented, shaped like a cathedral pillar: all long vertical plates, with slim sloping shoulders like a steeple's slates and no big round shoulder plates. A tall smooth helm shaped like an upturned church bell covers the whole head: it has no face, no eyes, no eye slit, no grille and no beak. A long plain surplice hangs to the knees, with no badge, emblem, skull, eagle, wing, numeral or heraldry on it, and there is nothing on his back. He holds a long two-handed hammer whose head is a small church bell. He is stiff and upright, as if he cannot bend, and he has no gun. It is read by its silhouette: a pillar under a bell, with a bell on a pole";
+  "A giant in scarred, blackened gothic plate armour, massive: far taller than a soldier and more than twice as wide, built of layered overlapping plates worn close to the body, with a deep chest and thick limbs and no big round shoulder plates. A tall smooth helm shaped like an upturned church bell covers the whole head, with one narrow dark slit and no face, no grille and no beak. A plain torn tabard of bone-coloured cloth hangs to the knees, with no badge, emblem, skull, eagle, wing, numeral or heraldry on it, and there is nothing on his back. He holds a two-handed war hammer as long as a man whose head is a heavy church bell. He plants his feet and turns slowly, and he has no gun. It is read by its silhouette: a wall of plate under a bell, with a bell on a pole";
 
 const BRUTE =
-  "A huge, round-bellied brute, nearly as wide as he is tall: a small bald head sunk into huge hunched shoulders, tiny hungry eyes, and a very wide jaw like a letterbox, full of flat square teeth, with no tusks and no fangs. A cook's bib is tied round his neck. A few plates of scrap iron are strapped to his forearms with rope; patched trousers, bare feet. He carries a long iron fork like a pitchfork with three prongs. No fungus, no horns, no glyphs, no checks, no paint marks, no tattoos, no hair and no torn shorts. It is read by its silhouette: a wide round body, a letterbox jaw, a bib and a long fork";
+  "A huge, hunched green brute, nearly as wide as he is tall: a small bald head sunk into huge shoulders, tiny hungry eyes, long heavy arms, and a very wide heavy jaw with two blunt tusks. A stained cook's bib is tied round his neck, and plates of scrap iron are strapped to his forearms and shins. He carries a chipped cleaver as big as a door in one fist and a meat hook on a chain in the other. No fungus, no horns, no glyphs, no checks, no paint marks, no tattoos, no hair, no torn shorts and no spiked iron plate on his jaw. It is read by its silhouette: a wide hunched body, a heavy jaw, a bib and a huge cleaver";
 
 const ATTENDANT =
-  "A tall, very thin servant made of polished metal in the shape of a skeleton, plainly a made thing of rods, plates, rivets and hinged joints and not a dead one: its head is a skull built of polished metal plates, with a domed cranium that has a seam and a row of rivets down its middle, two large round dark eye sockets, a small triangular nose hole, and a bare grin of square metal teeth in a hinged jaw bolted on at the cheek; its neck is a stack of metal vertebrae and its wrists are thin metal rods. It wears a long museum guard's coat buttoned to the throat with small round buttons, a peaked cap with a plain band, and cotton gloves. It carries a long soft broom and a folded polishing cloth. It is calm and polite. No glowing eyes, no light inside it, no weapon, no staff and no symbol anywhere on it. It is read by its silhouette: a thin upright skeleton of metal in a long coat and a cap, with a broom";
+  "A tall, very thin guard made of dark, ancient metal in the shape of a skeleton, bronze gone almost black with a dull sheen along its edges: a skull of dark metal with two small cold white points of light for eyes, a neck of metal vertebrae, ribs showing at its open collar, thin metal hands. It wears a long museum guard's coat to the shin, buttoned, in a dark charcoal slate. It carries a tall staff that ends in a long blade whose core is lit cold white: an ancient energy weapon, plainly a weapon that could kill. It is calm and polite. No green light anywhere, no chrome, no broom, no cloth, no symbol and no glyph anywhere on it. It is read by its silhouette: a thin upright skeleton of dark metal in a long coat, with a tall lit blade";
 
 const LORD =
-  "Lord Alabaster, the collector: a very tall, very thin gentleman made of polished silver metal in the shape of a skeleton, taller and thinner than his servants, bare-headed, his smooth metal head uncovered with no cap and no hat, in a long dark plum frock coat with a high stiff collar, a white cravat and white cotton gloves, holding a small round lens on a fine chain up to one eyehole; upright, fastidious and calm. No crown, no glowing eyes, no light inside him, no staff and no symbol";
+  "Lord Alabaster, the collector: a very tall, very thin gentleman made of dark, ancient metal in the shape of a skeleton, taller and thinner than his guards, bare-headed, in a long alabaster-white frock coat with a high stiff collar and white gloves, holding a small round lens on a fine chain up to one eye; upright, fastidious and calm, with two small cold white points of light for eyes. No crown, no green light, no staff, nothing else in his hands and no symbol";
 
 export const art: GameArt = {
   world: WORLD,
@@ -57,8 +63,8 @@ export const art: GameArt = {
   cast: {
     player: {
       name: "Scuff",
-      kind: "Scuff, the hero, a teenage girl who would rather be skating",
-      noun: "girl on a skateboard",
+      kind: "Scuff, the hero, a young woman who would rather be skating",
+      noun: "young woman on a skateboard",
       look: SCUFF,
       hero: true,
       poses: {
@@ -71,12 +77,12 @@ export const art: GameArt = {
     villain: {
       name: "Velvet",
       kind: "Velvet, a smooth old skater who sells other people power they will pay for later",
-      noun: "man on a floating skateboard",
+      noun: "woman on a floating skateboard",
       look: VELVET,
       height: 1.3,
       poses: {
-        idle: `standing at ease on his floating board, arms folded, his weight on his back foot, looking down toward screen-left with a warm, knowing smile; ${LEFT}; the thin line of light under his board is the lowest thing in the picture`,
-        sit: `sitting sideways on a short length of plain old iron handrail, which stands on two plain posts; one leg dangles and his other foot rests on his board, which floats a finger's width above the ground under him on its thin line of light; his hands are loosely clasped between his knees, and he leans forward a little, looking down toward screen-left with his small easy smile; ${LEFT}. The whole short rail and both its posts are in the picture, and the feet of the posts and the line of light are level with each other at the bottom`,
+        idle: `standing at ease on her floating board, arms folded, her weight on her back foot, looking down toward screen-left with a warm, knowing smile; ${LEFT}; the thin line of light under her board is the lowest thing in the picture`,
+        sit: `sitting sideways on a short length of plain old iron handrail, which stands on two plain posts; one leg dangles and her other foot rests on her board, which floats a finger's width above the ground under her on its thin line of light; her hands are loosely clasped between her knees, and she leans forward a little, looking down toward screen-left with her small easy smile; ${LEFT}. The whole short rail and both its posts are in the picture, and the feet of the posts and the line of light are level with each other at the bottom`,
       },
     },
     mentor: {
@@ -112,9 +118,9 @@ export const art: GameArt = {
       from: "idle",
       height: 1.45,
       poses: {
-        idle: `standing bolt upright, the bell-headed hammer planted head-down on the ground before him, both gauntlets on the top of its handle, perfectly still; ${LEFT}`,
-        attack: `the contact frame of a downward blow: the bell-headed hammer brought straight down in both hands, its bell striking the ground in front of him toward screen-left; his back is still perfectly straight and he hinges forward at the hips only, like a closing door; both feet flat on the ground; ${LEFT}`,
-        hit: `struck from screen-left: rocked back toward screen-right all in one stiff piece, like a pillar that has been pushed, tilting on his heels without bending at all, the hammer's bell swinging up off the ground in his gauntlets; ${LEFT}`,
+        idle: `standing square with his feet planted wide, the bell-headed hammer planted head-down on the ground before him, both gauntlets on the top of its handle, perfectly still; ${LEFT}`,
+        attack: `the contact frame of a downward blow: the bell-headed hammer brought straight down in both hands, its bell striking the ground in front of him toward screen-left; his whole weight comes down behind it; both feet flat on the ground; ${LEFT}`,
+        hit: `struck from screen-left: rocked back toward screen-right on his heels all in one heavy piece, like a wall that has been pushed, the hammer's bell swinging wide off the ground in his gauntlets; ${LEFT}`,
       },
     },
     brute: {
@@ -127,23 +133,23 @@ export const art: GameArt = {
       act: 2,
       height: 1.4,
       poses: {
-        idle: `standing hunched forward, the long fork held upright in one fist like a staff, his wide jaw hanging open and drooling, licking his lips; both bare feet flat on the ground; ${LEFT}`,
-        attack: `the contact frame of a lunge toward screen-left: the long fork stabbed down and forward at full reach in both fists, his huge jaw wide open to bite, his bib flying, his front foot stamped down; ${LEFT}`,
-        hit: `struck from screen-left: rocking back toward screen-right, belly first, his bib flapping up over his chin, the fork held up and back in one fist, his jaw clamped shut and his tiny eyes squeezed tight; ${LEFT}`,
+        idle: `standing hunched forward, the huge cleaver resting on one shoulder and the meat hook hanging on its chain from his other fist, his wide jaw hanging open and drooling; both feet flat on the ground; ${LEFT}`,
+        attack: `the contact frame of a chop toward screen-left: the huge cleaver brought down and forward at full reach in one fist, his huge jaw wide open to bite, his bib flying, his front foot stamped down; ${LEFT}`,
+        hit: `struck from screen-left: rocking back toward screen-right, belly first, his bib flapping up over his chin, the cleaver flung up and back in one fist, his jaw clamped shut and his tiny eyes squeezed tight; ${LEFT}`,
       },
     },
     attendant: {
       name: "An Attendant",
-      kind: "an Attendant, one of the polished metal servants who keep a collector's exhibits untouched",
-      noun: "metal servant",
+      kind: "an Attendant, one of the guards of dark ancient metal who keep a collector's exhibits untouched",
+      noun: "metal guard",
       look: ATTENDANT,
       from: "idle",
       act: 3,
       height: 1.35,
       poses: {
-        idle: `standing very straight, the long broom held upright at its side in one gloved hand like a guard's pike, the other gloved hand raised with its flat palm out toward screen-left to say stop, its head politely tilted; ${LEFT}`,
-        attack: `the contact frame of a sweep: stepping toward screen-left and sweeping the long broom low and hard across the ground at full stretch in both gloved hands, its coat tails swinging, its head still politely tilted; ${LEFT}`,
-        hit: `struck from screen-left: knocked back toward screen-right, its cap jolted askew, the broom held up and back in one gloved hand, the other gloved hand raised in polite protest; ${LEFT}`,
+        idle: `standing very straight, the tall lit blade held upright at its side in one hand like a guard's pike, the other hand raised with its flat palm out toward screen-left to say stop, its head politely tilted; ${LEFT}`,
+        attack: `the contact frame of a sweep: stepping toward screen-left and sweeping the lit blade low and hard across the ground at full stretch in both hands, its coat tails swinging, its head still politely tilted; ${LEFT}`,
+        hit: `struck from screen-left: knocked back toward screen-right, its head jolted back, the lit blade held up and back in one hand, the other hand raised in polite protest; ${LEFT}`,
       },
     },
   },
@@ -154,9 +160,9 @@ export const art: GameArt = {
     intro_city: {
       act: 1,
       scene:
-        "The first picture of the story: a cathedral city at war, seen from high up. Gothic spires, bell towers and one stair a mile long climb into a cold haze printed in flat cobalt blue; the steep roofs and the bells are printed in a flat blue-green verdigris ink, a few tall narrow windows are flat pale lemon yellow, and three searchlight beams of bare paper cross the haze. Across a bridge in the lower left marches a long column of small soldiers in long grey-olive greatcoats and round steel pot helmets, with rifles and empty sacks. On the high city wall in the lower right stands a rank of four armoured giants, all alike and as still as statues: tall narrow plate armour like cathedral pillars, smooth bell-shaped helms with no faces, long plain surplices, each holding a long hammer whose head is a church bell, planted head-down. High above all of them, on a thin iron handrail against the haze, one small girl in a hot rose parka balances on a skateboard and looks out over the city. Nothing else in the picture is rose, and nothing is violet.",
+        "The first picture of the story: a cathedral city at war, seen from high up. Gothic spires, bell towers and one stair a mile long climb into a cold haze printed in flat cobalt blue; the steep roofs and the bells are printed in a flat blue-green verdigris ink, a few tall narrow windows are flat pale lemon yellow, and three searchlight beams of bare paper cross the haze. Across a bridge in the lower left marches a long column of small soldiers in long grey-olive greatcoats and round steel pot helmets, with rifles and empty sacks. On the high city wall in the lower right stands a rank of four armoured giants, all alike and as still as statues: tall narrow plate armour like cathedral pillars, smooth bell-shaped helms with no faces, long plain surplices, each holding a long hammer whose head is a church bell, planted head-down. High above all of them, on a thin iron handrail against the haze, one small young woman in a hot rose parka balances on a skateboard and looks out over the city. Nothing else in the picture is rose, and nothing is violet.",
       cast: [
-        { file: "sheet.player.png", who: "Scuff, a small teenage girl on a skateboard" },
+        { file: "sheet.player.png", who: "Scuff, a small young woman on a skateboard" },
         { file: "char.unbending.idle.png", who: "one of the Unbending, an armoured giant under a bell-shaped helm" },
       ],
       // The first painting read 28.3% edges in the middle band at the narrowest size, against the busiest accepted
@@ -164,7 +170,7 @@ export const art: GameArt = {
       repaint: {
         from: "panel.intro_city.r1.png",
         change:
-          "the picture is drawn in far fewer and larger shapes: the far city in the haze is three large flat silhouettes of cobalt and pale blue with no windows, no arcades, no stair treads and no clouds drawn inside them; the near tower at the left is one plain shape with one bell; the column of soldiers is seven larger figures, not a long line of small ones; the wall under the four giants is a few large plain blocks; the four giants, the girl on the rail and the three searchlight beams stay as they are",
+          "the picture is drawn in far fewer and larger shapes: the far city in the haze is three large flat silhouettes of cobalt and pale blue with no windows, no arcades, no stair treads and no clouds drawn inside them; the near tower at the left is one plain shape with one bell; the column of soldiers is seven larger figures, not a long line of small ones; the wall under the four giants is a few large plain blocks; the four giants, the young woman on the rail and the three searchlight beams stay as they are",
       },
     },
     // The intro's second and third pictures (T7 r1, the look unit, 2026-12-14), from the bible's `a1-intro` lines' `when`:
@@ -175,9 +181,9 @@ export const art: GameArt = {
     intro_zine: {
       act: 1,
       scene:
-        "Wheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pale grey and bare paper, one caged work lamp of flat cold lemon yellow, the walls and the dark the slate key ink. In the front of the picture, held open on the counter in two old hands whose sleeves are a flat cyan-teal, is a fat battered paper booklet, a hand-made skate zine, its two pages bare paper covered in old pencil notes in many hands. On the right-hand page is a hand-drawn drained swimming pool seen from the side, one deep curved bowl in pencil, and scrawled big up its curved wall in hot rose marker are the three digits 7, 2 and 0, reading 720. Beside the counter a small girl in a hot rose parka leans in to look. Nothing in the picture is violet, and the digits are the only lettering in it.",
+        "Wheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pale grey and bare paper, one caged work lamp of flat cold lemon yellow, the walls and the dark the slate key ink. In the front of the picture, held open on the counter in two old hands whose sleeves are a flat cyan-teal, is a fat battered paper booklet, a hand-made skate zine, its two pages bare paper covered in old pencil notes in many hands. On the right-hand page is a hand-drawn drained swimming pool seen from the side, one deep curved bowl in pencil, and scrawled big up its curved wall in hot rose marker are the three digits 7, 2 and 0, reading 720. Beside the counter a small young woman in a hot rose parka leans in to look. Nothing in the picture is violet, and the digits are the only lettering in it.",
       cast: [
-        { file: "sheet.player.png", who: "Scuff, a small teenage girl in a hot rose parka" },
+        { file: "sheet.player.png", who: "Scuff, a small young woman in a hot rose parka" },
         { file: "char.mentor.idle.png", who: "Wheels, an old woman in a cyan-teal mechanic's jacket" },
       ],
     },
@@ -189,9 +195,9 @@ export const art: GameArt = {
     // Act 1's midpoint, The Lift (story 7.1): the collector lifts the square out of the street with her on it.
     act1_lift: {
       act: 1,
-      scene: `A whole city square of grey slate ledges, steps and iron handrails is lifting out of the street on four great iron chains that come down out of the haze, tilting as it rises, with a velvet rope of deep plum already hung round its edge on small lemon-yellow posts. A small girl in a hot rose parka rides her skateboard off the square's rising edge toward the rooftops, in mid-air. On a high iron gallery in the haze above stands ${LORD} At the square's edge stands one of his servants, a tall thin polished metal figure shaped like a skeleton in a long plum museum guard's coat and a plum peaked cap, holding the end of the velvet rope. Where the square has left the street there is a clean square hole. The sky is a cold haze printed in flat cobalt blue with searchlight beams of bare paper; the far roofs are flat blue-green verdigris. Nothing in the picture is violet.`,
+      scene: `A whole city square of grey slate ledges, steps and iron handrails is lifting out of the street on four great iron chains that come down out of the haze, tilting as it rises, with a velvet rope of deep plum already hung round its edge on small lemon-yellow posts. A small young woman in a hot rose parka rides her skateboard off the square's rising edge toward the rooftops, in mid-air. On a high iron gallery in the haze above stands ${LORD} At the square's edge stands one of his servants, a tall thin polished metal figure shaped like a skeleton in a long plum museum guard's coat and a plum peaked cap, holding the end of the velvet rope. Where the square has left the street there is a clean square hole. The sky is a cold haze printed in flat cobalt blue with searchlight beams of bare paper; the far roofs are flat blue-green verdigris. Nothing in the picture is violet.`,
       cast: [
-        { file: "sheet.player.png", who: "Scuff, a small teenage girl on a skateboard" },
+        { file: "sheet.player.png", who: "Scuff, a small young woman on a skateboard" },
         { file: "char.attendant.idle.png", who: "an Attendant, a polished metal servant in a plum coat and cap" },
       ],
       // The first painting read 22.6% edges in the middle band at the narrowest size, against the busiest accepted
@@ -199,7 +205,7 @@ export const art: GameArt = {
       repaint: {
         from: "panel.act1_lift.r1.png",
         change:
-          "the far city behind the square is two large flat silhouettes in the haze with no windows and no small roofs drawn inside them, and the square's paving is plain, with a few long lines and no small flagstones; the chains, the square, the girl, the servant, the lord on his gallery and the square hole stay as they are",
+          "the far city behind the square is two large flat silhouettes in the haze with no windows and no small roofs drawn inside them, and the square's paving is plain, with a few long lines and no small flagstones; the chains, the square, the young woman, the servant, the lord on his gallery and the square hole stay as they are",
       },
     },
   },
@@ -271,21 +277,21 @@ const PLACES: Readonly<Record<string, { readonly act: number; readonly scene: st
  * the names here are skating's common words, stand-ins for T3's. Each is dropped here when the content holds a card or
  * relic of its id, whose brief is then `subjects/cards.json`'s.
  */
-const HER = [{ who: "girl on a skateboard", file: "sheet.player.png" }];
+const HER = [{ who: "young woman on a skateboard", file: "sheet.player.png" }];
 const WITH_BRUTE = [...HER, { who: "brute", file: "char.brute.idle.png" }];
 const AHEAD_CARDS: Readonly<Record<string, string>> = {
   ollie:
-    "a small girl in a hot rose parka ollies on her skateboard off the top step of an enormous grey slate stair, high in the air over the steps with the board under her feet; far below, a few small soldiers in long grey-olive greatcoats and pot helmets look up, holding empty sacks. Behind her a cold haze of flat cobalt blue, one searchlight beam of bare paper, and spires with flat blue-green verdigris caps",
+    "a small young woman in a hot rose parka ollies on her skateboard off the top step of an enormous grey slate stair, high in the air over the steps with the board under her feet; far below, a few small soldiers in long grey-olive greatcoats and pot helmets look up, holding empty sacks. Behind her a cold haze of flat cobalt blue, one searchlight beam of bare paper, and spires with flat blue-green verdigris caps",
   grind:
-    "a small girl in a hot rose parka grinds down a long iron handrail on her skateboard's trucks, arms out, past a pale grey gothic buttress; behind her a cold haze of flat cobalt blue crossed by one searchlight beam of bare paper, and one tall narrow window of flat pale lemon yellow. Nothing in the picture is violet, and there is no crack of light anywhere",
+    "a small young woman in a hot rose parka grinds down a long iron handrail on her skateboard's trucks, arms out, past a pale grey gothic buttress; behind her a cold haze of flat cobalt blue crossed by one searchlight beam of bare paper, and one tall narrow window of flat pale lemon yellow. Nothing in the picture is violet, and there is no crack of light anywhere",
   kickflip:
-    "a small girl in a hot rose parka kickflips across a deep concrete trench, her skateboard spinning under her feet in mid-air; below in the trench a huge round-bellied brute in a white cook's bib, his skin a flat clear cold green and never yellow, reaches up after her with a long three-pronged fork, too late. The sky is a flat white overcast of bare paper with a drift of flat pale lemon-yellow signal smoke; the concrete is flat pale grey",
+    "a small young woman in a hot rose parka kickflips across a deep concrete trench, her skateboard spinning under her feet in mid-air; below in the trench a huge round-bellied brute in a white cook's bib, his skin a flat clear cold green and never yellow, reaches up after her with a long three-pronged fork, too late. The sky is a flat white overcast of bare paper with a drift of flat pale lemon-yellow signal smoke; the concrete is flat pale grey",
   carve:
-    "a small girl in a hot rose parka carves on her skateboard round the wall of a huge round shell crater as if it were a bowl, leaning hard into the turn, one long curved line of ink trailing behind her wheels. The crater is dry flat pale grey concrete; on its rim lies a wrecked tank printed in flat blue-green verdigris; the sky is a flat white overcast of bare paper",
+    "a small young woman in a hot rose parka carves on her skateboard round the wall of a huge round shell crater as if it were a bowl, leaning hard into the turn, one long curved line of ink trailing behind her wheels. The crater is dry flat pale grey concrete; on its rim lies a wrecked tank printed in flat blue-green verdigris; the sky is a flat white overcast of bare paper",
   drop_in:
-    "a small girl in a hot rose parka stands on the coping of a drained swimming pool raised on a stone plinth, the tail of her skateboard over the edge, about to drop in; behind her a tall thin polished metal servant shaped like a skeleton, in a long plum museum guard's coat and cap, holds up one white-gloved finger, about to ask her to step off. A band of flat cyan tiles runs under the pool's coping; behind them a plum velvet rope on lemon-yellow posts under a flat azure-blue painted sky. No statue, no throne and no seated figure",
+    "a small young woman in a hot rose parka stands on the coping of a drained swimming pool raised on a stone plinth, the tail of her skateboard over the edge, about to drop in; behind her a tall thin polished metal servant shaped like a skeleton, in a long plum museum guard's coat and cap, holds up one white-gloved finger, about to ask her to step off. A band of flat cyan tiles runs under the pool's coping; behind them a plum velvet rope on lemon-yellow posts under a flat azure-blue painted sky. No statue, no throne and no seated figure",
   seven_twenty:
-    "a small girl in a hot rose parka high in the air above a deep, wide, pale drained swimming pool, spinning two full turns with her skateboard under her feet, the two turns drawn as two bold curved spin-lines of ink round her. A band of flat cyan tiles runs under the pool's coping, a plum velvet rope on lemon-yellow posts runs round its edge, and behind her is a flat azure-blue painted sky. Nobody else is in the picture, and there is no writing",
+    "a small young woman in a hot rose parka high in the air above a deep, wide, pale drained swimming pool, spinning two full turns with her skateboard under her feet, the two turns drawn as two bold curved spin-lines of ink round her. A band of flat cyan tiles runs under the pool's coping, a plum velvet rope on lemon-yellow posts runs round its edge, and behind her is a flat azure-blue painted sky. Nobody else is in the picture, and there is no writing",
 };
 
 const AHEAD_RELICS: Readonly<Record<string, string>> = {
@@ -328,9 +334,9 @@ function beyond(ctx: TableCtx): readonly { readonly out: string; readonly prompt
       transparent: false,
       refs: [`${raw}/sheet.player.png`, `${raw}/char.unbending.idle.png`],
       prompt: join(
-        "The reference images show who is in this picture: the first shows a small teenage girl on a skateboard, the second an armoured giant under a bell-shaped helm. Show those same two designs, with the same shapes, clothes, armour and colours, but rendered in the film finish described below, not in the references' ink line. This is a new image, not an edit of the references.",
+        "The reference images show who is in this picture: the first shows a small young woman on a skateboard, the second an armoured giant under a bell-shaped helm. Show those same two designs, with the same shapes, clothes, armour and colours, but rendered in the film finish described below, not in the references' ink line. This is a new image, not an edit of the references.",
         PANEL_FRAME,
-        `A landing on the great stair of a gothic cathedral city at war, at night, in cold haze and searchlights. At the left a small girl of about fourteen in an oversized hot fluorescent rose parka rolls on a battered skateboard toward screen-right, low and balanced, grinning. At the right, facing her, stand two armoured giants half again her height, all alike: tall narrow plate armour of chipped pale stone-grey enamel shaped like cathedral pillars, slim sloping shoulders, smooth helms shaped like upturned church bells with no faces, no eye slits and no grilles, long plain grey surplices with nothing on them, nothing on their backs, each holding a long hammer whose head is a blue-green verdigris church bell; one has just brought its hammer down on the wet slate. Behind them, far and soft in the haze, spires and bell towers with blue-green verdigris roofs and a few cold pale lemon windows. The girl's rose parka is the only strong warm colour in the frame.`,
+        `A landing on the great stair of a gothic cathedral city at war, at night, in cold haze and searchlights. At the left a small young woman in an oversized hot fluorescent rose parka rolls on a battered skateboard toward screen-right, low and balanced, grinning. At the right, facing her, stand two armoured giants half again her height, all alike: tall narrow plate armour of chipped pale stone-grey enamel shaped like cathedral pillars, slim sloping shoulders, smooth helms shaped like upturned church bells with no faces, no eye slits and no grilles, long plain grey surplices with nothing on them, nothing on their backs, each holding a long hammer whose head is a blue-green verdigris church bell; one has just brought its hammer down on the wet slate. Behind them, far and soft in the haze, spires and bell towers with blue-green verdigris roofs and a few cold pale lemon windows. The young woman's rose parka is the only strong warm colour in the frame.`,
         FILM_FINISH,
         ctx.recipe.framing,
       ),
@@ -338,8 +344,20 @@ function beyond(ctx: TableCtx): readonly { readonly out: string; readonly prompt
   ];
 }
 
+/**
+ * The styles drawn in code (LN526, 2026-12-19): every figure, place, card, board part and story picture of such a
+ * style is rendered from `client/skin/` (`client/skin/render/render.ts`), so nothing of it is asked of the image tool
+ * and the art plan counts no picture to paint.
+ */
+const IN_CODE = "drawn in three.js by the style's own code (yard/games/only-skating/client/skin) and rendered by client/skin/render/render.ts; no picture is painted (LN526, LN527)";
+export const DRAWN_IN_CODE: Readonly<Record<string, NonNullable<GameArt["drawn"]>>> = {
+  vigil: { figure: IN_CODE, face: IN_CODE, card: IN_CODE, relic: IN_CODE, place: IN_CODE, panel: IN_CODE },
+};
+
 /** The data's tables, with the places and the tricks and board parts painted ahead of the content. */
 export function artTables(ctx: TableCtx): ArtTables {
+  const drawn = DRAWN_IN_CODE[ctx.style];
+  if (drawn !== undefined) return tablesFromData(ctx, { ...art, drawn });
   const t = tablesFromData(ctx, art);
   const places: Picture[] = Object.entries(PLACES).map(([key, p]) => placePicture({ key, kind: "place", file: key.replaceAll("/", "."), act: p.act, scene: p.scene, ...(p.repaint === undefined ? {} : { repaint: p.repaint }) }, ctx.recipe));
   const ahead: Picture[] = [
