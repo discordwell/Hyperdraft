@@ -2126,3 +2126,4 @@
 {"at":"2026-12-20T19:32:01.865Z","key":"hours|W1|r1|p0","event":"agent-hours","stage":"W1","round":1,"hours":1.3300605555555556,"from":"the workflow's wall time"}
 {"at":"2026-12-20T19:32:01.865Z","key":"ready|W1|r1|p1","event":"ready","stage":"W1","round":1,"part":1,"work":"look-fix","role":"first"}
 {"at":"2026-12-20T19:32:01.865Z","key":"note-taken|LN231","event":"note","row":"LN231","state":"taken","by":["W1 r1 p0"]}
+{"at":"2026-12-20T19:32:20.205Z","key":"started|W1|r1|p1|wf_7bbb7252-364","event":"started","stage":"W1","round":1,"part":1,"work":"look-fix","run":"wf_7bbb7252-364"}
