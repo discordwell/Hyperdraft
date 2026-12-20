@@ -294,7 +294,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     // The opening's lines take the column down to the ways on, less the forge's head where it holds raises; on a short
     // phone they scroll inside it. Regression (delve-merge, 2026-12-20; the second touch player at 800 and 750): they
     // took the whole column, the forge drew nothing, and its line of what a raise takes was missing.
-    const forge = need.tiles > 0 ? FORGE_LEAST + GAP : 0;
+    // A finger presses a tile in the forge's window, so it keeps a tile's room under the head (delve-merge, 2026-12-20, the
+    // phone checks: at 800 and 750 the head alone stood in a 44 px window, each tile scrolled through it 40 px high).
+    const forge = need.tiles > 0 ? FORGE_LEAST + TILE.h + 4 + GAP : 0;
     const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, ways.top - (ways.parts.length > 0 ? GAP : 0) - top - forge);
     parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
     top += h + GAP;

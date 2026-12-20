@@ -32,7 +32,7 @@ import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { PHONE_MARKS_CSS } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
-import { KEEPSAKE_PIC, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
@@ -510,6 +510,9 @@ describe("what the second touch player left open (delve-merge)", () => {
       const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
       expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);
       expect(forge.y + forge.h, at(size)).toBeLessThanOrEqual(size.h);
+      // Fault: at 800 and 750 the forge kept only its head's room, a 44 px window whose tiles a finger scrolled through
+      // a strip no taller than its own head; it keeps a tile's room under the head (delve-merge, 2026-12-20).
+      expect(forge.h, at(size)).toBeGreaterThanOrEqual(FORGE_LEAST + TILE.h + 4);
     }
   });
 
