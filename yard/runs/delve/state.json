@@ -917,7 +917,7 @@
       ]
     },
     "A5": {
-      "status": "running",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -926,7 +926,7 @@
         "job",
         "solo"
       ],
-      "run": "job",
+      "run": null,
       "started": "2026-12-20T21:37:53.133Z",
       "progress": "2026-12-20T21:37:53.133Z",
       "merged": null,

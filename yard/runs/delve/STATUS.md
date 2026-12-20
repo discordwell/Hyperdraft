@@ -1,6 +1,6 @@
 # delve: launches printed
 
-Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 48 hours old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game delve` serves the copy kept before the owner sent the game back to A4 (1402e97f233e), of 2026-12-18, 2 days old; `pnpm yard play --game delve --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at A4: content.counts-explained: 1 out, carried to A6; content.core-share: 0.02 out, carried to A6; content.boss-threatens: no change may be made from its reading, carried to F3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
@@ -26,7 +26,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
-| A5 | running | 1 | first |  |  |  |  |
+| A5 | ready | 1 | first |  |  |  |  |
 | A6 | pending | 1 | first |  | needs A5 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
@@ -45,12 +45,6 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- A5's job (round 1) (process 2989531, since 2026-12-20T21:37:53.133Z; its log results/A5/r1/p0.job.log)
-  job:A5: 1 of 30 chunks done; oldest running random-50 (random-50, seeds 50 to 99) for 0 s
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
 
