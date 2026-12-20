@@ -433,7 +433,15 @@ export type StaticMod =
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
-  | { readonly mod: "hideIntents" };
+  | { readonly mod: "hideIntents" }
+  /**
+   * 2026-12-19, the owner: "an artifact that makes it so that every time you drink you scry 2".
+   * Form F6 of the doubled pool: a Drink card's play (a card with a Drink operation, rule 173) ends with Scry n, the last
+   * step of the player's own play of it, so the pause sits where a card's own scry already does (lint 11), after its
+   * Drunk is added and before anything that watches for the card. Its text names the cards: "Whenever you play a Drink
+   * card, scry 2." (engine/encounter.ts playedEffect).
+   */
+  | { readonly mod: "drinkScries"; readonly n: number };
 
 /** V32: the run numbers a relic may change. */
 export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase";

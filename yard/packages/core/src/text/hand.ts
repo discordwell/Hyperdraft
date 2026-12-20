@@ -21,7 +21,7 @@ import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
 import { defOf, encSim, faceOf } from "../engine/lookup.ts";
-import { namesChosen, needsTarget, startCardPlay } from "../engine/encounter.ts";
+import { namesChosen, needsTarget, playedEffect, startCardPlay } from "../engine/encounter.ts";
 import { runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
@@ -76,16 +76,19 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   sim.enc.pending = null;
   sim.enc.piles.resolving = null;
   const { face, ctx } = startCardPlay(sim, uid, target);
+  // The effect the play runs (a relic's scry after a Drink card's, form F6): its printed parts come first, so each is read
+  // as the play reads it.
+  const effect = playedEffect(sim, face);
   const at: TextCtx[] = [];
   let unknown = false;
-  face.effect.forEach((op, i) => {
+  effect.forEach((op, i) => {
     // After the play stopped being known nothing more runs, so each later part reads the copy as it stands.
     if (unknown) {
       at.push({ game: es.game, combat: { es: sim, ctx, countsUnknown: true } });
       return;
     }
     // The last part runs only for the hits a damage part lands: nothing after it reads it.
-    if (i === face.effect.length - 1 && op.op !== "damage") {
+    if (i === effect.length - 1 && op.op !== "damage") {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }

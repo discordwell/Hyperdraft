@@ -237,7 +237,7 @@ export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
  * none. A spendLimitAlways (V33) or a scryBonus (F1) with a condition counts
  * only while it holds, read now.
  */
-export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways"): number {
+export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways" | "drinkScries"): number {
   let total = 0;
   for (const { mod: s, source } of staticsWithSource(es, kind)) {
     const holds = (when: Condition | undefined) => when === undefined || evalCondition(es, when, { source, target: null, subject: null, paired: false });
@@ -246,6 +246,7 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
         if (holds(s.when)) total += s.n;
         break;
       case "hunchBonus":
+      case "drinkScries":
         total += s.n;
         break;
       case "spendLimitAlways":

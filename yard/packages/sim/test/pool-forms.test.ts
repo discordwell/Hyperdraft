@@ -2,9 +2,11 @@
 // worth something to the run policy before any refit, and a condition prices it below the same thing without one.
 
 import { describe, expect, it } from "vitest";
-import type { RelicDef, RelicId, StaticMod, Trigger } from "@yard/core";
+import type { GameState, RelicDef, RelicId, StaticMod, Trigger } from "@yard/core";
+import { legalAction, observe, relicId, step } from "@yard/core";
 import type { Features } from "../src/index.ts";
-import { PRIOR_RATES, effectFeatures, relicFeatures } from "../src/index.ts";
+import { PRIOR_RATES, effectFeatures, handCardValue, makeBot, publicModel, relicFeatures, simIn } from "../src/index.ts";
+import { caseOf, enc, gameWith, play, start, symbolsGoal } from "../../content-noir/test/verify/helpers.ts";
 
 const relic = (statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: "forms_relic" as RelicId, name: "Planted", rarity: "common", passives: { triggers, statics } });
 
@@ -35,5 +37,41 @@ describe("F3: your Block as a count", () => {
     const x: Features = {};
     effectFeatures([{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }], 1, PRIOR_RATES, x);
     expect(x["dmg"]).toBe(6);
+  });
+});
+
+describe("F6: a relic that makes a Drink card's play end with a scry", () => {
+  const BOOTH: RelicDef = { id: relicId("f6_corner_booth"), name: "Corner Booth", rarity: "uncommon", passives: { triggers: [], statics: [{ mod: "drinkScries", n: 2 }] } };
+  const POST_CASE = caseOf("f6_post", { enemies: ["verify_post"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] as never }] });
+  const game = gameWith({ cases: [POST_CASE], relics: [BOOTH] });
+  const deck = ["shot_of_rye", "jab", "jab", "duck", "snoop", "jab", "jab", "duck", "duck", "jab"];
+  const withBooth = (relics: string[] = ["f6_corner_booth"]): GameState => start(game, { case: "f6_post", deck, relics });
+
+  it("is worth scry to the drafter, at the Drink rate", () => {
+    expect(relicFeatures(BOOTH, 12, PRIOR_RATES)["scry"]).toBeGreaterThan(0);
+  });
+
+  it("raises a Drink card's worth in a future hand by the scry it adds, and leaves another card's", () => {
+    const value = (s: GameState, uid: number) => handCardValue(simIn(game, s), uid as never);
+    expect(value(withBooth(), 1)).toBeGreaterThan(value(withBooth([]), 1));
+    expect(value(withBooth(), 2)).toBe(value(withBooth([]), 2));
+  });
+
+  // The players meet a scry the Drink card's own text does not show: from the pause, each answers it and ends the turn.
+  it.each(["t2", "greedy", "random"] as const)("the %s player answers it and finishes the turn", (bot) => {
+    let state = play(game, withBooth(), 1);
+    expect(enc(state).pending?.choice.choice).toBe("scryPlace");
+    const player = makeBot(game, { bot });
+    const answered: string[] = [];
+    for (let i = 0; i < 100 && state.screen.screen === "encounter" && enc(state).turn === 1; i++) {
+      const d = player.decide(observe(game, state), publicModel(game, state));
+      const legal = legalAction(game, state, d.key)!;
+      answered.push(legal.action.t);
+      const r = step(game, state, legal.action);
+      if (!r.ok) throw new Error(`rejected ${d.key}`);
+      state = r.state;
+    }
+    expect(answered[0]).toBe("scryPlace");
+    expect(state.screen.screen === "encounter" ? enc(state).turn : null).toBe(2);
   });
 });

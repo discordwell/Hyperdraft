@@ -25,7 +25,7 @@
 //    Fence's features depend on the card weights, so it alternates.
 
 import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, progressSteps, seed, step, SYMBOLS } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -525,7 +525,8 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
         if (def.type !== "junk") {
           const face = faceOf(game, state.run, action.card);
           if (face !== null && hasOp(face.effect, "drink")) bump(sums.hooks, "drinkPlayed");
-          if (face !== null && hasOp(face.effect, "scry")) bump(sums.hooks, "scried");
+          // F6: the effect the play runs, so a relic's scry after a Drink card counts as one.
+          if (face !== null && hasOp(playedEffect(simIn(game, state), face), "scry")) bump(sums.hooks, "scried");
         }
       }
       const r = step(game, state, action, { events: true });

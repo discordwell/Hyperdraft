@@ -37,7 +37,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
-  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
+  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
 
   // Spending
   22: "At the end of your turn you may spend cards from your hand, up to your spend limit.",

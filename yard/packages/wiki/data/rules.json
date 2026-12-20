@@ -1820,7 +1820,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
       "order": false,
       "terms": [],
       "cites": [

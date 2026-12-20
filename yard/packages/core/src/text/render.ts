@@ -417,6 +417,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":
       return "You cannot see enemy intents.";
+    case "drinkScries":
+      return `Whenever you play a Drink card, scry ${mod.n}.`;
   }
 }
 

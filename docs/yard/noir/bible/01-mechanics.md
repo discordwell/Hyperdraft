@@ -53,7 +53,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 160. You can play at most 30 cards in one turn.
 162. Effects that happen next turn are shown until they happen.
 164. "Cards you played this turn" never counts the card that reads it.
-173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.
+173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.
 
 ### 2.3 Spending
 
@@ -399,7 +399,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 8. Over the first 3 turns, with no wave brought early, incoming never exceeds the top of its band and averages at least its bottom; each later wave on its own, and the room with every step filled at the earliest turn, stays at most half above the band's top. The owner's wine cellar is the one exception.
 9. Pocket appears on at most 4 cards.
 10. Every wiki rule has an executable example, and the build runs them all.
-11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
+11. A scry happens only inside your own play of a card: from the card's own text, or from a relic whose text says the cards it names scry as you play them. No trigger, Spent: text, intent, on-fill effect, reward or rival result ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 13. Every card's upgraded face does something its base does not in some state a real case reaches.
 14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves are written for one turn (on Hard or soured the engine keeps one a turn, rule 177); and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
@@ -605,6 +605,14 @@ Every sample in section 6 is written with these, and its text is rendered from t
 - `restoreSymbols` (operation, part 4 V36): "the leftmost card in your hand with dead symbols gets them back", rule 168's effect that gives symbols back. Hair of the Dog.
 - `playedThisTurn` with `only: "drink"` (count, part 4 V2): "Drink card you played this turn", and as a condition "if you played no Drink card this turn". Breath Mints.
 - `addDrunk` with a negative n in a relic (operation, rule 143's, in a new slot): "your Drunk drops by 1", never below 0. Breath Mints.
+
+**The doubled pool's forms (2026-12-19).** Its plan's section 5, F1 to F6 (F0 is rule 70's re-aim); each prints:
+- `scryBonus` with `when` (static, F1): "If your Drunk is 2 or more, whenever you scry, scry 2 more.", the condition read as each scry begins. Shot Glass, Shiner.
+- `subjectHas` (condition, F2), a symbol or a Drink card: on a spent card it joins the lead, "Whenever you spend a boot card, ...", a wild counting (rule 2); on another hook with a card, "if it is a boot card". Working Stiff, Steel Toes, Monocle, Party Line, Corkscrew.
+- `block` (count, F3), your Block: "equal to your Block", "for each Block you have", "if you have 10 or more Block". Stiff-Arm, Dig In, Last Man Standing, Sap Gloves.
+- A `statusApplied` trigger on your Grit (F4): "Whenever you gain Grit, ...". Short Fuse, Mean Streak, Range Finder.
+- `habitInPlayFirst` (the game's tuning, F5; rule 5): a Habit is in play while its own text happens.
+- `drinkScries` (static, F6; rule 173, lint 11): "Whenever you play a Drink card, scry 2.", a scry as the last step of the Drink card's own play. Corner Booth.
 
 **Drinking's numbers** are the owner's (BRIEF 5.3) and live in core's `tuning`: `drunkCap` 10 (rules 81, 143), and `missByDrunk` and `deadByDrunk`, each turn's chances by the Drunk read (rule 165) in basis points, 0 to 10. Each roll is compared with its chance, so more Drunk only adds marks, and the free line (2) is the largest Drunk whose chances are both 0.
 
@@ -967,3 +975,4 @@ The engine forms the doubled pool's cards and relics are built on, ahead of the 
 - **Your Block is a count** (F3), the number on screen: "Deal damage equal to your Block.", "if you have 10 or more Block". Damage at the end of your turn that defeats an enemy settles as any other hit does (rule 69), and what watches for a defeat on your turn happens.
 - **"Whenever you gain Grit"** (F4): a trigger on Grit put on you says it as every card does, "gain". It fires however you gain it: a card, a Spent: text, a relic.
 - **Rule 5: a Habit is in play from the moment you play it** (F5). What it does as you play it can set off its own "Whenever": Short Fuse's own 2 Grit deals its 6 damage to all enemies, and a Habit that scries as you play it already listens for the scry. It counts after the Habits already in play (rule 13). Before, a Habit joined play only once its text had finished; no Habit had text of its own to play then.
+- **A relic may make a Drink card scry as you play it** (F6), the owner's own example of 2026-12-19, for the relic Corner Booth the pool adds: "Whenever you play a Drink card, scry 2." The scry is the last step of the card's own text (rule 173), after its Drunk is added, so a pause stays inside your own play of a card, where a card's own scry already stops (lint 11, reworded to say so); what watches for the Drink card, such as Bar Tab's draw, comes after your answer. A Drink card spent does not scry (rule 10). The card's own text does not change: the relic's says it.

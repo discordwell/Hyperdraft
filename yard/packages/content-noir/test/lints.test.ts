@@ -13,7 +13,7 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, Trigger, WaveTurn } from "@yard/core";
+import type { CardDef, CardFace, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Op, Person, StaticModKind, Trigger, WaveTurn } from "@yard/core";
 import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopOf, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
@@ -748,25 +748,56 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
   });
 });
 
-describe("lint 11: only a card's own text scries", () => {
+describe("lint 11: a scry happens only inside your own play of a card", () => {
+  // Part 1 section 5, reworded with form F6 (2026-12-19): from the card's own text, or from a relic whose text says the
+  // cards it names scry as you play them. No trigger, Spent: text, intent, on-fill effect, reward or rival result ever
+  // stops for a choice.
+  /**
+   * Whether a static makes a card's play scry (core encounter.ts playedEffect). A new static says here whether it does;
+   * `drinkScries` is the only one that may.
+   */
+  const SCRIES: Readonly<Record<StaticModKind, boolean>> = {
+    symbolIsWild: false, scryBonus: false, hunchBonus: false, drawPerTurn: false, energyPerTurn: false, spendLimitAlways: false,
+    firstDrinkFree: false, hunchThreshold: false, floorRule: false, endOfTurnKeep: false, economy: false, spendFromWindow: false,
+    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, hideIntents: false, drinkScries: true,
+  };
   const triggerEffects = (ts: readonly Trigger[]): Effect[] => ts.map((t) => t.effect);
-  it("no trigger, intent, on-fill effect, reward or rival result holds a scry", () => {
+  /** Where a scry would stop for a choice outside your own play of a card: by name, or the static's kind. */
+  const scryFaults = (c: Content, scries: Readonly<Record<StaticModKind, boolean>> = SCRIES): string[] => {
     const effects: [string, Effect][] = [
-      ...Object.values(content.relics).flatMap((r) => triggerEffects(r.passives.triggers).map((e): [string, Effect] => [r.name, e])),
-      ...Object.values(content.cards).flatMap((c) => (c.type === "habit" ? [c.base, c.upgraded].flatMap((f) => triggerEffects(f.passives.triggers).map((e): [string, Effect] => [c.name, e])) : [])),
-      ...Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [] : [c.base.spent, c.upgraded.spent].flatMap((e): [string, Effect][] => (e === undefined ? [] : [[c.name, e]])))),
-      ...Object.values(content.enemies).flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...triggerEffects(e.triggers)].map((x): [string, Effect] => [e.name, x])),
-      ...cases.flatMap((c) => [
-        ...(c.scene.pattern?.actions.map((a) => a.effect) ?? []),
-        ...caseSteps(c).map((s) => s.onFill),
-        ...(c.optional === null ? [] : [c.optional.reward]),
-        ...(c.rival === null ? [] : [c.rival.result]),
-        c.onClose,
-      ].map((x): [string, Effect] => [c.name, x])),
+      ...Object.values(c.relics).flatMap((r) => triggerEffects(r.passives.triggers).map((e): [string, Effect] => [r.name, e])),
+      ...Object.values(c.cards).flatMap((d) => (d.type === "habit" ? [d.base, d.upgraded].flatMap((f) => triggerEffects(f.passives.triggers).map((e): [string, Effect] => [d.name, e])) : [])),
+      ...Object.values(c.cards).flatMap((d) => (d.type === "junk" ? [] : [d.base.spent, d.upgraded.spent].flatMap((e): [string, Effect][] => (e === undefined ? [] : [[d.name, e]])))),
+      ...Object.values(c.enemies).flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...triggerEffects(e.triggers)].map((x): [string, Effect] => [e.name, x])),
+      ...Object.values(c.cases).flatMap((k) => [
+        ...(k.scene.pattern?.actions.map((a) => a.effect) ?? []),
+        ...caseSteps(k).map((st) => st.onFill),
+        ...(k.optional === null ? [] : [k.optional.reward]),
+        ...(k.rival === null ? [] : [k.rival.result]),
+        k.onClose,
+      ].map((x): [string, Effect] => [k.name, x])),
     ];
-    const bad = effects.filter(([, e]) => opsIn(e).some((op) => op.op === "scry")).map(([n]) => n);
-    expect(bad).toEqual([]);
-    for (const slot of ["passive", "spent", "intent", "caseEffect", "run"] as const) expect(OPS_ALLOWED_IN[slot] as readonly string[], slot).not.toContain("scry");
+    const slots = (["passive", "spent", "intent", "caseEffect", "run"] as const).filter((slot) => (OPS_ALLOWED_IN[slot] as readonly string[]).includes("scry"));
+    const statics = (Object.keys(scries) as StaticModKind[]).filter((k) => scries[k] && k !== "drinkScries");
+    return [...effects.filter(([, e]) => opsIn(e).some((op) => op.op === "scry")).map(([n]) => n), ...slots.map((x) => `the ${x} slot`), ...statics.map((k) => `static ${k}`)];
+  };
+
+  it("no trigger, Spent: text, intent, on-fill effect, reward or rival result holds a scry, and drinkScries is the only static that scries", () => {
+    expect(scryFaults(content)).toEqual([]);
+  });
+
+  it("catches a relic whose Drink trigger scries, a Spent: text that scries, and a second static that scries", () => {
+    const r = relicId("lint11_planted");
+    const scry2: Effect = [{ op: "scry", n: 2 }];
+    const jab = content.cards[cardId("jab")]!;
+    if (jab.type !== "attack") throw new Error("Jab is not an Attack");
+    const planted: Content = {
+      ...content,
+      relics: { ...content.relics, [r]: { id: r, name: "Planted Booth", rarity: "uncommon", passives: { triggers: [{ on: "drinkPlayed", when: null, effect: scry2 }], statics: [] } } },
+      cards: { ...content.cards, [jab.id]: { ...jab, base: { ...jab.base, spent: scry2 } } },
+    };
+    expect(scryFaults(planted)).toEqual(["Planted Booth", "Jab"]);
+    expect(scryFaults(content, { ...SCRIES, scryBonus: true })).toEqual(["static scryBonus"]);
   });
 });
 
@@ -807,6 +838,21 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     const planted: Content = { ...content, cards: { ...content.cards, [cashIn.id]: cashIn } };
     expect(loopOf(planted, ["f3_cash_in", "case_file"])?.pieces).toEqual(["f3_cash_in", "case_file"]);
     expect(loopOf(planted, ["f3_cash_in"])).toBe(null);
+  });
+
+  it("F6: counts the scry a relic's drinkScries adds to a Drink card's play, so Long Way Round draws for it", () => {
+    const f = { cost: 0, keywords: [], effect: [{ op: "drink", n: 1 }, { op: "setDrunk", n: 0 }, { op: "draw", n: 1 }, { op: "gainEnergy", n: 1 }] } satisfies CardFace;
+    const rye: CardDef = { id: cardId("f6_planted_drink"), name: "Planted", rarity: "common", archetype: "drink", type: "skill", symbols: ["lips"], base: f, upgraded: f };
+    const booth = relicId("f6_planted_booth");
+    const planted: Content = {
+      ...content,
+      cards: { ...content.cards, [rye.id]: rye },
+      relics: { ...content.relics, [booth]: { id: booth, name: "Planted Booth", rarity: "uncommon", passives: { triggers: [], statics: [{ mod: "drinkScries", n: 2 }] } } },
+    };
+    // Two plays of the Drink card (either face: they are the same), each scrying once and so drawing once more.
+    expect(loopOf(planted, ["f6_planted_drink", "long_way_round", "f6_planted_booth"])?.cycle.map((x) => x.replace("+", ""))).toEqual(["f6_planted_drink x2"]);
+    expect(loopOf(planted, ["f6_planted_drink", "long_way_round"])).toBe(null);
+    expect(loopsIn(planted, 3).map((l) => [...l.pieces].sort().join(" + "))).toContain("f6_planted_booth + f6_planted_drink + long_way_round");
   });
 
   it("leaves loops that only break even to rule 160: the free draw cards", () => {

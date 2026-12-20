@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Condition, Effect, GameState, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
-import { cardId, observe, relicId, withTuning } from "@yard/core";
-import { DUMMY, POST, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeepAll, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardId, observe, relicId, unusedParts, withTuning } from "@yard/core";
+import { DUMMY, POST, accepted, attackCard, caseOf, edit, end, enc, gameWith, play, scryKeep, scryKeepAll, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const relic = (id: string, statics: StaticMod[], triggers: Trigger[] = []): RelicDef => ({ id: relicId(id), name: id, rarity: "common", passives: { triggers, statics } });
@@ -263,5 +263,86 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
     const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_back_alley_rules") }), 1));
     expect([enc(on).player.energy, enc(on).piles.hand.length]).toEqual([3, 5]);
     expect([enc(was).player.energy, enc(was).piles.hand.length]).toEqual([2, 4]);
+  });
+});
+
+describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"every time you drink you scry 2\")", () => {
+  /** A relic with the static at 2, planted as Corner Booth is in the plan: "Whenever you play a Drink card, scry 2." */
+  const BOOTH = relic("f6_corner_booth", [{ mod: "drinkScries", n: 2 }]);
+  /** Shot Glass (F1), for the order of the Drunk and the scry. */
+  const SHOT_GLASS = relic("f6_shot_glass", [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]);
+  const g = gameWith({ cases: [POST_CASE], relics: [BOOTH, SHOT_GLASS] });
+  const booth = (first: string[], relics: string[] = [], d = 0) => drunk(start(g, { case: "forms_post", deck: deck(...first), relics: ["f6_corner_booth", ...relics] }), d);
+  const pending = (s: GameState) => enc(s).pending?.choice.choice ?? null;
+
+  it("Shot of Rye stops with a scry of 2 while it is still being played, its Drunk added, and the answer finishes the play", () => {
+    const s = play(g, booth(["shot_of_rye"]), 1);
+    expect([pending(s), revealed(s), enc(s).piles.resolving, enc(s).player.drunk, enc(s).player.energy]).toEqual(["scryPlace", 2, 1, 1, 4]);
+    const done = scryKeepAll(g, s);
+    expect([pending(done), enc(done).piles.resolving, enc(done).piles.discard.includes(1 as never), enc(done).piles.window.length]).toEqual([null, null, true, 2]);
+    // Without the relic, no scry.
+    expect(pending(play(g, start(g, { case: "forms_post", deck: deck("shot_of_rye") }), 1))).toBe(null);
+  });
+
+  it("the scry is a scry: Long Way Round draws for it, it counts as cards scried this encounter, and Pocket Loupe makes it 3", () => {
+    const s = play(g, play(g, booth(["long_way_round", "shot_of_rye"]), 1), 2);
+    const hand = enc(s).piles.hand.length;
+    const done = scryKeepAll(g, s);
+    expect([enc(done).piles.hand.length, enc(done).scried]).toEqual([hand + 1, 2]);
+    expect(revealed(play(g, booth(["shot_of_rye"], ["pocket_loupe"]), 1))).toBe(3);
+  });
+
+  it("order: the Drunk is added before the scry (Shot Glass at 1 Drunk makes it 4), and Bar Tab draws after the answer, the card the answer put first", () => {
+    expect(revealed(play(g, booth(["shot_of_rye"], ["f6_shot_glass"], 1), 1))).toBe(4);
+    const s = play(g, booth(["shot_of_rye"], ["bar_tab"]), 1);
+    const hand = enc(s).piles.hand.length;
+    const [a, b] = scryShows(s);
+    const done = scryKeep(g, s, [b!, a!]);
+    expect(enc(done).piles.hand.length).toBe(hand + 1);
+    expect(enc(done).piles.hand.at(-1)?.uid).toBe(b);
+    expect(enc(done).piles.window).toEqual([a]);
+  });
+
+  it("Coffee Royale scries twice: its own 3, then the relic's 2", () => {
+    const first = play(g, booth(["coffee_royale"]), 1);
+    expect(revealed(first)).toBe(3);
+    const second = scryKeep(g, first, scryShows(first));
+    expect([pending(second), revealed(second)]).toEqual(["scryPlace", 2]);
+    expect(pending(scryKeepAll(g, second))).toBe(null);
+  });
+
+  it("a Drink card spent does not scry (rule 10); one that misses, and Hip Flask's free one, still do; at 10 Drunk none is played", () => {
+    const spent = end(g, booth(["shot_of_rye"]), [1]);
+    expect([pending(spent), enc(spent).scried]).toEqual([null, 0]);
+    const missing = edit(booth(["needle_beer"]), (c) => void (enc(c).piles.hand[0]!.miss = true));
+    const missed = play(g, missing, 1, 1);
+    expect([enc(missed).enemies[0]!.hp, revealed(missed)]).toEqual([200, 2]);
+    const free = play(g, booth(["shot_of_rye"], ["hip_flask"]), 1);
+    expect([enc(free).player.drunk, revealed(free)]).toEqual([0, 2]);
+    const playRye = { t: "play", card: 1 as never, target: null } as const;
+    expect([accepted(g, booth(["shot_of_rye"], [], 9), playRye), accepted(g, booth(["shot_of_rye"], [], 10), playRye)]).toEqual([true, false]);
+  });
+
+  it("with no card left to show and no window, the play does not stop (rule 90) and still counts as a scry (Field Glasses' 3)", () => {
+    const s = start(g, { case: "forms_post", deck: ["shot_of_rye", "jab", "jab", "jab", "jab"], relics: ["f6_corner_booth", "field_glasses"] });
+    expect(enc(s).piles.unseen).toEqual([]);
+    const done = play(g, s, 1);
+    expect([pending(done), enc(done).piles.resolving, enc(done).enemies[0]!.hp]).toEqual([null, null, 197]);
+  });
+
+  it("a game whose only scry is the relic's still has a window to show (X4c)", () => {
+    const noScry = (f: CardFace): CardFace => ({ ...f, effect: f.effect.filter((op) => op.op !== "scry") });
+    const cards = Object.fromEntries(Object.values(g.content.cards).map((d) => [d.id, d.type === "junk" ? d : ({ ...d, base: noScry(d.base), upgraded: noScry(d.upgraded) } as CardDef)]));
+    const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => keep || r.id !== BOOTH.id).map((r) => [r.id, r]));
+    expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(true) } })).not.toContain("window");
+    expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(false) } })).toContain("window");
+  });
+
+  it("in hand, a Drink card's numbers are the play's (Needle Beer's hits) and its text is its own", () => {
+    for (const d of [0, 2]) {
+      const without = drunk(start(g, { case: "forms_post", deck: deck("needle_beer") }), d);
+      expect(handText(g, booth(["needle_beer"], [], d), 1), `Drunk ${d}`).toBe(handText(g, without, 1));
+    }
+    expect(handText(g, booth(["needle_beer"], [], 2), 1)).toBe("Deal 4 damage 4 times. Drink.");
   });
 });

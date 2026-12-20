@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, mechWonValue, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -229,6 +229,15 @@ export function effectWorth(effect: Effect): number {
   return v;
 }
 
+/**
+ * What a relic adds to a face's play, beside its drink triggers (form F6: a Drink card's play ends with a scry while
+ * `drinkScries` is held): the worth of the steps the play runs after its own (core encounter.ts playedEffect).
+ */
+function addedWorth(es: EncSim, face: CardFace): number {
+  const played = playedEffect(es, face);
+  return played === face.effect ? 0 : effectWorth(played.slice(face.effect.length));
+}
+
 /** What a face is worth played, net of its energy. Habits get a flat value for their passives. */
 export function faceWorth(face: CardFace, habit: boolean): number {
   // A face is content, never changed, and is read for every card of every hand a search values: kept by its object.
@@ -258,7 +267,7 @@ export function handCardValue(es: EncSim, uid: CardUid, need = neededSymbols(es)
   const def = defOf(es.game, es.run, uid);
   if (def.type === "junk") return -4;
   const face = faceOf(es.game, es.run, uid);
-  const play = face === null ? 0 : faceWorth(face, def.type === "habit");
+  const play = face === null ? 0 : faceWorth(face, def.type === "habit") + addedWorth(es, face);
   let spend = 0;
   for (const s of effectiveSymbols(es, uid)) {
     if (s === "wild") spend += 4;
