@@ -288,7 +288,9 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   const u = Math.max(lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names), phone ? PHONE_CHIP_U : 0);
   // On a phone the plate is one row with no room under its health: the line stands over its top edge, at the left of the
   // forecast's tag (`tag`, drawn over the right; phone/fight.tsx `phoneFoeLine`), its rows growing up.
-  const over = phone ? phoneFoeLine(props.plate, foeLineItems(props.statuses, props.marks, null, names, props.named).map((f) => f(u)), chipHeight(u) + (names ? chipNamePx(u) + 1 : 0), props.tag == null ? 0 : chipItem(afterDigits(props.tag))(0.8), LINE_GAP) : null;
+  // A row is a name's line taller where Names prints one in it: under every status, under a mark only where it is named.
+  const printed = names && (props.statuses.length > 0 || props.marks.some((k) => props.named(k.glyph)));
+  const over = phone ? phoneFoeLine(props.plate, foeLineItems(props.statuses, props.marks, null, names, props.named).map((f) => f(u)), chipHeight(u) + (printed ? chipNamePx(u) + 1 : 0), props.tag == null ? 0 : chipItem(afterDigits(props.tag))(0.8), LINE_GAP) : null;
   if (phone && over === null) return null;
   return (
     // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of
