@@ -419,15 +419,15 @@ describe("Bruiser, the doubled pool", () => {
     expect([hp(after, 1), me(after).block]).toEqual([200 - n, b + (u ? 4 : 0)]);
   });
 
-  it.each([false, true])("Short Fuse (upgraded %s) costs 2, and its own 2 Grit deals 6 to every enemy, the Habit in play first (rule 5)", (u) => {
+  it.each([false, true])("Hothead (upgraded %s) costs 2, and its own 2 Grit deals 6 to every enemy, the Habit in play first (rule 5)", (u) => {
     const s = play(G, begin("bg_arena", [at("short_fuse", u)]), 1);
     expect([where(s, 1), me(s).energy, me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual(["habits", 1, 2, 194, 194]);
   });
-  it("Short Fuse: each gain of Grit, however small, is 6 to every enemy: Spit on Your Hands spent gains 1 at the turn's end", () => {
+  it("Hothead: each gain of Grit, however small, is 6 to every enemy: Spit on Your Hands spent gains 1 at the turn's end", () => {
     const s = end(G, play(G, begin("bg_arena", ["short_fuse", "spit_on_your_hands"]), 1), [2]);
     expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 188, 188]);
   });
-  it("Short Fuse upgraded: a kill on your turn gains 1 Grit, which deals 6 again, as far as the board goes", () => {
+  it("Hothead upgraded: a kill on your turn gains 1 Grit, which deals 6 again, as far as the board goes", () => {
     const base = play(G, begin("bg_dummies", ["short_fuse"]), 1);
     const up = play(G, begin("bg_dummies", [at("short_fuse", true)]), 1);
     // The 6 kills both 5-HP Dummies; upgraded, each kill gains 1 Grit and deals 6 more to the Post.
@@ -456,7 +456,7 @@ describe("Bruiser, the doubled pool", () => {
     expect([hp(lives, 2), status(lives, 1, "shaken"), status(lives, 2, "shaken"), status(lives, 2, "exposed")]).toEqual([189, 0, 0, 0]);
   });
 
-  it.each([false, true])("Rope-a-Dope (upgraded %s): 10 Block now, 3 Grit as the next turn starts; upgraded, 2 Shaken on every enemy too", (u) => {
+  it.each([false, true])("Play Possum (upgraded %s): 10 Block now, 3 Grit as the next turn starts; upgraded, 2 Shaken on every enemy too", (u) => {
     let s = play(G, begin("bg_arena", [at("rope_a_dope", u)]), 1);
     expect([me(s).block, me(s).statuses.grit, status(s, 1, "shaken"), status(s, 2, "shaken")]).toEqual([10, 0, u ? 2 : 0, u ? 2 : 0]);
     s = end(G, s);
@@ -605,11 +605,11 @@ describe("Grifter, the doubled pool", () => {
     expect(me(s).statuses.grit).toBe(2);
   });
 
-  it.each([[0, 1], [2, 3]])("Lean On Him on a target with %i Shaken applies 1 more, then Exposed equal to its Shaken: %i", (pre, n) => {
+  it.each([[0, 1], [2, 3]])("Put the Screws On on a target with %i Shaken applies 1 more, then Exposed equal to its Shaken: %i", (pre, n) => {
     const s = play(G, withShaken(begin("bg_arena", ["lean_on_him"]), 1, pre), 1, 1);
     expect([status(s, 1, "shaken"), status(s, 1, "exposed"), status(s, 2, "exposed")]).toEqual([n, n, 0]);
   });
-  it("Lean On Him upgraded, spent, applies 1 Exposed to every enemy; the base spent does nothing", () => {
+  it("Put the Screws On upgraded, spent, applies 1 Exposed to every enemy; the base spent does nothing", () => {
     const spent = (u: boolean) => end(G, begin("bg_arena", [at("lean_on_him", u)]), [1]);
     expect([status(spent(false), 1, "exposed"), status(spent(true), 1, "exposed"), status(spent(true), 2, "exposed")]).toEqual([0, 1, 1]);
   });

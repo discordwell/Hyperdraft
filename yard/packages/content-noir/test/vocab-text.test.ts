@@ -135,7 +135,7 @@ describe("bible part 4: cards that use section 10's additions", () => {
     // The plan wrote "deal damage equal to your Block to all enemies"; the renderer puts the target first.
     ["Last Man Standing (F3, V20)", { triggers: [on("turnEnd", [dmg(per({ count: "block" }), 1, allEnemies)])], statics: [] }, "At the end of your turn, deal damage to all enemies equal to your Block."],
     [
-      "Short Fuse (F4, V28)",
+      "Hothead (F4, V28)",
       { triggers: [on("statusApplied", [dmg(6, 1, allEnemies)], { to: "player", status: "grit" })], statics: [] },
       "Whenever you gain Grit, deal 6 damage to all enemies.",
     ],
@@ -156,7 +156,7 @@ describe("a Habit's own text, before its passives (F5: it is in play as that tex
   const withText = (effect: Effect, passives: Passives): HabitCardDef => ({ ...habit(passives), base: { cost: 2, keywords: [], effect, passives }, upgraded: { cost: 2, keywords: [], effect, passives } });
   it.each<[string, Effect, Passives, string]>([
     [
-      "Short Fuse (F4, F5)",
+      "Hothead (F4, F5)",
       [{ op: "gainGrit", n: 2 }],
       { triggers: [on("statusApplied", [dmg(6, 1, allEnemies)], { to: "player", status: "grit" })], statics: [] },
       "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies.",

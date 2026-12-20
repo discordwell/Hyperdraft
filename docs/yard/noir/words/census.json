@@ -26283,8 +26283,8 @@
   },
   {
    "key": "content.cards[short_fuse].name",
-   "text": "Short Fuse",
-   "words": 2,
+   "text": "Hothead",
+   "words": 1,
    "kind": "card name",
    "screen": "a card, its name",
    "who": null,
@@ -26391,8 +26391,8 @@
   },
   {
    "key": "content.cards[rope_a_dope].name",
-   "text": "Rope-a-Dope",
-   "words": 1,
+   "text": "Play Possum",
+   "words": 2,
    "kind": "card name",
    "screen": "a card, its name",
    "who": null,
@@ -27831,8 +27831,8 @@
   },
   {
    "key": "content.cards[lean_on_him].name",
-   "text": "Lean On Him",
-   "words": 3,
+   "text": "Put the Screws On",
+   "words": 4,
    "kind": "card name",
    "screen": "a card, its name",
    "who": null,

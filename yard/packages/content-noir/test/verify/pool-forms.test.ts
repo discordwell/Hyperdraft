@@ -186,7 +186,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   });
   const onGrit: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: allEnemies }] };
   const onDefeat = (effect: Effect): Trigger => ({ on: "enemyDefeated", when: null, effect });
-  /** Short Fuse, from the plan: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies." Upgraded, and "Whenever an enemy is defeated or flees on your turn, gain 1 Grit." */
+  /** Hothead, from the plan: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies." Upgraded, and "Whenever an enemy is defeated or flees on your turn, gain 1 Grit." */
   const SHORT_FUSE = both(
     "f5_short_fuse", 2,
     { effect: [{ op: "gainGrit", n: 2 }], passives: { triggers: [onGrit], statics: [] } },
@@ -236,7 +236,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   const hp = (s: GameState) => enc(s).enemies.map((e) => [e.uid as number, e.hp]);
   const both2 = <T>(f: (game: typeof g) => T): [T, T] => [f(g), f(off)];
 
-  it("Short Fuse: its own 2 Grit deals its 6 to all enemies, and a later gain of Grit deals 6 once", () => {
+  it("Hothead: its own 2 Grit deals its 6 to all enemies, and a later gain of Grit deals 6 once", () => {
     const [on, was] = both2((game) => play(game, start(game, { case: "forms_post", deck: deck("f5_short_fuse", "f5_grit") }), 1));
     expect([hp(on), enc(on).player.statuses.grit]).toEqual([[[1, 194]], 2]);
     expect([hp(was), enc(was).player.statuses.grit]).toEqual([[[1, 200]], 2]);
@@ -244,7 +244,7 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
     expect(hp(play(g, on, 2))).toEqual([[1, 188]]);
   });
 
-  it("Short Fuse upgraded: its 6 puts the Dummy down, the defeat gives 1 Grit, and that Grit deals 6 again", () => {
+  it("Hothead upgraded: its 6 puts the Dummy down, the defeat gives 1 Grit, and that Grit deals 6 again", () => {
     const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: [{ card: "f5_short_fuse", upgraded: true }, ...NONE] }), 1));
     expect([hp(on), enc(on).player.statuses.grit]).toEqual([[[2, 188]], 3]);
     expect([hp(was), enc(was).player.statuses.grit]).toEqual([[[1, 5], [2, 200]], 2]);

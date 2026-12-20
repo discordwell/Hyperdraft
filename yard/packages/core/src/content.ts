@@ -789,7 +789,7 @@ export type Tuning = {
   readonly repeatHitsRetarget?: boolean;
   /**
    * Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
-   * as you play it can set off its own "Whenever" (Short Fuse's own 2 Grit deals its 6). While its text runs it is in
+   * as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6). While its text runs it is in
    * `piles.resolving`, read after the Habits already in play (rule 13); it joins `piles.habits` as its text finishes.
    * Absent or false: a Habit is in play only once its text has finished, as the other games play it.
    */

@@ -39,7 +39,7 @@ const meanDrunk: Trigger = { on: "drinkPlayed", when: null, effect: [gainGrit(2)
 const badTemper = (n: number): Trigger => ({ on: "turnStart", when: null, effect: [gainGrit(n)] });
 const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnergy(1), draw(1)] };
 
-// The doubled pool's Bruiser triggers. Short Fuse is the deck's second power: Bad Temper pays for Grit held, this for
+// The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
 const shortFuse: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(6, { target: allEnemies })] };
 const killGrit: Trigger = { on: "enemyDefeated", when: null, effect: [gainGrit(1)] };
@@ -154,7 +154,8 @@ export const bruiserCards: readonly CardDef[] = [
     upgraded: face(1, [block(4), damage(yourBlock)]),
   },
   {
-    id: cardId("short_fuse"), name: "Short Fuse", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["boot"],
+    // Hothead, not Short Fuse: a quick temper called a short fuse is about 1958. The key keeps the old name (2026-12-20).
+    id: cardId("short_fuse"), name: "Hothead", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["boot"],
     base: habitWith(2, [gainGrit(2)], [shortFuse]),
     upgraded: habitWith(2, [gainGrit(2)], [shortFuse, killGrit]),
   },
@@ -171,7 +172,8 @@ export const bruiserCards: readonly CardDef[] = [
     upgraded: face(1, [damage(11), ifDefeated([apply("shaken", 2, allEnemies), apply("exposed", 2, allEnemies)])]),
   },
   {
-    id: cardId("rope_a_dope"), name: "Rope-a-Dope", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["boot", "key"],
+    // Play Possum, not Rope-a-Dope, a word of 1974. The key keeps the old name (2026-12-20).
+    id: cardId("rope_a_dope"), name: "Play Possum", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["boot", "key"],
     base: face(1, [block(10), nextTurn(gainGrit(3))]),
     upgraded: face(1, [block(10), apply("shaken", 2, allEnemies), nextTurn(gainGrit(3))]),
   },

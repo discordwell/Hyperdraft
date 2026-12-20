@@ -158,7 +158,9 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(0, [apply("shaken", 2, allEnemies), apply("exposed", 2, allEnemies), drink()]),
   },
   {
-    id: cardId("lean_on_him"), name: "Lean On Him", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["boot", "lips"],
+    // Put the Screws On, not Lean On Him: leaning on a man to pressure him is about 1960. The key keeps the old name
+    // (2026-12-20).
+    id: cardId("lean_on_him"), name: "Put the Screws On", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["boot", "lips"],
     base: face(1, [apply("shaken", 1), apply("exposed", perShaken(1, 0))]),
     upgraded: { ...face(1, [apply("shaken", 1), apply("exposed", perShaken(1, 0))]), spent: [apply("exposed", 1, allEnemies)] },
   },

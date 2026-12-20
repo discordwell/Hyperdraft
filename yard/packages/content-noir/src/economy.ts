@@ -79,6 +79,6 @@ export const tuning: Tuning = {
   // card, land on the leftmost enemy standing once the chosen one is down.
   repeatHitsRetarget: true,
   // Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
-  // as you play it can set off its own "Whenever" (Short Fuse's own 2 Grit deals its 6).
+  // as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6).
   habitInPlayFirst: true,
 };

@@ -5,8 +5,8 @@
   "rewritten": 743,
   "cut": 65,
   "added": 7,
-  "before": 12179,
-  "after": 11191
+  "before": 12180,
+  "after": 11192
  },
  "entries": [
   {
@@ -14249,8 +14249,8 @@
   },
   {
    "key": "content.cards[short_fuse].name",
-   "old": "Short Fuse",
-   "new": "Short Fuse",
+   "old": "Hothead",
+   "new": "Hothead",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },
@@ -14270,8 +14270,8 @@
   },
   {
    "key": "content.cards[rope_a_dope].name",
-   "old": "Rope-a-Dope",
-   "new": "Rope-a-Dope",
+   "old": "Play Possum",
+   "new": "Play Possum",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },
@@ -14550,8 +14550,8 @@
   },
   {
    "key": "content.cards[lean_on_him].name",
-   "old": "Lean On Him",
-   "new": "Lean On Him",
+   "old": "Put the Screws On",
+   "new": "Put the Screws On",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },
