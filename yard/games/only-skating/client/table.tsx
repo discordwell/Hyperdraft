@@ -135,16 +135,11 @@ export function weightOf(enemy: string): Weight {
 
 // ---- the place ------------------------------------------------------------------------------------------------------------
 
-/**
- * The place a fight stands in (shape.tsx `placeOfFight`), from its case: the case's act, and its id as the pack keys it.
- * A case's id has its dashes made underscores (content/keys.ts `fight`), and the Last Park's case is dealt in act 3, as
- * core deals no fourth act: read by `placeOfFight` as it stands, the Last Park drew the Deep End (the fight unit,
- * 2026-12-20; asked of the integrator).
- */
+/** The place a fight stands in (shape.tsx `placeOfFight`), from its case: the case's act, and its id as core keys it. */
 export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPlace {
   const id = String(enc.case.id);
   const def = (game.content.cases as Readonly<Record<string, { readonly act?: number }>>)[id];
-  return placeOfFight(def?.act ?? act ?? 1, id.replace(/_/g, "-"));
+  return placeOfFight(def?.act ?? act ?? 1, id);
 }
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------

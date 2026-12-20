@@ -8,6 +8,8 @@ import { BLESSINGS_OF } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
 import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
+import { fight } from "../../content/keys.ts";
+import { look } from "../art.tsx";
 import { places as lookPlaces } from "../skin/world.ts";
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
@@ -80,6 +82,17 @@ describe("the client's contract", () => {
     expect(placeOfFight(3, "x")).toBe("deep-end");
     expect(placeOfFight(3, PARK)).toBe("last-park");
     for (const a of game.content.acts) expect(Object.values(PLATE)).toContain(ART.plate(a.act));
+  });
+
+  // Ask T7-park-place (T7 r5): a caller holds the park's case id as core keys it, dealt in act 3, and the Last Park drew
+  // the Deep End's set and plate (look.backdrop, ART.plate).
+  it("stands the Last Park's case in the Last Park by the id core deals it under", () => {
+    const dealt = String(fight(PARK));
+    expect(dealt).not.toBe(PARK);
+    expect(game.content.cases[dealt as keyof typeof game.content.cases]).toBeDefined();
+    expect(placeOfFight(3, dealt)).toBe("last-park");
+    expect(ART.plate(3, dealt)).toBe(PLATE["last-park"]);
+    expect(look.backdrop(dealt, 3)).toBe(PLATE["last-park"]);
   });
 
   it("keeps every set's levels inside the stage, Scuff left of every perch", () => {

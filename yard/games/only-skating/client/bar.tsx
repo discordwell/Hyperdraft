@@ -26,7 +26,7 @@ import { debtBoard } from "./skin/ui.ts";
 import { BehindItem } from "./grid.tsx";
 import { GODS_SAY_INK, debtMeans, godName } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
-import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs } from "./shape.tsx";
+import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 
 /** The bar's height on a page, in design px. */
 export const BAR_H = 40;
@@ -67,6 +67,14 @@ export function actPlace(act: number): string | null {
   return card?.words?.split(": ")[1] ?? null;
 }
 const ACT_WORD: Readonly<Record<number, string>> = { 1: "One", 2: "Two", 3: "Three", 4: "Four" };
+
+/**
+ * The act the bar names: the run's, but the Last Park's fight is Act 4's, which core deals on Act 3's map (no fourth act
+ * yet, ask T2-fourth-act): its bar said "ACT 3 The Deep End" over the park (T7 r5 integrator, from the frames unit).
+ */
+export function actShown(o: Observation): number {
+  return o.screen.view === "encounter" && placeOfFight(o.run.act, String(o.screen.case.id)) === "last-park" ? 4 : o.run.act;
+}
 
 /**
  * The spot she stands at now and the kinds it helps, from the pack's own spot data (LN616, LN638): a fight's (its line's
@@ -138,7 +146,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
       style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, boxSizing: "border-box" }}
       left={
         <>
-          <ActPlace act={o.run.act} />
+          <ActPlace act={actShown(o)} />
           {spot !== null && <SpotKinds name={spot.name} kinds={spot.kinds} />}
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
           <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />

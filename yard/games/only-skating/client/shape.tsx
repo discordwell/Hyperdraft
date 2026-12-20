@@ -260,9 +260,13 @@ export const PLATE: Readonly<Record<Place, string>> = {
   "pump-room": "bg/park/pump",
 };
 
-/** The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. */
+/**
+ * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. A caller holds
+ * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), and core deals
+ * the park in act 3, so the id is compared with its dashes put back (ask T7-park-place).
+ */
 export function placeOfFight(act: number, caseId: string): FightPlace {
-  if (caseId === PARK || act >= 4) return "last-park";
+  if (caseId.replace(/_/g, "-") === PARK || act >= 4) return "last-park";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
 }
 
