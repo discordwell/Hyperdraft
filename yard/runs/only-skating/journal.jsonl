@@ -1126,3 +1126,4 @@
 {"at":"2026-12-20T10:25:37.399Z","key":"referee-superseded|T6|r5","event":"referee","stage":"T6","round":5,"what":"the referee lists of rounds before 5 are not carried: round 5's referee read the whole result again"}
 {"at":"2026-12-20T10:25:37.399Z","key":"ready|T3|r5|p0","event":"ready","stage":"T3","round":5,"part":0,"work":"several","role":"again"}
 {"at":"2026-12-20T10:25:37.399Z","key":"trunk|T3|r5|p0|launch","event":"trunk","stage":"T3","round":5,"part":0,"when":"launch","from":"b8bf84d27ec89d3ed60f69ba36779969291e0bca","to":"76be3568ba7946df624160d8322cff3e6436ac25"}
+{"at":"2026-12-20T10:30:40.497Z","key":"started|T3|r5|p0|wf_5bc57f58-d83","event":"started","stage":"T3","round":5,"part":0,"work":"several","run":"wf_5bc57f58-d83"}

@@ -170,7 +170,7 @@
       "carried": []
     },
     "T3": {
-      "status": "ready",
+      "status": "running",
       "round": 5,
       "part": 0,
       "role": "again",
@@ -178,9 +178,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:37:31.483Z",
+      "run": "wf_5bc57f58-d83",
+      "started": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T10:30:40.497Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
