@@ -165,43 +165,63 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   );
 }
 
-/** On a phone the screen's lines stand beside its picture, not under it: the page is wide and short. */
-const PHONE_PICTURE_SHARE = 0.58;
+/**
+ * On a phone the screen's lines stand beside its picture, not under it: the page is wide and short. The picture takes
+ * the first of these shares of the width that leaves every line whole beside it.
+ */
+export const PHONE_PICTURE_SHARES = [0.58, 0.5, 0.42, 0.34] as const;
 /** The row of controls under a phone's screen: a tap's height and the gap over it. */
 const PHONE_CONTROLS = PHONE.tap + PHONE.gap;
 
 /**
- * A screen of the introduction on a phone held landscape: the picture at the left, as large as the height leaves and
- * at most PHONE_PICTURE_SHARE of the width, its lines at its right, SKIP, the dots and CONTINUE along the foot.
+ * A screen of the introduction on a phone held landscape: under a bar the game draws over it (`Intro.phoneBar`), the
+ * picture at the left, as large as the height leaves and at most its share of the width (`PHONE_PICTURE_SHARES`, the
+ * first that leaves every line whole beside it), its lines at its right, centred while they fit and scrolled from
+ * their first where they do not, SKIP, the dots and CONTINUE along the foot.
+ * Regression (shell-mend, 2026-12-20; Last Train's phone unit): a game whose run bar stands over the introduction got
+ * its first lines and the picture's top under the bar, and lines too long for the column ran out of reach above it.
  */
 function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly controls: ReactNode }) {
   const screens = props.intro.screens!;
   const screen = screens[props.at]!;
   const { w, h } = props.box.size;
   const m = PHONE.edge;
-  const pw = Math.round(Math.min((w - 2 * m) * PHONE_PICTURE_SHARE, (h - 2 * m - PHONE_CONTROLS) * PICTURE_ASPECT));
+  const top = m + Math.max(0, props.intro.phoneBar ?? 0);
+  const [step, setStep] = useState<{ readonly at: number; readonly n: number }>({ at: props.at, n: 0 });
+  const n = step.at === props.at ? step.n : 0;
+  const share = PHONE_PICTURE_SHARES[n]!;
+  const pw = Math.round(Math.min((w - 2 * m) * share, (h - top - m - PHONE_CONTROLS) * PICTURE_ASPECT));
   const ph = Math.round(pw / PICTURE_ASPECT);
   const ms = IN_MS[props.level];
+  const lines = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = lines.current;
+    if (el === null || el.clientHeight === 0) return;
+    if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_PICTURE_SHARES.length - 1) setStep({ at: props.at, n: n + 1 });
+  });
   return (
-    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, gap: PHONE.gap }}>
+    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, paddingTop: top, gap: PHONE.gap }}>
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={props.at} className="row" style={{ flex: 1, minHeight: 0, flexWrap: "nowrap", alignItems: "center", gap: 16, ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
-        <div data-region="intro-picture" style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
+        <div data-region="intro-picture" data-intro-share={share} style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
         </div>
-        <div className="col" style={{ flex: 1, minWidth: 0, maxHeight: "100%", overflowY: "auto", gap: LINE_GAP, justifyContent: "center" }}>
-          {screen.lines.map(introLine).map((l, i) => (
-            <div key={i} className="col" style={{ gap: 2 }}>
-              {l.by !== null && (
-                <span className="display" data-words="screen" data-intro-by="" style={{ fontSize: "var(--fs-sm)", opacity: 0.85 }}>
-                  {l.by}
-                </span>
-              )}
-              <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-                <Words text={l.text} />
-              </p>
-            </div>
-          ))}
+        {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}
+        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+          <div className="col" style={{ gap: LINE_GAP, margin: "auto 0" }}>
+            {screen.lines.map(introLine).map((l, i) => (
+              <div key={i} className="col" style={{ gap: 2 }}>
+                {l.by !== null && (
+                  <span className="display" data-words="screen" data-intro-by="" style={{ fontSize: "var(--fs-sm)", opacity: 0.85 }}>
+                    {l.by}
+                  </span>
+                )}
+                <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+                  <Words text={l.text} />
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <div className="row" style={{ flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>

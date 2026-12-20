@@ -887,6 +887,12 @@ export type Intro = {
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
+  /**
+   * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
+   * point of a run, as Last Train's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
+   * Absent: none, the introduction from the box's top.
+   */
+  readonly phoneBar?: number;
 } & (
   | {
       /** The page's words, a short paragraph each. */
