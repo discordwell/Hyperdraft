@@ -40,6 +40,14 @@ describe("a card is worth what the deck it joins does with what it makes", () =>
     expect(inDeck(noir, "canvass", ["paper_trail"])["dmg"]).toBeGreaterThan(0);
   });
 
+  it("a count the deck's relics, Habits and statics read: the window for Flashlight and Case Board, Drunk for Dutch Courage", () => {
+    expect(inDeck(noir, "canvass", [], ["flashlight"])["energy"]).toBeGreaterThan(0);
+    expect(inDeck(noir, "canvass")["energy"]).toBeUndefined();
+    expect(inDeck(noir, "canvass", ["case_board"])["spend"]).toBeGreaterThan(0);
+    expect(inDeck(noir, "shot_of_rye", ["dutch_courage"])["grit"]).toBeGreaterThan(0);
+    expect(inDeck(noir, "shot_of_rye")["grit"]).toBeUndefined();
+  });
+
   it("a relic in play pays in full, a Habit in the deck about half the encounter", () => {
     const tally = relic("u4_tally", [{ on: "scried", when: null, effect: [{ op: "gainGrit", n: 2 }] }]);
     const game = gameWith({ relics: [tally] });

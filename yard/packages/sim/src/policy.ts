@@ -312,6 +312,7 @@ export function firesOf(effect: Effect, mult: number, rates: PlayRates, out: Rec
       case "drink":
         bump("drinkPlayed", mult);
         bump("count.playedThisTurn.drink", mult);
+        bump("count.drunk", op.n * mult);
         break;
       case "gainGrit":
         bump("statusApplied.player", mult);
@@ -604,6 +605,8 @@ function ownTextFires(face: CardFace & { readonly passives: Passives }, rates: P
 
 /** A Habit in the deck is in play from the turn it is played: about half an encounter's turns (faceFeatures). */
 const HABIT_IN_PLAY = 0.5;
+/** The turns a drink's Drunk is read on, about: it is read the next turn and drops by 1 a turn (rules 82, 165). */
+const DRUNK_TURNS = 1.5;
 
 /** A card the deck holds, and whether it is upgraded. */
 export type DeckCard = { readonly card: string; readonly upgraded: boolean };
@@ -730,7 +733,8 @@ function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], reli
   }
   if (drinkScries > 0) fires["scried"] = (fires["scried"] ?? 0) + (fires["drinkPlayed"] ?? 0) * Math.min(1, drinkScries);
   const hooks: Record<string, number> = { ...rates.hooks };
-  for (const [k, n] of Object.entries(fires)) if (n > (hookRate(rates, k) ?? 0)) hooks[k] = n;
+  // Hooks only: a count a card adds to, a pair it makes and the optional step it fills are no hook's fires.
+  for (const [k, n] of Object.entries(fires)) if (!k.startsWith("count.") && k !== "paired" && k !== "optionalFilled" && n > (hookRate(rates, k) ?? 0)) hooks[k] = n;
   // A count at a play: half of what the deck builds over its span (an encounter, or a turn for the window and the
   // drinks this turn), and of a turn's scry about half is kept to be read (the rest discarded, rule 86).
   const counts: Record<string, number> = { ...rates.counts };
@@ -739,20 +743,52 @@ function readDeck(game: Game, census: PlayRates, deck: readonly DeckCard[], reli
   over("windowSize", scry / turns / 4);
   over("exhausted", exhausted / 2);
   over("playedThisTurn.drink", (fires["drinkPlayed"] ?? 0) / turns / 2);
-  // What one more of a count the deck's cards read pays them: each reader's worth at the count's mean plus one less at
-  // its mean, over its plays an encounter that come after (the window and the drinks this turn last the turn, the
-  // others the encounter). A card that adds to the count is worth that much for each it adds (firesOf "count.*").
+  // Drunk: a drink's Drunk is read on the turns after it until it has dropped away (rules 82, 165), about a turn and a half.
+  over("drunk", ((fires["count.drunk"] ?? 0) / turns) * DRUNK_TURNS);
+  // What one more of a count the deck reads pays it: each reader's worth at the count's mean plus one less at its mean,
+  // over its readings that come after the one more is made. A card's text is read at its plays an encounter, a relic's
+  // or a Habit's trigger at its hook's fires (a Habit's about half the encounter); the window and the drinks this turn
+  // last the turn (a turn's end reading the window always comes after), Drunk about DRUNK_TURNS turns, the others the
+  // encounter, and half the readings in that span come after. A card that adds to the count is worth that much for each
+  // it adds (firesOf "count.*").
   const read: PlayRates = { ...rates, counts };
-  for (const [k, span] of [["windowSize", 1 / turns], ["playedThisTurn.drink", 1 / turns], ["scriedThisEncounter", 1], ["exhausted", 1]] as const) {
+  const readers: { readonly passives: Passives; readonly share: number }[] = [
+    ...relics.flatMap((r) => {
+      const def = game.content.relics[r as keyof typeof game.content.relics];
+      return def === undefined ? [] : [{ passives: def.passives, share: 1 }];
+    }),
+    ...faces.flatMap(({ def, face }) => (def.type === "habit" ? [{ passives: (face as CardFace & { readonly passives: Passives }).passives, share: HABIT_IN_PLAY }] : [])),
+  ];
+  const spans = [["windowSize", 1 / turns], ["playedThisTurn.drink", 1 / turns], ["drunk", DRUNK_TURNS / turns], ["scriedThisEncounter", 1], ["exhausted", 1]] as const;
+  for (const [k, span] of spans) {
     const up: PlayRates = { ...read, counts: { ...counts, [k]: (counts[k] ?? 0) + 1 } };
     const lift: Features = {};
-    for (const { face } of faces) {
+    const diff = (effect: Effect, m: number, when: Condition | null) => {
       const on: Features = {};
       const off: Features = {};
-      effectFeatures(face.effect, 1, up, on);
-      effectFeatures(face.effect, 1, read, off);
-      for (const f in on) add(lift, f, on[f]! * perCard * span / 2);
-      for (const f in off) add(lift, f, -off[f]! * perCard * span / 2);
+      effectFeatures(effect, m * condShare(when, up), up, on);
+      effectFeatures(effect, m * condShare(when, read), read, off);
+      for (const f in on) add(lift, f, on[f]!);
+      for (const f in off) add(lift, f, -off[f]!);
+    };
+    for (const { face } of faces) diff(face.effect, (perCard * span) / 2, null);
+    for (const { passives, share } of readers) {
+      for (const t of passives.triggers) {
+        const after = t.on === "turnEnd" && span === 1 / turns ? 1 : 0.5;
+        diff(t.effect, share * (hookRate(read, hookKey(t)) ?? 0) * span * after, t.when);
+      }
+      // A static whose condition reads the count (Case Board's window): its turns within the span, a turn's read at
+      // the spend, after every play of it.
+      for (const st of passives.statics) {
+        if (!("when" in st) || st.when === undefined) continue;
+        const on: Features = {};
+        const off: Features = {};
+        const perTurn = share * span * turns * (span === 1 / turns ? 1 : 0.5);
+        staticFeatures(st, perTurn, up, on, 0);
+        staticFeatures(st, perTurn, read, off, 0);
+        for (const f in on) add(lift, f, on[f]!);
+        for (const f in off) add(lift, f, -off[f]!);
+      }
     }
     for (const f in lift) if (Math.abs(lift[f]!) < 1e-9) delete lift[f];
     if (Object.keys(lift).length > 0) pays[`count.${k}`] = lift;
