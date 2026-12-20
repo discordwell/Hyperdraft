@@ -83,10 +83,11 @@ export const PHONE_SPAN = 8;
 /**
  * The room Wren's hit pose needs behind her feet at a window `w` wide and her height `h`: table.tsx `hitRoom`, its
  * numbers written here so this file reads nothing of the shell but its types (the director's medium knock of 34 and
- * shake of 5 at 1440, the third blow knocking twice; her hit pose reaching 0.655 of her height). The tests hold the two
- * equal on every phone size, so a change to either fails there.
+ * shake of 5 at 1440, the third blow knocking twice; her hit pose reaching a third of her height: the voxel figure's
+ * hit pose is 26 wide to her idle 39 tall, table.tsx `HIT_REACH`, measured since the lane's voxel scene). The tests
+ * hold the two equal on every phone size, so a change to either fails there.
  */
-export const phoneHitRoom = (w: number, h: number): number => 0.655 * h + (34 * 2 + 5) * (w / 1440);
+export const phoneHitRoom = (w: number, h: number): number => (26 / 78) * h + (34 * 2 + 5) * (w / 1440);
 
 // ---- the shape ----------------------------------------------------------------------------------------------------
 

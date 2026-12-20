@@ -23,7 +23,7 @@ import { layerOf } from "../grid.tsx";
 import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { HERO } from "../shape.tsx";
+import { FRAME, HERO } from "../shape.tsx";
 import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
 import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
@@ -290,7 +290,8 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
   it("lets the next fight's line take the tap, its heal's tag taking none", () => {
     let heals = 0;
-    for (const id of ["reward-boss", "reward-act-end"])
+    // delve-merge (2026-12-20): the lane's reward-boss frame is gone with its page (ADDENDUM 10 item 7); the act's end holds the tag.
+    for (const id of ["reward-act-end"])
       for (const s of TWO) {
         const { markup } = onPhone(frame(id), s);
         const tags = tagsWith(markup, { "data-act-heal": null });
@@ -330,12 +331,14 @@ describe("what a finger presses on a phone (verify-r1)", () => {
   });
 
   it("holds a boss's line off a phone's stage while the fight's opening stands", () => {
+    // delve-merge (2026-12-20): the boss is gone to from the run page, its one stop (the lane's ADDENDUM 10 item 7), not
+    // from a reward whose choice went straight into it.
     const into = (store: Store<Shape>): void => {
-      const k = store.getSnapshot().legal.find((x) => x.key.startsWith("takeCard"))!.key;
+      const k = store.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "travel")!.key;
       expect(store.press(k)).toBeNull();
     };
     for (const s of TWO) {
-      const { markup } = onPhone(frame("reward-boss"), s, "mouse", into);
+      const { markup } = onPhone(frame(FRAME.bossWay), s, "mouse", into);
       expect(markup, at(s)).toContain("data-opening=");
       expect(tagsWith(markup, { "data-stage-line": null }), at(s)).toEqual([]);
     }
