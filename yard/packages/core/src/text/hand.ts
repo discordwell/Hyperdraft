@@ -9,6 +9,11 @@
 // encounter cannot be known now, so its counts print as their rule. A damage
 // part also keeps the attacks the copy landed, so a hit that something between
 // two hits changed (Lead Pipe's Grit on a kill) shows as it lands (damage.ts).
+// A hit that lands after the copy met unseen cards between two hits (Back
+// Alley Rules' draw on a kill) is not known either: the cards the copy drew
+// are a guess, and a number that reads the hand would be the guess's. Such a
+// part prints as its rule (the doubled pool's merge, 2026-12-20: Public
+// Record beside Back Alley Rules listed five hits where three landed other).
 //
 // A card that targets is played on a copy for each enemy you could choose; a
 // sentence every target agrees on is shown as it lands. Where they differ, it
@@ -59,10 +64,14 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   redrawPiles(state, SCREEN_SEED);
   // During the play only the card's own hits are attacks (rule 64): a relic's or a Habit's damage is not.
   let landed: LandedHit[] | null = null;
+  // The hidden piles as the part being run started, and whether one of its hits landed after they moved.
+  let before = { unseen: 0, shuffles: 0 };
+  let hitUnseen = false;
   const log: EventLog = {
     enabled: true,
     emit(e) {
       if (landed === null || e.e !== "hit" || !e.attack || e.target.unit !== "enemy") return;
+      if (sim.enc.piles.unseen.length < before.unseen || sim.enc.shuffles !== before.shuffles) hitUnseen = true;
       const hit = e.target.uid;
       // A hit is emitted before the HP it takes, so its target is still on the board.
       landed.push({ target: hit, amount: e.amount, on: { ...sim.enc.enemies.find((x) => x.uid === hit)!.statuses } });
@@ -93,12 +102,14 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
       return;
     }
     const here = encSim({ game: es.game, state: cloneState(sim.state), log: quiet });
-    const before = { unseen: sim.enc.piles.unseen.length, shuffles: sim.enc.shuffles };
+    before = { unseen: sim.enc.piles.unseen.length, shuffles: sim.enc.shuffles };
+    hitUnseen = false;
     landed = op.op === "damage" ? [] : null;
     runEffect(sim, [op], ctx, null);
     // With no target, a part on the target did nothing here, so neither it nor what comes after it is known.
     const blind = target === null && namesChosen(op);
-    at.push({ game: es.game, combat: landed === null || blind ? { es: here, ctx } : { es: here, ctx, landed } });
+    // A hit landed after unseen cards were met: the part's counts are not known, and its hits are not listed.
+    at.push({ game: es.game, combat: hitUnseen ? { es: here, ctx, countsUnknown: true } : landed === null || blind ? { es: here, ctx } : { es: here, ctx, landed } });
     landed = null;
     const enc = sim.enc;
     unknown = blind || enc.pending !== null || enc.outcome !== null || enc.piles.unseen.length < before.unseen || enc.shuffles !== before.shuffles;
