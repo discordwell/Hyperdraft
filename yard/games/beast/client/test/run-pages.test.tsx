@@ -1069,9 +1069,10 @@ describe("the pages between fights", () => {
     expect(close, last.case).toBeDefined();
     const markup = renderPage(won);
     // Said whole, in one line by its speaker: cut in two captions, its first half read as a line of its own (the cold read).
-    // Its rule words are marked as terms (client/index.tsx `words.terms`), so the line is read with their marks taken off.
     const said = /<p data-story-line[^>]*>[\s\S]*?<\/p>/.exec(markup)?.[0] ?? "";
     expect(said.replace(/<[^>]*>/g, "")).toContain(html(close!.map((l) => l.text).join(" ")));
+    // A speaker's story marks no term: its "cell" and "door" are the story's (beast-wiki verify r1, 2026-12-20).
+    expect(said).not.toContain("data-term");
     expect(markup).toContain("data-story-line");
   });
 

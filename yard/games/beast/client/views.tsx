@@ -666,7 +666,9 @@ export function StoryLine(props: { readonly line: { readonly by: string; readonl
       <span data-words="story" className="display" style={{ flex: "none", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
         {props.line.by}
       </span>
-      <span data-words="story"><Words text={props.line.text} /></span>
+      {/* A speaker's story, drawn plain: its "cell", "door" and "quiet" are the story's, not the rules' (beast-wiki
+          verify r1, 2026-12-20: "back in my cell" and "pointed at the door" were marked as the cage's terms). */}
+      <span data-words="story">{props.line.text}</span>
     </p>
   );
 }
