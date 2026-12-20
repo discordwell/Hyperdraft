@@ -129,18 +129,17 @@
       "follow": null
     },
     "T6": {
-      "status": "running",
-      "round": 3,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "status": "ready",
+      "round": 4,
+      "part": 0,
+      "role": "look-fix",
+      "why": "1 defect still open: Act 2's low sky is also rose where the story lights it white. (Referee finding 3, the part not mended. The referee's words: the story's low sky is lit white; the look's is rose with white flares.)",
       "work": [
-        "several",
-        "job"
+        "look-fix"
       ],
-      "run": "job",
-      "started": "2026-12-19T19:13:52.698Z",
-      "progress": "2026-12-20T01:34:15.557Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T01:34:30.653Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -150,20 +149,24 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T19:13:52.698Z",
         "cost": null,
-        "read": null
+        "read": 3
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Nearness to the yard's other looks has no harness measure, so LN526 (5) is read by hand, and by hand the kept look is under the line to last-train on both readings. (waits on ask T6-look-near)",
+          "The stage's end will fault the three drafts' code under yard/games/only-skating/look/ as outside the lane's paths. (waits on ask T6-look-paths)",
+          "The look is not on the shell's stage yet: every trick is one blend, the shell's own colours sit over the look, and bloom and grain are left out. (waits on ask T6-cinema-pose, T6-cinema-colours, T6-cinema-pass)"
+        ],
         "pictures": [],
         "advisories": []
       },
