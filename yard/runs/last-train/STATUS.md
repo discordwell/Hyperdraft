@@ -1,15 +1,15 @@
-# last-train: launches printed
+# last-train: waiting
 
-Play now: `pnpm yard play --game last-train` serves the copy T5's end built at 04f9db8390b5, of 2026-12-17, 3 days old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 0 minutes old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; bands open at G1: art.outline: 3 out, carried to G3; art.screens: 1 out, carried to G3; art.vibrancy-and-busyness: 1 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-23T01:27:12.133Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 46.5 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, G1 3 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 67 rows; 60 taken, 7 placed, 0 open, 0 red.
-Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
+Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -22,16 +22,16 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | running | 1 | first | 4.5 h (over 3 h) |  |  | - Report written: run/results/A1/r1/p0/unit-8-rules.md. Late notes at last read: 64 rows (LN414 the  |
+| A1 | running | 1 | first | 4.5 h (over 3 h) |  |  | - Late notes read at start: LN209-225, LN275-280, LN284-290, LN304-305, LN307-313, LN328, LN330, LN3 |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | ready | 4 | amend-packet |  |  | carried art.outline to G3, art.screens to G3, art.vibrancy-and-busyness to G3 | - Report written: run/results/G1/r3/p0/amend-packet.md. Late notes re-read before finishing: 67 rows |
-| G2 | pending | 1 | first |  | needs G1, A1 |  |  |
-| G3 | pending | 1 | first |  | needs G1, A4 |  |  |
+| G1 | done, listed | 3 | amend-packet |  |  | carried art.outline to G3, art.screens to G3, art.vibrancy-and-busyness to G3 | - Report written: run/results/G1/r3/p0/amend-packet.md. Late notes re-read before finishing: 67 rows |
+| G2 | pending | 1 | first |  | needs A1 |  |  |
+| G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | needs A1 |  |  |
 | W1 | pending | 1 | first |  | needs A4 |  |  |

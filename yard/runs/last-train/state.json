@@ -993,8 +993,8 @@
       }
     },
     "G1": {
-      "status": "ready",
-      "round": 4,
+      "status": "done",
+      "round": 3,
       "part": 0,
       "role": "amend-packet",
       "why": "the gate failed: run.stage-end (fail: is outside G1's declared paths (the graphics lane)); carried, not this round's work: art.outline, art.screens, art.vibrancy-and-busyness",
@@ -1002,16 +1002,16 @@
         "art-batch"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-20T22:57:50.084Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-20T22:21:18.875Z",
+      "progress": "2026-12-20T23:00:20.980Z",
+      "merged": "bb1f09596973ce9df17aabe614918ba23ce0b85b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1025,7 +1025,11 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.outline: 3 out, carried to G3",
+          "art.screens: 1 out, carried to G3",
+          "art.vibrancy-and-busyness: 1 out, carried to G3"
+        ],
         "defects": [],
         "pictures": [],
         "advisories": [
@@ -1078,7 +1082,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1116,7 +1120,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
