@@ -6,6 +6,7 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/cards.test.tsx
 
+import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFaceView, CardId } from "../../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../../packages/core/src/index.ts";
@@ -15,6 +16,7 @@ import { costOf } from "../../mechanics/fall/mana.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, upgradesOf } from "../cards.tsx";
 import { GLYPHS } from "../shape.tsx";
+import { skins } from "../skin.tsx";
 
 const TOP = game.content.tuning.topTier ?? 1;
 const POOL = (Object.values(game.content.cards) as CardDef[]).filter((d) => cardOf(game, d.id) !== null);
@@ -74,6 +76,26 @@ describe("every card of the pool, at both tiers", () => {
         expect(face.cost, at).toBeNull();
         if (tier === 0) expect(face.title, at).toBe(def.name);
         expect(face.upgraded, at).toBe(tier > 0);
+      }
+  });
+
+  it("draws its face's parts with no two children of one element under one key (React's duplicate-key error)", () => {
+    // Regression (the slice's integrator, 2026-12-20): a follower's strike and toughness marks were both keyed 0, and
+    // every page drawing a follower's face failed pnpm gfx's frames on React's error.
+    const slots = skins.skins[0]!.card!;
+    const dupes = (n: unknown, at: string, out: string[]): string[] => {
+      if (Array.isArray(n)) {
+        const keys = n.filter(isValidElement).map((e) => e.key).filter((k) => k !== null);
+        if (new Set(keys).size < keys.length) out.push(`${at}: keys ${keys.join(", ")}`);
+        for (const c of n) dupes(c, at, out);
+      } else if (isValidElement(n)) dupes((n.props as { children?: unknown }).children, at, out);
+      return out;
+    };
+    for (const def of POOL)
+      for (let tier = 0; tier <= TOP; tier++) {
+        const face = faceOf(viewOf(def, tier), 1);
+        const at = `${def.id} at tier ${tier}`;
+        expect([slots.cost?.(face), slots.rarity?.(face), slots.band?.(face)].flatMap((n, i) => dupes(n, `${at}, part ${i}`, [])), at).toEqual([]);
       }
   });
 
