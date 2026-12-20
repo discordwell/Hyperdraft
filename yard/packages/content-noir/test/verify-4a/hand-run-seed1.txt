@@ -8,121 +8,140 @@ play Gumshoe #10 -> Ragpicker 1
 play Sweet Talk #7 -> Ragpicker 2
 spend Duck #3 + Duck #4
 spend Jab #1
-take Kick Him When He's Down
+take Clipping
 follow Smoke Over Tar Street
 play Duck #4
 spend Sweet Talk #7 + Gumshoe #10
-play Duck #3
+play Snoop #6
+scry: keep Gumshoe #10; discard Jab #1, Shot of Rye #8
 play Case File #9
+play Clipping #12
+put on top Rough Up #5
 play Duck #3
-spend Jab #1 + Jab #2
+spend Jab #2 + Gumshoe #10
 play Duck #4
-spend Gumshoe #10
+play Case File #9
+play Clipping #12
+put on top Rough Up #5
 spend Jab #2 + Duck #3
+spend Jab #1
 take Index Cards
-study
-upgrade Kick Him When He's Down #12
-upgrade Gumshoe #10
+shop
+buy Connections for 75
+buy Fire Escape for 50
+leave the shop
 follow The Cigar Box
 play Rough Up #5 -> Pickpocket 2
 play Jab #2 -> Pickpocket 2
 spend Case File #9 + Index Cards #13
-play Gumshoe+ #10 -> Mugger 1
-spend Jab #1 + Shot of Rye #8
+play Duck #3
+play Jab #1 -> Mugger 1
+play Sweet Talk #7 -> Mugger 1
+spend Shot of Rye #8 + Connections #14
 spend Jab #1
 take Iron Jaw
 study
-upgrade Case File #9
-upgrade Duck #3
+upgrade Connections #14
+upgrade Gumshoe #10
 follow Coffee in the Jungle
-play Rough Up #5 -> Goon 3
+play Connections+ #14
+play Duck #4
+play Duck #3
+spend Rough Up #5 + Iron Jaw #16
+play Jab #1 -> Goon 3
+play Case File #9
 play Jab #2 -> Goon 3
-spend Duck+ #3 + Duck #4
-play Jab #1 -> Sewer Rat 5
-play Case File+ #9
-play Kick Him When He's Down+ #12 -> the new man 1
-play Gumshoe+ #10 -> the new man 1
-play Sneaky Pete #15
-play Snoop #6
-scry: keep Case File+ #9; discard Duck #4, Jab #2
-play Shot of Rye #8
+play Sneaky Pete #17
+play Fire Escape #15
 play Sweet Talk #7 -> the new man 1
-play Case File+ #9
-play Kick Him When He's Down+ #12 -> the road kid 2
-spend Gumshoe+ #10 + Index Cards #13
+spend Clipping #12 + Index Cards #13
 spend Index Cards #13, optional step first
 take Haymaker
-shop
-buy Connections for 75
-buy Working Stiff for 75
-leave the shop
+study
+upgrade Case File #9
+upgrade Duck #3
 follow Down in the Wine Cellar
-play Kick Him When He's Down+ #12 -> Goon 4
-play Haymaker #16 -> Goon 4
-spend Sweet Talk #7
-play Shot of Rye #8
-play Duck+ #3
+play Haymaker #18 -> Goon 4
+play Duck #4
+spend Sweet Talk #7 + Clipping #12
+play Fire Escape #15
+play Jab #1 -> Goon 4
 play Case File+ #9
-spend Gumshoe+ #10 + Index Cards #13
+spend Duck+ #3 + Index Cards #13
 take Cut Me In
 follow Twelve Dollars and a Watch
 play Duck+ #3
-play Kick Him When He's Down+ #12 -> Pickpocket 2
+play Iron Jaw #16
 play Snoop #6
-scry: keep Gumshoe+ #10, Connections #17, Haymaker #16
-spend Gumshoe+ #10 + Iron Jaw #14
-play Connections #17
-play Jab #1 -> Pickpocket 2
-play Jab #2 -> The Peacoat 3
-spend Index Cards #13 + Haymaker #16
+scry: keep Haymaker #18, Gumshoe+ #10; discard Sweet Talk #7
+spend Clipping #12 + Haymaker #18
+play Connections+ #14
+play Jab #1 -> The Peacoat 3
+play Jab #2 -> Pickpocket 1
+spend Gumshoe+ #10 + Index Cards #13
 play Cut Me In #19
 play Shot of Rye #8
-play Case File+ #9
-play Working Stiff #18
 play Rough Up #5 -> The Peacoat 3
-spend Shot of Rye #8 + Index Cards #13
-play Snoop #6
-scry: keep nothing; discard Jab #1, Jab #2, Gumshoe+ #10
-play Haymaker #16 -> The Peacoat 3
+play Case File+ #9
+play Duck #4
+spend Duck+ #3 + Index Cards #13
+play Gumshoe+ #10 -> The Peacoat 3
+play Sweet Talk #7 -> The Peacoat 3
+play Clipping #12
+put on top Fire Escape #15
+play Jab #1 -> The Peacoat 3
+spend Jab #2
+spend Snoop #6 + Case File+ #9
 take Index Box
 take Everybody Freeze
 study
-upgrade Working Stiff #18
-upgrade Connections #17
+upgrade Cut Me In #19
+upgrade Duck #4
 follow The Jungle Under the Viaduct
-play Iron Jaw #14
+play Fire Escape #15
 play Snoop #6
-scry: keep Everybody Freeze #20, Kick Him When He's Down+ #12, Working Stiff+ #18
-spend Cut Me In #19 + Everybody Freeze #20, optional step first
+scry: keep Iron Jaw #16, Cut Me In+ #19, Everybody Freeze #20
+play Connections+ #14
+spend Rough Up #5 + Haymaker #18
+play Cut Me In+ #19
 spend Gumshoe+ #10 + Index Cards #13
-take Inside Man
-take Kick Him When He's Down
+take Spill It
+play Sweet Talk #7 -> The Ragman 2
 play Snoop #6
-scry: keep nothing; discard Jab #2, Shot of Rye #8, Duck #4
-play Rough Up #5 -> The Ragman 2
-spend Gumshoe+ #10 + Index Cards #13
-play Inside Man #21
+scry: keep nothing; discard Rough Up #5, Jab #2, Shot of Rye #8
+play Connections+ #14
+spend Jab #1 + Duck+ #4
 play Case File+ #9
-play Cut Me In #19
-play Iron Jaw #14
-spend Working Stiff+ #18 + Everybody Freeze #20
-play Connections+ #17
-play Duck+ #3
-play Kick Him When He's Down+ #12 -> The Ragman 2
-spend Sweet Talk #7 + Iron Jaw #14
-play Working Stiff+ #18
+play Cut Me In+ #19
+play Clipping #12
+put on top Haymaker #18
+play Fire Escape #15
+spend Index Cards #13 + Spill It #22
+play Sweet Talk #7 -> The Ragman 2
+play Case File+ #9
+play Haymaker #18 -> The Ragman 2
+spend Clipping #12 + Index Cards #13
+play Gumshoe+ #10 -> The Ragman 2
+play Shot of Rye #8
+play Jab #1 -> The Ragman 2
+play Spill It #22 -> The Ragman 2
+play Fire Escape #15
+spend Duck+ #4
+play Sweet Talk #7 -> The Ragman 2
+play Jab #1 -> The Ragman 2
+play Case File+ #9
+play Spill It #22 -> The Ragman 2
+spend Jab #2 + Haymaker #18
+play Gumshoe+ #10 -> The Ragman 2
+play Jab #2 -> The Ragman 2
+play Fire Escape #15
+spend Clipping #12
 play Everybody Freeze #20
 play Case File+ #9
+play Spill It #22 -> The Ragman 2
 play Jab #1 -> The Ragman 2
-spend Index Cards #13 + Haymaker #16
-play Kick Him When He's Down+ #12 -> The Ragman 2
-play Gumshoe+ #10 -> The Ragman 2
-play Kick Him When He's Down #22 -> The Ragman 2
-play Shot of Rye #8
-play Snoop #6
-scry: keep Rough Up #5, Case File+ #9; discard Jab #1
-spend Jab #2 + Rough Up #5
-play Case File+ #9
-play Haymaker #16 -> The Ragman 2
+spend Duck+ #3 + Haymaker #18
+play Rough Up #5 -> The Ragman 2
+spend Jab #1 + Jab #2
 take Late Hours
 take Everybody Freeze

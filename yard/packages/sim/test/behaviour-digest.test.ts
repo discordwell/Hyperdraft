@@ -26,9 +26,12 @@ const kindOf = (i: number): string => traceLabel(items[i]!).replace(/ \d+$/, "")
 const greedyFights = share.filter((i) => kindOf(i) === "encounter greedy");
 const sample = share.filter((i, k) => (kindOf(i) === "encounter greedy" ? greedyFights.indexOf(i) < 3 : share.findIndex((j) => kindOf(j) === kindOf(i)) === k));
 const SWEEP = { tags: ["sweep"], timeout: 600_000 };
+// `movesOver` is a floor under the fight states the plant moved, so a plant that moved nothing fails. The sample's is 200
+// since the doubled pool's merge (2026-12-20; it was 300): its two runs are 246 and 76 actions long on that pool, 188 and
+// 58 of them in a fight, and with its four fights it moves 276 states.
 const SHARES = [
   { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, movesOver: 1000, also: SWEEP },
-  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 300, also: { timeout: 300_000 } },
+  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 200, also: { timeout: 300_000 } },
 ];
 
 for (const { name, share, counts, movesOver, also } of SHARES) describe(name, also, () => {
@@ -89,10 +92,10 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
     // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
     // with another set of flags (12 with sal_page taken out, measured); 11 since Her Mark 5, Act 3 (2026-12-12): a filled
-    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions; 5 with the
-    // doubled pool's five decks' cards and its bridges (2026-12-20): the sampled setup draws its deck from the pool, so
-    // it holds other cards. It moves again with each group's new cards.
-    expect(seen.length).toBe(5);
+    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions; 11 with the
+    // doubled pool's 100 cards (2026-12-20): the sampled setup draws its deck from the pool, so it holds other cards. It
+    // moves again with the pool.
+    expect(seen.length).toBe(11);
   });
 });
 
