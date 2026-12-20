@@ -2,9 +2,9 @@
 // removal: "should only show your deck when you click and should allow you to back out"), by the mouse in the desk's
 // play spec and by a finger in the phone's. On the first frame of each page kind where a control that opens one stands,
 // for each such control (each opener: a shop may open its removals and its upgrades), each element of it drawn opened
-// and backed out of by its marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where the
-// opener was pressed, once open, takes nothing (`pressAgain`: a double click, two quick taps); then, on the page loaded
-// afresh, an action behind it opened again and taken (`perform`), the game moved by it.
+// and backed out of by its marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where each was
+// pressed, while it opens and once open, takes nothing (`pressAgain`: a double click, two quick taps; the page loaded
+// afresh after each); then an action behind it opened again and taken (`perform`), the game moved by it.
 
 import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
@@ -49,11 +49,15 @@ export async function proveBehind(page: Page, by: By, fresh: (page: Page) => Pro
       const id = `${kind} ${behind}`;
       if (proved.has(id)) continue;
       const said: string[] = [];
-      // Every element the opener names that is drawn opens what holds the action, and backs out of it.
+      // Every element the opener names that is drawn opens what holds the action, and backs out of it; and pressed twice
+      // takes nothing (the kit verifier, round 2, 2026-12-20: only the first was pressed twice, so a deck drawn where the
+      // second stood passed). A second press may leave what it opened open: the page is loaded afresh after each.
       for (let nth = 0; nth < n; nth++) said.push(await backOut(page, key, by, nth));
-      said.push(await pressAgain(page, key, by));
-      await fresh(page);
-      await load(f.save);
+      for (let nth = 0; nth < n; nth++) {
+        said.push(await pressAgain(page, key, by, nth));
+        await fresh(page);
+        await load(f.save);
+      }
       const was = await page.evaluate(() => (window as unknown as Win).__yard.revision());
       await perform(page, key, by);
       await page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, was, { timeout: ACT_MS }).catch(() => {

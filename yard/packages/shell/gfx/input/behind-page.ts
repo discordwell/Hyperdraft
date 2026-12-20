@@ -3,8 +3,9 @@
 // control, REMOVE A CARD, that opens the deck as a list of cards, each a removal, with a way back marked
 // `data-control="back"`. Its hooks are the shell's, as far as the drive and the play specs' proof read them (legal,
 // gesture, revision, here, idle, ready, frames, loadSave). `Breaks` plants one fault each, as a game might make it;
-// `toggle`, `hiddenList` and `second: "good"` draw forms that are no fault. A control the page keeps stays one element
-// across draws, as React keeps it. Served at an address (`openShop`), so the page loads again as a game's does.
+// `toggle`, `hiddenList`, `second: "good"` and `twoOpeners: "good"` draw forms that are no fault. A control the page
+// keeps stays one element across draws, as React keeps it. Served at an address (`openShop`), so the page loads again as
+// a game's does.
 
 import type { Page } from "@playwright/test";
 
@@ -16,33 +17,60 @@ export type Breaks = {
   readonly bringsNothing?: boolean;
   /** The opener takes an action as it opens the list. */
   readonly openerActs?: boolean;
-  /** The opener opens the list, and an action it took lands a moment later (as the shell's `act` lands a frame on). */
-  readonly openerActsLate?: boolean;
+  /**
+   * The opener opens the list, and an action it took lands a moment later: 150 ms (as the shell's `act` lands a frame
+   * on), or the ms given (an action sent once a list's opening has played out).
+   */
+  readonly openerActsLate?: true | number;
   /** What opens has no marked way back. */
   readonly noBack?: boolean;
   /** A control marked as a way back stands on the page before anything opens, and what opens has none of its own. */
   readonly oldBack?: boolean;
   /** The way back takes an action as it closes the list. */
   readonly backActs?: boolean;
-  /** The way back closes the list, and an action it took lands a moment later. */
-  readonly backActsLate?: boolean;
+  /** The way back closes the list, and an action it took lands a moment later: 150 ms, or the ms given. */
+  readonly backActsLate?: true | number;
   /** The way back closes nothing. */
   readonly backStays?: boolean;
   /** The opener stays drawn while the list is open, and pressed again then it spends gold. */
   readonly openerStays?: boolean;
   /** Opening draws the deck where the opener stood: a second press there takes a card out. */
   readonly shifts?: boolean;
-  /** The opener is in the page, and hidden: no one can press it. */
-  readonly openerHidden?: boolean;
+  /**
+   * Opening draws the deck where the opener stood for 250 ms, then moves it on and draws the way back there: a double
+   * click, or two quick taps, takes a card out, though a press once the page is still meets the way back.
+   */
+  readonly passesUnder?: boolean;
+  /** The opener is in the page, and hidden (display none), or drawn clear (opacity 0, no pointer events): no one can press it. */
+  readonly openerHidden?: "display" | "faded";
   /** A second REMOVE A CARD drawn, before or after the real one, that opens nothing. */
   readonly deadOpener?: "before" | "after";
   /** A second opener, UPGRADE A CARD, that opens the deck as upgrades: with a way back ("good"), with none, or with one that spends gold. */
   readonly second?: "good" | "noBack" | "backActs";
+  /**
+   * Two REMOVE A CARD drawn side by side, each opening the deck: the way back drawn where the first stood, and where the
+   * second stood nothing ("good") or the deck's first card ("shifts": a double click on the second takes it out).
+   */
+  readonly twoOpeners?: "good" | "shifts";
   /** No fault: the opener itself turns into the way back (one element, relabelled and marked), as a page may draw it. */
   readonly toggle?: boolean;
-  /** No fault: the list is in the page, hidden, until the opener shows it; its way back is the same element hidden and shown. */
-  readonly hiddenList?: boolean;
+  /**
+   * No fault: the list is in the page, hidden, until the opener shows it, its way back the same element hidden and shown:
+   * by display none, by opacity 0 with no pointer events (a list that fades in), by a height of 0 in a box that hides
+   * what spills (one that folds open), or moved far off the page's side (a drawer that slides in).
+   */
+  readonly hiddenList?: "display" | "faded" | "folded" | "aside";
 };
+
+/** How each hidden list hides while shut. */
+const HIDES: Record<NonNullable<Breaks["hiddenList"]>, string> = {
+  display: "display: none",
+  faded: "opacity: 0; pointer-events: none",
+  folded: "max-height: 0; overflow: hidden",
+  aside: "transform: translateX(-5000px)",
+};
+/** How a hidden opener hides. */
+const OPENER_HIDES: Record<NonNullable<Breaks["openerHidden"]>, string> = { display: "display: none", faded: "opacity: 0; pointer-events: none" };
 
 export const OPENER = '[data-control="remove-card"]';
 export const UPGRADER = '[data-control="upgrade-card"]';
@@ -53,7 +81,7 @@ export const upgrade = (uid: number): string => `[data-action-key="upgradeCard:$
 export function behindPage(breaks: Breaks = {}): string {
   return `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
   body { margin: 0; font: 16px sans-serif } button { min-width: 44px; min-height: 44px; margin: 4px; font: inherit }
-  [data-region=fence] { position: absolute; inset: 0; overflow-y: auto; padding: 12px }${breaks.shifts ? "\n  button { width: 180px } /* one width: the deck's first card lies where the opener was */" : ""}
+  [data-region=fence] { position: absolute; inset: 0; overflow-y: auto; padding: 12px }${breaks.shifts || breaks.passesUnder || breaks.twoOpeners !== undefined ? "\n  button, .gap { width: 180px; vertical-align: top } /* one width: the deck's cards lie where the openers were */\n  .gap { display: inline-block; height: 44px; margin: 4px }" : ""}
 </style></head><body data-page-kind="service">
 <div data-region="fence"></div>
 <script>
@@ -61,10 +89,12 @@ export function behindPage(breaks: Breaks = {}): string {
 // \`const\` of the same name would throw, leaving the first page's hooks on a page they no longer draw.
 (() => {
   const breaks = ${JSON.stringify(breaks)};
+  const HIDES = ${JSON.stringify(HIDES)};
+  const OPENER_HIDES = ${JSON.stringify(OPENER_HIDES)};
   const fresh = () => ({ revision: 0, deck: [1, 2, 3], removed: null, upgraded: null, gold: 100, open: null });
   let state = fresh();
   const fence = document.querySelector("[data-region=fence]");
-  const later = (f) => setTimeout(() => { f(); draw(); }, 150);
+  const later = (f, ms) => setTimeout(() => { f(); draw(); }, ms === true ? 150 : ms);
   const spend = () => { state.revision++; state.gold -= 10; };
   const act = (key) => {
     state.revision++;
@@ -85,22 +115,26 @@ export function behindPage(breaks: Breaks = {}): string {
   const toggle = breaks.toggle ? button("", {}, () => { state.open = state.open === null ? "remove" : null; draw(); }) : null;
   const closeList = () => {
     if (breaks.backActs && state.open === "remove") state.revision++;
-    if (breaks.backActsLate && state.open === "remove") later(spend);
+    if (breaks.backActsLate && state.open === "remove") later(spend, breaks.backActsLate);
     if (breaks.second === "backActs" && state.open === "upgrade") spend();
     if (!breaks.backStays) state.open = null;
     draw();
   };
   const hiddenBack = breaks.hiddenList ? button("BACK", { "data-control": "back" }, closeList) : null;
+  // While it opens, the deck where the opener stood (passesUnder).
+  let passing = false;
   const opener = () =>
-    button("REMOVE A CARD", { "data-control": "remove-card", ...(breaks.openerHidden ? { style: "display: none" } : {}) }, () => {
+    button("REMOVE A CARD", { "data-control": "remove-card", ...(breaks.openerHidden ? { style: OPENER_HIDES[breaks.openerHidden] } : {}) }, () => {
       if (state.open !== null) { if (breaks.openerStays) spend(); draw(); return; }
       if (breaks.openerActs) state.revision++;
-      if (breaks.openerActsLate) later(spend);
+      if (breaks.openerActsLate) later(spend, breaks.openerActsLate);
       if (!breaks.bringsNothing) state.open = "remove";
+      if (breaks.passesUnder) { passing = true; later(() => { passing = false; }, 250); }
       draw();
     });
   const dead = () => button("REMOVE A CARD", { "data-control": "remove-card" }, () => {});
   const cards = (kind) => state.deck.map((uid) => button((kind === "remove" ? "Card " : "Better ") + uid, { "data-action-key": (kind === "remove" ? "removeCard:" : "upgradeCard:") + uid }, () => act((kind === "remove" ? "removeCard:" : "upgradeCard:") + uid)));
+  let kept = null;
   function draw() {
     fence.replaceChildren(...(oldBack === null ? [] : [oldBack]));
     fence.append(button("LEAVE", { "data-action-key": "leave", "data-move-on": "leave" }, () => act("leave")));
@@ -113,21 +147,30 @@ export function behindPage(breaks: Breaks = {}): string {
         if (breaks.deadOpener === "before") fence.append(dead());
         if (!breaks.noOpener) fence.append(opener());
         if (breaks.deadOpener === "after") fence.append(dead());
+        if (breaks.twoOpeners !== undefined) fence.append(opener());
       }
     }
     if (breaks.second !== undefined && state.upgraded === null && state.open === null) fence.append(button("UPGRADE A CARD", { "data-control": "upgrade-card" }, () => { state.open = "upgrade"; draw(); }));
-    if (breaks.hiddenList && state.removed === null) {
-      const list = document.createElement("div");
-      list.setAttribute("data-region", "remove");
-      list.hidden = state.open !== "remove";
-      list.append(hiddenBack, ...cards("remove"));
-      fence.append(list);
+    if (breaks.hiddenList !== undefined && state.removed === null) {
+      // One list, kept across draws as React keeps it, hidden while shut.
+      kept ??= document.createElement("div");
+      kept.setAttribute("data-region", "remove");
+      kept.setAttribute("style", state.open === "remove" ? "" : HIDES[breaks.hiddenList]);
+      kept.replaceChildren(hiddenBack, ...cards("remove"));
+      fence.append(kept);
       return;
     }
     if (state.open === null) return;
-    if (breaks.shifts && state.open === "remove") {
+    if ((breaks.shifts || passing) && state.open === "remove") {
       // The deck where the opener stood, its way back after it.
       fence.append(...cards("remove"), button("BACK", { "data-control": "back" }, closeList));
+      return;
+    }
+    if ((breaks.twoOpeners !== undefined || breaks.passesUnder) && state.open === "remove") {
+      // The way back where the first opener stood; where the second stood, a gap or the deck's first card.
+      fence.append(button("BACK", { "data-control": "back" }, closeList));
+      if (breaks.twoOpeners === "good") fence.append(Object.assign(document.createElement("span"), { className: "gap" }));
+      fence.append(...cards("remove"));
       return;
     }
     const list = document.createElement("div");

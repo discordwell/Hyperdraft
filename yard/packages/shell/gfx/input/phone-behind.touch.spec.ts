@@ -25,6 +25,7 @@ const shop = (page: Page, breaks: Breaks = {}) => openShop(page, breaks);
 const revision = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 test("by a finger: the opener tapped, then the card; the way back tapped changes nothing; two taps where the opener was take nothing", async ({ page, browserName }) => {
+  test.setTimeout(180_000);
   const f = await finger(page, browserName);
   const by = { kind: "touch", finger: f } as const;
   await shop(page);
@@ -34,17 +35,27 @@ test("by a finger: the opener tapped, then the card; the way back tapped changes
   expect(await perform(page, "removeCard:2", by)).toBe("click");
   expect(await revision(page)).toBe(1);
   await expect(page.locator(removal(2))).toHaveCount(0);
-  await shop(page, { hiddenList: true });
-  expect(await proveBehind(page, by)).toEqual([expect.stringMatching(/^service \(frame shop\): removeCard:1: .* closed it with nothing changed; removeCard:1: a second press where .* took nothing; opened again, removeCard:1 taken$/)]);
+  // A list in the page, hidden until it opens, by each way a page hides it (the kit verifier, rounds 1 and 2, 2026-12-20).
+  for (const hiddenList of ["display", "faded", "folded", "aside"] as const) {
+    await shop(page, { hiddenList });
+    expect(await proveBehind(page, by), hiddenList).toEqual([expect.stringMatching(/^service \(frame shop\): removeCard:1: .* closed it with nothing changed; removeCard:1: a second press where .* took nothing; opened again, removeCard:1 taken$/)]);
+  }
 });
 
 test("by a finger: what opens with no way back, a deck drawn where the opener stood, and a way back that acts a moment late, named", async ({ page, browserName }) => {
+  test.setTimeout(120_000);
   const f = await finger(page, browserName);
   const by = { kind: "touch", finger: f } as const;
   await shop(page, { noBack: true });
   await expect(backOut(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1: what pressing ${OPENER} opened has no way back`);
   await shop(page, { shifts: true });
   await expect(pressAgain(page, "removeCard:1", by)).rejects.toThrow(/^removeCard:1: a second press where \[data-control="remove-card"\] was pressed, once it had opened .* took an action/);
-  await shop(page, { backActsLate: true });
-  await expect(backOut(page, "removeCard:1", by)).rejects.toThrow('removeCard:1: its way back [data-control="back"] took an action (the game moved from revision 0 to 1)');
+  await shop(page, { passesUnder: true });
+  await expect(pressAgain(page, "removeCard:1", by)).rejects.toThrow(/^removeCard:1: a second press where \[data-control="remove-card"\] was pressed, \d+ ms after it, would meet removeCard:1 "Card 1" while what it opened was coming/);
+  await shop(page, { twoOpeners: "shifts" });
+  await expect(proveBehind(page, by)).rejects.toThrow(`removeCard:1: a second press where ${OPENER} (the 2nd drawn) was pressed, once it had opened ${removal(1)}, met removeCard:1 "Card 1" and took an action`);
+  for (const backActsLate of [true, 1200] as const) {
+    await shop(page, { backActsLate });
+    await expect(backOut(page, "removeCard:1", by), String(backActsLate)).rejects.toThrow('removeCard:1: its way back [data-control="back"] took an action (the game moved from revision 0 to 1)');
+  }
 });
