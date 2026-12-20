@@ -225,7 +225,7 @@ export function lineShares(game: Game, card: string): Readonly<Record<string, nu
 }
 
 /**
- * What a line arm adds to taking or buying a card (the doubled pool's measure (c), map/measure.md 3(c)). For a line:
+ * What a line arm adds to taking or buying a card (the doubled pool's measure (c): does focus with a splash beat mono and an even mix). For a line:
  * `home` for the card's share of that line and `off` for the rest of it, `neutral` for a card of no line (a neutral
  * card or a drink; -1000 makes the arm mono). For EVEN_LINE: `even` for each card the card's lines are under the
  * deck's mean line (a bridge by its shares), so the line furthest under goes first.

@@ -183,7 +183,7 @@ describe("the census reads what the taught drafter prices", () => {
   });
 });
 
-// The plan's check that the drafter sees every card (section 7, U4; map/measure.md section 3, tool change 1): a card the
+// The plan's check that the drafter sees every card (section 7, U4, and its measurement plan's first tool change): a card the
 // drafter prices at nothing beyond its cost is never taken, and the run reading its take rate reads the drafter, not the
 // card. A card that only makes what other cards read (a scry, a pair) is seen where one of them is in the deck.
 describe("every offerable card is worth something to the drafter beyond its cost", () => {
@@ -231,7 +231,7 @@ describe("the worth fit", () => {
   });
 });
 
-// A hook with no rate is worth nothing to the drafter, which then never takes the card (map/engine.md 3.0, item 2).
+// A hook with no rate is worth nothing to the drafter, which then never takes the card (the doubled pool's map of the engine: what any new form touches).
 describe("every hook and count the pool and the doubled pool's forms read has a rate in the shipped table", () => {
   it("each trigger of a relic or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
     const { hookRate } = await import("../src/index.ts");

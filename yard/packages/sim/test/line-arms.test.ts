@@ -1,4 +1,4 @@
-// The line arms (the doubled pool's plan, section 7, U4; map/measure.md 3(c)): does focus with a splash beat mono and
+// The line arms (the doubled pool's plan, section 7, U4, and its measure (c)): does focus with a splash beat mono and
 // an even mix? `--line <deck>` drafts a line first (run weights `home` and `off`, `neutral` for a card of no line, so
 // `--run neutral=-1000` with `--run off=-1000` is mono), `--line even` takes the line furthest under the deck's mean
 // first. Each arm reports its deck's size at each boss, so an arm starved of offers is not read as the rule holding.
