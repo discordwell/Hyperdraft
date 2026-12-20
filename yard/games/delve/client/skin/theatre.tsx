@@ -3,6 +3,8 @@ import type { StageProps, StageProbe } from "../../../../packages/shell/src/game
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
@@ -43,8 +45,11 @@ const solid = cached(12, ink => {
   return surface(r);
 });
 
-function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
-  const ratio = stageResolution(devicePixelRatio || 1, scale);
+function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
+  // On a phone the buffer takes the shell's phone cap for a stage the harness reads as 3D (a canvas[data-cinema],
+  // packages/shell/gfx/resize.ts), so the four places that compute it agree (the YARD kit, delve-merge, 2026-12-20).
+  // The desk keeps the lane's own call, as it was.
+  const ratio = form === "phone" ? stageResolution(devicePixelRatio || 1, scale, "phone", "three", w) : stageResolution(devicePixelRatio || 1, scale);
   const width = Math.max(1, Math.round(w*ratio)), height = Math.max(1, Math.round(h*ratio));
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
@@ -104,12 +109,13 @@ function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readonly Fx[]
 
 function Scenery({ title }: { title: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!;
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      size(el, w, h, 1);
+      size(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
       ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -125,7 +131,7 @@ function Scenery({ title }: { title: boolean }) {
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [title]);
+  }, [title, form]);
   return <canvas ref={canvas} data-cinema={title ? "title" : "reward"} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
 }
 
@@ -162,7 +168,7 @@ export function Theatre(props: StageProps) {
       const level = levelOf(p.motion()), reduced = level === "off";
       const now = time.now();
       const { w, h } = p.scene.rect;
-      size(el, w, h, p.scale);
+      size(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
       const unit = unitOf(p.scene.rect);
       const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit);
