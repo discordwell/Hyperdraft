@@ -3440,3 +3440,18 @@ titles.
   before the play (the note of October 1921, the play in 1931), and he
   finds the gap confusing. The session answered that 1931 suits the
   story better than 1921; how the gap is told is still to settle with him.
+
+> agreed on the rename.
+>
+> lol I completely missed the 1921 backstory!
+
+Said about 17:05 UTC, after the session explained what the ten years
+carry (Augie witnessed the note that put Dot on account at nine).
+
+- **The hook did not reach him.** He has played the game many times and
+  never took in that the detective witnessed the note. It is told in four
+  intro panels of about eleven words each, shown once a profile. A story's
+  hook is told where a returning player meets it again, in plain words,
+  and a reading of the story by someone who only played it is the check.
+- The gap stays and is said in words; 1931 is the one year the game
+  speaks in.
