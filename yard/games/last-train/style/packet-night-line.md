@@ -191,6 +191,11 @@ By its own outline and by one paint.
 | ash (smoke lilac, #BCA2FA; Codex's pick, LN375) | reads the Cinders |
 
 - A free carriage is a bare flatcar.
+- A car that sits out a pass (the Drag, a boarder on it) is darkened on its own picture, never under a box over its
+  ground: a box darkened the canyon rim with it and the car lost its edge (G1 r2).
+- The coal car, the boiler and the bellows, painted wholly lemon, read chroma 29 to 43 where the cast's mean is 20.
+  Their words in the art tables ask them painted again with the lemon on a band and the rail, the rest slate, steel or
+  plum (G1 r2).
 - A number under each car gives its place in the firing order, 1 nearest the locomotive. Over each car a chip says
   what it will do when its turn comes, a glyph and a number. The next to fire is ringed in lemon.
 - A car at work is its own picture: the hammer down, the coal blazing, the shed's door flung open, the windows bright.
@@ -258,6 +263,7 @@ Their sources are `yard/games/last-train/art/marks/`.
 | Plates, intents, chips, order numbers, brackets | flat plum panels, a glyph and a number |
 | The page round the window and the hand's band | the cab's iron: deep slate, lined in pale steel, as the home and the chart draw the cab. In plum they were one violet with Act 1's sky, 54% to 61% of a fight's strong colour |
 | Every figure on the stage | edged by the stage in pale steel (the skin's keyline), outside the plum line its picture carries: the moonlight the lit rim already is. A plum edge sits on the picture's own line and erases it |
+| A story picture not painted yet | the act's painted place with the style's own painted figures stood in it, and what the scene holds besides drawn flat (the Devil's desk: the Low Country plate, the Devil with his ledger, Daisy, the herd; a clerk's desk, its ledger and a lantern in code) |
 | Card frames, rarity, cost | flat |
 | Energy, End turn, the piles, the run bar | section 5 |
 | The Devil's brand | a bar with a horn curving up at each end: his own mark, never a real ranch's |
@@ -337,7 +343,17 @@ Read by the cast stage (G1 r1, 2026-12-20) on Codex's 130 figures and the slice'
 
 Each fight's screen is composed from a fight that shows the act's trouble (`yard/games/last-train/art/screens.ts`
 `FRAMES`): Low Country's fight with a foe ahead, one aboard and one alongside; the Steerworks' Rail Gang tearing up the
-line ahead; Over the Moon's ties burning ahead. Each act's first frame opens one foe with no car coupled.
+line ahead; Over the Moon's ties burning ahead, past the first turn with every flatcar's car coupled. Each act's first
+frame opens one foe with no car coupled.
+
+Read by the cast stage's band round (G1 r2, 2026-12-20), on the screens composed again:
+
+| Reading | Measured | The line |
+|---|---|---|
+| Hues the intro's second scene holds, the Devil's desk stood in from painted figures | 3.76 to 3.83 (drawn in code alone: 2.09 to 2.23) | at least 2.40 |
+| Over the Moon's figure band at 1280 by 720, the coupled fight | 10.4% (the first turn, its opening line in the band: 11.8%) | at most 11.4% |
+| Low Country's figure band at 1280 by 720 | 12.6%: 6.0 points where the figures stand, 5.3 in the hand's band (a 1280 by 768 box: the band is 27.9% of the height) | at most 11.4% |
+| The weakest figure's outline | 3 out: the hound alongside at 1024 by 768, its head under the aboard foe's plate; Headbutt's car at 1024 and 2560, a clear slit in its picture between its rail and its deck | median 21.5, 11.9% under 10 |
 
 ## 10. The tools (P13)
 

@@ -107,9 +107,11 @@ const CARS: Readonly<Record<string, Car>> = {
     name: "The caboose",
     what: "A caboose, the last car of the train: a short wooden car with a small raised cupola on its roof, pale ash-grey wooden sides with jade lining, small square windows lit lemon-white, a little railed platform at each end and a lemon-white tail lamp at the back.",
   },
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its sides wholly lemon, it read chroma 31 to 33
+  // where the cast's mean is 20, and the three lemon cars carried the cast over the references' 19.1.
   car_coal_shovel: {
     name: "Coal Shovel's car",
-    what: "A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat.",
+    what: "A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are a muted slate-blue iron, with one broad band along their top rail freshly painted a bright lemon yellow, the colour of the cars that make Heat; the rest of the car is not yellow.",
     firing: "the whole heap of coal blazing lemon-white from within, far brighter than at rest, with a fountain of lemon-white embers leaping up from it and the shovel tossed up above the heap, scattering glowing coals",
   },
   car_steam_hammer: {
@@ -127,9 +129,11 @@ const CARS: Readonly<Record<string, Car>> = {
     what: "A short dining car: a closed passenger car with a gently curved roof, its wooden sides freshly painted a bright jade green, the colour of the cars that bring cards and energy, and a row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them; nobody inside.",
     firing: "every window blazing far brighter lemon-white than at rest, the end door standing open with light spilling out, and three small puffs of white steam rising from the roof vents",
   },
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its tank and sides wholly lemon, it read chroma 42
+  // to 43, the cast's brightest by far, where the cast's mean is 20.
   car_runaway_boiler: {
     name: "Runaway Boiler's car",
-    what: "A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank and its flatcar's sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat, with pale steel bands round the tank.",
+    what: "A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank is pale steel grey with two broad bands round it freshly painted a bright lemon yellow, the colour of the cars that make Heat, and the rail along the top of its flatcar's sides is the same lemon; the rest of the car is not yellow.",
     firing: "big clouds of white steam bursting from the safety valve, the gauge's needle swung hard over, and lemon-white sparks crackling round the tank",
   },
   car_double_shift: {
@@ -159,12 +163,14 @@ const CARS: Readonly<Record<string, Car>> = {
     "ash",
     "the hopper tipped forward on its pivot, pouring its cinders over its front lip, small pale blue flames licking up from them",
   ),
-  car_bellows: onFlatcar(
-    "Bellows' car",
-    "A bellows car: a flatcar carrying a huge pair of forge bellows lying lengthwise, its folded leather sides in bands of the paint and deep plum, a round pale steel nozzle at its front end toward screen-left.",
-    "lemon",
-    "the bellows squeezed flat, two round puffs of pale blue air blasting from its nozzle",
-  ),
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its bellows in bands of lemon, it read chroma 29 to
+  // 32 where the cast's mean is 20.
+  car_bellows: {
+    name: "Bellows' car",
+    what: `A bellows car: a flatcar carrying a huge pair of forge bellows lying lengthwise, its folded leather sides deep plum, its two wooden boards slate grey, a round pale steel nozzle at its front end toward screen-left. Only the rail along the top of the flatcar's sides and one band round the bellows' nozzle are freshly painted ${PAINT.lemon}; the rest of the car is not yellow.`,
+    firing: "the bellows squeezed flat, two round puffs of pale blue air blasting from its nozzle",
+    flatcar: true,
+  },
   car_blowdown: onFlatcar(
     "Blowdown's car",
     "A blowdown car: a flatcar carrying a small round boiler drum with a round pressure gauge on its side and a short stack on top, and a long pale steel blowdown pipe angled up off its front with a valve at its end.",
