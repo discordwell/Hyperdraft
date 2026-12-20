@@ -27,7 +27,7 @@ import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../p
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, RewardRoom, mineStyle } from "./skin/theatre.tsx";
+import { Descent, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -1752,8 +1752,9 @@ const byForm =
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
 function AtTheEntrance(props: { readonly children: ReactNode }) {
+  const phone = useForm() === "phone";
   return <div className="mine-title">
-    <style>{mineStyle}</style>
+    <style>{phone ? minePhoneStyle : mineStyle}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
   </div>;

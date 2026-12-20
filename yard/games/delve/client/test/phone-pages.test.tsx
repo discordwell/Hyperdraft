@@ -40,6 +40,7 @@ import { OPEN_REMOVAL, SHUT_REMOVAL, choiceLine, forgeRaises, forgeShort, offerW
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
+import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
@@ -703,5 +704,29 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
         }
       }
     }
+  });
+});
+
+// ---- delve-merge: the title's style by form --------------------------------------------------------------------------
+
+describe("the title's style by form (delve-merge)", () => {
+  // Regression: the phone's rules were written into the desk's style, and the desk's title markup was no longer the
+  // lane's; on a phone a hover never lights a button a finger tapped.
+  it("keeps the desk's style the lane's, and gives a phone its own", () => {
+    expect(mineStyle).not.toContain('[data-form="phone"]');
+    expect(mineStyle).not.toContain("@media");
+    expect(mineStyle).toMatch(/\.mine-title button:hover,\.mine-title button:focus-visible\{/);
+    expect(minePhoneStyle).not.toMatch(/\.mine-title button:hover,/);
+    expect(minePhoneStyle).toMatch(/@media \(hover:hover\)\{\.mine-title button:hover\{/);
+    expect(minePhoneStyle).toContain('[data-form="phone"] .mine-title h1{font-size:32px');
+    const title = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const at = (box: ReturnType<typeof phoneBox>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: title as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+    const phone = at(phoneBox({ w: 844, h: 390 }));
+    expect(phone).toContain("@media (hover:hover)");
+    const d = boxFor({ w: 1440, h: 900 });
+    if (!d.ok) throw new Error("no desk box");
+    const desk = at(d.box);
+    expect(desk).not.toContain("@media (hover:hover)");
+    expect(desk).not.toContain('[data-form="phone"]');
   });
 });

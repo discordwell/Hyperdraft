@@ -260,12 +260,24 @@ export const mineStyle = `
   .mine-title h1{font:900 70px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
   .mine-title button{background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
-  .mine-title button:focus-visible{background:${I.oak}!important}
-  @media (hover:hover){.mine-title button:hover{background:${I.oak}!important}}
+  .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}
   .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
   .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
   .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
-  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
+`;
+
+/**
+ * The title's style on a phone (views.tsx `AtTheEntrance`): the desk's, its buttons lit by a hover only where a pointer
+ * rests (a finger's tap left one lit), and its words and buttons at a phone's sizes. The desk's is the lane's own,
+ * unchanged. Regression (delve-merge, 2026-12-20): the phone's rules were written into the desk's style too, and the
+ * desk's title markup was no longer the lane's.
+ */
+export const minePhoneStyle = mineStyle.replace(
+  `  .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}\n`,
+  `  .mine-title button:focus-visible{background:${I.oak}!important}
+  @media (hover:hover){.mine-title button:hover{background:${I.oak}!important}}
+`,
+) + `  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
   [data-form="phone"] .mine-title h2{font-size:26px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
   [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
   [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
