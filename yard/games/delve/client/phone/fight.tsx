@@ -290,6 +290,12 @@ export function rowsOf(widths: readonly number[], w: number, gap: number): numbe
  * `rowH` a row's height, `tagW` the forecast's tag's width (0: none), `gap` the room between items. A phone's plate is
  * one row a finger tall, with no room under its health. Regression (delve-merge, 2026-12-20; the second touch player at
  * 750): the line stood in the plate's foot as on the desk, and its rows ran down into the course's marks.
+ *
+ * The rect is the line's room: `w` the most it stands across, `y + h` its foot, `h` its rows as estimated here. FoeLine
+ * draws the line on that foot, its own width and height its chips' as the browser lays them, so a row more than the
+ * estimate grows up over the figure's feet, never down. Regression (delve-merge verify-r1): the line's box was the
+ * estimate's, as wide as its chips were reckoned; chips drawn wider wrapped into a row more, and the line's reversed rows
+ * spilled it down over the plate's health ("50/50" under Ravenous 3 in both browsers at every phone size).
  */
 export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: number, tagW: number, gap: number): Rect | null {
   if (widths.length === 0) return null;
@@ -298,10 +304,9 @@ export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: numbe
   const beside = room >= Math.max(...widths);
   const w = beside ? room : plate.w - 2 * pad;
   const rows = rowsOf(widths, w, gap);
-  const used = rows === 1 ? widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * gap : w;
   const h = rows * rowH + (rows - 1) * gap;
   const bottom = plate.y - 2 - (beside ? 0 : AFTER_ROOM);
-  return { x: plate.x + pad, y: bottom - h, w: Math.ceil(used), h };
+  return { x: plate.x + pad, y: bottom - h, w: Math.floor(w), h };
 }
 
 /**

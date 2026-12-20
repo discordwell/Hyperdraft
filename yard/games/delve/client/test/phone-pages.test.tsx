@@ -100,6 +100,12 @@ const boxOf = (tag: string): Rect => {
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
 
+/** A phone foe line's place as fight.tsx `onFoot` stands it: its left, its foot (`top`) and the most it stands across. */
+const footOf = (tag: string): { readonly x: number; readonly foot: number; readonly w: number } => {
+  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
+  return { x: n("left"), foot: n("top"), w: n("max-width") };
+};
+
 const near = (a: Rect, b: Rect, what: string): void => {
   for (const k of ["x", "y", "w", "h"] as const) expect(Math.abs(a[k] - b[k]), `${what}: ${k} ${a[k]} against ${b[k]}`).toBeLessThanOrEqual(1);
 };
@@ -555,9 +561,10 @@ describe("what the second touch player left open (delve-merge)", () => {
         for (const t of tagsWith(markup, { "data-marks-of": null })) {
           const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
           const plate = l.figures.find((f) => f.id === fig)!.plate;
-          const r = boxOf(t);
-          expect(r.y + r.h, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
-          expect(r.y, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
+          // The line stands on its foot (fight.tsx `onFoot`): `top` is its foot, `max-width` the most it stands across.
+          const r = footOf(t);
+          expect(r.foot, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
+          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
           expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBe(true);
           lines++;
         }
@@ -836,6 +843,34 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
 // ---- delve-merge mend r1: what the verifier's touch player met (verify-r1) ------------------------------------------
 
 describe("what the verifier met on a phone (delve-merge mend r1)", () => {
+  // Regression (verify-r1, blocking): a foe's line stood in a box the size of its estimate; its chips drawn wider than
+  // reckoned wrapped into a row more, and the line's reversed rows spilled it down over the plate's health ("50" under
+  // Ravenous 3, "11/16" under Rise 2) in both browsers at every phone size.
+  it("stands each foe's line on its foot over the plate, as tall as its chips, so a row more grows up and never over the health", () => {
+    let lines = 0;
+    for (const id of ["salt-shore", "fell-broken"])
+      for (const s of PHONES) {
+        const { markup, model, box } = onPhone(frame(id), s);
+        const l = layoutOfModel(model, box);
+        if (!isPhone(l)) throw new Error("no phone layout");
+        for (const t of tagsWith(markup, { "data-marks-of": null })) {
+          const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
+          const plate = l.figures.find((f) => f.id === fig)!.plate;
+          // No height of its own: the box is its chips' rows, as many as the browser lays.
+          expect(t, `${id} ${at(s)} ${fig}`).not.toMatch(/[;"]height:/);
+          // Its foot over the plate's top, and its rows growing up from there.
+          expect(t, `${id} ${at(s)} ${fig}`).toContain("transform:translateY(-100%)");
+          expect(t, `${id} ${at(s)} ${fig}`).toContain("width:max-content");
+          expect(t, `${id} ${at(s)} ${fig}`).toContain("flex-wrap:wrap-reverse");
+          const r = footOf(t);
+          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeLessThanOrEqual(plate.y);
+          expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: ${JSON.stringify(r)} in ${JSON.stringify(plate)}`).toBe(true);
+          lines++;
+        }
+      }
+    expect(lines).toBeGreaterThan(10);
+  });
+
   // Regression (verify-r1, blocking): her deck's heading kept the phone page's paper ink on the deck's paper, 1 to 1:
   // a player who opened "Take a card out" read no instruction and no price.
   it("writes her deck's words in the ink for paper, on its paper", () => {

@@ -334,6 +334,16 @@ export function namedFirst(marks: readonly { readonly uid: number; readonly mark
 }
 
 /**
+ * A phone's foe line on its room's foot (phone/fight.tsx `phoneFoeLine`: `w` the most it stands across, `y + h` its foot):
+ * as wide and as tall as its chips are drawn, its rows growing up from the foot over the figure's feet, never down over
+ * the plate. Regression (delve-merge verify-r1): drawn in the estimate's box, a row more than reckoned spilled down over
+ * the plate's health in both browsers at every phone size.
+ */
+export function onFoot(r: Rect): CSSProperties {
+  return { position: "absolute", left: r.x, top: r.y + r.h, width: "max-content", maxWidth: r.w, transform: "translateY(-100%)" };
+}
+
+/**
  * A foe's status line, in its plate under its health: its statuses, then its marks on the course (the front one, lit or
  * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
  * `lineScale`). The plate itself is drawn with no statuses.
@@ -360,7 +370,8 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
     // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
     // The line takes no pointer itself, only its chips do: over the plate's lower half it stood between the pointer and
     // the plate, so wherever no chip stood a hover there showed nothing (T7 r5 fixer, 2026-12-09, looker-screen 1).
-    <div data-marks-of={props.figure} aria-hidden={phone || undefined} style={{ ...at(over ?? line), ...ON_PLATE, display: "flex", flexWrap: over === null ? "wrap" : "wrap-reverse", alignContent: over === null ? "flex-start" : "flex-end", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...(over === null ? {} : { background: "var(--plate)", borderRadius: 5 }), ...arrivedStyle(arrived) }}>
+    // On a phone the line stands on its room's foot (`onFoot`), its rows first at the foot and growing up.
+    <div data-marks-of={props.figure} aria-hidden={phone || undefined} style={over === null ? { ...at(line), ...ON_PLATE, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) } : { ...onFoot(over), ...ON_PLATE, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", background: "var(--plate)", borderRadius: 5, ...arrivedStyle(arrived) }}>
       <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
         {props.statuses.map((c) => (
           <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
