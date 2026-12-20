@@ -667,7 +667,7 @@ test("the home screen's manifest and icons are served beside the page", async ({
     return [await res.json(), res.headers.get("content-type")] as const;
   }, href!);
   expect(type, "the manifest is served as one").toBe("application/manifest+json");
-  expect(manifest.name).toBe("Her Mark");
+  expect(manifest.name).toBe("Harrow, 1931");
   expect(manifest.orientation).toBe("landscape");
   for (const icon of manifest.icons as { src: string }[]) {
     const r = await page.evaluate(async (src) => {

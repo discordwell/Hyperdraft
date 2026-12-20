@@ -69,8 +69,8 @@ describe("the Fence on a phone", () => {
 // WIKI, SETTINGS and CREDITS row ran past the foot at 750 by 340 and 800 by 360, and at 844 by 390 with a run to
 // CONTINUE; the cover does not scroll, so SETTINGS and CREDITS could not be reached from the title.
 describe("the title on a phone", () => {
-  /** The cover's whole height: its padding, the kicker, the title, the place, the menu. */
-  const column = (size: number, rows: number) => 2 * TITLE_PHONE.pad + TITLE_PHONE.kicker + TITLE_PHONE.between + 0.9 * size + TITLE_PHONE.between + TITLE_PHONE.place + TITLE_PHONE.gap + phoneTitleMenu(rows);
+  /** The cover's whole height: its padding, the kicker, the title on its one line, the menu. */
+  const column = (size: number, rows: number) => 2 * TITLE_PHONE.pad + TITLE_PHONE.kicker + TITLE_PHONE.between + 0.9 * size + TITLE_PHONE.gap + phoneTitleMenu(rows);
 
   it("fits its menu under its title at every phone size, with a run to continue or a run to look back on", () => {
     for (const f of phones())
