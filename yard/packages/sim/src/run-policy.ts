@@ -46,16 +46,27 @@ export const PRIOR_WEIGHTS: RunWeights = {
   eliteDeath: -130, eliteCost: -10,
   restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
   // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none. A line arm (`--line`)
-  // reads them per card of its line or of another, and LINE_WEIGHTS beside them.
+  // reads its own (LINE_WEIGHTS).
   home: 5, off: -6,
 };
 
 /**
- * The weights only a line arm reads (lineBonus), added to its table's by botOptions, so `--run neutral=-1000` can set
- * one: `neutral` for a card of no line, `even` per card a card's line is under the deck's mean line. Kept out of the
- * tables, whose names a frozen expert pins (content-anchor's anchor.test.ts).
+ * A line arm's weights (lineBonus), laid over its table's by botOptions, and set with `--run` (`--run off=-1000 --run
+ * neutral=-1000` is mono): `home` for a card of its line and `off` for another line's, `neutral` for a card of no line,
+ * `even` per card a card's line is under the deck's mean line. Kept out of the tables, whose names a frozen expert pins
+ * (content-anchor's anchor.test.ts).
+ *
+ * Sized to the drafter's own scores at card rewards, not to runs won (greedy, dev[9300..9320), 2026-12-20): skipping
+ * scores 0, and an offered card scores between -40 and 131 at eight offers in ten. Where a card of a line is offered,
+ * the best other option leads it by more than 145 at one reward in ten, and the best neutral card or the skip by more
+ * than 95 at one in twenty; so home 100 and off -100 take the line's card first: the Bruiser arm at 87 of 91 such
+ * rewards, the Grifter's 113 of 120, the Legwork's 72 of 87 (the line the drafter prices lowest). At the archetype
+ * arm's 5 and -6 the Bruiser arm took 57 of 108 and 12 of 20 runs drafted as the base did: measure (c) would have
+ * read the base drafter against itself. Where no card of the line is offered, another line's best card leads the skip
+ * and the best neutral card by 100 or more at about one reward in four: that card is the splash. `even` at home's
+ * 100: a line one card above the others is passed as surely as the focus arm passes another line.
  */
-export const LINE_WEIGHTS: RunWeights = { neutral: 0, even: 5 };
+export const LINE_WEIGHTS: RunWeights = { home: 100, off: -100, neutral: 0, even: 100 };
 
 /** The play rates before any census (guesses from the rules' numbers); the fit measures them. */
 export const PRIOR_RATES: PlayRates = {

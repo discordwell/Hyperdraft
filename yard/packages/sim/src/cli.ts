@@ -12,7 +12,8 @@
 //   --relic id                  hold the relic from the run's start, repeatable
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
-//   --line LINE|even            a line arm: the line's cards first (run weights home, off; neutral for a card of no line),
+//   --line LINE|even            a line arm: the line's cards first (run weights home, off; neutral for a card of no line;
+//                               defaults in run-policy.ts LINE_WEIGHTS),
 //                               or the deck's lines kept even (even); the game's lines (Her Mark: bruiser, legwork,
 //                               grifter, fixer, scholar). Not with --archetype
 //   --omit id / --prefer id     never / always take a card or relic, repeatable

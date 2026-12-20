@@ -1,7 +1,8 @@
 // The line arms (the doubled pool's plan, section 7, U4, and its measure (c)): does focus with a splash beat mono and
 // an even mix? `--line <deck>` drafts a line first (run weights `home` and `off`, `neutral` for a card of no line, so
 // `--run neutral=-1000` with `--run off=-1000` is mono), `--line even` takes the line furthest under the deck's mean
-// first. Each arm reports its deck's size at each boss, so an arm starved of offers is not read as the rule holding.
+// first; each arm's defaults are run-policy.ts LINE_WEIGHTS. Each arm reports its deck's size at each boss, so an arm
+// starved of offers is not read as the rule holding.
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState, Observation } from "@yard/core";
@@ -78,13 +79,68 @@ describe("a line arm drafts", () => {
   it("is a flag: --line names a line of the game or even, never beside --archetype; its weights are set with --run", () => {
     expect(parseFlags(["--skill", "expert", "--line", "grifter"]).spec.line).toBe("grifter");
     const mono = botOptions(parseFlags(["--skill", "expert", "--line", "grifter", "--run", "off=-1000", "--run", "neutral=-1000"]).spec);
-    expect([mono.run.weights["off"], mono.run.weights["neutral"], mono.run.weights["even"], mono.variant.line]).toEqual([-1000, -1000, 5, "grifter"]);
+    expect([mono.run.weights["home"], mono.run.weights["off"], mono.run.weights["neutral"], mono.run.weights["even"], mono.variant.line]).toEqual([100, -1000, -1000, 100, "grifter"]);
+    // A line arm's home and off are its own, laid over the table's (the archetype arm's 5 and -6 per home symbol).
+    expect(botOptions(parseFlags(["--skill", "expert", "--archetype", "boot"]).spec).run.weights["home"]).toBe(5);
     // Without a line arm the table's weights are its own: a frozen expert's names stay the trunk's.
     expect(botOptions(parseFlags(["--skill", "expert"]).spec).run.weights["neutral"]).toBeUndefined();
     expect(() => parseFlags(["--line", "bruiser", "--archetype", "boot"])).toThrow(/give one/);
     expect(() => makeBot(noir, { bot: "greedy", line: "fisticuffs" })).toThrow(/lines are bruiser/);
     expect(() => makeBot(noir, { bot: "greedy", line: "even" })).not.toThrow();
   });
+});
+
+/** Each card reward of a greedy Regular run on each seed: the cards offered and the card taken (null for a skip). */
+function draftOf(spec: { readonly line?: string }, seeds: readonly number[]): { offered: string[]; taken: string | null }[][] {
+  return seeds.map((s) => {
+    const inner = makeBot(noir, { bot: "greedy", ...spec });
+    const picks: { offered: string[]; taken: string | null }[] = [];
+    const bot = {
+      name: inner.name,
+      reset: () => inner.reset(),
+      decide(obs: Observation, model: Parameters<typeof inner.decide>[1]) {
+        const d = inner.decide(obs, model);
+        if (obs.screen.view === "reward" && obs.screen.choice.choice === "card") {
+          const a = obs.legal.find((l) => l.key === d.key)?.action;
+          picks.push({ offered: obs.screen.choice.options.map((o) => o.card as string), taken: a?.t === "takeCard" ? a.card : null });
+        }
+        return d;
+      },
+    };
+    playMeasuredRun(noir, s, bot, newStats(), { difficulty: "regular", cap: 20_000, tier0: "off" });
+    return picks;
+  });
+}
+
+// The U4 verifier's reading (2026-12-20): at the archetype arm's weights (home 5, off -6) the focus arm took its line's
+// card at about half the rewards that offered one and 11 of 20 runs drafted exactly as the base did; the even arm 13 of
+// 20. Measure (c) would have read the base drafter against itself.
+describe("each arm at its own weights drafts apart from the base, over whole runs", () => {
+  it("focus takes its line's card first where one is offered and leans the deck on it; even spreads the deck over the lines", () => {
+    const seeds = seedsOf("dev", 3, 4900);
+    const base = draftOf({}, seeds);
+    const focus = draftOf({ line: "bruiser" }, seeds);
+    const even = draftOf({ line: EVEN_LINE }, seeds);
+    const isLine = (card: string, line: string) => (lineShares(noir, card)[line] ?? 0) === 1;
+    // The share of rewards offering a Bruiser card at which one was taken.
+    const first = (runs: ReturnType<typeof draftOf>) => {
+      const offered = runs.flat().filter((p) => p.offered.some((c) => isLine(c, "bruiser")));
+      return offered.filter((p) => p.taken !== null && isLine(p.taken, "bruiser")).length / offered.length;
+    };
+    // Each run's largest line's share of the line cards it took, over the runs.
+    const top = (runs: ReturnType<typeof draftOf>, line?: string) => runs.reduce((a, picks) => {
+      const held: Record<string, number> = {};
+      for (const p of picks) for (const [l, v] of Object.entries(p.taken === null ? {} : lineShares(noir, p.taken))) held[l] = (held[l] ?? 0) + v;
+      const all = Object.values(held).reduce((t, v) => t + v, 0);
+      return a + (all === 0 ? 0 : (line === undefined ? Math.max(...Object.values(held)) : (held[line] ?? 0)) / all);
+    }, 0) / runs.length;
+    const sameAsBase = (runs: ReturnType<typeof draftOf>) => runs.filter((picks, i) => JSON.stringify(picks.map((p) => p.taken)) === JSON.stringify(base[i]!.map((p) => p.taken))).length;
+    expect(first(focus)).toBeGreaterThanOrEqual(0.85);
+    expect(first(focus) - first(base)).toBeGreaterThan(0.2);
+    expect(top(focus, "bruiser") - top(base, "bruiser")).toBeGreaterThan(0.3);
+    expect(top(base) - top(even)).toBeGreaterThan(0.05);
+    expect([sameAsBase(focus), sameAsBase(even)]).toEqual([0, 0]);
+  }, 120_000);
 });
 
 describe("each arm's deck at each boss", () => {
