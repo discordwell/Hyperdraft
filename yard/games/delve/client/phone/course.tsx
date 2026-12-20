@@ -34,6 +34,22 @@ export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; reado
   );
 }
 
+/**
+ * The marks over a phone's blocks and the seam's chip on its block take no press (the block under them reaches over their
+ * row and lists them), so their chips give back the shell's press room round them (PlateParts.tsx `chipRoom`, a tap's size): with it, a row of marks
+ * stood wider than the block it was scaled for and poked past the course's last block, out of its reach, and a chip
+ * named under it stood a tap tall over the foes' plates (delve-merge, 2026-12-20; the second touch player at 844 and 750).
+ */
+export const PHONE_MARKS_CSS = '[data-marks-at] [role="img"], [data-seam-row] [role="img"] { min-width: auto !important; min-height: auto !important; margin-top: 0 !important; margin-bottom: 0 !important; }';
+
+/**
+ * How a phone's row of marks over block `at` of `len` stands against its block: the first's from the block's left edge
+ * and the last's from its right, so a row wider than its block never pokes past the course's ends; any other centred.
+ */
+export function marksAnchor(at: number, len: number): { readonly justifyContent: string; readonly transformOrigin: string } {
+  return at === len - 1 && at > 0 ? { justifyContent: "flex-end", transformOrigin: "right center" } : at === 0 && len > 1 ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
+}
+
 /** The course's blocks and what lies on them, in a window that scrolls along where the course is longer than it. */
 export function CourseWindow(props: { readonly l: FightLayout; readonly children: ReactNode }): ReactNode {
   const { l } = props;

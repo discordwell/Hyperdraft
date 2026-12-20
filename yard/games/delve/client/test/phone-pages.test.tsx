@@ -29,6 +29,7 @@ import { SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
+import { PHONE_MARKS_CSS } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
@@ -487,6 +488,32 @@ describe("what the second touch player left open (delve-merge)", () => {
       const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
       expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);
       expect(forge.y + forge.h, at(size)).toBeLessThanOrEqual(size.h);
+    }
+  });
+
+  // Fault (5a, 5b): the marks over the blocks and the seam's chip take no press on a phone, but kept the shell's press room
+  // round each chip, a tap's size: hall-8-row's last row of marks stood wider than the block it was scaled for, its seam
+  // chip past the course's end and out of the block's reach (WebKit's tap at its centre opened nothing, 844), and with
+  // Names on the seam's chip stood a tap tall over the first foe's plate (names-faces, 750 and 844).
+  it("gives the course's quiet chips back their press room on a phone, and stands the last block's marks from its right edge", () => {
+    expect(PHONE_MARKS_CSS).toMatch(/\[data-marks-at\] \[role="img"\], \[data-seam-row\] \[role="img"\] \{ min-width: auto !important; min-height: auto !important; margin-top: 0 !important; margin-bottom: 0 !important; \}/);
+    for (const id of ["hall-8-row", "names-faces"])
+      for (const s of TWO) {
+        const { markup } = onPhone(frame(id), s);
+        expect(markup.includes(PHONE_MARKS_CSS) || markup.includes(html(PHONE_MARKS_CSS)), `${id} ${at(s)}`).toBe(true);
+      }
+    const { markup } = onPhone(frame("hall-8-row"), { w: 844, h: 390 });
+    const last = tagsWith(markup, { "data-marks-at": "7" });
+    expect(last.length).toBe(1);
+    expect(last[0]).toContain("justify-content:flex-end");
+    if (last[0]!.includes("transform:scale")) expect(last[0]).toContain("transform-origin:right center");
+    // The seam's chip on its block stands in the marks' row, its top the row's, not 30 px over the face.
+    for (const s of PHONES) {
+      const { markup: m, model, box } = onPhone(frame("names-faces"), s);
+      const l = layoutOfModel(model, box);
+      const seam = tagsWith(m, { "data-seam-row": null });
+      expect(seam.length, at(s)).toBe(1);
+      expect(boxOf(seam[0]!).y, at(s)).toBe(-l.course.marks);
     }
   });
 

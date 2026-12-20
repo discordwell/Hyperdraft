@@ -35,7 +35,7 @@ import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./ta
 import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { CourseWindow, PhoneLaid } from "./phone/course.tsx";
+import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, marksAnchor } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -145,7 +145,9 @@ function Block(props: {
       {s !== null && built !== null && <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />}
       {b.rime && <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, ...(phone ? { pointerEvents: "none" } : {}) }} />}
       {seamHere !== null && (
-        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...seamRowPlace(s !== null, face), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
+        // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player).
+        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
         </div>
       )}
@@ -598,11 +600,13 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 }
 
 /** The forecast's row over one block: its fire mark, what changes nothing there, and the face's own marks, on one line. */
-function RowMarks(props: { readonly at: number; readonly l: FightLayout; readonly scale: number; readonly children: ReactNode }) {
-  // On a phone no mark takes a press: the block under them reaches over their row and lists them (`Block` `listed`).
+function RowMarks(props: { readonly at: number; readonly len: number; readonly l: FightLayout; readonly scale: number; readonly children: ReactNode }) {
+  // On a phone no mark takes a press: the block under them reaches over their row and lists them (`Block` `listed`); the
+  // first block's row and the last's stand from the course's ends (phone/course.tsx `marksAnchor`).
   const quiet = isPhone(props.l);
+  const anchor = quiet ? marksAnchor(props.at, props.len) : { justifyContent: "center", transformOrigin: "center center" };
   return (
-    <div data-marks-at={props.at} data-marks-scale={props.scale} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: "center", alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: "center center" } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-marks-at={props.at} data-marks-scale={props.scale} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );
@@ -859,6 +863,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   };
   return (
     <div data-region="course">
+      {phone && <style>{PHONE_MARKS_CSS}</style>}
       <CourseWindow l={l}>
       {course.blocks.map((b) => (
         <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} />
@@ -870,7 +875,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const sc = scaled.get(at) ?? null;
         const width = rowMarksWidth(mark, why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
         return (
-          <RowMarks key={`marks-${at}`} at={at} l={l} scale={named ? 1 : rowMarksScale(width, l.course)}>
+          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : rowMarksScale(width, l.course)}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
