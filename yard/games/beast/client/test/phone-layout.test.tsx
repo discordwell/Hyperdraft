@@ -346,6 +346,10 @@ describe("the pages between fights on a phone", () => {
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
         expect(page.face.w, `${at(s)}: a card's face`).toBeGreaterThanOrEqual(136);
+        // A room's bonus (A4) a finger's row of its own above the way out.
+        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
+        keep(bonus, `the reward, ${cards} cards and a bonus`);
+        expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
       }
       // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
       for (const trophies of [1, 2, NAN_DRAWS]) {

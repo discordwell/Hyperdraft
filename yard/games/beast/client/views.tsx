@@ -611,7 +611,7 @@ export type Offered = { readonly card: CardFaceView; readonly uid: number; reado
 export type TrophyOffered = { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null };
 
 /** A room's bonus offered for its prize money (the cage's or-prize step, A4 r1): its name, its price and what it pays. */
-type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
+export type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
 
 /** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
 export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
@@ -630,10 +630,13 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
  * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
  * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
  */
+/** A bonus's tooltip: its name, and what it costs and pays. */
+export const bonusTip = (b: BonusOffered): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${b.gives === null ? "" : `: ${b.gives}`}.` });
+
 function BonusOffer(props: { readonly b: BonusOffered }) {
   const b = props.b;
   const pays = b.gives === null ? "" : `: ${b.gives}`;
-  const tip = useTip({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${pays}.` });
+  const tip = useTip(bonusTip(b));
   return (
     <ActionButton actionKey={b.k} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
       <Glyph name="liked" size={30} title="Bonus" />

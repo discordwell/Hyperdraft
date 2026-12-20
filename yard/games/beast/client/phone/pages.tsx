@@ -269,9 +269,10 @@ export const TAKE_W = 72;
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
  * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
-export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean; readonly storyScrolls: boolean } {
+export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean; readonly storyScrolls: boolean } {
   const col = column(size);
-  const ways = wayParts(col, Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`));
+  // A room's bonus (A4: its prize money for the crowd's thumbs-up) a finger's row each, above the ways out.
+  const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)]);
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
   let y = col.y;
   if (need.paid) {
