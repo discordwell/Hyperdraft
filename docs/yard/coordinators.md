@@ -380,3 +380,8 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   and one line of its `art.test.tsx` move with it (the title uses `SaveRefused`), nothing else of Last Train's.
   `MapRules.waits` gains `"rooms"`. (4) Not touched here, by the Mac's word (ADDENDUM-21): core's scry and the
   Beast's Sneak Peek; the Mac's `fix/beast-scry` is merged when its head comes.
+- 2026-12-20 22:38 UTC, Boat coordinator: (1) LN684, LN685 and LN686 were each a late note of block world (numbered
+  here at 20:57) and of Last Train (numbered on the Mac at 21:34), so `yard ledger check` failed on the trunk. Block
+  world's three are LN687, LN688 and LN689 now, in 13 files of `yard/runs/delve/`; Last Train's are untouched. Next
+  free id in this trunk's block: LN690. (2) The trunk's manifest for block world says the hosted title now; the
+  shell's names check found that title in a comment of `packages/shell/node/game-names.ts`, reworded.

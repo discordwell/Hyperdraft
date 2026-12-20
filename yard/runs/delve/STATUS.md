@@ -73,9 +73,9 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 - A4 carried content.act-seams (gate, round 4) to F1 as late note LN678: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row
 - A4 carried content.core-share (band, round 4) to A6 as late note LN679: cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood
 - A4 carried content.counts-explained (band, round 4) to A6 as late note LN680: noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed w
-- A4 carried content.boss-threatens (band, round 4) to F3 as late note LN684: the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat th
-- A4 carried story.seams (advisory, round 4) to A6 as late note LN685: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
-- A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN686: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
+- A4 carried content.boss-threatens (band, round 4) to F3 as late note LN687: the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat th
+- A4 carried story.seams (advisory, round 4) to A6 as late note LN688: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
+- A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN689: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
 
 ## Open asks: 40 to the harness, 0 a stage must close, 18 with no stage named, 3 to the owner
 
