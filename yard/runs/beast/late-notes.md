@@ -1209,3 +1209,38 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Scry is something that is shared across many deckbuilders; we should have common code for "show the next X cards and let you sort them"
 - mark: instruction, kept
 - placed: A5
+
+## LN690
+
+- at: 2026-12-20T23:07:43.726Z
+- by: maintainer
+- rule: After the shared look at the draw pile, the pile's count and its drawer leave out the cards kept on top (the Mac's browser saw "Draw pile: 1" with three kept): the table counts the unseen cards only, so count and list the kept ones too.
+- placed: A5
+
+## LN691
+
+- at: 2026-12-20T23:07:44.989Z
+- by: maintainer
+- rule: Sneak Peek+ on a five-card pile with all five kept draws nothing and says there is no card left to draw this turn, because the draw takes from below the kept cards (the cage's put-back rule): a card kept on top must be the next card drawn.
+- placed: A5
+
+## LN692
+
+- at: 2026-12-20T23:07:46.261Z
+- by: maintainer
+- rule: The shared look's panel covers the foes' intent badges (the first moth's at 1440 wide, all three at 1024 by 768): a player sorting the pile must still read what the foes will do.
+- placed: A5
+
+## LN693
+
+- at: 2026-12-20T23:07:47.408Z
+- by: maintainer
+- rule: A look of one card wraps its line, runs DONE past the panel's bottom edge and says "the card on the left" with one card: fit the panel and say the words for one card.
+- placed: A5
+
+## LN694
+
+- at: 2026-12-20T23:07:48.577Z
+- by: maintainer
+- rule: The 3D cast's second look left pose and colour faults that hold no build: Thing in Gold's attack reads as fright, Thing from the Bottom is sleepy at rest and startled in attack (the art table asks the reverse), Tall Thing's Fall on You is a lean of about 5 degrees, the Porter's room at 1024 by 768 shrinks the Beast's rival below the things beside it, the Flagpole thing and the Fog carry no colour of their own, and Thing in the Old Wing rests with arms down and its head showing.
+- placed: G3
