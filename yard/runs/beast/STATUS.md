@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | gating | 2 | band | 16.9 h | a grant: its checks passed and its end was refused only for paths its lanes do not hold |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
+| A4 | gating | 2 | band | 17 h | a grant: its checks passed and its end was refused only for paths its lanes do not hold |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
