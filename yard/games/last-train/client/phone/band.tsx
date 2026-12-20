@@ -104,7 +104,12 @@ export type TabCard = {
   readonly says: Says | null;
 };
 
-/** A hand card's tab: its cost in a disc and its name, whole; a tap picks it up or shows it, a slide plays or lays it. */
+/**
+ * A hand card's tab: its cost in a disc and its name, whole; a tap picks it up or shows it, a slide plays or lays it. The
+ * disc is the boiler gauge's face with its figures (bone and plum: what a card costs is the gauge's energy).
+ * Regression (last-train-phone verify r1, zoom.mjs): the cost was bone on the gauge's bone face, and no cost could be read
+ * on a phone, neither on a tab nor on the sheet.
+ */
 function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number; readonly lines: number; readonly aimed: boolean; readonly choosing: boolean; readonly pan: boolean; readonly onTap: () => void; readonly onDown: ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
   const { t, r } = props;
   const tip = useTip({ title: t.card.name, line: t.line });
@@ -131,7 +136,7 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
   };
   const words = (
     <>
-      <span aria-hidden="true" className="display" style={{ flex: "none", width: TAB_COST, height: TAB_COST, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1, background: "var(--game-gauge)", color: "var(--paper)", border: "1px solid var(--line)", position: "relative" }}>
+      <span aria-hidden="true" className="display" style={{ flex: "none", width: TAB_COST, height: TAB_COST, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1, background: "var(--game-gauge)", color: "var(--game-needle)", border: "1px solid var(--line)", position: "relative" }}>
         {t.card.cost ?? ""}
         {!t.can && !props.choosing && t.card.cost !== null && (
           <svg data-cant-play="" aria-hidden="true" width={TAB_COST} height={TAB_COST} viewBox="0 0 24 24" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
@@ -175,11 +180,14 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
   );
 }
 
-/** The hand's row of tabs in `l.hand`; a row too long for its room scrolls along by finger. */
-export function PhoneHand(props: { readonly l: PhoneTrainLayout; readonly cards: readonly TabCard[]; readonly aim: number | null; readonly choosing: boolean; readonly onTap: (uid: number) => void; readonly onDown: (uid: number) => ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
-  const tabs = phoneHandTabs(props.l.hand, props.cards.map((c) => c.card.name));
+/**
+ * The hand's row of tabs in `row` (the layout's `phone.tabs`, or `phone.tabsWide` where HIGHBALL's place stands empty);
+ * a row too long for its room scrolls along by finger.
+ */
+export function PhoneHand(props: { readonly row: Rect; readonly cards: readonly TabCard[]; readonly aim: number | null; readonly choosing: boolean; readonly onTap: (uid: number) => void; readonly onDown: (uid: number) => ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined }) {
+  const tabs = phoneHandTabs(props.row, props.cards.map((c) => c.card.name));
   return (
-    <div data-zone={ZONE.hand} style={{ ...at(props.l.hand), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", overscrollBehavior: "contain", zIndex: "var(--z-live)" }}>
+    <div data-zone={ZONE.hand} style={{ ...at(props.row), overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", overscrollBehavior: "contain", zIndex: "var(--z-live)" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {props.cards.map((c, i) => (
           <Tab key={c.card.uid} t={c} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} aimed={props.aim === c.card.uid} choosing={props.choosing} pan={tabs.scrolls} onTap={() => props.onTap(c.card.uid)} onDown={props.onDown(c.card.uid)} />
@@ -217,7 +225,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-face="" aria-hidden="true" style={{ ...rel(s.face), borderRadius: 6, overflow: "hidden", border: "2px solid var(--line)", boxSizing: "border-box", background: "var(--plate)" }}>
         <Art artKey={`card/${String(card.card)}`} w={s.face.w} h={s.face.h} fit="cover" alt="" />
         {card.cost !== null && (
-          <span className="display" style={{ position: "absolute", left: 3, top: 3, width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-gauge)", color: "var(--paper)", border: "1px solid var(--line)" }}>
+          <span className="display" style={{ position: "absolute", left: 3, top: 3, width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, background: "var(--game-gauge)", color: "var(--game-needle)", border: "1px solid var(--line)" }}>
             {card.cost}
           </span>
         )}

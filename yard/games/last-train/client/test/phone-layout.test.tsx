@@ -191,7 +191,7 @@ describe("the line said as a fight opens, on a phone", () => {
         if (captionNeed(lines, r.w, r.px) > r.h + EPS) faults.push(`${at}: the line needs ${Math.round(captionNeed(lines, r.w, r.px))} of ${Math.round(r.h)}`);
         if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
         if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
-        const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
+        const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
         for (const t of taken) if (meets(r, t)) faults.push(`${at}: its room meets ${JSON.stringify(t)}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
@@ -225,6 +225,25 @@ describe("the hand on a phone", () => {
         if (!t.scrolls) for (const r of t.slots) expect(r.x + r.w).toBeLessThanOrEqual(l.phone.tabs.w + EPS);
       }
     }
+  });
+
+  // Regression (last-train-phone verify r1, handrow.mjs): the tabs' row ended at HIGHBALL's place whether or not HIGHBALL
+  // stood there, and started after the gauge; a hand of five scrolled at 750 and 800 wide, its fifth card out of sight.
+  it("gives the hand's row the band from its left corner (the gauge on the ground) and HIGHBALL's place where it is empty", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const p = l.phone;
+        const at = `${size.w}x${size.h} ${name}`;
+        if (Math.abs(p.tabsWide.x - p.tabs.x) > EPS || p.tabsWide.w + EPS < p.tabs.w + p.highball.w) faults.push(`${at}: the wide row ${JSON.stringify(p.tabsWide)} is not the row and HIGHBALL's place`);
+        if (!inside(p.tabsWide, size)) faults.push(`${at}: the wide row leaves the box`);
+        for (const [id, r] of [["end turn", p.endTurn], ["gauge", p.gauge], ...p.piles.map((q, i) => [`pile ${i}`, q] as const)] as const) if (meets(p.tabsWide, r)) faults.push(`${at}: the wide row meets ${id}`);
+        if (meets(p.tabs, p.highball)) faults.push(`${at}: the row meets HIGHBALL`);
+        // The kit's four phones keep the gauge on the ground, the hand from the band's left corner.
+        if (PHONE_SIZES.some((s) => s.w === size.w && s.h === size.h) && (p.gauge.y >= p.band.y || p.tabs.x > SIDE + EPS)) faults.push(`${at}: the gauge stands in the band`);
+      }
+    expect(faults.slice(0, 20)).toEqual([]);
   });
 
   // Regression (last-train-phone, the frames at 750 by 340 in Chromium): HEADBUTT's tab cut its last T. The tab's room

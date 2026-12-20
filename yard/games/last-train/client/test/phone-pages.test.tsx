@@ -15,6 +15,9 @@ import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
 import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
+import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { nightLine } from "../skin.tsx";
+import { PHONE_SIZES, TEXT_LEAST } from "../phone/rect.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -243,5 +246,112 @@ describe("the pages between fights on a phone", () => {
           expect(Math.min(r.w, r.h), `${where}: ${m}`).toBeGreaterThanOrEqual(TAP);
         }
       }
+  });
+});
+
+// ---- what a finger reads and presses on a phone (last-train-phone, verify r1) -------------------------------------------
+
+/** A colour the markup names (`var(--x)` or a hex), as the skin defines it. */
+const inkOf = (v: string): string => {
+  const vars = skinVars(nightLine);
+  const name = /^var\((--[a-z0-9-]+)\)$/.exec(v.trim())?.[1];
+  const hex = name === undefined ? v.trim() : vars[name];
+  if (hex === undefined || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`no colour for ${v}`);
+  return hex;
+};
+/** WCAG's contrast between two colours. */
+const contrast = (a: string, b: string): number => {
+  const lum = (hex: string): number => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+const styleOf = (tag: string, k: string): string | undefined => new RegExp(`(?:^|[;"])${k}:([^;"]+)`).exec(tag)?.[1];
+
+describe("what a finger reads and presses on a phone (verify r1)", () => {
+  // Regression (last-train-phone verify r1, zoom.mjs at 844 and 750 in Chromium and WebKit): the cost on every hand tab and
+  // on a picked card's sheet was drawn bone on bone (the gauge's face and the paper are one ink), so no cost could be read
+  // on a phone; neither the tab's tooltip nor the sheet's words say it.
+  it("draws each hand card's cost in an ink that reads on its disc, on the tabs and on the sheet", () => {
+    const id = FIGHTS.find((x) => frameOf(x).tags.some((t) => t.startsWith("aim:")))!;
+    for (const f of ["fight", id])
+      for (const size of PHONES) {
+        const { markup } = onPhone(f, size, "touch");
+        const discs = [...markup.matchAll(/<button [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
+        const face = markup.indexOf("data-sheet-face");
+        if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
+        expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);
+        for (const d of discs) expect(contrast(inkOf(styleOf(d, "background")!), inkOf(styleOf(d, "color")!)), `${f} ${size.w}x${size.h}: ${d}`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+
+  // Regression (last-train-phone verify r1, frames.mjs): the speaker's name in a fight's opening line was drawn 2 px under
+  // its words, 10 px where they stood at 12 (the Brand Inspector at 844 by 390, Clinker at 750 by 340), under the floor.
+  it("draws the opening line's speaker at the phone's least or more", () => {
+    let seen = 0;
+    for (const f of scripted.filter((x) => x.save !== null))
+      for (const size of PHONES) {
+        const { markup } = onPhone(f.id, size, "touch");
+        for (const m of markup.matchAll(/--fs-(sm|lg):(\d+(?:\.\d+)?)px/g)) {
+          seen++;
+          expect(Number(m[2]), `${f.id} ${size.w}x${size.h} --fs-${m[1]}`).toBeGreaterThanOrEqual(TEXT_LEAST);
+        }
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  // Regression (last-train-phone verify r1, handrow.mjs and a touch play stuck at 750 by 340): the hand's row always ended
+  // at HIGHBALL's place, offered or not, so a hand of five scrolled with 127 px empty before END TURN, its fifth card out
+  // of sight (28 of 33 fights at 750 by 340), and a tap where its tab should be met nothing.
+  it("stands every card of a hand of five or fewer whole in the row, unscrolled, at the kit's phones", () => {
+    let checked = 0;
+    for (const id of FIGHTS)
+      for (const size of PHONE_SIZES) {
+        const { markup, model } = onPhone(id, size, "touch");
+        if (presentedHand(model)!.hand.length > 5) continue;
+        checked++;
+        const zone = tagsWith(markup, { "data-zone": ZONE.hand });
+        expect(zone.length).toBe(1);
+        const row = boxOf(zone[0]!);
+        expect(styleOf(zone[0]!, "overflow-x"), `${id} ${size.w}x${size.h}`).not.toBe("auto");
+        for (const t of tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand })) {
+          const r = boxOf(t);
+          expect(r.x >= 0 && r.x + r.w <= row.w + 0.5, `${id} ${size.w}x${size.h}: ${attr(t, "aria-label")} at ${r.x}+${r.w} in ${row.w}`).toBe(true);
+        }
+      }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  // Regression (last-train-phone verify r1, plate3.mjs in WebKit): with a card held for a foe aboard a flatcar, the
+  // sheet covers most of its ring, and a tap on the middle of its plate met the plate's Strength chip and opened it.
+  it("lets a tap anywhere on a foe's plate play a held card at it", () => {
+    const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
+    const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [l.action.action] : []));
+    expect(plays.length).toBeGreaterThan(0);
+    const card = plays[0]!.card as unknown as number;
+    for (const size of PHONES) {
+      const { markup } = onPhone("fight-aboard", size, "touch", (s) => s.send({ kind: "local", msg: { t: "aim", card } }));
+      const rings = tagsWith(markup, { "data-control": "aim-at" }).map(boxOf);
+      for (const p of plays.filter((x) => (x.card as unknown as number) === card)) {
+        const plate = tagsWith(markup, { "data-plate-of": `e${String(p.target)}` });
+        expect(plate.length, `${size.w}x${size.h}`).toBe(1);
+        // A plate stands as tall as its min-height (the shell's Plate on a phone).
+        const r = { ...boxOf(plate[0]!), h: Number(styleOf(plate[0]!, "min-height")?.replace("px", "")) };
+        expect(rings.some((q) => q.x <= r.x + 0.5 && q.y <= r.y + 0.5 && q.x + q.w >= r.x + r.w - 0.5 && q.y + q.h >= r.y + r.h - 0.5), `${size.w}x${size.h}: e${String(p.target)}`).toBe(true);
+      }
+    }
+  });
+
+  // Regression (last-train-phone verify r1, frames.mjs at every phone size): the cards on the Hangman's hook were a
+  // tooltip a finger opens, 40 px tall.
+  it("stands the hook's cards a finger's size", () => {
+    for (const size of PHONES) {
+      const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
+      expect(hook.length, `${size.w}x${size.h}`).toBe(1);
+      const r = boxOf(hook[0]!);
+      expect(Math.min(r.w, r.h), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
+    }
   });
 });

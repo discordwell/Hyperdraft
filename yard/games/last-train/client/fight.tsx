@@ -42,7 +42,7 @@ import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneEndTurn, PhoneHand, PhoneHighball, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
 import type { TabCard } from "./phone/band.tsx";
-import { PHONE_CAPTION, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
+import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
@@ -254,10 +254,13 @@ function LostCar(props: { readonly lost: Lost; readonly card: string; readonly o
 /** The hook load's size: the hook's glyph and a small picture of each card on the hook, over the hook car's plate. */
 export const HOOK_LOAD = { h: 40, card: 34, gap: 4, over: 4 } as const;
 
-/** Where the cards on the hook stand: over the hook car's plate, at its left end. */
-export function hookLoadRect(plate: Rect, cards: number): Rect {
+/**
+ * Where the cards on the hook stand: over the hook car's plate, at its left end; `h` tall (on a phone a finger's size:
+ * regression, last-train-phone verify r1, frames.mjs: it was 40 px tall, a tooltip a finger opens).
+ */
+export function hookLoadRect(plate: Rect, cards: number, h: number = HOOK_LOAD.h): Rect {
   const w = HOOK_LOAD.gap + 22 + cards * (HOOK_LOAD.card + HOOK_LOAD.gap);
-  return { x: plate.x, y: plate.y - HOOK_LOAD.h - HOOK_LOAD.over, w: Math.min(plate.w, w), h: HOOK_LOAD.h };
+  return { x: plate.x, y: plate.y - h - HOOK_LOAD.over, w: Math.min(plate.w, w), h };
 }
 
 /**
@@ -687,7 +690,7 @@ export function Fight(props: Props) {
         <Captions
           lines={opening}
           words="line"
-          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ...(phone === null ? { ["--fs-lg" as string]: "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${(captionAt.px ?? PHONE_CAPTION.px) - 2}px` }) } as CSSProperties}
+          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ...(phone === null ? { ["--fs-lg" as string]: "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${captionNamePx(captionAt.px ?? PHONE_CAPTION.px)}px` }) } as CSSProperties}
         />
       )}
       {l.foes.map((f) => {
@@ -699,7 +702,7 @@ export function Fight(props: Props) {
           <div key={f.uid}>
             <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
-            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length)} />}
+            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
       })}
@@ -725,11 +728,20 @@ export function Fight(props: Props) {
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
-      {/* A picked card's foes, each a press that plays it there. */}
+      {/* A picked card's foes, each a press that plays it there; on a phone its plate too, whole, over the chips on it. */}
       {aim !== null &&
         drops.flatMap((d) => {
           const p = aimPlays.find((x) => x.target !== null && DROP.foe(x.target) === d.name);
-          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} over={phone !== null} />];
+          if (p === undefined) return [];
+          const foe = foes.get(p.target!)?.name ?? "the foe";
+          const plate = phone === null ? undefined : l.foes.find((f) => f.uid === p.target)?.plate;
+          return [
+            <AimAt key={d.name} card={aimedName} foe={foe} actionKey={p.key} rect={d.rect} over={phone !== null} />,
+            // Regression (last-train-phone verify r1, plate3.mjs in WebKit): with a card held for a foe aboard a flatcar,
+            // the sheet stood over most of its ring, and a tap on its plate's middle met the plate's Strength chip and
+            // opened it; the card was not played.
+            ...(plate === undefined ? [] : [<AimAt key={`${d.name}:plate`} card={aimedName} foe={foe} actionKey={p.key} rect={plate} over />]),
+          ];
         })}
       {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (
@@ -846,9 +858,9 @@ export function Fight(props: Props) {
 const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHONE.tap, minHeight: PHONE.tap, alignItems: "center", justifyContent: "center" };
 
 /**
- * The fight's band and hand on a phone (phone/band.tsx), in the phone layout's rects: the gauge, the hand's tabs,
- * HIGHBALL (or a choice's prompt) and END TURN (or DONE) in the band; the piles and the Cinders on the ground's left
- * corner; the card picked up or shown in its sheet over the bar; every place a slid card can go ringed.
+ * The fight's band and hand on a phone (phone/band.tsx), in the phone layout's rects: the hand's tabs, HIGHBALL (or a
+ * choice's prompt) and END TURN (or DONE) in the band, the tabs on into HIGHBALL's place where it stands empty; the
+ * gauge, the piles and the Cinders on the ground's left corner; the card picked up or shown in its sheet over the bar; every place a slid card can go ringed.
  */
 function PhoneParts(props: {
   readonly l: PhoneTrainLayout;
@@ -877,9 +889,9 @@ function PhoneParts(props: {
   return (
     <>
       <PhoneBandGround l={l} />
-      <div style={{ ...at(p.gauge), display: "flex", alignItems: "center", zIndex: "var(--z-live)" }}>
+      <GroundCount r={p.gauge}>
         <Gauge n={props.energy} full={props.full} />
-      </div>
+      </GroundCount>
       <GroundCount r={p.piles[0]}>
         <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
       </GroundCount>
@@ -891,7 +903,7 @@ function PhoneParts(props: {
           <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />
         </GroundCount>
       )}
-      <PhoneHand l={l} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />
+      <PhoneHand row={props.choice !== null || props.highball !== null ? p.tabs : p.tabsWide} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />
       {props.choice !== null ? <PhoneChoice r={p.highball} choice={props.choice} /> : props.highball !== null && <PhoneHighball r={p.highball} actionKey={props.highball.key} cost={props.highball.cost} line={HIGHBALL_LINE} />}
       {props.done !== null ? <PhoneDone r={p.endTurn} actionKey={props.done} /> : <PhoneEndTurn r={p.endTurn} actionKey={props.ends.endTurn} line={END_TURN_LINE} />}
       {props.dragged !== null && <HeldRings drops={heldDrops(props.m.legal, props.dragged, props.drops)} />}

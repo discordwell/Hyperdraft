@@ -7,10 +7,10 @@
 //   the cars' chips over the train, a finger's size each (a coupled card's words, a marked card's lift);
 //   the train on its rail, the engine at the left, the foes ahead past its cowcatcher; under the rail one row of plates
 //   (Daisy's, each foe ahead's, each boarder's) a finger tall;
-//   the open ground: the piles and the Cinders at its left corner, the foes alongside at its right, each plate under its
-//   feet;
-//   the band: the boiler's gauge at the left, the hand as a row of name tabs, HIGHBALL's place and END TURN in the right
-//   corner where the right thumb rests.
+//   the open ground: the boiler's gauge, the piles and the Cinders at its left corner, the foes alongside at its right,
+//   each plate under its feet;
+//   the band: the hand as a row of name tabs from the left corner, HIGHBALL's place and END TURN in the right corner
+//   where the right thumb rests; where HIGHBALL's place stands empty the tabs take it.
 // A tap on a hand tab picks the card up (or, for one that can't be played, only shows it): its whole face and words stand
 // in a sheet over the bar and the chips' row (`phoneCardSheet`), and the targets it can go to are ringed on the stage
 // under it, live for the next tap.
@@ -25,13 +25,13 @@ import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, RIDER, crateRect, isRider, spread } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { ART, FIG } from "../shape.tsx";
-import { BAR_H, FOOT, GAP, SIDE, TAP, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
 /** A hand tab's height at the smallest and largest phone height: a finger's, its name in two lines at 12 px. */
 export const TAB_H = { short: TAP, tall: 56 } as const;
-/** The boiler's gauge at the band's left: its dial (56 by 44) and its count. */
+/** The boiler's gauge at the ground's left corner, beside the piles: its dial (56 by 44) and its count. */
 export const GAUGE_W = 92;
 /** END TURN in the right corner, and HIGHBALL's place beside it, at the narrowest and widest phone. */
 export const END_W = { narrow: 96, wide: 112 } as const;
@@ -96,14 +96,24 @@ export function stageHigh(W: number, rail: number): number {
 
 /** The phone's own parts of the fight, beside the desk's shape. */
 export type PhoneFightParts = {
-  /** The band's row: the gauge, the tabs, HIGHBALL's place and END TURN stand in it. */
+  /** The band's row: the tabs, HIGHBALL's place and END TURN stand in it. */
   readonly band: Rect;
+  /**
+   * The boiler's gauge, on the ground's left corner before the piles (`GaugeAt`). Regression (last-train-phone verify
+   * r1, handrow.mjs): in the band it took 98 px of the hand's row, and a hand of five scrolled at 750 and 800 wide.
+   */
   readonly gauge: Rect;
-  /** The hand's tabs' row (also the desk shape's `hand`). */
+  /** The hand's tabs' row beside HIGHBALL's place (also the desk shape's `hand`). */
   readonly tabs: Rect;
+  /**
+   * The tabs' row while HIGHBALL's place stands empty (no HIGHBALL offered, no choice's prompt): on to END TURN.
+   * Regression (last-train-phone verify r1, handrow.mjs): the row always ended at HIGHBALL's place, so at 750 by 340 a
+   * hand of five scrolled, its fifth card out of sight, with 127 px empty before END TURN.
+   */
+  readonly tabsWide: Rect;
   readonly highball: Rect;
   readonly endTurn: Rect;
-  /** The draw pile's, the discard pile's and the Cinders' counts, left to right. */
+  /** The draw pile's, the discard pile's and the Cinders' counts, left to right after the gauge. */
   readonly piles: readonly [Rect, Rect, Rect];
   /** The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it. */
   readonly sheet: Rect;
@@ -145,6 +155,19 @@ export function phoneRows(W: number, H: number) {
  * there is room, else over its plate's end), every pressed part a finger's size.
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
+  const ground = arrange(box, input, aspect, "ground");
+  return ground.unplaced === 0 ? ground.l : arrange(box, input, aspect, "band").l;
+}
+
+/**
+ * Where the boiler's gauge stands: on the ground's left corner before the piles, so the hand's row runs from the band's
+ * left corner; or, where that corner leaves a foe's intent no place clear of the rest (a crowded room at 712 by 300),
+ * at the band's left as before, the tabs after it.
+ */
+type GaugeAt = "ground" | "band";
+
+/** The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest. */
+function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
   const { w: W, h: H } = box.size;
   const fx = phoneFx(box.size);
   const rows = phoneRows(W, H);
@@ -158,16 +181,19 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
     return Number.isFinite(a) && a > 0 ? a : 1;
   };
 
-  // ---- the band: the gauge, the tabs, HIGHBALL's place, END TURN in the corner
+  // ---- the band: the tabs, HIGHBALL's place, END TURN in the corner; the gauge and the piles on the ground over it
   const endW = Math.round(lerp(END_W.narrow, END_W.wide, fx));
   const hbW = Math.round(lerp(HIGHBALL_W.narrow, HIGHBALL_W.wide, fx));
   const band: Rect = { x: 0, y: bandY, w: W, h: tabH };
   const endTurn: Rect = { x: W - SIDE - endW, y: bandY, w: endW, h: tabH };
   const highball: Rect = { x: endTurn.x - GAP - hbW, y: bandY, w: hbW, h: tabH };
-  const gauge: Rect = { x: SIDE, y: bandY, w: GAUGE_W, h: tabH };
-  const tabs: Rect = { x: gauge.x + gauge.w + GAP, y: bandY, w: highball.x - GAP - (gauge.x + gauge.w + GAP), h: tabH };
   const pileY = groundFoot - PILE.h;
-  const piles: [Rect, Rect, Rect] = [0, 1, 2].map((i) => ({ x: SIDE + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect];
+  const gauge: Rect = gaugeAt === "ground" ? { x: SIDE, y: pileY, w: GAUGE_W, h: PILE.h } : { x: SIDE, y: bandY, w: GAUGE_W, h: tabH };
+  const tabsFrom = gaugeAt === "ground" ? SIDE : gauge.x + gauge.w + GAP;
+  const tabs: Rect = { x: tabsFrom, y: bandY, w: highball.x - GAP - tabsFrom, h: tabH };
+  const tabsWide: Rect = { ...tabs, w: endTurn.x - GAP - tabs.x };
+  const pilesFrom = gaugeAt === "ground" ? gauge.x + gauge.w + PILE.gap : SIDE;
+  const piles: [Rect, Rect, Rect] = [0, 1, 2].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect];
   const pilesEnd = piles[2].x + piles[2].w;
 
   const placeOf = (p: FoePlace): FoePlace => (p.at === "aboard" && (p.flatcar < 1 || p.flatcar > flatcars) ? { at: "alongside" } : p);
@@ -317,7 +343,7 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
     return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, aheadW[i]!, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
   });
   // What an intent stands clear of: everything else a finger presses at rest, and the band.
-  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, ...piles, band, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
+  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
   const at = (x: number, y: number): Point => ({ x: inBox(x, INTENT.w), y });
   /**
@@ -373,10 +399,11 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
   const tries = [placeAll([...along, ...rowed]), placeAll([...rowed, ...along])];
   const unplaced = (m: Map<number, Point | null>): number => [...m.values()].filter((x) => x === null).length;
   const intents = tries.reduce((a, b) => (unplaced(b) < unplaced(a) ? b : a));
+  const unplacedNow = unplaced(intents);
   const foeSpots: FoeSpot[] = placed.map(({ row: _row, ...f }) => ({ ...f, intent: intents.get(f.uid) ?? at(f.feet.x, f.feet.y - f.height - INTENT.gap) }));
   const gone = new Set(input.foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   const sheet: Rect = { x: 0, y: 0, w: W, h: rows.chipRow };
-  return {
+  const l: PhoneTrainLayout = {
     bar,
     stage: { x: 0, y: 0, w: W, h: stageHigh(W, rail) },
     bandTop,
@@ -394,8 +421,9 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
     counters: { x: SIDE, y: pileY, w: pilesEnd - SIDE, h: groundFoot + GAP + tabH - pileY },
     endColumn: { x: highball.x, y: bandY, w: W - highball.x, h: tabH },
     form: "phone",
-    phone: { band, gauge, tabs, highball, endTurn, piles, sheet, tabH, foeH: rows.foeH },
+    phone: { band, gauge, tabs, tabsWide, highball, endTurn, piles, sheet, tabH, foeH: rows.foeH },
   };
+  return { l, unplaced: unplacedNow };
 }
 
 // ---- the line said as a fight opens ----------------------------------------------------------------------------------
@@ -410,11 +438,18 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, and the size its words are drawn at there. */
 export type CaptionRoom = Rect & { readonly px: number };
 
-/** The height the breaths `lines` take as captions `w` wide at `px` on a phone: Infinity where a word is wider than its bubble. */
-export function captionNeed(lines: readonly Said[], w: number, px: number = PHONE_CAPTION.px): number {
+/**
+ * The speaker's name beside a caption's words at `px` on a phone: 2 px under them, never under the phone's least.
+ * Regression (last-train-phone verify r1, frames.mjs): at 12 px words the name stood at 10 (the Brand Inspector at 844 by
+ * 390, Clinker at 750 by 340).
+ */
+export const captionNamePx = (px: number): number => Math.max(TEXT_LEAST, px - 2);
+
+/** The height the breaths `lines` take as captions `w` wide at `px` (the speaker's at `namePx`) on a phone: Infinity where a word is wider than its bubble. */
+export function captionNeed(lines: readonly Said[], w: number, px: number = PHONE_CAPTION.px, namePx: number = captionNamePx(px)): number {
   const c = PHONE_CAPTION;
   return lines.reduce((t, s, i) => {
-    const name = s.by === null ? 0 : textW(s.by.length, px - 2, "caps") + c.between;
+    const name = s.by === null ? 0 : textW(s.by.length, namePx, "caps") + c.between;
     const rows = wrap(s.text, px, w - 2 * c.padX - name, "body");
     return t + (i > 0 ? c.gap : 0) + (rows.fits ? rows.lines * lineH(px) + 2 * c.padY : Infinity);
   }, 0);
@@ -428,7 +463,7 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * (layout.tsx `captionRoom`'s rule).
  */
 export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[]): CaptionRoom | null {
-  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
+  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
     if (bottom - top < PHONE_CAPTION.high) continue;
