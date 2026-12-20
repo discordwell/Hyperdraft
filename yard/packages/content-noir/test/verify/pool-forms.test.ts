@@ -380,7 +380,9 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
   });
 
   it("a game whose only scry is the relic's still has a window to show (X4c)", () => {
-    const noScry = (f: CardFace): CardFace => ({ ...f, effect: f.effect.filter((op) => op.op !== "scry") });
+    // Every card scry goes, one inside an `if` too (the doubled pool's Tail Him: "If this defeats the target, scry 4.").
+    const unscried = (e: Effect): Effect => e.filter((op) => op.op !== "scry").map((op) => (op.op === "if" ? { ...op, then: unscried(op.then), else: unscried(op.else) } : op));
+    const noScry = (f: CardFace): CardFace => ({ ...f, effect: unscried(f.effect) });
     const cards = Object.fromEntries(Object.values(g.content.cards).map((d) => [d.id, d.type === "junk" ? d : ({ ...d, base: noScry(d.base), upgraded: noScry(d.upgraded) } as CardDef)]));
     const relics = (keep: boolean) => Object.fromEntries(Object.values(g.content.relics).filter((r) => keep || r.id !== BOOTH.id).map((r) => [r.id, r]));
     expect(unusedParts({ ...g, content: { ...g.content, cards, relics: relics(true) } })).not.toContain("window");

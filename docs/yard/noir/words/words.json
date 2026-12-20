@@ -14402,6 +14402,97 @@
    "section": "chrome"
   },
   {
+   "key": "content.cards[keep_an_eye_out].name",
+   "old": "Keep an Eye Out",
+   "new": "Keep an Eye Out",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[police_whistle].name",
+   "old": "Police Whistle",
+   "new": "Police Whistle",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[plant_a_tail].name",
+   "old": "Plant a Tail",
+   "new": "Plant a Tail",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[tail_him].name",
+   "old": "Tail Him",
+   "new": "Tail Him",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[casing_the_joint].name",
+   "old": "Casing the Joint",
+   "new": "Casing the Joint",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[every_move_he_makes].name",
+   "old": "Every Move He Makes",
+   "new": "Every Move He Makes",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[legman].name",
+   "old": "Legman",
+   "new": "Legman",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[sweat_him].name",
+   "old": "Sweat Him",
+   "new": "Sweat Him",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[second_look].name",
+   "old": "Second Look",
+   "new": "Second Look",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[throw_out_the_duds].name",
+   "old": "Throw Out the Duds",
+   "new": "Throw Out the Duds",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[read_his_moves].name",
+   "old": "Read His Moves",
+   "new": "Read His Moves",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[caught_red_handed].name",
+   "old": "Caught Red-Handed",
+   "new": "Caught Red-Handed",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[same_time_tomorrow].name",
+   "old": "Same Time Tomorrow",
+   "new": "Same Time Tomorrow",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
    "key": "content.cards[bluff].name",
    "old": "Bluff",
    "new": "Bluff",
@@ -14671,6 +14762,97 @@
    "key": "content.cards[the_fix_is_in].name",
    "old": "The Fix Is In",
    "new": "The Fix Is In",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[palm_a_card].name",
+   "old": "Palm a Card",
+   "new": "Palm a Card",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[pass_the_hat].name",
+   "old": "Pass the Hat",
+   "new": "Pass the Hat",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[two_fingers].name",
+   "old": "Two Fingers",
+   "new": "Two Fingers",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[blackjack].name",
+   "old": "Blackjack",
+   "new": "Blackjack",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[connections].name",
+   "old": "Connections",
+   "new": "Connections",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[kickback].name",
+   "old": "Kickback",
+   "new": "Kickback",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[cut_me_in].name",
+   "old": "Cut Me In",
+   "new": "Cut Me In",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[hush_money].name",
+   "old": "Hush Money",
+   "new": "Hush Money",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[spare_no_expense].name",
+   "old": "Spare No Expense",
+   "new": "Spare No Expense",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[dot_the_is].name",
+   "old": "Dot the I's",
+   "new": "Dot the I's",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[payday].name",
+   "old": "Payday",
+   "new": "Payday",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[friends_in_low_places].name",
+   "old": "Friends in Low Places",
+   "new": "Friends in Low Places",
+   "why": "passes: a name a newcomer reads, beside the card's picture and text",
+   "section": "chrome"
+  },
+  {
+   "key": "content.cards[two_timer].name",
+   "old": "Two-Timer",
+   "new": "Two-Timer",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },
