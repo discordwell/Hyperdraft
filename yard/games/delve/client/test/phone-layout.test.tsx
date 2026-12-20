@@ -15,6 +15,7 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
+import { AFTER_OVER } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
@@ -376,5 +377,31 @@ describe("an event on a phone (delve-merge)", () => {
           if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
           else expect(page.parts.some((p) => p.name === "go on")).toBe(true);
         }
+  });
+});
+
+// delve-merge (2026-12-20): what the second touch player left open on the phone's fight.
+describe("the fight on a phone, what the second touch player left open (delve-merge)", () => {
+  // Fault (5c): a refused lay's words stood in the plates' row, and on the blocks at the left hid Wren's plate at 932.
+  it("stands a refused lay's words clear of every plate and its forecast's tag, on every block, at every size", () => {
+    // A forecast's tag stands over its plate's top (fight.tsx `AfterTag`): 26 tall at most, `AFTER_OVER` up.
+    const tag = AFTER_OVER + 26;
+    for (const s of SIZES)
+      for (const foes of [[1], [1, 2], [1, 2, 3]]) {
+        const l = phoneFightLayout({ size: s }, foes, 0, 8, 0);
+        for (let b = 0; b < 8; b++) {
+          const r = phoneRefusal(l, b);
+          expect(inside(r, s), `${at(s)} block ${b + 1}`).toBe(true);
+          for (const f of l.figures) expect(meets(r, { x: f.plate.x, y: f.plate.y - tag, w: f.plate.w, h: f.plate.h + tag }), `${at(s)} ${foes.length} foes, block ${b + 1}: over ${f.id}'s plate`).toBe(false);
+          expect(meets(r, l.phone.courseView), `${at(s)} block ${b + 1}`).toBe(false);
+        }
+      }
+  });
+
+  it("leaves the foes' heads clear of a refused lay's words on the kit's four phones", () => {
+    for (const s of PHONE_SIZES) {
+      const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 8, 0);
+      for (let b = 0; b < 8; b++) for (const f of l.figures) expect(phoneRefusal(l, b).y, `${at(s)} block ${b + 1}, ${f.id}`).toBeGreaterThanOrEqual(f.intent.y);
+    }
   });
 });

@@ -252,15 +252,21 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
  */
 export const HINT_W = { least: 150, most: 300 } as const;
 
+/** The room a forecast's tag takes over its plate's top on a phone (fight.tsx `AfterTag`: 26 tall, `AFTER_OVER` 2 up). */
+export const AFTER_ROOM = 28;
+
 /**
- * Where a refused lay's words stand on a phone: over the plates' row, centred on the block, inside the page (fight.tsx
- * `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13 px.
+ * Where a refused lay's words stand on a phone: over the stage, above the plates and their forecasts' tags, centred on
+ * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
+ * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
+ * blocks at the left hid Wren's plate, her health and what the course will leave her.
  */
-export function phoneRefusal(l: Pick<FightLayout, "course" | "size">, block: number): Rect {
+export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number): Rect {
   const w = Math.min(300, l.size.w - 2 * SIDE);
   const mid = l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
-  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: l.course.y - 4 - h, w, h };
+  const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
+  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(BAR_H + GAP, plates - AFTER_ROOM - GAP - h), w, h };
 }
 
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
