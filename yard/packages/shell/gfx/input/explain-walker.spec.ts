@@ -8,6 +8,7 @@
 
 import { expect, test } from "@playwright/test";
 import { emptyPoint, faultLines, rightClickHolds } from "../explain.ts";
+import { clearPoint } from "../explain-finger.ts";
 
 test.use({ viewport: { width: 1000, height: 700 } });
 
@@ -64,4 +65,17 @@ test("a click outside a held explanation drawn over the place found before it op
 test("a click outside that also acts is still a fault", async ({ page }) => {
   await page.setContent(pageWith(false));
   expect(faultLines(await rightClickHolds(page)).some((l) => /did more than close/.test(l))).toBe(true);
+});
+
+// A finger's tap where nothing is (explain-finger.ts `clearPoint`): Chromium moves a touch to what responds near it, so
+// the place is held clear of every explanation, anchor and control by a margin each way. Regression (harness-words,
+// 2026-12-20): on bench-aim's reward at the touch desk the tap fell 5 px past the held explanation's edge, Chromium put it
+// in the explanation, and the walk read a tap outside that left the chain open.
+test("a finger's place where nothing is stands clear of a held explanation by its margin", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0"><div data-explain="1" style="position:fixed;left:250px;top:150px;width:300px;height:400px;background:#eee"><button>Wiki</button></div></body>`);
+  const at = await clearPoint(page, 24);
+  expect(at).not.toBeNull();
+  const off = Math.max(250 - at!.x, at!.x - 550, 150 - at!.y, at!.y - 550);
+  expect(off).toBeGreaterThanOrEqual(24);
+  expect(await emptyPoint(page)).not.toBeNull();
 });

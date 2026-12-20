@@ -13,7 +13,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { webkit } from "@playwright/test";
 import type { ExplainFault, ExplainSpot, Kind, Point, Spot } from "./explain.ts";
-import { chain, emptyPoint, label, pointOf, spotKey, spotsOf, wikiOpen } from "./explain.ts";
+import { GFX_ACTING, chain, emptyPoint, label, pointOf, spotKey, spotsOf, wikiOpen } from "./explain.ts";
 import type { Finger } from "./input/finger.ts";
 import { finger } from "./input/finger.ts";
 import type { FaceDrawn, UpgradesDrawn } from "./marks.ts";
@@ -56,6 +56,30 @@ export async function shut(page: Page): Promise<void> {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(80);
   }
+}
+
+/**
+ * Where a finger taps where nothing is: a point with nothing that explains, acts or is an explanation within `margin` px
+ * of it, each way. A finger is no point: Chromium moves a touch to what responds near it (its touch adjustment), so a
+ * tap 5 px past a held explanation's edge landed in it and kept it open. Regression (harness-words, 2026-12-20):
+ * bench-aim's reward, by a finger in Chromium at the touch desk, read as a tap outside that left the chain open.
+ */
+export async function clearPoint(page: Page, margin = 24): Promise<Point | null> {
+  return page.evaluate(
+    ({ acting, m }) => {
+      const busy = (x: number, y: number): boolean => {
+        const el = document.elementFromPoint(x, y);
+        return el === null || el.closest(`[data-tip], [data-card], [data-thing], [data-term], [data-explain], [data-region=wiki], [data-drop], ${acting}`) !== null;
+      };
+      const clear = (x: number, y: number): boolean => [[0, 0], [-m, 0], [m, 0], [0, -m], [0, m], [-m, -m], [m, -m], [-m, m], [m, m]].every(([dx, dy]) => !busy(x + dx!, y + dy!));
+      const rows: number[] = [];
+      for (let y = innerHeight * 0.3; y < innerHeight - m; y += 23) rows.push(y);
+      for (let y = m; y < innerHeight * 0.3; y += 23) rows.push(y);
+      for (const y of rows) for (let x = m; x < innerWidth - m; x += 29) if (clear(x, y)) return { x, y };
+      return null;
+    },
+    { acting: GFX_ACTING, m: margin },
+  );
 }
 
 /** The centre of the first element `sel` names, or null. */
@@ -125,7 +149,7 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
       if (!root.held) closes.push({ rule: 2, at: label(s), what: `the explanation a ${how} showed is not held (a finger's always is)`, code: "screen.hold-finger-unheld" });
       if (!samePlace(before, await placeOf(page))) shows.push({ rule: 6, at: label(s), what: how === "tap" ? "a tap on a thing that does nothing else acted" : "a hold to read its explanation played it", code: "screen.tip-acted" });
       // Where nothing is with the explanation open (on a phone its sheet may cover the place found before it opened).
-      const out = await emptyPoint(page);
+      const out = await clearPoint(page);
       if (out !== null) {
         const at = await placeOf(page);
         await press(page, f, out, "tap");
