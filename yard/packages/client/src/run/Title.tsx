@@ -85,12 +85,16 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
 const HOME: string | undefined = import.meta.env["VITE_YARD_HOME"] || undefined;
 const HOME_LABEL: string = import.meta.env["VITE_YARD_HOME_LABEL"] || skin.title.brand;
 
-/** The title, its kicker over it and its place under it; on a phone, `size` is the title's words' size (`phoneTitleSize`). */
+/**
+ * The title with its kicker over it; on a phone, `size` is the title's words' size (`phoneTitleSize`). The title keeps
+ * to one line, no larger than the cover's width holds (`nameEm`), so the cover is as tall as TITLE_PHONE counts.
+ */
 function TitleBlock(props: { readonly size?: number | undefined }) {
   const kicker = { letterSpacing: "0.3em", fontSize: "var(--fs-md)" } as const;
   const phone = props.size !== undefined;
+  const size = phone ? `${props.size}px` : "calc(var(--fs-title) * 1.5)";
   return (
-    <div className="col" style={{ gap: phone ? TITLE_PHONE.between : 8, flex: "none" }}>
+    <div className="col" style={{ gap: phone ? TITLE_PHONE.between : 8, flex: "none", containerType: "inline-size" }}>
       {HOME === undefined ? (
         <div className="kicker" style={kicker}>
           {skin.title.brand}
@@ -101,10 +105,7 @@ function TitleBlock(props: { readonly size?: number | undefined }) {
           ← {HOME_LABEL}
         </a>
       )}
-      <h1 style={{ fontSize: phone ? props.size : "calc(var(--fs-title) * 1.5)", lineHeight: 0.9 }}>{skin.title.name}</h1>
-      <div className="serif spot" style={{ fontStyle: "italic", fontSize: "var(--fs-xl)", ...(phone ? { lineHeight: `${TITLE_PHONE.place}px` } : {}) }}>
-        {skin.title.place}
-      </div>
+      <h1 style={{ fontSize: `min(${size}, ${(100 / skin.title.nameEm).toFixed(2)}cqi)`, lineHeight: 0.9, whiteSpace: "nowrap" }}>{skin.title.name}</h1>
     </div>
   );
 }

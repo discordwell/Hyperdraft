@@ -161,7 +161,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   push({
     title: "The title screen",
     what: `${pics.of("bg/district/flats")}, Augie under a street lamp at the right; at the left a dark panel holds the title and the menu.`,
-    words: [ui(ctx, "shared/theme/skin-a.ts", "HYPERDRAFT YARD"), ui(ctx, "shared/theme/skin-a.ts", "Her Mark", "name"), ui(ctx, "shared/theme/skin-a.ts", "Harrow, 1931"), ui(ctx, "run/Title.tsx", "NEW RUN"), ui(ctx, "run/Title.tsx", "THE WINE CELLAR, GUIDED"), ui(ctx, "run/Title.tsx", "WIKI"), ui(ctx, "run/Title.tsx", "SETTINGS"), ui(ctx, "run/Title.tsx", "CREDITS")],
+    words: [ui(ctx, "shared/theme/skin-a.ts", "HYPERDRAFT YARD"), ui(ctx, "shared/theme/skin-a.ts", "Harrow, 1931", "name"), ui(ctx, "run/Title.tsx", "NEW RUN"), ui(ctx, "run/Title.tsx", "THE WINE CELLAR, GUIDED"), ui(ctx, "run/Title.tsx", "WIKI"), ui(ctx, "run/Title.tsx", "SETTINGS"), ui(ctx, "run/Title.tsx", "CREDITS")],
   });
   const eco = content.economy;
   push({
