@@ -530,3 +530,108 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: the Bite is still taken on 87.9% and 87.3% of quiet turns (fork F13); Carmine alone with a weak deck is won about one fight in three and may now be too hard on Hard
 - placed: T5
+
+## LN2071
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T1. Carmine, the last fight, is the easiest boss. Every run that reached him won (43 of 43, 37 of 37); alone it is won 99.5% at 22.7 health lost. Theory: Maren's side eats the whale first every round and the crowd stands ready with Gulp on turn 1. Tested: whale at 0, 19.0% and 17.0% won; no crowd, 37.5% and 34.5%. For T5: the crowd joining new, Carmine's ring feeding on turn 1, the whale between 0 and 10.
+- placed: T5
+
+## LN2072
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T2. The race for the fall is seldom a race: Maren's side eats 3.22 bites a fight, the hunt 0.60, and Bold stands at 0.03 a fight. Theory: she eats first every round and a Feed over an empty fall is skipped. Test: the hunt's bites a fight with a shown Feed resolved before her eaters.
+- placed: T5
+
+## LN2073
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T3. Maren's Bite on a quiet turn is always taken (LN319, LN2059b): 98.8% and 96.1% of the turns Bold would rise. Bold is met in one fight in fifty. Theory: 2 health once is always cheaper than every later strike growing. T4 builds an arm where the Bite's price rises with each bite, or the game takes the Bite by rule; fork F3 gains the measure 'share of quiet turns bitten', wanted between none and all.
+- placed: T4
+
+## LN2074
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T4. The first ink is always taken (LN319): in 93.8% and 93.5% of fights, on turn 1 in 77% of them. Theory: on turn 1 the draw it costs is worth nothing and nothing else stops a strike. Fork F2 gains the measure 'first ink on turn 1'; arms: a first bill that bites on turn 2, or every fight opens inked.
+- placed: T5
+
+## LN2075
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T5. Spout and Hot Plume were simulated at 2 a food; the document writes 4 for every Vent. Rerun at 4: runs won 21.0% and 17.5% (21.5% and 18.5% as played), Vent 1.0% and 1.5% of damage, so the document's claims hold. At 4, one Hot Plume ends Carmine by turn 5 in 9 and 7 fights of 200. T4 builds 4 and names Hot Plume as the strongest card on the whale.
+- placed: T4
+
+## LN2076
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T6. Vent is not ridden at either pay, though 46.5% and 54.0% of runs end with a Heat source. Theory: a food eaten is +1/+1 for the rest of the fight and a food vented a fixed sum once; the Keeper counts only what her side sank in her own turn. Test: the Keeper counting what sank since her last turn began; Vent read in fights nearly over.
+- placed: T5
+
+## LN2077
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T7. The Pelican Eel pays for what every deck does (LN297): 1.77 and 1.79 at three copies alone against 1.96 and 2.03 with partners. Test: a third arm of fork F5, counting bites of food her side put down this turn.
+- placed: T5
+
+## LN2078
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T8. Two of the plan's four core mechanics have no cards (LN177): the ink has 3 of 37 kinds and none makes or pays it; Bold has none and no keepsake. content.core-share will fail both at F1. Name as core what the pool acts on, or give the ink makers and payers.
+- placed: T4
+
+## LN2079
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T9. The plan (14.5) tells T4 to write the simulation's 32 pool cards; 11.4 and LN2063a ask the slice's 56 built whole. 24 cards are not designed; three of six bridges exist and none joins Glow and Heat (LN2014); the six sources beyond the basic are unplayed.
+- placed: T4
+
+## LN2080
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T10. L26: the first pool holds one look at the deck (Whisk); the second is fork F9's other arm. Build two in the first pool so twice can be read against once.
+- placed: T4
+
+## LN2081
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T11. L75: the deck foe's hunter strikes 1 more every third turn, a rule on a turn count. Its ramp should ride a deed, as Bold does.
+- placed: T4
+
+## LN2082
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T12. LN340: keepsakes are not sized. The pool is ten and two boss keepsakes; a winning run holds 4.6 and 5.2 of the ten and is shown more. Test at A3: the share of the keepsake pool a run shows, beside the reference's.
+- placed: A3
+
+## LN2083
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T13. The floor's limit has no number: canPlay refuses a full floor and no section says how many; the simulation played none. With Shoal's cards 38% of fights pass five followers and 7% pass seven, so the limit decides Shoal's height and what the screen must hold.
+- placed: T4
+
+## LN2084
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T14. Rules left unsaid or said two ways: Maren's health (runs played at 80, the document gives 60 in the example only); the refused ink, against her health now or after the hunt's turn; the kept hand's static has no named carrier; a hunter felled by ink's Black Water must send the kin off at once; three term kinds outside the kit's four; 'none hands over a card' beside 'an Unknown's pick of three'; Jet was played at a kin only; the button's 'short' fact never fires in the simulation.
+- placed: T4
+
+## LN2085
+
+- at: 2026-12-19T19:22:11.231Z
+- by: maintainer
+- rule: T3's referee (round 1) found, for this stage: T15. Win in a crowd is Shoal's deed alone: 5 fights of 200 are won with five followers on the floor. It also pays for a wider floor at the win, which a slower win reaches (L76). Test: wins holding five with and without a Shoal card, and whether a win held back a turn reaches it.
+- placed: T5

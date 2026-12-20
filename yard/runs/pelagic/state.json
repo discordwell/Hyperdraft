@@ -167,7 +167,7 @@
       }
     },
     "T3": {
-      "status": "gating",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -177,13 +177,13 @@
       ],
       "run": "wf_e3dba771-0cb",
       "started": "2026-12-19T18:02:41.083Z",
-      "progress": "2026-12-19T19:08:07.366Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-19T19:22:11.231Z",
+      "merged": "00d47e05779d00f2d071a779efc04a77bf2db3cc",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "a test that is not the game's: its end was refused for a failing test of the harness or of another game",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -200,14 +200,27 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Gorge and Vent read weakly as routes. The Eel no longer pays alone, but it does not lift its partners (1.57 and 1.58 against 1.54 and 1.58). Vent with partners reads 1.51 and 1.54 (synthesis 15.6, 17 item 1)",
+          "Ink is a risk that is paid, and not a line: 0.92 and 0.87 with partners (17 item 2; fork F7)",
+          "Heat is not ridden: one win in 400 rides Vent. The four new Glow-Heat and Drift-Heat bridges were not played (17 item 3)",
+          "The Bite is still taken on most quiet turns: 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2. Fork F13 reads it at T5",
+          "Practised forms, round 1's and round 2's, are unmeasured (fork F10)",
+          "Round 2 rules not played in the simulation: the six new cards, the floor's six, size as power plus toughness, the spend step, and Hollow Stone's cost",
+          "Carmine in single fights with the starter and six cards is won 35.0% and 31.5%, against 69.2% and 63.6% in whole runs. Whether the last boss is now too hard for a weak deck is T5's read on Hard (LN74)",
+          "One colour, a splash and an even mix were not played apart (fork F8)",
+          "Ink's worth to a run is not proved on the confirm pool (15.2)",
+          "The deck foe was not played under the decided rules (fork F1)",
+          "The run's asks are T4's (LN2066). Mechanic.measures is on the trunk and not yet in this lane (LN2067)",
+          "Pool sizes, the shop's stock and catch ranges are stated, not measured. Prices are from memory and not checked on the wiki (11.4, 11.5)"
+        ],
         "pictures": [],
         "advisories": []
       },
       "follow": null
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -215,15 +228,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_6800a395-bdd",
+      "started": "2026-12-19T19:36:43.082Z",
+      "progress": "2026-12-19T19:36:43.082Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1312,24 +1325,11 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": {
-    "reason": "machine",
-    "stage": "T3",
-    "round": 2,
-    "message": "The run of pelagic holds T3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused for a failing test that is not pelagic's: harness.test-failing: pnpm game failed at the merged head on 2 tests that are not pelagic's, outside its folders and its lanes' paths: yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests); yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests). It is mended on the trunk, not in this stage (FAIL story check tests (17.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL fast tests (610.2 s): Test Files 1 failed | 521 passed (522); Tests 1 failed | 7971 passed | 3 expected fail | 24 skipped | 2 todo (8001); FAIL fast tests: packages/protocol/test/truth/properties.test.ts timed out under load, run again alone (10.9 s): Test Files 1 failed (1); Tests 1 failed | 1 passed (2) (its whole output: <the trunk's checkout>/.git/yard/ending/pelagic/T3.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game pelagic --regate T3 --why \"<what mended the test>\"`.",
-    "at": "2026-12-19T19:09:36.457Z",
-    "alone": true
-  },
+  "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-19T19:09:36.457Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T3|r2|2026-12-19T19:09:36.457Z",
-      "message": "The run of pelagic holds T3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused for a failing test that is not pelagic's: harness.test-failing: pnpm game failed at the merged head on 2 tests that are not pelagic's, outside its folders and its lanes' paths: yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests); yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests). It is mended on the trunk, not in this stage (FAIL story check tests (17.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL fast tests (610.2 s): Test Files 1 failed | 521 passed (522); Tests 1 failed | 7971 passed | 3 expected fail | 24 skipped | 2 todo (8001); FAIL fast tests: packages/protocol/test/truth/properties.test.ts timed out under load, run again alone (10.9 s): Test Files 1 failed (1); Tests 1 failed | 1 passed (2) (its whole output: <the trunk's checkout>/.git/yard/ending/pelagic/T3.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game pelagic --regate T3 --why \"<what mended the test>\"`.",
-      "at": "2026-12-19T19:09:36.457Z"
-    }
-  ],
+  "outbox": [],
   "sentBack": null,
   "finished": null
 }
