@@ -7,7 +7,7 @@
 // over 100 random turns are read in leaf.soak.test.ts (the slow tier: 24-sample searches of 100 turns).
 
 import { describe, expect, it } from "vitest";
-import type { Action, Game, GameState } from "@yard/core";
+import type { Action, CardUid, Game, GameState } from "@yard/core";
 import { actionId, endTurnThroughEnemyTurn, legalAction, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
@@ -57,13 +57,14 @@ describe("a Habit in play is worth what it does over the turns the case has left
   describe("a Habit gated as the turn starts is worth the turns from the one its gate opens in", () => {
     // Uid 1 is Hard-Boiled in the opening hand; uid 6, Bad Temper (3 Grit as each turn starts), is put in play at 0 Grit
     // or left out of the deck.
+    const [hardBoiled, badTemper] = [1 as CardUid, 6 as CardUid];
     const office = (temper: boolean) => edit(start(longOffice, { case: "big_sals_back_office", deck: ["hard_boiled", "jab", "duck", "snoop", "gumshoe", "bad_temper", ...STARTER] }), (c) => {
       const p = enc(c).piles;
-      p.unseen = p.unseen.filter((u) => u !== 6);
-      if (temper) p.habits.push(6);
-      else p.exhausted.push(6);
+      p.unseen = p.unseen.filter((u) => u !== badTemper);
+      if (temper) p.habits.push(badTemper);
+      else p.exhausted.push(badTemper);
     });
-    const worth = (s: GameState) => rootContext(longOffice, s, T2_DEFAULTS, { steps: 0 }).habits.get(1);
+    const worth = (s: GameState) => rootContext(longOffice, s, T2_DEFAULTS, { steps: 0 }).habits.get(hardBoiled);
 
     it("beside Bad Temper in play at 0 Grit, Hard-Boiled is worth more than nothing, its gate open from the second turn", () => {
       const s = office(true);

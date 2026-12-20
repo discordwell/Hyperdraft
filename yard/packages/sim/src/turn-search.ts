@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cloneState, defOf, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -485,8 +485,10 @@ const GATE_TURNS = 2;
  * there may open a turn or two later.
  */
 function gatedAtTurnStart(game: Game, state: GameState, uid: CardUid): boolean {
-  const face = faceOf(game, state.run, uid);
-  return face !== null && "passives" in face && face.passives.triggers.some((t) => t.on === "turnStart" && t.when !== null);
+  const def = defOf(game, state.run, uid);
+  if (def.type !== "habit") return false;
+  const face = cardOf(state.run, uid).tier > 0 ? def.upgraded : def.base;
+  return face.passives.triggers.some((t) => t.on === "turnStart" && t.when !== null);
 }
 
 /**
