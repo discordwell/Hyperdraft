@@ -137,8 +137,9 @@ export type Game = {
   /** The named tuning `content` is under (tunings.ts withNamedTuning). Absent: the default. */
   readonly tuningName?: TuningName;
   /**
-   * Tunings the game had and no longer has, by the content hash their runs carried (tunings.ts continueRetired): a save
-   * of one continues on the game as it is. Beside `content`, so stating it moves no content hash.
+   * The builds the owner played whose runs go on, by the content hash their runs carried (tunings.ts continueRetired): a
+   * tuning the game had and no longer has, or the content of a build hosted before a change to the pool. A save of one
+   * continues on the game as it is. Beside `content`, so stating it moves no content hash.
    */
   readonly retired?: readonly RetiredTuning[];
   /**

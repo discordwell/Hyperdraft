@@ -35,9 +35,10 @@ export type NamedTuning = {
 };
 
 /**
- * A tuning the game had before it was folded into the content or dropped (the first game's loose and extra loose,
- * 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"): its name as a state spelled it (null for the default of
- * its day, which a state did not spell) and the content hash its states carried.
+ * A build the owner played whose runs go on: a tuning the game had before it was folded into the content or dropped (the
+ * first game's loose and extra loose, 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"), or the content a hosted
+ * build had before the pool changed (the first game's before its doubled pool, 2026-12-20). Its name as a state spelled it
+ * (null for the default of its day, which a state did not spell) and the content hash its states carried.
  */
 export type RetiredTuning = { readonly name: TuningName | null; readonly contentHash: string };
 
@@ -162,7 +163,7 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 }
 
 /**
- * A state saved under one of the game's retired tunings (Game.retired), moved onto the game as it is: the state's own
+ * A state saved under one of the game's retired builds (Game.retired), moved onto the game as it is: the state's own
  * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
  * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
  * own then plays it). Null when the state carries none of the retired hashes, names a tuning other than that hash's,
