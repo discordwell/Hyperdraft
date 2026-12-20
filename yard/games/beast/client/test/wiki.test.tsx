@@ -15,6 +15,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
+import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
@@ -70,6 +71,26 @@ describe("the beast's terms where its pages draw them", () => {
     ];
     const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
     expect(terms.terms.map((t) => t.id).filter((id) => !found.has(id))).toEqual([]);
+  });
+
+  // Regression (beast-wiki verify r1, 2026-12-20): "Calm the cage: ..." on Duck, Hold Still, Bump in the Night and Quiet
+  // on Set!, and the rule's "Calming the cage takes it off", were drawn unmarked: calm's only form was lower case, and the
+  // matcher reads case as written. The same class for every term: a rule word that opens a sentence is still the word.
+  it("marks a term's word at the start of a sentence of the game's rules text, as it does mid-sentence", () => {
+    const names = (terms.names ?? []).filter((n) => n.trim() !== "").map((n) => new RegExp(`(?<![\\w-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g"));
+    const missed: string[] = [];
+    for (const s of playerSaid(game).filter((x) => x.ref !== null)) {
+      const hits = findTerms(compiled, s.text);
+      const named = names.flatMap((r) => [...s.text.matchAll(r)].map((m) => [m.index, m.index + m[0].length] as const));
+      for (const t of terms.terms)
+        for (const f of t.forms ?? [t.name])
+          for (const m of s.text.matchAll(new RegExp(`(?:^|(?<=[.!?:]\\s))(?:${f})(?![\\w-])`, "gi"))) {
+            const [a, b] = [m.index, m.index + m[0].length];
+            if (hits.some((h) => h.start <= a && h.end >= b) || named.some(([x, y]) => x <= a && y >= b)) continue;
+            missed.push(`${s.where}: "${m[0]}" (${t.id})`);
+          }
+    }
+    expect(missed).toEqual([]);
   });
 
   it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
