@@ -30,6 +30,9 @@ export const aliases: Record<string, string> = {
   holder: 'receiver', villain: 'velvet', mentor: 'wheels', hero: 'scuff', player: 'scuff', trooper: 'levy', sergeant: 'levy', front_trooper: 'levy', deep_trooper: 'levy',
   knight: 'unbending', knight_captain: 'unbending', oathless: 'unbending', crater_attendant: 'attendant',
   deep_attendant: 'attendant', lord: 'alabaster', brute: 'greedygut', cook: 'greedygut',
+  // T4 r4 (2026-12-20): the pack's foe ids since its Bailiff became one a god (LN617) and the Last Park's rails' Bailiffs
+  // (LN633) stand as the built Bailiff; his god's sign on him is the look's to draw.
+  bailiff_spin: 'bailiff', bailiff_grind: 'bailiff', bailiff_hands: 'bailiff', bailiff_flip: 'bailiff', rails_bailiff: 'bailiff',
 };
 const dyes: Record<string, number> = { scuff: P.teal, velvet: P.velvet, wheels: P.sulphur, levy: P.drab, unbending: P.iron,
   attendant: P.blue, alabaster: P.alabaster, greedygut: P.green, bailiff: P.purple };

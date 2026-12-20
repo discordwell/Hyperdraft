@@ -21,6 +21,7 @@ import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, KindFace, PersonFace, hasKindFace } from "../shared/ui/Face.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -32,7 +33,7 @@ import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -111,9 +112,17 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const figure = snap.knownEnemies.get(uid)?.figure ?? null;
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
   const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
-  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined });
+  const phone = layout.phone === true;
+  // On a phone the plate acts on a tap (its panel, or the raised card played on it), so its words open on a hold.
+  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined, ...(phone ? { acts: true } : {}) });
+  // A plate drawn narrower than a finger (eight foes on a small phone) still takes one where it stands. Its pad is its
+  // first part, so the chips over it stay over it; and none while aiming, when its button takes the tap (mend r1: the
+  // pad lay over PLAY ON and the guided cellar's tap on the rat played nothing in WebKit).
+  const pad = useTapPad(phone && aim === undefined);
   if (r === undefined) return null;
+  const raised = raisedPlayOn(m, snap, uid);
   const inspect = () => store.inspect({ kind: "enemy", uid });
+  const press = () => (raised !== null ? store.press(raised) : inspect());
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -160,6 +169,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
+      // With a card raised that plays on this foe, a tap anywhere on the plate plays it: the chips inside take no tap,
+      // their words open on a hold (Tip.tsx actsOf). Regression (LN503; unit hermark-phone, verify r2): with Sweet Talk
+      // raised, a tap on a plate's middle met its preview chip "Shaken 2", opened its words, and played nothing.
+      data-tip-acts={raised !== null ? "true" : undefined}
       className={bare ? undefined : "plate"}
       // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) whose tooltip says who it is; Enter or a click opens its panel.
       tabIndex={aim === undefined ? 0 : undefined}
@@ -175,15 +188,15 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
           inspect();
         }
       }}
-      onClick={() => aim === undefined && inspect()}
+      onClick={() => aim === undefined && press()}
+      // On a phone a hold anywhere on the plate reads its words, as a hold on its name row does.
+      {...(phone ? { onPointerDown: tip.onPointerDown, onPointerUp: tip.onPointerUp, onPointerCancel: tip.onPointerCancel, onClickCapture: tip.onClickCapture } : {})}
       onPointerEnter={() => snap.aiming !== null && aim !== undefined && store.setAimAt(uid)}
       onContextMenu={(ev) => {
         ev.preventDefault();
         inspect();
       }}
-      style={at(r, {
-        height: undefined,
-        minHeight: r.h,
+      style={plateAt(layout, r, {
         display: "flex",
         alignItems: "flex-start",
         padding: bare ? 0 : 3,
@@ -193,6 +206,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         outlineOffset: focus ? 3 : 0,
       })}
     >
+      {pad.node}
       {aim !== undefined ? (
         <ActionButton actionKey={aim} onFocus={() => store.setAimAt(uid)} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: bare ? "transparent" : "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
           {body}
@@ -230,11 +244,13 @@ export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim
  */
 function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly hp: number; readonly r: Rect; readonly reduced: boolean }) {
   const store = useStore();
+  const snap = useSnap();
   const { m, uid } = props;
-  const key = props.aim.keys.get(uid);
+  const key = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const max = m.maxHpOf(uid) ?? props.hp;
-  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
-  const pointing = key === undefined ? tip : {};
+  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, acts: true, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
+  // Aimed, the figure shows no words; a raised card's figure still reads on a hold (its tip acts).
+  const pointing = props.aim.keys.has(uid) ? {} : tip;
   return (
     <div
       {...pointing}
@@ -242,7 +258,7 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
       data-enemy-hit={uid}
       aria-hidden="true"
       onPointerEnter={(ev) => {
-        if (key !== undefined) store.setAimAt(uid);
+        if (props.aim.keys.has(uid)) store.setAimAt(uid);
         else tip.onPointerEnter(ev);
       }}
       onClick={() => (key !== undefined ? store.press(key) : store.inspect({ kind: "enemy", uid }))}
@@ -253,6 +269,19 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
       style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
     />
   );
+}
+
+/**
+ * On a phone, the play of the raised card on the enemy `uid`, where it has one: a tap on the enemy's plate or figure
+ * plays it, so a card that takes a target plays by a tap on the card, then a tap on the enemy (LN503; the guided
+ * cellar's beat 2 says "press the card and then the rat"). Regression (unit hermark-phone, verify r1): with the card
+ * raised, that tap opened the enemy's panel and the card stayed raised. While aimed, the plates carry their own keys
+ * (`aimOf`); on the desk a click on a plate opens its panel, as before.
+ */
+export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
+  if (m.layout.phone !== true || snap.aiming !== null || snap.selected === null) return null;
+  if (m.hand.find((h) => h.uid === snap.selected)?.staged !== false) return null;
+  return m.playsOf(snap.selected).find((o) => o.target === uid)?.key ?? null;
 }
 
 /** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */

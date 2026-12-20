@@ -701,6 +701,14 @@ export type CardFace = {
   /** Null draws no cost mark. */
   readonly cost: number | null;
   readonly upgraded: boolean;
+  /**
+   * The card's id in the game's pack, where the game gives it: its wiki page is `c:<id>` (an explanation's Wiki
+   * control, a click inside it), and `GameClient.upgradesOf` reads it back. Absent, the page is the wiki file's card
+   * page of the face's title, if it has one.
+   */
+  readonly id?: string;
+  /** Its tier where the game has several (0 the card as dealt), for `GameClient.upgradesOf` to read back. */
+  readonly tier?: number;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -764,6 +772,8 @@ export type PlateModel = {
    * T6-train-stage). Absent: none.
    */
   readonly mark?: string;
+  /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
+  readonly page?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -1135,6 +1145,15 @@ export type GameClient<G extends GameShape> = {
   readonly tutorial?: readonly TutorialStep<G>[];
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
+  /**
+   * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
+   * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right
+   * clicking on a card selection should show upgrades"; the kit's GRAMMAR.md rule 7). `face` is the card as drawn
+   * (its `id` and `tier` where the game gives them), `model` the page's model now. [] for a card at its top: its held
+   * explanation says "No further upgrade.". Null where the game cannot say for this face: it says nothing. Absent: no
+   * card shows upgrades.
+   */
+  readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
 };
 
 /** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */

@@ -1546,18 +1546,18 @@
       }
     },
     "W1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "solo",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7bbb7252-364",
+      "started": "2026-12-20T18:12:01.102Z",
+      "progress": "2026-12-20T19:32:20.205Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

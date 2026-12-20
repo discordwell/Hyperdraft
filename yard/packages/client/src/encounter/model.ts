@@ -138,6 +138,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     augie: augie.at,
     pose: augie.pose,
     rowK,
+    kit: obs.run.kit !== undefined,
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
   // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never

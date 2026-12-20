@@ -2,6 +2,7 @@
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, LeadDef } from "../content.ts";
+import { goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -670,13 +671,16 @@ function takeText(slots: readonly OfferSlot[]): string {
 
 /**
  * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
- * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
+ * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
 export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
-  const parts = [`${pay.gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const { lo, hi } = goldRange(game.content.economy, kase.tier);
+  const gold = lo === hi ? `${pay.gold}` : `${lo} to ${hi}`;
+  const parts = [`${gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

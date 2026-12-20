@@ -761,25 +761,25 @@
       ]
     },
     "A4": {
-      "status": "gating",
-      "round": 4,
+      "status": "ready",
+      "round": 5,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)",
+      "why": "the gate failed: run.stage-end (fail: is outside A4's declared paths (the gameplay lane)); carried, not this round's work: content.act-seams, content.core-share, content.counts-explained",
       "work": [
         "author"
       ],
-      "run": "wf_7c8a7568-4b0",
-      "started": "2026-12-20T07:15:53.640Z",
-      "progress": "2026-12-20T15:31:52.181Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-20T19:36:37.515Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -828,9 +828,62 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 4,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 9,
+                "stood": 0,
+                "why": "the engine changed (2c0327c3fb86ef48 to a34f59c696f60be1)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
-      }
+      },
+      "carried": [
+        {
+          "check": "content.act-seams",
+          "cls": "gate",
+          "round": 4,
+          "what": "act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row",
+          "to": "F1",
+          "note": "LN678"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 4,
+          "what": "cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it",
+          "to": "A6",
+          "note": "LN679"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 4,
+          "what": "noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: \"Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and something heavier comes for me a turn or two later.\"",
+          "to": "A6",
+          "note": "LN680"
+        }
+      ]
     },
     "A5": {
       "status": "pending",

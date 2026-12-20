@@ -5,10 +5,10 @@ Play now: the text game, `pnpm yard play --game pelagic --text`; the screen come
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 21 of 250 agent-hours planned; 9 model runs (not planned); most: T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9
+Bill: 35.7 of 250 agent-hours planned; 12 model runs (not planned); most: T7 14.7 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 92 rows; 73 taken, 19 placed, 0 open, 0 red.
+Late notes: 93 rows; 83 taken, 10 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | running | 1 | first | 4.4 h (over 3 h) |  |  | - Wrote the report, `run/results/T7/r1/p0/unit-8-screens.md`. Late notes re-read before finishing: 9 |
+| T7 | running | 1 | first | 14.8 h (over 3 h) |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes read last: 93 rows, LN2001..LN2093, n |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 21 to the harness, 4 a stage must close, 6 with no stage named, 0 to the owner
+## Open asks: 29 to the harness, 0 a stage must close, 7 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -69,13 +69,15 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-keyword-case (to harness, about yard/packages/shell/src/ui/card/keywords.ts): S. LN2011, LN2087: the shell marks a game's keyword in any case with a plural s (packages/shell/src/ui/card/keywords.ts
 - T7-cinema-mask (to harness, about yard/packages/shell/src/cinema/stage.tsx): M. art.screens reads each composed screen's figure mask for its outline part, and the games' screens tools draw that mask f
 - T7-webkit (to harness, about yard/packages/shell/gfx/playwright.config.ts): S. pnpm gfx's phone run (loops/client.ts phoneRun; packages/shell/gfx/playwright.config.ts project touch-webkit) runs every 
-- T7-plan-timeout (to harness, about yard/packages/shell/gfx/input/plan.ts): S. The phone run's step-aside spec ('a step aside from the map to a page between fights comes back where the run was', packag
-
-A stage must close (each blocks that stage's end):
-- T4-snow-word (to graphics, for T7, about yard/games/pelagic/skin/ui.ts): LN2053: the stand-in card 'Falling snow' (id 'snow') in yard/games/pelagic/skin/ui.ts carries 'snow', a word on the voice page'
-- T4-settings-client (to graphics, for T7, about yard/packages/client/src): M. Core now lists a module's settings between fights (yard/packages/core/src/mechanic.ts Settings; ask T3-settings): the obser
-- T4-fall-view (to graphics, for T7, about yard/packages/client/src): M. The fight screen's fall is `mech.fall` in the encounter observation, typed `FallView` in yard/games/pelagic/mechanics/fall/observ
-- T4-card-head (to graphics, for T7, about yard/packages/client/src): S. Pelagic has no energy, so core's `cost` on every card face is null. A face now carries `head` (yard/packages/core/src/observe.ts 
+- T7-hand-rule-jump (to harness, about yard/packages/shell/src/ui/hand.ts): S. B5.13-resize: the shell's handRow (yard/packages/shell/src/ui/hand.ts) jumps where rule 2 (side by side smaller, down to WH
+- T7-wide-card-face (to harness, about yard/packages/shell/gfx/input/wide-card.spec.ts): S. The shell's wide-card spec (yard/packages/shell/gfx/input/wide-card.spec.ts) reads `.card-text` inside every `
+- T7-ink-face (to harness, about yard/packages/shell/gfx/input/ink.spec.ts): S. The shell's ink spec (yard/packages/shell/gfx/input/ink.spec.ts line 46) guards its planted old line box with document.fon
+- T7-start-flow (to harness, about yard/packages/shell/gfx/input/start.spec.ts): S. The shell's start spec 'the first turn's cards flow' (yard/packages/shell/gfx/input/start.spec.ts line 184) presses th
+- T7-walker-scale (to harness, about yard/packages/shell/gfx/facts.ts): S. LN4013: the walker's scaleOf (yard/packages/shell/gfx/facts.ts, scaleOf) divides an element's getBoundingClientRect().width by 
+- T7-scroll-picture (to harness, about yard/harness/checks/screen/clipping.check.ts): S. screen.clipping and screen.phone-fits let a control stand cut by its scroller's frame, but not a picture (clippin
+- T7-run-slope (to harness, about yard/packages/shell/src/ui/RunMap.tsx): S. The packet's look-14 row (docs/yard/pelagic/style/packet-lime-mat.md): Pelagic's run is the slope and not a map. The run page
+- T7-spoken-names (to harness, about yard/packages/protocol/src/names.ts): S. The cold read (words.cold-read-list, the stage's last read at 1440x900) fails lines the shell says for every game from the p
+- T7-presence-shift (to harness, about yard/packages/shell/src/stage/director.ts): At Light and 1024x768, a play that moved standing figures a short way (Maren 11 px outward, three kin as the fall moved
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-kit-held (to gameplay, about yard/games/pelagic/mechanics/fall/run.ts): S. LN2016: the kit (who comes to the whale) is shown as the things held, never as a count. The run's observation carries the 
@@ -83,4 +85,5 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-ending (to gameplay, about yard/games/pelagic/content/index.ts): S. A won run's ending plays the last act's ending pictures (story 8.4, the bible's a3-end 'Somewhere Soft', three pictures) before t
 - T7-intro-lines (to gameplay, about yard/games/pelagic/content/index.ts): S. LN2045, LN2061a: the client's intro (yard/games/pelagic/client/intro.ts SAID) is three screens of the bible's own sentences,
 - T7-hard-same (to gameplay, about yard/games/pelagic/content/index.ts): S. B5.29-page-says: on Pelagic's map, Hard changes one thing, the Silt card in the starter deck. No foe has hardBaseHp or a hardE
-- T7-setting-events (to gameplay, about yard/games/pelagic/mechanics/fall/gang.ts): M. Taking a basic-source setting (setting:fall:add|remove:<colour>) or the button (mech:fall:button) between fights ch
+- T7-pile-terms (to gameplay, about yard/games/pelagic/content/terms.ts): S. LN2064a, LN617: each pile of the fight now draws its own mark (client/fight.tsx PileMark), and every thing with a meaning car
+- T7-cold-content (to gameplay, about yard/games/pelagic/content/): S. The cold read (words.cold-read-list, the stage's last read at 1440x900; advisory) fails lines of the content's and the module's own
