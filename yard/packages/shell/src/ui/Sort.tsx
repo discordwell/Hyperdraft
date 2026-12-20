@@ -230,7 +230,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       // of the look, 2026-12-20): a look of one card at the least width wrapped the line and DONE ran over the border.
       style={{ position: "absolute", left: L.left, top: L.top, width: L.width, minHeight: L.height, boxSizing: "border-box", zIndex: "var(--z-inspect)", padding: PAD, gap: 10, alignItems: "center", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px var(--shadow)", visibility: peeking ? "hidden" : undefined }}
     >
-      <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center" }}>
+      <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
         {line}
       </span>
       <div className="row" style={{ gap: GAP, justifyContent: "center", flexWrap: "nowrap", position: "relative" }}>
