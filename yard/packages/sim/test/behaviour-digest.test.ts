@@ -52,7 +52,9 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
   });
 
   it("where the trace gate's proof, the state's JSON, breaks on the same move", () => {
-    const start = CORE.encounter(noir, sampledSetup(noir, 7_300_001), 7_300_001);
+    // 7300028, the first sampled setup from 7300001 that starts with Drunk (Gin Mill's), since the doubled pool's relics
+    // (2026-12-20) moved the relics 7300001 draws.
+    const start = CORE.encounter(noir, sampledSetup(noir, 7_300_028), 7_300_028);
     const moved = moveDrunk(start);
     expect(JSON.stringify(moved.moved)).not.toBe(JSON.stringify(start));
     expect(unmoveDrunk(moved)).toEqual(start);
@@ -89,8 +91,10 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
     // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
     // with another set of flags (12 with sal_page taken out, measured); 11 since Her Mark 5, Act 3 (2026-12-12): a filled
-    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions.
-    expect(seen.length).toBe(11);
+    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions; 2 since the
+    // doubled pool's relics (2026-12-20): 7300001 draws Ashtray, Retainer and Shoeshine Kit, not Gin Mill, and the
+    // expert closes A Truck off Pier Nine in 2 decisions.
+    expect(seen.length).toBe(2);
   });
 });
 
