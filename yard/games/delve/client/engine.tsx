@@ -349,10 +349,15 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * ADDENDUM-15 item 0 (2026-12-20): the hosted pin b5251c643 (9247…, and bad5… its ring-and-a-half). Its content was the
  * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
  * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
+ * ADDENDUM-15 (2026-12-20): every PLAYABLE head is hosted as soon as it is written, so a head lists its own hashes
+ * here before the stage moves its content. 8ca65e870's (0528…, and 023e… its ring-and-a-half; the content of 78954b176,
+ * whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-8ca65e870, made with its own code
+ * by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the head's own hash opens
+ * as stored (the shell asks no migration for it), so a head's listing changes nothing until its content moves.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602"]],
 ];
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */

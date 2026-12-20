@@ -4,14 +4,15 @@
 //
 // Run from yard/, on a commit whose tracked files are as committed (it refuses otherwise):
 //
-//   DELVE_MAKE_SAVES=1 node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts games/delve/client/test/make-saves.test.tsx
+//   DELVE_MAKE_SAVES=1 node_modules/.bin/vitest run --silent=false --config games/delve/client/vitest.config.ts games/delve/client/test/make-saves.test.tsx
 //
+// (--silent=false shows its last line: the folder and the hashes to list.) The same commit writes the same bytes.
 // Without DELVE_MAKE_SAVES=1 (the suite) it does nothing. It writes test/fixtures/hosted-<commit>/: under the pack's own
 // content and under each other variant, a run's save slot as the page stored it at each of the four MOMENTS (hosted.ts),
 // facts.json (what this head's page showed of each) and made.json (the commit, its content hashes by variant, the seed,
 // the difficulty and the bot). The saves name no path of the machine that made them. Then, in one commit that does not
-// change the pack: list made.json's hashes in RELEASED and commit the folder with them. hosted-saves.test.tsx and
-// hosted-saves-moved.test.tsx read every folder this writes; the second fails until RELEASED lists its hashes.
+// change the pack: list made.json's hashes in RELEASED and commit the folder with them. hosted-heads.test.tsx and
+// hosted-heads-moved.test.tsx read every folder this writes; both fail until RELEASED lists its hashes.
 //
 // How a save is made: the shell's Store over delve's client, a page's memory storage and run log (this commit named in
 // it), a new run on Hard of seed 1, played by the sim's T2 bot at a beam of 10, the run steered to the Trader on the map
