@@ -24,7 +24,8 @@ import { useTerms } from "../../wiki/terms.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
-import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
+import type { Marked } from "./rarity.tsx";
+import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
 import { nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
@@ -337,14 +338,27 @@ export const NARROW_UNDER = 136;
 /** A card's sentence as a popout says it: each glyph by its name. */
 const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
+/** The rarity a face's hold says, under its sentence: the corner's own words (rarity.tsx). */
+function RaritySaid(props: { readonly m: Marked }) {
+  const w = RARITY_WORDS[props.m];
+  return (
+    <div data-rarity-said={props.m} style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+      {w.title}. {w.line}
+    </div>
+  );
+}
+
 /**
  * A finger's hold on a card whose words hold the game's terms (ui/Words.tsx: a term inside a card claims no press): the
  * card's name and sentence open pinned, and the popout lists its terms, each a way to its page (Tip.tsx `TipLayer`). A
  * card that acts (it is in a zone, or it or what holds it is a control) keeps its tap; one shown apart opens its words
  * on a tap too. Where an anchor outside the card has words of its own for it (a game's hand card), that anchor reads
- * them and its popout lists the same terms. Null for a game without terms, or a face too small to read.
+ * them and its popout lists the same terms. `rarity`: on a phone, the shell's rarity corner takes no press (rarity.tsx),
+ * so the face's hold says it, with or without terms. Null for a face with neither, or one too small to read.
+ * Regression (shell-mend verify, round 1): on a phone a card's rarity could be read nowhere: its corner had lost its
+ * words, and no hold said it.
  */
-function useCardHold(f: CardFace, props: CardProps) {
+function useCardHold(f: CardFace, props: CardProps, rarity: Marked | null) {
   const terms = useTerms();
   const store = useStore();
   const id = useRef(0);
@@ -352,15 +366,16 @@ function useCardHold(f: CardFace, props: CardProps) {
   // A press that opened the words is no tap: its click goes nowhere (as Tip.tsx `useTip`'s).
   const took = useRef(false);
   useEffect(() => () => tipStore.gone(id.current), []);
-  if (terms === null || props.tips !== true) return null;
+  if ((terms === null && rarity === null) || props.tips !== true) return null;
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  const words = () => ({ title: f.title, line: saidText(f.text, store.game.glyphs), ...(rarity === null ? {} : { extra: { key: `rarity:${rarity}`, node: <RaritySaid m={rarity} /> } }) });
   return {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
       const el = e.currentTarget;
-      if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && el.querySelector("[data-term]") !== null) {
+      if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && (rarity !== null || (terms !== null && el.querySelector("[data-term]") !== null))) {
         const acts = props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
         took.current = false;
-        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+        tipStore.touchDown({ id: id.current, el, from: el, words, acts, took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
       }
       props.onPointerDown?.(e);
     },
@@ -413,7 +428,7 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
-  const hold = useCardHold(f, props);
+  const hold = useCardHold(f, props, phone && slots?.rarity === undefined ? marked(f.rarity) : null);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
