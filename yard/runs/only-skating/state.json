@@ -255,18 +255,18 @@
       "follow": null
     },
     "T5": {
-      "status": "running",
+      "status": "ready",
       "round": 7,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "job",
         "play"
       ],
-      "run": "job",
+      "run": null,
       "started": "2026-12-20T17:25:47.076Z",
-      "progress": "2026-12-20T17:25:47.076Z",
+      "progress": "2026-12-20T23:28:30.901Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
