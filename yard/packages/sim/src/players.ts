@@ -6,7 +6,8 @@
 // standard error over runs, so a candidate is read against the players in
 // the players' own units.
 
-import type { Action, CaseTier, Game } from "@yard/core";
+import type { Action, CaseTier, FenceCard, FenceStock, Game } from "@yard/core";
+import { cardsForSale } from "@yard/core";
 import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
 import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
@@ -44,11 +45,14 @@ export type CardPick = {
   readonly pick: number | null;
 };
 
+/** A card on sale at a Fence visit: card id, upgraded, price, and "second" for a card on the second shelf (LN538). */
+export type VisitCard = readonly [string, boolean, number] | readonly [string, boolean, number, "second"];
+
 export type FenceVisit = {
   readonly day: number;
   readonly gold: number;
-  /** Card id, upgraded, price. */
-  readonly cards: readonly (readonly [string, boolean, number])[];
+  /** Every card on sale, both shelves (`visitCards`). */
+  readonly cards: readonly VisitCard[];
   /** Relic id, price. */
   readonly relics: readonly (readonly [string, number])[];
   readonly removalPrice: number;
@@ -56,6 +60,18 @@ export type FenceVisit = {
   readonly bought: string[];
   readonly removed: string[];
 };
+
+/**
+ * A Fence visit's cards as a record keeps them: every card on sale in the stock, both shelves (core `cardsForSale`;
+ * LN538), a second-shelf card marked. `upgraded` reads an offer as the stock's build writes it (players-record.ts
+ * replays an older build's engine).
+ */
+export function visitCards(stock: FenceStock, upgraded: (c: FenceCard) => boolean): VisitCard[] {
+  return cardsForSale(stock).map(({ shelf, slot }): VisitCard => {
+    const row = [slot.offer.card, upgraded(slot), slot.price] as const;
+    return shelf === "first" ? row : [...row, "second"];
+  });
+}
 
 /** A board day: what the board's scoring reads (policy.ts BoardInput, the deck as card ids), the actions on offer and the one taken. */
 export type BoardPick = {
