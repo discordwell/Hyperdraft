@@ -188,7 +188,8 @@ export function collectMarks(): MarksRead {
     count("titled", el.getAttribute("title") ?? el.getAttribute("aria-label") ?? "", el);
   }
   for (const el of app.querySelectorAll("[data-tip]")) {
-    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.closest("[data-card]") !== null) continue;
+    // An anchor round a card face is the card's: the face is counted.
+    if (!free(el) || el.querySelector(MARK) !== null || el.matches(ACTING) || el.closest(ACTING) !== null || el.closest("[data-card]") !== null || el.querySelector("[data-card]") !== null) continue;
     count("explained", el.getAttribute("data-tip") ?? "", el);
   }
 
