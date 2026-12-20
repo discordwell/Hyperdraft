@@ -14,12 +14,13 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
-import { TopBar } from "../bar.tsx";
+import { TopBar, kitDoes } from "../bar.tsx";
+import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { HOUSE_ART, keepsakeArt } from "../shape.tsx";
-import { RUN } from "../skin.tsx";
+import { KIT_RING, RUN } from "../skin.tsx";
 import { pageObs } from "../table.tsx";
 import { Backdrop, Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, TradeCard, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
@@ -163,6 +164,25 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
   );
 }
 
+/**
+ * One of the King's keepers' things, on the reward of the fight that gave it (views.tsx `KitTaken`), as the column's
+ * marks of what the fight gave stand on a phone: its picture in the kit's gold ring, a finger's size, and a tap says it
+ * was taken and what it does in his fight (delve-merge, 2026-12-20: the lane drew it as a row of words over the cards,
+ * where a phone's cards have no height to give).
+ */
+export function PhoneKitTaken(props: { readonly flag: string }) {
+  const name = KIT_FLAGS.find((f) => f.id === props.flag)?.name ?? props.flag;
+  const words = { title: `You took ${name.replace(/^The /, "the ")}.`, line: kitDoes(props.flag) };
+  const tip = useTip(words, { acts: false });
+  return (
+    <span {...tip} data-kit-taken={props.flag} role="img" aria-label={`${words.title} ${words.line}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <span style={{ display: "inline-flex", width: 32, height: 32, borderRadius: 4, overflow: "hidden", ...KIT_RING }}>
+        <Art artKey={keepsakeArt(props.flag)} w={32} h={32} fit="contain" />
+      </span>
+    </span>
+  );
+}
+
 /** The reward on a phone: the heading and the next fight's line, the cards (or keepsakes), and the column. */
 export function PhoneReward(props: Props) {
   const m = props.model;
@@ -186,6 +206,8 @@ export function PhoneReward(props: Props) {
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
     ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
     ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />] : []),
+    // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
+    ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} />] : []),
   ];
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);

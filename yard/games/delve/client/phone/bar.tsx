@@ -21,7 +21,7 @@ import { TAP } from "./rect.tsx";
  * figures under it stay in sight on a phone's short stage.
  */
 export const PHONE_BAR_CSS = [
-  `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-kit-folded], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
+  `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-kit-folded], [data-kit-taken], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
   // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
   // its line lay over the first raise (verify-r1).
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; flex: none; }`,
