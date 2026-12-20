@@ -6,6 +6,7 @@ import { loadSource } from "../src/game.ts";
 import { buildManual, laterActMentions, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
+import { cardPage } from "../src/site/pages.ts";
 
 const source = loadSource();
 const model = buildModel(source, loadRules(), source.examples, loadNoExample());
@@ -51,6 +52,19 @@ describe("the manual", () => {
     for (const c of model.cards) expect(md, c.def.name).toContain(`| ${c.def.name} |`);
     for (const r of model.relics) expect(md, r.def.name).toContain(`| ${r.def.name} |`);
     for (const e of model.enemies.filter((x) => x.def.acts.includes(1))) expect(md, e.def.name).toContain(`| ${e.def.name} |`);
+  });
+
+  // The doubled pool (2026-12-20): with each card's text and upgrade the manual was 12,854 words at 138 cards, and would
+  // be about 15,700 at 212; without them it is under 10,000, and the card's own page gives both.
+  it("names each card's type, cost and symbols, and leaves its text and upgrade to the card's page", () => {
+    const tables = manual.sections.find((s) => s.id === "cards")!.blocks.filter((b) => b.kind === "table");
+    for (const t of tables) expect(t.kind === "table" && t.head).toEqual(["Card", "Type", "Cost", "Symbols"]);
+    const plain = (h: string) => h.replace(/<[^>]*>/g, "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
+    for (const c of model.cards) {
+      const page = plain(cardPage(model, c));
+      expect(page, c.def.name).toContain(c.text);
+      if (c.upgraded !== null) expect(page, `${c.def.name} upgraded`).toContain(c.upgraded);
+    }
   });
 
   // Tier 2 pilot 1, missing information 1: twelve newcomers read rule 102's three acts and played on for acts this build does not have.

@@ -10,7 +10,8 @@
 // Cut to stay under 12,000 words (owner, 2026-12-03: "Aim for under 12,000 words; say what you cut"): the worked
 // examples, the case pages, the flags and the checks report stay on the site; enemy intents are not listed apart from
 // the behaviour sentences that name them; cards lose their archetype column; the glossary gives each term its defining
-// rule only, not the rules that use it. For the bill's rules (2026-12-03): terms one rule defines share one glossary
+// rule only, not the rules that use it; and, for the doubled pool (2026-12-20), cards lose their text and upgrade, which
+// the card and its wiki page give. For the bill's rules (2026-12-03): terms one rule defines share one glossary
 // entry; the Order of play section drops its *(Order)* marks; the start drops "Each turn", which the brief gives, and
 // says less about the wiki; two section openings say less. For the merge with the longer rule 155 (2026-12-03): a
 // glossary term that names a section (Hunch, Floor, Scry, Window) points to it instead of quoting its rule. For
@@ -139,7 +140,10 @@ export function noirManual(model: Model): Manual {
         rules("random"),
       ],
     },
-    cardsSection(model, " Cards are the same on Regular and Hard."),
+    // Cut to stay under 12,000 words with the doubled pool (2026-12-20): each card's text and upgrade. A row was 27 words
+    // with them and is 6 without; at the doubled pool's 212 cards the table alone was about 6,300 words, and the manual
+    // about 15,700. The card and its wiki page give both.
+    cardsSection(model, " Cards are the same on Regular and Hard. Each card's text and upgrade are on the card and on its wiki page.", false),
     relicsSection(model, " Boss relics are offered after a boss; Fence relics are sold only at the Fence."),
     // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
     // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
