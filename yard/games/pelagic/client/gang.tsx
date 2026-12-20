@@ -155,8 +155,13 @@ export function gangCards(deck: readonly CardView[]): readonly { readonly face: 
   return [...byKey.values()];
 }
 
-/** A gang card's face in the drawer: small, three to a row in the drawer's column. */
-const DRAWER_CARD = { w: 96, h: 134 } as const;
+/**
+ * A gang card's face in the drawer: the hand's own on a desk (table.tsx `SIZES.desk.card`), two to a row in the drawer's
+ * column, on either form. At 96 by 134 a source's two lines of words ran past the face at every text size (the shell's
+ * fill.spec, Glow Source on fight-gang at 1024 by 768; the slice's integrator, 2026-12-20); the hand's face is the size
+ * the fight's frames show those words fit.
+ */
+const DRAWER_CARD = { w: 120, h: 170 } as const;
 
 /**
  * The gang (screens.json "Deck view"; T6's composed `gang` screen): the deck by card, each with how many the gang holds,

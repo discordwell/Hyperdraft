@@ -21,6 +21,7 @@ import { GANG_DRAWER, basicsOf, countOf, otherSettings, settingKey } from "../ga
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
+import { sizesOf } from "../table.tsx";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
@@ -116,6 +117,23 @@ describe("the gang strip between fights", () => {
     const markup = draw(store, [1440, 900]);
     for (const s of obsOf(store).gang!.settings) expect(tagsWith(markup, "data-control", CONTROL.setting(s.key)), s.key).toHaveLength(1);
     expect(markup).toContain('data-region="gang-drawer"');
+  });
+
+  it("draws the deck's faces in the drawer no smaller than the hand's on a desk, where a source's words fit", () => {
+    // Regression (the slice's integrator, 2026-12-20): at 96 by 134 Glow Source's words ran past its face (fill.spec).
+    const store = storeAt(atStop(STOP.shop));
+    store.send({ kind: "drawer", open: GANG_DRAWER });
+    const b = boxFor({ w: 1024, h: 768 }, "desk");
+    if (!b.ok) throw new Error("no desk box at 1024 by 768");
+    const hand = sizesOf(b.box).card;
+    const faces = tagsWith(draw(store, [1024, 768]), "data-card-zone", "deck");
+    expect(faces.length).toBeGreaterThan(0);
+    for (const t of faces) {
+      const w = Number(/width:(\d+)px/.exec(t)?.[1]);
+      const h = Number(/height:(\d+)px/.exec(t)?.[1]);
+      expect(w, t).toBeGreaterThanOrEqual(hand.w);
+      expect(h, t).toBeGreaterThanOrEqual(hand.h);
+    }
   });
 
   it("draws every control a finger's size on a phone", () => {

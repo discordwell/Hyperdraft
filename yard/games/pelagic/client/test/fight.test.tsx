@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import { terms } from "../../content/terms.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, scryRect } from "../fight.tsx";
+import { Fight, playsOf, scryRect } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
@@ -411,6 +411,25 @@ describe("the fight page", () => {
     for (const h of hand) expect(html, h.name).toContain(`data-action-key="${KEY.spend(h.uid as number)}"`);
     expect(html).toContain(`data-action-key="${KEY.spendBack}"`);
     expect(html).toMatch(/data-control="end-turn"[^>]*>DONE</);
+  });
+
+  it("lets a tap and the keys reach a hand card no play takes: its control is marked aria-disabled, never disabled", () => {
+    // The fall with no mana: a card that costs any is played by no key. A disabled button takes no tap, so a finger's
+    // first touch never showed its face (the shell's hand.spec, the slice's integrator, 2026-12-20).
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } };
+    inner.screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+    const broke = { ...start, inner: inner as unknown as State["inner"] };
+    const { html, m, obs } = drawn(broke, boxOf(1440, 900, "desk"));
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    const none = hand.filter((h) => playsOf(m.legal, h.uid as number).length === 0);
+    expect(none.length, "a hand card no play takes").toBeGreaterThan(0);
+    const aims = tagsAt(html, '[data-control="aim"]');
+    for (const h of none) {
+      const tag = aims.find((t) => t.includes(`aria-label="${esc(h.name)}"`));
+      expect(tag, h.name).toBeDefined();
+      expect(tag, h.name).not.toMatch(/\sdisabled=/);
+      expect(tag, h.name).toContain('aria-disabled="true"');
+    }
   });
 
   it("gives no control a right click or a hold (LN2064a: those show a card's upgrades, the shell's own)", () => {

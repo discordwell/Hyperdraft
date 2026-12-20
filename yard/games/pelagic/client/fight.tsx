@@ -464,7 +464,12 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   );
 }
 
-/** A card with a foe, picked up by a press and then played on its foe; with one foe to go to, Enter plays it at once. */
+/**
+ * A card with a foe, picked up by a press and then played on its foe; with one foe to go to, Enter plays it at once. A
+ * card no play takes is marked `aria-disabled`, never `disabled`: a disabled button takes no tap, so a finger never saw
+ * its face, and the keys never reached it (the slice's integrator, 2026-12-20: the shell's hand.spec touched Bosun and no
+ * peek opened). Its press picks nothing up (`pick` reads its plays).
+ */
 function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (props.card.why ?? "It can't be played now.") : props.aimed ? "Now pick its foe, or press it again to put it back." : "Drag it onto its foe, or pick it up and then pick its foe." });
   if (props.one !== null)
@@ -474,7 +479,15 @@ function AimButton(props: { readonly card: HandCard; readonly plays: number; rea
       </ActionButton>
     );
   return (
-    <UiButton control="aim" label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+    <UiButton
+      control="aim"
+      label={props.card.name}
+      selected={props.aimed}
+      onClick={props.onPick}
+      style={props.plays === 0 ? { ...props.style, cursor: "default" } : props.style}
+      attrs={props.plays === 0 ? { ...props.attrs, "aria-disabled": "true" } : props.attrs}
+      tip={tip}
+    >
       {props.children}
     </UiButton>
   );
