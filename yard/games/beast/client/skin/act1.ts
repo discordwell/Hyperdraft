@@ -105,26 +105,24 @@ type ShoeStyle = 'boot' | 'heel' | 'sandal' | 'brogue' | 'slipper';
 
 /** Shapes one side-on left shoe. Soles and heels are bevelled boxes, while the dark top is a small opening behind the upper. */
 function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: number, sole: number) {
-  const opening = (left: number, up: number) => shoe.ball(shoeInside, left, up, 6.4, 4.5, 1.05, 2.2);
+  const opening = (left: number, up: number, width = 4.5) => shoe.ball(shoeInside, left, up, 6.4, width, 1.05, 2.2);
   switch (style) {
     case 'boot':
       shoe.box(sole, 0, 1.4, 0, 24, 2.8, 11);
       shoe.box(sole, 8, 4, 0, 5, 5.5, 10);
       shoe.box(color, -7, 6, 0, 14, 8, 10.5, -.04);
-      shoe.box(color, 6, 33.5, 0, 10, 61, 11);
-      shoe.box(sole, 6, 64, 5.5, 10, 1.3, 1.3);
-      opening(6, 63.2);
+      shoe.box(color, 5, 17.5, 0, 14, 24, 11);
+      shoe.box(sole, 5, 29.5, 5.5, 14, 1.3, 1.3);
+      opening(5, 28.7, 6);
       break;
     case 'heel':
-      // A pointed toe, arched sole and narrow back spike give the high heel its S-curve side silhouette.
-      shoe.box(sole, -1, 1.4, 0, 22, 2.8, 9);
-      shoe.box(sole, -8, 2.7, 0, 12, 2.5, 8, -.18);
-      shoe.box(sole, 8, 3.8, 0, 5, 5.2, 5);
-      shoe.box(color, -8.5, 7, 0, 13, 8, 8, -.22);
-      shoe.box(color, 4, 25, 0, 9, 40, 8, -.08);
-      opening(4, 44);
-      shoe.box(color, 9, -6, 0, 2.4, 15, 2.7, .04);
-      shoe.box(sole, 9, -14, 0, 3.4, 1.4, 3.6);
+      // A low pump has a pointed toe, a sloping sole and a short spike under its back.
+      shoe.box(sole, 7, 6, 0, 8, 2.8, 6, .12);
+      shoe.box(sole, 0, 3, 0, 12, 2.4, 8, -.08);
+      shoe.box(sole, -7, 0, 0, 12, 2, 8, -.2);
+      shoe.box(color, -4, 5.1, 0, 19, 5.8, 8, -.18);
+      opening(2.5, 8.5, 4.5);
+      shoe.box(color, 8, 3.5, 0, 2.4, 9, 2.7, .04);
       break;
     case 'sandal':
       shoe.box(sole, 0, 1.5, 0, 26, 3, 10);
@@ -138,9 +136,9 @@ function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: numb
       shoe.box(sole, 0, 1.7, 0, 27, 3.4, 11);
       shoe.box(sole, 9, 4.2, 0, 5, 5, 10);
       shoe.box(color, -7, 6.7, 0, 16, 9, 10.5, -.04);
-      shoe.box(color, 6, 11, 0, 9, 18, 10.5, -.06);
-      shoe.box(color, 1, 12, 5, 9, 11, 1.6, -.06);
-      opening(5, 20);
+      shoe.box(color, 6, 9, 0, 9, 14, 10.5, -.06);
+      shoe.box(color, 1, 10, 5, 9, 10, 1.6, -.06);
+      opening(5, 16);
       for (const left of [-7, -3, 1]) {
         shoe.cord(cream, .78, [left - 3, 9, 6.5], [left, 12, 7], [left + 3, 9, 6.5]);
         shoe.ball(steel, left, 10.3, 7, .78);
@@ -151,9 +149,10 @@ function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: numb
     case 'slipper':
       shoe.box(sole, 0, 1.5, 0, 26, 3, 11);
       shoe.box(sole, 9, 4, 0, 5, 5, 10);
-      shoe.tuft(color, -2, 10, 0, 12, 18, -.03);
-      opening(1, 17);
-      shoe.ball(color, -10, 22, 6, 4.2, 4.2, 3.6);
+      shoe.box(color, -4, 6.5, 0, 19, 8, 10.5, -.08);
+      shoe.tuft(color, -4, 7.5, 0, 8, 9, -.05);
+      opening(1, 11.5, 4.5);
+      shoe.ball(color, -10, 11.5, 6, 3.8, 3.8, 3.4);
       break;
   }
 }
@@ -166,16 +165,20 @@ const shoes: Build = kit => {
   const colours: readonly number[] = [shoeSage, shoePaleBlue, slate, shoeLilac, shoeCream];
   const soles: readonly number[] = [white, slate, shoeCream, steel, navy];
   const positions: readonly [number, number, number][] = [
-    [-23, -41, -7], [0, -42, 15], [22, -41, -11], [46, -40, 6], [69, -42, 4],
+    [-12, -35, -7], [2, -35, 15], [-4, -35, -11], [12, -35, 6], [18, -35, 4],
   ];
   positions.forEach(([left, up, depth], index) => {
     const shoe = kit.joint(kit.body, left, up, depth);
     shapeShoe(shoe, styles[index]!, colours[index]!, soles[index]!);
+    shoe.scale.x = .9;
     kit.move((time, attack, hit) => {
-      const phase = (time * 1.05 + index * .2) % 1;
-      const hop = phase < .2 ? sin(phase / .2 * PI) * 14 : 0;
-      const attackLift = index === 1 ? 22 : index === 3 ? 16 : index === 4 ? 10 : index === 0 ? -20 : 3;
-      const kick = index === 1 ? 2 : index === 3 ? 2 : index === 4 ? 1 : 0;
+      const cycle = (time * 1.05 + .1) % 1;
+      const hopOrder = [0, 1, 2, 3, 4] as const;
+      const slot = Math.floor(cycle * hopOrder.length);
+      const hopIndex = hopOrder[slot]!;
+      const hop = index === hopIndex ? sin(cycle * hopOrder.length * PI - slot * PI) * 12 * (1 - attack) : 0;
+      const attackLift = index === 2 ? 10 : index === 3 ? 0 : index === 4 ? 8 : index === 0 ? -8 : 0;
+      const kick = index === 2 ? 2 : index === 3 ? 2 : index === 4 ? 1 : 0;
       shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2);
       shoe.position.y = up + hop + attack * attackLift + hit * (16 + index % 2 * 3);
       shoe.position.z = depth + sin(time * 3.1 + index) * .8;
