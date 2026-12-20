@@ -1971,3 +1971,12 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: The mountain can be named "Slop Mountain"
 - mark: instruction, kept
 - placed: A5
+
+## LN672
+
+- at: 2026-12-20T17:54:11.548Z
+- by: owner
+- rule: Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again.
+- quote: Let's compromise and make the title "Delve!" I will probably change it a couple more times :-/
+- mark: instruction, kept
+- placed: A5
