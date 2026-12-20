@@ -20,7 +20,7 @@ import { story } from "../bible/story.ts";
 import type { NamedCard } from "../content/cards.ts";
 import { NAMED_CARDS, UNPRACTISED } from "../content/cards.ts";
 import type { NamedKeepsake, PoolKeepsakeRule } from "../content/keepsakes.ts";
-import { NAMED_KEEPSAKES, POOL_KEEPSAKES, POOL_KEEPSAKE_KINDS } from "../content/keepsakes.ts";
+import { NAMED_KEEPSAKES, POOL_KEEPSAKES, POOL_KEEPSAKE_KINDS, keepsakeCore } from "../content/keepsakes.ts";
 import { BOSS_KEEPSAKES, KEEPSAKES, KEEPSAKE_POOL, SLICE } from "../content/keys.ts";
 import { POOL, POOL_CARDS, PRACTISED_KEYS, sliceCards } from "../content/pool.ts";
 import { cardOf, cardDefOf, faceAt, fallCheck, idOf } from "../mechanics/fall/data.ts";
@@ -349,7 +349,7 @@ describe("the eighteen in a fight", () => {
 // ---- the keepsakes (8.3) -----------------------------------------------------------------------------------------------
 
 /** A keepsake as the pack builds it: a relic with its rule as `mech` and no passives (the fixture's own builder). */
-const relicOf = (key: string, k: NamedKeepsake): RelicDef => ({ id: relicId(idOf(key)), name: k.name, rarity: k.rarity, passives: { triggers: [], statics: [] }, mech: k.data as unknown as Json });
+const relicOf = (key: string, k: NamedKeepsake): RelicDef => ({ id: relicId(idOf(key)), name: k.name, rarity: k.rarity, passives: { triggers: [], statics: [] }, mech: k.data as unknown as Json, ...keepsakeCore(k.data) });
 const ruleOf = (k: NamedKeepsake): PoolKeepsakeRule => (k.data as { readonly [FALL]: PoolKeepsakeRule })[FALL];
 
 /** The slice holding the pool's ten keepsakes beside the fixture's twelve. */

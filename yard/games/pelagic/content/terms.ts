@@ -143,6 +143,8 @@ function clauseRoles(c: Clause): RoleOf[] {
       return [makes(TERM.away, { on: "you", way: "puts" })];
     case "returnEaten":
       return [makes(TERM.fall)];
+    case "inkLine":
+      return [reads(TERM.inked)];
     case "draw":
     case "look":
       return [];

@@ -26,7 +26,7 @@ import { initFall } from "./state.ts";
 import { fallTurnStart } from "./turn.ts";
 import { FALL_TUNING, fallTuning } from "./tuning.ts";
 import { fallCardWorth, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "./value.ts";
-import { fallCardText, fallRelicText, fallRules, fallTierWord } from "./words.ts";
+import { fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord } from "./words.ts";
 
 export const fall: Mechanic<FallState, FallRun> = {
   id: FALL,
@@ -72,6 +72,8 @@ export const fall: Mechanic<FallState, FallRun> = {
   value: fallValue,
   wonValue: fallWonValue,
   cardText: fallCardText,
+  // A face's cost and kind beside its name: the game has no energy for core's cost to say (the verifier's finding 6).
+  cardHead: fallCardHead,
   relicText: fallRelicText,
   tierWord: fallTierWord,
   scales: fallScales,

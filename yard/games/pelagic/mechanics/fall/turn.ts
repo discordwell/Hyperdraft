@@ -40,6 +40,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
     f.pump = { power: 0, toughness: 0 };
     f.damage = 0;
   }
+  s.floorPump = { power: 0, toughness: 0 };
   for (const e of es.enc.enemies) if (isKin(es, e) && e.hp < e.maxHp) healEnemy(es, e.uid, e.maxHp - e.hp);
   const hunter = theHunter(es);
   const h = hunter === null ? null : enemyByUid(es, hunter);

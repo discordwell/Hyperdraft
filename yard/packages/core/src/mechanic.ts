@@ -471,6 +471,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[]) => string | null;
   /**
+   * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
+   * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
+   * it beside the name; null, or no member, leaves the energy cost alone. (Pelagic T4 fixer, 2026-12-19: the text game
+   * showed a card's cost only once it could not be paid.)
+   */
+  readonly cardHead?: (game: Game, card: CardDef, tier: number) => string | null;
+  /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
    */
@@ -970,6 +977,12 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
 export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier, held) ?? risk?.cardText?.(game, card, tier, held) ?? null;
+}
+
+/** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */
+export function mechCardHead(game: Game, card: CardDef, tier: number): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return defining.cardHead?.(game, card, tier) ?? risk?.cardHead?.(game, card, tier) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */

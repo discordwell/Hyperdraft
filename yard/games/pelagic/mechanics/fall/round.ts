@@ -357,6 +357,10 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const inks = ink !== null && (inkGiven(es, ink) || (p.ink && inkRefused(es.game, es) === null));
   if (inks && keepsakeN(es, "inkedVent") > 0) doClauses(es, s, [{ do: "vent", n: keepsakeN(es, "inkedVent") }], { card: null, target: null, self: null });
   if (es.enc.outcome !== null) return;
+  // F7's lasting Black Water: a turn she inks after a follower of hers struck, the hunter takes its number for each ink
+  // this fight, this turn's counted (the ink counts it after the fall's turn end).
+  if (inks && s.inkLine > 0 && s.struckThisTurn) doClauses(es, s, [{ do: "damage", n: s.inkLine * (ink.inks + 1), to: "hunter" }], { card: null, target: null, self: null });
+  if (es.enc.outcome !== null) return;
 
   s.orders = orders.filter((o) => followerById(s, o.follower) !== undefined);
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };

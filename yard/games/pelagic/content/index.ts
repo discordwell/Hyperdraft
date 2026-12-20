@@ -30,7 +30,7 @@ import { NAMED_CARDS } from "./cards.ts";
 import type { NamedCard } from "./cards.ts";
 import { FIGHT_DEFS, fightId } from "./fights.ts";
 import { FOE_DEFS } from "./foes.ts";
-import { SLICE_KEEPSAKES } from "./keepsakes.ts";
+import { SLICE_KEEPSAKES, keepsakeCore } from "./keepsakes.ts";
 import { BASIC, FIGHTS, STARTER } from "./keys.ts";
 import { KIT_DEFS } from "./kit.ts";
 import { MAP } from "./map.ts";
@@ -49,11 +49,14 @@ const BASIC_KEYS: ReadonlySet<string> = new Set(Object.values(BASIC));
 
 /**
  * A card of the deck as core holds it. A basic source is marked `basic` (core content.ts; ask T3-settings, LN2030):
- * added and taken out free on the Gang page, never in the cleaners' paid clean-out or a practice.
+ * added and taken out free on the Gang page, never in the cleaners' paid clean-out or a practice. Every other source is
+ * marked `oneForm`: a source has no practised form (11.6), so no Rest offers to practise it.
  */
 function deckCard(key: string, card: NamedCard): CardDef {
   const def = cardDefOf(key, card);
-  return BASIC_KEYS.has(key) && def.type !== "junk" ? { ...def, basic: true } : def;
+  if (def.type === "junk") return def;
+  if (BASIC_KEYS.has(key)) return { ...def, basic: true };
+  return card.data.kind === "source" ? { ...def, oneForm: true } : def;
 }
 
 /**
@@ -73,6 +76,8 @@ const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r])
   rarity: r.rarity,
   passives: { triggers: [], statics: [] },
   mech: r.data as unknown as Json,
+  ...keepsakeCore(r.data),
+  ...(r.act === undefined ? {} : { acts: [r.act] }),
 }));
 
 // ---- the economy ---------------------------------------------------------------------------------------------------

@@ -187,13 +187,24 @@ function doClause(es: EncSim, s: FallState, c: Clause, at: ClauseAt, looked: num
       if (uid !== null) hitFoe(es, s, at, uid, n, c.rich ?? 0);
       return;
     }
-    case "pump":
+    case "pump": {
+      const power = amountOf(es, s, c.power);
+      const toughness = amountOf(es, s, c.toughness);
+      // "Your followers get ... this round" marks every follower of hers this round, one that joins after the card too:
+      // the floor's pump, read where a number is used (LN2017, promise 31), never stamped on the followers standing now.
+      if (c.who === "all") {
+        s.floorPump.power += power;
+        s.floorPump.toughness += toughness;
+      }
       for (const f of pickOf(es, s, c.who, at.self)) {
-        f.pump.power += amountOf(es, s, c.power);
-        f.pump.toughness += amountOf(es, s, c.toughness);
+        if (c.who !== "all") {
+          f.pump.power += power;
+          f.pump.toughness += toughness;
+        }
         f.eatsIfLives += c.eatsIfLives ?? 0;
       }
       return;
+    }
     case "fry":
       for (let i = 0; i < c.n; i++) join(es, s, FRY, null, 0);
       return;
@@ -237,6 +248,9 @@ function doClause(es: EncSim, s: FallState, c: Clause, at: ClauseAt, looked: num
       return;
     case "returnEaten":
       if (at.self !== null) putIn(es, s, at.self.bites, true);
+      return;
+    case "inkLine":
+      s.inkLine += c.each;
       return;
   }
 }

@@ -28,7 +28,7 @@ const DECK = ["source-drift", "rockfish"];
 const MAKERS = ["source-heat", "source-heat", "source-drift", "source-drift", "settle", "spout", "vent-shrimp", "glass-shrimp", "vent-keeper", "grouper", "rockfish", "hot-plume"];
 
 /** The view's fields and a follower's: what the graphics lane draws, no more and no fewer. */
-const VIEW_KEYS = ["away", "bitePrice", "blocks", "bold", "boldThrough", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "sources"];
+const VIEW_KEYS = ["away", "bitePrice", "blocks", "bold", "boldThrough", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "rivalSources", "sources"];
 const FOLLOWER_KEYS = ["bites", "card", "damage", "guards", "id", "isNew", "kind", "name", "now", "order", "place", "printed", "pump", "rested", "row", "tier"];
 
 const fallIn = (s: GameState): FallState => fallOf(read(game, s))!;
@@ -180,6 +180,7 @@ describe("the text game's lines", () => {
     kitWaiting: ["Bosun"],
     dealtAgain: true,
     rivalHand: ["Strike 5", "Eat 3"],
+    rivalSources: 2,
   };
 
   it("narrate: one thing a line, plain (LN2060b), exactly", () => {
@@ -200,8 +201,9 @@ describe("the text game's lines", () => {
       "Waiting for a place: Bosun.",
       "Your opening hand was dealt again.",
       "The hunter's hand: Strike 5, Eat 3.",
+      "The hunter's sources: 2.",
     ]);
-    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], bold: 0, glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null };
+    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], bold: 0, glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null, rivalSources: null };
     expect(fallNarrate(empty as never, wordsOf(game))).toEqual(["The fall: 3.", "Mana: none.", "Your floor, 0 of 6: empty.", "The Bite costs 2 health. Hand limit: 7."]);
   });
 

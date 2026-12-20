@@ -5,15 +5,17 @@
 // card stays inside `cards.words` (read it from `yard/harness/targets.ts`). The rules print as the tuning plays them.
 //
 // A card's words are its rules alone, as 8.1's Words column gives them: its cost and its body are the face's, drawn from
-// the same data, and are not words. Only a follower with no rule of its own says its body, since every card has words at
-// every tier (`mechanic.contract`, X4b). Each clause is said one way wherever it stands (a trick's, a trigger's, a
-// source's as it is laid), and the fork arms that change a card change its words (F5's Eel, F14's two keepsakes).
-// `scales.ts` states what each card grows with from the same data; the plan's words are what the two must agree on.
+// the same data, and are not words; `fallCardHead` says them beside the card's name. Only a follower with no rule of
+// its own says its body, since every card has words at every tier (`mechanic.contract`, X4b). Each clause is said one
+// way wherever it stands (a trick's, a trigger's, a source's as it is laid), and the fork arms that change a card
+// change its words (F5's Eel, F14's two keepsakes). `scales.ts` states what each card grows with from the same data;
+// the plan's words are what the two must agree on.
 
 import type { CardDef, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
-import type { Clause, FallAmount, FallCard, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Pick, SourceData, Static, Trigger } from "../types.ts";
-import { COLOUR_WORD, FALL, INK } from "../types.ts";
+import type { Clause, FallAmount, FallCard, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, ManaCost, Pick, SourceData, Static, Trigger } from "../types.ts";
+import { COLOURS, COLOUR_WORD, FALL, INK } from "../types.ts";
 import { cardOf, faceAt, keepsakeOf } from "./data.ts";
+import { costOf } from "./mana.ts";
 import { RIVAL_RULES } from "./rival.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -142,6 +144,8 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       return c.draws === undefined || c.draws <= 0 ? ["stop the next hit on Maren this round"] : ["stop the next hit on Maren this round", `when it stops one, draw ${cardsWord(c.draws)}`];
     case "returnEaten":
       return ["what it ate this fight goes back into the fall"];
+    case "inkLine":
+      return [`this fight, each turn you ink after a follower of yours strikes, the hunter takes ${c.each} for each ink this fight`];
   }
 }
 
@@ -270,6 +274,26 @@ export function fallCardWords(game: Game, fc: FallCard, tier: number): string {
     case "trick":
       return clausesText(face.does ?? [], said).join(" ");
   }
+}
+
+/** A cost in the words of mana.ts `payProblem` ("1 Glow short", "2 mana short"): "1 mana + 1 Glow"; nothing is "no cost". */
+export function costWords(cost: ManaCost): string {
+  const parts = [...(cost.generic > 0 ? [`${cost.generic} mana`] : []), ...COLOURS.filter((c) => (cost.pips[c] ?? 0) > 0).map((c) => `${cost.pips[c]} ${COLOUR_WORD[c]}`)];
+  return parts.length === 0 ? "no cost" : parts.join(" + ");
+}
+
+/**
+ * The module's `cardHead` (the verifier's finding 6): a face's cost, under the tuning (F8), and its kind, with a
+ * follower's body: "1 Glow, 1/1 follower", "1 mana, trick", "source". A source costs nothing to lay.
+ */
+export function fallCardHead(game: Game, card: CardDef, tier: number): string | null {
+  const fc = cardOf(game, card.id);
+  if (fc === null) return null;
+  if (fc.kind === "source") return "source";
+  const cost = costWords(costOf(fc, tier, fallTuning(game)));
+  if (fc.kind === "trick") return `${cost}, trick`;
+  const body = faceAt(game, fc, tier).body ?? { power: 0, toughness: 1 };
+  return `${cost}, ${body.power}/${body.toughness} follower`;
 }
 
 /** The module's `cardText`: every card that carries `mech.fall`, at the tier. A keepsake held changes no card's words. */

@@ -124,10 +124,10 @@ function sentence(s: string): string {
   return s.endsWith(".") ? s : `${s}.`;
 }
 
-/** "Jab #1 (1) [boot]"; an offered card has no uid yet. */
+/** "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card has no uid yet. */
 function cardHead(c: CardFaceView | CardView): string {
   const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
-  const cost = c.cost === null ? "" : ` (${c.cost})`;
+  const cost = c.head !== undefined ? ` (${c.head})` : c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
   return `${name}${cost}${symbols}`;
 }

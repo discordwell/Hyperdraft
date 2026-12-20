@@ -7,15 +7,16 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, CardUid, EncSim, EventBlock, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cannotPlay, cardId, mechStanding } from "../../../packages/core/src/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
+import { game as pack } from "../content/index.ts";
 import { BASIC } from "../content/keys.ts";
-import { idOf } from "../mechanics/fall/data.ts";
-import { followerDies, join, kinSizeOf, powerOf } from "../mechanics/fall/floor.ts";
+import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { followerDies, join, kinSizeOf, powerOf, theHunter } from "../mechanics/fall/floor.ts";
 import { strikePower } from "../mechanics/fall/round.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { FallState, Follower } from "../mechanics/types.ts";
 import { FALL_EV } from "../mechanics/types.ts";
-import { endTurn, fallIn, inHand, mechEvents, play, read } from "./helpers/fight.ts";
+import { endTurn, fallIn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { HUNT, KIN_POWER, deal, failsItsCheck, game, withFall } from "./helpers/fixture.ts";
 
 const first = (g: Game, s: GameState, key: string): number => {
@@ -241,6 +242,40 @@ describe("the floor", () => {
 
   it("promise 31: the Pelican Eel's bites mark a Gulp follower that joins after it", () => {
     laterGulpMarked(powerOf);
+  });
+
+  // The T4 verifier's finding 5 (LN2017): "your followers get +N/+0 this round" was stamped on the followers standing as
+  // the card resolved, so one that joined later in the round struck at its printed power.
+  it("promise 31: a card's pump to all her followers this round marks a follower that joins after it, and it strikes with it", () => {
+    const pumps = Object.entries(pack.content.cards).flatMap(([id, def]) => {
+      const data = cardOf(pack, cardId(id));
+      const all = data?.faces[0].does?.find((c) => c.do === "pump" && c.who === "all");
+      return data === null || all === undefined || all.do !== "pump" || def.type === "junk" ? [] : [{ id, power: all.power }];
+    });
+    // Light Up (+1/+0) and Out of the Cloud (+1/+0 for each ink this fight): the class, not one member.
+    expect(pumps.map((p) => p.id).sort()).toEqual([idOf("light-up"), idOf("out-of-the-cloud")].sort());
+    for (const p of pumps) {
+      // A practised Rockfish joins ready and may strike the turn it joins. Turn 1 ends inked (the given first ink), so
+      // on turn 2 Out of the Cloud reads one ink.
+      const deck = [p.id, idOf("rockfish"), idOf(BASIC.glow), idOf("nip"), idOf("nip"), idOf("nip"), idOf("nip")];
+      let s = fightOf(pack, idOf("a1-shark"), deck, { seed: 5, practised: [1] });
+      s = endTurn(pack, s).state;
+      s = mana(pack, s, 10, "glow");
+      s = play(pack, s, inHand(pack, s, p.id)[0]!).state;
+      s = play(pack, s, inHand(pack, s, idOf("rockfish"))[0]!).state;
+      const es = read(pack, s);
+      const f = fallOf(es)!;
+      const rock = f.followers.find((x) => x.kind === idOf("rockfish"))!;
+      const gift = typeof p.power === "number" ? p.power : (p.power.base ?? 0) + p.power.each * inkOf(es)!.inks;
+      expect(gift).toBeGreaterThan(0);
+      expect(powerOf(es, f, rock)).toBe(NAMED_CARDS["rockfish"]!.data.faces[1].body!.power + gift);
+      // It strikes the hunter with it, the turn it joins.
+      const shark = es.enc.enemies.find((e) => e.uid === theHunter(es))!;
+      const before = shark.hp;
+      s = endTurn(pack, s, `${rock.id}:s`).state;
+      const after = read(pack, s).enc.enemies.find((e) => e.uid === shark.uid)?.hp ?? 0;
+      expect(before - after).toBe(NAMED_CARDS["rockfish"]!.data.faces[1].body!.power + gift);
+    }
   });
 
   it("break: the Pelican Eel stamped at join so a later Gulp follower misses it caught by promise 31's reading", () => {

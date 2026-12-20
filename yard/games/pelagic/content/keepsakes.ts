@@ -24,7 +24,7 @@
 // result of this unit names each. The file imports no value but types.ts's two module ids, so mechanics (data.ts's list
 // of the fall's rules) may import it without a cycle.
 
-import type { RelicDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
 import type { KeepsakeData, KeepsakeRule } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
 
@@ -49,10 +49,22 @@ export type SliceKeepsakeData = KeepsakeData | { readonly [FALL]: PoolKeepsakeRu
 /** The ten kinds, for data.ts `KEEPSAKES_FALL`. */
 export const POOL_KEEPSAKE_KINDS: readonly PoolKeepsakeRule["k"][] = ["tendMore", "deathsFeed", "fryAtStart", "twoColours", "gulpMore", "shoalVent", "theirDeadMine", "inkedVent", "eatMore", "ventKin"];
 
-/** A keepsake as the pack keys it, as cards.ts `NamedCard` is a card: its name, rarity and rule. */
-export type NamedKeepsake = { readonly name: string; readonly rarity: RelicDef["rarity"]; readonly data: SliceKeepsakeData };
+/**
+ * A keepsake as the pack keys it, as cards.ts `NamedCard` is a card: its name, rarity and rule; a boss's own names the act
+ * of its boss (keys.ts `FIGHTS`), whose reward alone offers it (core `RelicDef.acts`; the integrator's open item 4).
+ */
+export type NamedKeepsake = { readonly name: string; readonly rarity: RelicDef["rarity"]; readonly data: SliceKeepsakeData; readonly act?: ActNo };
 
 const fallRule = (rule: SliceKeepsakeRule): SliceKeepsakeData => ({ [FALL]: rule }) as SliceKeepsakeData;
+
+/**
+ * The relic's fields beside its `mech` that core reads itself: Mussel Shell's most health is core's `maxHp`, added as the
+ * keepsake is given (no module reads a run's most health). The pack and the tests' fixture build each keepsake with it.
+ */
+export function keepsakeCore(data: SliceKeepsakeData): Pick<RelicDef, "maxHp"> {
+  const rule = FALL in data ? data[FALL] : null;
+  return rule !== null && rule.k === "mostHealth" ? { maxHp: rule.n } : {};
+}
 
 /** The twelve named (8.3; keys.ts `KEEPSAKES` and `BOSS_KEEPSAKES`), with the rules the fixture holds. */
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
@@ -66,8 +78,9 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "warm-stone": { name: "Warm Stone", rarity: "rare", data: fallRule({ k: "ventMore", n: 1 }) },
   "lantern-shard": { name: "Lantern Shard", rarity: "rare", data: fallRule({ k: "shoalMore", n: 2 }) },
   blot: { name: "Blot", rarity: "rare", data: fallRule({ k: "blot" }) },
-  "boss-1-keepsake": { name: "Bill Chip", rarity: "boss", data: fallRule({ k: "firstStrikerFight", power: 2 }) },
-  "boss-2-keepsake": { name: "Scrap of Glim's Light", rarity: "boss", data: fallRule({ k: "alwaysGlow" }) },
+  // Broadbill's at Act 1's boss, Auntie Glim's at Act 2's (synthesis 8.3: "Bill Chip (Broadbill's)").
+  "boss-1-keepsake": { name: "Bill Chip", rarity: "boss", data: fallRule({ k: "firstStrikerFight", power: 2 }), act: 1 },
+  "boss-2-keepsake": { name: "Scrap of Glim's Light", rarity: "boss", data: fallRule({ k: "alwaysGlow" }), act: 2 },
 };
 
 /** The ten more (8.3): four common, four uncommon, two rare, so the pool of twenty is 6, 8 and 6. */

@@ -1,7 +1,8 @@
 // F1's deck foe (T4 unit rival, 2026-12-19; synthesis 10, LN2081): under `tuning.mech.fall.foe` "rival" the hunter
-// plays a public hand from a deck of its own plays, and what it can pay rides Bold, never a turn count. Its rule's example
-// is a function of the deck foe it plays, so the deliberate break runs the same example on a planted deck foe whose ramp
-// reads the turn count and sees it fail.
+// plays a public hand from a deck of its own plays and four sources, lays a source a turn, and pays with the sources it
+// has laid, never with a turn count. Its rule's example is a function of the deck foe it plays, so the deliberate breaks
+// run the same example on a planted deck foe whose ramp reads the turn count, or Bold's rises (the T4 verifier's finding
+// 4: a player who kept Bold at 0 held it to its smallest strike), and see each fail.
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, EncSim, EnemyUid, Game, GameState, Json, Op } from "../../../packages/core/src/index.ts";
@@ -10,7 +11,7 @@ import { BASIC } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import type { RivalState } from "../mechanics/fall/rival.ts";
-import { RIVAL, RIVAL_RULES, rivalCost, rivalDeck, rivalHand, rivalIntents, rivalOf, rivalPlay } from "../mechanics/fall/rival.ts";
+import { RIVAL, RIVAL_RULES, RIVAL_SOURCE, SOURCE_NAME, rivalCost, rivalDeck, rivalHand, rivalIntents, rivalOf, rivalPlay } from "../mechanics/fall/rival.ts";
 import { fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState, FallTuning } from "../mechanics/types.ts";
@@ -87,67 +88,72 @@ const shown = (g: Game, s: GameState): string | undefined => {
   return es.enc.enemies.find((e) => e.uid === theHunter(es))?.intent?.action;
 };
 
-// ---- the rule's example (LN2081) -------------------------------------------------------------------------------------
+// ---- the rule's example (synthesis 10, LN2081) ----------------------------------------------------------------------
 
 /**
- * Its dear cards wait on Bold, never on the turn: against the hunter of a Strike 2 and a Strike 5, twelve turns with no
- * Bold show the Strike 2 every turn, and once Bold has risen the Strike 5 comes. A deck of two of each and a hand of three
- * always holds a Strike 5.
+ * Its dear cards wait on its sources, never on the turn or on Bold: against the hunter of a Strike 2 and a Strike 5, a
+ * deck with no source shows the Strike 2 for twelve turns, Bold risen or not; a source drawn is laid as the next turn
+ * starts, and the Strike 5 comes.
  */
-function dearCardsWaitOnBold(deckFoe: DeckFoe): void {
+function dearCardsWaitOnSources(deckFoe: DeckFoe): void {
   const s0 = fightOf(game, testKey("two-strikes"), PLAIN_DECK, { hp: 60 });
   onFight(game, s0, (es, f, h) => {
+    plant(f, { deck: cards(strike(2).id, strike(5).id, strike(2).id, strike(5).id), hand: [], spent: [], playing: null, turn: 0, draws: 0, laid: 0 });
     for (let turn = 1; turn <= 12; turn++) {
       es.enc.turn = turn;
-      expect(deckFoe(es, f, h), `turn ${turn}, Bold never risen`).toEqual(strike(2).effect);
+      f.bold = turn % 3;
+      expect(deckFoe(es, f, h), `turn ${turn}, no source`).toEqual(strike(2).effect);
     }
-    f.bold = 1;
+    const r = rivalOf(f)!;
+    r.hand = [...r.hand, RIVAL_SOURCE];
     es.enc.turn = 13;
-    expect(deckFoe(es, f, h), "Bold risen once").toEqual(strike(5).effect);
+    expect(deckFoe(es, f, h), "a source laid").toEqual(strike(5).effect);
+    expect(rivalOf(f)!.laid).toBe(1);
   });
 }
 
-describe("the deck foe's ramp rides Bold (LN2081)", () => {
-  it("its dear cards wait on Bold, never on the turn", () => {
-    dearCardsWaitOnBold(rivalIntents);
+describe("the deck foe pays with its sources (synthesis 10, LN2081)", () => {
+  it("its dear cards wait on its sources, never on the turn or on Bold", () => {
+    dearCardsWaitOnSources(rivalIntents);
   });
 
-  it("break: a ramp on a turn count (draft-2's one more every third turn), caught by the example 'its dear cards wait on Bold'", () => {
-    dearCardsWaitOnBold(rivalIntents);
-    failsItsCheck(() => dearCardsWaitOnBold((es, s, h) => rivalPlay(es, s, h, Math.floor(es.enc.turn / 3))));
+  it("break: a ramp on a turn count (draft-2's one more every third turn), caught by the example 'its dear cards wait on its sources'", () => {
+    failsItsCheck(() => dearCardsWaitOnSources((es, s, h) => rivalPlay(es, s, h, () => Math.floor(es.enc.turn / 3))));
   });
 
-  it("in play, its Strike 5 waits while Bold stands still and comes the turn after Bold rises", () => {
+  it("break: paying with Bold's rises (round 1's deck foe), caught by the example 'its dear cards wait on its sources'", () => {
+    failsItsCheck(() => dearCardsWaitOnSources((es, s, h) => rivalPlay(es, s, h, () => s.bold)));
+  });
+
+  it("in play, a player who keeps Bold at 0 still meets its Strike 5 once it has laid a source", () => {
     let s = fightOf(rival, testKey("two-strikes"), PLAIN_DECK, { hp: 60 });
+    const seen: string[] = [];
     // No follower of hers could strike, so Bold cannot rise, whatever the turn.
-    for (let turn = 1; turn <= 4; turn++) {
-      expect(shown(rival, s), `turn ${turn}`).toBe(strike(2).id);
+    for (let turn = 1; turn <= 8; turn++) {
+      const laid = rivalOf(fallIn(rival, s))?.laid ?? 0;
+      const play = shown(rival, s)!;
+      if (play === strike(5).id) expect(laid, `turn ${turn}`).toBeGreaterThan(0);
+      seen.push(play);
       s = endTurn(rival, s, "").state;
     }
     expect(fallIn(rival, s).bold).toBe(0);
-    // A ready follower that waits: the hunter lost nothing while it could have struck, so Bold rises.
-    s = edit(rival, s, (es) => {
-      const f = join(es, fallOf(es)!, idOf("rockfish"), null, 0);
-      if (f !== null) f.isNew = false;
-    });
-    s = endTurn(rival, s, "1:w").state;
-    expect(fallIn(rival, s).bold).toBe(1);
-    expect(shown(rival, s)).toBe(strike(5).id);
+    expect(seen).toContain(strike(5).id);
   });
 });
 
 // ---- the deck, the hand, the draw ------------------------------------------------------------------------------------
 
 describe("the deck foe's deck and hand", () => {
-  it("its deck is each play its hunter's pattern lists, twice; its hand opens with three, face up", () => {
-    expect(rivalDeck(patternOf("rival-three"))).toEqual([strike(2).id, strike(4).id, eat(2).id, strike(2).id, strike(4).id, eat(2).id]);
+  it("its deck is each play its hunter's pattern lists, twice, and four sources; its hand opens with three, face up", () => {
+    expect(rivalDeck(patternOf("rival-three"))).toEqual([strike(2).id, strike(4).id, eat(2).id, strike(2).id, strike(4).id, eat(2).id, ...Array.from({ length: RIVAL.sources }, () => RIVAL_SOURCE)]);
     const s0 = fightOf(game, testKey("rival-three"), PLAIN_DECK, { hp: 60 });
     const r = onFight(game, s0, (es, f, h) => {
       rivalIntents(es, f, h);
       return rivalOf(f)!;
     });
-    expect(r.hand).toHaveLength(RIVAL.hand);
-    expect([...r.deck, ...r.hand].sort()).toEqual([...rivalDeck(patternOf("rival-three"))].sort());
+    // A source in the opening hand is laid as the first turn starts.
+    expect(r.hand.length + r.laid).toBe(RIVAL.hand);
+    expect([...r.deck, ...r.hand, ...Array.from({ length: r.laid }, () => RIVAL_SOURCE)].sort()).toEqual([...rivalDeck(patternOf("rival-three"))].sort());
   });
 
   it("a card's cost: a strike one for each smaller strike in its deck, a Grow its N, an Eat and a Call nothing", () => {
@@ -164,9 +170,8 @@ describe("the deck foe's deck and hand", () => {
   it("as each turn starts its last play is spent and it draws one; asked again in the same turn, it shows the same play", () => {
     const s0 = fightOf(game, testKey("rival-three"), PLAIN_DECK, { hp: 60 });
     onFight(game, s0, (es, f, h) => {
-      plant(f, { deck: cards(eat(2).id, strike(2).id, strike(4).id), hand: cards(strike(4).id, strike(2).id, eat(2).id), spent: [], playing: null, turn: 0, draws: 0 });
+      plant(f, { deck: cards(eat(2).id, strike(2).id, strike(4).id), hand: cards(strike(4).id, strike(2).id, eat(2).id), spent: [], playing: null, turn: 0, draws: 0, laid: 1 });
       es.enc.turn = 1;
-      f.bold = 1;
       expect(rivalIntents(es, f, h)).toEqual(strike(4).effect);
       expect(rivalIntents(es, f, h)).toEqual(strike(4).effect);
       expect(rivalOf(f)!.hand).toHaveLength(3);
@@ -180,7 +185,7 @@ describe("the deck foe's deck and hand", () => {
     });
   });
 
-  it("an empty deck takes the spent cards, and no card is lost or made over twenty turns", () => {
+  it("an empty deck takes the spent cards, a laid source stays laid, and no card is lost or made over twenty turns", () => {
     const s0 = fightOf(game, testKey("rival-three"), PLAIN_DECK, { hp: 60 });
     onFight(game, s0, (es, f, h) => {
       const whole = [...rivalDeck(patternOf("rival-three"))].sort();
@@ -190,7 +195,8 @@ describe("the deck foe's deck and hand", () => {
         f.fall = turn % 2 === 0 ? 3 : 0;
         const play = rivalIntents(es, f, h);
         const r = rivalOf(f)!;
-        expect([...r.deck, ...r.hand, ...r.spent].sort(), `turn ${turn}`).toEqual(whole);
+        expect([...r.deck, ...r.hand, ...r.spent, ...Array.from({ length: r.laid }, () => RIVAL_SOURCE)].sort(), `turn ${turn}`).toEqual(whole);
+        expect(r.hand.filter((c) => c === RIVAL_SOURCE).length + r.laid, `turn ${turn}: one source laid a turn`).toBeLessThanOrEqual(RIVAL.sources);
         if (r.playing === null) expect(play, `turn ${turn}`).toEqual(strike(2).effect);
         else expect(r.hand, `turn ${turn}`).toContain(r.playing);
       }
@@ -221,11 +227,10 @@ describe("the deck foe's play", () => {
   it("it eats while the fall holds food, and never over an empty fall", () => {
     const s0 = fightOf(game, testKey("rival-three"), PLAIN_DECK, { hp: 60 });
     const hand = cards(strike(2).id, eat(2).id, strike(4).id);
-    const playAt = (fall: number, bold: number): readonly Op[] =>
+    const playAt = (fall: number, laid: number): readonly Op[] =>
       onFight(game, s0, (es, f, h) => {
-        plant(f, { deck: [], hand: [...hand], spent: [], playing: null, turn: 0, draws: 0 });
+        plant(f, { deck: [], hand: [...hand], spent: [], playing: null, turn: 0, draws: 0, laid });
         f.fall = fall;
-        f.bold = bold;
         es.enc.turn = 1;
         return rivalIntents(es, f, h);
       });
@@ -237,7 +242,7 @@ describe("the deck foe's play", () => {
   it("with nothing it can play, it strikes its smallest strike and keeps its cards", () => {
     const s0 = fightOf(game, testKey("rival-dear"), PLAIN_DECK, { hp: 60 });
     onFight(game, s0, (es, f, h) => {
-      plant(f, { deck: cards(strike(2).id), hand: cards(strike(7).id, grow(2).id, strike(7).id), spent: [], playing: null, turn: 0, draws: 0 });
+      plant(f, { deck: cards(strike(2).id), hand: cards(strike(7).id, grow(2).id, strike(7).id), spent: [], playing: null, turn: 0, draws: 0, laid: 0 });
       es.enc.turn = 1;
       expect(rivalIntents(es, f, h)).toEqual(strike(2).effect);
       expect(rivalOf(f)!.playing).toBeNull();
@@ -248,12 +253,11 @@ describe("the deck foe's play", () => {
     });
   });
 
-  it("a Grow waits on Bold as a dear strike does", () => {
+  it("a Grow waits on its sources as a dear strike does", () => {
     const s0 = fightOf(game, testKey("rival-dear"), PLAIN_DECK, { hp: 60 });
-    const playAt = (bold: number): readonly Op[] =>
+    const playAt = (laid: number): readonly Op[] =>
       onFight(game, s0, (es, f, h) => {
-        plant(f, { deck: [], hand: cards(grow(2).id, strike(2).id), spent: [], playing: null, turn: 0, draws: 0 });
-        f.bold = bold;
+        plant(f, { deck: [], hand: cards(grow(2).id, strike(2).id), spent: [], playing: null, turn: 0, draws: 0, laid });
         es.enc.turn = 1;
         return rivalIntents(es, f, h);
       });
@@ -267,16 +271,17 @@ describe("the deck foe's play", () => {
 describe("the deck foe's hand on the screen", () => {
   it("names its cards in play order: this round's play first, then the rest as it would play them", () => {
     const s0 = fightOf(game, testKey("two-strikes"), PLAIN_DECK, { hp: 60 });
-    const handAt = (bold: number): readonly string[] =>
+    const handAt = (laid: number, more: readonly string[] = []): readonly string[] =>
       onFight(game, s0, (es, f, h) => {
-        plant(f, { deck: [], hand: cards(strike(5).id, strike(2).id, strike(5).id), spent: [], playing: null, turn: 0, draws: 0 });
-        f.bold = bold;
+        plant(f, { deck: [], hand: cards(strike(5).id, strike(2).id, strike(5).id, ...(more as ActionId[])), spent: [], playing: null, turn: 0, draws: 0, laid });
         es.enc.turn = 1;
         rivalIntents(es, f, h);
         return rivalHand(es, f, h);
       });
     expect(handAt(0)).toEqual(["Strike 2", "Strike 5", "Strike 5"]);
     expect(handAt(1)).toEqual(["Strike 5", "Strike 5", "Strike 2"]);
+    // Two sources held: one is laid as the turn starts, and the other is named last.
+    expect(handAt(0, [RIVAL_SOURCE, RIVAL_SOURCE])).toEqual(["Strike 5", "Strike 5", "Strike 2", SOURCE_NAME]);
   });
 
   it("before its first play it shows its opening hand, and asking writes nothing", () => {
@@ -291,7 +296,7 @@ describe("the deck foe's hand on the screen", () => {
     const s0 = fightOf(game, testKey("dark"), PLAIN_DECK, { hp: 60 });
     const handAt = (glowing: boolean): readonly string[] =>
       onFight(game, s0, (es, f, h) => {
-        plant(f, { deck: [], hand: cards(strike(3).id, eat(2).id), spent: [], playing: null, turn: 0, draws: 0 });
+        plant(f, { deck: [], hand: cards(strike(3).id, eat(2).id), spent: [], playing: null, turn: 0, draws: 0, laid: 0 });
         f.glowing = glowing;
         return rivalHand(es, f, h);
       });

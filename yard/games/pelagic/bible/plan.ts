@@ -39,7 +39,10 @@ export const PROMISES = [
   "The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length.",
   "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",
   "The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes.",
-  "Every offer of cards leans to the deck's colours by its stated weight and never to nothing; the shop always shows one card of a colour the deck lacks; an Unknown gives a card only for a card given up or at the cleaners' price.",
+  // The T4 fixer (2026-12-19), from 14.2's "every offer ... the shop always shows one card of a colour the deck lacks":
+  // core's shop draws its cards unweighted until the trunk's shop shelves land (LN2068a), so the promise says the offers
+  // that lean now. The shop's half (its 2, 2, 1 and the card of a missing colour, F12) is the content to set then.
+  "A fight's card offer, a hard fight's take, a prize's card and an Unknown's pick lean to the deck's colours by their stated weight and never to nothing; an Unknown gives a card only for a card given up or at the cleaners' price.",
   "Vent takes food from the fall and the hunter takes 4 for each; the Vent Keeper vents only what your side put down this turn.",
   "Shoal: +1 power for each other Shoal follower striking with it.",
   "A dark hunter's strike shows its number once the floor glows this round; nothing else is hidden.",

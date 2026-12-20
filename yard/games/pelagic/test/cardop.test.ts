@@ -4,13 +4,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cannotPlay, legalAction } from "../../../packages/core/src/index.ts";
+import { cannotPlay, cardId, legalAction } from "../../../packages/core/src/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { BASIC } from "../content/keys.ts";
 import { doClauses } from "../mechanics/fall/cardop.ts";
-import { idOf } from "../mechanics/fall/data.ts";
+import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { join } from "../mechanics/fall/floor.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
+import { fallCardWords } from "../mechanics/fall/words.ts";
+import { applySets } from "../players/forks.ts";
 import { inkOf } from "../mechanics/state.ts";
 import type { Clause, FallState, Follower } from "../mechanics/types.ts";
 import { act, endTurn, fallIn, inHand, play, read } from "./helpers/fight.ts";
@@ -201,6 +203,34 @@ describe("a card's play", () => {
     // The ink she makes at this turn's end (planted here, as the ink stand-in makes none) is counted as her next turn starts.
     s = endTurn(game, inks(3)(s)).state;
     expect(hunterHp(s)).toBe(HUNTER_HP - 3 * each);
+  });
+
+  // The T4 verifier's finding 3 and the integrator's open item 1: F7's `lasting` arm (tuning.mech.fall.inkLine) was read
+  // by no module, so the fork's two arms played the same Black Water.
+  it("F7's lasting Black Water: each turn she inks after a follower struck, the hunter takes 2 for each ink this fight, and no other turn", () => {
+    const lasting = applySets(game, { "tuning.mech.fall.inkLine": "lasting" }, "F7 lasting");
+    const hp = (g: Game, s: GameState): number => read(g, s).enc.enemies.find((e) => e.uid === 1)!.hp;
+    const rock = NAMED_CARDS["rockfish"]!.data.faces[0].body!.power;
+    const fight = (g: Game): number[] => {
+      let s = withFall(g, deal(g, HUNT.alone, [BASIC.drift, "black-water", "rockfish", "rockfish", "nip", "nip", "grouper"]), (f) => {
+        f.mana = { glow: 0, drift: 4, heat: 0, any: 0 };
+      });
+      s = play(g, s, first(g, s, "rockfish")).state;
+      s = play(g, s, first(g, s, "black-water")).state;
+      const seen = [hp(g, s)];
+      // Turn 1 ends inked (the given ink) with no striker; turn 2 strikes with no ink; turn 3 strikes and inks (the
+      // fight's second); turn 4 inks with no striker.
+      for (const p of ["1:w", "1:s", "1:s;ink", "1:w;ink"]) {
+        s = endTurn(g, s, p).state;
+        seen.push(hp(g, s));
+      }
+      return seen;
+    };
+    expect(fight(lasting)).toEqual([HUNTER_HP, HUNTER_HP, HUNTER_HP - rock, HUNTER_HP - 2 * rock - 2 * 2, HUNTER_HP - 2 * rock - 2 * 2]);
+    // The built arm: a one-shot, played at no ink, deals nothing then and nothing after.
+    expect(fight(game)).toEqual([HUNTER_HP, HUNTER_HP, HUNTER_HP - rock, HUNTER_HP - 2 * rock, HUNTER_HP - 2 * rock]);
+    // Its words under the arm say what it does and the count it grows with.
+    expect(fallCardWords(lasting, cardOf(lasting, cardId(idOf("black-water")))!, 0)).toBe("This fight, each turn you ink after a follower of yours strikes, the hunter takes 2 for each ink this fight.");
   });
 
   it("What Falls doubles the fall, put down by her; Hot Light vents one for each Shoal follower and makes the floor glow", () => {

@@ -53,8 +53,8 @@ function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && practisable(cardDef(game.content, c.card)));
 }
 
-/** Whether the Study may make a card of this def better: not Junk, and not a basic card. */
-const practisable = (def: CardDef): boolean => def.type !== "junk" && def.basic !== true;
+/** Whether the Study may make a card of this def better: not Junk, not a basic card, and not a card of one form. */
+const practisable = (def: CardDef): boolean => def.type !== "junk" && def.basic !== true && def.oneForm !== true;
 
 /** upgrade per not-yet-upgraded playable card while the Study has upgrades left to make, and finishStudy. */
 export function studyActions(game: Game, state: GameState): Action[] {

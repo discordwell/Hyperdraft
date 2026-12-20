@@ -41,8 +41,10 @@ export function faceAt(game: Game, card: FallCard, tier: number): FallFace {
 
 /** `faceAt` under a tuning already read: the face mana and the floor read at a tier. */
 export function faceOfTier(card: FallCard, tier: number, t: FallTuning): FallFace {
-  if (tier <= 0) return card.faces[0];
-  return t.practice === "forms" ? card.faces[1] : oneNumberRaised(card.faces[0]);
+  // F7's lasting arm plays the card's lasting faces (Black Water), at both tiers.
+  const faces = t.inkLine === "lasting" && card.lasting !== undefined ? card.lasting : card.faces;
+  if (tier <= 0) return faces[0];
+  return t.practice === "forms" ? faces[1] : oneNumberRaised(faces[0]);
 }
 
 /**
@@ -78,6 +80,8 @@ function raised(c: Clause): Clause | null {
       return typeof c.n === "string" ? null : { ...c, n: raisedAmount(c.n) };
     case "mana":
       return { ...c, any: c.any + 1 };
+    case "inkLine":
+      return { ...c, each: c.each + 1 };
     default:
       return null;
   }
@@ -205,7 +209,7 @@ const COUNTS = ["inks", "shoal", "fall", "putDown"];
 const KEYWORDS: readonly Keyword["kw"][] = ["shoal", "through", "gulp", "rich", "tend", "shell"];
 const STATICS: readonly Static["st"][] = ["shoalStrikers", "gulpBites", "ready", "ventFirst"];
 const WHENS: readonly Trigger["when"][] = ["joins", "dies", "eats", "turnEnd", "survives", "strikes", "shoalStrike"];
-const CLAUSES: readonly Clause["do"][] = ["damage", "pump", "fry", "daze", "feed", "sink", "eat", "double", "vent", "glow", "draw", "look", "mana", "away", "returnEaten"];
+const CLAUSES: readonly Clause["do"][] = ["damage", "pump", "fry", "daze", "feed", "sink", "eat", "double", "vent", "glow", "draw", "look", "mana", "away", "returnEaten", "inkLine"];
 const KEEPSAKES_FALL: readonly string[] = ["firstDeathFeeds", "mostHealth", "combOfLight", "firstStrikerThrough", "hollowStone", "ventMore", "shoalMore", "blot", "firstStrikerFight", "alwaysGlow", ...POOL_KEEPSAKE_KINDS];
 
 function amountFaults(a: Json | undefined, path: string): MechFault[] {
@@ -242,6 +246,8 @@ function clauseFaults(c: Json, path: string): MechFault[] {
       return c["n"] === "all" || c["n"] === "putDown" ? [] : amountFaults(c["n"], `${path}.n`);
     case "mana":
       return n("any");
+    case "inkLine":
+      return n("each");
     case "away":
       return c["draws"] === undefined ? [] : n("draws");
     case "double":
@@ -297,6 +303,11 @@ export function fallCardFaults(j: Json, path: string): MechFault[] {
   const faces = j["faces"];
   if (!Array.isArray(faces) || faces.length !== 2) return [fault(`${path}.faces`, "a card has two faces, plain and practised")];
   const out = faces.flatMap((f, i) => faceFaults(f, kind as string, `${path}.faces.${i}`));
+  const lasting = j["lasting"];
+  if (lasting !== undefined) {
+    if (!Array.isArray(lasting) || lasting.length !== 2) out.push(fault(`${path}.lasting`, "F7's lasting faces are two, plain and practised"));
+    else out.push(...lasting.flatMap((f, i) => faceFaults(f, kind as string, `${path}.lasting.${i}`)));
+  }
   if (kind === "source") {
     const s = j["source"];
     if (!isRecord(s) || !Array.isArray(s["colours"]) || s["colours"].length < 1 || s["colours"].length > 2 || !s["colours"].every((c) => (COLOURS as readonly string[]).includes(c as string)))

@@ -21,8 +21,9 @@ export const FALL_TUNING: FallTuning = {
   hunterFeed: { form: "grows", heal: 3 },
   eel: "gulp",
   inkLine: "oneShot",
-  // 11.3: a reward leans 3, 2, 1 (all of a card's colours held, some or colourless, none); the shop 2, 2, 1 with one card
-  // of a colour the deck lacks.
+  // 11.3: a reward leans 3, 2, 1 (all of a card's colours held, some or colourless, none). The shop's 2, 2, 1 with one card
+  // of a colour the deck lacks is the content to set once the trunk's shop shelves land (LN2068a): nothing reads `shop`
+  // or `missing` yet, and F12 waits in the forks job's `lacks` (bible/forks.json).
   lean: { reward: [3, 2, 1], shop: [2, 2, 1], missing: true },
   scalerPips: 2,
   stacking: "three",

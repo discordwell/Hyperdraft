@@ -33,6 +33,8 @@ function clauseScales(c: Clause): ScaleCount[] {
       return [...perOf(c.power), ...perOf(c.toughness), ...(c.eatsIfLives !== undefined && c.eatsIfLives > 0 ? [SCALE_COUNTS.food] : [])];
     case "eat":
       return [SCALE_COUNTS.food];
+    case "inkLine":
+      return [SCALE_COUNTS.inks];
     case "double":
       return [SCALE_COUNTS.fall];
     case "vent":

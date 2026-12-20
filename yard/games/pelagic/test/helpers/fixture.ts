@@ -14,6 +14,7 @@ import { game as scaffold } from "../../../../harness/scaffold/content/index.ts"
 import type { FightOpts } from "./fight.ts";
 import { edit, fightOf } from "./fight.ts";
 import { NAMED_CARDS } from "../../content/cards.ts";
+import { keepsakeCore } from "../../content/keepsakes.ts";
 import { STARTER, STATUS } from "../../content/keys.ts";
 import { cardDefOf, idOf } from "../../mechanics/fall/data.ts";
 import { fallOf } from "../../mechanics/state.ts";
@@ -128,7 +129,7 @@ const LEADS: readonly LeadDef[] = [lead("midpoint", "midpoint", HUNT.alone), lea
 
 // ---- the keepsakes (8.3), each with its rule as the pack's data and no passives -----------------------------------------
 
-const keepsake = (key: string, name: string, rarity: RelicDef["rarity"], data: KeepsakeData): RelicDef => ({ id: relicId(idOf(key)), name, rarity, passives: { triggers: [], statics: [] }, mech: data as unknown as Json });
+const keepsake = (key: string, name: string, rarity: RelicDef["rarity"], data: KeepsakeData): RelicDef => ({ id: relicId(idOf(key)), name, rarity, passives: { triggers: [], statics: [] }, mech: data as unknown as Json, ...keepsakeCore(data) });
 
 export const KEEPSAKE_RELICS: readonly RelicDef[] = [
   keepsake("glass-bottle", "Glass Bottle", "common", { [FALL]: { k: "firstDeathFeeds", n: 3 } }),

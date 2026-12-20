@@ -1,7 +1,8 @@
-// The lean (T4 unit fall-run; the architect's headers, 2026-12-19; 11.3, promise 21, F8 and F12). Every offer of cards
-// leans to the deck's colours by the tuning's weights, never to 0; the shop shows one card of a colour the deck lacks.
-// `leanWeight` is the reward roll's weight for a card (core's `offerWeight`, which the integrator wires in index.ts; absent
-// means 1); the shop's shelves are the trunk's (LN2068a), so `shopMissing` only names the colour.
+// The lean (T4 unit fall-run; the architect's headers, 2026-12-19; 11.3, promise 21, F8). A fight's card offer, a hard
+// fight's take, a prize's card and an Unknown's pick lean to the deck's colours by the tuning's weights, never to 0.
+// `leanWeight` is the reward roll's weight for a card (core's `offerWeight`, the fall's member in index.ts; core's prize
+// roll reads it) and the Unknown's pick of three's (gang.ts). The shop's lean (`lean.shop`, `lean.missing`; F12) waits for
+// the trunk's shop shelves (LN2068a): core's shop draws its cards unweighted, and nothing here reads those two yet.
 //
 // A card's weight reads the deck's sources (11.3): the first weight when they hold all of the card's colours, the second
 // when they hold some of them or the card has none, the third when they hold none. Core refuses a weight below 1, so
@@ -39,16 +40,4 @@ export function leanRank(card: FallCard | null, held: ReadonlySet<Colour>): 0 | 
 /** A card's weight in the reward roll for this run's deck: by the colours the deck's sources hold (`lean.reward`). */
 export function leanWeight(game: Game, run: RunState, card: CardId): number {
   return fallTuning(game).lean.reward[leanRank(cardOf(game, card), deckColours(game, run))];
-}
-
-/** A card's weight on the shop's shelf (`lean.shop`), gentler than a reward's: read once the trunk's shelves lean. */
-export function shopWeight(game: Game, run: RunState, card: CardId): number {
-  return fallTuning(game).lean.shop[leanRank(cardOf(game, card), deckColours(game, run))];
-}
-
-/** The colour the deck lacks that the shop shows a card of, or null when it lacks none (or `lean.missing` is off). */
-export function shopMissing(game: Game, run: RunState): Colour | null {
-  if (!fallTuning(game).lean.missing) return null;
-  const held = deckColours(game, run);
-  return COLOURS.find((c) => !held.has(c)) ?? null;
 }

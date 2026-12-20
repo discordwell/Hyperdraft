@@ -65,14 +65,22 @@ function eelGrowth(es: EncSim, s: FallState, f: Follower): number {
   return staticsOfFollower(es.game, f).some((st) => st.st === "gulpBites") ? s.putDown : 0;
 }
 
+/**
+ * This round's pump on a follower: its own (a card that picked it) and the floor's (a card that gave all her followers
+ * one, read here so a follower that joins after the card has it too; LN2017, promise 31).
+ */
+export function pumpOf(s: FallState, f: Follower): { readonly power: number; readonly toughness: number } {
+  return { power: f.pump.power + s.floorPump.power, toughness: f.pump.toughness + s.floorPump.toughness };
+}
+
 /** A follower's power now: printed, bites (+1 each, or the Pelican Eel's), this round's pump, and the statics standing now. Shoal's striking bonus is the round's (fall-round), not this. */
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {
-  return printed(es.game, f).power + f.bites * biteWorth(es, s, f) + f.pump.power + eelGrowth(es, s, f);
+  return printed(es.game, f).power + f.bites * biteWorth(es, s, f) + pumpOf(s, f).power + eelGrowth(es, s, f);
 }
 
 /** A follower's toughness now, by the same reading. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {
-  return printed(es.game, f).toughness + f.bites * biteWorth(es, s, f) + f.pump.toughness + eelGrowth(es, s, f);
+  return printed(es.game, f).toughness + f.bites * biteWorth(es, s, f) + pumpOf(s, f).toughness + eelGrowth(es, s, f);
 }
 
 /** Size (13): power plus toughness now. */

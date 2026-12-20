@@ -90,7 +90,9 @@ export type Keyword =
  * - `look`: look at the top `n` of the deck and put any on the bottom (core's scry); each is a look this turn;
  * - `mana`: add mana of any colour (Change Colour);
  * - `away`: stop the next hit on Maren this round; `draws`: and draw that many when it stops one (Jet Away practised);
- * - `returnEaten`: what it ate this fight goes back into the fall (Sea Cucumber practised, a `dies` trigger).
+ * - `returnEaten`: what it ate this fight goes back into the fall (Sea Cucumber practised, a `dies` trigger);
+ * - `inkLine`: for the rest of the fight, each turn she inks after a follower of hers struck, the hunter takes `each`
+ *   for every ink this fight, that turn's counted (F7's lasting Black Water, 14.3; the fall's turn end reads it).
  */
 export type Clause =
   | { readonly do: "damage"; readonly n: FallAmount; readonly to: "aimed" | "hunter"; readonly rich?: number; readonly chosen?: true }
@@ -107,7 +109,8 @@ export type Clause =
   | { readonly do: "look"; readonly n: number }
   | { readonly do: "mana"; readonly any: number }
   | { readonly do: "away"; readonly draws?: number }
-  | { readonly do: "returnEaten" };
+  | { readonly do: "returnEaten" }
+  | { readonly do: "inkLine"; readonly each: number };
 
 /** When a follower's own clauses fire (8.1, 11.6). `strikesWith`: only with at least that many other Shoal strikers. */
 export type Trigger =
@@ -158,6 +161,8 @@ export type FallCard = {
   readonly faces: ByTier<FallFace>;
   readonly source?: SourceData;
   readonly aim?: "foe" | "kin";
+  /** F7 `ink-line`'s other arm: the faces the card plays at under `inkLine: "lasting"` (Black Water, 14.3 F7). */
+  readonly lasting?: ByTier<FallFace>;
 };
 
 // ---- a keepsake's data: a relic's `mech` (8.3) ------------------------------------------------------------------------
@@ -254,6 +259,14 @@ export type FallState = {
   mana: ManaPool;
   /** What her side put into the fall this turn: her dead, Tend, and cards (14.4 `put-down`); emptied at the turn's end. */
   putDown: number;
+  /**
+   * This round's +power/+toughness a card gave all her followers (Light Up, Out of the Cloud). It is read where a
+   * number is used, so a follower that joins later in the round has it too (LN2017, promise 31); gone as her next turn
+   * starts.
+   */
+  floorPump: { power: number; toughness: number };
+  /** F7's lasting Black Water: the hunter takes this for each ink this fight, each turn she inks after a follower struck. */
+  inkLine: number;
   /** Times Bold has risen this fight, and the sum of its rises: the hunter's strikes are that much bigger (3.4). */
   bold: number;
   boldSum: number;
@@ -294,7 +307,7 @@ export type FallState = {
   rival?: RivalState;
 };
 
-/** F1's deck foe's cards, each the id of a play of its hunter's pattern (fall/rival.ts). */
+/** F1's deck foe's cards, each the id of a play of its hunter's pattern or a source (fall/rival.ts `RIVAL_SOURCE`). */
 export type RivalState = {
   /** The cards not yet drawn, sorted: no order is kept. */
   deck: string[];
@@ -308,6 +321,8 @@ export type RivalState = {
   turn: number;
   /** Draws so far: the counter of the next draw's roll. */
   draws: number;
+  /** Sources it has laid this fight, one a turn at most: what it can pay each turn (synthesis 10). */
+  laid: number;
 };
 
 /** An Unknown met: the act, the stop and the piece dealt there (mechanics/fall/gang.ts). */
@@ -471,7 +486,11 @@ export type FallTuning = {
   readonly lean: { readonly reward: readonly [number, number, number]; readonly shop: readonly [number, number, number]; readonly missing: boolean };
   /** F8 `colours`: the scalers' pips of their own colour (two, or one). */
   readonly scalerPips: 2 | 1;
-  /** F9 `stacking`: the looks in the pool: all three, or Whisk's alone. */
+  /**
+   * F9 `stacking`: the looks in the pool: all three, or Whisk's alone. The probes' look decks read it (players/forks.ts);
+   * the `whisk` arm also sets Feather Star's and Pick Through's rarity to `special` (bible/forks.json), so no offer deals
+   * them in a whole run.
+   */
   readonly stacking: "three" | "whisk";
   /** F10 `practice`: a practised card's form: its clause (11.6), or one number raised. */
   readonly practice: "forms" | "numbers";
@@ -479,7 +498,7 @@ export type FallTuning = {
   readonly opening: "six" | "seven" | "noDraw";
   /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
   readonly keepsPlace: "cost" | "free";
-  /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand (10; LN2081: its ramp rides Bold). */
+  /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with Bold, never a turn count). */
   readonly foe: "hunt" | "rival";
   /** Catch a fight pays, flat until the trunk's ranges land (LN2068a): plain, hard, boss. */
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };

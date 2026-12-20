@@ -86,6 +86,25 @@ describe("Pelagic's pack", () => {
     expect(Object.keys(KIT_FINDS).filter((k) => game.content.cases[fightId(k)] === undefined)).toEqual([]);
   });
 
+  // Regression (T4 fixer, the verifier's finding 6): a card in the text game's hand read "Whisk (plain) #8: When it
+  // joins, ...", and its cost showed only once it could not be paid ("[cannot play: 1 Glow short]"). The game has no
+  // energy for core's cost to say; the fall's `cardHead` says the cost, the kind and a follower's body by its name.
+  it("the text game's hand names each card's cost and kind, and a follower's body, by its name", () => {
+    const start = newRun(game, { seed: seed(3), difficulty: "regular" });
+    const obs = observe(game, start);
+    const go = parseCommand("1", actionNames(obs), obs);
+    if (!go.ok) throw new Error(go.error);
+    const r = step(game, start, go.legal.action);
+    if (!r.ok) throw new Error(r.rejected.reason);
+    const hand = renderObservation(observe(game, r.state)).split("\n").filter((l) => /^ {2}\S.* #\d+ /.test(l));
+    expect(hand.length).toBeGreaterThan(0);
+    const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} (plain) #`));
+    expect(said("Whisk")).toMatch(/ #\d+ \(1 Glow, 1\/2 follower\): When it joins/);
+    expect(said("Bosun")).toMatch(/ #\d+ \(1 mana \+ 1 Drift, 2\/3 follower\): /);
+    expect(said("Nip")).toMatch(/ #\d+ \(1 mana, trick\): 2 damage to a foe\./);
+    expect(said("Drift Source")).toMatch(/ #\d+ \(source\): Gives Drift mana\./);
+  });
+
   it("plays whole runs in the text game to their end, on both difficulties", () => {
     const results = new Set<string>();
     const screens = new Set<string>();

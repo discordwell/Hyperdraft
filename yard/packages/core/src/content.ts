@@ -60,6 +60,12 @@ type CardCommon = {
    * Study never practises it (run/fence.ts `removableAt`, run/off-duty.ts). Absent: a card as any other.
    */
   readonly basic?: true;
+  /**
+   * A card with one form, which the Study never practises: pelagic's sources beyond the basic ones have no practised
+   * form, so a Rest practised one and nothing changed (the T4 fixer, 2026-12-19; the integrator's open item 5). Absent:
+   * a card as any other.
+   */
+  readonly oneForm?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -119,6 +125,16 @@ export type RelicDef = {
    * moves. Absent: a relic the chassis words from its passives, or one whose `says` the pack writes.
    */
   readonly mech?: Json;
+  /**
+   * Max HP the relic adds as it is given, with the HP to match (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
+   * 2026-12-19: no rule of core raised a run's max HP, so the relic was worded and priced and did nothing). Absent: none.
+   */
+  readonly maxHp?: number;
+  /**
+   * The acts whose rolls may offer it: a boss's own relic at its act's boss (pelagic's Bill Chip, Broadbill's, at Act 1;
+   * the T4 fixer, 2026-12-19: each boss gave either boss's keepsake). Absent: every act.
+   */
+  readonly acts?: readonly ActNo[];
 };
 
 // ---------------------------------------------------------------------------

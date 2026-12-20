@@ -150,7 +150,13 @@ const NAMED_38: Readonly<Record<string, NamedCard>> = {
     name: "Black Water",
     rarity: "uncommon",
     line: "own",
-    data: spell(trick(cost(2), [{ do: "damage", n: { each: 3, per: "inks" }, to: "hunter" }]), trick(cost(2), [{ do: "damage", n: { each: 3, per: "inks" }, to: "hunter", chosen: true }])),
+    data: {
+      ...spell(trick(cost(2), [{ do: "damage", n: { each: 3, per: "inks" }, to: "hunter" }]), trick(cost(2), [{ do: "damage", n: { each: 3, per: "inks" }, to: "hunter", chosen: true }])),
+      // F7's other arm (14.3): lasting, 2 for each ink this fight each inked turn, only while a follower of hers struck
+      // that turn (15.3 refused it with no condition). The T4 fixer (2026-12-19): the arm was read by no module; its
+      // practised form draws a card as well, so it is played as early as the plain one and pays itself back.
+      lasting: [trick(cost(2), [{ do: "inkLine", each: 2 }]), trick(cost(2), [{ do: "inkLine", each: 2 }, { do: "draw", n: 1 }])],
+    },
   },
   "jet-away": { name: "Jet Away", rarity: "common", line: "own", data: spell(trick(cost(1), [{ do: "away" }]), trick(cost(1), [{ do: "away", draws: 1 }])) },
   "out-of-the-cloud": { name: "Out of the Cloud", rarity: "uncommon", line: "own", data: spell(trick(cost(2), [{ do: "pump", who: "all", power: { each: 1, per: "inks" }, toughness: 0 }])) },

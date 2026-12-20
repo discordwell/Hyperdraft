@@ -9,7 +9,7 @@ import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from ".
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
-import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
+import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -56,6 +56,12 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
     sim.state.run.relics.push(relic);
     sim.log.emit({ e: "relic", relic });
   });
+  // A relic that adds max HP adds it as it is given, and heals the same, so the HP missing stays as it was.
+  const more = relicDef(sim.game.content, relic).maxHp ?? 0;
+  if (more > 0) {
+    sim.state.run.maxHp += more;
+    healRun(sim, more);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -79,10 +85,10 @@ export function rewardCards(game: Game): RewardCard[] {
   return out;
 }
 
-/** Relics of these rarities the player does not own, in content order. */
+/** Relics of these rarities the player does not own, of the run's act where a relic names its acts (RelicDef.acts), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   return Object.values(game.content.relics)
-    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id))
+    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && (r.acts === undefined || r.acts.includes(run.act)))
     .map((r) => r.id);
 }
 

@@ -54,7 +54,11 @@ describe("the job", () => {
   const spec = parseSpec(forksJob(raw, "bible/forks.json").job, "forks.json");
 
   it("parses as a job spec, one chunk an arm, each on the job's dev seeds from the pool's first", () => {
-    const arms = forks.flatMap((f) => f.arms.map((a) => `${f.id}-${a.name}`));
+    // A fork the job lacks a tool for (F12, the shop's lean, until the trunk's shop shelves land; LN2068a) has no chunk:
+    // its arms would play the same game, and the job names it refused instead.
+    const lacked = forks.filter((f) => (spec.lacks ?? []).some((l) => l.part.startsWith(`F${forks.indexOf(f) + 1} ${f.id}:`)));
+    expect(lacked.map((f) => f.id)).toEqual(["shop-lean"]);
+    const arms = forks.filter((f) => !lacked.includes(f)).flatMap((f) => f.arms.map((a) => `${f.id}-${a.name}`));
     expect(spec.chunks.map((c) => c.id)).toEqual(arms);
     expect(spec.arms).toBe(arms.length);
     for (const c of spec.chunks) expect([c.from, c.to]).toEqual([0, job["seeds"]]);

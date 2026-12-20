@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameState, Json } from "../../../packages/core/src/index.ts";
-import { cardId, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { SCHEMA, cardId, contentAt, contentHash, initialRun, legalAction, legalActions, newRun, observe, relicId, rewardCards, rngKeys, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import boardWays from "../../../harness/checks/content/board-ways.check.ts";
 import mapMade from "../../../harness/checks/content/map-made.check.ts";
@@ -17,7 +17,7 @@ import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, STARTER, STOP } from "../content/keys.ts";
+import { BASIC, FIGHTS, STARTER, STOP } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
@@ -132,6 +132,12 @@ describe("the tuning in full, every fork's path present", () => {
       for (const arm of fork.arms) {
         const g = armGame(fork as never, arm as never, game);
         for (const [path, value] of Object.entries(arm.sets)) {
+          // A card's own field (F9's whisk arm takes two looks out of every offer by their rarity): the pack holds it.
+          if (path.startsWith("cards.")) {
+            expect([path, contentAt(g.content, path)]).toEqual([path, value]);
+            reached.push(path);
+            continue;
+          }
           const [, mech, module, ...rest] = path.split(".");
           expect([path, mech]).toEqual([path, "mech"]);
           const t = (module === "fall" ? fallTuning(g) : module === "ink" ? inkTuning(g) : null) as unknown as Record<string, Json> | null;
@@ -142,5 +148,61 @@ describe("the tuning in full, every fork's path present", () => {
         }
       }
     expect(reached.length).toBeGreaterThan(0);
+  });
+
+  // The T4 verifier's finding 1: Mussel Shell's "+N most health" was worded, priced and in the pool, and no rule raised
+  // Maren's most health, so a player took it and got nothing.
+  it("Mussel Shell taken raises Maren's most health by its rule's number, and her health with it", () => {
+    const shell = relicId(idOf("mussel-shell"));
+    const rule = (game.content.relics[shell]!.mech as { fall: { k: string; n: number } }).fall;
+    expect(rule.k).toBe("mostHealth");
+    const other = relicId(idOf("glass-bottle"));
+    const start = newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" });
+    start.run.hp -= 10;
+    const s: GameState = { ...start, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [shell, other] }], later: [], followUps: [], bossClosed: false } };
+    const r = step(game, s, { t: "takeRelic", relic: shell });
+    if (!r.ok) throw new Error(r.rejected.reason);
+    expect([r.state.run.maxHp, r.state.run.hp]).toEqual([s.run.maxHp + rule.n, s.run.hp + rule.n]);
+  });
+
+  // The integrator's open item 5: a source beyond the basic ones has one form (11.6 gives none a practised form), and a
+  // Rest practised it and nothing changed, against promise 27. Core's Study now skips a card of one form.
+  it("a Rest offers to practise no source: the basic ones are the setting's, and the rest have one form", () => {
+    const keys = [BASIC.glow, "reef-edge", "dim-water", "hot-seep", "rockfish", "nip"];
+    const run = initialRun(game, { seed: seed(DEV[0]!), difficulty: "regular", forced: {}, deck: keys.map((k) => ({ card: cardId(idOf(k)), upgraded: false, tier: 0 })), hp: 80, gold: 0, relics: [], flags: [] });
+    const study: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "study", left: 1 } };
+    const offered = legalActions(game, study).flatMap((l) => (l.action.t === "upgrade" ? [run.deck[l.action.card]!.card as string] : []));
+    expect(offered.sort()).toEqual([idOf("nip"), idOf("rockfish")]);
+  });
+
+  // The integrator's open item 4: a boss's keepsake was rolled from both bosses' keepsakes, so Broadbill could give the
+  // Scrap of Glim's Light. Each is its own boss's (synthesis 8.3, "Bill Chip (Broadbill's)"), offered at its act alone.
+  it("each boss gives its own keepsake: Bill Chip at Act 1's boss, the Scrap of Glim's Light at Act 2's", () => {
+    const bossOffer = (act: 1 | 2): readonly string[] => {
+      const start = newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" });
+      start.run.act = act;
+      const first = relicId(idOf("glass-bottle"));
+      const s: GameState = { ...start, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [first] }], later: [{ choice: "bossRelic", key: rngKeys.bossRelics(act) }], followUps: [], bossClosed: true } };
+      const r = step(game, s, { t: "takeRelic", relic: first });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      const screen = r.state.screen;
+      if (screen.screen !== "reward" || screen.queue[0]?.choice !== "bossRelic") throw new Error("no boss keepsake offered");
+      return screen.queue[0].options;
+    };
+    expect(bossOffer(1)).toEqual([relicId(idOf("boss-1-keepsake"))]);
+    expect(bossOffer(2)).toEqual([relicId(idOf("boss-2-keepsake"))]);
+  });
+
+  // The T4 verifier's finding 3 and the integrator's open item 1: F9's `whisk` arm was read by no module, so whole runs
+  // under it offered all three looks, as the built arm does.
+  it("F9's whisk arm leaves Whisk the pool's one look: no offer deals Feather Star or Pick Through, and the built arm does", () => {
+    const stacking = FORKS.find((f) => f.id === "stacking")!;
+    const offered = (g: typeof game): string[] => rewardCards(g).map((c) => c.id as string);
+    const looks = [idOf("feather-star"), idOf("pick-through")];
+    for (const arm of stacking.arms) {
+      const g = armGame(stacking as never, arm as never, game);
+      if (arm.name === "whisk") for (const k of looks) expect(offered(g)).not.toContain(k);
+      else for (const k of looks) expect(offered(g)).toContain(k);
+    }
   });
 });

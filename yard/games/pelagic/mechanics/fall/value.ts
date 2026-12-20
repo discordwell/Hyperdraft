@@ -24,7 +24,7 @@ import { opsIn, patternOf } from "../../../../packages/core/src/index.ts";
 import type { Clause, FallAmount, FallFace, FallState, Follower, KeepsakeRule, Keyword, Static, Trigger } from "../types.ts";
 import { FALL } from "../types.ts";
 import { cardOf, caseOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
-import { FRY_FACE, faceOfFollower, foePowerOf, staticsOfFollower, theHunter, toughnessOf } from "./floor.ts";
+import { FRY_FACE, faceOfFollower, foePowerOf, pumpOf, staticsOfFollower, theHunter, toughnessOf } from "./floor.ts";
 import { ventEach } from "./observe.ts";
 import { isKin, keywordN, strikePower } from "./round.ts";
 import { deedDone } from "./run.ts";
@@ -102,7 +102,7 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
 
   // A follower's lasting power: its strike with the whole floor striking (Shoal, Lantern Shark), this round's pump off.
   const all = s.followers;
-  const lasting = (f: Follower) => Math.max(0, strikePower(es, s, f, all) - f.pump.power);
+  const lasting = (f: Follower) => Math.max(0, strikePower(es, s, f, all) - pumpOf(s, f).power);
   const P = all.reduce((n, f) => n + lasting(f), 0);
   const turns = Math.max(1, Math.min(HORIZON, H / Math.max(1, P)));
   const perPower = HUNTER_PRICE * turns * DISC;
@@ -115,7 +115,7 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
   const fallWorth = keepers.length > 0 ? Math.max(FALL_MINE, ventEach(es) * HUNTER_PRICE * KEEPER_SHARE) : FALL_MINE;
   let followers = 0;
   for (const f of all) {
-    const tough = Math.max(0, toughnessOf(es, s, f) - f.pump.toughness);
+    const tough = Math.max(0, toughnessOf(es, s, f) - pumpOf(s, f).toughness);
     followers += lasting(f) * perPower + tough * TOUGH + BODY;
     followers += keywordN(game, f, "gulp") * GULP + keywordN(game, f, "tend") * fallWorth;
     if (keepers.includes(f)) followers += Math.min(KEEPER_FEED, tendAll) * ventEach(es) * perPower * DISC;
@@ -223,6 +223,9 @@ function clauseWorth(game: Game, c: Clause): number {
       return AWAY + (c.draws ?? 0) * DRAW;
     case "returnEaten":
       return FOOD;
+    case "inkLine":
+      // Each inked turn with a strike for the rest of the fight: the typical inks, a turn in two of them inked.
+      return c.each * INKS_TYPICAL * STRIKES * 0.5;
   }
 }
 

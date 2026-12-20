@@ -4,7 +4,8 @@ The rules T4's units built differently from `synthesis.md` in this folder, and t
 synthesis left one open or said it two ways (LN2084). Read it beside the synthesis: a rule not listed here is built as
 the synthesis says it. Written 2026-12-19 from the units' reports and the lane's code as it stood then, before the
 integrator's join; the forks unit was still at work. The integrator's join (the same day) fixed twelve of the faults
-listed last and changed the rows it touched; the last section lists what stays open.
+listed last and changed the rows it touched. The fixer after the verifier (the same day) fixed six more and the
+verifier's findings, and changed the rows they touched; the last section lists what stays open.
 
 Each row names the synthesis section, what is built, the unit that built it and its file. A bare path is under
 `yard/games/pelagic/`; a core path starts `yard/packages/core/`. The kinds:
@@ -32,6 +33,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 |---|---|---|---|---|
 | The kin's block rule (3.3) | A kin blocks one striker and a striker meets one kin. A kin that can kill several picks the biggest by size, a tie going to the first to join. Blocks are read before End turn and before any Gulp grows a striker. | settled | fall-round | `mechanics/fall/round.ts` (`kinBlocks`) |
 | A Glow source glows the floor (3.2 step 4) | A basic Glow source glows the floor the round it is laid. Reef Edge glows the next round only. The seams that give Glow (Dim Water, Warm Shallows) never glow. The rule line `glow` still says every Glow source glows. | differs | pool, fall-words | `content/pool.ts`, `mechanics/fall/words.ts` |
+| "This round, your followers" (LN2017, promise 31) | A pump to all her followers this round (Light Up, Out of the Cloud) is the floor's (`FallState.floorPump`), read where power and toughness are read, so a follower that joins later that round has it too. A pump to one picked follower stays on it. | settled | fixer | `mechanics/fall/cardop.ts`, `mechanics/fall/floor.ts` (`pumpOf`) |
 | A Glow card glows the floor (3.2 step 4) | A card with a Glow pip in its cost glows the floor as it is played. | settled | fall-play | `mechanics/fall/cardop.ts` |
 | Seams (11.4) | A seam gives one mana of either colour and rests when spent. `pay` picks each seam's colour for the whole cost at once. A seam comes in rested, so it gives nothing the turn it is laid. | settled | fall-play, pool | `mechanics/fall/mana.ts`, `content/pool.ts` |
 | Looks (8.1) | Inside a card's play a look is core's scry, and the clauses after it wait for her answer. Outside a play (Whisk practised looks as it eats) the look waits until her next turn starts. The cards a look lets go go to the bottom of the deck. | settled | fall-play | `mechanics/fall/cardop.ts` |
@@ -84,9 +86,11 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | The 18 cards T4 writes (11.4) | Six sources beyond the basic (Reef Edge, Drop-off, Hot Seep and three seams), nine followers and three tricks. 11.4's words say three sources; its arithmetic gives six. Each colour holds 8 followers, 4 tricks and 2 sources, and 8 common, 4 uncommon and 2 rare. | differs | architect, pool | `content/keys.ts`, `content/pool.ts` |
 | The seams' colour (11.4) | Each seam is counted in one colour: Dim Water in Glow, Warm Silt in Drift, Warm Shallows in Heat. | settled | pool | `content/pool.ts` |
 | Drift's curve (11.4) | Drift's followers cost 1, 2, 2, 2, 2, 3, 4 and 4, not two at each cost: the named six already put four at cost 2. | differs | pool | `content/pool.ts`, `content/cards.ts` |
-| Practice for sources (11.6) | A source beyond the basic has no practised form: both faces are the same, since a source's data is the card's, not a face's. | settled | pool | `content/pool.ts` |
+| Practice for sources (11.6) | A source beyond the basic has no practised form: both faces are the same, since a source's data is the card's, not a face's. It is marked core's `oneForm`, so no Rest offers to practise it. | settled | pool, fixer | `content/pool.ts`, `content/index.ts`, `yard/packages/core/src/run/off-duty.ts` |
 | The 31 practised forms 11.6 leaves open | Each adds a clause, a keyword or a trigger, and none raises a number. Feather Star's is Tend 1, not a second look (F9 keeps three looks). Pick Through's adds a mana. Hot Plume's puts 1 into the fall, then vents the whole fall. | settled | pool | `content/pool.ts` |
 | The ten new keepsakes (8.3) | Cracked Jar, Picked Bones, Bright Pebble, Pearl Shell, Jawbone, Sea Glass, Crab Claw, Cuttlebone, Sunken Log, Pumice. Each is a new rule kind of the fall, read at one place the fall already has. Pearl Shell serves a second colour. The pool of twenty is 6 common, 8 uncommon and 6 rare. | settled | pool | `content/keepsakes.ts` |
+| Mussel Shell (8.3) | Its most health is core's relic `maxHp`, added as it is given (core `giveRelic`, the one path rewards and the shop take), with the health to match. | settled | fixer | `content/keepsakes.ts` (`keepsakeCore`), `yard/packages/core/src/run/rewards.ts` |
+| The boss keepsakes (draft-2) | Each boss gives its own: Bill Chip at Act 1's boss (Broadbill), the Scrap of Glim's Light at Act 2's (Auntie Glim), by core's relic `acts`. | settled | fixer | `content/keepsakes.ts`, `yard/packages/core/src/run/rewards.ts` (`relicPool`) |
 | Cuttlebone | "When you ink, Vent 1": read at the fall's turn end, from her ink flag or the given first ink. | settled | pool | `content/keepsakes.ts` |
 | F8's one-pip arm | A colour with two or more pips in a cost keeps one pip, and the generic part grows to keep the mana value. | settled | fall-play | `mechanics/fall/mana.ts` (`costOf`) |
 | F10's numbers arm | A follower's power +1; a trick's first number +1. | settled | fall-play | `mechanics/fall/data.ts` |
@@ -102,8 +106,8 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Hunters' numbers | Section 9's shark as written (24 health). Every other hunter's health is its T3 simulation case's at 0.8, and a hunter's power is the mean of its strikes, rounded. | settled | hunts | `content/foes.ts` |
 | Roles | Plain hunters and every kin are `regular`, hard hunters `elite`, bosses `boss`. Core's Hard health rule reads only the last two. | settled | hunts | `content/foes.ts` |
 | Carmine's ring (10) | One kind of squid stands in five fights: 2/2, showing Eat 2, Strike 2, Guard. The ring eats first, as 10 asks, but strikes 2, not 3. | differs | hunts | `content/foes.ts` |
-| The deck foe's deck (10, F1) | Its hunter's own plays, each twice, not twelve followers. A hand of three face up, kept in `FallState.rival` and shown in the fall's view and the text game ("The hunter's hand: ..."); one draw a turn from turn 2. The deck's order is not saved: each draw is rolled from the run's seed as it is made. | differs | rival, integrator | `mechanics/fall/rival.ts`, `mechanics/fall/observe.ts` |
-| The deck foe's mana (10, LN2081) | What it can pay is Bold's rises this fight, from 0. It has no sources. | differs | rival | `mechanics/fall/rival.ts` (`rivalMana`) |
+| The deck foe's deck (10, F1) | Its hunter's own plays, each twice, and four sources, not twelve followers. A hand of three face up, kept in `FallState.rival` and shown in the fall's view and the text game ("The hunter's hand: ..."); one draw a turn from turn 2. The deck's order is not saved: each draw is rolled from the run's seed as it is made. | differs | rival, integrator | `mechanics/fall/rival.ts`, `mechanics/fall/observe.ts` |
+| The deck foe's mana (10, LN2081) | One for each source it has laid; it lays at most one a turn from its hand, as it draws. Bold still adds to its strikes, as to the hunt's. The fall's view and the text game show its sources laid. | settled | rival, fixer | `mechanics/fall/rival.ts` (`rivalMana`), `mechanics/fall/observe.ts` |
 | The deck foe's play | One play a turn. A strike costs one for each smaller strike in its deck, a Grow N costs N, the rest cost 0. It plays an Eat while the fall holds food, else the dearest card it can pay for; with nothing payable it strikes its smallest. | settled | rival | `mechanics/fall/rival.ts` |
 
 ## Between fights (11, 12)
@@ -113,7 +117,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Catch (11.5) | Flat until the trunk's ranges land (LN2068a): 15 a fight, 30 a hard fight, 100 a boss. | differs | architect, pack | `mechanics/fall/tuning.ts`, `content/index.ts` |
 | Prices (11.5) | The middles of the ranges: cards 50, 75 and 150; keepsakes 150, 250 and 300; the clean-out 75, and 25 more each time. The pack checked the ranges on the reference game's wiki (LN2063e): three of 11.5's upper ends are one low, and the wiki gives 83 for an uncommon card and 158 and 263 for a common and an uncommon keepsake. | differs | pack | `content/index.ts` |
 | A fight's card offer (draft-2 11.1) | Three cards. A plain fight's are common 60%, uncommon 37%, rare 3%; a hard fight's are uncommon 80%, rare 20%, with one keepsake beside them. | settled | pack | `content/index.ts` (`offerOdds`) |
-| The shop (11.5) | One shelf: five cards, three keepsakes and the clean-out. Its cards are core's, unweighted. 11.5's seven cards (by the shop's lean, one of a missing colour, one of Maren's own) wait for the trunk's second shelf; `shopWeight` and `shopMissing` are built and nothing reads them. | differs | pack, fall-run | `content/index.ts`, `mechanics/fall/lean.ts` |
+| The shop (11.5) | One shelf: five cards, three keepsakes and the clean-out. Its cards are core's, unweighted. 11.5's seven cards (by the shop's lean, one of a missing colour, one of Maren's own) wait for the trunk's shelves (LN2068a). The fall builds no shop weight, promise 21 names only the offers that lean, and F12 waits in the job's `lacks`. | differs | pack, fixer | `content/index.ts`, `bible/plan.ts`, `bible/forks.json` |
 | A deed's pay (12) | 10 catch each, paid as a won fight closes. | settled | architect, fall-run | `mechanics/fall/tuning.ts`, `mechanics/fall/run.ts` |
 | Where the deeds are read (12) | Bring everyone through and Don't get touched in every fight; Win in a crowd only in the Blue Shark's. Glim's fight reads Don't get touched alone (Whisk is gone there; draft-2 had Bosun alone). Carmine's reads none: his fight ends the run. | differs | hunts | `content/fights.ts` |
 | The map's `once` (draft-2 11.1) | Not set: an act holds three plain fights, so a road may meet one twice. | differs | pack | `content/map.ts` |
@@ -136,7 +140,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 |---|---|---|---|---|
 | Where the terms live (13) | `content/terms.ts`, not `wiki/terms.ts`, which is the words lane's. Asks `T4-terms` and `T4-terms-reading` move them. | differs | architect, fall-words | `content/terms.ts` |
 | An intent and an order of one word (13) | Two rows, the intent first, so a capitalised Strike, Guard or Eat is the intent's. | settled | fall-words | `content/terms.ts` |
-| A card's words (8.1) | Its rules alone; cost, kind and body are its face's data. A follower with no rule says its body ("A 2/3 follower."). | settled | fall-words | `mechanics/fall/words.ts` |
+| A card's words (8.1) | Its rules alone; cost, kind and body are its face's data. A follower with no rule says its body ("A 2/3 follower."). The text game says the cost, the kind and a follower's body beside the name ("1 mana + 1 Drift, 2/3 follower"), from the module's `cardHead`, since the game has no energy for core's cost. | settled | fall-words, fixer | `mechanics/fall/words.ts` (`fallCardHead`), `yard/packages/core/src/observe.ts`, `yard/packages/protocol/src/text.ts` |
 | Tier words | "plain" and "practised". | settled | fall-words | `mechanics/fall/words.ts` |
 | The redeal's words (3.2) | "at no cost", since "free" is the term for a follower set to guard nothing (LN450). | settled | fall-words | `mechanics/fall/words.ts` |
 
@@ -144,24 +148,22 @@ Each row names the synthesis section, what is built, the unit that built it and 
 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
-| The promises (14.2) | 31: the thirty, and promise 31 from LN2017 (a lasting rule is read where it is used, never stamped as a body joins). | differs | architect | `bible/plan.ts` |
+| The promises (14.2) | 31: the thirty, and promise 31 from LN2017 (a lasting rule is read where it is used, never stamped as a body joins). Promise 21 names the offers that lean (a fight's, a hard fight's take, a prize's card, an Unknown's pick), not the shop, whose shelves are the trunk's (LN2068a). | differs | architect, fixer | `bible/plan.ts` |
 | Core mechanics (14.1, 14.4) | Mana and the fall. The inks count and Bold name none (LN2078); 14.1 named ink. | differs | architect, fall-value, ink | `mechanics/fall/counts.ts`, `mechanics/ink/observe.ts` |
 | Put down by you this turn (14.4) | Raised by a card only, not by the turn: the round puts down her dead and her Tend after any step could read it, then empties it. It claims `out` at the turn's end beside `hurts`. | differs | fall-value | `mechanics/fall/counts.ts` |
 | The fall's count (14.4) | It claims `play` and `objective` at the turn's end beside 14.4's `hurts` and `count`. | differs | fall-value | `mechanics/fall/counts.ts` |
 | The mana count (14.4) | The pool plus each ready seam, during her turn only. | settled | fall-value | `mechanics/fall/counts.ts` (`manaNow`) |
 | F3 and F13 (14.3, LN2073) | F3 gains the measure "share of quiet turns bitten". F13 gains a `byRule` arm: the payload holds no Bite, and on a turn Bold would rise the game bites at the first price while her health is above it, and Bold does not rise. | differs | architect, fall-round | `bible/forks.json`, `mechanics/fall/round.ts` |
+| F7's `lasting` arm (14.3) | Black Water's lasting form: "this fight, each turn you ink after a follower of yours strikes, the hunter takes 2 for each ink this fight"; practised, it draws one too. A clause of its own (`inkLine`), read at the fall's turn end. | settled | fixer | `content/cards.ts`, `mechanics/fall/round.ts` |
+| F9's `whisk` arm (14.3) | Feather Star and Pick Through take core's `special` rarity under the arm, so no offer deals them and Whisk is the pool's one look. | settled | fixer | `bible/forks.json` |
 | The fall's `value` (6.1) | The T3 leaf, with the hunt's printed strikes over the turns it has left added, so a sooner kill is worth more. A won fight is worth its deeds done, at their catch. | settled | fall-value | `mechanics/fall/value.ts` |
 
 ## Faults still open after the join
 
 | What | Unit that found it | File |
 |---|---|---|
-| Core rolls a boss's keepsake from both boss keepsakes, so Broadbill can give the Scrap of Glim's Light; draft-2 gives each boss its own. | pack | `content/keepsakes.ts`, `content/fights.ts` |
-| Mussel Shell's +6 most health is applied by no code: core has no relic rule that raises the run's most health. | fall-value, pool | `content/keepsakes.ts`, `yard/packages/core/src/ops.ts` |
-| F7's `lasting` arm and F9's `whisk` arm are read by no module, so in whole runs both play the built arm. | forks | `mechanics/fall/tuning.ts` |
 | The contract's keys hold hyphens, which core's ids refuse; `idOf` turns them into underscores wherever an id is made. | fall-play | `content/keys.ts`, `mechanics/fall/data.ts` |
-| A source beyond the basic can be practised at a Rest, and nothing changes. | pool | `yard/packages/core/src/run/off-duty.ts`, `mechanics/fall/data.ts` |
-| The text game's card head shows no cost, kind or body: core gives no cost without energy, and a card's words carry none. | fall-words | `mechanics/fall/words.ts`, `yard/packages/protocol/src/text.ts` |
+| Three words mean two things each (LN450): "bite" is food eaten and Maren's Bite; "rest" is Rested and the Rest stop; "Glow" is the colour and the floor that glows. | verifier | `content/terms.ts`, `mechanics/fall/words.ts` |
 | Not built: a way that starts a fight at once, a way that gives a tip (asks `T3-ways`, `T3-page`), and the den's keepsake choice. The two tipped hard fights (a1-biggest, a2-red) stand as plain hard stops. | fall-run, pack | `mechanics/fall/gang.ts`, `content/map.ts` |
 
 Fixed in the join: the ten keepsakes' wiring; the kin's bite with no health event; `offerWeight` and `settings` in the
@@ -169,3 +171,7 @@ fall's member map; the kit of nine; the kit's `joins` triggers; the late deserte
 get touched (`FallState.touched`); the typed `read` of a named turn; the inks count's claims (`costs` at the turn's end,
 `hand` at the next turn's start); the ink weighed before the Bite and `flagsOpen`'s given ink (`inkGiven`); the deck
 foe's state and hand in `FallState` and `FallView`; the Unknowns' state in `FallRun` and amounts in `FallTuning`.
+
+Fixed by the fixer: the "this round" pumps (LN2017); Mussel Shell; the boss keepsakes; F7's and F9's arms; the deck
+foe's sources; a source's practice; the text game's card head; and sixteen rules a break once left standing, each now
+held by a test (`test/rules.test.ts`).

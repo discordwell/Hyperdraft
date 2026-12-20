@@ -29,6 +29,8 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     laid: false,
     mana: { glow: 0, drift: 0, heat: 0, any: 0 },
     putDown: 0,
+    floorPump: { power: 0, toughness: 0 },
+    inkLine: 0,
     bold: 0,
     boldSum: 0,
     grown: {},
