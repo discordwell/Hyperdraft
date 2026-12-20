@@ -220,9 +220,11 @@ export const stageWordsInk = (_place: Place): string | undefined => undefined;
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place }) {
+  const phone = useForm() === "phone";
   return (
     <div data-head-of={props.figure} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
-      <IntentRow figure={props.figure} intent={props.intent} u={1} />
+      {/* On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20). */}
+      <IntentRow figure={props.figure} intent={props.intent} u={1} {...(phone ? { style: { gap: 0 } } : {})} />
     </div>
   );
 }

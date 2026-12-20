@@ -18,7 +18,7 @@ import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.t
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_H, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -135,8 +135,10 @@ describe("the fight on a phone", () => {
               for (const f of [...l.figures, ...l.told]) expect(f.feet.y - f.height, `${at(s)} ${f.id}'s head`).toBeGreaterThanOrEqual(BAR_H);
               // A foe's intent over its head stands under the bar too; with Names on its chip is a finger tall, its name in
               // it (the shell's `chipRoom`). Regression (delve-merge, 2026-12-20): with Names on the chips stood 14 px into
-              // the bar at 750 by 340, a foe's "Hidden" over the deck's button.
-              for (const f of l.figures.slice(1)) expect(f.intent.y - (names ? TAP : INTENT_H), `${at(s)} ${f.id}'s intent, Names ${names}`).toBeGreaterThanOrEqual(BAR_H);
+              // the bar at 750 by 340, a foe's "Hidden" over the deck's button. Without Names its chip is pressed a tap high
+              // round its ink: that press stands under the bar too (the phone checks, 2026-12-20: a tall foe's chip took the
+              // foot of the act's and the deck's presses from a finger).
+              for (const f of l.figures.slice(1)) expect(f.intent.y - (names ? TAP : INTENT_PRESS_TOP), `${at(s)} ${f.id}'s intent, Names ${names}`).toBeGreaterThanOrEqual(BAR_H);
               for (const f of l.told) expect(f.feet.x >= l.rim.x && f.feet.x <= l.rim.x + l.rim.w, `${at(s)} ${f.id} in the rim`).toBe(true);
               // Wren stands where her hit pose has room behind her.
               const hero = l.figures[0]!;
