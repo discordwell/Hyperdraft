@@ -3316,3 +3316,38 @@ where briefs disagree.
   2026-12-12.
 - **Pools:** about 100 reward cards and 50 to 60 relics. A run shows 25 to 35
   relics, so a pool of 30 would show nearly all of it every time.
+
+### 5.61 Where work runs once the connection is good; a newer playable build is hosted (2026-12-20)
+
+> okay; we have stable internet now, you can use this machine as a
+> controller. Do we need all 3 coordinators? can we put more work on a
+> single boat machine or buy smaller ones?
+>
+> In general I don't want you to stop workflows in a scenario like this,
+> where we're going from unstable->stable. When going stable->unstable
+> time is more important; instead let them complete and, once done, move
+> more of the work to our persistent build server and local machine
+
+> basically we should be using boat when load is spiking and we're
+> struggling to run everything locally, or when we have spotty
+> connections.
+
+> maybe boat phones and wiki is fine. IDK what the best practice is here!
+
+> when we have this scenario, [a status row: the hosted King Below is
+> `a87f8dc1b`, boat has a newer playable build] we should just host the
+> damn thing
+
+Said about 06:30 UTC, to a status report.
+
+- **Boat is for load spikes and poor connections.** Otherwise work runs
+  from the Mac as controller, with heavy jobs on the build server.
+- **Going from a poor connection to a good one, nothing is stopped.**
+  Each boat coordinator finishes what runs, reaches a handover point,
+  and its machine is parked. Going the other way, time matters more.
+- **The kit's machine (phones, the wiki in the game) carries on to the
+  end of its queue**; the gameplay coordinator hands over at the end of
+  A4 for the Beast and The King Below, Pelagic's at stop 1.
+- **A hosted game with a newer playable build is hosted at once.** The
+  browser check runs beside it, not before it. Done the same hour for
+  The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).

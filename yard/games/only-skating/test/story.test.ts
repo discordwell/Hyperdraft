@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
-import { page, parties, story, tips } from "../bible/story.ts";
+import { gods, page, parties, story, tips } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { GIFT_NAME } from "../mechanics/debt/hub.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
@@ -57,12 +57,28 @@ describe("the story's names", () => {
     expect(bibleKeys().filter((k) => wordsOf(k).some((w) => names.includes(w)))).toEqual([]);
   });
 
-  // LN282 (the T2 referee's finding 8): a string path is a key too. The dark gods' ten carry a word of their cast name
+  // LN282 (the T2 referee's finding 8): a string path is a key too. The dark gods' own carry a word of their cast name
   // until the lane that owns the debt renames them with the lookup that reads one (ask T7-story-ids): empty this then.
-  const AWAITING_T7_STORY_IDS = ["gods/let-off", ...[1, 2, 3].flatMap((a) => ["offer", "taken", "refused"].map((k) => `gods/${k}/act-${a}`))];
-  it("gives no string path a word of the title or of a name, but the ten awaiting ask T7-story-ids", () => {
+  // Round 4 (LN624): an offer and its refusal are keyed by act, whose god says them, and a blessing taken by its god's
+  // kind of trick.
+  const KINDS = ["spin", "grind", "flip", "hands"];
+  const AWAITING_T7_STORY_IDS = ["gods/let-off", "gods/seen", ...KINDS.map((k) => `gods/taken/${k}`), ...[1, 2, 3, 4].flatMap((a) => [`gods/offer/act-${a}`, `gods/refused/act-${a}`])];
+  it("gives no string path a word of the title or of a name, but the gods' own awaiting ask T7-story-ids", () => {
     const offenders = strings.map((s) => s.path).filter((p) => wordsOf(p).some((w) => title.includes(w) || names.includes(w)));
     expect([...offenders].sort()).toEqual([...AWAITING_T7_STORY_IDS].sort());
+  });
+
+  // T2 r4's referee, finding 7: the secret ending's control was keyed `fight/skate-with`, its own words, which are still
+  // open (synthesis 15). A path names a role, so the words change in one place. The page's key and End turn are the
+  // reference's own words for their roles, and say what they are.
+  it("keys no string by its own words, but the page's key and End turn", () => {
+    const slug = (t: string) => wordsOf(t).join("-");
+    const ownWords = strings.filter((s) => !s.path.startsWith("page/key/") && s.path !== "fight/end-turn").filter((s) => {
+      const last = s.path.split("/").at(-1)!;
+      const said = slug(s.text);
+      return said.length > 0 && (said === last || said.startsWith(`${last}-`) || last.startsWith(`${said}-`));
+    });
+    expect(ownWords.map((s) => s.path)).toEqual([]);
   });
 
   // LN282 (finding 8): the helper that put the hook's object in every scene was named for the object itself.
@@ -136,6 +152,28 @@ describe("the Cook's name", () => {
   });
 });
 
+// LN358: every name a later stage adds is searched against existing works with names.py, and judged.
+describe("the names searched against other works", () => {
+  const taken = (name: string) => searched.searched.find((r) => r.name === name)?.taken ?? "";
+
+  // T2 r4's referee, finding 9: the owner's "4x4" and "8x4" had no searched row, and the gate's check reads the bible's
+  // `name` and `title` strings only (ask T2-names-strings). Every feat the screen names is searched and judged.
+  it("hold every feat the screen names", () => {
+    const feats = strings.filter((s) => s.path.startsWith("feat/")).map((s) => s.text);
+    expect(feats.length).toBeGreaterThan(0);
+    expect(feats.filter((f) => taken(f) === "")).toEqual([]);
+  });
+
+  // The same finding: the research's list called the Lantern Men "not offered", and the hand-off offers them to T3.
+  it("call nothing not offered that the hand-off to the later stages offers", () => {
+    const handOff = synthesis.slice(synthesis.indexOf("## 12."), synthesis.indexOf("## 13."));
+    expect(handOff.length).toBeGreaterThan(0);
+    const bare = (n: string) => n.replace(/^(the|a|an) /i, "");
+    const offered = searched.searched.filter((r) => r.taken.startsWith("not offered") && handOff.includes(bare(r.name)));
+    expect(offered.map((r) => r.name)).toEqual([]);
+  });
+});
+
 // LN282 (the T2 referee's findings 5 and 6): the lines read aloud and said again, each where it stood; then the two kinds
 // of fault they were, held on every line.
 describe("the lines said again at T7", () => {
@@ -152,9 +190,17 @@ describe("the lines said again at T7", () => {
       expect(sceneSays(key)).not.toContain(old);
     });
 
-  it("give the gods' offer at Act 1's Rests a stair it can point at", () => {
-    const offer = strings.find((s) => s.path === "gods/offer/act-1")!.text;
-    expect(offer).not.toMatch(/\bthose (stairs|steps)\b/);
+  // An offer is said at every Rest of its act and at the stash, so none points at a place she may not be standing in.
+  it("give no offer of the gods a place to point at, and one offer to each of the four acts", () => {
+    const offers = strings.filter((s) => s.path.startsWith("gods/offer/"));
+    expect(offers.map((s) => s.path)).toEqual([1, 2, 3, 4].map((a) => `gods/offer/act-${a}`));
+    expect(offers.filter((s) => /\b(those|these|that|this) (stairs?|steps?|trench|dome|pool|city)\b/.test(s.text))).toEqual([]);
+  });
+
+  // LN577: the bargain reads as sinister in its words. No offer names a price, as a shop does.
+  it("name no price in an offer of the gods", () => {
+    const terms = /\b(pay|price|cost|owe|later|debt)\b/i;
+    expect(strings.filter((s) => s.path.startsWith("gods/offer/") && terms.test(s.text)).map((s) => s.path)).toEqual([]);
   });
 
   it("count no coin in a line: the bar counts it", () => {
@@ -209,9 +255,15 @@ describe("the lines written again in round 2 (LN494)", () => {
     expect(FAULTED.filter((f) => low.some((t) => t.includes(f.toLowerCase())))).toEqual([]);
   });
 
-  it("says less than the build did (WORDS rule 5)", () => {
-    expect(told.length).toBeLessThan(BUILD.lines * 0.85);
-    expect(told.reduce((n, t) => n + words(t), 0)).toBeLessThan(BUILD.words * 0.8);
+  // The build told three acts. Round 4 adds the owner's fourth (LN613), a Rest and a park, so the three acts are held
+  // to the build with every string, and the fourth to being the shortest act, with both its endings counted.
+  it("says less than the build did in its three acts, and least in the fourth (WORDS rule 5)", () => {
+    const toldIn = (act: number) => story.scenes.filter((s) => s.act === act).flatMap((s) => linesOf(s).map((l) => l.text)).filter((t) => t !== "");
+    const three = [...[1, 2, 3].flatMap(toldIn), ...strings.filter((t) => t.story).map((t) => t.text)];
+    expect(three.length).toBeLessThan(BUILD.lines * 0.85);
+    expect(three.reduce((n, t) => n + words(t), 0)).toBeLessThan(BUILD.words * 0.8);
+    expect(toldIn(4).length).toBeLessThan(Math.min(...[1, 2, 3].map((a) => toldIn(a).length)));
+    expect(told.length).toBeLessThan(BUILD.lines);
   });
 
   // A retort after every fight is a sting on every line: most ways out are pictures, and Scuff has the last word after few.
@@ -380,10 +432,15 @@ describe("the owner's words", () => {
     expect([...allLines.map((l) => l.text), ...strings.map((s) => s.text)].filter(givesTheOneWay)).toEqual([]);
   });
 
-  it("states the way out at the first home, before she can owe, as the class of Ultimates (LN509)", () => {
+  // T2 r4's referee, finding 3: the fact told round 3's rule, an Ultimate alone. LN611: Act 1 also takes a Hat Trick, and
+  // the feat grows by act. The feats are named by the screen's own words, so a rename there is read here.
+  it("states the way out at the first home, before she can owe, as Act 1's feats, and that it grows (LN509, LN611)", () => {
     const home = story.scenes.find((s) => s.act === 1 && s.slot === "office")!;
     expect(home.states).toContain("price.later");
-    expect(story.facts.find((f) => f.id === "price.later")!.says).toMatch(/\bUltimate\b/);
+    const says = story.facts.find((f) => f.id === "price.later")!.says;
+    const feat = (path: string) => strings.find((s) => s.path === path)!.text;
+    for (const path of ["feat/four-of-a-kind", "feat/three-kinds"]) expect(says).toContain(feat(path));
+    expect(says).toMatch(/\bmore\b/);
   });
 
   it("has the Levy say booty in earnest, in the call (LN259)", () => {
@@ -394,6 +451,47 @@ describe("the owner's words", () => {
   it("has the mentor say it never ends well, in the intro (LN262)", () => {
     const intro = story.scenes.find((s) => s.slot === "intro")!;
     expect(intro.lines!.some((l) => l.by === "mentor" && l.text.includes("It never ends well."))).toBe(true);
+  });
+
+  // T2 r4's referee, finding 5: LN612 is an owner's number, kept, and had no dated comment. Each owner's row the bible
+  // builds as given carries one, starting a comment of the bible's source.
+  const BUILT_AS_GIVEN = ["LN258", "LN259", "LN262", "LN264", "LN535", "LN580", "LN611", "LN612", "LN621", "LN622"];
+  it("carries a dated comment for each owner's row it builds as given", () => {
+    const src = readFileSync(new URL("../bible/story.ts", import.meta.url), "utf8");
+    const dated = (row: string) => new RegExp(`//\\s+\\d{4}-\\d{2}-\\d{2}, (LN\\d+ and )?${row}\\b`).test(src);
+    expect(BUILT_AS_GIVEN.filter((row) => !dated(row))).toEqual([]);
+  });
+});
+
+// LN624: each kind of trick is one god's. T2 r4's referee, finding 1: no screen every run sees gave a god's name with its
+// kind, so a run could end without a player learning that spin is the Carver's.
+describe("the gods' names", () => {
+  const kindWord = (k: string) => new RegExp(`\\b${k}\\b`, "i");
+  const mark = (screen: string) => screens.marks.find((m) => m.screen === screen)?.why ?? "";
+
+  it("are written beside their kinds' signs in the intro's third picture, which every run sees", () => {
+    const intro = story.scenes.find((s) => s.slot === "intro")!;
+    const named = intro.lines!.find((l) => Object.values(gods).every((g) => (l.when ?? "").includes(g.name)));
+    expect(named, "a picture of the intro that names all four").toBeDefined();
+    // Each name in one clause with its own kind.
+    const clauses = (named!.when ?? "").split(/[,:;]\s*/);
+    for (const [kind, g] of Object.entries(gods)) expect(clauses.some((c) => c.includes(g.name) && kindWord(kind).test(c)), g.name).toBe(true);
+  });
+
+  it("are shown on a blessing wherever the screen list offers one, and on a Rest's blot", () => {
+    for (const screen of ["Neow (run start)", "Rest site"]) expect(mark(screen), screen).toMatch(/\bshows its own god's name and sign\b/);
+    expect(mark("Rest site")).toMatch(/\bblot\b[^.]*\bthe act's god's sign\b[^.]*\bname\b/);
+  });
+
+  // T2 r4's referee, finding 2: two marks of the screen list said each blessing speaks in its own god's voice, where the
+  // bible's strings key an offer by act, whose god makes it, and a blessing taken by its own god's kind.
+  it("give one rule for who speaks at an offer, in the screen list as in the strings: the act's god makes it", () => {
+    for (const screen of ["Neow (run start)", "Rest site"]) {
+      expect(mark(screen), screen).toMatch(/\bthe act's god makes the offer\b/);
+      expect(mark(screen), screen).not.toMatch(/\bown god's voice\b|\bwhose blessing it is makes\b/);
+    }
+    expect(strings.filter((s) => s.path.startsWith("gods/offer/")).map((s) => s.path)).toEqual([1, 2, 3, 4].map((a) => `gods/offer/act-${a}`));
+    expect(strings.filter((s) => s.path.startsWith("gods/taken/")).map((s) => s.path.split("/").at(-1)).sort()).toEqual(Object.keys(gods).sort());
   });
 });
 
@@ -423,11 +521,32 @@ describe("the names that belong to another game", () => {
 
 // LN261: the collector is met in every act by what he and his servants do to the ground, and is the last boss.
 describe("the three bosses and the villain behind them", () => {
-  it("are three people, none of them the villain, and the villain is never fought", () => {
+  // Round 4 (LN613, LN620): the villain is fought, once, as the last act's boss, with the thing the gods keep in her.
+  it("are three people and then the villain herself, who is fought in the last act and nowhere else", () => {
     const bosses = story.spine.bosses.map((b) => b.boss);
-    expect(bosses).toEqual(["boss-1", "boss-2", "boss-3"]);
-    expect(bosses).not.toContain(story.spine.villain);
+    expect(bosses).toEqual(["boss-1", "boss-2", "boss-3", story.spine.villain]);
+    expect(story.spine.bosses.map((b) => b.act)).toEqual([1, 2, 3, 4]);
     expect(story.scenes.filter((s) => s.fight === true && linesOf(s).some((l) => l.by === story.spine.villain) && s.slot !== "boss").map((s) => s.key)).toEqual([]);
+    const last = story.scenes.find((s) => s.key === story.spine.bosses[3]!.scene)!;
+    expect(linesOf(last).some((l) => l.by === "holder")).toBe(true);
+  });
+
+  // LN629: Scuff is a grown woman and Velvet is a woman, in every line and every note for a picture.
+  it("call Scuff no kid and Velvet no man, in a line or in a picture's note", () => {
+    const all = story.scenes.flatMap((s) => [...linesOf(s).flatMap((l) => [l.text, l.when ?? "", l.hint?.cover ?? ""]), ...(s.drawn ?? []).flatMap((d) => [d.what, d.hint.cover ?? ""])]);
+    expect(all.filter((t) => /\b(kid|child|young lady|girl|Mr Velvet|salesman)\b/i.test(t))).toEqual([]);
+    const notes = story.scenes.flatMap((s) => linesOf(s).filter((l) => l.by === "villain").map((l) => l.when ?? ""));
+    expect(notes.filter((t) => /\b(he|him|his|man)\b/.test(t))).toEqual([]);
+    expect(story.facts.find((f) => f.id === "turn.cost")!.says).not.toMatch(/\b(he|him|his)\b/);
+  });
+
+  // LN624: four gods of the game's own, one a kind of trick, and each boss bought from a different one.
+  it("stand each behind a different god, by its kind of trick", () => {
+    expect(Object.keys(gods).sort()).toEqual(["flip", "grind", "hands", "spin"]);
+    expect(new Set(Object.values(gods).map((g) => g.name)).size).toBe(4);
+    expect(Object.values(gods).map((g) => g.bought.by).sort()).toEqual(["boss-1", "boss-2", "boss-3", "villain"]);
+    const theirs = /\b(khorne?|nurgle|slaanesh|tzeentch|blood god|plague|change|pleasure)\b/i;
+    for (const g of Object.values(gods)) expect(`${g.name} ${g.is}`).not.toMatch(theirs);
   });
 
   it("put the collector's servants in every act", () => {
@@ -458,6 +577,22 @@ describe("the parties", () => {
       if (id === "collectors") expect(acts).toEqual([3]);
       else expect(acts, id).toEqual([...p.acts]);
     }
+  });
+
+  // T2 r4's referee, finding 4: the Last Park stands the Bailiffs on its rails on every run, and they were listed in Acts
+  // 1 to 3 only, so a stage that reads `parties` would not place them in Act 4. A party a fight draws is in its act.
+  it("are listed in every act whose fights draw them", () => {
+    const notesOf = (s: (typeof story.scenes)[number]) => [...linesOf(s).map((l) => l.when ?? ""), ...(s.drawn ?? []).map((d) => d.what)].join(" ");
+    const one = (name: string) => {
+      const words = name.replace(/^the /, "").split(" ");
+      const last = words.at(-1)!;
+      return [...words.slice(0, -1), last.endsWith("s") ? `${last.slice(0, -1)}s?` : last].join(" ");
+    };
+    const missing = Object.entries(parties).flatMap(([id, p]) =>
+      story.scenes.filter((s) => s.fight === true && new RegExp(`\\b${one(p.name)}\\b`).test(notesOf(s)) && !(p.acts as readonly number[]).includes(s.act)).map((s) => `${id} in ${s.key}`),
+    );
+    expect(missing).toEqual([]);
+    expect(parties.collectors.acts).toContain(4);
   });
 });
 
@@ -494,8 +629,34 @@ describe("no clock", () => {
 
 // The ending reads what the run did (synthesis 8.4): two tellings of one picture, and the 720 is in neither.
 describe("the ending", () => {
-  it("has two tellings of the salesman's end, one a run", () => {
-    expect(story.scenes.filter((s) => s.group === "a3-other").map((s) => s.slot)).toEqual(["ending", "ending"]);
+  // Round 4 (LN622): the plain ending and the secret one stand in for each other, and Act 3's old ending is its closing.
+  it("has two endings, one a run, after Act 3 has closed on the pool skated", () => {
+    expect(story.scenes.filter((s) => s.group === "a4-end").map((s) => s.slot)).toEqual(["ending", "ending"]);
+    expect(story.scenes.filter((s) => s.slot === "ending").map((s) => s.act)).toEqual([4, 4, 4]);
+    expect(story.scenes.find((s) => s.key === "a3-close")!.states).toContain("end.ridden");
+  });
+
+  // LN622, LN580: the secret ending kisses in a picture with no words, and its last line is the pilot's. T2 r4's referee,
+  // finding 8: this held the line to a word of its own, which a rewrite after a cold read would fail (WORDS). It holds
+  // the speaker and the picture she says it in.
+  it("ends the secret telling on a kiss with no words and a pilot who does not land", () => {
+    const free = story.scenes.find((s) => s.key === "a4-free")!;
+    expect(linesOf(free).filter((l) => l.text === "" && /\bkiss\b/.test(l.when ?? ""))).toHaveLength(1);
+    const last = linesOf(free).filter((l) => l.text !== "").at(-1)!;
+    expect(last.by).toBe(story.spine.villain);
+    expect(last.when ?? "").toMatch(/\bdrop ship\b/);
+    expect(linesOf(free).some((l) => l.text === "" && /never touches down/.test(l.when ?? ""))).toBe(true);
+  });
+
+  // T2 r4's referee, finding 6 (LN578): Velvet's shadow grows act by act and stands up as the Receiver, which only the
+  // plain run sees. The secret run gives it an end too.
+  it("gives Velvet's shadow an end on both runs: stood up on the plain one, back to her size on the secret one", () => {
+    const shadowIn = (key: string) => {
+      const s = story.scenes.find((x) => x.key === key)!;
+      return [...linesOf(s).map((l) => l.when ?? ""), ...(s.drawn ?? []).map((d) => d.what)].some((t) => /\bshadow\b/.test(t));
+    };
+    expect(shadowIn("a4-boss")).toBe(true);
+    expect(shadowIn("a4-free")).toBe(true);
   });
 
   it("lands no 720 for the player", () => {
@@ -507,7 +668,7 @@ describe("the ending", () => {
 // The loss is in the bible's strings as story text, so the words checks read it.
 describe("the loss", () => {
   it("is story text", () => {
-    expect(strings.filter((s) => s.path.startsWith("loss/")).map((s) => s.story)).toEqual([true]);
+    expect(strings.filter((s) => s.path.startsWith("loss/")).map((s) => s.story)).toEqual([true, true]);
   });
 });
 
