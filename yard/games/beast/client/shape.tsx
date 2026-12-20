@@ -224,6 +224,8 @@ export type Local = {
   readonly history?: History;
   /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
   readonly video?: number | null;
+  /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
+  readonly removing?: boolean;
 };
 
 /**
@@ -269,7 +271,12 @@ export type Msg =
    * G2, the frames' own (facts.tsx `frames.place`): a device's history put on the page, as a device that played those
    * runs holds it (history.tsx `historyOf`). No control sends it; a real device's history is `Slice.device`'s.
    */
-  | { readonly t: "history"; readonly history: History };
+  | { readonly t: "history"; readonly history: History }
+  /**
+   * A5 (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to
+   * back out)"): his deck opened over Nan's hatch for her take-out, or shut with nothing taken out (Back, or Escape).
+   */
+  | { readonly t: "removing"; readonly open: boolean };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -290,6 +297,8 @@ export type Model = {
   readonly raised?: boolean;
   readonly history?: History;
   readonly video?: number | null;
+  /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
+  readonly removing?: boolean;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
@@ -357,6 +366,9 @@ export const CONTROL = {
   videos: "videos",
   book: "book",
   video: "video",
+  /** A5 (LN539): Nan's take-out offer, which opens his deck over her hatch, and the Back that shuts it. */
+  takeOutOpen: "take-out-open",
+  takeOutBack: "take-out-back",
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */

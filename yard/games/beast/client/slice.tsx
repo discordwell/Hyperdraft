@@ -41,8 +41,11 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+/**
+ * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
+ * spent (LN539, 2026-12-19); else nothing is held.
+ */
+export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removing === true ? { ...l, removing: false } : null);
 
 /**
  * What a step healed the hero before a fight began in it, or null: a heal off a fight, and on a run that goes straight
@@ -101,6 +104,7 @@ export const slice: Slice<Shape> = {
     raised: i.local.raised ?? false,
     history: i.local.history ?? NO_HISTORY,
     video: i.local.video ?? null,
+    removing: i.local.removing ?? false,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -122,6 +126,8 @@ export const slice: Slice<Shape> = {
         return { ...local, seam: seamAt(obs), scene: 0 };
       case "history":
         return { ...local, history: msg.history, video: null };
+      case "removing":
+        return { ...local, removing: msg.open };
     }
   },
   // A heal off a fight is kept with what healed him (`healedOf`): the Rest room's sleep (core `offDuty` rest, the map's
@@ -136,7 +142,8 @@ export const slice: Slice<Shape> = {
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
-    const { seam: _seam, plans: _plans, history: _history, ...kept } = local;
+    // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, ...kept } = local;
     return {
       ...kept,
       aim: null,
