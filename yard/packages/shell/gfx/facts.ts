@@ -356,7 +356,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
    * The drawn scale around an element: its box over its layout size, through every transform. Read on the widest box that
    * shares its scale (it and the boxes round it, up to the first one transformed or zoomed itself), since a layout size is
    * a whole number. Regression (shell-mend, 2026-12-20): read on the word's own box, the rounding alone moved a 32 px
-   * word's size by 1.5%: the bench's 11 px card names read as 10.88 px and its 12 px rules as 11.97 on every phone page.
+   * word's size by 1.5%: the bench's 11 px card names read as 10.88 px and its 12 px rules as 11.97 on every phone page;
+   * and stopped at a card's kind word, centred by a translate, its "skill" read as 10.91 px.
    */
   const scaleOf = (el: Element): number => {
     let widest: { readonly w: number; readonly k: number } | null = null;
@@ -364,7 +365,10 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       const h = e as HTMLElement;
       if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
       const s = getComputedStyle(e);
-      if (s.transform !== "none" || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
+      // A transform that only moves the box (a centring translate) leaves the scale it shares with the boxes round it.
+      const m = /^matrix(3d)?\(([^)]*)\)$/.exec(s.transform)?.[2]?.split(",").map(Number) ?? null;
+      const moves = m !== null && (m.length === 6 ? m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 : m[0] === 1 && m[1] === 0 && m[4] === 0 && m[5] === 1 && m[10] === 1);
+      if ((s.transform !== "none" && !moves) || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
     return widest?.k ?? 1;
   };

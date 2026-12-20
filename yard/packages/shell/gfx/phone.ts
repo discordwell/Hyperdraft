@@ -529,7 +529,10 @@ export function collectPhone(): PhoneRead {
       const h = e as HTMLElement;
       if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
       const s = getComputedStyle(e);
-      if (s.transform !== "none" || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
+      // A transform that only moves the box (a centring translate) leaves the scale it shares with the boxes round it.
+      const m = /^matrix(3d)?\(([^)]*)\)$/.exec(s.transform)?.[2]?.split(",").map(Number) ?? null;
+      const moves = m !== null && (m.length === 6 ? m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 : m[0] === 1 && m[1] === 0 && m[4] === 0 && m[5] === 1 && m[10] === 1);
+      if ((s.transform !== "none" && !moves) || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
     return widest?.k ?? 1;
   };
