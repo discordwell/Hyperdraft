@@ -224,6 +224,10 @@ describe("the pages between fights", () => {
     const people = tagsWith(m, "data-person");
     expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
     expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
+    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
+    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
+    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
+    expect(m).toContain('data-shadow-of="villain"');
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
     const say = m.slice(m.indexOf("data-gods-say"));

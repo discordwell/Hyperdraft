@@ -13,7 +13,7 @@ import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { layerOf, mapGlyphs, marksOf, zineGeometry } from "../grid.tsx";
+import { layerOf, mapGlyphs, marksOf, spotKindsOf, zineGeometry } from "../grid.tsx";
 import type { Model } from "../shape.tsx";
 import { partyGlyph } from "../shape.tsx";
 
@@ -79,9 +79,15 @@ describe("the run page's view of the act ahead", () => {
     const o = observe(game, ways);
     const html = renderState(client, ways, [1024, 768]);
     const travel = o.legal.filter((l) => l.action.t === "travel");
+    const map = mapOf(ways);
     for (const l of travel) {
       const stop = (l.action as { readonly stop: string }).stop;
       expect(tagsWith(html, { "data-action-key": l.key as string, "data-stop": stop, "data-stop-been": "next" })).toHaveLength(1);
+      // A fight open now wears its party's face and its spot's kinds before it is chosen (LN616, LN638).
+      const s = map.stops.find((x) => x.id === stop)!;
+      const { party } = marksOf(s);
+      if (party !== null) expect(html.slice(html.indexOf(tagsWith(html, { "data-stop": stop })[0]!))).toContain(`data-glyph="${partyGlyph(party)}"`);
+      if (spotKindsOf(s).length > 0) expect(tagsWith(html, { "data-kinds-of": stop }), stop).toHaveLength(1);
     }
     expect(tagsWith(html, { "data-stop-been": "ahead" }).length).toBeGreaterThan(0);
   });
@@ -134,29 +140,54 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
-  it("draws a fight whose party the map shows as that party's face over its spot's shape", () => {
+  // T7 r5 (unit pages; LN616, LN617, LN638): a fight's spot is drawn by the kinds of trick it helps, from the pack's own
+  // spot data, each kind's one symbol; a spot's shape glyph under the face read as a kind (a ramp under spin's arrow).
+  it("draws a fight whose party the map shows as that party's face, with its spot's kinds from the pack", () => {
     const map = mapOf(ways);
     const html = renderState(client, ways, [1440, 900]);
     let faces = 0;
+    let tagged = 0;
     for (const s of map.stops) {
       const { party, spot } = marksOf(s);
       if (party === null || s.id === map.at) continue;
       faces++;
       expect(html).toContain(`data-glyph="${partyGlyph(party)}"`);
-      if (spot !== null) expect(html).toContain(`data-glyph="${spot}"`);
+      const at = html.indexOf(tagsWith(html, { "data-stop": s.id }).find((t) => t.includes("style="))!);
+      const inner = html.slice(at, html.indexOf("</", at + 1) + 200);
+      if (spot !== null) expect(inner, s.id).not.toContain(`data-glyph="${spot}"`);
+      const kinds = spotKindsOf(s);
+      const c = Object.values(game.content.cases).find((x) => x.name === s.name);
+      if (c === undefined) continue;
+      expect(kinds, s.id).toEqual((c.mech as { readonly line: { readonly kinds: readonly string[] } }).line.kinds);
+      const tag = tagsWith(html, { "data-kinds-of": s.id });
+      expect(tag, s.id).toHaveLength(1);
+      expect(attr(tag[0]!, "data-kinds"), s.id).toBe(kinds.join(" "));
+      expect(attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip-line") ?? "", s.id).toContain("The spot helps");
+      tagged++;
     }
     expect(faces).toBeGreaterThan(0);
+    expect(tagged).toBeGreaterThan(0);
+  });
+
+  it("names the four kinds of trick in the key, each by its symbol", () => {
+    const html = renderState(client, ways, [1024, 768]);
+    const at = html.indexOf('data-region="map-key-kinds"');
+    expect(at).toBeGreaterThan(0);
+    const key = html.slice(at, html.indexOf("</div>", at));
+    for (const k of ["spin", "grind", "flip", "hands"]) expect(key, k).toContain(`data-glyph="${k}"`);
+    expect(unescape(key.replace(/<[^>]*>/g, " "))).toMatch(/Spin[\s\S]*Grind[\s\S]*Hands[\s\S]*Flip/);
   });
 
   it("lays the whole act inside the page at every size, the boss at the far edge, no stop on another", () => {
     for (const n of [1, 5, 11, 23]) {
       const map = mapOf(playTo(n, (_, o) => o.screen.view === "board"));
-      // The run page at the narrow and the wide size, with and without the offer's band at its foot, and the map drawer.
+      // The run page at the narrow and the wide size, with and without the offer's band at its foot (212 high, T7 r5),
+      // and the map drawer.
       for (const [w, h] of [
         [992, 696],
         [1408, 828],
-        [992, 484],
-        [1408, 616],
+        [992, 468],
+        [1408, 600],
         [320, 628],
       ] as const) {
         const geo = zineGeometry(map, w, h);
