@@ -473,6 +473,28 @@ describe("what the second touch player left open (delve-merge)", () => {
     expect(held).toBeGreaterThan(3);
   });
 
+  // Fault (5b): a foe's status line stood in its plate's foot as on the desk, where a phone's plate has no room, and its
+  // rows ran down into the course's marks at 750.
+  it("stands each foe's status line over its plate's top, inside its column, clear of the course", () => {
+    let lines = 0;
+    for (const id of ["salt-crawlers", "names-faces", "hall-menders"])
+      for (const s of PHONES.filter((x) => x.w <= 844 && x.w !== 800)) {
+        const { markup, model, box } = onPhone(frame(id), s);
+        const l = layoutOfModel(model, box);
+        if (!isPhone(l)) throw new Error("no phone layout");
+        for (const t of tagsWith(markup, { "data-marks-of": null })) {
+          const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
+          const plate = l.figures.find((f) => f.id === fig)!.plate;
+          const r = boxOf(t);
+          expect(r.y + r.h, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
+          expect(r.y, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
+          expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBe(true);
+          lines++;
+        }
+      }
+    expect(lines).toBeGreaterThan(10);
+  });
+
   it("stands those words whole under the sheet's face on every phone, the line at the rules' size or more", () => {
     for (const id of [FRAME.forgePeek, FRAME.forgeAll, FRAME.forgeRoots]) {
       const o = client.engine.observe(frame(id));

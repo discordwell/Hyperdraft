@@ -255,6 +255,40 @@ export const HINT_W = { least: 150, most: 300 } as const;
 /** The room a forecast's tag takes over its plate's top on a phone (fight.tsx `AfterTag`: 26 tall, `AFTER_OVER` 2 up). */
 export const AFTER_ROOM = 28;
 
+/** How many rows items of `widths` take in `w`, `gap` between them, each row as full as it holds. */
+export function rowsOf(widths: readonly number[], w: number, gap: number): number {
+  let rows = 1;
+  let used = 0;
+  for (const x of widths) {
+    if (used > 0 && used + gap + x > w) {
+      rows++;
+      used = x;
+    } else used += (used > 0 ? gap : 0) + x;
+  }
+  return rows;
+}
+
+/**
+ * Where a foe's status line (its statuses and its marks: fight.tsx `FoeLine`) stands on a phone: over its plate's top
+ * edge at the left, as its forecast's tag stands at the right, its rows growing up over the figure's feet; over the tag
+ * where the room beside it holds not its widest item. Null for a line with nothing on it. `widths` are its items' widths,
+ * `rowH` a row's height, `tagW` the forecast's tag's width (0: none), `gap` the room between items. A phone's plate is
+ * one row a finger tall, with no room under its health. Regression (delve-merge, 2026-12-20; the second touch player at
+ * 750): the line stood in the plate's foot as on the desk, and its rows ran down into the course's marks.
+ */
+export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: number, tagW: number, gap: number): Rect | null {
+  if (widths.length === 0) return null;
+  const pad = 3;
+  const room = plate.w - 2 * pad - (tagW > 0 ? tagW + gap : 0);
+  const beside = room >= Math.max(...widths);
+  const w = beside ? room : plate.w - 2 * pad;
+  const rows = rowsOf(widths, w, gap);
+  const used = rows === 1 ? widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * gap : w;
+  const h = rows * rowH + (rows - 1) * gap;
+  const bottom = plate.y - 2 - (beside ? 0 : AFTER_ROOM);
+  return { x: plate.x + pad, y: bottom - h, w: Math.ceil(used), h };
+}
+
 /**
  * Where a refused lay's words stand on a phone: over the stage, above the plates and their forecasts' tags, centred on
  * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
