@@ -77,6 +77,8 @@ function promises(sentence: string): Expect[] | "none" | null {
     return [{ kind: "hit", ns: [Number(m[1])], all: m[2] !== undefined, listed: false }, { kind: "fill", n: Number(m[3]) }];
   }
   if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
+  // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
+  if ((m = /^Gain (\d+) energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
@@ -229,8 +231,10 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       case "scry": {
         const revealed = of("cardMoved").filter((t) => t.e.to === "revealed").length;
         // Rule 90: a scry reveals the unseen cards and then, shuffled in, the discard pile's, as many as it holds as it starts.
-        const reach = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at?.revealable ?? total;
-        if (revealed !== Math.min(total, reach)) say(`revealed ${revealed}, shown scry ${total}`);
+        // Each scry of the card on its own (the doubled pool's Second Look makes two, three upgraded: 2026-12-19).
+        const scries = started.filter((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid);
+        const reach = want.reduce((n, x, i) => n + Math.min(x.kind === "hit" ? 0 : x.n, scries[i]?.at.revealable ?? Infinity), 0);
+        if (revealed !== reach) say(`revealed ${revealed}, shown scry ${total}`);
         break;
       }
       case "fill": {
