@@ -1699,3 +1699,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The two attempts of LN627, each with the attack it answered, and their side by side are in docs/yard/only-skating/mechanic/attempts/, and this stage builds on both without blending them before they are measured: what both share is built once, each attempt's own rules sit behind one switch as a fork so that both play as variants of the slice and are read by the same reference player on the same seeds, and the six questions of the side by side's section 5 are left open, not settled here.
 - placed: T3
+
+## LN637
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 4. The offer's words are the pack's stand-ins and three sit badly: the home offers 'the Carver: Speed' where the story has Wheels ask the Kick to be fast; the Catch's blessing is named Grip, which is also the count beside the line (LN600); its text says '1 Hold'. Which gift is which god's, and its words, are the rules'.
+- placed: T3
+
+## LN638
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 5. The look's stand-in spots mark a Ramp with spin's arrow, a Floor with Hands and a Stair and a Gap with flip (screens 1 and 4), where story 6.9 proposes ramp for flip, floor for spin, stairs and gaps for Hands; flip's symbol is a halfpipe, so a ramp under spin's arrow is the confusion LN617 names. The slice draws a spot's kinds from the pack. And Act 2's drop ships stand behind the Greedygut in the composed fight, so that screen shows none.
+- placed: T7
+
+## LN639
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 6. No composed screen holds the Receiver's fight, the true last boss (LN620), and at 1.95 of a trooper it is the tallest figure the stage must fit. And Act 2's offer will set the Kick's eyes in the dark over hands that hold things out, near research row look-27 (a dealer's eyes in the dark): keep it a scatter of many eyes, never a pair over two hands.
+- placed: G1
