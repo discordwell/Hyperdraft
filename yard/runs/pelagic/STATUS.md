@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
 | T5 | ready | 1 | first |  |  |  |  |
-| T7 | ready | 1 | first |  |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes read last: 93 rows, LN2001..LN2093, n |
+| T7 | running | 1 | first | 14.8 h (over 3 h) |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes read last: 93 rows, LN2001..LN2093, n |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
