@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseTier, Economy, Game } from "../src/index.ts";
 import { seed } from "../src/ids.ts";
 import { encounterKey, rngKeys } from "../src/rng-keys.ts";
-import { playCase } from "../src/run/leads.ts";
+import { playCase, rewardText } from "../src/run/leads.ts";
 import { goldRange } from "../src/content.ts";
 import { caseGold } from "../src/run/rewards.ts";
 import { resetFakes } from "./run/fakes.ts";
@@ -45,6 +45,14 @@ function paid(game: Game, c: string, n: number, forced: number | null = null): n
 const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
 
 describe("a fight's gold from a range (ask only-skating T3-coin-shop)", () => {
+  it("the board says a tier's range, never its middle alone; with no spread it says the one sum as before", () => {
+    // only-skating T4 r4 integrator: the map's words said "15 gold" for a fight that pays 10 to 20.
+    const kase = (tier: CaseTier) => ({ tier, onClose: [] });
+    const said = (game: Game, tier: CaseTier) => rewardText(game, sim(game, { seed: seed(1) }).state.run, kase(tier), false).split(",")[0]!.split(" and ")[0]!;
+    expect((["normal", "elite", "boss"] as const).map((t) => said(spreadWorld(), t))).toEqual(["10 to 20 gold", "25 to 35 gold", "95 to 105 gold"]);
+    expect((["normal", "elite", "boss"] as const).map((t) => said(spreadWorld({}), t))).toEqual(["15 gold", "30 gold", "100 gold"]);
+  });
+
   it("without a spread every fight pays its tier's gold exactly, as before", () => {
     const game = spreadWorld({});
     for (const n of SEEDS.slice(0, 20)) expect([paid(game, "cold", n), paid(game, "e1", n), paid(game, "boss", n)]).toEqual([15, 30, 100]);

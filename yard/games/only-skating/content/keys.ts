@@ -28,9 +28,9 @@ export const CARD_KEYS = [
   "body_varial",
   "wind_up",
   "five_forty",
-  "mctwist",
+  "inverted_540",
   "carve",
-  "caballerial",
+  "fakie_360",
   "nine_hundred",
   // Grind: the Scab's.
   "fifty_fifty",
@@ -42,10 +42,10 @@ export const CARD_KEYS = [
   "crooked_grind",
   "dig_in",
   "long_rail",
-  "grinders_due",
+  "darkslide",
   "lockdown",
   "scab_over",
-  // Hands: the Catch's. Draft-1's rare was named Dead Hang, the god trick's name now: Death Grip until a name is searched.
+  // Hands: the Catch's. Draft-1's rare was named Dead Hang, the god trick's name now: Handplant, searched by unit pool.
   "tail_grab",
   "melon",
   "stalefish",
@@ -57,7 +57,7 @@ export const CARD_KEYS = [
   "japan",
   "madonna",
   "late_grab",
-  "death_grip",
+  "handplant",
   // Flip: the Kick's.
   "kickflip",
   "heelflip",

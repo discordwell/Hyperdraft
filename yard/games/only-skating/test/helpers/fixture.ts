@@ -76,7 +76,7 @@ const SPECS = {
   long_rail: { name: "Long Rail", rarity: "uncommon", cost: [2, 1], points: same(6), symbols: sym({ grind: 3 }), block: same(6) },
   smith: { name: "Smith", rarity: "common", cost: same(1), points: same(5), symbols: [{ spin: 1, grind: 1 }, { spin: 1, grind: 2 }], block: same(3) },
   dig_in: { name: "Dig In", rarity: "uncommon", cost: [1, 0], points: same(0), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "block", 3) },
-  grinders_due: { name: "Grinder's Due", rarity: "uncommon", cost: [1, 0], points: same(2), symbols: sym({ grind: 1 }), block: same(2), reader: reads("otherGrinds", "points", 4) },
+  darkslide: { name: "Grinder's Due", rarity: "uncommon", cost: [1, 0], points: same(2), symbols: sym({ grind: 1 }), block: same(2), reader: reads("otherGrinds", "points", 4) },
   scab_over: { name: "Scab Over", rarity: "rare", cost: [2, 1], points: same(0), symbols: sym({ grind: 2 }), block: same(6), acts: ["scabOver"] },
   // Hands.
   tail_grab: { name: "Tail Grab", rarity: "common", cost: same(1), points: same(5), symbols: [{ hands: 1 }, { hands: 2 }] },
@@ -85,7 +85,7 @@ const SPECS = {
   madonna: { name: "Madonna", rarity: "uncommon", cost: same(2), points: same(8), symbols: [{ grind: 1, hands: 1 }, { grind: 1, hands: 2 }], block: same(4) },
   hold_tight: { name: "Hold Tight", rarity: "uncommon", cost: [1, 0], points: same(2), symbols: sym({ hands: 1 }), reader: reads("handsWithGrip", "points", 4) },
   late_grab: { name: "Late Grab", rarity: "uncommon", cost: [1, 0], points: same(3), symbols: sym({ hands: 1 }), reader: reads("handsWithGrip", "block", 2) },
-  death_grip: { name: "Death Grip", rarity: "rare", cost: [2, 1], points: same(6), symbols: sym({ hands: 3 }), acts: ["deathGrip"] },
+  handplant: { name: "Death Grip", rarity: "rare", cost: [2, 1], points: same(6), symbols: sym({ hands: 3 }), acts: ["deathGrip"] },
   // Flip.
   kickflip: { name: "Kickflip", rarity: "common", cost: same(1), points: same(9), symbols: sym({ flip: 1 }), draw: [0, 1] },
   pop_shove_it: { name: "Pop Shove-It", rarity: "common", cost: same(0), points: same(5), symbols: sym({ flip: 1 }), draw: [0, 1] },

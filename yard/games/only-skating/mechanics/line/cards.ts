@@ -71,11 +71,11 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   wind_up: { name: "Wind Up", rarity: "common", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), acts: ["windUp"] },
   five_forty: { name: "540", rarity: "uncommon", kind: "spin", cost: less(2), points: same(6), symbols: sym({ spin: 3 }) },
   // 6.3's McTwist and Caballerial, named by their spin: each is a skater's name (research belongs skate-47, skate-48).
-  mctwist: { name: "Inverted 540", rarity: "uncommon", kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
+  inverted_540: { name: "Inverted 540", rarity: "uncommon", kind: "spin", cost: same(2), points: same(12), symbols: sym({ spin: 2, flip: 1 }, { spin: 3, flip: 1 }) },
   // 2026-12-20, LN650: 6.3's fix read 5 more a spin, a number alone; fixed, it prints a flip beside its spin, the flip
   // that carries the spins through a ride (5.2, the Carver's route).
   carve: { name: "Carve", rarity: "uncommon", kind: "spin", cost: same(1), points: same(3), symbols: sym({ spin: 1 }, { spin: 1, flip: 1 }), reader: reads("otherSpins", "points", 3) },
-  caballerial: { name: "Fakie 360", rarity: "uncommon", kind: "spin", cost: same(1), points: same(6), symbols: sym({ spin: 1, hands: 1 }, { spin: 2, hands: 1 }) },
+  fakie_360: { name: "Fakie 360", rarity: "uncommon", kind: "spin", cost: same(1), points: same(6), symbols: sym({ spin: 1, hands: 1 }, { spin: 2, hands: 1 }) },
   nine_hundred: { name: "900", rarity: "rare", kind: "spin", cost: less(3), points: same(8), symbols: sym({ spin: 4 }) },
 
   // ---- grind: the Scab's. Every card that prints a grind gives Block (LN607) ----
@@ -93,7 +93,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   long_rail: { name: "Long Rail", rarity: "uncommon", kind: "grind", cost: less(2), points: same(6), symbols: sym({ grind: 3 }), block: same(6) },
   // 6.3's Grinder's Due, renamed: "due" is the Bailiff's Dues (LN450). 2026-12-20, LN650: 6.3's fix read 6 more a grind,
   // a number alone; fixed, it draws a card.
-  grinders_due: { name: "Darkslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "points", 4), block: same(2), draw: adds(1) },
+  darkslide: { name: "Darkslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), reader: reads("otherGrinds", "points", 4), block: same(2), draw: adds(1) },
   lockdown: { name: "Lockdown", rarity: "uncommon", kind: "grind", cost: less(1), points: same(3), symbols: sym({ grind: 1, hands: 1 }), block: same(5) },
   scab_over: { name: "Scab Over", rarity: "rare", kind: "grind", cost: less(2), points: same(0), symbols: sym({ grind: 2 }), acts: ["scabOver"], block: same(6) },
 
@@ -114,7 +114,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   late_grab: { name: "Late Grab", rarity: "uncommon", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }, { hands: 1, grind: 1 }), reader: reads("handsWithGrip", "block", 2) },
   // 6.3's Death Grip (a stand-in for draft-1's Dead Hang, the god trick's name now), named Handplant: "Grip" is the count
   // beside the bar (LN600, LN450).
-  death_grip: { name: "Handplant", rarity: "rare", kind: "hands", cost: less(2), points: same(6), symbols: sym({ hands: 3 }), acts: ["deathGrip"] },
+  handplant: { name: "Handplant", rarity: "rare", kind: "hands", cost: less(2), points: same(6), symbols: sym({ hands: 3 }), acts: ["deathGrip"] },
 
   // ---- flip: the Kick's ----
   kickflip: { name: "Kickflip", rarity: "common", kind: "flip", cost: same(1), points: same(9), symbols: sym({ flip: 1 }), draw: adds(1) },

@@ -56,7 +56,7 @@ const debtOf = (s: GameState): DebtRun => s.run.mech![DEBT] as unknown as DebtRu
 
 /** Decks: the starter; the starter and a deep spin package; the starter and a deep grind package. */
 const SPIN = [...STARTER, "five_forty", "five_forty", "three_sixty", "three_sixty", "nine_hundred", "frontside_180", "kick_turn", "carve"];
-const GRIND = [...STARTER, "long_rail", "long_rail", "fifty_fifty", "fifty_fifty", "boardslide", "smith", "grinders_due", "dig_in"];
+const GRIND = [...STARTER, "long_rail", "long_rail", "fifty_fifty", "fifty_fifty", "boardslide", "smith", "darkslide", "dig_in"];
 
 const bar = (b: Partial<Bar>): Bar => ({ ...emptyBar(), ...b });
 

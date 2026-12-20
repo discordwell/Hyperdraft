@@ -58,7 +58,7 @@ function promise18(game: Game): void {
   expect(lastAdded(after(["ollie", "carve"], {}, FX.ramp, game).s)).toBe(3);
   // Showboat after a Double Flip; Grinder's Due after a Long Rail.
   expect(lastAdded(after(["double_flip", "showboat"], {}, FX.ramp, game).s)).toBe(3 + 5 * 2);
-  expect(lastAdded(after(["long_rail", "grinders_due"], {}, FX.ramp, game).s)).toBe(2 + 4 * 3);
+  expect(lastAdded(after(["long_rail", "darkslide"], {}, FX.ramp, game).s)).toBe(2 + 4 * 3);
   // Every reader in hand says what it would add; played, it adds that, its own print never among what it read.
   const all = ["smith", "hang_on", "kickflip", ...readers(game)];
   const st = plantHand(game, plantFight(FX.ramp, [...STARTER, ...all], {}, game), all, 99);
@@ -148,7 +148,7 @@ describe("a card played into the line", () => {
   });
 
   it("the card acts: a Wind Up waits for the next spin trick, Scab Over keeps her Block, Death Grip arms its free wipe-out", () => {
-    const { s } = after(["wind_up", "scab_over", "death_grip"]);
+    const { s } = after(["wind_up", "scab_over", "handplant"]);
     expect([s.windUps, s.keepBlock, s.deathGrip]).toEqual([1, true, { armed: true, spent: false }]);
   });
 

@@ -112,7 +112,7 @@ describe("the pool", () => {
 
   it("holds 11.7's ten scalers, each a reader, and no other card reads", () => {
     const readers = CARD_KEYS.filter((key) => POOL[key].reader !== undefined).sort();
-    expect(readers).toEqual(["carve", "dig_in", "grinders_due", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
+    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
   });
 });
 
@@ -123,7 +123,7 @@ describe("a fix (promise 36)", () => {
 
   it("promise 36: 6.3's ten fixes that raised a number alone each change the card's cost, symbols or clause now (LN650)", () => {
     const now = Object.fromEntries(
-      (["scout", "mixtape", "wind_up", "carve", "rail_ride", "dig_in", "grinders_due", "hold_tight", "late_grab", "showboat"] as const).map((k) => [k, [...fixOf(defOf(k))].sort()]),
+      (["scout", "mixtape", "wind_up", "carve", "rail_ride", "dig_in", "darkslide", "hold_tight", "late_grab", "showboat"] as const).map((k) => [k, [...fixOf(defOf(k))].sort()]),
     );
     expect(now).toEqual({
       scout: ["clause"],
@@ -132,7 +132,7 @@ describe("a fix (promise 36)", () => {
       carve: ["symbols"],
       rail_ride: ["symbols"],
       dig_in: ["cost"],
-      grinders_due: ["clause"],
+      darkslide: ["clause"],
       hold_tight: ["symbols"],
       late_grab: ["symbols"],
       showboat: ["cost"],
@@ -147,7 +147,7 @@ describe("a fix (promise 36)", () => {
       planted("carve", (f) => f, (d) => perFix(d, 5)),
       planted("rail_ride", (f) => withOp(f, (op) => (op.op === "block" ? { ...op, amount: 7 } : op))),
       planted("dig_in", (f) => f, (d) => perFix(d, 4)),
-      planted("grinders_due", (f) => f, (d) => perFix(d, 6)),
+      planted("darkslide", (f) => f, (d) => perFix(d, 6)),
       planted("hold_tight", (f) => f, (d) => perFix(d, 6)),
       planted("late_grab", (f) => f, (d) => perFix(d, 3)),
       planted("showboat", (f) => f, (d) => perFix(d, 8)),

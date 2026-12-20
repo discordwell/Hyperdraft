@@ -279,7 +279,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
     // Each reader after the feeders that put its count on the bar (and Lean On It after two Braces' Block).
     const cases: readonly { readonly reader: CardKey; readonly before: readonly CardKey[] }[] = [
       { reader: "carve", before: ["three_sixty"] },
-      { reader: "grinders_due", before: ["fifty_fifty", "long_rail"] },
+      { reader: "darkslide", before: ["fifty_fifty", "long_rail"] },
       { reader: "showboat", before: ["kickflip", "double_flip"] },
       { reader: "hold_tight", before: ["tail_grab", "hang_on"] },
       { reader: "dig_in", before: ["fifty_fifty", "long_rail"] },
@@ -312,7 +312,12 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
   // Sign Here (debt/fight.ts, unit debt-fight) is worded by the chassis, Exhaust last: "Draw 2 cards. ... Exhaust." opens
   // alike with Scout's "Draw 2 cards.", and the one exhausts. Its own clause first, or the debt's words with Exhaust first,
   // clears it; then this is the whole pack's reading.
-  it.todo("the pack: page.look-alike lists no pair at all (waits on Sign Here's words, debt/fight.ts)");
+  it("the pack: page.look-alike lists no pair at all, the chassis's cards and Sign Here's among them", async () => {
+    const g = await pack();
+    for (const tier of [0, 1]) expect(wordsAlike(seen(g, tier))).toEqual([]);
+    const v = await lookAlike.run(g, noClient);
+    expect(v.entries ?? [], v.evidence).toEqual([]);
+  });
 
   it("the pack: every card the line words follows LN495's sentences, says no dropped rule and stacks no clauses", async () => {
     const g = await pack();

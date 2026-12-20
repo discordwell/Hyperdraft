@@ -12873,6 +12873,76 @@
     "MusicBrainz": "HTTP 503"
    },
    "taken": "as proposed: 6.3's Caballerial named by its spin, as the research's belongs skate-48 asks (T4 r4 unit pool). Found: nothing"
+  },
+  {
+   "name": "the Carver's Bailiff",
+   "proposed": "yard/games/only-skating/content/gods.ts, park.ts (T4 r4)",
+   "read": "2026-12-20",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
+  },
+  {
+   "name": "the Scab's Bailiff",
+   "proposed": "yard/games/only-skating/content/gods.ts, park.ts (T4 r4)",
+   "read": "2026-12-20",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
+  },
+  {
+   "name": "the Kick's Bailiff",
+   "proposed": "yard/games/only-skating/content/gods.ts, park.ts (T4 r4)",
+   "read": "2026-12-20",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
+  },
+  {
+   "name": "the Catch's Bailiff",
+   "proposed": "yard/games/only-skating/content/gods.ts, park.ts (T4 r4)",
+   "read": "2026-12-20",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
+  },
+  {
+   "name": "Bailiff on the Rails",
+   "proposed": "yard/games/only-skating/content/gods.ts, park.ts (T4 r4)",
+   "read": "2026-12-20",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
   }
  ]
 }

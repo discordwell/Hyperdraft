@@ -80,7 +80,7 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
 /**
  * What a reader counts as it is played (5.2, promise 18): never a symbol its own card puts on the bar, never a plain card.
  * - `otherSpins`, `otherGrinds`, `otherFlips`: that kind on the bar beside the card's own print (Carve, Dig In,
- *   Grinder's Due, Showboat);
+ *   Darkslide, Showboat);
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
  * - `paidRides`: rides she paid for on this line, a Grip spent or health taken (Long Way Round);

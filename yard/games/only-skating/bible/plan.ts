@@ -108,7 +108,7 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // 11.7: Carve, Dig In, Grinder's Due, Hold Tight, Late Grab, Showboat, Long Way Round, Lean On It, Owe It, Pay Them Back.
+    // 11.7: Carve, Dig In, Darkslide, Hold Tight, Late Grab, Showboat, Long Way Round, Lean On It, Owe It, Pay Them Back.
     scalers: 10,
     growth: 5,
     promises: PROMISES.length,

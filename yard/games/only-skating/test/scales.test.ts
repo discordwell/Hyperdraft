@@ -63,7 +63,7 @@ function disagreements(g: Game): string[] {
 const GROWS: Readonly<Partial<Record<CardKey, ReaderCount>>> = {
   carve: "otherSpins",
   dig_in: "otherGrinds",
-  grinders_due: "otherGrinds",
+  darkslide: "otherGrinds",
   hold_tight: "handsWithGrip",
   late_grab: "handsWithGrip",
   showboat: "otherFlips",

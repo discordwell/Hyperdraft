@@ -13,9 +13,9 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   // The Carver's: spin makers of every cost, Carve reading the other spins, Wind Up, a join with flip.
   spin: ["three_sixty", "three_sixty", "kick_turn", "frontside_180", "carve", "carve", "wind_up", "five_forty", "body_varial"],
   // The Scab's: grinds that block, Dig In and Grinder's Due reading the other grinds, Scab Over.
-  grind: ["fifty_fifty", "boardslide", "nosegrind", "long_rail", "dig_in", "dig_in", "grinders_due", "grinders_due", "scab_over"],
+  grind: ["fifty_fifty", "boardslide", "nosegrind", "long_rail", "dig_in", "dig_in", "darkslide", "darkslide", "scab_over"],
   // The Catch's: Hands that give Grip, Hold Tight and Late Grab reading Hands held with Grip, Death Grip.
-  hands: ["tail_grab", "melon", "hang_on", "hang_on", "hold_tight", "hold_tight", "late_grab", "late_grab", "death_grip"],
+  hands: ["tail_grab", "melon", "hang_on", "hang_on", "hold_tight", "hold_tight", "late_grab", "late_grab", "handplant"],
   // The Kick's: flips, Showboat reading the other flips, a join with Hands.
   flip: ["kickflip", "heelflip", "pressure_flip", "double_flip", "showboat", "showboat", "late_flip", "laser_flip", "casper"],
   // The long ride: Long Way Round reading rides paid for, with Grip, flips and Block to live through them.
@@ -25,7 +25,7 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   // The gods' road: Owe It reading blessings held, Pay Them Back reading debts let go, beside spins for Act 1's feat.
   gods: ["owe_it", "owe_it", "pay_them_back", "pay_them_back", "three_sixty", "three_sixty", "kick_turn", "frontside_180"],
   // The joins: two-kind tricks of every pair.
-  mix: ["smith", "feeble", "caballerial", "lockdown", "japan", "madonna", "nosebone", "varial", "hardflip", "casper"],
+  mix: ["smith", "feeble", "fakie_360", "lockdown", "japan", "madonna", "nosebone", "varial", "hardflip", "casper"],
 };
 
 export const censusRoutes: readonly CensusRoute[] = Object.entries(ROUTE_CARDS).map(([id, cards]) => ({ id, cards: cards.map((k) => card(k) as string) }));

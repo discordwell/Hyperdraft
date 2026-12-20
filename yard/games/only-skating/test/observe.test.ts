@@ -261,7 +261,7 @@ describe("promise 4: what the Ride on button shows their turn would take is what
   });
 
   it("promise 4: Death Grip's first wipe-out costs nothing, and the button says so", () => {
-    const s = edit(fixture, lined(fixture, FX.rail, [...DECK_73, "death_grip"], ["death_grip"], { energy: 3 }), (es) => void ((es.enc.mech![LINE] as unknown as LineState).grip = 0));
+    const s = edit(fixture, lined(fixture, FX.rail, [...DECK_73, "handplant"], ["handplant"], { energy: 3 }), (es) => void ((es.enc.mech![LINE] as unknown as LineState).grip = 0));
     const price = ridesAsShown(fixture, s);
     expect(price.wipeOut).toBe(true);
     expect(price.words).toContain("wipe out, at no cost this time");
