@@ -165,6 +165,9 @@ export class Tips {
   private inWaiting: number | null = null;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private wikiOpener: WikiOpener | null = null;
+  /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
+  private fingerDown: number | null = null;
+  private heldPress: number | null = null;
   constructor(on: TipsOn = { win: typeof window === "undefined" ? null : window, doc: typeof document === "undefined" ? null : document }) {
     this.on = on;
     const win = on.win;
@@ -174,6 +177,7 @@ export class Tips {
     win.addEventListener("pointermove", (e) => this.moved(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerdown", (e) => this.pressed(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerup", (e) => this.touchUp(e as globalThis.PointerEvent), { capture: true, passive: true });
+    win.addEventListener("pointerup", (e) => this.released(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointercancel", (e) => this.touchCancel(e as globalThis.PointerEvent), { capture: true, passive: true });
     // Heard before the page's keys (App.tsx listens on the window after): Escape closes a held chain and does nothing
     // else; the hold key holds the explanation of the thing the keyboard is on (rule 1 and 2 by the keys).
@@ -344,6 +348,7 @@ export class Tips {
     const by = opts.by ?? (same ? this.open?.by : undefined) ?? (pinned ? "touch" : undefined);
     if (!same || !pinned) this.inner = [];
     if (pinned) wantPages();
+    if (pinned && this.fingerDown !== null) this.heldPress = this.fingerDown;
     this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }), page, ...(by === undefined ? {} : { by }), depth: 1 };
     const doc = this.on.doc;
     if (pinned && doc !== null) {
@@ -419,6 +424,18 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
+  }
+  /**
+   * A finger lifted. Where its press opened the explanation open now, its release's click goes nowhere, wherever it lands:
+   * on the anchor, or on the explanation standing under the finger. Regression (the kit's shell-things build,
+   * 2026-12-20): a held card's explanation, its upgrades with it, stood over the finger at 800 by 360, and the hold's
+   * release pressed its Wiki control.
+   */
+  private released(e: TouchAt & { readonly pointerType: string }): void {
+    if (e.pointerType === "mouse") return;
+    if (this.heldPress !== null && this.heldPress === e.pointerId && this.on.win !== null) swallowReleaseClick(this.on.win);
+    this.fingerDown = this.heldPress = null;
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -497,10 +514,14 @@ export class Tips {
    * T7-tip-press, the second game's slice, 2026-12-11): Work's tooltip stayed open through the whole replay of a Work
    * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768.
    */
-  pressed(e: PointerAt): void {
+  pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
     this.tapsOpen = true;
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse") {
+      this.fingerDown = e.pointerId ?? null;
+      this.heldPress = null;
+      return;
+    }
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
     if (this.open !== null && !this.open.pinned) this.clear();
@@ -895,13 +916,22 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change).
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
+ * it fits neither above nor below, it stands beside the anchor where a side has room.
  */
 export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
   const below = anchor.y + anchor.h + GAP;
+  // Fitting neither above nor below (a held card's explanation, its upgrades with it, on a phone's short box): beside it,
+  // where a side has the room, so the anchor and the finger on it stay in sight.
+  if (above < GAP && below + tip.h > room.h - GAP) {
+    const right = anchor.x + anchor.w + GAP;
+    const left = anchor.x - GAP - tip.w;
+    const x = right + tip.w <= room.w - GAP ? right : left >= GAP ? left : null;
+    if (x !== null) return { x, y: inY(anchor.y + anchor.h / 2 - tip.h / 2) };
+  }
   const ys = above >= GAP ? [above, below] : [below, above];
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };

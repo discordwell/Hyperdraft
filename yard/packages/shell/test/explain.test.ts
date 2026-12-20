@@ -210,6 +210,32 @@ describe("the wiki from a held explanation (rule 4)", () => {
   });
 });
 
+describe("a finger's hold that opens an explanation", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // Regression (the kit's shell-things build, 2026-12-20): a held card's explanation, its upgrades with it, stood over the
+  // finger at 800 by 360, and the hold's release clicked its Wiki control.
+  it("clicks nothing on its release, wherever the click lands", () => {
+    const { win, tips } = page();
+    const e = el();
+    win.dispatchEvent(Object.assign(new Event("pointerdown"), { pointerType: "touch", pointerId: 7, clientX: 10, clientY: 10 }));
+    tips.touchDown({ id: tips.id(), el: e, from: e, words: () => ({ title: "Strike", line: "" }), acts: true, took: () => undefined }, { pointerId: 7, clientX: 10, clientY: 10 });
+    vi.advanceTimersByTime(500);
+    expect(titles(tips)).toEqual(["Strike"]);
+    win.dispatchEvent(Object.assign(new Event("pointerup"), { pointerType: "touch", pointerId: 7, clientX: 10, clientY: 10 }));
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    // The next tap's click is its own.
+    win.dispatchEvent(Object.assign(new Event("pointerdown"), { pointerType: "touch", pointerId: 8, clientX: 10, clientY: 10 }));
+    win.dispatchEvent(Object.assign(new Event("pointerup"), { pointerType: "touch", pointerId: 8, clientX: 10, clientY: 10 }));
+    const next = new Event("click", { cancelable: true });
+    win.dispatchEvent(next);
+    expect(next.defaultPrevented).toBe(false);
+  });
+});
+
 describe("closing the chain (rule 5)", () => {
   it("closes on a click outside, and that click presses nothing", () => {
     const { tips, doc } = page();

@@ -549,7 +549,7 @@ export function Card(props: CardProps) {
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
       ref={thing.ref}
-      data-thing={thing.on === null ? undefined : (cardPage(f) ?? undefined)}
+      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
       onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
       onPointerEnter={thing.on?.onPointerEnter}
       onPointerLeave={thing.on?.onPointerLeave}
