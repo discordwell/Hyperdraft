@@ -23,6 +23,14 @@ const pickable = (): Point | null => {
   return null;
 };
 
+/** A fight with a hand card a tap picks up, or a skip where the game's fights have none (the bench places by a drag). */
+async function pickableFight(page: Page): Promise<Point> {
+  await opened(page);
+  const at = await fightWhere(page, pickable).catch(() => null);
+  test.skip(at === null, "no hand card of the game's fights picks up on a tap");
+  return at!;
+}
+
 const picked = (page: Page) => page.evaluate(() => document.querySelectorAll('[data-card-zone=hand][data-selected="true"]').length);
 
 /** Waits for the card's spring back to land and any click the page might take. */
@@ -31,8 +39,7 @@ const settle = (page: Page) => page.waitForTimeout(500);
 // Regression (shell-touch verify, 2026-12-19): a finger lifted a card 7 px and let go; it sprang back, and the
 // browser's click reached the card too, which picked it up.
 test("a finger lifts a card 8 px and lets go: it springs back and is not picked up", async ({ page, browserName }) => {
-  await opened(page);
-  const at = await fightWhere(page, pickable);
+  const at = await pickableFight(page);
   const f = await finger(page, browserName);
   const before = await revision(page);
   await f.down(at);
@@ -50,8 +57,7 @@ test("a finger lifts a card 8 px and lets go: it springs back and is not picked 
 test.describe("by mouse", () => {
   test.use({ hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
   test("a mouse lifts a card 8 px and lets go: it springs back and is not picked up", async ({ page }) => {
-    await opened(page);
-    const at = await fightWhere(page, pickable);
+    const at = await pickableFight(page);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     for (let i = 1; i <= 4; i++) await page.mouse.move(at.x, at.y - 2 * i);
