@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
  * A size the title is tried at, whether it may wrap onto a second line, and whether its words stand whole each on its
  * line, a word wider than the line broken only at a syllable with a hyphen (`syllables`, the last steps).
  */
-export type NameStep = { readonly px: number; readonly wrap: boolean; readonly syllables?: true; readonly track?: string };
+export type NameStep = { readonly px: number; readonly wrap: boolean; readonly syllables?: true; readonly track?: string; readonly own?: true };
 
 /**
  * The title's line box, in ems, and the room inside its box above its first line and below its last, in ems: room for
@@ -40,14 +40,18 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
 /**
  * The title's sizes on a phone, where no title is under 11 px (`PHONE.text`): the steps at 11 or more, then the last
  * step's again with the display face's tracking taken out, then tightened, so a word too wide for its line at 11 px
- * still stands whole. Regression (shell-mend, 2026-12-20; the bench's `screen.phone-fits`, beast-phone's second
- * player): with the steps under 11 px taken off, an upgraded "Scaffold Brace" on a 96 px face printed "BRACI" on the
- * study page at every phone size (its last word 40 px in a 36 px line), and shop faces' names were cut at 11 px.
+ * still stands whole; last, those three steps on a row of the title's own under the cost (`own`), the whole width of
+ * the face, where a word is still too wide beside what shares its row. Regression (shell-mend, 2026-12-20; the bench's
+ * `screen.phone-fits`, beast-phone's second player): with the steps under 11 px taken off, an upgraded "Scaffold
+ * Brace" on a 96 px face printed "BRACI" on the study page at every phone size (its last word 40 px in a 36 px line),
+ * and shop faces' names were cut at 11 px. Regression (shell-mend verify, round 1): beside a game's cost badge as wide
+ * as half a narrow shop face, "Final Round" stood 38 px in a 27 px line, tightened, and lost its last letter.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
   const steps = nameSteps(narrow, words).filter((n) => n.px >= least);
   const last = steps[steps.length - 1]!;
-  return [...steps, { ...last, track: "0em" }, { ...last, track: "-0.05em" }];
+  const tail: readonly NameStep[] = [last, { ...last, track: "0em" }, { ...last, track: "-0.05em" }];
+  return [...steps, ...tail.slice(1), ...tail.map((s) => ({ ...s, own: true as const }))];
 }
 
 /**
