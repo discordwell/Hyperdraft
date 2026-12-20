@@ -16,6 +16,7 @@
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { swallowReleaseClick } from "./click.ts";
 
@@ -73,7 +74,7 @@ export const TIP_SLOP = 10;
 export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void };
 
 /** What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). */
-const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+export const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
 
 /**
  * Whether an anchor acts when tapped: `acts` when the anchor says, else whether it is a control and not a disabled one
@@ -568,6 +569,9 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   };
 }
 
+/** The term an anchor is (ui/Words.tsx `[data-term]`), whose own popout marks it no more. */
+const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.getAttribute === "function" ? (el.getAttribute("data-term") ?? undefined) : undefined);
+
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
 const WIDTH = 300;
@@ -684,7 +688,7 @@ export function TipLayer() {
         title
       )}
       <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-        {open.words.line}
+        <Words text={open.words.line} not={termOf(open.from)} way="mark" />
         {open.words.key !== undefined && (
           <span className="keycap" data-tip-key={open.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
             {open.words.key}
@@ -693,6 +697,7 @@ export function TipLayer() {
       </div>
       {open.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{open.words.math}</div>}
       {open.words.extra !== undefined && <div style={{ marginTop: 4 }}>{open.words.extra.node}</div>}
+      {touch && <PopoutTerms from={open.from} title={open.words.title} line={open.words.line} onGo={() => tips.hide(open.id)} />}
       {more !== undefined && (
         <button
           type="button"

@@ -104,8 +104,8 @@ describe("each turn starts its own tallies", () => {
     expect(handSize(G, s)).toBe(1);
   });
 
-  it("the Owing's push reads this turn's landings only, and a landing that stops at a standing foe reaches no one past it", () => {
-    // The wall first, the Owing second, Rattled: a small landing on the wall stops there.
+  it("the Bought's push reads this turn's landings only, and a landing that stops at a standing foe reaches no one past it", () => {
+    // The wall first, the Bought second, Rattled: a small landing on the wall stops there.
     let s = fightOf(G, testFight("edge_owing_wall"), OLLIES);
     const [wall, owe] = foesOn(G, s) as [number, number];
     const rattle = (x: GameState): GameState =>
@@ -113,11 +113,11 @@ describe("each turn starts its own tallies", () => {
         (es.enc.enemies.find((e) => e.uid === owe)!.statuses as Record<string, number>)[STATUS.rattled] = 1;
       });
     s = rattle(s);
-    // Turn 1: landed on the Owing, so his push opens nothing.
+    // Turn 1: landed on the Bought, so his push opens nothing.
     s = plays(G, s, ["ollie"]);
     let r = endTurn(G, s, `land:${owe}`);
     expect(debtIn(G, r.state).owed).toEqual([]);
-    // Turn 2: landed on the wall alone; the Owing keeps his Rattled and pushes a debt.
+    // Turn 2: landed on the wall alone; the Bought keeps his Rattled and pushes a debt.
     s = rattle(plays(G, r.state, ["ollie"]));
     r = endTurn(G, s, `land:${wall}`);
     expect((read(G, r.state).enc.enemies.find((e) => e.uid === owe)!.statuses as Record<string, number>)[STATUS.rattled]).toBe(1);
