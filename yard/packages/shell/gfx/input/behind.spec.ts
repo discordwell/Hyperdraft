@@ -1,61 +1,95 @@
 // A legal action whose control stands behind a click, made by the mouse (page.ts `Gesture.behind`; gfx/drive.ts
-// `perform`, `backOut`; the frames pass's `controlsMissing`). The owner, 2026-12-19 (LN539), on a shop's card removal:
-// "should only show your deck when you click and should allow you to back out". Before, every legal action's control
-// had to be on the page drawn now, so a game that obeyed failed its frames and its runs (delve's phone run, at its shop:
-// "removeCard:4 is legal and its control [data-action-key="removeCard:4"] is not on the service page"). On a hand-made
-// shop (input/behind-page.ts): the opener pressed, then the removal; the way back holds nothing changed; and each way a
-// game can break it fails, named, never by a hang. The same by a finger: input/phone-behind.touch.spec.ts.
+// `perform`, `backOut`, `pressAgain`; the play specs' proof, input/behind-proof.ts; the frames pass's read,
+// gfx/controls.ts). The owner, 2026-12-19 (LN539), on a shop's card removal: "should only show your deck when you click
+// and should allow you to back out". Before, every legal action's control had to be on the page drawn now, so a game
+// that obeyed failed its frames and its runs (delve's phone run, at its shop: "removeCard:4 is legal and its control
+// [data-action-key="removeCard:4"] is not on the service page"). On a hand-made shop (input/behind-page.ts): the opener
+// pressed, then the removal; the way back holds nothing changed; a second press where the opener was takes nothing; and
+// each way a game can break it fails, named, never by a hang. The same by a finger: input/phone-behind.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
-import { backOut, behindNow, perform } from "../drive.ts";
-import { controlsMissing, controlsRead } from "../run.ts";
+import { DESK, backOut, behindNow, perform, pressAgain } from "../drive.ts";
+import { controlsMissing, controlsRead } from "../controls.ts";
+import { proveBehind } from "./behind-proof.ts";
 import type { Breaks } from "./behind-page.ts";
-import { OPENER, behindPage, removal } from "./behind-page.ts";
+import { OPENER, UPGRADER, openShop, removal } from "./behind-page.ts";
 
 type Win = { __yard: ShellHooks };
 
-const shop = async (page: Page, breaks: Breaks = {}) => page.setContent(behindPage(breaks));
+const shop = (page: Page, breaks: Breaks = {}) => openShop(page, breaks);
 const revision = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.revision());
+const here = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.here());
+const missing = async (page: Page) => controlsMissing(await page.evaluate(controlsRead));
+const BACK = '[data-control="back"]';
 
 test("a removal behind its opener is made by pressing the opener, then the card", async ({ page }) => {
   await shop(page);
   await expect(page.locator(removal(2))).toHaveCount(0);
   expect(await perform(page, "removeCard:2")).toBe("click");
   expect(await revision(page)).toBe(1);
-  expect(await page.evaluate(() => (window as unknown as Win).__yard.here())).toBe(JSON.stringify({ deck: [1, 3], gold: 50 }));
+  expect(await here(page)).toBe(JSON.stringify({ deck: [1, 3], gold: 50, upgraded: null }));
 });
 
 test("the way back closes what the opener opened and changes nothing; opened again, the card is removed", async ({ page }) => {
   await shop(page);
-  expect(await behindNow(page)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), behind: OPENER })));
-  expect(await backOut(page, "removeCard:3")).toBe(`removeCard:3: ${OPENER} opened ${removal(3)}, and [data-control="back"] closed it with nothing changed`);
+  expect(await behindNow(page)).toEqual([1, 2, 3].map((u) => ({ key: `removeCard:${u}`, at: removal(u), behind: OPENER, openers: 1 })));
+  expect(await backOut(page, "removeCard:3")).toBe(`removeCard:3: ${OPENER} opened ${removal(3)}, and ${BACK} closed it with nothing changed`);
   await expect(page.locator(OPENER)).toHaveCount(1);
   expect(await revision(page)).toBe(0);
   await perform(page, "removeCard:3");
   expect(await revision(page)).toBe(1);
 });
 
-test("an opener that turns into the way back is one", async ({ page }) => {
+test("an opener that turns into the way back is one, and a second press on it closes what it opened", async ({ page }) => {
   await shop(page, { toggle: true });
-  expect(await backOut(page, "removeCard:2")).toBe(`removeCard:2: ${OPENER} opened ${removal(2)}, and [data-control="back"] closed it with nothing changed`);
+  expect(await backOut(page, "removeCard:2")).toBe(`removeCard:2: ${OPENER} opened ${removal(2)}, and ${BACK} closed it with nothing changed`);
+  expect(await pressAgain(page, "removeCard:2")).toMatch(/^removeCard:2: a second press where \[data-control="remove-card"\] was pressed met (control back "BACK"|no control \(a div\)) and took nothing$/);
   await perform(page, "removeCard:2");
   expect(await revision(page)).toBe(1);
 });
 
-test("the frames pass counts a control behind its opener as on the page, and names one with neither", async ({ page }) => {
+test("the frames pass counts a control behind a drawn opener as on the page, and names one with neither", async ({ page }) => {
   await shop(page);
-  expect(controlsMissing(await page.evaluate(controlsRead))).toEqual([]);
+  expect(await missing(page)).toEqual([]);
   await shop(page, { noOpener: true });
-  expect(controlsMissing(await page.evaluate(controlsRead))).toEqual([1, 2, 3].map((u) => `removeCard:${u} is legal and neither its control ${removal(u)} nor ${OPENER}, which opens it, is on the service page`));
+  expect(await missing(page)).toEqual([1, 2, 3].map((u) => `removeCard:${u} is legal and neither its control ${removal(u)} nor ${OPENER}, which opens it, is drawn on the service page (in it, with a box, and not hidden)`));
+});
+
+// The kit verifier, round 1, 2026-12-20: a page whose deck list is in the page, hidden until REMOVE A CARD is pressed,
+// is a good page; the drive read the hidden removals as on the page, so it never opened the list, backOut said "is on
+// the page already", the proof skipped the page, and perform died on Playwright's own timeout.
+test("a list in the page, hidden until its opener is pressed, is behind the click: proved, backed out of, and taken", async ({ page }) => {
+  await shop(page, { hiddenList: true });
+  expect(await missing(page)).toEqual([]);
+  expect((await behindNow(page)).map((b) => b.key)).toEqual(["removeCard:1", "removeCard:2", "removeCard:3"]);
+  expect(await backOut(page, "removeCard:2")).toBe(`removeCard:2: ${OPENER} opened ${removal(2)}, and ${BACK} closed it with nothing changed`);
+  await perform(page, "removeCard:2");
+  expect(await revision(page)).toBe(1);
+});
+
+test("the play specs' proof: each opener backed out of, pressed twice, and taken, once per page kind", async ({ page }) => {
+  await shop(page);
+  expect(await proveBehind(page, DESK)).toEqual([
+    `service (frame shop): removeCard:1: ${OPENER} opened ${removal(1)}, and ${BACK} closed it with nothing changed; removeCard:1: a second press where ${OPENER} was pressed met no control (a div) and took nothing; opened again, removeCard:1 taken`,
+  ]);
+  // Two openers on one page, each with its own list and way back: each proved.
+  await shop(page, { second: "good" });
+  const proved = await proveBehind(page, DESK);
+  expect(proved).toHaveLength(2);
+  expect(proved[1]).toMatch(new RegExp(`^service \\(frame shop\\): upgradeCard:1: \\[data-control="upgrade-card"\\] opened \\[data-action-key="upgradeCard:1"\\]`));
 });
 
 test.describe("each way a game breaks it fails, named", () => {
-  test("an opener that names nothing on the page", async ({ page }) => {
-    await shop(page, { noOpener: true });
-    await expect(perform(page, "removeCard:1")).rejects.toThrow(`removeCard:1 is legal and neither its control ${removal(1)} nor ${OPENER}, which opens it, is on the service page`);
-    await expect(backOut(page, "removeCard:1")).rejects.toThrow(/neither its control/);
+  test("an opener that names nothing on the page, or one in it but hidden", async ({ page }) => {
+    for (const breaks of [{ noOpener: true }, { openerHidden: true }]) {
+      await shop(page, breaks);
+      const named = `removeCard:1 is legal and neither its control ${removal(1)} nor ${OPENER}, which opens it, is drawn on the service page (in it, with a box, and not hidden)`;
+      expect(await missing(page), JSON.stringify(breaks)).toContain(named);
+      await expect(perform(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(named);
+      await expect(backOut(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(named);
+    }
   });
 
   test("an opener whose control never comes", async ({ page }) => {
@@ -64,27 +98,33 @@ test.describe("each way a game breaks it fails, named", () => {
     await expect(perform(page, "removeCard:1")).rejects.toThrow(`removeCard:1: pressing ${OPENER} did not bring its control ${removal(1)} in 20 s`);
   });
 
-  test("an opener that takes an action", async ({ page }) => {
-    await shop(page, { openerActs: true });
-    await expect(perform(page, "removeCard:1")).rejects.toThrow(`removeCard:1: pressing ${OPENER} took an action (the game moved from revision 0 to 1)`);
+  test("an opener that takes an action, as it opens or a moment after", async ({ page }) => {
+    for (const breaks of [{ openerActs: true }, { openerActsLate: true }]) {
+      await shop(page, breaks);
+      await expect(perform(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(`removeCard:1: pressing ${OPENER} took an action (the game moved from revision 0 to 1)`);
+    }
   });
 
   test("what opens with no way back, and a way back that was on the page before it opened", async ({ page }) => {
     for (const breaks of [{ noBack: true }, { oldBack: true }]) {
       await shop(page, breaks);
-      await expect(backOut(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(`removeCard:1: what pressing ${OPENER} opened has no way back: mark the control that closes it [data-control="back"]`);
+      await expect(backOut(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(`removeCard:1: what pressing ${OPENER} opened has no way back: mark the control that closes it ${BACK}`);
     }
   });
 
-  test("a way back that takes an action", async ({ page }) => {
-    await shop(page, { backActs: true });
-    await expect(backOut(page, "removeCard:1")).rejects.toThrow('removeCard:1: its way back [data-control="back"] took an action (the game moved from revision 0 to 1)');
+  // The kit verifier, round 1, 2026-12-20: a way back whose action landed a frame after it closed the list (the shell's
+  // `act` waits for the page to be still, then a frame) passed backOut, which read the game the moment the list closed.
+  test("a way back that takes an action, as it closes or a moment after", async ({ page }) => {
+    for (const breaks of [{ backActs: true }, { backActsLate: true }]) {
+      await shop(page, breaks);
+      await expect(backOut(page, "removeCard:1"), JSON.stringify(breaks)).rejects.toThrow(`removeCard:1: its way back ${BACK} took an action (the game moved from revision 0 to 1)`);
+    }
   });
 
   test("a way back that closes nothing", async ({ page }) => {
     test.setTimeout(60_000);
     await shop(page, { backStays: true });
-    await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: pressing its way back [data-control="back"] did not close what ${OPENER} opened: its control ${removal(1)} is still on the page after 20 s`);
+    await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: pressing its way back ${BACK} did not close what ${OPENER} opened: its control ${removal(1)} is still on the page after 20 s`);
   });
 
   test("a way back asked of an action that stands behind no click, or whose control is open already", async ({ page }) => {
@@ -92,5 +132,36 @@ test.describe("each way a game breaks it fails, named", () => {
     await expect(backOut(page, "leave")).rejects.toThrow("leave: its gesture names no control that opens it");
     await page.locator(OPENER).click();
     await expect(backOut(page, "removeCard:1")).rejects.toThrow(`removeCard:1: its control ${removal(1)} is on the page already`);
+  });
+
+  // The kit verifier, round 1, 2026-12-20: nothing pressed the opener's place again once it had opened. On the bench's
+  // shop, opening moved the deck under REMOVE A CARD, and a double click took out a card no one chose; an opener that
+  // stayed drawn and spent gold when pressed again passed every step of the proof.
+  test("a second press where the opener was, once open, that takes an action: an opener that stays and acts, a deck drawn where the opener stood", async ({ page }) => {
+    await shop(page, { openerStays: true });
+    await expect(pressAgain(page, "removeCard:1")).rejects.toThrow(`removeCard:1: a second press where ${OPENER} was pressed, once it had opened ${removal(1)}, met control remove-card "REMOVE A CARD" and took an action (the game moved from revision 0 to 1)`);
+    await shop(page, { openerStays: true });
+    await expect(proveBehind(page, DESK)).rejects.toThrow(/a second press where \[data-control="remove-card"\] was pressed, once it had opened .* took an action/);
+    await shop(page, { shifts: true });
+    await expect(pressAgain(page, "removeCard:1")).rejects.toThrow(/^removeCard:1: a second press where \[data-control="remove-card"\] was pressed, once it had opened \[data-action-key="removeCard:1"\], met removeCard:\d "Card \d" and took an action \(the game moved from revision 0 to 1\)/);
+  });
+
+  // The kit verifier, round 1, 2026-12-20: the proof took only the first action behind a click on a page kind, so a
+  // second opener whose list had no way back, or whose way back spent gold, passed it.
+  test("a second opener on the page whose list has no way back, or whose way back takes an action", async ({ page }) => {
+    await shop(page, { second: "noBack" });
+    await expect(proveBehind(page, DESK)).rejects.toThrow(`upgradeCard:1: what pressing ${UPGRADER} opened has no way back`);
+    await shop(page, { second: "backActs" });
+    await expect(proveBehind(page, DESK)).rejects.toThrow(`upgradeCard:1: its way back ${BACK} took an action (the game moved from revision 0 to 1)`);
+  });
+
+  // The kit verifier, round 1, 2026-12-20: a second REMOVE A CARD drawn after the real one, that opens nothing, passed:
+  // the drive pressed only the first an opener names.
+  test("a second opener drawn that opens nothing, after the real one or before it", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const deadOpener of ["after", "before"] as const) {
+      await shop(page, { deadOpener });
+      await expect(proveBehind(page, DESK), deadOpener).rejects.toThrow(`removeCard:1: pressing ${OPENER} (the ${deadOpener === "after" ? "2nd" : "1st"} of 2 drawn) did not bring its control ${removal(1)} in 20 s`);
+    }
   });
 });

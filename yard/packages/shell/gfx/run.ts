@@ -21,13 +21,17 @@ import { gameCache } from "../../../harness/checks/screen/facts.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { clientOf, readManifest } from "../../core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";
-import type { ShellHooks } from "../src/page.ts";
 import { MOMENT_TAG } from "../src/page.ts";
+import { controlsMissing, controlsRead } from "./controls.ts";
 import { collectFacts, pageProblems } from "./facts.ts";
 import type { Frame } from "./frames.ts";
 import { YARD, hasTags, pageFrames, tagValue, writeFrames } from "./frames.ts";
 import { serve } from "./serve.ts";
 import { writeSheets } from "./sheets.ts";
+
+// Each legal action's control on the page drawn now (gfx/controls.ts), read here by the frames pass.
+export type { ControlsRead } from "./controls.ts";
+export { controlsMissing, controlsRead } from "./controls.ts";
 
 /** YARD_GFX_PORT moves it, so two worktrees on one machine can run the loop side by side. */
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
@@ -111,42 +115,6 @@ async function fresh(w: Worker): Promise<void> {
 }
 
 type Hooks = { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void>; errors(): readonly string[] } };
-
-/**
- * Each legal action's control as the page drawn now holds it (page.ts `gesture`): the selector of the control it is
- * made on and whether it is on the page, and for a click behind a click (`Gesture.behind`), the opener's. Run in the
- * page; the shell's own title and new-run pages, before a run, are not the game's.
- */
-export type ControlsRead = { readonly kind: string | null; readonly controls: readonly { readonly key: string; readonly at: string; readonly on: boolean; readonly behind: { readonly sel: string; readonly on: boolean } | null }[] };
-
-export function controlsRead(): ControlsRead {
-  const y = (window as unknown as { __yard: Partial<ShellHooks> }).__yard;
-  const kind = document.body.getAttribute("data-page-kind");
-  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return { kind, controls: [] };
-  return {
-    kind,
-    controls: y.legal().flatMap((l) => {
-      const g = y.gesture!(l.key);
-      const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
-      if (at === null) return [];
-      const behind = g !== null && g.kind === "click" && g.behind !== undefined ? { sel: g.behind, on: document.querySelector(g.behind) !== null } : null;
-      return [{ key: l.key, at, on: document.querySelector(at) !== null, behind }];
-    }),
-  };
-}
-
-/**
- * Every legal action has its control on the game's page drawn now, where its gesture says: a page that leaves one out
- * leaves the player with no way to take it. A control behind a click (LN539: a shop's removal shows the deck only once
- * a control is pressed) is not missing while the control that opens it is on the page; with neither, it is.
- */
-export function controlsMissing(r: ControlsRead): string[] {
-  return r.controls.flatMap((c) => {
-    if (c.on || c.behind?.on === true) return [];
-    if (c.behind === null) return [`${c.key} is legal and its control ${c.at} is not on the ${r.kind} page`];
-    return [`${c.key} is legal and neither its control ${c.at} nor ${c.behind.sel}, which opens it, is on the ${r.kind} page`];
-  });
-}
 
 /** A frame held at a step's moment (page.ts MOMENT_TAG): the page draws the numbers the replay has folded by then. */
 export const atMoment = (f: Pick<Frame, "tags">): boolean => f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));

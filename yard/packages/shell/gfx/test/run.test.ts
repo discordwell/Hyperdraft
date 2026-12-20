@@ -34,13 +34,16 @@ describe("a frame held at a step's moment", () => {
 describe("a legal action whose control stands behind a click", () => {
   const at = '[data-action-key="removeCard:4"]';
   const behind = '[data-control="remove-card"]';
-  const read = (on: boolean, opener: { readonly on: boolean } | null) => ({ kind: "service", controls: [{ key: "removeCard:4", at, on, behind: opener === null ? null : { sel: behind, on: opener.on } }] });
-  it("is not missing while the control that opens it is on the page, or while it is open", () => {
-    expect(controlsMissing(read(false, { on: true }))).toEqual([]);
-    expect(controlsMissing(read(true, { on: false }))).toEqual([]);
+  const read = (on: boolean, drawn: readonly number[] | null) => ({ kind: "service", controls: [{ key: "removeCard:4", at, on, behind: drawn === null ? null : { sel: behind, drawn } }] });
+  it("is not missing while a control that opens it is drawn, or while it is open", () => {
+    expect(controlsMissing(read(false, [0]))).toEqual([]);
+    expect(controlsMissing(read(false, [1]))).toEqual([]);
+    expect(controlsMissing(read(true, []))).toEqual([]);
   });
-  it("is missing, by name, when neither it nor its opener is on the page; with no opener, as before", () => {
-    expect(controlsMissing(read(false, { on: false }))).toEqual([`removeCard:4 is legal and neither its control ${at} nor ${behind}, which opens it, is on the service page`]);
+  // The kit verifier, round 1, 2026-12-20: an opener drawn hidden (display none) passed the frames pass, which counted
+  // it on the page for being in it; no player can press it.
+  it("is missing, by name, when neither it nor an opener is drawn (an opener in the page but hidden is none); with no opener, as before", () => {
+    expect(controlsMissing(read(false, []))).toEqual([`removeCard:4 is legal and neither its control ${at} nor ${behind}, which opens it, is drawn on the service page (in it, with a box, and not hidden)`]);
     expect(controlsMissing(read(false, null))).toEqual([`removeCard:4 is legal and its control ${at} is not on the service page`]);
   });
 });
