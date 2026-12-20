@@ -43,6 +43,7 @@ import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRun
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
+import { useSheet } from "./sheet.ts";
 import { heldWords, trophyMore, trophyThing, trophyWords } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
 
@@ -317,7 +318,7 @@ export function PhoneReward(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = rewardParts(m);
-  const [sheet, setSheet] = useState<number | null>(null);
+  const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null)
     return (
       <PhonePage {...props} region="reward">
@@ -462,8 +463,8 @@ export function PhoneShop(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = shopParts(m);
-  const [sheet, setSheet] = useState<number | null>(null);
-  const [trophy, setTrophy] = useState<string | null>(null);
+  const [sheet, setSheet] = useSheet<number>(m.obs);
+  const [trophy, setTrophy] = useSheet<string>(m.obs);
   const [taking, setTaking] = useState(false);
   const [gone, setGone] = useState<string | null>(null);
   if (o === null || o.screen.view !== "fence")
@@ -759,7 +760,7 @@ export function PhoneStudy(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = studyParts(m);
-  const [sheet, setSheet] = useState<number | null>(null);
+  const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null || o.screen.view !== "study")
     return (
       <PhonePage {...props} region="study">
