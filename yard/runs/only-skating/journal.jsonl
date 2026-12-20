@@ -1238,3 +1238,4 @@
 {"at":"2026-12-20T12:51:59.428Z","key":"referee-carried|T3|r5|18|regate6","event":"referee","stage":"T3","round":5,"note":"LN658","placed":"A3","what":"T-19. Three loose rows left thin: no part softens a debt's cost (B1.4-risk-relics); no card applies or reads a status (L27); no rule makes a second deck manipulation better than the first (L26)."}
 {"at":"2026-12-20T12:51:59.428Z","key":"referee-superseded|T3|r5|regate6","event":"referee","stage":"T3","round":5,"what":"the referee lists of rounds before 5 are not carried: round 5's referee read the whole result again"}
 {"at":"2026-12-20T12:51:59.428Z","key":"ready|T4|r4|p0","event":"ready","stage":"T4","round":4,"part":0,"work":"build","role":"again"}
+{"at":"2026-12-20T12:55:48.589Z","key":"started|T4|r4|p0|wf_f9833b93-d77","event":"started","stage":"T4","round":4,"part":0,"work":"build","run":"wf_f9833b93-d77"}
