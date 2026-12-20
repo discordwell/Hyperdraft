@@ -631,9 +631,12 @@ function Tab(props: { readonly h: HandCard; readonly o: Observation; readonly r:
     minWidth: 0,
     textAlign: "left",
   };
+  // The name is sized to stand whole (phone/fight.tsx `nameNeed`); a face drawn wider than its measure breaks a word
+  // rather than spill past the tab, and the clamp ends it with an ellipsis: never a glyph cut in two (beast-wiki,
+  // 2026-12-20: "Mixed Company" was clipped at 750 by 340 in Chromium where the DIN faces are missing).
   const body = (
     <>
-      <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", width: "100%" }}>{h.name}</span>
+      <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", wordBreak: "normal", hyphens: "none", width: "100%" }}>{h.name}</span>
       <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: 1, whiteSpace: "nowrap" }}>
         {nums.map((x, i) => (
           <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
