@@ -444,7 +444,9 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   for (const w of ways) failed.push(...w.failed);
   const plantFrame = walk[0]?.f ?? null;
   const pickFrame = walk.find((j) => (marks.get(j.f.id)?.spots ?? []).some((s) => s.kind === "pick"))?.f ?? null;
-  const laid = o.plants && plantFrame !== null ? await explainPlants(o.browser, o.url, o.query, plantFrame, pickFrame, pages, o.game) : { plants: [], notLaid: o.plants ? ["every plant (no frame at rest to lay one on)"] : [] };
+  // Where an action moves the game: a fight (the intro's actions wait behind it, so a closing click that acts there moves nothing).
+  const actFrame = walk.find((j) => (o.desk(j)?.kind ?? kinds.get(j.f.id)) === "fight" && !j.f.tags.some((t) => t.startsWith("intro") || t.startsWith("scene")))?.f ?? plantFrame;
+  const laid = o.plants && plantFrame !== null ? await explainPlants(o.browser, o.url, o.query, plantFrame, pickFrame, actFrame ?? plantFrame, pages, o.game) : { plants: [], notLaid: o.plants ? ["every plant (no frame at rest to lay one on)"] : [] };
   const plants = laid.plants;
   const notLaid = laid.notLaid;
   lap("plants");
@@ -473,7 +475,7 @@ export const PLANT_ONE_GLYPH = "one glyph on a card kind and on a foe's intent";
 /** Laid in the app: a node it does not own, at the window's left, over the page. */
 const LAY = `position:fixed;left:24px;z-index:2147483646;background:#fff;color:#000;font-size:16px;padding:6px`;
 
-async function explainPlants(browser: Browser, url: string, query: string, f: Frame, pickF: Frame | null, pages: ReadonlySet<string>, game: string): Promise<{ readonly plants: PlantResult[]; readonly notLaid: string[] }> {
+async function explainPlants(browser: Browser, url: string, query: string, f: Frame, pickF: Frame | null, actF: Frame, pages: ReadonlySet<string>, game: string): Promise<{ readonly plants: PlantResult[]; readonly notLaid: string[] }> {
   const out: PlantResult[] = [];
   const notLaid: string[] = [];
   const on = async (plant: string, frame: Frame, lay: (page: Page) => Promise<{ readonly shown: boolean; readonly saw: readonly string[] } | null>, touch = false) => {
@@ -555,7 +557,7 @@ async function explainPlants(browser: Browser, url: string, query: string, f: Fr
     const hit = faults.filter((x) => x.rule === 2 && /closed as the mouse/.test(x.what));
     return { shown: hit.length > 0, saw: [hit.length > 0 ? `${hit[0]!.at}: ${hit[0]!.what}` : `the hold walk found ${faults.length} faults, none a hold let go`] };
   });
-  await on(PLANT_CLOSE_ACTS, f, async (page) => {
+  await on(PLANT_CLOSE_ACTS, actF, async (page) => {
     const spot = (await spotsOf(page, "thing", 1))[0] ?? (await spotsOf(page, "word", 1))[0];
     const legal = await page.evaluate(() => (window as unknown as { __yard: { legal(): readonly { key: string }[] } }).__yard.legal().length);
     if (spot === undefined || legal === 0) return null;
