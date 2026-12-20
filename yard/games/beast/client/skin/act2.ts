@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, teal, white } from './kit.ts';
 
-// Act 2's things (content/act2/things.ts) and the Director in the 3D cast (beast cast-3d, 2026-12-20), each a figure of its own, built by Codex from the art tables' words
-// (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind: the key behind `enemy/` and `beast_`.
+// Act 2's things (content/act2/things.ts) and the Director in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
+// its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind:
+// the key behind `enemy/` and `beast_`.
 
 const { cos, sin, PI } = Math;
 const skin = 0xffdbbd, night = 0x223e64, iron = 0x626f80;

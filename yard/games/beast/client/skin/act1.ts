@@ -1,6 +1,10 @@
 import type { Build, Kit } from './kit.ts';
 import { coat, cream, ink, navy, pool, slate, steel, white } from './kit.ts';
 
+// Act 1's own things (content/act1/things.ts) in the 3D cast (beast cast-3d, 2026-12-20), each a figure of its own, built
+// by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind: the key behind
+// `enemy/` and `beast_`.
+
 // Cool colours that belong to these three Act 1 things, kept separate from the Beast's pink.
 const chairGreen = coat(0x356b5d, .16, .08);
 const chairGreenDark = coat(0x244f48, .2, .04);

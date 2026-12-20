@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 
-// Act 3's things (content/act3/things.ts) and the Porter in the 3D cast (beast cast-3d, 2026-12-20), each a figure of its own, built by Codex from the art tables' words
-// (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind: the key behind `enemy/` and `beast_`.
+// Act 3's things (content/act3/things.ts) and the Porter, the front gate's Scene, in the 3D cast (beast cast-3d,
+// 2026-12-20), each a figure of its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes
+// and palette (kit.ts), by kind: the key behind `enemy/` and `beast_` (the kennel dog, fence walker and Thing from the
+// Bottom under the style's ids, client/art.tsx `STYLE_ART`).
 
 const { sin, cos, PI } = Math;
 const silver = coat(0xdcebf2, .46, .22);
