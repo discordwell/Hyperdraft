@@ -741,3 +741,24 @@ describe("the title's style by form (delve-merge)", () => {
     expect(desk).not.toContain('[data-form="phone"]');
   });
 });
+
+describe("a foe's intent as a finger presses it (delve-merge, the phone checks)", () => {
+  // Regression (2026-12-20, screen.phone-press-size): in the ravine's fight two foes' rows of two chips stood over each
+  // other's ends, the row's gap past each chip's tap: e1's "Passes walls" gave a finger 38.5 of its 44 px at 800 and 750.
+  // On a phone each chip is a tap wide already, so the row draws none, and neighbouring rows stand a row apart.
+  it("draws a foe's intent's chips with no gap between them, and neighbouring foes' rows clear of each other", () => {
+    let rows = 0;
+    for (const s of PHONES) {
+      const { markup } = onPhone(frame("encounter-delve_a2_ravine"), s);
+      const heads = tagsWith(markup, { "data-head-of": null }).map((t) => ({ id: /data-head-of="(\w+)"/.exec(t)![1]!, x: Number(/left:([\d.]+)px/.exec(t)![1]) }));
+      expect(heads.length, at(s)).toBeGreaterThan(1);
+      const chips = (id: string): number => (markup.split(`data-intent-of="${id}"`)[1]!.split("</div>")[0]!.match(/data-chip-glyph=/g) ?? []).length;
+      for (const row of tagsWith(markup, { "data-intent-of": null })) {
+        expect(row, at(s)).toContain("gap:0");
+        rows++;
+      }
+      for (let k = 1; k < heads.length; k++) expect(heads[k]!.x - heads[k - 1]!.x, `${at(s)} ${heads[k - 1]!.id} to ${heads[k]!.id}`).toBeGreaterThanOrEqual(((chips(heads[k - 1]!.id) + chips(heads[k]!.id)) / 2) * TAP);
+    }
+    expect(rows).toBeGreaterThan(0);
+  });
+});
