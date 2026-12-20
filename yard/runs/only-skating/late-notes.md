@@ -1692,3 +1692,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (round 5) found, for this stage: Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop.
 - placed: T5
+
+## LN636
+
+- at: 2026-12-20T09:07:46.988Z
+- by: maintainer
+- rule: The two attempts of LN627, each with the attack it answered, and their side by side are in docs/yard/only-skating/mechanic/attempts/, and this stage builds on both without blending them before they are measured: what both share is built once, each attempt's own rules sit behind one switch as a fork so that both play as variants of the slice and are read by the same reference player on the same seeds, and the six questions of the side by side's section 5 are left open, not settled here.
+- placed: T3

@@ -1099,3 +1099,12 @@
 {"at":"2026-12-20T04:28:12.785Z","key":"referee-superseded|T2|r5","event":"referee","stage":"T2","round":5,"what":"the referee lists of rounds before 5 are not carried: round 5's referee read the whole result again"}
 {"at":"2026-12-20T04:28:12.785Z","key":"ready|T6|r5|p0","event":"ready","stage":"T6","round":5,"part":0,"work":"several","role":"amend-packet"}
 {"at":"2026-12-20T04:34:23.734Z","key":"started|T6|r5|p0|wf_2ef15284-f47","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"wf_2ef15284-f47"}
+{"at":"2026-12-20T09:07:46.988Z","key":"note|LN636","event":"note","row":"LN636","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-20T10:24:44.798Z","key":"result|T6|r5|p0","event":"result","stage":"T6","round":5,"part":0,"work":"several","result":"results/T6/r5/p0.json"}
+{"at":"2026-12-20T10:24:44.798Z","key":"hours|T6|r5|p0","event":"agent-hours","stage":"T6","round":5,"hours":5.8378225,"from":"the workflow's wall time"}
+{"at":"2026-12-20T10:24:44.798Z","key":"model-runs|T6|r5|p0","event":"model-runs","stage":"T6","round":5,"runs":6}
+{"at":"2026-12-20T10:24:44.798Z","key":"trunk|T6|r5|gate","event":"trunk","stage":"T6","round":5,"when":"gate","from":"f4f957d9c91fe0c57f11ab0bb47400c21f8164a6","to":"b6567ddc952005dcfbd90cffe3c844412b80ac24"}
+{"at":"2026-12-20T10:24:44.798Z","key":"load|T6|r5","event":"load","stage":"T6","round":5,"load":11.33}
+{"at":"2026-12-20T10:24:44.798Z","key":"stated|T6|r5|2026-12-20T10:24:44.798Z","event":"gate","stage":"T6","round":5,"faults":["kept.changed docs/yard/only-skating/style/draft-1.md","kept.changed docs/yard/only-skating/style/draft-2.md","kept.changed docs/yard/only-skating/style/draft-codex.md","kept.changed docs/yard/only-skating/style/references.json","kept.changed yard/games/only-skating/art/tables.ts","kept.changed yard/games/only-skating/client/standins.tsx","kept.changed yard/games/only-skating/client/views.tsx","kept.changed yard/games/only-skating/client/vitest.config.ts","kept.changed yard/games/only-skating/game.json","kept.changed yard/games/only-skating/style/poses.json"],"then":"no round: the session states each in a line, and the next advance reads the end again"}
+{"at":"2026-12-20T10:24:44.798Z","key":"note-taken|LN630","event":"note","row":"LN630","state":"taken","by":["T6 r5 p0"]}
+{"at":"2026-12-20T10:24:44.798Z","key":"note-taken|LN633","event":"note","row":"LN633","state":"taken","by":["T6 r5 p0"]}
