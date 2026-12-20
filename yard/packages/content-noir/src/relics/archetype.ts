@@ -1,6 +1,6 @@
 // Bible part 4 section 8.1: the archetype relics, six for each of the five
-// archetypes (four, and two the doubled pool added; the Fixer's Shiner waits,
-// bible part 4 section 8), in the section's table order. Brass Knuckles, Pocket Loupe, Rap Sheet, Matchbook and Little Black
+// archetypes (four, and two the doubled pool added), in the section's table
+// order. Brass Knuckles, Pocket Loupe, Rap Sheet, Matchbook and Little Black
 // Book are part 1 section 6.3's samples. Text is rendered from this data
 // (core text/render.ts).
 //
@@ -129,6 +129,9 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
   { on: "cardDrawnPaired", when: null, effect: [apply("bleeding", 1, allEnemies)] },
 ]);
 
+/** Form F1 of the doubled pool: a scry bonus that holds only while its condition does, read as each scry begins. */
+export const SHINER = relic("shiner", "Shiner", "uncommon", [], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "pairedInHand" }, 3) }]);
+
 // Scholar (book)
 
 export const READING_GLASSES = relic("reading_glasses", "Reading Glasses", "common", [
@@ -160,6 +163,6 @@ export const archetypeRelics: readonly RelicDef[] = [
   BRASS_KNUCKLES, MOUTHGUARD, LEAD_PIPE, PRIZE_BELT, FIGHT_CARD, STEEL_TOES,
   POCKET_LOUPE, FIELD_GLASSES, FLASHLIGHT, BELLBOYS_TIP, MONOCLE, RANGE_FINDER,
   CALLING_CARD, SWITCHBLADE, RAP_SHEET, FORGED_WARRANT, PARTY_LINE, DOSSIER,
-  MATCHBOOK, SKELETON_KEY, MARKED_DECK, SLEEVE_HOLDOUT, TWO_HEADED_COIN,
+  MATCHBOOK, SKELETON_KEY, MARKED_DECK, SLEEVE_HOLDOUT, TWO_HEADED_COIN, SHINER,
   READING_GLASSES, FOUNTAIN_PEN, INDEX_BOX, LITTLE_BLACK_BOOK, INK_BLOTTER, POLICE_GAZETTE,
 ];

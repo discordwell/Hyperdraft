@@ -180,9 +180,9 @@ Neutral symbols: 29 in all, 8 wild.
 
 ## 8. Relics
 
-77 relics: 33 common (27 common and 6 Fence-only, which `DESIGN.md` §5.1 prices as commons), 22 uncommon, 10 rare and 12 boss. By job: 29 archetype (6 each, the Fixer 5), 14 drinking, 16 case and neutral, 6 Fence-only, 12 boss. The doubled pool (2026-12-19) added 21 of its 23, each table's new rows after its own, an archetype's after its deck's four. Two wait on the screen, which would say what they do not: Shiner ("If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more."), whose bonus a card prints after a choice as the hand stands when shown, so Crime Scene beside 3 Paired cards shows Scry 7 and scries 5 once its own Put 5 cards has emptied the hand; and Gold Tooth ("Whenever an enemy is defeated or flees on your turn, Fill 1."), whose Fill on the last kill changes what clearing the room brings, which the room's preview does not read. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
+79 relics: 33 common (27 common and 6 Fence-only, which `DESIGN.md` §5.1 prices as commons), 23 uncommon, 11 rare and 12 boss. By job: 30 archetype (6 each), 14 drinking, 17 case and neutral, 6 Fence-only, 12 boss. The doubled pool (2026-12-19) added 23, each table's new rows after its own, an archetype's after its deck's four. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
 
-### 8.1 Archetype relics (29)
+### 8.1 Archetype relics (30)
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
@@ -209,6 +209,7 @@ Neutral symbols: 29 in all, 8 wild.
 | Marked Deck | Uncommon | Fixer | Whenever you spend a Paired card, next turn, draw 1 card. **(V19, V11)** | A Paired Pick the Lock now asks a real question: play it for 2 cards now, or spend it for its key and a card next turn. |
 | Sleeve Holdout | Rare | Fixer | At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand. **(V31)** | Pocket for any card: the left card waits and pairs with the first card drawn. |
 | Two-Headed Coin | Common | Fixer | Whenever a card you draw becomes Paired, apply 1 Bleeding to all enemies. | Doubled pool: Matchbook's hook, paid in Bleeding on every enemy, not Block. |
+| Shiner | Uncommon | Fixer | If 3 or more cards in your hand are Paired, whenever you scry, scry 2 more. | Doubled pool (F1): pairs into the window. Read as each scry begins, with the scrying card out of the hand (rule 16). |
 | Reading Glasses | Common | Scholar | Whenever you get a Hunch, gain 4 Block. **(V21)** | Block arrives before the enemy turn, so a Hunch turn is a safe turn. |
 | Fountain Pen | Common | Scholar | Whenever the Floor gives you a wild, next turn, draw 1 card. **(V22, V11)** | Strand's pen. A turn with nothing to place still pays forward. |
 | Index Box | Uncommon | Scholar | At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both. **(V6, V8, V16)** | A fully varied hand plays its best card and spends it too. All 5, not 4, because 4 shows on most hands of any deck. |
@@ -235,7 +236,7 @@ Neutral symbols: 29 in all, 8 wild.
 | Corkscrew | Uncommon | Drinking | Whenever you spend a Drink card, next turn, gain 2 energy. | Doubled pool (F2): a Drink card spent goes to the case with no Drunk (rule 10), and pays 2 energy next turn. |
 | Smelling Salts | Common | Drinking | Whenever you get a Hunch, your Drunk drops by 1. | Doubled pool: a Scholar can drink a little more each turn. Breath Mints drops Drunk after a dry turn; this after a Hunch, drink or not. Kept at 1: more erased the bill for nothing. |
 
-### 8.3 Case and neutral relics (16)
+### 8.3 Case and neutral relics (17)
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
@@ -253,6 +254,7 @@ Neutral symbols: 29 in all, 8 wild.
 | Thermos | Rare | Neutral | Unused energy carries over to your next turn, up to 10. **(V34e)** | Rule change: rule 17 off, up to 10, the printed top a meter needs (2026-12-06, BRIEF 5.10: 3 was safety). Two quiet turns buy a big one. |
 | Typewriter | Rare | Case | If you played 1 or fewer cards this turn, your spend limit is 1 higher. **(V33, V8, V2)** | Rule change: a turn of one play is a 3-spend turn. Read live, so the second card played takes the spend back. |
 | Gossip Column | Common | Case | Whenever the Floor gives you a wild, apply 2 Shaken to all enemies. | Doubled pool: a spend the case could not use still softens the room. Rabbit's Foot turns the same wild into Block. |
+| Gold Tooth | Rare | Case | Whenever an enemy is defeated or flees on your turn, Fill 1. | Doubled pool: every kill is a wild on the case, so a case with many enemies closes as they fall. |
 | Sap Gloves | Uncommon | Neutral | At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies. | Doubled pool (F3): the relic that reads your Block, beside Stiff-Arm, Dig In and Last Man Standing. Read at the end of your turn, before the enemies hit, so a Block deck hits back. |
 | Roll of Nickels | Common | Neutral | At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies. | Doubled pool: a turn of many cheap plays leaves every enemy Exposed for your next turn's hits. 4, not 5: the reference player plays 2.7 cards a turn. |
 

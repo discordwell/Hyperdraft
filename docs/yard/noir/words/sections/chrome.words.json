@@ -6570,6 +6570,12 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[shiner].name",
+  "old": "Shiner",
+  "new": "Shiner",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[reading_glasses].name",
   "old": "Reading Glasses",
   "new": "Reading Glasses",
@@ -6723,6 +6729,12 @@
   "key": "content.relics[gossip_column].name",
   "old": "Gossip Column",
   "new": "Gossip Column",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[gold_tooth].name",
+  "old": "Gold Tooth",
+  "new": "Gold Tooth",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
