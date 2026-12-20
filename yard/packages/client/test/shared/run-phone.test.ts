@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { PHONE } from "../../src/shared/layout/phone.ts";
-import { FACE, PHONE_FACE_LEAST, RUN_PHONE, phoneFenceShelf, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../../src/shared/layout/run-phone.ts";
+import { FACE, PHONE_FACE_LEAST, RUN_PHONE, TITLE_PHONE, phoneFenceShelf, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor, phoneTitleMenu, phoneTitleSize } from "../../src/shared/layout/run-phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 
@@ -62,5 +62,32 @@ describe("the Fence on a phone", () => {
       expect(cols * FACE.w * k + (cols - 1) * P.shelfGap, `${f.size.w}x${f.size.h}`).toBeLessThanOrEqual(shelf + 0.5);
       for (const px of fitted(phoneTextFloor(k))) expect(px * k).toBeGreaterThanOrEqual(PHONE.rules - 1e-9);
     }
+  });
+});
+
+// Regression (unit hermark-phone, verify r2): the title's cover kept the desk's padding and its 96 px title, so its
+// WIKI, SETTINGS and CREDITS row ran past the foot at 750 by 340 and 800 by 360, and at 844 by 390 with a run to
+// CONTINUE; the cover does not scroll, so SETTINGS and CREDITS could not be reached from the title.
+describe("the title on a phone", () => {
+  /** The cover's whole height: its padding, the kicker, the title, the place, the menu. */
+  const column = (size: number, rows: number) => 2 * TITLE_PHONE.pad + TITLE_PHONE.kicker + TITLE_PHONE.between + 0.9 * size + TITLE_PHONE.between + TITLE_PHONE.place + TITLE_PHONE.gap + phoneTitleMenu(rows);
+
+  it("fits its menu under its title at every phone size, with a run to continue or a run to look back on", () => {
+    for (const f of phones())
+      for (const rows of [3, 4]) {
+        const size = phoneTitleSize(f.size.h, rows, 96);
+        expect(column(size, rows), `${rows} rows at ${f.size.w}x${f.size.h}`).toBeLessThanOrEqual(f.size.h);
+        expect(size).toBeGreaterThanOrEqual(TITLE_PHONE.least);
+      }
+  });
+
+  it("keeps the desk's title size where the phone has the room, and a big one at 750 by 340", () => {
+    expect(phoneTitleSize(430, 3, 96)).toBe(96);
+    expect(phoneTitleSize(340, 4, 96)).toBeGreaterThanOrEqual(60);
+  });
+
+  it("makes each of the menu's rows a tap tall", () => {
+    expect(TITLE_PHONE.row).toBeGreaterThanOrEqual(PHONE.tap);
+    expect(phoneTitleMenu(4)).toBe(4 * PHONE.tap + 3 * TITLE_PHONE.gap);
   });
 });
