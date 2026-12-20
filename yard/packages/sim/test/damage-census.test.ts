@@ -23,10 +23,9 @@ const spec = { bot: "t2" as const };
 const SWEEP = { tags: ["sweep"], timeout: 1_200_000 };
 const PLAYERS = [
   { spec, also: SWEEP, on: "", whole: 7 },
-  // The greedy run is the first from 36 that crosses an act: 36 again with the doubled pool's Bruiser, Legwork, Grifter
-  // and Fixer cards (2026-12-20; 37 with the Bruiser's and the Grifter's alone, whose offers ended 36's run in Act 1). It
-  // moves again with each group's new cards.
-  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 36 },
+  // The greedy run is the first from 36 that crosses an act: 37 with the doubled pool's five decks' cards and its
+  // bridges (2026-12-20), whose offers end 36's run in Act 1. It moves again with each group's new cards.
+  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 37 },
 ];
 
 for (const { spec: by, also, on } of PLAYERS) {

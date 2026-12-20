@@ -89,10 +89,10 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
     // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
     // with another set of flags (12 with sal_page taken out, measured); 11 since Her Mark 5, Act 3 (2026-12-12): a filled
-    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions; 12 with the
-    // doubled pool's Bruiser, Legwork, Grifter and Fixer cards (2026-12-20): the sampled setup draws its deck from the
-    // pool, so it holds other cards. It moves again with each group's new cards.
-    expect(seen.length).toBe(12);
+    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions; 5 with the
+    // doubled pool's five decks' cards and its bridges (2026-12-20): the sampled setup draws its deck from the pool, so
+    // it holds other cards. It moves again with each group's new cards.
+    expect(seen.length).toBe(5);
   });
 });
 
