@@ -13,7 +13,8 @@ import { game } from "../../content/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { figureOf } from "../skin/cast.ts";
-import { sceneFigureOf } from "../table.tsx";
+import { INTENT_REACH, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
+import { HERO, SCENE_FIGURE } from "../shape.tsx";
 import { cast } from "../skin/theatre.tsx";
 
 const ENEMIES = Object.keys(game.content.enemies);
@@ -51,14 +52,32 @@ describe("the 3D cast", () => {
     expect(makes.filter(([who, m]) => makes.some(([other, n]) => other !== who && n === m)).map(([who]) => who)).toEqual([]);
   });
 
-  it("stands the gate's Porter in its gateway, at the back and in no fight, and no Scene in any other room", () => {
-    const stage = { x: 0, y: 40, w: 1200, h: 520 };
-    const hero = { feet: { x: 220, y: 500 }, height: 330 };
-    const porter = sceneFigureOf(game, BOSSES_LATER.cases.gate, stage, hero);
-    expect(porter).toMatchObject({ art: SCENE_ART["The Porter"], kind: "bystander", faces: "left" });
-    expect(porter!.feet.y).toBeLessThan(hero.feet.y - stage.y);
-    expect(porter!.height).toBeLessThan(hero.height);
-    const others = Object.keys(game.content.cases).filter((c) => c !== BOSSES_LATER.cases.gate && sceneFigureOf(game, c, stage, hero) !== null);
+  // Regression (the cast-3d looker, 2026-12-20): the Porter stood exactly on SCP-3125's place, over its plate and under
+  // its intent chip, in front of its oval, so the boss's numbers read as his and a blow on it popped at his feet.
+  it("stands the gate's Porter at the back in a room of his own, clear of every thing's place, and no Scene in any other room", () => {
+    const gate = BOSSES_LATER.cases.gate;
+    const aside = sceneAsideOf(game, gate);
+    expect(aside).toMatchObject({ art: SCENE_ART["The Porter"] });
+    const things = game.content.cases[gate]!.enemies.map((x) => x.enemy as string);
+    const sizes = new Map(things.map((e, k) => [k + 1, sizeOf(e)] as const));
+    for (const [w, h] of [[1024, 768], [1440, 900], [1920, 1080]] as const) {
+      const at = `${w}x${h}`;
+      const l = layoutFrom({ box: { size: { w, h } }, framed: null, roster: things.map((_, k) => k + 1), sizes, stands: new Map(), fallen: [], aside });
+      const porter = l.stands.get(SCENE_FIGURE)!;
+      const hero = l.stands.get(HERO)!;
+      expect(porter.feet.y, at).toBeLessThan(hero.feet.y);
+      expect(porter.height, at).toBeLessThan(hero.height);
+      // In the gateway, the middle of the stage, where the 3D Site's gate stands (skin/world.ts).
+      expect(Math.abs(porter.feet.x - (l.stage.x + l.stage.w / 2)), at).toBeLessThan(l.stage.w * 0.12);
+      const half = Math.max(0.3, aside!.reach) * porter.height;
+      for (const t of l.things) {
+        const s = l.stands.get(t.figure)!;
+        // Its place: its box, and its intent's chips over it.
+        const from = Math.min(t.box.x, s.feet.x - INTENT_REACH), to = Math.max(t.box.x + t.box.w, s.feet.x + INTENT_REACH);
+        expect(porter.feet.x + half <= from + 0.5 || porter.feet.x - half >= to - 0.5, `${at}: clear of ${t.figure}`).toBe(true);
+      }
+    }
+    const others = Object.keys(game.content.cases).filter((c) => c !== gate && sceneAsideOf(game, c) !== null);
     expect(others).toEqual([]);
   });
 });
