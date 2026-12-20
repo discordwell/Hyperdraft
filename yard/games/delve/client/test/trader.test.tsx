@@ -398,3 +398,43 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     expect(faint(read(removed))).toEqual([]);
   });
 });
+
+// ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
+// open until the player leaves"): her shop closed by itself once a buy or her removal left nothing the gold reached (the
+// map's rule that a page with one way on goes on, core run/fence.ts `leaveIfOneWay`). It stays open until Leave.
+describe("her shop stays open until the player leaves (ADDENDUM-15 item 3)", () => {
+  const base = frame(FRAME.trader);
+  const fence = fenceOf(base);
+  const inner = (s: DelveState) => engine.observe(s).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
+  const press = (s: DelveState, key: ActionKey): DelveState => {
+    const r = engine.step(s, key);
+    if (!r.ok) throw new Error(r.reason);
+    return r.state;
+  };
+  const leftOpen = (s: DelveState) => {
+    expect(engine.observe(s).inner.screen.view).toBe("fence");
+    expect(inner(s).map((x) => x.a.t)).toEqual(["leaveFence"]);
+    const page = pageOf(storeOf(s));
+    expect(page).toContain('data-region="fence"');
+    expect(page).toContain('data-move-on="leave"');
+    const on = press(s, inner(s)[0]!.key);
+    expect(engine.observe(on).inner.screen.view).not.toBe("fence");
+    expect(engine.observe(on).inner.run.gold).toBe(engine.observe(s).inner.run.gold);
+  };
+
+  it("keeps her page after the last card the gold reaches is bought, Leave its one way on", () => {
+    const cheapest = Math.min(...cardsForSale(fence).map((c) => c.slot.price));
+    expect(cheapest).toBeLessThan(fence.removalPrice);
+    const s = withGold(base, cheapest);
+    const buy = inner(s).find((x) => x.a.t === "buyCard")!;
+    leftOpen(press(s, buy.key));
+  });
+
+  it("keeps her page after her removal leaves nothing the gold reaches", () => {
+    const s = withGold(base, fence.removalPrice);
+    const out = inner(s).find((x) => x.a.t === "removeCard")!;
+    const after = press(s, out.key);
+    expect(engine.observe(after).inner.run.gold).toBe(0);
+    leftOpen(after);
+  });
+});

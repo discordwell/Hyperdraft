@@ -629,9 +629,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           push(id, at, [`${RESTED_TAG}:${at.inner.run.hp - from.inner.run.hp}`], { page: "page:rest" });
         } else push(id, at);
         // G2 r1 p1 (looker-first-timer F2): the trader once a card is taken out, pressed on the page as the frame is
-        // placed, so the page shows the card taken out (Local.removed), which a save does not carry. A removal that
-        // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
-        // removal and her cheapest card: her page is the one the removal stays on.
+        // placed, so the page shows the card taken out (Local.removed), which a save does not carry. The frame holds the
+        // gold for her removal and her cheapest card, so her page after it still offers a card (her page stays after
+        // any removal: ADDENDUM-15 item 3, content `FenceDef.stays`).
         if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
         // ADDENDUM-12 (2026-12-19; LN539): her deck opened over her page for her removal, nothing taken yet.
         if (id === FRAME.trader) moment("the trader's deck opened for her removal", () => push(FRAME.traderRemoving, at, [REMOVING_TAG]));

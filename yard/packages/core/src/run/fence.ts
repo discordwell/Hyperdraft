@@ -188,10 +188,12 @@ export function fenceActions(game: Game, state: GameState): Action[] {
  * A buy or a removal that leaves nothing at the Fence to pay for leaves it, as leaving does (asks delve
  * A1-fence-one-choice, G2-fence-one-way, G2-fence-buy; WORDS.md rule 8, a page with one choice): on a map, whose stops
  * go straight on, and on the lead board where the content says so (`oneWay`). The step's log says what was bought or
- * taken out, for the page it comes to. Elsewhere (the first game's) the Fence stays open with its one way out.
+ * taken out, for the page it comes to. Elsewhere (the first game's), and where the content keeps the shop open
+ * (`FenceDef.stays`), the Fence stays open with its one way out.
  */
 function leaveIfOneWay(sim: Sim): void {
   const { game, state } = sim;
+  if (game.content.economy.fence.stays === "open") return;
   if (!onMap(game) && game.content.oneWay !== "on") return;
   const left = fenceActions(game, state);
   if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);

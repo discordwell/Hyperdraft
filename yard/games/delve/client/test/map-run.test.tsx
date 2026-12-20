@@ -255,8 +255,8 @@ describe("the stops of the map that are no fight", () => {
       return o.inner.screen.view === "fence" ? o.inner.screen.cards : [];
     };
     const stock = [...stockOf(base)].sort((a, b) => a.price - b.price);
-    // Gold for her two cheapest cards: once the cheapest is bought, the next is still in reach, so her page stays (a buy
-    // that leaves nothing to pay for leaves her, core run/fence.ts `leaveIfOneWay`), and a dearer card is not.
+    // Gold for her two cheapest cards: once the cheapest is bought, the next is still in reach and a dearer card is not.
+    // Her page stays after any buy (ADDENDUM-15 item 3: content `FenceDef.stays`).
     const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: stock[0]!.price + stock[1]!.price } } } as DelveState;
     const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === stock[0]!.card.card)!;
     const r = engine.step(s, buyKey.key);
@@ -336,8 +336,8 @@ describe("the stops of the map that are no fight", () => {
   });
 
   // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one
-  // out. After it, her page stays only while the gold reaches a card she sells, and says her sale alone; with the gold
-  // short of every card the removal leaves her, as leaving does (core run/fence.ts `leaveIfOneWay`; WORDS.md rule 8).
+  // out. After it, her page says her sale alone; with the gold short of every ware it stays, Leave its one way on, and
+  // tells the player to buy nothing (ADDENDUM-15 item 3: it stays open until the player leaves, content `FenceDef.stays`).
   it("says what she does now: after her removal only her sale, and with too little gold the removal's price", () => {
     const s = frame(FRAME.trader);
     const remove = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "removeCard")!;
@@ -352,8 +352,9 @@ describe("the stops of the map that are no fight", () => {
     expect(page).toContain(">Buy a card with gold.<");
     expect(page).not.toContain("take one out");
     expect(page).not.toContain('data-zone="remove"');
-    // With gold that pays her removal and reaches nothing after it, on either shelf or among her keepsakes, she is left
-    // (ADDENDUM-12, 2026-12-19: the frame's own gold did this while she sold three cards; at half price one stays in reach).
+    // With gold that pays her removal and reaches nothing after it, on either shelf or among her keepsakes, her page stays
+    // with Leave alone (ADDENDUM-12, 2026-12-19: the frame's own gold did this while she sold three cards; at half price
+    // one stays in reach).
     const was = engine.observe(s).inner.screen;
     const wares = was.view === "fence" ? [...cardsForSale(was).map((c) => c.slot.price), ...was.relics.map((r) => r.price)] : [];
     expect(wares.length).toBeGreaterThan(0);
@@ -363,7 +364,9 @@ describe("the stops of the map that are no fight", () => {
     if (!left.ok) throw new Error(left.reason);
     const goldLeft = engine.observe(left.state).inner.run.gold;
     expect(wares.every((p) => p > goldLeft)).toBe(true);
-    expect(engine.observe(left.state).inner.screen.view).not.toBe("fence");
+    expect(engine.observe(left.state).inner.screen.view).toBe("fence");
+    expect(engine.observe(left.state).legal.flatMap((l) => (l.action.t === "inner" ? [l.action.action.t] : []))).toEqual(["leaveFence"]);
+    expect(pageOf(storeOf(left.state))).not.toContain("Buy a card");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 0 } } };
     const o = engine.observe(poor);
     const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;

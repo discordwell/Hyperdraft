@@ -80,7 +80,10 @@ const economy: Economy = {
   // two of her own that no fight offers (content/pool/trader.ts), a fifth dearer, as Spire's colourless cards are; and
   // three keepsakes. Was three cards, two keepsakes and no half price. Her prices stood in Spire's proportions already
   // and are as they were: cards 50, 75 and 150, keepsakes 150, 250 and 300, the removal 75 rising by 25.
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
+  // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
+  // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open" },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
