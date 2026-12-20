@@ -51,7 +51,7 @@ import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
+import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
@@ -404,18 +404,45 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
  */
 export const RESTED_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 12px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)" };
 
+/** What a heal off a fight says (`healedWords`): its glyph, the line under it, the control's words, and its chip's. */
+export type HealWords = {
+  readonly glyph: GlyphName;
+  readonly said: string;
+  label(heal: number): string;
+  line(heal: number): string;
+  /** The heal's own words where a page draws it as a chip (the run page, a fight's note). */
+  chip(heal: number): string;
+  readonly note: string;
+  noteLine(heal: number): string;
+};
+
 /**
- * A Rest the step passed on its way to this page (slice.tsx): what it healed. The run page draws its own; a reward, a
- * shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
+ * What a heal off a fight says over the page it came to, by what healed him (slice.tsx `healedOf`), and the way on. Only
+ * the Rest room's sleep says he slept; a bonus says its name. Regression (LN674, the Mac's browser check of the hosted
+ * build, 2026-12-20): after Fetch it a blanket, a bonus taken on its room's reward page, the page said "YOU SLEPT.".
+ */
+export function healedWords(by: Healer): HealWords {
+  if (by === "rest") return { glyph: "rest", said: "You slept.", label: (n) => `You slept and healed ${n}. Go on`, line: (n) => `You slept in the Rest room and healed ${n}. Go on to what comes next.`, chip: (n) => `Slept, and healed ${n}`, note: "You slept", noteLine: (n) => `You passed a bunk room on the way and slept: +${n} health.` };
+  if (by === "acts") return { glyph: "health", said: "You healed between acts.", label: (n) => `You healed ${n} between acts. Go on`, line: (n) => `You healed ${n} between acts. Go on to what comes next.`, chip: (n) => `Healed ${n} between acts`, note: "Between acts", noteLine: (n) => `You healed ${n} between acts.` };
+  if (by === "other") return { glyph: "health", said: "You healed.", label: (n) => `You healed ${n}. Go on`, line: (n) => `You healed ${n}. Go on to what comes next.`, chip: (n) => `Healed ${n}`, note: "Healed", noteLine: (n) => `You healed ${n}.` };
+  const name = by.bonus;
+  return { glyph: "liked", said: `Bonus: ${name}`, label: (n) => `${name}: you healed ${n}. Go on`, line: (n) => `You took the bonus, ${name}, and healed ${n}. Go on to what comes next.`, chip: (n) => `${name}: healed ${n}`, note: `Bonus: ${name}`, noteLine: (n) => `You took the bonus and healed ${n}.` };
+}
+
+/**
+ * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much. The run page draws
+ * its own; a reward, a shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
  * 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on any page.
  */
-export function RestedNote(props: { readonly heal: number | null; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: "You slept", line: `You passed a bunk room on the way and slept: +${props.heal ?? 0} health.` });
+export function RestedNote(props: { readonly heal: Healed | null; readonly style?: CSSProperties }) {
+  const words = healedWords(props.heal?.by ?? "other");
+  const n = props.heal?.heal ?? 0;
+  const tip = useTip({ title: words.note, line: words.noteLine(n) });
   if (props.heal === null) return null;
   return (
-    <span {...tip} data-rested={String(props.heal)} role="img" aria-label={`Slept, and healed ${props.heal}`} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
-      <Glyph name="rest" size={26} />
-      <span>+{props.heal}</span>
+    <span {...tip} data-rested={String(n)} role="img" aria-label={words.chip(n)} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
+      <Glyph name={words.glyph} size={26} />
+      <span>+{n}</span>
     </span>
   );
 }
@@ -1598,7 +1625,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {(m.rest !== null || landed !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
-            <RestedNote heal={m.rest?.heal ?? null} />
+            <RestedNote heal={m.rest} />
             <ForfeitNote landed={landed} />
           </span>
         </div>

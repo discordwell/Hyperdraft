@@ -188,16 +188,27 @@ export type Paid = { readonly pay: number; readonly cells: readonly { readonly h
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
 /**
- * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a rest just taken,
- * shown on its own page until the next step; how many pictures of the scenes the run plays now the player has gone on
- * from (an act's seam's first, then the row's).
+ * What healed him in a step off a fight (slice.tsx `healedOf`), so the page says what happened: the Rest room's sleep, a
+ * room's bonus taken on its reward page (by the bonus's name), the heal between acts, or a heal of nothing the page can
+ * name. Regression (LN674, the Mac's browser check of the hosted build, 2026-12-20): after Fetch it a blanket the page
+ * said "YOU SLEPT." with the health, for every heal off a fight was read as the Rest room's.
+ */
+export type Healer = "rest" | "acts" | { readonly bonus: string } | "other";
+
+/** A heal the page says over the page it came to (`Local.rest`): how much, and what healed him. */
+export type Healed = { readonly heal: number; readonly by: Healer };
+
+/**
+ * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
+ * (the Rest room's sleep or another, `Healed`), shown on its own page until the next step; how many pictures of the
+ * scenes the run plays now the player has gone on from (an act's seam's first, then the row's).
  *
  * G2: the fields marked optional are new; absent reads as none, so a literal of the slice's four fields stays a `Local`.
  * `plans` rides the save (`Slice.kept`), `history` the device (`Slice.device`); the rest is the page's own.
  */
 export type Local = {
   readonly aim: number | null;
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
   /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
@@ -266,7 +277,7 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Healed | null;
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
   readonly told?: CageTold | null;

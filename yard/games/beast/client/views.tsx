@@ -56,7 +56,7 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
-import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
+import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -570,19 +570,21 @@ function Wall(props: { readonly w: number; readonly h: number; readonly radius: 
  * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
  */
 function Run(props: Dressed) {
-  const heal = props.model.rest?.heal ?? null;
+  const rest = props.model.rest;
+  const heal = rest?.heal ?? null;
+  const words = healedWords(rest?.by ?? "other");
   const line = 48;
   const choice = choiceParts(props.model);
   return (
-    <Page {...props} region={heal === null ? "run" : "rest"} style={{ isolation: "isolate" }}>
+    <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room, o) => {
         const over = (heal === null ? 0 : line + GAP) + (choice.things.length === 0 ? 0 : CHOICE_H + GAP) + (choice.plain.length === 0 ? 0 : 44 + GAP);
         return (
           <>
             <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {heal !== null && (
-              <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-                <Glyph name="rest" size={44} />
+              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
+                <Glyph name={words.glyph} size={44} />
                 <span>+{heal}</span>
               </span>
             )}
@@ -1706,29 +1708,30 @@ export function route(m: Model): Route {
 }
 
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
-export const RESTED_WORDS = { title: "Go on", label: (heal: number) => `You slept and healed ${heal}. Go on`, line: (heal: number) => `You slept in the Rest room and healed ${heal}. Go on to what comes next.`, said: "You slept.", go: "GO ON" } as const;
+export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
 /**
- * A Rest the run went straight on from (slice.tsx `healedBefore`, the template's): over the page it came to, what the
- * Rest healed, until it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast
+ * A heal off a fight the run went on from (slice.tsx `healedOf`): over the page it came to, what healed him and how
+ * much, until it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast
  * T7-rest-seen). The run page draws its own (`Run`), so this stands over every other page.
  */
 function RestedOver(props: Dressed) {
   const heal = props.model.rest?.heal ?? 0;
+  const words = healedWords(props.model.rest?.by ?? "other");
   const o = pageObs(props.model);
   const rect = windowOf(props.dress, props.box, o);
-  const tip = useTip({ title: RESTED_WORDS.title, line: RESTED_WORDS.line(heal) });
+  const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   return (
     // It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
     // integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
     // under this panel, and stood on its inert page until it timed out.
-    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={RESTED_WORDS.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
       <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
-        <Glyph name="rest" size={64} />
+        <Glyph name={words.glyph} size={64} />
         <span>+{heal}</span>
       </span>
-      <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        {RESTED_WORDS.said}
+      <span data-rested-said="" className="display" style={{ fontSize: "var(--fs-lg)" }}>
+        {words.said}
       </span>
       {/* His health after the sleep, as the bar counts it. Regression (G2 r1 p1, the looker-rules, 2026-12-17): the panel
           said "+2" and covered the bar, so the health it healed to was drawn nowhere on the page. */}
@@ -1755,8 +1758,10 @@ function RestedOver(props: Dressed) {
  * 2026-12-15): he slept at 9B, Cell Nine's scene of row 10 played, and only then the Rest at row 9 said "You slept."
  */
 export function overOf(m: Model): "scene" | "rested" | null {
-  if (m.rest !== null && route(m).view !== "run") return "rested";
-  return m.scene < scenesNow(m).length ? "scene" : null;
+  const scenes = m.scene < scenesNow(m).length;
+  // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
+  if (m.rest !== null && route(m).view !== "run" && !(scenes && m.rest.by === "acts")) return "rested";
+  return scenes ? "scene" : null;
 }
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */

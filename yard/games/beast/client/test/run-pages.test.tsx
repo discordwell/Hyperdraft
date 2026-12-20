@@ -911,19 +911,19 @@ describe("the pages between fights", () => {
   // came to, pressed to go on. Round 1 drew a chip on the reward and the shop; the over covers every page but the run's,
   // which draws its own heal over the plan.
   it("stands what a Rest healed over every page the run went straight on to, and draws it on the run page itself", () => {
-    for (const p of ["prizeRelic", "fence", "card"] as const) expect(overOf({ ...modelOf(page(p)), rest: { heal: 21 } }), p).toBe("rested");
-    expect(client.views.over({ ...modelOf(page("prizeRelic")), rest: { heal: 21 } })?.name).toBe("rested");
+    for (const p of ["prizeRelic", "fence", "card"] as const) expect(overOf({ ...modelOf(page(p)), rest: { heal: 21, by: "rest" as const } }), p).toBe("rested");
+    expect(client.views.over({ ...modelOf(page("prizeRelic")), rest: { heal: 21, by: "rest" as const } })?.name).toBe("rested");
     // On the run page with no scene playing, nothing stands over it: the page draws the heal itself.
-    expect(overOf({ ...modelOf(obsOf(bare(PAGES.get("board")!))), rest: { heal: 21 } })).toBeNull();
+    expect(overOf({ ...modelOf(obsOf(bare(PAGES.get("board")!))), rest: { heal: 21, by: "rest" as const } })).toBeNull();
     expect(overOf(modelOf(page("fence")))).toBeNull();
-    const m = { ...modelOf(page("board")), rest: { heal: 13 } };
+    const m = { ...modelOf(page("board")), rest: { heal: 13, by: "rest" as const } };
     expect(route(m)).toEqual({ view: "run" });
     expect(viewsOf(null).rest).toBeNull();
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
     expect(run).toContain('aria-label="Slept, and healed 13"');
-    const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21 } })!;
-    const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21 } });
+    const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } })!;
+    const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);
     expect(drawn).toContain("+21<");
     // Regression (T7 r10 p1, looker-first-timer 15, 2026-12-15): the way on is drawn as a control, not left unseen.
@@ -941,7 +941,7 @@ describe("the pages between fights", () => {
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
     const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
     expect(overOf(m)).toBe("scene");
-    expect(overOf({ ...m, rest: { heal: 21 } })).toBe("rested");
+    expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });
 
   it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Stores room's and Nan's three things", () => {
