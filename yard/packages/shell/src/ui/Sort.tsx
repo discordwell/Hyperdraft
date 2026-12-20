@@ -81,7 +81,6 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const faceOf = (c: SortCardView): CardFace => store.game.sort?.face?.(c, snap.obs) ?? plainFace(c);
   const key = sortKey(order, out);
   const doneTip = useTip(SORT_WORDS.doneTip);
-  const cardTip = useTip(SORT_WORDS.cardTip);
 
   // The page itself focuses DONE as the look opens, opening no tooltip, so a keyboard player starts on the panel.
   useEffect(() => focusQuietly(done.current), []);
@@ -93,16 +92,20 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   }, [order]);
 
   const move = (uid: number, index: number) => setOrder((o) => moveTo(o, uid, index));
-  /** The place a point (in the window) stands over: the slot whose middle is nearest across. */
-  const placeAt = (clientX: number): number => {
+  /**
+   * The place a point (in the window) stands over: the slot whose middle is nearest across, the dragged card's slot where
+   * it stood before the drag moved it (it follows the pointer, so its own box is always nearest).
+   */
+  const placeAt = (clientX: number, d: Drag): number => {
     let best = 0;
     let far = Infinity;
     order.forEach((u, i) => {
       const r = slots.current.get(u)?.getBoundingClientRect();
       if (r === undefined) return;
-      const d = Math.abs(clientX - (r.left + r.width / 2));
-      if (d < far) {
-        far = d;
+      const mid = r.left + r.width / 2 - (u === d.uid ? d.dx * scale : 0);
+      const dist = Math.abs(clientX - mid);
+      if (dist < far) {
+        far = dist;
         best = i;
       }
     });
@@ -132,12 +135,19 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     if (drag === null || drag.pointerId !== e.pointerId) return;
     if (drag.moved) {
       dragged.current = true;
-      move(drag.uid, placeAt(e.clientX));
+      move(drag.uid, placeAt(e.clientX, drag));
       setPicked(null);
+    } else if (e.pointerType !== "mouse") {
+      // A finger's tap is taken on its release, and the click after it goes nowhere: a part of the face with words of
+      // its own under the finger would take the click to open them, and the tap would lift nothing.
+      dragged.current = true;
+      press(drag.uid);
     }
     setDrag(null);
   };
   const onKeyDown = (uid: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    // A key's press is never the click a finger's release already took.
+    dragged.current = false;
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     // The arrows are the panel's while a card has the focus: no game key reads them.
     e.preventDefault();
@@ -177,7 +187,6 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             <div key={uid} className="col" style={{ gap: 8, alignItems: "center" }}>
               <button
                 type="button"
-                {...cardTip}
                 ref={(el) => {
                   if (el === null) slots.current.delete(uid);
                   else slots.current.set(uid, el);
@@ -185,24 +194,12 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
                 {...{ [SORT.cardAttr]: String(uid) }}
                 {...(isOut ? { [SORT.outAttr]: "true" } : {})}
                 data-selected={lifted ? "true" : undefined}
-                aria-label={`${face.title}, ${i + 1} of ${order.length}${isOut ? ", to discard" : ""}`}
+                aria-label={`${face.title}, ${i + 1} of ${order.length}${isOut ? ", to discard" : ""}. ${SORT_WORDS.cardHow}`}
                 aria-pressed={lifted}
-                onPointerDown={(e) => {
-                  cardTip.onPointerDown?.(e);
-                  onPointerDown(uid)(e);
-                }}
-                onPointerMove={(e) => {
-                  cardTip.onPointerMove?.(e);
-                  onPointerMove(e);
-                }}
-                onPointerUp={(e) => {
-                  cardTip.onPointerUp?.(e);
-                  onPointerUp(e);
-                }}
-                onPointerCancel={(e) => {
-                  cardTip.onPointerCancel?.(e);
-                  setDrag(null);
-                }}
+                onPointerDown={onPointerDown(uid)}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => setDrag(null)}
                 onClick={() => {
                   if (dragged.current) {
                     dragged.current = false;
@@ -228,7 +225,8 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
                   borderRadius: "var(--radius-card)",
                 }}
               >
-                <Card face={face} w={L.card.w} h={L.card.h} tips={false} selected={lifted} />
+                {/* No part of the face opens words of its own here: a press on it is the card's. */}
+                <Card face={face} w={L.card.w} h={L.card.h} tips={false} kindWord={false} selected={lifted} />
               </button>
               <button type="button" {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={isOut} aria-label={`${isOut ? "Keep" : "Discard"} ${face.title}`} onClick={() => toggle(uid)} style={tag(isOut ? SORT_WORDS.keep : SORT_WORDS.discard)}>
                 {isOut ? SORT_WORDS.keep : SORT_WORDS.discard}

@@ -129,5 +129,6 @@ export const SORT_WORDS = {
   discard: "DISCARD",
   keep: "KEEP",
   doneTip: { title: "Done", line: "The cards go back in this order. Any marked to discard go to your discard pile." },
-  cardTip: { title: "Move a card", line: "Drag a card to its place, or tap it and then the card whose place it takes. Arrow keys move it too." },
+  /** What a card of the panel says to a screen reader: how it moves. */
+  cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
 } as const;
