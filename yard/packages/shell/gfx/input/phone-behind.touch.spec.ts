@@ -4,8 +4,8 @@
 // deck when you click and should allow you to back out"). The opener tapped, then the card; the way back tapped,
 // nothing changed; two taps where the opener was take nothing; a list with no way back, a deck drawn where the opener
 // stood, and a way back whose action lands a moment late named; a removal two and three presses away tapped through,
-// each part backed out of by its own way back, each control tapped twice. The mouse's, with every break:
-// input/behind.spec.ts.
+// each part backed out of by its own way back (in a drawer, its one BACK a step back at each tap), each control tapped
+// twice. The mouse's, with every break: input/behind.spec.ts.
 // Run in the phone run (loops/client.ts `phoneRun`).
 
 import type { Page } from "@playwright/test";
