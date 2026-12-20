@@ -129,7 +129,7 @@
       "follow": null
     },
     "T6": {
-      "status": "ready",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "look-fix",
@@ -137,9 +137,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-20T01:34:30.653Z",
+      "run": "wf_4c0fd9b7-9bf",
+      "started": "2026-12-20T01:34:55.186Z",
+      "progress": "2026-12-20T01:34:55.186Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
