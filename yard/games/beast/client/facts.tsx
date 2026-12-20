@@ -194,7 +194,7 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile or used up; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -205,6 +205,8 @@ export const facts: FactsTable<Shape> = {
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
     for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = "exhausted";
+    // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
+    if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
     for (const x of e.enemies) at[WHERE.thing(uidOf(x.uid))] = inside.has(uidOf(x.uid)) ? "cage" : "loose";
     for (const c of e.caged ?? []) at[WHERE.thing(uidOf(c.uid))] = "shut";

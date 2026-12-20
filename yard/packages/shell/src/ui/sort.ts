@@ -131,4 +131,8 @@ export const SORT_WORDS = {
   doneTip: { title: "Done", line: "The cards go back in this order. Any marked to discard go to your discard pile." },
   /** What a card of the panel says to a screen reader: how it moves. */
   cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
+  /** A card's tooltip, under its name. */
+  cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
+  discardTip: { title: "Discard", line: "It goes to your discard pile when you press Done." },
+  keepTip: { title: "Keep", line: "It goes back on your draw pile when you press Done." },
 } as const;

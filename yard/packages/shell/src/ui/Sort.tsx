@@ -13,12 +13,13 @@
 // Each card's switch under it marks it to discard (DISCARD) or keeps it again (KEEP). DONE sends the order: the cards
 // kept, the first drawn first, the rest discarded.
 
-import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, DesignBox } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Card } from "./card/Card.tsx";
-import { focusQuietly, useTip } from "./Tip.tsx";
+import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
+import { saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
 import { SORT, SORT_WORDS, moveTo, plainFace, sortChoiceOf, sortKey } from "./sort.ts";
 
@@ -60,7 +61,7 @@ export function SortLayer(props: { readonly box: DesignBox }) {
   return <SortPanel key={choice.cards.map((c) => c.uid).join(",")} choice={choice} box={props.box} />;
 }
 
-type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly dx: number; readonly dy: number; readonly moved: boolean };
+type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly at: number; readonly dx: number; readonly dy: number; readonly moved: boolean };
 
 export function SortPanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
   const store = useStore();
@@ -123,13 +124,16 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     if (e.button !== 0 && e.pointerType === "mouse") return;
     dragged.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false });
+    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: performance.now(), dx: 0, dy: 0, moved: false });
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null || drag.pointerId !== e.pointerId) return;
     const dx = (e.clientX - drag.x0) / scale;
     const dy = (e.clientY - drag.y0) / scale;
-    setDrag({ ...drag, dx, dy, moved: drag.moved || Math.hypot(dx, dy) > DRAG_SLOP });
+    const moved = drag.moved || Math.hypot(dx, dy) > DRAG_SLOP;
+    // A card picked up is a drag: no hold reads its words, and what is open closes (as a hand's card, ui/drag.ts).
+    if (moved && !drag.moved) tips.lifted(e.pointerId);
+    setDrag({ ...drag, dx, dy, moved });
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null || drag.pointerId !== e.pointerId) return;
@@ -138,10 +142,10 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       move(drag.uid, placeAt(e.clientX, drag));
       setPicked(null);
     } else if (e.pointerType !== "mouse") {
-      // A finger's tap is taken on its release, and the click after it goes nowhere: a part of the face with words of
-      // its own under the finger would take the click to open them, and the tap would lift nothing.
+      // A finger's tap is taken on its release, and the click after it goes nowhere; a hold read the card's words and
+      // lifts nothing (the shell's touch rules: a tap acts, a hold reads).
       dragged.current = true;
-      press(drag.uid);
+      if (performance.now() - drag.at < TIP_PRESS_MS) press(drag.uid);
     }
     setDrag(null);
   };
@@ -164,7 +168,6 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       return next;
     });
 
-  const tag = (label: string): CSSProperties => ({ fontSize: "var(--fs-sm)", minHeight: 36, padding: "4px 10px", width: Math.max(L.card.w, 96), ...(label === SORT_WORDS.keep ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) });
   return (
     <div
       role="dialog"
@@ -177,63 +180,37 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
         {SORT_WORDS.line}
       </span>
       <div className="row" style={{ gap: GAP, justifyContent: "center", flexWrap: "nowrap", position: "relative" }}>
-        {order.map((uid, i) => {
-          const c = byUid.get(uid)!;
-          const face = faceOf(c);
-          const isOut = out.has(uid);
-          const lifted = picked === uid;
-          const moving = drag !== null && drag.uid === uid && drag.moved;
-          return (
-            <div key={uid} className="col" style={{ gap: 8, alignItems: "center" }}>
-              <button
-                type="button"
-                ref={(el) => {
-                  if (el === null) slots.current.delete(uid);
-                  else slots.current.set(uid, el);
-                }}
-                {...{ [SORT.cardAttr]: String(uid) }}
-                {...(isOut ? { [SORT.outAttr]: "true" } : {})}
-                data-selected={lifted ? "true" : undefined}
-                aria-label={`${face.title}, ${i + 1} of ${order.length}${isOut ? ", to discard" : ""}. ${SORT_WORDS.cardHow}`}
-                aria-pressed={lifted}
-                onPointerDown={onPointerDown(uid)}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => setDrag(null)}
-                onClick={() => {
-                  if (dragged.current) {
-                    dragged.current = false;
-                    return;
-                  }
-                  press(uid);
-                }}
-                onKeyDown={onKeyDown(uid)}
-                style={{
-                  padding: 0,
-                  minHeight: 0,
-                  minWidth: 0,
-                  border: "none",
-                  background: "transparent",
-                  color: "inherit",
-                  touchAction: "none",
-                  cursor: moving ? "grabbing" : "grab",
-                  opacity: isOut ? 0.45 : 1,
-                  transform: moving ? `translate(${drag.dx}px, ${drag.dy}px)` : lifted ? "translateY(-12px)" : undefined,
-                  transition: moving ? "none" : "transform var(--t-fast)",
-                  zIndex: moving || lifted ? 1 : undefined,
-                  outline: lifted ? "var(--stroke-heavy) solid var(--focus)" : undefined,
-                  borderRadius: "var(--radius-card)",
-                }}
-              >
-                {/* No part of the face opens words of its own here: a press on it is the card's. */}
-                <Card face={face} w={L.card.w} h={L.card.h} tips={false} kindWord={false} selected={lifted} />
-              </button>
-              <button type="button" {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={isOut} aria-label={`${isOut ? "Keep" : "Discard"} ${face.title}`} onClick={() => toggle(uid)} style={tag(isOut ? SORT_WORDS.keep : SORT_WORDS.discard)}>
-                {isOut ? SORT_WORDS.keep : SORT_WORDS.discard}
-              </button>
-            </div>
-          );
-        })}
+        {order.map((uid, i) => (
+          <SortSlot
+            key={uid}
+            uid={uid}
+            face={faceOf(byUid.get(uid)!)}
+            place={i}
+            of={order.length}
+            out={out.has(uid)}
+            lifted={picked === uid}
+            drag={drag !== null && drag.uid === uid && drag.moved ? drag : null}
+            card={L.card}
+            answer={key}
+            slot={(el) => {
+              if (el === null) slots.current.delete(uid);
+              else slots.current.set(uid, el);
+            }}
+            onPointerDown={onPointerDown(uid)}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => setDrag(null)}
+            onClick={() => {
+              if (dragged.current) {
+                dragged.current = false;
+                return;
+              }
+              press(uid);
+            }}
+            onKeyDown={onKeyDown(uid)}
+            onToggle={() => toggle(uid)}
+          />
+        ))}
       </div>
       <button
         ref={done}
@@ -248,6 +225,84 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
         style={{ fontSize: "var(--fs-xl)", minWidth: 160, minHeight: 48 }}
       >
         {SORT_WORDS.done}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * One card of the look and its discard switch under it. The card says, on DONE's answer, that it leaves the look (page.ts
+ * `Says`, `card:<uid>`): kept, it goes back on the draw pile, discarded, to the discard pile. Its words open on a hover
+ * or a finger's hold (Tip.tsx), never on a focus the page gives it.
+ */
+function SortSlot(props: {
+  readonly uid: number;
+  readonly face: CardFace;
+  readonly place: number;
+  readonly of: number;
+  readonly out: boolean;
+  readonly lifted: boolean;
+  readonly drag: Drag | null;
+  readonly card: { readonly w: number; readonly h: number };
+  readonly answer: string;
+  readonly slot: Ref<HTMLButtonElement>;
+  readonly onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerMove: (e: PointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerUp: (e: PointerEvent<HTMLButtonElement>) => void;
+  readonly onPointerCancel: () => void;
+  readonly onClick: () => void;
+  readonly onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  readonly onToggle: () => void;
+}) {
+  const { uid, face, out, lifted, drag } = props;
+  const tip = useTip({ title: face.title, line: SORT_WORDS.cardLine }, { focusOpens: false });
+  const switchTip = useTip(out ? SORT_WORDS.keepTip : SORT_WORDS.discardTip, { focusOpens: false });
+  const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
+    a?.(e);
+    b(e);
+  };
+  const label = out ? SORT_WORDS.keep : SORT_WORDS.discard;
+  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 36, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  return (
+    <div className="col" style={{ gap: 8, alignItems: "center" }}>
+      <button
+        type="button"
+        {...tip}
+        ref={props.slot}
+        {...{ [SORT.cardAttr]: String(uid) }}
+        {...(out ? { [SORT.outAttr]: "true" } : {})}
+        {...saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [props.answer] })}
+        data-selected={lifted ? "true" : undefined}
+        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? ", to discard" : ""}. ${SORT_WORDS.cardHow}`}
+        aria-pressed={lifted}
+        onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
+        onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
+        onPointerUp={both(tip.onPointerUp, props.onPointerUp)}
+        onPointerCancel={both(tip.onPointerCancel, props.onPointerCancel)}
+        onClick={props.onClick}
+        onKeyDown={props.onKeyDown}
+        style={{
+          padding: 0,
+          minHeight: 0,
+          minWidth: 0,
+          border: "none",
+          background: "transparent",
+          color: "inherit",
+          touchAction: "none",
+          cursor: drag !== null ? "grabbing" : "grab",
+          opacity: out ? 0.45 : 1,
+          transform: drag !== null ? `translate(${drag.dx}px, ${drag.dy}px)` : lifted ? "translateY(-12px)" : undefined,
+          transition: drag !== null ? "none" : "transform var(--t-fast)",
+          zIndex: drag !== null || lifted ? 1 : undefined,
+          outline: lifted ? "var(--stroke-heavy) solid var(--focus)" : undefined,
+          borderRadius: "var(--radius-card)",
+        }}
+      >
+        {/* No part of the face opens words of its own here: a press on it is the card's. */}
+        <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} />
+      </button>
+      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${out ? "Keep" : "Discard"} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
+        {label}
       </button>
     </div>
   );
