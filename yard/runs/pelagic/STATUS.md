@@ -9,7 +9,7 @@ Bill: 21 of 250 agent-hours planned; 9 model runs (not planned); most: T4 5.3 of
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 85 rows; 73 taken, 12 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
+Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -18,9 +18,9 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
-| T4 | ready | 2 | fix |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
-| T5 | pending | 1 | first |  | needs T4 |  |  |
-| T7 | pending | 1 | first |  | needs T4 |  |  |
+| T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
+| T5 | ready | 1 | first |  |  |  |  |
+| T7 | ready | 1 | first |  |  |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
