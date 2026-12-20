@@ -742,10 +742,19 @@ const NAN_MOST = 220;
 /** Nan's picture beside her hatch's heading: as tall as the shop's room spares. */
 export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Math.round(roomH * 0.09)));
 
-/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), and what each cell paid. */
+/** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
+const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
+
+/** The pay's title: what the cells paid, and what the fight's tier paid on top. */
+export function paidTitle(p: Paid): string {
+  return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
+}
+
+/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), what each cell paid, and the tier's pay. */
 export function paidLine(p: Paid): string {
   const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
-  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.`;
+  const tier = p.tier === undefined ? "" : ` A ${TIER_SAID[p.tier.of].said} pays ${p.tier.n} more.`;
+  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
 /**
@@ -756,9 +765,9 @@ export function paidLine(p: Paid): string {
  */
 export function CellsPaid(props: { readonly paid: Paid }) {
   const p = props.paid;
-  const tip = useTip({ title: `${p.pay} prize money for your cells`, line: paidLine(p) }, { focusable: false });
+  const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   return (
-    <div {...tip} data-paid="" role="img" aria-label={`${p.pay} prize money for your cells`} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
       {p.cells.map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
@@ -775,6 +784,14 @@ export function CellsPaid(props: { readonly paid: Paid }) {
         <span>+</span>
         <span data-value-of={VALUE.paid}>{p.pay}</span>
       </span>
+      {p.tier !== undefined && (
+        <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
+          <span style={{ marginRight: 4 }}>{TIER_SAID[p.tier.of].label}</span>
+          <Glyph name="prize" size={22} />
+          <span>+</span>
+          <span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
+        </span>
+      )}
     </div>
   );
 }

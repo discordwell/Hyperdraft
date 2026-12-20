@@ -71,8 +71,15 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // A Rest room heals three tenths, as the simulation's rest before the boss (16.1).
   restHeal: 3000,
-  // A fight's tier pays nothing: a cell pays prize money by the square of its head count, and nothing else (promise 22).
-  gold: { normal: 0, elite: 0, boss: 0 },
+  // A plain fight's prize money is its cells' (promise 22: the square of each cell's head count, and no pay that reads
+  // the turns or the days). A Hard fight and an act's boss pay their tier's prize money on top, at Spire's elite and
+  // boss gold (25 to 35, 95 to 105) at the fifth its prices take here; the last act's boss wins the run and pays none.
+  // 2026-12-20, LN540 and LN541 (the owner, every game: "Giving a flat 15 gold per fight and 30 for an elite fight is
+  // kinda meh; we should be like spire and be a bit random"; a fight's gold is "more for an elite and more again for a
+  // boss"). Before this, a Hard fight paid less than a plain one (greedy, 80 dev runs: Act 1's a median 2 against 4)
+  // and a boss about a plain fight's (5). The cells still make each fight's pay vary; a range for the tier waits on
+  // core's (Economy.gold as { min, max }), which is not in this lane yet. Draft numbers: A6 tunes them.
+  gold: { normal: 0, elite: 6, boss: 20 },
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },

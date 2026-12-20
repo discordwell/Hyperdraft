@@ -590,8 +590,8 @@ const workedExample: ModuleExample = {
     play("Unboxing", "K"),
     expect(shown("things.0.inCage", true), shown("push", 24), shown("bars", 18 + STEEL), shown("door.press", "shut")),
     end(),
-    // A cell of two and a cell of one: 4 and 1 prize money.
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 33 }, { check: "gold", is: 5 }),
+    // A cell of two and a cell of one: 4 and 1 prize money, and 20 for an act's boss (content/index.ts economy.gold; LN540).
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 33 }, { check: "gold", is: 5 + 20 }),
   ],
 };
 

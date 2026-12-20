@@ -141,7 +141,11 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
   const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
-  return pay === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads) };
+  // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540).
+  const g = played(state);
+  const of = g.content.cases[state.run.lastEncounter!.case]?.tier;
+  const tier = (of === "elite" || of === "boss") && g.content.economy.gold[of] > 0 ? { n: g.content.economy.gold[of], of } : undefined;
+  return pay === 0 && tier === undefined ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }) };
 }
 
 /** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */

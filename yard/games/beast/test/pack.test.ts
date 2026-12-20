@@ -205,14 +205,14 @@ describe("the probe pack", () => {
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
 
-  it("has no energy, health that carries, a hand cap no deck of the probe reaches, and no pay for a fight's tier", () => {
+  // A fight's tier pays now (A4 r2 fixer, LN540): test/tier-pay.test.ts holds what a Hard fight and a boss pay.
+  it("has no energy, health that carries, and a hand cap no deck of the probe reaches", () => {
     const { economy } = game.content;
     expect([economy.energy, economy.maxHp, economy.healAfterCase]).toEqual([0, 70, { regular: 0, hard: 0 }]);
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     // A hand never holds more cards than the deck: the largest deck the probe builds is 24 (16.1).
     expect(economy.handCap).toBeGreaterThanOrEqual(24);
     expect(economy.playsPerTurn.limit).toBeGreaterThanOrEqual(economy.handCap);
-    expect(economy.gold).toEqual({ normal: 0, elite: 0, boss: 0 });
   });
 
   // Regression (T4 r2 verifier, finding 12): the Rest's heal fed only the forks' act runner and the leaf, and no test read it.
