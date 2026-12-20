@@ -11,6 +11,7 @@ import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { useSaid } from "./words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
@@ -49,7 +50,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
       {props.rows.map((x, i) => (
         <li key={`${x.title}-${i}`} data-listed-row={x.title} style={{ fontSize: 13, lineHeight: 1.3 }}>
           <b className="display">{x.title}</b>
-          {x.line === "" ? null : ` ${x.line}`}
+          {x.line === "" ? null : <> <Words text={x.line} /></>}
         </li>
       ))}
     </ul>

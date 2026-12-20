@@ -18,6 +18,7 @@ import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
@@ -420,7 +421,7 @@ function PhoneStory(props: { readonly line: { readonly by: string; readonly text
       <span data-words="story" className="display" style={{ marginRight: 6, opacity: 0.85 }}>
         {props.line.by}
       </span>
-      <span data-words="story">{props.line.text}</span>
+      <span data-words="story"><Words text={props.line.text} /></span>
     </p>
   );
 }
@@ -486,7 +487,7 @@ export function PhoneShop(props: Dressed) {
         (f.removalUsed ? (
           <span data-taken-out="" className="display" style={{ ...box(rectOf(l, "take out")!), ...SLAB, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 13 }}>
             <Glyph name="discard" size={18} />
-            {takenOutWords(gone)}
+            <Words text={takenOutWords(gone)} />
           </span>
         ) : (
           <TakeOutOpen r={rectOf(l, "take out")!} n={parts.removal ?? 0} ends={ends} open={() => setTaking(true)} />
@@ -864,7 +865,7 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
       <h3 className="display" style={{ margin: 0, fontSize: 15, fontWeight: "normal" }}>
         {props.words.title}
       </h3>
-      <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.3 }}>{props.words.line}</p>
+      <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.3 }}><Words text={props.words.line} /></p>
       <PhoneCardTabs cards={props.cards} o={props.o} w={props.w} zone={props.zone} />
     </section>
   );

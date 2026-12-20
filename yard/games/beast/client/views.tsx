@@ -45,6 +45,7 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
@@ -662,7 +663,7 @@ export function StoryLine(props: { readonly line: { readonly by: string; readonl
       <span data-words="story" className="display" style={{ flex: "none", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
         {props.line.by}
       </span>
-      <span data-words="story">{props.line.text}</span>
+      <span data-words="story"><Words text={props.line.text} /></span>
     </p>
   );
 }
@@ -1051,7 +1052,7 @@ function TakenOut(props: { readonly o: Observation; readonly size: { readonly w:
       <span data-taken-out="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", fontSize: "var(--fs-md)", opacity: 0.8 }}>
         <Glyph name="discard" size={22} />
         {/* Which one, where the page saw it go (the looker-screen, T7 r6, 2026-12-12: "A card is taken out" said not which). */}
-        {takenOutWords(props.gone ?? null)}
+        <Words text={takenOutWords(props.gone ?? null)} />
       </span>
       <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px`, flex: "none" }}>
         Your deck

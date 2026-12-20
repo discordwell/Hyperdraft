@@ -39,6 +39,8 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -253,7 +255,7 @@ export function moreTrophiesTip(rest: readonly { readonly relic: string; readonl
     <span data-held-more-list="" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {rest.map((r) => (
         <span key={r.relic} data-held-more-of={r.relic} style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <span className="display">{r.name}</span> {r.text}
+          <span className="display">{r.name}</span> <Words text={r.text} />
         </span>
       ))}
     </span>
@@ -848,7 +850,8 @@ export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12
 /** A hand card that cannot be played: faded, with why behind its hover. */
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card);
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise) }, { anchor: () => handTipAnchor() });
+  // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(props.card.why ?? dead.line, `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
   return (
     <span {...tip} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}
@@ -1657,7 +1660,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       {refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
-          <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}>{refusal.why}</span>
+          <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}><Words text={refusal.why} /></span>
         </span>
       )}
       <div

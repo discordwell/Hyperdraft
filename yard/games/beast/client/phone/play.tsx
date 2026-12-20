@@ -26,6 +26,8 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -232,7 +234,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <Columns bits={b} picked={aim !== null ? inHand(aim) : null} heroX={hero.feet.x} thingCol={thingCol} act={act} chips={(uid) => chipsFor(b, uid, blockWords)} />
       {b.refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...box(l.refusal), display: "flex", alignItems: "flex-start", justifyContent: "center", fontSize: 13, zIndex: "calc(var(--z-live) + 3)", pointerEvents: "none" }}>
-          <span style={{ padding: "3px 10px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)", textAlign: "center" }}>{b.refusal.why}</span>
+          <span style={{ padding: "3px 10px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)", textAlign: "center" }}><Words text={b.refusal.why} /></span>
         </span>
       )}
       <Tabs bits={b} aim={aim} reading={reading} tap={tap} hold={(h) => setSheet(h.uid)} drag={dragFrom} />
@@ -356,7 +358,7 @@ function PhoneCaptions(props: { readonly r: Rect; readonly said: readonly { read
                 {x.by}
               </span>
             )}
-            <span data-words="line">{x.text}</span>
+            <span data-words="line"><Words text={x.text} /></span>
           </span>
         ))}
       </p>
@@ -697,14 +699,16 @@ function saysOf(s: NonNullable<ReturnType<typeof playSays>>): Readonly<Record<st
 function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCard; readonly open: () => void; readonly close: () => void; readonly play: FreePlay | null }) {
   const b = props.bits;
   const room = b.l.phone.band;
-  const r = phoneReadBand(room, props.play !== null);
   const face = faceOf(props.card, props.card.uid, b.o);
   const dead = props.card.playable && playsOf(b.m.legal, props.card.uid).length > 0 ? null : deadLine(props.card);
+  // A card that can't be played keeps the play's place for WHY?, which opens the wiki on the engine's own reason.
+  const r = phoneReadBand(room, props.play !== null || dead !== null);
   const text = dead === null ? face.text : `${face.text} ${dead.line}`;
   const px = bandHolds(r.words, face.title, text) ?? 12;
   const openTip = useTip({ title: "See the card", line: "Its whole face, and the card made better." });
   const closeTip = useTip({ title: "Put it down", line: "" });
   const playTip = useTip(props.play === null ? { title: "", line: "" } : { title: `Play ${props.play.name}`, line: "" });
+  const whyTip = useTip({ title: "Why not?", line: dead?.line ?? "" });
   return (
     <div data-region="read-band" data-band-of={String(props.card.uid)} style={{ ...box(room), zIndex: "calc(var(--z-live) + 4)", background: "var(--ground)", color: "var(--paper)", borderBottom: "var(--stroke) solid var(--focus)", boxSizing: "border-box" }}>
       <button type="button" {...openTip} data-control="band-face" aria-label="See the card" onClick={props.open} style={{ ...box({ ...r.face, x: r.face.x - room.x, y: r.face.y - room.y }), padding: 0, display: "grid", placeItems: "center", minHeight: TAP, minWidth: TAP }}>
@@ -723,6 +727,11 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
         <ActionButton actionKey={props.play.key} tip={playTip} control="band-play" moveOn="play" style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
           PLAY
         </ActionButton>
+      )}
+      {props.play === null && dead !== null && r.play !== null && (
+        <button type="button" {...whyTip} data-control="band-why" onClick={() => openWhy(props.card.why ?? dead.line, `Play ${props.card.name}`)} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
+          WHY?
+        </button>
       )}
       <button type="button" {...closeTip} data-control="band-close" aria-label="Put it down" onClick={props.close} style={{ ...box({ ...r.close, x: r.close.x - room.x, y: r.close.y - room.y }), padding: 0, minHeight: TAP, minWidth: TAP, fontSize: 22, lineHeight: 1 }}>
         ×

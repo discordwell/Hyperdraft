@@ -34,6 +34,8 @@ import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { viewsOf } from "./views.tsx";
+import { cardFace, tutorial, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -170,7 +172,12 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
-  words,
+  // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
+  words: { ...words, terms },
+  // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
+  // fight's guide (wiki.tsx).
+  wiki: { cardFace, why },
+  tutorial,
   engine,
   skin: skins,
   art,

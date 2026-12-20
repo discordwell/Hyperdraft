@@ -1,0 +1,71 @@
+// What the beast gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `TutorialStep`; the YARD kit's
+// design 2.2): its cards' faces as its own pages draw them (`cardFace`, and each card's upgraded faces, `upgradesOf`),
+// the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
+
+import type { CardDef, CardFaceView, CardId, Observation } from "../../../packages/core/src/index.ts";
+import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import type { Model, Shape } from "./shape.tsx";
+import { encounterOf, faceOf, presentedHand } from "./table.tsx";
+
+/** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
+function faceAt(def: CardDef, tier: number): CardFaceView {
+  const face = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
+  const text = cardTextAt({ game, combat: null }, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: face?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
+}
+
+const defOf = (id: string): CardDef | undefined => (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[id as CardId];
+
+/** A card's face by its id, as an offer draws it (its Loud in the cost slot, its picture): the wiki's page `c:<id>`. */
+export function cardFace(id: string): CardFace | null {
+  const def = defOf(id);
+  if (def === undefined) return null;
+  return faceOf(faceAt(def, 0), 0, null as Pick<Observation, "run"> | null);
+}
+
+/**
+ * The card each upgrade makes of a card, from the pack (the owner, LN528, 2026-12-19: "right clicking on a card
+ * selection should show upgrades"): the faces of every tier above the one given, up to the game's top. `upgraded` is
+ * the tier the card stands at (true: 1). None for a card already at the top, or Junk.
+ */
+export function upgradesOf(cardId: string, upgraded: boolean | number): CardFace[] {
+  const def = defOf(cardId);
+  if (def === undefined || def.type === "junk") return [];
+  const from = typeof upgraded === "number" ? upgraded : upgraded ? 1 : 0;
+  const out: CardFace[] = [];
+  for (let tier = from + 1; tier <= topTier(game); tier++) out.push(faceOf(faceAt(def, tier), 0, null));
+  return out;
+}
+
+/** The fight as a refused action's Why sends it: the hand's cards, and each thing by name, loose or in the cage. */
+export function why(m: Model): WhyState | null {
+  const enc = encounterOf(m.obs);
+  if (enc === null) return null;
+  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? h.name : `${h.name} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
+  const things = enc.enemies.map((e) => ({ name: e.name, fright: e.maxHp - e.hp, nerve: e.maxHp }));
+  return { hand, table: { things } };
+}
+
+/** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
+const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
+
+/**
+ * The first fight's guide (the YARD kit's design 2.2): two steps, each done by the player's own act, never a Next.
+ * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
+ */
+export const tutorial: readonly TutorialStep<Shape>[] = [
+  {
+    id: "frighten",
+    says: (s) => by(s, { touch: "Tap a card, then tap a thing to frighten it.", mouse: "Click a card, then click a thing to frighten it.", keys: "Pick a card, then a thing to frighten it." }),
+    at: '[data-card-zone="hand"]',
+    done: (s) => s.step?.action.t === "play",
+  },
+  {
+    id: "door",
+    says: (s) => by(s, { touch: "Frighten one into the cage, then tap the disc to end your turn.", mouse: "Frighten one into the cage, then click the disc to end your turn.", keys: "Frighten one into the cage, then end your turn." }),
+    at: '[data-control="end-turn"]',
+    done: (s) => s.step?.action.t === "endTurn",
+  },
+];
