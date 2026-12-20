@@ -1207,7 +1207,7 @@ function HostBust(props: { readonly who: Host; readonly size?: number }) {
  * B5.29-page-says): the price costs that much gold, and a card taken out leaves the deck.
  *
  * A card she sells is drawn as what it is now (`stock`). Bought on this visit, it stands faded under the deck's glyph,
- * with no price under it; past the gold's reach, its face is dimmed, its price in the removal's rose, and its tooltip says
+ * with no price under it; past the gold's reach, its face is dimmed (its price reads as any other's), and its tooltip says
  * the gold it costs and the gold there is. Regression (G2 r2, looker-rules 1, looker-first-timer F7: a card bought stood
  * in her row at its price, faded as a card the gold did not reach was, and only its hover said "Sold."; looker-screen 10:
  * a card the gold did not reach was drawn at full ink and its tooltip said "Buy it for 75 gold."). `size`: drawn at that
@@ -1239,27 +1239,32 @@ function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; r
           </span>
         </ActionButton>
       </Peekable>
-      <WarePrice price={props.price} stock={stock} reach={props.k !== null} out={props.leaves === true} full={props.full} claims={costs} />
+      <WarePrice price={props.price} stock={stock} out={props.leaves === true} full={props.full} claims={costs} />
     </span>
   );
 }
 
 /**
- * A ware's price under it: the gold glyph and the price, a card she takes out the removal's glyph before it, a half
- * price the full one struck out before it; in the removal's rose while the gold does not reach it. A ware bought keeps
- * its price's room, so nothing in her row moves (B5.13).
+ * What the trader's page says stands on a tag of the place's shut stone, as the run page's words stand on slabs over its
+ * section (ADDENDUM-15 item 1, 2026-12-20). Behind her shelves her scene's bluffs and yard stand as light as 2.2 to 1
+ * against the paper ink (test/legible.ts), and words on them could not be read.
  */
-function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly reach: boolean; readonly claims: Readonly<Record<string, string>>; readonly out?: boolean; readonly full?: number | undefined }) {
-  const { price, stock, reach, out, full } = props;
+const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", padding: "1px 8px" };
+
+/**
+ * A ware's price under it, on its tag: the gold glyph and the price, a card she takes out the removal's glyph before it,
+ * a half price the full one struck out before it. A ware the gold does not reach says so by its face, dimmed and no
+ * control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing in her row
+ * moves (B5.13). Regression (ADDENDUM-15 item 1): a price out of reach stood in the removal's dark rose at three
+ * quarters, 1.2 to 1 on the page, and the full price struck out at 4.4 to 1.
+ */
+function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>>; readonly out?: boolean; readonly full?: number | undefined }) {
+  const { price, stock, out, full } = props;
   return (
-    <span className="display" {...props.claims} {...(out === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: reach ? 1 : 0.75, color: stock === "short" ? "var(--hot)" : undefined, visibility: stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" {...props.claims} {...(out === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...ON_TAG, visibility: stock === "sold" ? "hidden" : undefined }}>
       {out === true && <Glyph name="out" size={18} />}
       <Glyph name="gold" size={18} />
-      {full !== undefined && (
-        <s data-full-price="" style={{ opacity: 0.6 }}>
-          {full}
-        </s>
-      )}
+      {full !== undefined && <s data-full-price="">{full}</s>}
       <span>{price}</span>
     </span>
   );
@@ -1307,7 +1312,7 @@ type KeepsakeForSale = FenceView["relics"][number];
 /**
  * A keepsake she sells (ADDENDUM-12, 2026-12-19; LN538, LN541): its picture and name, a card's size, the whole of it the
  * button that buys it, its price under it as a card's is, and what it does in its tooltip (as Spire's shop holds its
- * relics). Drawn whether or not the gold reaches it: out of reach, dimmed, its price in the removal's rose, and its
+ * relics). Drawn whether or not the gold reaches it: out of reach, dimmed (its price reads as any other's), and its
  * tooltip says the gold it costs and the gold there is; bought, faded under the keepsake's glyph. Regression: only a
  * keepsake the gold reached was drawn, as a plain button with the engine's name for it.
  */
@@ -1332,7 +1337,7 @@ function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: Acti
           {stock === "sold" && <SoldMark glyph="relic" />}
         </span>
       </ActionButton>
-      <WarePrice price={r.price} stock={stock} reach={props.k !== null} claims={costs} />
+      <WarePrice price={r.price} stock={stock} claims={costs} />
     </span>
   );
 }
@@ -1453,7 +1458,7 @@ export function wareSize(box: Size, n: Wares): Size {
 function OwnCaption() {
   const tip = useTip({ title: "Only at Tansy's", line: "Cards no fight gives you. Any deck can use them." }, { focusable: false });
   return (
-    <span {...tip} className="display" data-own-caption="" style={{ fontSize: "var(--fs-md)", lineHeight: `${OWN_CAPTION - 4}px`, height: OWN_CAPTION - 4 }}>
+    <span {...tip} className="display" data-own-caption="" style={{ fontSize: "var(--fs-md)", lineHeight: `${OWN_CAPTION - 4}px`, height: OWN_CAPTION - 4, ...ON_TAG, paddingTop: 0, paddingBottom: 0 }}>
       Only at Tansy's
     </span>
   );
@@ -1477,7 +1482,7 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 /**
  * Her removal's offer (ADDENDUM-12, 2026-12-19; LN539): its glyph and its words at a ware's size, its price under it as a
  * ware's is. A press opens her deck over her page (`CONTROL.remove`); nothing is taken until a card of it is pressed.
- * Past the gold's reach it is dimmed, its price in rose, and its tooltip says why; used on this visit, the card she took
+ * Past the gold's reach it is dimmed, its price as any other's, and its tooltip says why; used on this visit, the card she took
  * out stands in its place (or, after a reload, which keeps no card, the offer faded under the removal's glyph).
  * Regression: her deck was drawn under her shelves at every visit, a press on any card of it took it out at once, and
  * there was no reading it without taking one.
@@ -1510,7 +1515,7 @@ function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: num
           {props.stock === "used" && <SoldMark glyph="out" />}
         </span>
       </UiButton>
-      <WarePrice price={props.price} stock={props.stock === "short" ? "short" : props.stock === "used" ? "sold" : "open"} reach={props.stock === "open"} claims={{}} />
+      <WarePrice price={props.price} stock={props.stock === "short" ? "short" : props.stock === "used" ? "sold" : "open"} claims={{}} />
     </span>
   );
 }
@@ -1518,12 +1523,14 @@ function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: num
 /**
  * Her deck opened over her page for her removal (ADDENDUM-12, 2026-12-19; LN539): what to do, each card the engine would
  * take out (its `removeCard` actions) at the removal's price in the removal's ring, and Back, which shuts it with no card
- * taken out and no gold spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert.
+ * taken out and no gold spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert. Its words are in
+ * the ink for paper. Regression (ADDENDUM-15 item 1, the Mac's browser check of the hosted b5251c643): on its paper they
+ * kept the page's paper ink, and its heading and prices read 1 to 1.
  */
 function RemovalDeck(props: { readonly removable: readonly { readonly card: CardView; readonly key: ActionKey }[]; readonly price: number; readonly o: Observation; readonly send: Props["send"] }) {
   const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no gold is spent." });
   return (
-    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", background: "var(--paper)" }}>
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", background: "var(--paper)", color: "var(--on-paper)" }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
         {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
       </h2>
@@ -1594,8 +1601,8 @@ function Trader(props: Props) {
     <Page {...props} region="fence" body={{ gap: 12, isolation: "isolate" }}>
       <TraderRoom clear={Math.min(1, shelvesWidth(size, wares) / props.box.size.w)} />
       <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: 12 }}>
-        {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
+        {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13); its words stand on a tag. */}
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
           {line}
         </h2>
         <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP }}>
