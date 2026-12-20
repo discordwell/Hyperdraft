@@ -6,7 +6,7 @@ import { P, random } from './palette.ts';
 // of the collar and the shoulder line.
 export function human(p: Object3D, who: string, variant = false, net = false) {
   const scuff = who === 'scuff', old = who === 'wheels', dealer = who === 'velvet';
-  const skin = dealer ? P.face : old || variant ? P.skin : P.face;
+  const skin = !dealer && !old && variant ? P.skin : P.face;
   const hair = old ? P.silver : P.hair;
   if (dealer || scuff) {
     // A high cheekbone falls away into a long jaw. Velvet has a finer
@@ -91,8 +91,8 @@ export function human(p: Object3D, who: string, variant = false, net = false) {
       [7, 1.7, 2, x*4.8, z*4.9-.9], [9.43, 1, 1.3, x*1.75-dx, z*1.7-1]]);
   }
   if (old || scuff) {
-    egg(p, hair, 0, 5, -7.6, 4.5, 4.4, 5);
     if (scuff) {
+      egg(p, hair, 0, 5, -7.6, 4.5, 4.4, 5);
       ring(p, P.sulphur, 0, 4, -10, 3, .67);
       for (let i = -3; i <= 3; i++) loft(p, i === 2 ? P.boot : hair, [[-8-r()*4, .1, .1, i*1.6, -17-r()*4],
         [-2, 1.5, 2, i, -15], [4, 1.2, 2, i*.7, -12]]);
@@ -104,7 +104,12 @@ export function human(p: Object3D, who: string, variant = false, net = false) {
       box(p, P.khaki, -4, 4, 7.53, 2.7, 3.7, .42, .17).rotation.y = -.52;
     } else {
       for (const s of both) ring(p, P.brass, s*2.94, -.65, 6.98, 2.22, .21);
-      rod(p, P.brass, [-.9, -.16, 7], [.9, -.16, 7], .18);
+      rod(p, P.brass, [-.9, -.16, 7], [.9, -.16, 7], .22);
+      for(const d of both){
+        rod(p,P.bronze,[d*5,-.61,6.9],[d*6.8,.18,.2],.19);
+        for(let j=0;j<3;j++)rod(p,P.scar,[d*4.13,-.61,5.17],[d*5.35,.37-j*.69,3.91],.12,.04);
+        egg(p,P.wax,d*6.8,-2.98,1.2,.43,.65,.43);
+      }
     }
   }
   if (who === 'levy') {
@@ -118,6 +123,13 @@ export function human(p: Object3D, who: string, variant = false, net = false) {
       pos.setXYZ(i,x-dent*.35,y-1.5*dent,z-1.5*dent);
     }
     crown.geometry.computeVertexNormals();
+    const lens=group(helmet,6.5,5.1,5.8);
+    lens.name='future:helmet-optic';
+    lens.rotation.y=.71;
+    rod(lens,P.deep,[0,0,-2],[0,0,1],2.3);
+    ring(lens,P.steel,0,0,1,1.9,.35);
+    egg(lens,P.ion,0,0,1,1.4,1.4,.6);
+    cord(lens,P.deep,[[2,0,0],[4,0,-1],[7,-2,-5],[5,-6,-10]],.56);
     if(net) for(const d of both) for(let i=0;i<10;i++){
       const pts:Pt[]=[];
       for(let j=0;j<=10;j++){
@@ -143,6 +155,9 @@ export function bell(p: Object3D) {
   loft(p, P.nickel, [[-10.1, 11.91, 11], [-9.17, 11.96, 11.1], [-8.42, 11.2, 10.67]], .85);
   loft(p, P.deep, [[-.7, 9.29, 9.72], [2.28, 9.26, 9.62]], .85);
   loft(p, P.fissure, [[-.15, 9.35, 9.78], [1.69, 9.38, 9.77]], .85);
+  const slit=group(p);
+  slit.name='future:cold-visor';
+  cord(slit,P.flare,[[-8,.7,5.9],[-6,.7,8.4],[0,.7,10],[6,.7,8.4],[8,.7,5.9]],.45);
   loft(p, P.steel, [[2.19, 9.36, 9.8], [2.83, 9.42, 9.73], [3.81, 8.91, 8.76]], .85);
   for (const s of both) {
     egg(p, P.bronze, 9*s, 1, 0, 1.33, 2.65, 2.65);

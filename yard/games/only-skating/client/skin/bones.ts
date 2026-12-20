@@ -21,6 +21,12 @@ export function keeper(g: T.Group, lord: boolean, torn: boolean) {
     rod(g, alloy, [0, y, 1], [0, y+1.94, 1], 2.49, 2.01, 8);
     box(g, enamel, 0, y, 2.64, 1.74, 1.52, 1.78, .29);
   }
+  const core=group(g,0,22,9.3);
+  core.name='future:chest-core';
+  rod(core,P.deep,[0,0,-1],[0,0,1],3.29);
+  ring(core,P.rubbed,0,0,1.1,2.92,.52);
+  egg(core,P.ion,0,0,1.1,2.24,2.24,.9);
+  egg(core,P.ice,0,0,1.85,1.4,1.4,.56);
   rod(g, alloy, [0, 15, 8], [0, 28, 8], 1.17, 1.63);
   for (const d of both) {
     const p = group(g); p.scale.x = d;

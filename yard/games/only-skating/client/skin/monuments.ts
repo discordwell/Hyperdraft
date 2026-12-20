@@ -68,13 +68,27 @@ export function sentinels(p:T.Group,beyond:boolean) {
 export function batteries(p:T.Group,beyond:boolean) {
   const r=random(963);
   for(const sign of both) {
-    const g=group(p,sign*(beyond?739:851),sign>0?7:67,30);
+    const g=group(p,sign*(beyond?664:733),sign>0?25:67,9);
+    g.name='future:tracked-battery';
     g.scale.setScalar(beyond?1.22:1);
+    box(g,P.shadow,0,11,77,318,72,58,24);
+    for(let j=-4;j<=4;j++){
+      const x=j*33;
+      rod(g,P.iron,[x,10,91],[x,10,111],16);
+      ring(g,P.steel,x,10,112,12,3.5);
+    }
+    for(let j=-7;j<=7;j++)box(g,P.scrap,j*19,44,90,14,7,53);
+    for(const d of both){
+      cord(g,P.deep,[[d*72,115,84],[d*135,72,98],[d*156,67,92],[d*142,22,87]],5);
+      rod(g,P.ion,[d*72,115,82],[d*72,115,93],5);
+      rod(g,P.ion,[d*133,71,95],[d*136,68,98],6);
+      box(g,P.steel,d*143,17,109,5,22,5);
+    }
     box(g,P.deep,0,58,0,254,167,153);
     for(let i=0;i<3;i++){
       const tube=group(g,sign*(i*74-88),113+i*19,i*49-41);
       tube.rotation.z=-sign*(.24+i*.069+sign*.06);
-      const reach=345+i*42;
+      const reach=258+i*42;
       rod(tube,P.iron,[0,0,0],[-sign*reach,0,0],24,14,12);
       for(const a of [28,42,56,70,84,98,112,279,reach-22,reach-13,reach]){
         rod(tube,a===279?P.bronze:P.steel,[-sign*a,0,0],[-sign*(a+8),0,0],a<140?33:20);
@@ -82,7 +96,7 @@ export function batteries(p:T.Group,beyond:boolean) {
       box(tube,P.stone,0,0,0,107,98,81,6);
       for(let j=0;j<4;j++)box(tube,P.deep,25-j*14,0,41,9,62,9,1);
       if(beyond && i===1 && sign<0) for(let j=0;j<43;j++) {
-        rod(tube,j%7?P.blush:P.wick,[-sign*(reach+9),0,0],[-sign*(reach+12+r()**3*127),r()*50-25,0],2,.04);
+        rod(tube,j%7?P.flare:P.ice,[-sign*(reach+9),0,0],[-sign*(reach+12+r()**3*127),r()*50-25,0],2,.04);
       }
     }
     for(let i=0;i<4;i++) {

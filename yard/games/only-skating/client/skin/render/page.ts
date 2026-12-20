@@ -9,11 +9,12 @@ import { fight, narration } from '../ui.ts';
 import * as T from 'three';
 import { stage, expose, portrait, portraitWindow } from '../stage.ts';
 import { skaterPoses, type Move } from '../poses.ts';
+import { SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 type Kind = 'figure' | 'place' | 'card' | 'relic' | 'panel' | 'screen' | 'scene';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
 function add(id: string, kind: Kind, width = 2560, height = 1440) {
-  shots.push({ id, file: id, kind, width, height, transparent: kind === 'figure', mask: kind === 'screen' });
+  shots.push({ id, file: id, kind, width, height, transparent: kind === 'figure', mask: kind === 'screen' && !SHOWN_ONLY.some((size) => id.endsWith('.'+size)) });
 }
 function portraits(id: string, moves: readonly Move[]) {
   const { width, height } = portraitWindow(id, moves);
@@ -31,11 +32,12 @@ const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', mel
 for(const id of Object.keys(tricks)) add('card.'+id, 'card', 1200, 900);
 add('relic.gift', 'relic', 1024, 1024);
 for(const id of ['intro_city','wagon_gate','lineup','no_pass']) add('panel.'+id,'panel');
-for(const [w,h] of [[2560,1440],[1024,768]] as const) {
+for(const [w,h] of SCREEN_SIZES) {
   const suffix='.'+w+'x'+h;
   for(const name of ['1-holy-ground-fight','2-no-mans-land-fight','3-the-deep-end-fight','4-the-run','5-the-home',
     '6-one-beyond-holy-ground','7-one-beyond-no-mans-land','8-one-beyond-the-deep-end']) add(name+suffix,'screen',w,h);
-  for(const name of ['1-intro-the-city','2-the-wagon-gate']) add(name+suffix,'scene',w,h);
+  // A scene is drawn on a page 768 high at every size, so the sizes shown for reading add no scene.
+  if (!SHOWN_ONLY.includes(w+'x'+h)) for(const name of ['1-intro-the-city','2-the-wagon-gate']) add(name+suffix,'scene',w,h);
 }
 const root = document.getElementById('root')!;
 const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });

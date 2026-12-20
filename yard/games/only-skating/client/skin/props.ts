@@ -48,6 +48,7 @@ export function board(p: Object3D, dealer = false) {
 }
 export function cart(p: Object3D) {
   const g = group(p);
+  g.name='cart';
   for (const s of both) {
     rod(g, P.bronze, [s*17, 12, 0], [s*17, 31, 0], 1.16);
     for (const j of both) wheel(g, s*16, 5.5, j*11, 5.5, P.khaki);
@@ -75,6 +76,12 @@ function shaft(p: Object3D, a: number, b: number, r = 1.6) {
 }
 export function glaive(p: Object3D) {
   shaft(p, -36, 28, 1.41);
+  const feed=group(p);
+  feed.name='future:blade-conduit';
+  cord(feed,P.deep,[[0,-31,1.1],[.3,-23,1.51],[0,8,1.6],[.3,24,2.4],[0,30,2.2]],.76);
+  rod(feed,P.fissure,[0,-28,2.23],[0,27,3.03],.48);
+  rod(feed,P.ion,[0,23,3.08],[0,29,3.26],.4);
+  for(const y of [-27,-11,9,24]) box(feed,P.steel,0,y,2.1,2.1,1.2,2);
   for (const y of [-31, -26, -21, -12, 9, 16, 21]) {
     ring(p, P.bronze, 0, y, 0, 1.64, .45, true);
     ring(p, P.brass, 0, y+.82, 0, 1.54, .23, true);
@@ -119,6 +126,21 @@ export function rifle(p: Object3D) {
   plate(p, P.steel, [[-3.2, 44], [-3.2, 63], [-.8, 60], [-.8, 44]], .61, .26);
   rod(p, P.pewter, [0, 4, 2], [0, 8, 3.5], .6);
   egg(p, P.steel, 0, 8, 3.5, 1.26);
+  const cell=group(p,-4.5,12,3);
+  cell.name='future:rifle-cell';
+  rod(cell,P.iron,[0,-6,0],[0,6,0],2.36);
+  rod(cell,P.steel,[0,-4,0],[0,4,0],2.41);
+  rod(cell,P.ion,[0,-4,2.36],[0,4,2.36],.82);
+  for(const y of [-5,-1,1,5]) {
+    rod(cell,P.deep,[0,y-.82,0],[0,y+.82,0],2.7);
+    box(cell,P.bronze,2,y,-.8,6,1.5,2.4);
+  }
+  cord(cell,P.deep,[[0,6,0],[.1,9,.1],[4,13,-.3],[5,16,-1]],.53);
+  const sight=group(p,4.5,15,0);
+  sight.name='future:lit-sight';
+  box(sight,P.iron,-1.3,0,0,4,5,1.8);
+  rod(sight,P.deep,[.6,-5,0],[.6,6,0],1.68);
+  rod(sight,P.flare,[.6,4,0],[.6,5.2,0],1.81);
   cord(p, P.hide, [[0, -17, -1], [-9, 1, -1], [-8, 19, -1], [0, 33, -1]], .62);
 }
 export function cleaver(p: Object3D) {

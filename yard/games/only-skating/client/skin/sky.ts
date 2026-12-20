@@ -40,10 +40,13 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     poly([x-4, y, to-51, -40, to+51, -40, x+4, y], g);
     mist(x, y, 72, 86, '#effaffcc'); c.restore();
   }
-  if(beyond) haze(0,435,'#090c14','#161828','#1c1b2a','#2f1f30','#4d253f','#ee4c9c','#5e576a');
+  if(front) {
+    if(beyond) haze(0,435,'#090c18','#14192d','#24305a','#41516a','#919ba8','#dddddf','#606e80');
+    else haze(0,435,'#0b1121','#161f3a','#323d56','#667483','#b6c2cc','#8392a1','#697889');
+  } else if(beyond) haze(0,435,'#090c14','#161828','#1c1b2a','#2f1f30','#4d253f','#ee4c9c','#5e576a');
   else haze(0,435,'#141923','#251d2b','#5b3048','#bd386e','#fa589d','#ffadce','#929cac');
   haze(435, 210, '#748696', '#475361', '#303a48');
-  for (let i = 0; i<(beyond?4:20); i++) mist(r()*2140-1070, (beyond?317:224)+r()*94, 160+r()*290, 70+r()*91, '#fa82b948');
+  for (let i = 0; i<(beyond?4:20); i++) mist(r()*2140-1070, (beyond?317:224)+r()*94, 160+r()*290, 70+r()*91, front?'#c5d6e536':'#fa82b948');
   const field = canvas(2048, 512);
   for (let n = 8; n <= 2048; n *= 2) {
     const a = canvas(n, n/2), b = a.createImageData(n, n/2);
@@ -58,16 +61,18 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     const y = (i>>13)/512, f = smoke.data[i]!/255;
     const t = Math.max(0, Math.min(1, 1.7*f+((beyond?.464:.31)-y)*2.22-.53));
     const underside = Math.max(0, 1-Math.abs(t-.3)*2.5);
-    smoke.data.set([14+26*f+124*underside, 18+24*f+8*underside, 27+32*f+56*underside, 246*t], i);
+    smoke.data.set(front?
+      [12+22*f+65*underside,15+24*f+66*underside,29+44*f+78*underside,246*t]:
+      [14+26*f+124*underside, 18+24*f+8*underside, 27+32*f+56*underside, 246*t], i);
   }
   field.putImageData(smoke, 0, 0);
   c.drawImage(field.canvas, -1280, 0, 2560, 640);
-  if(!beyond) mist(-69, 301, 462, 115, '#ffe5ed62');
-  if(!beyond) mist(525, 337, 194, 172, '#ff9ec56f');
+  if(!front && !beyond) mist(-69, 301, 462, 115, '#ffe5ed62');
+  if(!front && !beyond) mist(525, 337, 194, 172, '#ff9ec56f');
   for (const x of [-544, -282, 233, 497, 688]) {
-    mist(x, 326, 91, 85, '#ff659dbe');
-    mist(x, 321, 34, 51, '#fff7ede6');
-    mist(x, 321, 116, 3, '#ffcfdeed');
+    mist(x, 326, 91, 85, front?'#dcebffbe':'#ff659dbe');
+    mist(x, 321, 34, 51, front?'#fffffffa':'#fff7ede6');
+    mist(x, 321, 116, 3, front?'#f3ffffed':'#ffcfdeed');
   }
   for (let i = 0; i<14; i++) {
     const x = r()*1940-970;
@@ -78,23 +83,23 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     for(let i=0;i<(beyond?24:8);i++) {
       const x=r()*1890-945,y=r()*215+43,d=(i%3?1:-1)*(77+r()*352);
       const a=c.createLinearGradient(x,y,x+d,y);
-      a.addColorStop(0,'#fa93b400'); a.addColorStop(.88,'#ff91b5a6'); a.addColorStop(1,'#fff4c8');
+      a.addColorStop(0,front?'#c1cde900':'#fa93b400'); a.addColorStop(.88,front?'#cfebffa6':'#ff91b5a6'); a.addColorStop(1,front?'#ffffff':'#fff4c8');
       c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+d*.6,y-64,x+d,y-36);
       c.strokeStyle=a; c.lineWidth=i%3===1?1.85:.94; c.stroke();
-      mist(x+d,y-36,13,5,'#ffce9ccf');
+      mist(x+d,y-36,13,5,front?'#ecffffcf':'#ffce9ccf');
     }
   }
   if(beyond){
     for(let i=0;i<19;i++){
       const x=978-r()*1956, y=345-r()*57;
-      mist(x,y,127,61,'#ff408151'); mist(x,y,27,24,'#ff94c8ff');
-      mist(x,y,117,2,'#ffefd3df');
+      mist(x,y,127,61,front?'#c4ddff56':'#ff408151'); mist(x,y,27,24,front?'#effaffff':'#ff94c8ff');
+      mist(x,y,117,2,front?'#ffffffdf':'#ffefd3df');
     }
     for(let i=0;i<68;i++){
       const x=r()*2000-1000,y=r()*329,d=r()**4*76;
       for(let j=0;j<9;j++) mist(x+.49*d*j/9,y-d*j/9,2+j*.87,3+j*1.5,'#10101a5f');
-      poly([x-1,y-2,x+1,y+1,x+d*.31,y-.7*d], '#ff76ad9c');
-      mist(x,y,7,8,'#fff3b2b5');
+      poly([x-1,y-2,x+1,y+1,x+d*.31,y-.7*d], front?'#c3d1ee9c':'#ff76ad9c');
+      mist(x,y,7,8,front?'#e9ffffb5':'#fff3b2b5');
     }
   }
   function spire(x: number, y: number, w: number, h: number, ink: string) {
@@ -111,7 +116,7 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     }
   }
   for (let layer = 0; layer<3; layer++) {
-    const ink = ['#725663', '#545560', '#353f49'][layer]!;
+    const ink = [front?'#566171':'#725663', '#545560', '#353f49'][layer]!;
     for (let i = 0; i<210; i++) {
       const x = r()*2480-1240, y = 443+layer*30+r()*46;
       const h = 25+r()**3*(front ? 102 : 193)+layer*9, w = 9+r()*56;
@@ -132,6 +137,8 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     }
   }
   if (front) {
+    if(!beyond) haze(0,415,'#05091778','#0e142066','#11243942');
+    beam(-346,202,42);
     for (const [x, y] of [[-575, 132], [-171, 202], [90, 114], [141, 161], [491, 233], [750, 202]] as const) {
       for (let i = 0; i<31; i++) mist(x-i*.73+Math.sin(i*.31)*3, y-i*3, 3+i*.39, 11, '#d1d8e524');
       mist(x, y, 99, 107, '#f6fbff94'); mist(x, y, 22, 32, '#f9ffffeb'); mist(x, y, 145, 3, '#edfdff77');
@@ -150,8 +157,8 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
   haze(377, 263, '#3e465600', '#394253aa', '#343943');
   if(beyond) haze(0,402,'#09091985','#14102351','#24132105');
   if(beyond) {
-    mist(0,306,1191,30,'#fd33868a');
-    for(let i=0;i<11;i++) mist(r()*1957-984,308+r()*12,111,7,'#ff98be91');
+    mist(0,306,1191,30,front?'#ddeaff85':'#fd33868a');
+    for(let i=0;i<11;i++) mist(r()*1957-984,308+r()*12,111,7,front?'#efffff91':'#ff98be91');
   }
   const sky = new T.CanvasTexture(c.canvas);
   return sky;

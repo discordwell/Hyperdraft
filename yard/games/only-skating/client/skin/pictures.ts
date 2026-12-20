@@ -390,22 +390,38 @@ function atGate(s: Stage) {
   }
   weather(gate, 4.17); patina(gate, .67);
   const sill = group(p, 0, -1.36, -1.42);
-  box(sill, P.stone, 0, 0, 0, 11, .53, 1.15, .033);
-  for (let i = -8; i <= 8; i++) {
-    box(sill, P.slate, .68*i, -.12, .58, .66, .19, .62, .023);
-    box(sill, P.iron, .68*i, -.267, .76, .66, .083, .54, .012);
-  }
-  weather(sill, 3);
+  // Broad ashlar in the shadow of the arch. One worn coping catches
+  // Velvet's light above the uninterrupted dark faces behind the speakers.
+  box(sill, P.stone, 0, .217, 0, 11, .096, 1.15, .025);
+  for (let i = -3; i <= 3; i++)
+    box(sill, P.slate, 1.62*i, -.068, .22, 1.604, .48, 1.38, .013);
+  weather(sill, 3); patina(sill, .72);
   const wagon = payWagon(p);
+  wagon.name='pay_wagon';
   wagon.getObjectByName('cannon')!.rotation.y += .126;
   wagon.scale.setScalar(.0161); wagon.position.set(-.54, -1.35, .13); wagon.rotation.set(.08, .51, -.009);
   poolOfLight(wagon, P.violet, 0, 105, 71, 218, 67, .44);
   poolOfLight(p, P.deep, -.66, -1.35, -.34, 5.4, .72, .98, true);
   box(p, P.shadow, -.63, -1.35, -.51, 3.13, .088, .26, .03);
   poolOfLight(p, P.violet, .1, -1.75, .26, 2.41, 1.34, .29);
-  const velvet = s.place('velvet', 1.64, -2.19, 3.15, 'roll');
-  velvet.position.z = 2.1; velvet.rotation.y = -.1;
-  shadow(s, 1.64, -2.19, 3.15);
+  // The sale is over. Velvet has already turned away, across the sill.
+  const velvet = s.place('velvet',1.69,-1.19,1.12,'roll');
+  velvet.position.z=1.84;
+  velvet.scale.x*=-1;
+  velvet.rotation.y=2.83;
+  shadow(s,1.69,-1.19,1.12);
+  poolOfLight(p,P.violet,1.69,-1.11,1.65,1.27,.25,.42);
+  // Seen over both speakers' shoulders, leaving the broken armour clear.
+  const scuff=s.place('hero',2.71,-2.42,2.08,'idle');
+  scuff.position.z=3.4;
+  scuff.rotation.y=3.16;
+  shadow(s,2.71,-2.42,2.08);
+  const wheels=s.place('mentor',-2.04,-2.42,2.16,'idle');
+  wheels.position.z=3.46;
+  wheels.rotation.y=2.91;
+  wheels.scale.x*=-1;
+  shadow(s,-2.04,-2.42,2.16);
+  shadow(s,-3.39,-2.42,1.76);
 }
 
 // One common unit across the lineup and the fights. Heights are measured at

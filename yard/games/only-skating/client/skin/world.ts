@@ -3,7 +3,7 @@ import { levels, terraces } from './terraces.ts';
 import { sentinels, batteries } from './monuments.ts';
 import * as T from 'three';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
-import { buildAt, atmosphere, finish, group, mesh, box, egg, rod, ring, cord, loft, plate, crack, weather, soot, type Pt } from './materials.ts';
+import { buildAt, atmosphere, finish, group, mesh, box, egg, rod, ring, cord, loft, plate, weather, soot, type Pt } from './materials.ts';
 import { landing, fallout } from './landing.ts';
 import { horizon } from './sky.ts';
 
@@ -68,7 +68,7 @@ function floor(root: T.Group, map: T.Texture, front: boolean, inside: boolean, s
           +.043*smoothstep(.039,.078,field)-.039*smoothstep(.075,.112,field);
         vec3 pool=vec3(.191,.225,.267)+.09*n.x+.087*reflection;
         float breakInCloud=.5+.5*sin(p.x*2.3+loam*.9);
-        pool+=vec3(.432,.055,.191)*pow(breakInCloud,2.4);
+        pool+=vec3(.134,.161,.219)*pow(breakInCloud,2.4);
         pool+=.044*track;
         stone=mix(clay,pool,water);
       }
@@ -207,12 +207,55 @@ function stair(p: T.Group) {
   }
   for (const s of [-1, 1]) rail(p, [-423, -22, s*80], [-880, 343, s*80], 40, 3.1, 14);
 }
-function city(root: T.Group, home: boolean, beyond:boolean) {
+function city(root: T.Group, home: boolean, beyond:boolean, stairView:boolean) {
+  // Seen from below through the gap between piers. A recessed gun deck,
+  // ranks of tiny ports and deep transverse frames give the keel its scale.
+  if(!home) {
+    const keel = stairView ? group(layer(root,-35),-331,332,0) : group(layer(root,-48),-158,409,0);
+    keel.name='future:void-ship';
+    keel.rotation.z=stairView ? -.054 : -.103;
+    if(stairView) {
+      // A high prow and a deep, stepped underside seen between the two piers.
+      plate(keel,P.deep,[[-422,53],[-183,53],[-159,80],[54,80],[93,54],[231,54],[268,77],
+        [326,77],[273,3],[219,-17],[174,-17],[109,-42],[-201,-42],[-328,-20]],-58,112,0);
+      plate(keel,P.iron,[[209,32],[258,32],[326,77],[271,9],[209,-12]],54,6,0);
+      plate(keel,P.steel,[[214,-11],[268,8],[317,68],[273,2],[211,-20]],-43,94,0);
+      for(let j=0;j<5;j++) box(keel,P.ion,236+j*7,14+j*2,61,3.2,3,2);
+      plate(keel,P.shadow,[[-187,-48],[151,-48],[104,-73],[-147,-73]],-52,52,0);
+      box(keel,P.iron,-10,-73,-19,241,6,37);
+      for(let i=-3;i<=3;i++){
+        box(keel,P.deep,i*33,-62,3,29,14,10);
+        for(let j=0;j<3;j++) box(keel,P.wick,i*33-8+j*7,-60,9,3,2,2);
+      }
+      for(const x of [-65,21,39]) {
+        box(keel,P.shadow,x,84,0,23,26,61);
+        rod(keel,P.deep,[x,90,1],[x,112,1],2,1);
+      }
+    } else {
+      plate(keel,P.deep,[[-422,90],[421,90],[355,16],[192,-19],[109,-42],[-201,-42],[-328,-20]],-58,112,0);
+    }
+    plate(keel,P.iron,[[-208,-42],[148,-42],[121,-57],[-145,-60]],-41,69,0);
+    for(let j=-7;j<=(stairView?5:7);j++){
+      const x=j*44;
+      box(keel,P.shadow,x,13,58,39,52,16);
+      box(keel,P.iron,x-19,6,66,5,65,9);
+      for(let i=0;i<5;i++) {
+        box(keel,P.ion,x-13+i*6,9,67,2.1,3.5,2);
+        if(j%3) box(keel,P.wick,x-13+i*6,-4,67,2.7,2,2);
+      }
+      if(Math.abs(j)<5) {
+        box(keel,P.shadow,x,-44,1,16,14,83);
+        box(keel,P.iron,x,-52,0,6,8,73);
+        if(j%2) rod(keel,P.iron,[x,-51,0],[x,-83,0],2,.8);
+      }
+    }
+  }
   const far = layer(root, -23);
   if(beyond) far.scale.multiplyScalar(1.11);
   for (const [x, k] of [[-985, 1.31], [-686, 1.44], [-515, .95], [382, .7], [693, 1.52], [887, .9]] as const) belfry(far, x, -114, 0, k);
   // Walking nave. Knees and piston braces carry an entire row of windows.
-  const g = group(far, 106, 83, 78);
+  const g = stairView ? group(far,164,183,78) : group(far,106,83,78);
+  g.name='future:walking-nave';
   box(g, P.iron, 0, 35, 0, 221, 84, 93);
   for (let i = -3; i <= 3; i++) lancet(g, i*25, 17, 48, 9, 51, i%2 === 0);
   for (const s of [-1, 1]) {
@@ -245,15 +288,32 @@ function city(root: T.Group, home: boolean, beyond:boolean) {
       rod(trans, P.stone, [x, -38, z], [x, -38, z+17], 16, 17, 12);
       ring(trans, P.steel, x, -38, z+18, 12, 1.6);
       rod(trans, P.bronze, [x, -38, z+17], [x, -38, z+20], 7, 7, 6);
+      // Sleeved hydraulic rams and the hot exhaust under the sills.
+      rod(trans,P.steel,[x,-40,z+19],[x-18,-110,z+18],5,4);
+      rod(trans,P.iron,[x,-40,z+19],[x-9,-76,z+19],8);
+      rod(trans,P.ion,[x-8,-73,z+19],[x-9,-76,z+19],8.4);
       rod(trans, P.nickel, [x-4, -51, z+12], [x-17, -108, z+8], 3.26);
       rod(trans, P.shadow, [x-5, -55, z+14], [x-9, -73, z+11], 4.61);
       rod(trans, P.stone, [x-23, -140, 1], [x-23, -128, 1], 25, 16, 8);
+      if(stairView) {
+        // The outer cylinder swings clear of the shin, with the steel piston
+        // visible between the collar and the pivot on the foot.
+        rod(trans,P.deep,[x,-38,z+20],[x+25,-54,z+20],9,8);
+        rod(trans,P.edge,[x+25,-54,z+20],[x-11,-125,z+20],5);
+        rod(trans,P.ion,[x+6,-92,z+25],[x-9,-121,z+25],1.35,.45);
+        rod(trans,P.steel,[x+25,-54,z+20],[x+7,-90,z+20],10);
+        rod(trans,P.ion,[x+8,-88,z+20],[x+6,-92,z+20],11);
+        rod(trans,P.iron,[x-11,-125,z+20],[x-23,-132,3],10);
+        rod(trans,P.deep,[x,-38,z+17],[x,-38,z+29],15);
+        ring(trans,P.ion,x,-38,z+30,12,1.5);
+        rod(trans,P.bronze,[x,-38,z+29],[x,-38,z+33],7);
+      }
     }
     for (let i = 0; i<10; i++) {
       const x = 5+i*11;
       box(trans, P.shadow, x, -3, 49, 8, 23, 24);
       box(trans, P.bronze, x, 5, 62, 7, 3, 3);
-      box(trans, i%4 === 2 ? P.wick : P.iron, x, -4, 62, 2.8, 5, 3);
+      box(trans, i%5===0 ? P.iron : P.wick, x, -5, 62, 3, 9, 3);
     }
   }
   for (const y of [0, 10, 75]) box(g, P.slate, 0, y, 0, 239, 5, 124);
@@ -386,11 +446,46 @@ export function tank(p: T.Object3D, wagon = false) {
   return g;
 }
 
+// Torn edges follow the strongbox up over its raised lock. Each point sets
+// the local opening, from splintered metal at the lock to the hairline tips.
+function fracture(wagon: T.Group, points: [x:number, y:number, radius:number][]) {
+  // Join the strips at shared edges so the luminous lip cannot cut across
+  // the black centre as the opening bends over the sides of the lock.
+  for (const [dye, inner, outer] of [[P.violet,.7,1],[P.arc,.53,.7],[P.fissure,0,.53]] as const) {
+    const vertices:number[]=[], triangles:number[]=[];
+    points.forEach(([x,y,w],i)=>{
+      const [ax,ay]=points[Math.max(0,i-1)]!, [bx,by]=points[Math.min(points.length-1,i+1)]!;
+      const angle=Math.atan2(by-ay,bx-ax);
+      for(const d of [-outer,-inner,inner,outer]) {
+        const dx=d*w*Math.sin(angle), dy=d*w*Math.cos(angle);
+        const z=56.4+9.3*T.MathUtils.clamp((29-Math.abs(x-dx))/11,0,1);
+        // Recess the lip a fraction so the black splits meet at the forks.
+        vertices.push(x-dx,y+dy,z-.32*Math.abs(d));
+      }
+      if(i) for(const j of [i*4,i*4+2]) triangles.push(j-4,j,j-3,j-3,j,j+1);
+    });
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setIndex(triangles);
+    geo.computeVertexNormals();
+    mesh(wagon,dye,geo);
+  }
+}
+
 export function payWagon(parent: T.Object3D) {
   const wagon = tank(parent, true);
-  crack(wagon, [[-88, 93, 58], [-59, 107, 58], [-46, 98, 58], [-22, 115, 60], [-12, 108, 65], [5, 108, 65],
-    [11, 98, 65], [33, 115, 60], [46, 112, 60], [65, 130, 58], [82, 127, 58]], 2.19);
-  crack(wagon, [[-47, 98, 59], [-38, 91, 59], [-23, 89, 59], [-18, 74, 59]], 1.1);
+  fracture(wagon,[[-83,88,0],[-74,93,.68],[-69,92,.52],[-57,99,1.3],[-54,98,1],
+    [-42,103,1.8],[-37,100,1.1],[-27,101,2.6],[-22,108,1.8],[-16,109,2.4],
+    [-9,116,3.3],[-4,113,2.1],[4,114,3.9],[9,109,3.3],[15,108,2.7],[21,101,1.7],
+    [26,99,2.2],[34,102,1.3],[38,111,1.86],[44,111,.95],[55,120,1.4],[62,119,.67],
+    [72,125,.91],[83,126,0]]);
+  fracture(wagon,[[-27,101,1.9],[-25,96,1.25],[-28,93,.98],[-24,82,.86],[-18,79,.64],[-15,70,0]]);
+  fracture(wagon,[[-28,93,.93],[-35,90,.67],[-36,86,.43],[-48,81,0]]);
+  fracture(wagon,[[-42,103,1.17],[-48,108,.78],[-49,116,.61],[-63,124,0]]);
+  fracture(wagon,[[-49,116,.63],[-45,121,.33],[-46,129,0]]);
+  fracture(wagon,[[4,114,2.4],[11,121,1.31],[10,128,.82],[18,132,.59],[20,143,0]]);
+  fracture(wagon,[[26,99,1.6],[30,91,1.07],[37,87,.77],[43,78,.45],[54,75,0]]);
+  fracture(wagon,[[44,111,1.1],[51,108,.7],[61,109,.55],[70,104,0]]);
   weather(wagon, 198);
   return wagon;
 }
@@ -419,6 +514,27 @@ function frontLine(root: T.Group) {
     chunk.rotation.y = r();
   }
   box(g, P.mud, 0, -68, 0, 2420, 127, 95);
+  const lander=group(g,-213,25,49);
+  lander.name='future:broken-lander';
+  lander.rotation.z=-.24;
+  plate(lander,P.steel,[[-129,0],[-89,57],[-22,78],[37,73],[96,24],[136,-2],[7,-30]],-33,63,1);
+  plate(lander,P.iron,[[14,59],[31,152],[55,149],[73,37]],-16,28,0);
+  plate(lander,P.deep,[[-114,12],[-81,51],[-27,65],[-52,27]],32,6,0);
+  for(let i=0;i<4;i++) box(lander,P.ion,-29+i*16,22,35,8,3,5);
+  for(const [x,y] of [[57,27],[94,8]] as const) {
+    rod(lander,P.deep,[x,y,-12],[x,y,43],24);
+    ring(lander,P.nickel,x,y,44,20,4);
+    ring(lander,P.iron,x,y,44,12,3);
+  }
+  const tower=group(far,-331,136,88);
+  tower.name='future:searchlight';
+  for(const side of [-1,1]){
+    rod(tower,P.shadow,[side*20,0,0],[side*8,113,0],5);
+    rod(tower,P.steel,[side*16,34,0],[-side*12,87,0],2);
+  }
+  box(tower,P.iron,0,106,0,48,10,31);
+  rod(tower,P.iron,[-16,112,0],[10,132,10],16);
+  rod(tower,P.ice,[10,132,10],[14,135,12],14);
   const wreck = tank(g); wreck.position.set(294, -7, 43); wreck.scale.setScalar(1.12); wreck.rotation.set(.08, -.4, -.19);
   // A torn track droops clear of the idlers and the far hatch is blown back.
   box(wreck, P.iron, 23, 147, -12, 9, 53, 45, 1, -.4);
@@ -429,8 +545,20 @@ function frontLine(root: T.Group) {
   for (let i = 0; i<2; i++) {
     cord(far, P.shadow, [[266, 245-i*9, 3], [325, 175-i*9, 5], [382, 231-i*14, 3], [455, 147-i*19, 4], [471, 68-i*22, 5]], 1.45);
   }
-  for (const x of [-529, 54, 599]) {
-    for (let i = 0; i<11; i++) rod(g, P.wick, [x+i*2, 23, 45], [x+i*2+r()*12, 26+r()*29, 45], 2.01, .1);
+  // Broken banks of furnace light below the white gun flashes.
+  for (const x of [-539,-342,361]) {
+    const stove=group(g,x,24,129);
+    box(stove,P.shadow,0,9,0,64,58,44,9);
+    box(stove,P.iron,0,37,0,71,6,49);
+    rod(stove,P.deep,[14,37,0],[14,79,0],8);
+    box(stove,P.wick,0,11,24,43,19,4);
+    for(const i of [-1,0,1]) box(stove,P.shadow,12*i,10,27,3,22,2);
+    for(let i=0;i<11;i++) {
+      const h=r()*35;
+      const u=-24+i*3;
+      loft(stove,P.wick,[[40,4,3,u],[43+h*.22,2,1.4,u+2],[46+h*.52,.1,.1,u+5+4*Math.cos(i)]],1,0,0,5);
+      egg(stove,P.wick,-21+i*4+r()*12,49+h,1,1.3,2,1);
+    }
   }
   for (let j = 0; j<3; j++) {
     const x = -832+j*753;
@@ -515,9 +643,15 @@ function frontLine(root: T.Group) {
 
 function pool(root: T.Group, beyond:boolean) {
   const g = layer(root, -18);
+  const tubes=group(g);
+  tubes.name='future:rib-conduits';
   for (let i = -5; i <= 5; i++) {
     const x = i*(beyond?192:227);
     const ribs: Pt[] = [[x*1.2, -63, 33], [x*1.16, 146, 0], [x*.97, 372, 0], [x*.67, 555, 0]];
+    const conduit:Pt[]=ribs.map(([u,y,z])=>[u-6,y,z+31]);
+    cord(tubes,P.iron,conduit,5);
+    cord(tubes,P.ion,conduit.map(([u,y,z])=>[u,y,z+5]),1.15);
+    for(const [u,y,z] of conduit) box(tubes,P.steel,u,y,z,17,17,15);
     cord(g, P.deep, ribs, beyond?27:18);
     for(const side of [-1,1]) {
       cord(g,P.iron,ribs.map(([u,y,z])=>[u+side*22,y,z+17]),4);
@@ -535,6 +669,8 @@ function pool(root: T.Group, beyond:boolean) {
     cord(g, P.iron, [[-1290, y+43, 36], [-471, y-19, 36], [0, y-36, 36], [471, y-19, 36], [1290, y+43, 36]], y === 286 ? 6 : 13);
   }
   const halls = layer(root, -9);
+  const field=group(halls);
+  field.name='future:plinth-fields';
   for (let i = -4; i <= 4; i++) {
     const x = i*247, y = 8+Math.cos(i*2.57)*63;
     box(halls, P.shadow, x, y+19, 0, 171, 189, 129);
@@ -549,6 +685,10 @@ function pool(root: T.Group, beyond:boolean) {
       box(halls,P.tile,u,y+89,58,3,67,3);
     }
     box(halls, P.chalk, x, y+146, 0, 226, 14, 119);
+    const halo=mesh(field,P.ion,new T.TorusGeometry(107,1.1,4,36),x,y+162,0);
+    halo.rotation.x=Math.PI/2-.08;
+    halo.scale.y=.61;
+    for(const side of [-1,1]) box(field,P.flare,x+side*98,y+146,61,14,3,3);
     for (const j of [-1, 0, 1]) {
       box(halls, P.iron, x+47*j, y+18, 65, 37, 93, 7);
       plate(halls, P.steel, [[x+47*j-6, y-1], [x+47*j-1, y+28], [x+47*j+6, y+46], [x+47*j+2, y+11]], 71, 1);
@@ -641,7 +781,7 @@ function footlights(root: T.Group, act: number, beyond: boolean) {
         if(shaft<0.) light=vec3(.303,.425,.606);
         else if(shaft>.5 && shaft<1.5) light=vec3(.322,.397,.635);
         else if(shaft>=1.5 && shaft<2.5) light=vec3(.362,.376,.663);
-        else if(shaft>=2.5) light=vec3(.334,.398,.594);
+        else if(shaft>=2.5) light=vec3(.366,.446,.635);
         light+=n.b*.15+vec3(.048,-.024,.018)*sin(sampleAt.x*14.+sampleAt.y*5.+n.g*2.);
         gl_FragColor=vec4(light-vec3(.044,.042,.034)*push,mist);
       }`
@@ -675,7 +815,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step) {
     batteries(layer(root,-18),beyond);
   } else if (inside) pool(root,beyond);
   else {
-    city(root,home,beyond);
+    city(root,home,beyond,!home && !intro && !backdrop.startsWith('art/'));
     if(!home && !intro) sentinels(layer(root,-6.7),beyond);
   }
   if (intro) {
@@ -689,7 +829,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step) {
   if (!intro && !home && !backdrop.startsWith('art/')) terraces(root,front?2:inside?3:1);
   if (!intro && !title && !backdrop.startsWith('art/') && !backdrop.startsWith('bg.'))
     footlights(root, home?0:front?2:inside?3:1, beyond);
-  finish(root,1,step,inside);
+  finish(root,1,step,inside || front);
   const rail=root.getObjectByName('oldest-rail');
   batches(root,rail?[rail]:[]);
   return { root, animate(time: number) { clock.value = time; } };

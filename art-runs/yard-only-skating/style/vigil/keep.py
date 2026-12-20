@@ -15,7 +15,8 @@ This script copies, and draws nothing:
         -> style/vigil/scenes/              the scenes shown whole
 
 Screens 1 to 5 are the kept style's own. Screens 6 to 8 are the same look one step beyond (L138): shown, not kept, so
-they carry no mask and set no line. --check changes nothing and exits 1 when a kept file differs from its render.
+they carry no mask and set no line. Every screen at 1280 x 720, where the fight's words are drawn smallest, is shown
+for reading in style/vigil/sizes/ and listed apart ("sizes"): no mask, no line. --check changes nothing and exits 1 when a kept file differs from its render.
 """
 import hashlib
 import json
@@ -73,8 +74,16 @@ for f in pngs(os.path.join(RENDER, "final")):
         webp(os.path.join(RENDER, "final", f), os.path.join(FINAL, name + ".webp"))
         finals.append(name)
 
-lists = {"kept": [], "beyond": []}
+# Screens at a size shown for reading only (render/sizes.ts SHOWN_ONLY: 1280 x 720, where the fight's words are drawn
+# smallest) set no line and carry no mask: they go to sizes/, beside screens/, where the art check of the screens does
+# not read them.
+SHOWN_ONLY = (".1280x720.png",)
+lists = {"kept": [], "beyond": [], "sizes": []}
 for f in pngs(os.path.join(RENDER, "screens")):
+    if f.endswith(SHOWN_ONLY):
+        lists["sizes"].append(f)
+        copy(os.path.join(RENDER, "screens", f), os.path.join(HERE, "sizes", f))
+        continue
     own = f[0] in "12345"
     lists["kept" if own else "beyond"].append(f)
     copy(os.path.join(RENDER, "screens", f), os.path.join(HERE, "screens", f))
@@ -93,5 +102,5 @@ if not (os.path.exists(at) and open(at).read() == listed):
         os.makedirs(os.path.dirname(at), exist_ok=True)
         open(at, "w").write(listed)
 
-print(f"keep: {len(finals)} finals in final/vigil, {len(lists['kept'])} kept screens, {len(lists['beyond'])} one step beyond, {len(pngs(os.path.join(RENDER, 'scenes')))} scenes" + (f"; {len(stale)} differ: {', '.join(stale[:8])}" if stale else ""))
+print(f"keep: {len(finals)} finals in final/vigil, {len(lists['kept'])} kept screens, {len(lists['beyond'])} one step beyond, {len(lists['sizes'])} at 1280x720, {len(pngs(os.path.join(RENDER, 'scenes')))} scenes" + (f"; {len(stale)} differ: {', '.join(stale[:8])}" if stale else ""))
 sys.exit(1 if stale else 0)

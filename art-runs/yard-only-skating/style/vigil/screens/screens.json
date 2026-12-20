@@ -19,5 +19,15 @@
   "7-one-beyond-no-mans-land.2560x1440.png",
   "8-one-beyond-the-deep-end.1024x768.png",
   "8-one-beyond-the-deep-end.2560x1440.png"
+ ],
+ "sizes": [
+  "1-holy-ground-fight.1280x720.png",
+  "2-no-mans-land-fight.1280x720.png",
+  "3-the-deep-end-fight.1280x720.png",
+  "4-the-run.1280x720.png",
+  "5-the-home.1280x720.png",
+  "6-one-beyond-holy-ground.1280x720.png",
+  "7-one-beyond-no-mans-land.1280x720.png",
+  "8-one-beyond-the-deep-end.1280x720.png"
  ]
 }

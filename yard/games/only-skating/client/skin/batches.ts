@@ -24,6 +24,10 @@ function colourPart(geo:T.BufferGeometry, material:T.ShaderMaterial, matte:boole
 export function batches(root:T.Group, joints:T.Object3D[] = [], rig=false) {
   let batch:T.ShaderMaterial | undefined;
   const fixed = new Set([root,...joints]);
+  // These assemblies can be inspected or hidden independently of the rig.
+  root.traverse(o=>{
+    if(o.name.startsWith('future:') || ['cart','string','crack','pay_wagon'].includes(o.name)) fixed.add(o);
+  });
   root.updateWorldMatrix(true,true);
   for (const joint of fixed) {
     const inverse=joint.matrixWorld.clone().invert();

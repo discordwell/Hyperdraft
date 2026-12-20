@@ -10205,68 +10205,68 @@
   "batch": "final/vigil, the cast: every figure in every pose, rendered from the look's code (yard/games/only-skating/client/skin, render/render.ts) and kept by art-runs/yard-only-skating/style/vigil/keep.py, as the style stage's third round kept it",
   "n": 58,
   "saturated": {
-   "mean": 0.1243,
-   "se": 0.0075,
-   "floor": 0.1094
+   "mean": 0.1248,
+   "se": 0.0068,
+   "floor": 0.1113
   },
-  "chroma": 10.1459,
-  "redOrange": 0.0079,
+  "chroma": 10.1271,
+  "redOrange": 0.008,
   "screens": {
    "what": "the kept style vigil's own kept composed screens: a fight in each act's place, the run and the home, at 1024x768 and 2560x1440 (art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5; the step beyond, screens 6 to 8, is not the style's), each measured whole by screen.py",
    "method": "reads:17dd7cdd3f4e",
    "files": [
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/1-holy-ground-fight.1024x768.png",
-     "sha256": "83d857053c0d31555687f1820f5d37fd7d00058127999cc36f5df66b628bc01f",
-     "strong": 0.1525
+     "sha256": "d16ce84a7428f9110c28a7c220cce1732a26117c5577c257cc12ef6acf5ffde8",
+     "strong": 0.1411
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/1-holy-ground-fight.2560x1440.png",
-     "sha256": "8fca32437997ad5379af9be4853e88eb770d08b7302abce9fe47e3dac052aa7d",
-     "strong": 0.139
+     "sha256": "6ac7a9c987bfdfe91e7f030b22557f4ce95167168011c42d234c66b7441caf25",
+     "strong": 0.1263
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.1024x768.png",
-     "sha256": "11ef5fc27e80ff6e6010096c8b7ba3fab240ce0d3a36ab3031fba4ee0fb9fc8d",
-     "strong": 0.1574
+     "sha256": "75ba1e14500673a730daacb6bb0cecb109f0c4b2af2068fb0c4d43930a62777d",
+     "strong": 0.1097
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.2560x1440.png",
-     "sha256": "a3a8b0b99942a51f0dcebda1e44dd93e0df3b306b299412ffc3d059be97787aa",
-     "strong": 0.1448
+     "sha256": "bf4eeea8ab0750b11da42286a5a583c29f462390954dfc8a43e446689bf3d3da",
+     "strong": 0.0896
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.1024x768.png",
-     "sha256": "81c4b27eb25337c2378116cf31d8ff07b5efe3b39b07fab7bf2f1175457d57c8",
-     "strong": 0.1043
+     "sha256": "50e32f018d67b33eced329eeacc6d1f22f5c07beb9d07c8eda9a2e3403ca9a8e",
+     "strong": 0.1019
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.2560x1440.png",
-     "sha256": "ee92cd2f46bc9eb48cb98a4af6a56d5e646342a17e31c586a58413ec35f90e44",
-     "strong": 0.0853
+     "sha256": "a058eca4a4402ed952626ea402a7e865e5b74df5bea731fb638178fda8d9d7ef",
+     "strong": 0.0836
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/4-the-run.1024x768.png",
-     "sha256": "f5c986199eef4e602319ea69731e53a207f39a81560af4edb63418ae37601e82",
-     "strong": 0.0768
+     "sha256": "453bab84af937a8dea7e8da37c83e64bf50c0ba299908e11b12d5f15f5fad4fb",
+     "strong": 0.085
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/4-the-run.2560x1440.png",
-     "sha256": "1728f66549b4a764ed603ec2997c210e8e1a2420dd3807d85c9a2a8077a60c63",
-     "strong": 0.0729
+     "sha256": "639e4d20d3bab7ebb5e198edb754ae7d17d3214d0cfa38f52ca9193589a606d3",
+     "strong": 0.0787
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.1024x768.png",
-     "sha256": "c71a577ef18aee7d0440e6f6697b2f5743f40fb169309986022562ef876b23ec",
-     "strong": 0.1743
+     "sha256": "8508258e40e5c4b70df80e78a7472275bd0f21b311d55e632d80df3d0f4f2955",
+     "strong": 0.1782
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.2560x1440.png",
-     "sha256": "f81ef0214be74e79488912aca0fa252ed510afd5a6c126a8234bf551dca91eda",
-     "strong": 0.138
+     "sha256": "4cd9c1165909c7a5aed53a57c03c54144e5595d99038c1ad05d637d7a982e1ca",
+     "strong": 0.1427
     }
    ],
-   "strong": 0.0729
+   "strong": 0.0787
   },
   "scenes": {
    "what": "the kept style vigil's own kept scenes: the intro's first picture and the wagon in the gate, each shown whole with its line at 1024x768 and 2560x1440 (art-runs/yard-only-skating/style/vigil/scenes), each measured whole by screen.py",
@@ -10274,26 +10274,26 @@
    "files": [
     {
      "file": "art-runs/yard-only-skating/style/vigil/scenes/1-intro-the-city.1024x768.png",
-     "sha256": "78ea675938efe415bc508adf36be94db317a509bca6b36e00da67c77a0bed3e5",
-     "hues": 2.35
+     "sha256": "9c9b3291d78162eb738662f68a8e6cae7fb7f8de4ec63e52e0494f4654a34a50",
+     "hues": 2.91
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/scenes/1-intro-the-city.2560x1440.png",
-     "sha256": "4af10af045350e9255f89fb4af37de4d993fb1a69d890bd8285e8189c6eec0fc",
-     "hues": 2.24
+     "sha256": "3ecd7c411ae6c147aa43f891a18e226e99fb3452cbe9187f1c40fbbdfb6379ad",
+     "hues": 2.53
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/scenes/2-the-wagon-gate.1024x768.png",
-     "sha256": "c9bcd67b9c9aa00495bd82804f0b85dcc4b6c4ecd345db3ca8f638f0e0d1d23c",
-     "hues": 5.89
+     "sha256": "bd067fce08d496dce47d1adf032b3c5661ad64261c25a64c665e648f536febd1",
+     "hues": 6.91
     },
     {
      "file": "art-runs/yard-only-skating/style/vigil/scenes/2-the-wagon-gate.2560x1440.png",
-     "sha256": "f5d92f765a8fefde85fa3a33ca74b7284839b7f010f18e585b8f01363f6c04a4",
-     "hues": 5.46
+     "sha256": "77ff711455fc2816ca542e376d62ffd58508214a29f9f35983b4a2153ce9fba9",
+     "hues": 6.38
     }
    ],
-   "hues": 2.24
+   "hues": 2.53
   }
  },
  "accepted": {
@@ -10889,7 +10889,7 @@
    "what": "the kept style's figures on its own kept composed screens (the style stage's round 3, art-runs/yard-only-skating/style/vigil/screens, screens 1 to 5 with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of this game's",
    "method": "reads:17dd7cdd3f4e",
    "dE": 10,
-   "median": 24.4,
+   "median": 25.6,
    "under": 0.135,
    "figures": [
     {
@@ -10911,7 +10911,7 @@
       514,
       430
      ],
-     "median": 26,
+     "median": 26.3,
      "under": 0.135
     },
     {
@@ -10922,8 +10922,8 @@
       696,
       401
      ],
-     "median": 28,
-     "under": 0.083
+     "median": 28.5,
+     "under": 0.102
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/1-holy-ground-fight.1024x768.png",
@@ -10933,8 +10933,8 @@
       984,
       424
      ],
-     "median": 26.5,
-     "under": 0.038
+     "median": 26.2,
+     "under": 0.039
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/1-holy-ground-fight.2560x1440.png",
@@ -10955,7 +10955,7 @@
       1265,
       858
      ],
-     "median": 27.7,
+     "median": 28.3,
      "under": 0.107
     },
     {
@@ -10966,8 +10966,8 @@
       1720,
       799
      ],
-     "median": 28.2,
-     "under": 0.085
+     "median": 28.6,
+     "under": 0.133
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/1-holy-ground-fight.2560x1440.png",
@@ -10977,8 +10977,8 @@
       2415,
       848
      ],
-     "median": 27.9,
-     "under": 0.096
+     "median": 27.6,
+     "under": 0.099
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.1024x768.png",
@@ -10988,7 +10988,7 @@
       222,
       377
      ],
-     "median": 26.7,
+     "median": 26.3,
      "under": 0
     },
     {
@@ -10999,8 +10999,8 @@
       703,
       431
      ],
-     "median": 28.8,
-     "under": 0.114
+     "median": 27.4,
+     "under": 0.111
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.1024x768.png",
@@ -11010,8 +11010,8 @@
       958,
       385
      ],
-     "median": 26.3,
-     "under": 0.073
+     "median": 25.6,
+     "under": 0.066
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.2560x1440.png",
@@ -11032,8 +11032,8 @@
       1695,
       861
      ],
-     "median": 31.4,
-     "under": 0.119
+     "median": 29.9,
+     "under": 0.114
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/2-no-mans-land-fight.2560x1440.png",
@@ -11043,8 +11043,8 @@
       2356,
       767
      ],
-     "median": 27.4,
-     "under": 0.067
+     "median": 26.6,
+     "under": 0.064
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.1024x768.png",
@@ -11065,8 +11065,8 @@
       505,
       421
      ],
-     "median": 24.4,
-     "under": 0.041
+     "median": 25.7,
+     "under": 0.04
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.1024x768.png",
@@ -11076,8 +11076,8 @@
       705,
       385
      ],
-     "median": 25.9,
-     "under": 0.032
+     "median": 26.4,
+     "under": 0.033
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.1024x768.png",
@@ -11087,8 +11087,8 @@
       942,
       428
      ],
-     "median": 25.6,
-     "under": 0.049
+     "median": 26.1,
+     "under": 0.051
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.2560x1440.png",
@@ -11109,8 +11109,8 @@
       1237,
       840
      ],
-     "median": 27,
-     "under": 0.031
+     "median": 28,
+     "under": 0.037
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.2560x1440.png",
@@ -11120,8 +11120,8 @@
       1735,
       767
      ],
-     "median": 26,
-     "under": 0.029
+     "median": 27.1,
+     "under": 0.034
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/3-the-deep-end-fight.2560x1440.png",
@@ -11131,8 +11131,8 @@
       2327,
       855
      ],
-     "median": 25.5,
-     "under": 0.079
+     "median": 26.5,
+     "under": 0.094
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/4-the-run.1024x768.png",
@@ -11142,7 +11142,7 @@
       313,
       415
      ],
-     "median": 40.6,
+     "median": 40.7,
      "under": 0
     },
     {
@@ -11181,13 +11181,13 @@
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.1024x768.png",
      "box": [
-      100,
-      166,
-      389,
+      120,
+      187,
+      372,
       399
      ],
-     "median": 30.6,
-     "under": 0.031
+     "median": 31,
+     "under": 0.051
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.1024x768.png",
@@ -11214,13 +11214,13 @@
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.2560x1440.png",
      "box": [
-      388,
-      311,
-      931,
+      426,
+      350,
+      898,
       748
      ],
-     "median": 32.7,
-     "under": 0.042
+     "median": 30.3,
+     "under": 0.037
     },
     {
      "screen": "art-runs/yard-only-skating/style/vigil/screens/5-the-home.2560x1440.png",

@@ -72,6 +72,12 @@ export function cuirass(p: T.Group, split: boolean, rank = 0) {
     loft(p, P.iron, [[y, w, 12-j], [y+2, w-.6, 12-j], [y+4, w-3, 10-j]], .76, .021);
     loft(p, j === 2 ? P.bronze : P.nickel, [[y, w+.4, 12.6-j], [y+.59, w+.53, 12.7-j]], .76, .019);
   }
+  const hoses=group(p);
+  hoses.name='future:neck-cables';
+  for(const d of both) {
+    cord(hoses,P.deep,[[d*6,36,7],[d*10,32,10],[d*16,29,10],[d*20,25,8]],1.68);
+    for(let j=0;j<4;j++) rod(hoses,P.nickel,[d*(9+2*j),33-j,10],[d*(9.6+2*j),32.6-j,10],1.81);
+  }
   const wear = Math.sin(rank*2.41);
   for (let i = 0; i<4+Math.round(wear*2); i++) {
     const x = 4.5+i*1.31-1.67*wear;
@@ -114,6 +120,16 @@ export function harness(parent: T.Object3D, arm: boolean, lower: boolean) {
     for (const s of both) egg(c, P.brass, s*a*.74, y+1.6, a*.71, .47);
   }
   if (lower) {
+    const joint=group(g);
+    joint.name=arm?'future:elbow-ram':'future:knee-lines';
+    cord(joint,P.deep,[[-r*.76,-3,0],[-r*1.29,1,1],[-r*1.25,7,2],[-r*.71,14,1]],1.18);
+    for(const y of [1,4,7]) rod(joint,P.steel,[-r*1.28,y,1.6],[-r*1.28,y+.62,1.6],1.41);
+    if(arm) {
+      rod(joint,P.iron,[r,-2,1],[r,9,1],2.23);
+      rod(joint,P.silver,[r,9,1],[r,16,1],1);
+      rod(joint,P.bronze,[r,8,1],[r,9,1],2.32);
+      box(joint,P.iron,r-2,16,1,6,3,3);
+    }
     egg(g, P.iron, 0, 0, 0, r*1.03, 6, r*1.08);
     plate(g, P.iron, [[-r*.8, -1], [0, -6], [r*.8, -1], [r*.61, 3], [0, 5], [-r*.61, 3]], r*.69, 1, .51);
     rod(g, P.nickel, [0, -6, r*.76], [0, 5, r*1.08], .71, .23, 6);

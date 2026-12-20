@@ -1,7 +1,7 @@
 import { random } from './palette.ts';
 
 import type { Stage } from './stage.ts';
-import { icon, trickNames, type TrickMark, circle, ink, text, rect, path, svg, tr, mono, titleFont, paper, gold, scars, sea } from './ui.ts';
+import { icon, mark, kindInk, trickNames, type TrickMark, circle, ink, text, rect, path, svg, tr, mono, titleFont, paper, gold, scars, sea } from './ui.ts';
 
 // The zine is a field drawing. The print, water and pencil are different
 // layers, so a lifted square can actually be punched through to the slate.
@@ -58,12 +58,26 @@ const assists:Record<string,readonly TrickMark[]> = {
   Stair:['flip'], Gap:['flip'], Rail:['grind'], Ramp:['spin'], Floor:['hands'],
   'Stair rail':['flip','grind']
 };
-function symbol(mark: Mark, c: string, spot?: string, face = 0) {
-  if (mark === 'stash') return path('M-18-19L18 18M-20 18L16-21', 'none', c, 6)+path('M-23 16L16-24M-14-16L18 9', 'none', c, 2);
-  if (mark === 'shop') return circle(0, 0, 20, 'none', c, 5)+circle(0, 0, 13, 'none', c, 2)+circle(0, 0, 5, c)+path('M-15-4L-8-12M10 12L15 6', 'none', c, 2);
-  if (mark === 'rest') return path('M-21-14L16-20L22-8L-16-4Z',c)+
+const faces=['levy','dead','unbending'] as const;
+function lifted(links:number) {
+  let hole=rect(-27,-27,54,54,'#090c0e','#af9c74')+path('M-26 27V-27H27L19-19H-18V20Z','#07080a');
+  for(let j=0;j<links;j++) hole+=tr(-3+Math.sin(j*.5)*5,-10-j*9,
+    '<ellipse rx="'+(j%2?2.6:5.1)+'" ry="6.4" fill="none" stroke="'+(j%2?gold:chalk)+'" stroke-width="2.6"/>',1,j%2?22:-12);
+  return hole;
+}
+function symbol(stop: Mark, c: string, spot?: string, face = 0) {
+  if (stop === 'stash') return path('M-25-19H25V-14H21V15H17V-14H-17V15H-21V-14H-25Z',c)+
+    rect(-14,-6,28,25,c,'none',3)+path('M-14 1H14M-8 2V18M8 2V18','none',charcoal,2.5)+rect(-3,-2,6,7,charcoal);
+  if (stop === 'shop') {
+    // Three-quarter view of a loose skate wheel, with its tread and bearing.
+    let wheel=path('M-8-20L5-21C26-21 30 15 10 20L-6 21Z',c);
+    for(let i=-2;i<=2;i++) wheel+=path('M9 '+(i*8)+'l11 -2','none',charcoal,2);
+    return wheel+'<ellipse cx="-5" rx="16" ry="20" fill="'+charcoal+'" stroke="'+c+'" stroke-width="4"/>'+
+      '<ellipse cx="-6" rx="6" ry="8" fill="none" stroke="'+c+'" stroke-width="4"/>';
+  }
+  if (stop === 'rest') return path('M-21-14L16-20L22-8L-16-4Z',c)+
     path('M-23 13Q-17 1-7 0L19 0Q31 6 17 16L-20 18Z', c)+path('M-8 1L-12 17M2 1L-2 16M13 1Q8 9 13 16', 'none', charcoal, 2.6);
-  if (mark === 'boss') {
+  if (stop === 'boss') {
     let t = path('M-19 6V-14H-8V-24H10V-14H21V6ZM-18 9H19Q27 13 19 21H-19Q-27 14-18 9Z', c)+
       path('M-6-16L-35-25L-33-31L1-23Z', c)+path('M-15-8H16M-14 0H15M-12-12V6M13-13V5', 'none', ink, 2);
     for (let i = -2; i <= 2; i++) t += circle(i*8, 15, 2.76, ink);
@@ -72,7 +86,7 @@ function symbol(mark: Mark, c: string, spot?: string, face = 0) {
   if(!spot) return tr(0,7,soldier(face,c));
   const kinds=assists[spot]!;
   return tr(-13.5,6,soldier(face,c),.78)+kinds.map((kind,i)=>
-    icon(kind,14,kinds.length>1?i*23-11:0,kinds.length>1?10.7:12,c)).join('');
+    mark('kind',icon(kind,14,kinds.length>1?i*23-11:0,kinds.length>1?10.7:12,kindInk[kind]),{kind})).join('');
 }
 // The river splits the city. The shoulders of the viaducts carry the
 // route through a field of offices, church roofs and collapsed arcades.
@@ -146,8 +160,8 @@ function paperLeaf(w:number) {
   p+=rect(0,0,w,768,'#101419')+tr(-6,9,path(edge,'#2b2723'))+tr(5,-5,path(edge,'#584b3e'));
   p+='<g clip-path="url(#cut)">'+rect(0,0,w,768,'url(#leaf)')+'<g clip-path="url(#survey)">'+city(w)+'</g>';
   const r=random(157);
-  for(let i=0;i<9;i++){
-    const x=32+r()*(w-64), y=51+r()*600, a=26+r()*97;
+  for(const [u,y,a] of [[.095,468,17],[.577,140,32],[.912,567,24]] as const){
+    const x=w*u;
     p+=circle(x,y,a,'#20141039','#1b120f75',5)+circle(x-2,y-3,a+6,'none','#a694613e',2);
     for(let j=0;j<24;j++)p+=circle(x+r()*a,y+r()*a,.6+r()**4*7,'#130f1046');
   }
@@ -210,37 +224,46 @@ export function mapPage(s:Stage,mask:boolean) {
   html+='<g stroke-linecap="round">'+marks+'</g></g>';
   for(const [i,[,yy,kind,spot,face]] of stops.entries()){
     const next=i>=4&&i<=6, c=next?amber:i===0||i===2?sea:chalk;
-    let mark='';
+    let drawing='';
     if(kind==='hole'){
-      mark=rect(-27,-27,54,54,'#090c0e','#af9c74')+path('M-26 27V-27H27L19-19H-18V20Z','#07080a');
-      for(let j=0;j<14;j++) mark+=tr(-3+Math.sin(j*.5)*5,-10-j*9,
-        '<ellipse rx="'+(j%2?2.6:5.1)+'" ry="6.4" fill="none" stroke="'+(j%2?gold:chalk)+'" stroke-width="2"/>',1,j%2?22:-12);
+      drawing=mark('symbol',lifted(14));
     }else if(kind==='here'){
-      mark=circle(0,-9,50,stamp,sea,3)+tr(0,0,scuff(false),1.21)+rect(-41,32,82,21,sea)+text(0,49,'SCUFF',16,ink,mono,1.5);
+      drawing=circle(0,-9,50,stamp,sea,3)+mark('symbol',tr(0,0,scuff(false),1.21))+
+        rect(-41,32,82,21,sea)+text(0,49,'SCUFF',16,ink,mono,1.5);
     }else if(kind==='boss'){
-      mark=path('M-61-18L-45-61H40L66-21V39L39 68H-45L-68 36Z','#877347',gold,2)+
-        tr(0,0,strongbox(false),.95)+rect(-57,57,114,32,charcoal)+text(0,81,'PAY WAGON',24,gold,titleFont,1.5);
+      drawing=path('M-61-18L-45-61H40L66-21V39L39 68H-45L-68 36Z','#877347',gold,2)+
+        mark('symbol',tr(0,0,strongbox(false),.95))+rect(-57,57,114,32,charcoal)+text(0,81,'PAY WAGON',24,gold,titleFont,1.5);
     }else{
-      mark=circle(0,0,27,charcoal,next?gold:'#565446',kind==='hard'?1.35:.75);
-      if(kind==='hard')mark+=circle(0,0,31,'none',gold,2.6);
-      if(next)mark+=path('M-8-43H8L0-32Z',amber);
-      mark+=tr(0,0,symbol(kind,c,spot,face),.81);
+      drawing=circle(0,0,27,charcoal,next?gold:'#565446',kind==='hard'?1.35:.75);
+      if(kind==='hard')drawing+=circle(0,0,31,'none',gold,2.6);
+      if(next)drawing+=path('M-8-43H8L0-32Z',amber);
+      drawing+=mark('symbol',tr(0,0,symbol(kind,c,spot,face),.81));
       const label=spot||kind[0]!.toUpperCase()+kind.slice(1);
       const half=spot==='Stair rail'?35:27;
-      mark+=rect(-half,27,2*half,22,'#22282aef')+text(0,45,label,19,c,titleFont,.64);
-      if(i===1) mark+=path('M-33 25L29-21M-33-17L25 24','none','#0e1012',4);
+      drawing+=rect(-half,27,2*half,22,'#22282aef')+text(0,45,label,19,c,titleFont,.64);
+      if(i===1) drawing+=path('M-33 25L29-21M-33-17L25 24','none','#0e1012',4);
     }
-    html+=tr(x(i),yy,mark);
+    const attrs=kind==='fight'||kind==='hard'?{kind,face:faces[face??0]!}:{kind};
+    html+=tr(x(i),yy,mark('stop',drawing,attrs));
   }
-  const key:Mark[]=['fight','hard','stash','rest','shop','boss'];
+  const key:Mark[]=['fight','hard','stash','rest','shop','boss','hole','here'];
   html+=path('M54 609H'+(w-54),'none','#5b594b',1.2);
+  function entry(kind:string, at:number, y:number, picture:string, label:string){
+    return tr(at*w,y,mark('key',picture+text(26,8,label,21,paper,titleFont,.6,'start'),{kind}));
+  }
   key.forEach((kind,i)=>{
-    const symbolKey=circle(0,0,29,ink,chalk,2)+(i===1?circle(0,0,35,'none',gold,3):'')+symbol(kind,chalk);
-    html+=tr((.094+i*.154)*w,644,symbolKey,.63)+text((.094+i*.154)*w+28,652,['Fight','Hard fight','Stash','Rest','Shop','Boss'][i]!,22,paper,titleFont,.7,'start');
+    const stampKey=kind==='hole'?tr(0,4,lifted(4),.55):
+      kind==='here'?circle(0,0,20,stamp,sea)+tr(0,9,scuff(false),.46):
+      tr(0,0,circle(0,0,29,ink,chalk,2)+(kind==='hard'?circle(0,0,35,'none',gold,3):'')+
+        symbol(kind,chalk,undefined,kind==='hard'?2:0),.63);
+    html+=entry(kind,.076+i*.117,643,stampKey,['Fight','Hard fight','Stash','Rest','Shop','Boss','Lifted','Scuff'][i]!);
   });
-  Object.entries(trickNames).forEach(([kind,name],i)=>{
-    const u=(.216+i*.173)*w;
-    html+=icon(kind,u,693,12,sea)+text(u+21,701,name,22,paper,titleFont,.8,'start');
+  faces.forEach((face,i)=>{
+    html+=entry('face:'+face,.076+i*.16,695,circle(0,0,18,ink)+tr(0,6,soldier(i,chalk),.79),
+      ['The Levy','The Attendants','The Unbending'][i]!);
+  });
+  (Object.keys(trickNames) as TrickMark[]).forEach((kind,i)=>{
+    html+=entry(kind,.553+i*.102,695,mark('kind',icon(kind,0,0,12,kindInk[kind]),{kind}),trickNames[kind]);
   });
   return svg(w,768,html);
 }
