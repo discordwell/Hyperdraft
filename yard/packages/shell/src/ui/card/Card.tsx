@@ -360,7 +360,7 @@ function useCardHold(f: CardFace, props: CardProps) {
       if (e.pointerType !== "mouse" && el.parentElement?.closest("[data-tip]") == null && el.querySelector("[data-term]") !== null) {
         const acts = props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
         took.current = false;
-        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true) }, at(e), e.nativeEvent);
+        tipStore.touchDown({ id: id.current, el, from: el, words: () => ({ title: f.title, line: saidText(f.text, store.game.glyphs) }), acts, took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
       }
       props.onPointerDown?.(e);
     },
