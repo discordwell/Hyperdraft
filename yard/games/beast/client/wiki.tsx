@@ -103,6 +103,14 @@ export function foePage(enemy: string): string | null {
   return def.acts.length > 0 && Math.min(...def.acts) === HIDDEN_ACT ? null : `e:${enemy}`;
 }
 
+/** A trophy's wiki page by its id (`r:<id>`, what wiki/ask.json holds for every trophy of the pack), or null for an id the pack lacks. */
+export function trophyPage(relic: string): string | null {
+  return relic in game.content.relics ? `r:${relic}` : null;
+}
+
+/** The attribute that names a thing's wiki page on its anchor (`data-thing`, kit/shell-things' contract), or none. */
+export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
+
 /** The words that open a thing's wiki page from its popout (the shell's term popouts say the same). */
 export const PAGE_MORE = "More";
 

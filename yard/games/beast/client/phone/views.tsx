@@ -24,7 +24,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP, moreTrophiesTip } from "../fight.tsx";
+import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
@@ -43,6 +43,7 @@ import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRun
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
+import { heldWords, trophyMore, trophyThing, trophyWords } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
 
 type Props = ViewProps<Shape>;
@@ -123,15 +124,15 @@ export function phoneDress(dress: Dress, o: Observation, folded: boolean): { rea
 
 /**
  * The trophies he holds, in the bar on a phone: one chip a finger's size, the first one's picture and "+N" for the rest;
- * a tap lists them all with what each does.
+ * a tap lists them all with what each does, each with its way to its wiki page (phone/trophies.tsx `heldWords`).
  */
 export function PhoneHeld(props: { readonly o: Observation }) {
   const relics = props.o.run.relics;
-  const tip = useTip(moreTrophiesTip(relics, relics.length));
+  const tip = useTip(heldWords(relics));
   if (relics.length === 0) return null;
   const first = relics[0]!;
   return (
-    <span {...tip} role="img" aria-label={`Trophies: ${relics.length}`} data-region="relics" data-held-more={relics.length} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 14 }}>
+    <span {...tip} {...(relics.length === 1 ? trophyThing(first.relic) : {})} role="img" aria-label={`Trophies: ${relics.length}`} data-region="relics" data-held-more={relics.length} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 14 }}>
       <Art artKey={`relic/${first.relic}`} w={24} h={24} fit="contain" />
       {relics.length > 1 && <span>+{relics.length - 1}</span>}
     </span>
@@ -386,13 +387,13 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
   const pic = rectOf(props.l, `trophy ${props.k}`);
   const words = rectOf(props.l, `trophy ${props.k} words`);
   const take = rectOf(props.l, `take ${props.k}`);
-  const tip = useTip({ title: t.name, line: t.text }, { focusable: false });
+  const tip = useTip(trophyWords(t), { focusable: false });
   const takeTip = useTip({ title: `Keep ${t.name}`, line: "It works for the rest of the run." });
   if (pic === null || words === null || take === null) return null;
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - area.x, y: r.y - area.y });
   return (
     <>
-      <span {...tip} role="img" aria-label={t.name} data-trophy-of={t.relic} style={{ ...box(rel(pic)), display: "grid", placeItems: "center" }}>
+      <span {...tip} {...trophyThing(t.relic)} role="img" aria-label={t.name} data-trophy-of={t.relic} style={{ ...box(rel(pic)), display: "grid", placeItems: "center" }}>
         <Art artKey={`relic/${t.relic}`} w={TROPHY_PIC} h={TROPHY_PIC} fit="contain" />
       </span>
       <span style={{ ...box(rel(words)), display: "flex", flexDirection: "column", justifyContent: "center", fontSize: 12, lineHeight: `${lineH(12)}px` }}>
@@ -559,9 +560,9 @@ function Sold(props: { readonly r: Rect; readonly what: string }) {
 /** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
 function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
   const t = props.t;
-  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
+  const tip = useSaid(trophyWords(t, { title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` }));
   return (
-    <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
+    <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} attrs={trophyThing(t.relic)} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
         <Art artKey={`relic/${t.relic}`} w={40} h={40} fit="contain" />
       </span>
@@ -577,9 +578,14 @@ function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: numb
   );
 }
 
-/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not). */
+/** The width of a trophy sheet's More, under its picture. */
+const SHEET_MORE_W = 96;
+
+/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and More to its page. */
 function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly room: Rect; readonly close: () => void }) {
   const t = props.t;
+  const more = trophyMore(t.relic);
+  const moreTip = useTip({ title: `More about ${t.name}`, line: "Its page in the rules." });
   const w = Math.min(420, props.room.w - 24);
   const x = props.room.x + Math.round((props.room.w - w) / 2);
   return (
@@ -597,6 +603,13 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
           </span>
         </span>
       </div>
+      {more !== undefined && (
+        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_MORE_W, height: TAP, display: "flex" }}>
+          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP }}>
+            {more.label}
+          </UiButton>
+        </div>
+      )}
       <div data-sheet-act="" style={{ position: "absolute", left: x - props.room.x + w - 160, top: 12 + 72 + 40, width: 160, height: TAP, display: "flex" }}>
         <SheetAct k={t.k} reason={notNow(t.sold)} control={`buy-${t.relic}`} moveOn="relic">
           BUY <Price n={t.price} />
