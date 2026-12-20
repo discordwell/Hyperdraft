@@ -435,7 +435,7 @@ function paysFor(rates: PlayRates, fires: Readonly<Record<string, number>>, x: F
  * the rules (each says what it reads), scaled by the census's rates where one
  * applies.
  */
-function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features, healBase: number): void {
+function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features, healBase: number, tuning?: Tuning): void {
   const turns = Math.max(1, rates.turns);
   const hook = (h: string) => (hookRate(rates, h) ?? 0) / turns;
   switch (s.mod) {
@@ -443,8 +443,13 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "draw", s.delta * perTurn);
     case "energyPerTurn":
       return add(x, "energy", s.delta * perTurn);
-    case "spendLimitAlways":
-      return add(x, "spend", s.delta * perTurn * condShare(s.when ?? null, rates));
+    case "spendLimitAlways": {
+      add(x, "spend", s.delta * perTurn * condShare(s.when ?? null, rates));
+      // Read in a deck: held at 1, the Floor's wild comes for one spent card that places nothing (floorHeldAtOne).
+      const atOne = floorHeldAtOne(s, rates, tuning);
+      if (atOne !== undefined) add(x, "fill", (tuning?.floor?.wilds ?? 1) * ((atOne - (hookRate(rates, "floor") ?? 0)) / turns) * perTurn);
+      return;
+    }
     case "hunchBonus":
       return add(x, "fill", s.n * hook("hunch") * perTurn);
     case "hunchThreshold":
@@ -511,6 +516,23 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
 }
 
 /**
+ * Read in a deck, the Floor's fires an encounter while this static holds the spend limit at 1 (rule 29: then one spent
+ * card that places nothing brings it, where at the game's limit it takes `minSpent`); undefined outside a deck, in a
+ * game with no Floor or one that takes a single card, and for a static that leaves the limit above 1 or holds it only
+ * at times. If each spent card places nothing with a chance q, the census's Floor comes on q^minSpent of its turns, so
+ * at a limit of 1 on q of them: the root. A guess from the rules, and a low one: on the first act's 24 cases that are
+ * not bosses, with the starter (T2, 2026-12-20), the Floor came on 0.110 of turns at a limit of 2 and on 0.489 at 1,
+ * where the root says 0.33, and on 0.915 with Desk Job in play, whose player spends the card that fits no step.
+ */
+function floorHeldAtOne(s: StaticMod, rates: PlayRates, tuning: Tuning | undefined): number | undefined {
+  if (s.mod !== "spendLimitAlways" || s.when !== undefined || rates.pays === undefined || tuning === undefined || tuning.floor === null) return undefined;
+  const need = Math.min(tuning.floor.minSpent, tuning.spendLimit);
+  if (need <= 1 || tuning.spendLimit + s.delta > 1) return undefined;
+  const turns = Math.max(1, rates.turns);
+  return Math.min(1, (hookRate(rates, "floor") ?? 0) / turns) ** (1 / need) * turns;
+}
+
+/**
  * The key a trigger's hook is read under, in the census's rates and in a deck's pays (deckRates): a status trigger by
  * its unit and the status it names ("statusApplied.player.grit": form F4's "Whenever you gain Grit" fires on Grit
  * alone, not on every status an enemy puts on you), and one that counts only an enemy's statuses apart.
@@ -532,9 +554,18 @@ export function hookRate(rates: PlayRates, key: string): number | undefined {
  * Passives as card features. `perFire(hook)` is what one fire of a trigger on
  * that hook counts as; statics count `perTurn` a turn.
  */
-function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0): void {
+function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0, tuning?: Tuning): void {
   for (const t of p.triggers) effectFeatures(t.effect, perFire(hookKey(t)) * condShare(t.when, rates), rates, x, t.on === "encounterStart" ? "start" : "play");
-  for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase);
+  for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase, tuning);
+}
+
+/** The Floor's fires an encounter, read in a deck, while these passives hold the spend limit at 1 (floorHeldAtOne). */
+function floorOf(p: Passives, rates: PlayRates, tuning: Tuning | undefined): number | undefined {
+  for (const s of p.statics) {
+    const n = floorHeldAtOne(s, rates, tuning);
+    if (n !== undefined) return n;
+  }
+  return undefined;
 }
 
 /** Symbols in the deck, by kind, as shares of all non-wild symbols. */
@@ -560,8 +591,11 @@ export function sharesOf(cards: readonly (readonly CardSymbol[])[]): Record<Sym,
 /** Keyed by the card's definition object, so content with an override (a new object on its path) is read afresh. */
 const cardCache = new WeakMap<PlayRates, WeakMap<CardDef, { base?: Features; upgraded?: Features }>>();
 
-/** What a card does, before its symbols meet the deck; cached per definition, level and rates. */
-function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Features {
+/**
+ * What a card does, before its symbols meet the deck; cached per definition, level and rates (`tuning` is read only in a
+ * deck, whose rates are the game's own: deckRates).
+ */
+function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates, tuning: Tuning): Features {
   let byRates = cardCache.get(rates);
   if (byRates === undefined) cardCache.set(rates, (byRates = new WeakMap()));
   let entry = byRates.get(def);
@@ -588,7 +622,10 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
       const turns = Math.max(1, rates.turns);
       const half = turns / 2;
       const passives = (upgraded ? def.upgraded : def.base).passives;
-      passiveFeatures(passives, (h) => (h === "encounterStart" ? 0 : ((hookRate(rates, h) ?? 0) / turns) * half), half, rates, x);
+      // Its own static read first: a Habit that holds the spend limit at 1 sees the Floor that limit brings (Desk Job).
+      const floor = floorOf(passives, rates, tuning);
+      const fires = (h: string) => (h === "floor" ? floor : undefined) ?? hookRate(rates, h) ?? 0;
+      passiveFeatures(passives, (h) => (h === "encounterStart" ? 0 : (fires(h) / turns) * half), half, rates, x, 0, tuning);
     }
   }
   if (upgraded) entry.upgraded = x;
@@ -633,7 +670,7 @@ export function priorWeights(game: Game, prior: RunWeights): RunWeights {
 export function cardFeatures(game: Game, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const def = game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined) return { junk: 1 };
-  const x = { ...faceFeatures(def, upgraded, rates) };
+  const x = { ...faceFeatures(def, upgraded, rates, game.content.tuning) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (def.type === "habit" && game.content.tuning.habitInPlayFirst === true && rates.pays !== undefined) ownTextFires(upgraded ? def.upgraded : def.base, rates, x);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
@@ -654,7 +691,9 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
 export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
   const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  passiveFeatures(def.passives, (h) => (hookRate(rates, h) ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase);
+  const floor = floorOf(def.passives, rates, game?.content.tuning);
+  const fires = (h: string) => (h === "floor" ? floor : undefined) ?? hookRate(rates, h) ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0);
+  passiveFeatures(def.passives, (h) => fires(h) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase, game?.content.tuning);
   // A relic a module reads by its id is worth what the module says a fight (Mechanic.relicWorth), weighed as a passive's
   // health a fight is (ask beast T5-relic-value).
   const worth = game === undefined ? 0 : modulesOf(game).reduce((n, m) => n + (m.relicWorth?.(game, def.id) ?? 0), 0);
