@@ -27,7 +27,7 @@ import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
+import { openWhy, openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { terms } from "../../wiki/terms.ts";
 
 /** What a dare is, as the dare term's popout says it. */
@@ -60,6 +60,7 @@ import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
+import { PAGE_MORE, foePage } from "../wiki.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -460,7 +461,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const aims = picked === null ? [] : b.aimKeys;
   // Each thing's column also lists its line's chips by their words, wherever they stand (over a narrow line's top edge,
   // over a crowd's), so none is left out of it (phone/marks.tsx).
-  const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly why: string | null; readonly rows?: readonly Listed[] }[] = [];
+  const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly why: string | null; readonly rows?: readonly Listed[]; readonly page?: string | null }[] = [];
   const free = b.freeAim;
   const aimWhy = sayFor(useInputKind(), AIM_WHY);
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
@@ -479,7 +480,9 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const line = c !== undefined || e === undefined ? figureLine("shut", null) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
     const key = t.stand === "loose" ? (aims.find((k) => k.target === t.uid)?.key ?? null) : null;
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
-    cols.push({ id: t.figure, r: col, words: { title: name, line: moves === null ? line : `${line} ${moves}` }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)) });
+    // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
+    const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
+    cols.push({ id: t.figure, r: col, words: { title: name, line: moves === null ? line : `${line} ${moves}` }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: chipRows(props.chips(t.uid)), page: enemy === undefined ? null : foePage(enemy) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
@@ -487,18 +490,23 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   return (
     <>
       {cols.map((c) => (
-        <Column key={c.id} id={c.id} r={c.r} words={c.words} playKey={c.key} drop={c.drop} picked={picked !== null} why={c.why} say={b.say} act={props.act} rows={c.rows ?? []} />
+        <Column key={c.id} id={c.id} r={c.r} words={c.words} playKey={c.key} drop={c.drop} picked={picked !== null} why={c.why} say={b.say} act={props.act} rows={c.rows ?? []} page={c.page ?? null} />
       ))}
     </>
   );
 }
 
-function Column(props: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly playKey: ActionKey | null; readonly drop: string | null; readonly picked: boolean; readonly why: string | null; readonly say: (why: string) => void; readonly act: (key: ActionKey) => void; readonly rows: readonly Listed[] }) {
+function Column(props: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly playKey: ActionKey | null; readonly drop: string | null; readonly picked: boolean; readonly why: string | null; readonly say: (why: string) => void; readonly act: (key: ActionKey) => void; readonly rows: readonly Listed[]; readonly page: string | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<readonly Listed[]>([]);
   // A finger reads the column with no card picked: a tap opens its words; with a card picked a tap plays and a hold reads.
-  const words = listedWords(props.words, columnRows(props.words, rows, props.rows), props.id);
+  // A thing's words end on the way to its wiki page. Regression (beast-wiki verify r1, 2026-12-20): a thing's column
+  // carried no page and its popout no way to one, so a foe's page could be reached on a phone only by typing its name.
+  const listed = listedWords(props.words, columnRows(props.words, rows, props.rows), props.id);
+  const page = props.page;
+  const words = page === null ? listed : { ...listed, more: { label: PAGE_MORE, go: () => openWiki(page) } };
   const tip = useSaid(words, { acts: props.picked, focusable: false });
+  const thing = page === null ? {} : { "data-thing": page };
   const arrived = useArrived(props.id === "cage" || props.id === "corner" ? HERO : props.id);
   const read = () => {
     const host = ref.current?.closest('[data-region="fight"]') ?? null;
@@ -508,7 +516,7 @@ function Column(props: { readonly id: string; readonly r: Rect; readonly words: 
   const style: CSSProperties = { ...box(props.r), zIndex: Z_COLUMNS, touchAction: "manipulation", background: "transparent", border: "none", padding: 0, minHeight: 0, minWidth: 0, opacity: arrived ? 1 : 0 };
   if (props.playKey !== null)
     return (
-      <ActionButton actionKey={props.playKey} tip={tip} control={`column-${props.id}`} attrs={{ "data-column-of": props.id, ...(props.drop === null ? {} : { "data-drop": props.drop }) }} style={style}>
+      <ActionButton actionKey={props.playKey} tip={tip} control={`column-${props.id}`} attrs={{ "data-column-of": props.id, ...thing, ...(props.drop === null ? {} : { "data-drop": props.drop }) }} style={style}>
         <span ref={(el) => void (ref.current = el as HTMLDivElement | null)} onPointerDownCapture={read} style={{ position: "absolute", inset: 0 }} />
       </ActionButton>
     );
@@ -516,6 +524,7 @@ function Column(props: { readonly id: string; readonly r: Rect; readonly words: 
     <div
       ref={ref}
       {...tip}
+      {...thing}
       data-column-of={props.id}
       {...(props.drop === null ? {} : { "data-drop": props.drop })}
       role={props.picked && props.why !== null ? "button" : "img"}

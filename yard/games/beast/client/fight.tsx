@@ -41,6 +41,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
+import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
@@ -973,6 +974,12 @@ export function figureLine(stand: "loose" | "cage" | "shut", x: { readonly frigh
  * the reference (round 1's first-timer, 2026-12-11: a click on the moth showed its tooltip and played nothing). Pointed
  * at, it is the thing pointed at (`onOver`): a card held shows what it would do aimed there.
  */
+/** A figure's wiki page as FigureTip takes it: none where the wiki holds no page for the thing (wiki.tsx `foePage`). */
+const pageOf = (enemy: string): { readonly thing?: string } => {
+  const page = foePage(enemy);
+  return page === null ? {} : { thing: page };
+};
+
 export function FigureTip(props: { readonly box: Rect; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string }) {
   const arrived = useArrived(props.id);
   const words = useSaid({ title: props.title, line: props.line }, { focusable: false });
@@ -1594,7 +1601,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const s = l.stands.get(t.figure)!;
         const e = things.find((x) => (x.uid as unknown as number) === t.uid);
         const c = caged.find((x) => x.uid === t.uid);
-        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} thing={`e:${c.enemy}`} title={c.name} line={figureLine("shut", null)} />;
+        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null)} />;
         if (t.stand === "shut") return null;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
@@ -1602,7 +1609,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
         const moves = movesLine(e.enemy as string, played);
         const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} thing={`e:${e.enemy as string}`} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (

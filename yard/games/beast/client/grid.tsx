@@ -52,6 +52,8 @@ import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { foePage } from "./wiki.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 
 type Pays = NonNullable<MapStopFacts["pays"]>;
 
@@ -332,6 +334,12 @@ export function bossOf(g: Game, act: number): { readonly name: string; readonly 
   const slot = slots.find((x) => g.content.enemies[x.enemy]?.role === "boss") ?? slots[0];
   if (slot === undefined) return null;
   return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
+}
+
+/** The act's boss's wiki page (`e:<id>`, wiki.tsx `foePage`), or null where the wiki holds none. */
+export function bossThing(g: Game, act: number): string | null {
+  const figure = bossOf(g, act)?.figure;
+  return figure === undefined ? null : foePage(figure.replace(/^enemy\//, ""));
 }
 
 /** The boss's page of an act, pinned beside `room`: its title (the gate's number in the gate's act) and its drawing. */
@@ -809,10 +817,14 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
         Key
       </span>
+      {/* A kind that is one of the game's rule words (Rest, Shop) is marked, as on the stops' own words. "Door shut" is
+          a room's door on the plan, never the cage's, and stays plain. */}
       {kinds.map((k) => (
         <span key={k.kind} style={row}>
           <Glyph name={props.glyphs[k.kind] ?? k.kind} size={22} />
-          <span>{k.word}</span>
+          <span>
+            <Words text={k.word} />
+          </span>
         </span>
       ))}
       <span aria-hidden="true" style={{ height: 1, background: INK.faded, margin: "4px 0" }} />
@@ -975,7 +987,7 @@ export function roomLine(s: MapStopFacts, plot: string, choosing = false): strin
 export const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly hit?: Rect }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly hit?: Rect }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -1013,7 +1025,8 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     boxShadow: props.planned ? `0 0 0 3px ${INK.chalk}` : undefined,
   };
   // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
-  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : null;
+  // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one.
+  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? null);
   const attrs: Record<string, string> = { ...(thing === null ? {} : { "data-thing": thing }), "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   // What a harder room pays beyond a plain one, drawn on it before it is chosen (B5.24-harder-shown): a trophy on its
   // corner. Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed the guards' ringed cross and nothing
@@ -1134,7 +1147,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
           if (room === undefined) return null;
           const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
           const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
         })}
         {/* What the route left behind, beside the rooms, never washed with a room walked past (BRIEF 5.27). */}
         {map.stops.flatMap((s) => {
@@ -1238,7 +1251,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
         const r = rooms.get(s.id);
         if (r === undefined) return null;
         const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {here !== null && (
         <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>

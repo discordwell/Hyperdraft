@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
+import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
@@ -24,7 +25,8 @@ import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
-import { cardFace, tutorial, upgradesOf } from "../wiki.tsx";
+import { bossThing } from "../grid.tsx";
+import { cardFace, foePage, tutorial, upgradesOf } from "../wiki.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 
@@ -119,8 +121,38 @@ describe("the beast's cards in the wiki", () => {
   });
 });
 
+describe("a thing's wiki page", () => {
+  const held = new Set(shellAskFile(game, "beast", client.words.title, terms).pages.map((p) => p.id));
+
+  it("is the page wiki/ask.json holds for the thing, and none for a thing the wiki keeps to itself", () => {
+    for (const id of Object.keys(game.content.enemies)) {
+      const page = foePage(id);
+      expect(page === null ? !held.has(`e:${id}`) : held.has(page), id).toBe(true);
+    }
+    expect(foePage("beast_nothing")).toBeNull();
+    // The boss stop of each act names its boss's page where the wiki holds one.
+    for (const a of game.content.acts) {
+      const page = bossThing(game, a.act);
+      if (page !== null) expect(held.has(page), `act ${a.act}`).toBe(true);
+    }
+  });
+
+  // Regression (beast-wiki verify r1, 2026-12-20): on a phone a thing's column carried no page and its popout no way to
+  // one, so a foe's page could be reached only by typing its name in the ask box.
+  it("stands on each thing's column on a phone, where its popout's More opens it", () => {
+    const s = moths();
+    const enemies = s.screen.screen === "encounter" ? s.screen.enc.enemies.map((e) => e.enemy as string) : [];
+    expect(enemies.length).toBeGreaterThan(0);
+    for (const size of [{ w: 844, h: 390 }, { w: 932, h: 430 }, { w: 800, h: 360 }]) {
+      const columns = [...page(s, size, "phone").matchAll(/<[^>]*data-column-of="(e[^"]*)"[^>]*>/g)].map((m) => m[0]);
+      expect(columns.length, `${size.w}x${size.h}`).toBe(enemies.length);
+      for (const tag of columns) expect(tag, `${size.w}x${size.h}`).toMatch(new RegExp(`data-thing="e:(${enemies.join("|")})"`));
+    }
+  });
+});
+
 describe("the first fight's guide", () => {
-  const seen = (input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input });
+  const seen =(input: TutorialSeen<Shape>["input"], t: string | null): TutorialSeen<Shape> => ({ model: {} as never, obs: null, page: "encounter" as never, step: t === null ? null : ({ action: { t } } as never), input });
 
   it("is done by the player's own acts, a card played and then the turn ended, never by a Next", () => {
     const [frighten, door] = tutorial;
