@@ -30,29 +30,14 @@ try {
   const saves = await page.evaluate(() => (window as any).__yard.frames().filter((f: any) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t: string) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f: any) => f.save));
   await page.evaluate((sv) => (window as any).__yard.loadSave(sv), saves[0]);
   await page.evaluate(() => (window as any).__yard.settled());
-  console.log("form", await page.evaluate(() => document.querySelector("[data-form]")?.getAttribute("data-form")));
-  const bell = await page.locator('[data-held="relic/bench_bell"]').boundingBox();
-  await tap(bell!.x + bell!.width / 2, bell!.y + bell!.height / 2);
-  console.log("1", JSON.stringify(await chain()));
-  await page.screenshot({ path: `${out}/p1-${W}.png` });
-  let w = await page.locator('[data-explain] [data-in-word][data-term="steady"]').first().boundingBox();
-  await tap(w!.x + w!.width / 2, w!.y + w!.height / 2);
-  console.log("2", JSON.stringify(await chain()));
-  await page.screenshot({ path: `${out}/p2-${W}.png` });
-  w = await page.locator('[data-explain] [data-in-word][data-term="block"]').first().boundingBox();
-  await tap(w!.x + w!.width / 2, w!.y + w!.height / 2);
-  console.log("3", JSON.stringify(await chain()));
-  await page.screenshot({ path: `${out}/p3-${W}.png` });
-  const back = await page.locator("[data-tip-back]").boundingBox();
-  if (back) { await tap(back.x + back.width / 2, back.y + back.height / 2); console.log("back", JSON.stringify(await chain())); }
-  // close by tapping outside
-  await tap(W - 30, H / 2);
-  console.log("closed", JSON.stringify(await chain()));
-  // hand card hold
-  const hc = await page.locator('[data-card-zone="hand"]').first().boundingBox();
-  await hold(hc!.x + hc!.width / 2, hc!.y + hc!.height / 2);
-  console.log("hand", JSON.stringify(await chain()));
-  await page.screenshot({ path: `${out}/p4-${W}.png` });
+  const t = await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"] [data-term]')) { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width === 0 || document.elementFromPoint(x, y)?.closest("[data-term]") !== el) continue; return { x, y }; } return null; });
+  console.log("term", t);
+  await page.evaluate(() => { (window as any).__log = []; for (const ty of ["pointerdown","pointerup","pointercancel","contextmenu","click"]) window.addEventListener(ty, (e) => (window as any).__log.push(ty + ":" + (e as PointerEvent).pointerType + ":" + e.defaultPrevented), true); });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t!.x, y: t!.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }] });
+  for (const ms of [200, 450, 600]) { await page.waitForTimeout(ms === 200 ? 200 : ms === 450 ? 250 : 150); console.log(ms, JSON.stringify(await chain())); }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(300);
+  console.log("after", JSON.stringify(await chain()), await page.evaluate(() => (window as any).__log));
 } finally {
   await b.close();
   s.close();

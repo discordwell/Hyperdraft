@@ -23,7 +23,7 @@
 // (wiki/pages.ts). A click outside, Escape, the wiki opening, a drag starting and the page changing close the chain, and
 // the closing press does nothing else. A card's held explanation shows its upgrades (`CardSection`).
 
-import type { CSSProperties, FocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
@@ -36,7 +36,7 @@ import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
 import { cardPage, hasPage, pagesNow, setGameTerms, subscribePages, termPageNamed, wantPages } from "../wiki/pages.ts";
 import { cardFaceOf } from "./card/faces.ts";
-import { Card, FACE_ASPECT, RulesText } from "./card/Card.tsx";
+import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
 
 /**
@@ -982,7 +982,7 @@ export const EXPLAIN_WORDS = {
 } as const;
 
 /** The size an upgrade's face is drawn at in an explanation: on a phone its rules text stays at 12 px (`PHONE.rules`). */
-const UPGRADE_FACE = { desk: { w: 120, h: Math.round(120 / FACE_ASPECT / 1.05) }, phone: { w: 96, h: 134 } } as const;
+const UPGRADE_FACE = { desk: { w: 120, h: 168 }, phone: { w: 96, h: 134 } } as const;
 
 /**
  * A card's part of its explanation: its own words (where the explanation is not already its words alone) and, held, its

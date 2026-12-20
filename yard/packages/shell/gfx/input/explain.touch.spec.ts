@@ -140,9 +140,18 @@ for (const size of SIZES) {
       expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
       expect(await reach(page)).toEqual([]);
       // No callout, no selection, on the card and on its explanation.
+      // (An element's "auto" selection is its parent's, which WebKit reports as "auto": read up to the first that says.)
       const touchLook = await page.evaluate(() => ["[data-pick]", "[data-explain]"].map((s) => {
-        const cs = getComputedStyle(document.querySelector(s)!) as CSSStyleDeclaration & { webkitTouchCallout?: string; webkitUserSelect?: string };
-        return { callout: cs.webkitTouchCallout ?? "none", select: cs.userSelect || cs.webkitUserSelect || "" };
+        type Look = CSSStyleDeclaration & { webkitTouchCallout?: string; webkitUserSelect?: string };
+        const said = (el: Element | null, read: (cs: Look) => string | undefined): string => {
+          for (let at = el; at !== null; at = at.parentElement) {
+            const v = read(getComputedStyle(at) as Look);
+            if (v !== undefined && v !== "" && v !== "auto" && v !== "default") return v;
+          }
+          return "auto";
+        };
+        const el = document.querySelector(s);
+        return { callout: said(el, (cs) => cs.webkitTouchCallout ?? "none"), select: said(el, (cs) => cs.userSelect || cs.webkitUserSelect) };
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
       // Three faces, then six: the explanation stays whole on the screen, each face at its size, its words 12 px or more;
