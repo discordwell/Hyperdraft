@@ -206,11 +206,31 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
   const MASTER_PLAN = habit("f5_master_plan", { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] }, [{ op: "draw", n: 3 }]);
   /** Back Alley Rules' old upgrade rewritten, from the plan: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card." */
   const BACK_ALLEY_RULES = habit("f5_back_alley_rules", { triggers: [onDefeat([{ op: "gainEnergy", n: 1 }, { op: "draw", n: 1 }])], statics: [] }, [{ op: "damage", amount: 5, times: 1, target: allEnemies }]);
+  /** Mean Streak upgraded, from the plan: "Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies." */
+  const MEAN_STREAK = habit(
+    "f5_mean_streak",
+    { triggers: [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "applyStatus", status: "bleeding", stacks: 2, target: allEnemies }] }], statics: [] },
+    [{ op: "gainGrit", n: 2 }],
+  );
+  /** Mop the Floor upgraded, from the plan: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, deal 5 damage to all enemies." */
+  const MOP_THE_FLOOR = habit("f5_mop_the_floor", { triggers: [onDefeat([{ op: "damage", amount: 5, times: 1, target: allEnemies }])], statics: [] }, [{ op: "damage", amount: 5, times: 1, target: allEnemies }]);
+  /** Long Way Round's old upgrade rewritten, from the plan: "Scry 2. Whenever you scry, draw 1 card." */
+  const LONG_WAY_ROUND = habit("f5_long_way_round", { triggers: [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }], statics: [] }, [{ op: "scry", n: 2 }]);
+  /** Con Artist's old upgrade rewritten, from the plan: "Apply 1 Exposed and 1 Shaken to all enemies. Whenever you apply a status to an enemy, deal 5 damage to it." */
+  const CON_ARTIST = habit(
+    "f5_con_artist",
+    { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [{ op: "damage", amount: 5, times: 1, target: { sel: "subject" } }] }], statics: [] },
+    [{ op: "applyStatus", status: "exposed", stacks: 1, target: allEnemies }, { op: "applyStatus", status: "shaken", stacks: 1, target: allEnemies }],
+  );
   const GRIT = skill("f5_grit", ["lens"], [{ op: "gainGrit", n: 1 }]);
   const STEPS = caseOf("forms_steps", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, ...ALL)] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
   const DUMMY_POST = caseOf("forms_dummy_post", { enemies: [DUMMY, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+  const TWO_POSTS = caseOf("forms_two_posts", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
   const filler = [sym("f5_lens", "lens"), sym("f5_lips", "lips"), sym("f5_key", "key"), sym("f5_book", "book"), sym("f5_boot", "boot")];
-  const g = gameWith({ cases: [POST_CASE, STEPS, DUMMY_POST], cards: [SHORT_FUSE, KEEP_AN_EYE_OUT, WORD_GETS_AROUND, CLOSING_ARGUMENT, MASTER_PLAN, BACK_ALLEY_RULES, GRIT, ...filler] });
+  const g = gameWith({
+    cases: [POST_CASE, STEPS, DUMMY_POST, TWO_POSTS],
+    cards: [SHORT_FUSE, KEEP_AN_EYE_OUT, WORD_GETS_AROUND, CLOSING_ARGUMENT, MASTER_PLAN, BACK_ALLEY_RULES, MEAN_STREAK, MOP_THE_FLOOR, LONG_WAY_ROUND, CON_ARTIST, GRIT, ...filler],
+  });
   /** The game as the other games play rule 5: a Habit in play only once its text has finished. */
   const off = withTuning(g, { habitInPlayFirst: false });
   const hp = (s: GameState) => enc(s).enemies.map((e) => [e.uid as number, e.hp]);
@@ -263,6 +283,35 @@ describe("F5: a Habit is in play from the moment you play it (rule 5), so its ow
     const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_back_alley_rules") }), 1));
     expect([enc(on).player.energy, enc(on).piles.hand.length]).toEqual([3, 5]);
     expect([enc(was).player.energy, enc(was).piles.hand.length]).toEqual([2, 4]);
+  });
+
+  it("Mean Streak upgraded: its own 2 Grit puts 2 Bleeding on each enemy", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_mean_streak") }), 1));
+    const seen = (s: GameState) => [enc(s).player.statuses.grit, enc(s).enemies.map((e) => e.statuses.bleeding)];
+    expect(seen(on)).toEqual([2, [2, 2]]);
+    expect(seen(was)).toEqual([2, [0, 0]]);
+  });
+
+  it("Mop the Floor upgraded: its own 5 puts the Dummy down, and the defeat deals 5 more to all enemies", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_dummy_post", deck: deck("f5_mop_the_floor") }), 1));
+    expect(hp(on)).toEqual([[2, 190]]);
+    expect(hp(was)).toEqual([[2, 195]]);
+  });
+
+  it("Long Way Round's rewritten upgrade: it is in play while its own scry waits, so the answer draws its card", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_post", deck: deck("f5_long_way_round") }), 1));
+    expect([enc(on).pending?.choice.choice, enc(on).piles.resolving, enc(on).piles.hand.length]).toEqual(["scryPlace", 1, 4]);
+    const [first] = scryShows(on);
+    const answered = scryKeepAll(g, on);
+    expect([enc(answered).piles.hand.length, enc(answered).piles.hand.some((h) => h.uid === first), enc(answered).piles.habits]).toEqual([5, true, [1]]);
+    expect(enc(scryKeepAll(off, was)).piles.hand.length).toBe(4);
+  });
+
+  it("Con Artist's rewritten upgrade: its own Exposed and Shaken on each of two enemies deal its 5 four times", () => {
+    const [on, was] = both2((game) => play(game, start(game, { case: "forms_two_posts", deck: deck("f5_con_artist") }), 1));
+    const seen = (s: GameState) => enc(s).enemies.map((e) => [e.uid as number, e.hp, e.statuses.exposed, e.statuses.shaken]);
+    expect(seen(on)).toEqual([[1, 190, 1, 1], [2, 190, 1, 1]]);
+    expect(seen(was)).toEqual([[1, 200, 1, 1], [2, 200, 1, 1]]);
   });
 });
 
