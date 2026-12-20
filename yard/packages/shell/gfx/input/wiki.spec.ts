@@ -41,6 +41,24 @@ async function termFight(page: Page, query?: string): Promise<Term> {
   return t!;
 }
 
+/**
+ * Opens a term's page by the mouse: a click on it, where it stands in nothing that acts; in a card (a hand card), whose
+ * click is the card's (the kit's GRAMMAR.md rule 6, LN503), a right click holds its popout and a click in it opens the
+ * page (rules 2 and 4).
+ */
+async function clickToPage(page: Page, t: Term): Promise<void> {
+  if (t.card === null) {
+    await page.mouse.click(t.x, t.y);
+    return;
+  }
+  await page.mouse.click(t.x, t.y, { button: "right" });
+  const title = await page.evaluate(() => {
+    const r = document.querySelector('#yard-tip[data-pinned="true"] .display')!.getBoundingClientRect();
+    return { x: r.left + 10, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(title.x, title.y);
+}
+
 test("a term rested on opens its popout, its name and short; a click opens its page over the fight, which closes to the same moment", async ({ page }) => {
   const t = await termFight(page);
   const before = await moment(page);
@@ -49,7 +67,15 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   await expect.poll(() => openTip(page)).toBe(t.name);
   const line = await page.evaluate(() => document.getElementById("yard-tip")?.textContent ?? "");
   expect(line.length).toBeGreaterThan(t.name.length);
-  await page.mouse.click(t.x, t.y);
+  if (t.card !== null) {
+    // A click on a term in a card is the card's: no page opens over it (rule 6). Regression (LN503, the owner,
+    // 2026-12-19): a click on a word in a hand card opened the word's page and took the card's click.
+    await page.mouse.click(t.x, t.y);
+    await page.waitForTimeout(300);
+    expect(await wikiPage(page)).toBeNull();
+    expect(await moment(page)).toEqual(before);
+  }
+  await clickToPage(page, t);
   await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
   // Over the page, inside the app's box; the card it was in took no click.
   const inside = await page.evaluate(() => {
@@ -64,7 +90,7 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   expect(await moment(page)).toEqual(before);
   // Closed by its mark too, again to the same moment.
   await page.mouse.move(t.x - 3, t.y);
-  await page.mouse.click(t.x, t.y);
+  await clickToPage(page, t);
   await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
   await page.click("[data-region=wiki] [data-wiki-close]");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
@@ -98,7 +124,7 @@ test("the Rules control opens the wiki from the keys: each term a button to its 
 test("the ask box answers from the wiki with no model, in plain words, with the pages it rests on", async ({ page }) => {
   const t = await termFight(page);
   await page.mouse.move(t.x - 3, t.y);
-  await page.mouse.click(t.x, t.y);
+  await clickToPage(page, t);
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-question]") !== null), { timeout: 10_000 }).toBe(true);
   await page.fill("[data-region=wiki] [data-wiki-question]", `how do I get ${t.name.toLowerCase()}`);
   await page.keyboard.press("Enter");

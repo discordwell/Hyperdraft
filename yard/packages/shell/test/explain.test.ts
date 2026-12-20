@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
-import { TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
+import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
+import { GFX_ACTING } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
@@ -289,6 +290,10 @@ describe("a click outside a held explanation (rule 6)", () => {
   it("takes a click on a word that stands in nothing that acts to its page", () => {
     const w = wordIn(false);
     expect(clickGoesToPage(w, w, false)).toBe(true);
+  });
+
+  it("is read by the harness's walker as the shell reads it: what a press acts in", () => {
+    expect(GFX_ACTING).toBe(ACTING);
   });
 });
 
