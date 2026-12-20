@@ -21,7 +21,7 @@ import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
-import { EndingRules } from "../ui/RunBar.tsx";
+import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
@@ -324,7 +324,7 @@ export function App() {
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
-        {s.screen === "game" && kind === "ending" && <EndingRules />}
+        {((s.screen === "game" && kind === "ending") || s.screen === "newRun") && <PageRules />}
       </div>
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
       {s.screen === "game" && (

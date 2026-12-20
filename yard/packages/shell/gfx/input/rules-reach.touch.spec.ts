@@ -2,7 +2,8 @@
 // `RulesControl`): on each, a Rules control that no inert layer holds, drawn, and the first thing at its centre. On a
 // phone held landscape and on the desk, in both browsers (the touch projects; the desk describe turns touch off).
 // Regression (shell-mend, 2026-12-20; the owner: "I should be able to ask it to explain how a particular mechanic
-// works"): on 5 of bench-wiki's 28 frames (the introduction's three pages, the fight's deck drawer, the ending) none was.
+// works"): on 6 of bench-wiki's 28 frames (the new-run page, the introduction's three pages, the fight's deck drawer, the
+// ending) none was.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";

@@ -85,8 +85,8 @@ export function RulesButton(props: { readonly stop?: boolean }) {
 
 /**
  * The Rules control where the game gives its terms, none where it does not. Regression (shell-mend, 2026-12-20; the
- * owner: "I should be able to ask it to explain how a particular mechanic works"): on 5 of bench-wiki's 28 frames (the
- * introduction's three pages, the fight's deck drawer, the ending) no Rules control was one press away.
+ * owner: "I should be able to ask it to explain how a particular mechanic works"): on 6 of bench-wiki's 28 frames (the
+ * new-run page, the introduction's three pages, the fight's deck drawer, the ending) no Rules control was one press away.
  */
 export function RulesControl(props: { readonly stop?: boolean }) {
   const store = useStore();
@@ -94,16 +94,16 @@ export function RulesControl(props: { readonly stop?: boolean }) {
 }
 
 /**
- * The ending's Rules control: the ending is the game's own page, with no run bar, so the shell stands one at its top
- * right (`RulesControl`), labelled as the title page's.
+ * The Rules control of a page with no run bar (the new-run page, the ending: the game's own page or the shell's): the
+ * shell stands one at its top right (`RulesControl`), labelled as the title page's.
  */
-export function EndingRules() {
+export function PageRules() {
   const store = useStore();
   const phone = useForm() === "phone";
   if (store.game.words.terms === undefined) return null;
   const m = phone ? PHONE.edge : 12;
   return (
-    <div data-region="ending-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
       <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
         RULES
       </TipButton>
