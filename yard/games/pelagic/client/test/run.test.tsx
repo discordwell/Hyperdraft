@@ -1,0 +1,248 @@
+// The run's own pages (views.tsx, bar.tsx): where each place of a run is drawn, the catch on every page of the run
+// (`screen.money-always-shown`), the keepsakes held as themselves and never as a count (LN2016), the slope's map on a
+// phone in a box that scrolls down and never sideways (`screen.phone-fits`), and the ending either way. Every run here is
+// the pack's own, played by the greedy player. From yard/:
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/run.test.tsx
+
+import type { ReactNode } from "react";
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import { actionKey, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
+import type { ActionKey, DesignBox, Send, ShellState } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
+import { game } from "../../content/index.ts";
+import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
+import { layerOf, mapRows } from "../grid.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import { ART, THING, VALUE } from "../shape.tsx";
+import { gangOf } from "../turn.tsx";
+import { ENDING_PICTURE, SERVICE, route, viewsOf } from "../views.tsx";
+
+const box = (w: number, h: number): DesignBox => {
+  const r = boxOf({ w, h }, ["desk", "phone"]);
+  if (!r.ok) throw new Error(`no box at ${w}x${h}`);
+  return r.box;
+};
+const DESK = box(1440, 900);
+const PHONE_BOX = box(844, 390);
+const send = (() => undefined) as Send<Shape>;
+const views = viewsOf(null);
+
+/** The model the views draw for a state of the pack: its observation, its legal actions, nothing picked up. */
+function modelOf(s: GameState): Model {
+  const o = observe(game, s);
+  return {
+    obs: { ...o, turn: null, gang: gangOf(o) },
+    shown: null,
+    view: null,
+    legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
+    local: { aim: null, scene: 0, removal: false },
+    shell: { drawer: null } as unknown as ShellState,
+  };
+}
+
+/** Every state of one run on `n`'s seed, played by the greedy player; healed after each step unless `heal` is false. */
+function walk(n: number, heal = true): GameState[] {
+  const r = rand(1);
+  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
+  const out: GameState[] = [];
+  for (let i = 0; i < 6000; i++) {
+    out.push(s);
+    if (s.screen.screen === "over") break;
+    const legal = legalActions(game, s);
+    const next = step(game, s, greedyPolicy(r, legal, s, game).action, { events: false });
+    if (!next.ok) break;
+    s = heal ? { ...next.state, run: { ...next.state.run, hp: next.state.run.maxHp } } : next.state;
+  }
+  return out;
+}
+
+const drawn = (b: DesignBox, node: ReactNode): string => render(testStore().store, createElement(BoxContext.Provider, { value: b }, node));
+const runPage = (b: DesignBox, m: Model): string => drawn(b, createElement(views.run, { model: m, box: b, send }));
+const routeName = (m: Model): string => {
+  const r = route(m);
+  return r.view === "service" ? `service:${r.service}` : r.view;
+};
+
+const WON = walk(7);
+const pagesOf = (states: readonly GameState[]) => states.filter((s) => s.screen.screen !== "encounter" || s === states.find((x) => x.screen.screen === "encounter")).map(modelOf);
+const PAGES = pagesOf(WON);
+const offers = (m: Model, t: string): boolean => m.legal.some((l) => l.action.t === "pack" && l.action.action.t === t);
+const travels = (m: Model): boolean => offers(m, "travel");
+const rests = (m: Model): boolean => offers(m, "offDuty");
+
+/** The markup inside the first element carrying `attr` (`name="value"`). */
+function inside(html: string, attr: string): string {
+  const open = html.lastIndexOf("<", html.indexOf(attr));
+  const tag = /^<([a-z]+)/.exec(html.slice(open))![1]!;
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "g");
+  re.lastIndex = open;
+  let depth = 0;
+  for (let x = re.exec(html); x !== null; x = re.exec(html)) {
+    depth += x[1] === "/" ? -1 : 1;
+    if (depth === 0) return html.slice(html.indexOf(">", open) + 1, x.index);
+  }
+  throw new Error(`no end to ${attr}`);
+}
+
+describe("where each place of a run is drawn", () => {
+  // Each route is held to what its page must offer, as the pack's own steps say it.
+  it("draws the slope where a way on is open, and the stop's own page while it is being chosen at", () => {
+    const met = new Set<string>();
+    for (const m of PAGES) {
+      const o = m.obs!;
+      const name = routeName(m);
+      met.add(name);
+      if (o.screen.view === "encounter") expect(name).toBe("fight");
+      if (o.screen.view === "over") expect(name).toBe("ending");
+      if (name === "run") expect(travels(m)).toBe(true);
+      if (name === "rest") expect(!travels(m) && (o.screen.view === "study" || rests(m))).toBe(true);
+      if (name === `service:${SERVICE.unknown}`) expect([travels(m), m.legal.length > 0]).toEqual([false, true]);
+      if (name === `service:${SERVICE.fence}`) expect(o.screen.view).toBe("fence");
+      if (name === `service:${SERVICE.treasure}`) expect(o.screen.view === "reward" && o.screen.choice.choice).toBe("prizeRelic");
+    }
+    // Every kind of stop the content declares with a page of its own was met on this run, and so routed above.
+    const kinds = game.content.map!.kinds;
+    const pageOf = { either: "rest", fence: `service:${SERVICE.fence}` } as Readonly<Record<string, string>>;
+    for (const k of Object.values(kinds)) {
+      const page = k.does.does === "prize" ? (k.hidden === true ? `service:${SERVICE.unknown}` : `service:${SERVICE.treasure}`) : pageOf[k.does.does];
+      if (page !== undefined) expect(met).toContain(page);
+    }
+    expect(met).toContain("run");
+    expect(met).toContain("reward");
+  });
+});
+
+describe("the catch on every page of the run", () => {
+  it("is on the run bar, the slope's page and the ending, at its number, on a desk and a phone", () => {
+    const at = PAGES.find((m) => routeName(m) === "run" && m.obs!.run.gold > 0)!;
+    const over = modelOf(WON[WON.length - 1]!);
+    for (const b of [DESK, PHONE_BOX]) {
+      for (const [m, html] of [
+        [at, drawn(b, createElement(RunBar, { m: at, box: b, send }))],
+        [at, runPage(b, at)],
+        [over, drawn(b, createElement(views.ending, { model: over, box: b, send }))],
+      ] as const) {
+        const gold = [...html.matchAll(new RegExp(`data-value-of="${VALUE.gold}"[^>]*>(\\d+)<`, "g"))].map((x) => Number(x[1]));
+        expect(gold).toEqual([m.obs!.run.gold]);
+      }
+    }
+  });
+});
+
+describe("the keepsakes held", () => {
+  it("are drawn as themselves, each its picture and its page, with no count of them", () => {
+    const m = PAGES.find((x) => x.obs!.run.relics.length >= 2) ?? PAGES.find((x) => x.obs!.run.relics.length >= 1)!;
+    const relics = m.obs!.run.relics;
+    const html = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));
+    const region = inside(html, 'data-region="relics"');
+    expect([...region.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(relics.map((r) => ART.relic(r.relic)));
+    for (const r of relics) expect(tagsWith(region, { "data-thing": THING.relic(r.relic) })).toHaveLength(1);
+    expect(region.replace(/<[^>]+>/g, "")).toBe("");
+  });
+
+  // Every keepsake the content declares, held at once: more than the smallest phone's bar has room for.
+  it("on a phone, are as many as the bar has room for, every one of them in the keepsakes' drawer", () => {
+    const at = WON.find((s) => s.screen.screen === "board")!;
+    const all = Object.keys(game.content.relics) as RelicId[];
+    const m = modelOf({ ...at, run: { ...at.run, relics: all } });
+    const held = (html: string): string[] => [...inside(html, 'data-region="relics"').matchAll(/data-held="([^"]+)"/g)].map((x) => x[1]!);
+    const small = box(712, 300);
+    const phone = drawn(small, createElement(RunBar, { m, box: small, send }));
+    const shown = held(phone);
+    // A tap's room each, in at most half the bar: the other half is health, the catch, the depth and the controls.
+    expect(shown.length * (PHONE.tap + 4)).toBeLessThanOrEqual(small.size.w / 2);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown).toEqual(all.slice(0, shown.length).map(ART.relic));
+    expect(tagsWith(phone, { "data-control": "keepsakes" })).toHaveLength(shown.length < all.length ? 1 : 0);
+    const fit = keepsakesFit(small, m.obs);
+    expect(shown.length).toBe(all.length > fit ? fit - 1 : all.length);
+    const drawer = drawn(small, createElement(views.drawers[KEEPSAKE_DRAWER]!, { model: m, box: small, send }));
+    expect([...drawer.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(all.map(ART.relic));
+    const desk = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));
+    expect(held(desk)).toEqual(all.map(ART.relic));
+    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(0);
+  });
+});
+
+describe("the kit", () => {
+  // LN2016: who comes to the whale is said by name, as the pack's own line says it, never as a count out of the set.
+  it("is on the bar once the run carries one, its words naming each piece, opening the kit's page", () => {
+    const m = PAGES.find((x) => (x.obs!.run.carried ?? []).length > 0);
+    expect(m, "a run that carries a kit").toBeDefined();
+    const line = m!.obs!.run.carried!.join(" ");
+    for (const b of [DESK, PHONE_BOX]) {
+      const html = drawn(b, createElement(RunBar, { m: m!, box: b, send }));
+      const [kit] = tagsWith(inside(html, 'data-thing="kit"'), { "data-tip-line": line.replace(/&/g, "&amp;").replace(/"/g, "&quot;") });
+      expect(kit).toBeDefined();
+    }
+    const none = PAGES.find((x) => (x.obs!.run.carried ?? []).length === 0)!;
+    expect(drawn(DESK, createElement(RunBar, { m: none, box: DESK, send }))).not.toContain('data-thing="kit"');
+  });
+});
+
+describe("the slope on a phone", () => {
+  const m = PAGES.find((x) => routeName(x) === "run" && x.obs!.run.map!.at !== null)!;
+  const map = layerOf(m).map!;
+
+  it("scrolls down in its own box, never sideways, every row of stops a finger apart", () => {
+    const html = runPage(PHONE_BOX, m);
+    const [slope] = tagsWith(html, { "data-region": "slope", "data-scrolls": "down" });
+    expect(slope).toBeDefined();
+    expect(slope).toContain("overflow-x:hidden");
+    expect(slope).toContain("overflow-y:auto");
+    const width = (tag: string): number => Number(/width:([\d.]+)px/.exec(tag)![1]);
+    const [drawnMap] = tagsWith(html, { "data-region": "map" });
+    expect(width(drawnMap!)).toBeLessThanOrEqual(width(slope!));
+    expect(width(slope!)).toBeLessThanOrEqual(PHONE_BOX.size.w);
+    const centre = new Map<number, number>();
+    for (const s of map.stops) {
+      const [tag] = tagsWith(html, { "data-stop": s.id });
+      const top = Number(/top:([\d.]+)px/.exec(tag!)![1]);
+      const h = Number(/height:([\d.]+)px/.exec(tag!)![1]);
+      centre.set(s.row ?? 0, top + h / 2);
+    }
+    expect(centre.size).toBe(mapRows(map));
+    const ys = [...centre.values()].sort((a, b) => a - b);
+    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(PHONE.tap);
+  });
+
+  it("is drawn whole on a desk, with no box to scroll", () => {
+    const html = runPage(DESK, m);
+    expect(tagsWith(html, { "data-region": "slope" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-scrolls": "down" })).toHaveLength(0);
+  });
+});
+
+describe("the ending", () => {
+  const won = modelOf(WON[WON.length - 1]!);
+  const LOST = walk(7, false);
+  const lost = modelOf(LOST[LOST.length - 1]!);
+
+  it("is a run's end either way: its own picture, the run's summary and the way back to the title", () => {
+    expect([won.obs!.screen.view === "over" && won.obs!.screen.result, lost.obs!.screen.view === "over" && lost.obs!.screen.result]).toEqual(["won", "lost"]);
+    for (const [m, picture] of [
+      [won, ENDING_PICTURE.won],
+      [lost, ENDING_PICTURE.lost],
+    ] as const) {
+      expect(routeName(m)).toBe("ending");
+      const html = drawn(DESK, createElement(views.ending, { model: m, box: DESK, send }));
+      expect(tagsWith(html, { "data-art": picture })).toHaveLength(1);
+      expect(tagsWith(html, { "data-control": "to-title" })).toHaveLength(1);
+      expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
+    }
+    expect(ENDING_PICTURE.won).not.toBe(ENDING_PICTURE.lost);
+  });
+
+  it("plays the won run's ending pictures over its page first, where the content gives them", () => {
+    const o = won.obs!;
+    const n = o.screen.view === "over" ? o.screen.ending.length : 0;
+    expect(views.over(won)?.name ?? null).toBe(n === 0 ? null : "ending:1");
+    expect(views.over(lost)).toBeNull();
+  });
+});

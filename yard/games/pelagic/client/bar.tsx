@@ -1,0 +1,214 @@
+// The run bar on every page of a run (packages/shell/src/ui/RunBar.tsx; T6's composed header, skin/ui.ts `header`):
+// Maren's health, the catch, each keepsake held as itself, then the depth she is at, the Gang page and the map. Each
+// item is a mark and at most a number or a name, its words a tooltip (a tap's on a phone, LN4012), with its wiki page
+// on `data-thing` where the game has a term for it (LN2064a). The catch is drawn on every page of a run, marked
+// `data-value-of="gold"` (`screen.money-always-shown`, LN294). Keepsakes are shown as the things held, never as a count
+// out of a set (LN2016). The fight page draws this bar too (fight.tsx), so the bar is the same on every page.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { BarItem, PROGRESS_H, RunBar as ShellBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { game } from "../content/index.ts";
+import type { Dress } from "./dress.tsx";
+import { DRESS } from "./dress.tsx";
+import { GANG_DRAWER } from "./gang.tsx";
+import type { GlyphName, Model, Shape } from "./shape.tsx";
+import { ART, THING, VALUE, pageObs } from "./shape.tsx";
+
+/** The map's drawer, by name (views.tsx `drawers`); the Gang page's is gang.tsx's `GANG_DRAWER`. */
+export const MAP_DRAWER = "map";
+/** The keepsakes' drawer, by name (views.tsx `drawers`): every keepsake held, where a phone's bar has no room for them all. */
+export const KEEPSAKE_DRAWER = "keepsakes";
+
+/**
+ * The room the bar keeps for everything but the keepsakes, in px, by form: health and the catch with their numbers, the
+ * depth (its mark on a phone, its name on a desk), the Gang page, the map, the settings, a variant's mark, and the
+ * bar's gaps and edges; and the kit's mark where the run carries one. An estimate from the parts' least sizes (a tap's
+ * side on a phone) and their widest numbers; it is not measured in a browser.
+ */
+const BAR_REST = { phone: 500, desk: 600, kit: { phone: PHONE.tap + 14, desk: 46 } } as const;
+/** A keepsake's room on the bar: its picture, or a tap's room round it on a phone, and the gap after it. */
+const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
+
+/** How many keepsakes the bar draws as themselves on this box beside the rest of it; the rest are in their drawer. */
+export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
+  const form = box.form === "phone" ? "phone" : "desk";
+  const rest = BAR_REST[form] + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
+  return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM[form]));
+}
+
+/** The bar's height on the desk, in design px: the template's. */
+export const BAR_H = 36;
+
+/** The bar's height on a page of this box, with the dress's progress line under it where the dress has one. */
+export function barHeight(box: DesignBox, o: Observation | null, dress: Dress | null = DRESS): number {
+  const progress = dress !== null && o !== null && dress.bar(o).progress !== undefined ? PROGRESS_H : 0;
+  return (box.form === "phone" ? PHONE.bar : BAR_H) + progress;
+}
+
+/**
+ * The words the bar and the run's pages say (WORDS.md: what a person would say then), in one place here; the words
+ * unit's table may take them over. A word the screen already shows is not said again at rest (L60).
+ */
+export const SAY = {
+  health: (hp: number, max: number) => ({ label: `Health ${hp} of ${max}`, tip: { title: `Health ${hp} of ${max}`, line: "At 0 the run is over." } }),
+  catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `${n} catch`, line: "Fights pay it, and the cleaners take it." } }),
+  depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
+  gang: { label: "The Gang", tip: { title: "The Gang", line: "Every card you have, and your sources." } },
+  map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
+  keepsakes: { label: "Every keepsake", tip: { title: "Keepsakes", line: "Every keepsake you hold, and what each does." } },
+  kit: { word: "Kit", title: "The kit" },
+} as const;
+
+/**
+ * The marks the bar draws (shape.tsx GLYPHS), one a thing. An item that is no value passes `valueOf={undefined}`: the
+ * shell's BarItem names a prop `valueOf`, which TypeScript otherwise reads from Object's own.
+ */
+const MARK = { health: "health", catch: "catch", depth: "depth", gang: "gang", map: "map", keepsake: "keepsake" } as const satisfies Readonly<Record<string, GlyphName>>;
+
+/** The act's depth as the story names it ("The Blue"), from the content's acts. */
+export function depthName(act: number): string {
+  return game.content.acts.find((a) => a.act === act)?.name ?? `Act ${act}`;
+}
+
+/** A thing with a meaning on the bar: its wiki page on the element round it, which draws no box of its own (LN2064a). */
+function Thing(props: { readonly page: string; readonly children: ReactNode }) {
+  return (
+    <span data-thing={props.page} style={{ display: "contents" }}>
+      {props.children}
+    </span>
+  );
+}
+
+/**
+ * Each keepsake the run holds, as itself: its picture, saying its name and what it does when pointed at or tapped. The
+ * first `upTo` of them where room is short (the rest are in the keepsakes' drawer).
+ */
+export function Keepsakes(props: { readonly o: Observation; readonly size?: number; readonly upTo?: number }) {
+  if (props.o.run.relics.length === 0) return null;
+  return (
+    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+      {props.o.run.relics.slice(0, props.upTo).map((r) => (
+        <Thing key={r.relic} page={THING.relic(r.relic)}>
+          <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
+        </Thing>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Who comes to the whale, each by name (core `RunView.carried`, the fall's `fallCarried`: the things held, never a count
+ * out of the set, LN2016), or null with no kit.
+ */
+export function kitLine(o: Observation): string | null {
+  const line = (o.run.carried ?? []).join(" ");
+  return line === "" ? null : line;
+}
+
+/**
+ * The kit the run carries: its word, whose tooltip names every piece, opening the kit's wiki page. A word and not a
+ * mark: GLYPHS has none of its own, and another thing's mark would be one mark for two things (LN2088).
+ */
+export function Kit(props: { readonly line: string }) {
+  const tip = useTip({ title: SAY.kit.title, line: props.line });
+  const phone = useForm() === "phone";
+  const look: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap } : {}) };
+  return (
+    <Thing page={THING.term("kit")}>
+      <span {...tip} role="img" aria-label={props.line} style={look}>
+        {SAY.kit.word}
+      </span>
+    </Thing>
+  );
+}
+
+/** Maren's health as the page presents it: the folded view's while a step plays, else the observation's. */
+export const healthOf = (m: Pick<Model, "view">, o: Observation): number => m.view?.hp ?? o.run.hp;
+
+export function Health(props: { readonly hp: number; readonly max: number }) {
+  const say = SAY.health(props.hp, props.max);
+  return <BarItem glyph={MARK.health} n={`${props.hp}/${props.max}`} valueOf={VALUE.hp} label={say.label} tip={say.tip} />;
+}
+
+export function Catch(props: { readonly n: number }) {
+  const say = SAY.catch(props.n);
+  return (
+    <Thing page={THING.term("catch")}>
+      <BarItem glyph={MARK.catch} n={props.n} valueOf={VALUE.gold} label={say.label} tip={say.tip} />
+    </Thing>
+  );
+}
+
+/** The depth the run is at, by its name, or by its mark alone (`named` false: a phone's bar), its name in its tooltip. */
+export function DepthItem(props: { readonly act: number; readonly named?: boolean }) {
+  const say = SAY.depth(depthName(props.act), props.act, game.content.acts.length);
+  return <BarItem glyph={MARK.depth} n={props.named === false ? undefined : say.label} valueOf={undefined} label={say.label} tip={say.tip} />;
+}
+
+/** Every keepsake held, as itself, with its name and what it does: the keepsakes' drawer. */
+export function KeepsakesDrawer(props: ViewProps<Shape>) {
+  const o = pageObs(props.model);
+  if (o === null) return null;
+  return (
+    <div data-region="keepsakes" className="col" style={{ gap: 12 }}>
+      {o.run.relics.map((r) => (
+        <div key={r.relic} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+          <Thing page={THING.relic(r.relic)}>
+            <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
+          </Thing>
+          <div className="col" style={{ gap: 2, minWidth: 0 }}>
+            <span className="display">{r.name}</span>
+            <span data-words="rules" className="small">
+              {r.text}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
+ * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
+ */
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null }) {
+  const o = pageObs(props.m);
+  if (o === null) return null;
+  const dress = props.dress === undefined ? DRESS : props.dress;
+  const hp = healthOf(props.m, o);
+  const fit = keepsakesFit(props.box, o);
+  const all = o.run.relics.length <= fit;
+  const kit = kitLine(o);
+  return (
+    <ShellBar
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.box, o, dress) }}
+      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+      left={
+        <>
+          <Health hp={hp} max={o.run.maxHp} />
+          <Catch n={o.run.gold} />
+          <Keepsakes o={o} upTo={all ? o.run.relics.length : fit - 1} />
+          {!all && <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />}
+          {kit !== null && <Kit line={kit} />}
+        </>
+      }
+      right={
+        <>
+          <DepthItem act={o.run.act} named={props.box.form !== "phone"} />
+          <Thing page={THING.term("gang-page")}>
+            <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
+          </Thing>
+          {o.run.map !== undefined && <BarItem glyph={MARK.map} valueOf={undefined} label={SAY.map.label} control="map" onClick={() => props.send({ kind: "drawer", open: MAP_DRAWER })} tip={SAY.map.tip} />}
+        </>
+      }
+      variant={o.run.tuning?.name ?? null}
+    />
+  );
+}
