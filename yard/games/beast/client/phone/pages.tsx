@@ -253,6 +253,8 @@ export type RewardNeeds = {
   readonly trophies: readonly string[];
   /** What the fight's cells paid (`CellsPaid`): a row of its chips. */
   readonly paid: boolean;
+  /** What a Hard fight or a floor's boss paid on top of the cells (`Paid.tier`, LN540): a row of its own under them. */
+  readonly paidTier?: boolean;
   /** The room's way out said over the page (`StoryLine`), with its speaker; null for none. */
   readonly story: string | null;
   /** The run's opening reward: Nan's picture over her three things. */
@@ -277,6 +279,10 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   let y = col.y;
   if (need.paid) {
     parts.push(part("paid", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
+    y += TAP + GAP;
+  }
+  if (need.paid && need.paidTier === true) {
+    parts.push(part("paid tier", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
     y += TAP + GAP;
   }
   // The way out at 13 px where the column has room for it, else at 12; past that it scrolls in its room.
