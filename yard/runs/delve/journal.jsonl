@@ -1962,3 +1962,46 @@
 {"at":"2026-12-19T08:05:05.200Z","key":"ready|A4|r3|p0","event":"ready","stage":"A4","round":3,"part":0,"work":"author","role":"again"}
 {"at":"2026-12-19T08:05:05.200Z","key":"trunk|A4|r3|p0|launch","event":"trunk","stage":"A4","round":3,"part":0,"when":"launch","from":"76f867abf29a942f3040774be3517c79fff763d6","to":"4306f935faa929a9f16546d9321b99e979bb611f"}
 {"at":"2026-12-19T08:05:34.755Z","key":"started|A4|r3|p0|wf_ccc8486c-8e7","event":"started","stage":"A4","round":3,"part":0,"work":"author","run":"wf_ccc8486c-8e7"}
+{"at":"2026-12-20T01:37:16.877Z","key":"result|A4|r3|p0","event":"result","stage":"A4","round":3,"part":0,"work":"author","result":"results/A4/r3/p0.json"}
+{"at":"2026-12-20T01:37:16.877Z","key":"hours|A4|r3|p0","event":"agent-hours","stage":"A4","round":3,"hours":8.550888333333333,"from":"the workflow's wall time"}
+{"at":"2026-12-20T01:37:16.877Z","key":"measures|A4|r3|a9769fa3e7b6|1","event":"gate","stage":"A4","round":3,"pid":2119338,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN227","event":"note","row":"LN227","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN433","event":"note","row":"LN433","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN439","event":"note","row":"LN439","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN440","event":"note","row":"LN440","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN442","event":"note","row":"LN442","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN443","event":"note","row":"LN443","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN448","event":"note","row":"LN448","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN444","event":"note","row":"LN444","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN445","event":"note","row":"LN445","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN446","event":"note","row":"LN446","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN447","event":"note","row":"LN447","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN449","event":"note","row":"LN449","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN450","event":"note","row":"LN450","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN451","event":"note","row":"LN451","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN452","event":"note","row":"LN452","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN453","event":"note","row":"LN453","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN456","event":"note","row":"LN456","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN457","event":"note","row":"LN457","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN458","event":"note","row":"LN458","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN459","event":"note","row":"LN459","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN460","event":"note","row":"LN460","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN461","event":"note","row":"LN461","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN462","event":"note","row":"LN462","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN464","event":"note","row":"LN464","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN465","event":"note","row":"LN465","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN466","event":"note","row":"LN466","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN467","event":"note","row":"LN467","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN468","event":"note","row":"LN468","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN469","event":"note","row":"LN469","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN470","event":"note","row":"LN470","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN471","event":"note","row":"LN471","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN476","event":"note","row":"LN476","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN477","event":"note","row":"LN477","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN478","event":"note","row":"LN478","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN479","event":"note","row":"LN479","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN480","event":"note","row":"LN480","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN481","event":"note","row":"LN481","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN482","event":"note","row":"LN482","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN490","event":"note","row":"LN490","state":"taken","by":["A4 r3 p0"]}
+{"at":"2026-12-20T01:37:16.877Z","key":"note-taken|LN491","event":"note","row":"LN491","state":"taken","by":["A4 r3 p0"]}
