@@ -1,14 +1,14 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy A3's end built at 3a90b8677953, of 2026-12-19, 18 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A3's end built at 3a90b8677953, of 2026-12-19, 28 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 120.3 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9
+Bill: 129.8 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 146 rows; 129 taken, 17 placed, 0 open, 0 red.
+Late notes: 146 rows; 131 taken, 15 placed, 0 open, 0 red.
 Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | running | 2 | band |  |  |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
+| A4 | gating | 2 | band | 10.2 h | its gate's measures: a job makes them before its checks read them |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -45,6 +45,11 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- A4's gate's measures (round 2) (process 2371884, since 2026-12-20T08:14:33.107Z; its log jobs/A4/r2/gate/571d33eb525e.log)
+  no progress file yet
 
 ## Measured gates
 
@@ -75,7 +80,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 77 to the harness, 2 a stage must close, 143 with no stage named, 1 to the owner
+## Open asks: 77 to the harness, 2 a stage must close, 141 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -293,7 +298,6 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - G2-curse-nan (to gameplay, about yard/games/beast/content/index.ts): Hard's curse card says 'Hard puts it in your deck, and Nan never takes it out' (words hardJunk) on Hard's first fight, before the r
 - G2-map-fan (to gameplay, about yard/games/beast/content/map.ts): The map gives a stop ways on to every stop of the next row (run-1a: 7c to 8a, 8b, 8c and 8d, and 8a reached from 7a, 7b and 7c), and th
 - A3-client-reds (to graphics, about yard/games/beast/client/test/facts.test.tsx): The beast client's suite at A3 r1's joined pool (the lane's head; games/beast/client) has 8 red tests and games/beast/a
-- G2-hype-says (to gameplay, about yard/games/beast/mechanics/cage/counts.ts): Hype's count sentence (mechanics/cage/counts.ts, the hype count's says: 'The cards that name it turn it into Fright, bars o
 - G2-event-room (to gameplay, about yard/games/beast/bible/screens.json): The screen list's Event line (bible/screens.json, changed) says the Unknown room has nobody to fight in it ('a person, a find, o
 - G2-tenant-man (to gameplay, about yard/games/beast/bible/story.ts): The Tenant's lines (bible/story.ts a1-tenant, as T7-tenant-moth closed them) still name a man the stage never draws: way in 'This ma
 - G5-pool-sounds (to gameplay, about yard/games/beast/audio/cues.ts): Beast's cue table (games/beast/audio/cues.ts, G5 r1) gives every event the cage and the dare declare on the trunk its sound or a sil
@@ -306,4 +310,3 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A4-gate-porter (to graphics, about yard/games/beast/client/fight.tsx): The front gate (content/act3, case beast_a3_gate) has two things the fight screen does not draw. (1) The Porter is the gate's Sce
 - A4-act3-cast (to graphics, about yard/games/beast/art/tables.ts): Act 3's thirteen kinds are content enemies beast_a3_<key> (content/act3/things.ts; the cast list for the art plan, things and people w
 - A4-act1-cast (to graphics, about yard/games/beast/art/tables.ts): Act 1's six new kinds are content enemies beast_<key> (content/act1/things.ts, each one's look in its header; the cast list for the ar
-- A4-audio-bosses (to graphics, about yard/games/beast/audio/audio.test.ts): pnpm game --game beast fails one test since A4 joined the three acts: games/beast/audio/audio.test.ts:209 holds PACK_BOSSES (
