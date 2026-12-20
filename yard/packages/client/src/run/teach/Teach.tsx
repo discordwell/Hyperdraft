@@ -8,6 +8,7 @@
 
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Store } from "../../shared/app/store.ts";
+import { CHIP_H } from "../../shared/layout/encounter.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
@@ -42,6 +43,14 @@ function Leader(props: { readonly from: { readonly x: number; readonly y: number
 /** The stage's left margin, where the guided panel sits: beside Augie, above his plate. */
 function marginRect(m: EncounterModel): Rect {
   const l = m.layout;
+  if (l.phone === true) {
+    // The phone's margin is a press wide (encounter-phone.ts): the panel stands at the top right instead, under the bar
+    // and over the cellar's rats and their chips, clear of Augie.
+    const x = Math.max(l.midStage.x, l.backdrop.w * 0.4);
+    const y = l.runBar.y + l.runBar.h + 6;
+    const chipsTop = Math.min(...l.chips.map((c) => c.foot - CHIP_H * l.u), l.floor - l.figureH);
+    return { x, y, w: l.backdrop.w - 8 - x, h: Math.max(96, chipsTop - 6 - y) };
+  }
   const bottom = l.playerPlate.y - 8;
   return { x: l.inPlay.x, y: l.inPlay.y, w: l.inPlay.w, h: bottom - l.inPlay.y };
 }

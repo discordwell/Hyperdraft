@@ -18,7 +18,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
 import type { Heart } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
 
@@ -99,7 +99,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
     </>
   );
   return (
-    <div data-region="player-plate" className={bare ? undefined : "plate"} style={at(layout.playerPlate, { height: undefined, minHeight: layout.playerPlate.h, padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
+    <div data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
         {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />

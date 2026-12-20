@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 129.8 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 148 rows; 131 taken, 17 placed, 0 open, 0 red.
+Late notes: 153 rows; 131 taken, 22 placed, 0 open, 0 red.
 Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
-| W1 | ready | 1 | first |  |  |  |  |
+| W1 | running | 1 | first |  |  |  |  |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |

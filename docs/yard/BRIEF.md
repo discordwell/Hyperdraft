@@ -3519,3 +3519,23 @@ Said between about 17:58 and 18:10 UTC.
 - Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
   (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
   (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
