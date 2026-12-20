@@ -13,6 +13,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
+import { cardsForSale } from "../../../../packages/core/src/index.ts";
+import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
+import { CARD_CSS } from "../../../../packages/shell/src/ui/card/style.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
@@ -22,8 +25,9 @@ import { FRAME } from "../shape.tsx";
 import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesWidth, stockLine, wareSize } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { CONTROL } from "../shape.tsx";
-import { INK, ramp } from "../skin.tsx";
+import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
+import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
 
 const frames = script(null).frames;
@@ -139,7 +143,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
         expect(key, r.name).toBeUndefined();
         expect(one, r.name).toContain('data-stock="short"');
         expect(one, r.name).toContain(html(`${stockLine("short", r.price, gold, "keepsake")} ${r.text}`));
-        expect(one, r.name).toContain("color:var(--hot)");
+        expect(one, r.name).toMatch(/<button[^>]*disabled=""/);
       }
     }
   });
@@ -182,19 +186,22 @@ describe("the Trader's shelves (LN538, LN541)", () => {
 // her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `doorstep`): the house's door at
 // night and her handcart, each with its lamp, outside her shelves; under them, the night and the yard. It takes none of
 // the shelves' room (the fit above holds), and keeps LN9 as the difficulty page's scene does (new-run.test.tsx).
+/** The sizes the game is played at. */
+const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
+
+/** Her scene as theatre.tsx `TraderRoom` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar, and the texels her shelves leave free at each side. */
+function sceneAt(w: number, h: number) {
+  const fence = fenceOf(frame(FRAME.trader));
+  const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length, removal: true };
+  const box = boxOf(w, h);
+  const world = Math.round((168 * box.size.w) / (box.size.h - BAR));
+  const clear = Math.min(1, shelvesWidth(wareSize(box.size, n), n) / box.size.w);
+  const side = Math.max(0, Math.floor((world * (1 - clear)) / 2));
+  return { r: doorstep(world, 168, side), side };
+}
+
 describe("her place behind her shelves (ADDENDUM-13 item 3)", () => {
   const base = frame(FRAME.trader);
-  const fence = fenceOf(base);
-  const n = { first: fence.cards.length, own: fence.secondShelf!.length, keepsakes: fence.relics.length, removal: true };
-  /** Her scene as theatre.tsx `TraderRoom` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar, and the texels her shelves leave free at each side. */
-  const sceneAt = (w: number, h: number) => {
-    const box = boxOf(w, h);
-    const world = Math.round((168 * box.size.w) / (box.size.h - BAR));
-    const clear = Math.min(1, shelvesWidth(wareSize(box.size, n), n) / box.size.w);
-    const side = Math.max(0, Math.floor((world * (1 - clear)) / 2));
-    return { r: doorstep(world, 168, side), side };
-  };
-  const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
   // The door, the cart and their lamps: inks the night, the bluffs and the yard never use.
   const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep, INK.mist].map((ink) => new Set(ramp(ink)));
 
@@ -314,5 +321,120 @@ describe("her removal behind a press, with a way back (LN539)", () => {
     expect(page).toContain('data-removal="short"');
     expect(page).toContain(html(removalLine("short", price, 40)));
     expect(page).toMatch(new RegExp(`data-control="${CONTROL.remove}"[^>]*disabled=""|disabled=""[^>]*data-control="${CONTROL.remove}"`));
+  });
+});
+
+// ADDENDUM-15 item 1 (2026-12-20): the Mac's browser check of the hosted b5251c643 found her removal's page unreadable,
+// its heading ("Pick the card Tansy takes out of your deck, for 75 gold.") and every price off-white on off-white. The
+// fault is a class (LN523): words drawn in an ink that was never chosen for what stands under them. Every run of words
+// on each of her pages is measured off its markup against what it stands on (test/legible.ts: the shell's stylesheets,
+// every fill and opacity composited, her scene's inks behind words with no fill of their own), held to WCAG AA.
+describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () => {
+  const css = skinCss(voxel) + CARD_CSS;
+  /** Every ink of her scene under her shelves at `w` by `h`: the band between the door's side and the cart's. */
+  const behindAt = (w: number, h: number): string[] => {
+    const { r, side } = sceneAt(w, h);
+    const inks = new Set<string>();
+    for (let i = 0; i < r.pixels.length; i++) if (i % r.w >= side && i % r.w < r.w - side) inks.add(r.pixels[i]!);
+    return [...inks];
+  };
+  const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));
+
+  it("finds words in the paper ink on paper, and words on a scene too light for them", () => {
+    const words = (markup: string, behind: string[] = []) => faint(wordsOn(markup, css, behind));
+    expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual(["Pick a card: 1 < 4.5 (#ECF6F5 on #ECF6F5)", "75: 1 < 4.5 (#ECF6F5 on #ECF6F5)"]);
+    expect(words('<div style="background:var(--paper);color:var(--on-paper)"><span>75</span></div>')).toEqual([]);
+    expect(words("<span>75</span>")).toEqual([]);
+    expect(words("<span>75</span>", [INK.stone])).toEqual(["75: 2.27 < 4.5 (#ECF6F5 on #94A7AB)"]);
+    expect(words('<span style="background:var(--paper);color:var(--on-paper)">75</span>', [INK.stone])).toEqual([]);
+    expect(words('<div style="opacity:0.5"><span>75</span></div>')).toHaveLength(1);
+    expect(wordsOn('<button disabled="" style="opacity:0.2">Buy</button>', css)[0]!.off).toBe(true);
+    expect(wordsOn('<span role="img" aria-label="Pick is out of your deck" style="opacity:0.2">Pick</span>', css)[0]!.off).toBe(true);
+  });
+
+  it("reads her removal's heading and every price on its paper", () => {
+    const base = withGold(frame(FRAME.trader), 999);
+    const store = storeOf(base);
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    const runs = read(store);
+    const price = fenceOf(base).removalPrice;
+    const removable = engine.observe(base).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
+    expect(runs.filter((r) => r.text === `Pick the card Tansy takes out of your deck, for ${price} gold.`)).toHaveLength(1);
+    expect(runs.filter((r) => r.text === String(price))).toHaveLength(removable);
+    expect(faint(runs)).toEqual([]);
+  });
+
+  it("reads every word of her page over her scene, at every size, whatever the gold reaches", () => {
+    const base = frame(FRAME.trader);
+    const fence = fenceOf(base);
+    const prices = [...cardsForSale(fence).map((c) => c.slot.price), ...fence.relics.map((r) => r.price), fence.removalPrice];
+    for (const gold of [999, 40]) {
+      for (const [w, h] of SIZES) {
+        const runs = read(storeOf(withGold(base, gold)), w, h);
+        // Her line, her own shelf's caption, and the price of every ware are read, and none of them reads faint.
+        expect(runs.filter((r) => r.text === "Only at Tansy's"), `${gold} gold, ${w}x${h}`).toHaveLength(1);
+        for (const p of prices) expect(runs.some((r) => r.text === String(p)), `${p} at ${gold} gold`).toBe(true);
+        expect(faint(runs), `${gold} gold, ${w}x${h}`).toEqual([]);
+      }
+    }
+  });
+
+  it("reads her page after a buy and after her removal, the card she took out in the offer's place", () => {
+    const base = withGold(frame(FRAME.trader), 999);
+    const legal = engine.observe(base).legal;
+    const buy = legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard")!;
+    const bought = storeOf(base);
+    bought.settleNow();
+    expect(bought.press(buy.key)).toBeNull();
+    bought.settleNow();
+    expect(faint(read(bought))).toEqual([]);
+    const removed = storeOf(base);
+    removed.send({ kind: "local", msg: OPEN_REMOVAL });
+    removed.settleNow();
+    expect(removed.press(legal.find((l) => l.action.t === "inner" && l.action.action.t === "removeCard")!.key)).toBeNull();
+    removed.settleNow();
+    const page = pageOf(removed);
+    expect(page).toContain("data-removed=");
+    expect(faint(read(removed))).toEqual([]);
+  });
+});
+
+// ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
+// open until the player leaves"): her shop closed by itself once a buy or her removal left nothing the gold reached (the
+// map's rule that a page with one way on goes on, core run/fence.ts `leaveIfOneWay`). It stays open until Leave.
+describe("her shop stays open until the player leaves (ADDENDUM-15 item 3)", () => {
+  const base = frame(FRAME.trader);
+  const fence = fenceOf(base);
+  const inner = (s: DelveState) => engine.observe(s).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
+  const press = (s: DelveState, key: ActionKey): DelveState => {
+    const r = engine.step(s, key);
+    if (!r.ok) throw new Error(r.reason);
+    return r.state;
+  };
+  const leftOpen = (s: DelveState) => {
+    expect(engine.observe(s).inner.screen.view).toBe("fence");
+    expect(inner(s).map((x) => x.a.t)).toEqual(["leaveFence"]);
+    const page = pageOf(storeOf(s));
+    expect(page).toContain('data-region="fence"');
+    expect(page).toContain('data-move-on="leave"');
+    const on = press(s, inner(s)[0]!.key);
+    expect(engine.observe(on).inner.screen.view).not.toBe("fence");
+    expect(engine.observe(on).inner.run.gold).toBe(engine.observe(s).inner.run.gold);
+  };
+
+  it("keeps her page after the last card the gold reaches is bought, Leave its one way on", () => {
+    const cheapest = Math.min(...cardsForSale(fence).map((c) => c.slot.price));
+    expect(cheapest).toBeLessThan(fence.removalPrice);
+    const s = withGold(base, cheapest);
+    const buy = inner(s).find((x) => x.a.t === "buyCard")!;
+    leftOpen(press(s, buy.key));
+  });
+
+  it("keeps her page after her removal leaves nothing the gold reaches", () => {
+    const s = withGold(base, fence.removalPrice);
+    const out = inner(s).find((x) => x.a.t === "removeCard")!;
+    const after = press(s, out.key);
+    expect(engine.observe(after).inner.run.gold).toBe(0);
+    leftOpen(after);
   });
 });

@@ -42,7 +42,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Came, Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -933,11 +933,12 @@ export function Fight(props: Props) {
         // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
         const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) };
         const next = after?.foes.find((x) => x.uid === uid) ?? null;
+        const called = foeNameIn(m, e);
         return (
           <FoeParts key={uid} figure={fig}>
-            <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
+            <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
             <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
-            <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
+            <Plate plate={{ ...plate, statuses: [] }} name={called} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
           </FoeParts>
         );

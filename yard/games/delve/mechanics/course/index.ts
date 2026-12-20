@@ -640,6 +640,8 @@ export const course: Mechanic = {
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...((r ?? {}) as object), ore: o });
       if (s === null) return keep(ore);
       const c = st(s);
+      // ADDENDUM-16 item 1 (2026-12-20): the cards a Work did not fire because Wren went down in it, after "You go down".
+      if ((c.unfired ?? 0) > 0) emitMech(es, COURSE, "unfired", c.unfired!);
       // Keepsake point `close` (Ore Sack): the ore a fight won pays.
       const n = es.enc.outcome === "victory" ? atPoint("close", { es, c, n: paid(c, courseTuning(es.game)) }) : paid(c, courseTuning(es.game));
       const dug = n === 0 ? ore : { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n };

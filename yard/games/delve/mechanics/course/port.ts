@@ -7,6 +7,7 @@ import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
+import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
 import { courseTuning } from "./tuning.ts";
 import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
@@ -17,10 +18,9 @@ export function cardName(es: EncSim, card: number): string {
   return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
 }
 
-/** A foe by its name and number, as the screen names it ("Starving Wolf 2"). */
+/** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
-  const e = enemyByUid(es, foe as EnemyUid);
-  return e === null ? `foe ${foe}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${foe}`;
+  return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
 }
 
 /**
@@ -121,7 +121,14 @@ export function coursePort(es: EncSim): WorkPort {
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),
-    emit: (ev, n, about) => emitAbout(es, ev, n, about),
+    // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
+    // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
+    // foe's fall is told as it falls, so the Work says its unfired cards at once.
+    emit: (ev, n, about) => {
+      const c = courseState(es);
+      if (ev === "unfired" && es.enc.outcome === "loss" && c !== null) c.unfired = n;
+      else emitAbout(es, ev, n, about);
+    },
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
     // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
     // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).
