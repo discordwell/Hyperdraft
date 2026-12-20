@@ -34,7 +34,7 @@ import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { SIGNS, optionFeatures } from "./policy.ts";
+import { CARD_FEATURES, SIGNS, cardFeatures, optionFeatures, printedShares, ratesIn } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
 import type { BuildModel } from "./build-value.ts";
@@ -665,7 +665,7 @@ export function quantiles(xs: readonly number[], k: number): number[] {
 // The fit
 
 /** Weights the fit leaves at their table value: the archetype preferences and the guards. */
-export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk", "gold"]);
+export const UNFITTED = new Set(["home", "off", "neutral", "even", "unknown", "studyNone", "junk", "gold"]);
 
 /** An option: its features, its value on each sample (the act's result plus the bench's), and their mean. */
 type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly at?: readonly number[]; readonly y: number };
@@ -1114,4 +1114,73 @@ export function withBuildValue(game: Game, labels: readonly FitLabel[], model: B
 /** The labels with each option's values replaced by the act's result plus `benchActs` acts of bench fights (labelValues). */
 export function withBench(labels: readonly FitLabel[], benchActs: number): FitLabel[] {
   return labels.map((l) => ({ ...l, options: l.options.map((o) => ({ ...o, values: labelValues(o, benchActs) })) }));
+}
+
+// ---------------------------------------------------------------------------
+// The worth fit: weights read from each card's measured worth in the starter's slot
+
+/** A card's measured worth (discover:strength's starter arm): the health a fight one more copy leaves, and its standard error. */
+export type CardWorth = { readonly card: string; readonly worth: number; readonly se: number };
+
+export type WorthFit = {
+  /** Each fitted feature's weight in the table's units, a weight past its sign (SIGNS) held at 0. */
+  readonly weights: Readonly<Record<string, number>>;
+  /** The same before the signs. */
+  readonly raw: Readonly<Record<string, number>>;
+  /** 90% intervals of `raw`, by resampling the cards. */
+  readonly intervals: Readonly<Record<string, readonly [number, number]>>;
+  /** Health a fight per unit of the table's score: the scale the coefficients are read against. */
+  readonly scale: number;
+  readonly n: number;
+};
+
+/** Solves the weighted least squares y = X b, rows weighted by `wt`. */
+function wls(X: readonly (readonly number[])[], y: readonly number[], wt: readonly number[]): number[] {
+  const k = X[0]?.length ?? 0;
+  const A = Array.from({ length: k }, () => new Array<number>(k).fill(0));
+  const b = new Array<number>(k).fill(0);
+  X.forEach((row, r) => {
+    for (let i = 0; i < k; i++) {
+      b[i]! += wt[r]! * row[i]! * y[r]!;
+      for (let j = 0; j < k; j++) A[i]![j]! += wt[r]! * row[i]! * row[j]!;
+    }
+  });
+  return solve(A, b);
+}
+
+/**
+ * The weights of `names` read from the cards' measured worth in the starter's slot (the doubled pool's U4: the drafter's
+ * scry and drink had been held at 0 by the label fit of 2026-12-07). Each card is priced under `p` in the deck of
+ * `deck` and itself (its face's features less its take); its worth is regressed, each card weighted by one over its
+ * squared standard error, on its score without `names`, each feature of `names`, and a constant. A feature's weight is
+ * its coefficient over the score's, so it is in the table's own units; one past its sign is held at 0. The cards are
+ * resampled `boots` times for intervals (a fixed stream, so a reading repeats).
+ */
+export function worthFit(game: Game, rows: readonly CardWorth[], deck: readonly { readonly card: string; readonly upgraded: boolean }[], p: RunPolicy, names: readonly string[], boots = 400): WorthFit {
+  const shares = printedShares(game, deck.map((c) => [c.card, c.upgraded] as const));
+  const keep = new Set(CARD_FEATURES as readonly string[]);
+  const data = rows.map((r) => {
+    const x = cardFeatures(game, r.card, false, ratesIn(game, p, [...deck, { card: r.card, upgraded: false }], []), shares);
+    let score = 0;
+    for (const k in x) if (keep.has(k) && !names.includes(k)) score += (p.weights[k] ?? 0) * x[k]!;
+    return { row: [score, ...names.map((k) => x[k] ?? 0), 1], y: r.worth, wt: 1 / Math.max(0.25, r.se) ** 2 };
+  });
+  const fit = (ds: typeof data): number[] => {
+    const b = wls(ds.map((d) => d.row), ds.map((d) => d.y), ds.map((d) => d.wt));
+    return names.map((_, i) => b[i + 1]! / b[0]!);
+  };
+  const point = fit(data);
+  let state = 0x2545f491;
+  const next = () => (state = (Math.imul(state, 1103515245) + 12345) >>> 0) / 2 ** 32;
+  const draws = Array.from({ length: boots }, () => fit(data.map(() => data[Math.floor(next() * data.length)]!)));
+  const q = (xs: number[], at: number) => [...xs].filter(Number.isFinite).sort((a, b) => a - b)[Math.floor(at * (xs.filter(Number.isFinite).length - 1))] ?? Number.NaN;
+  const scale = wls(data.map((d) => d.row), data.map((d) => d.y), data.map((d) => d.wt))[0]!;
+  const raw = Object.fromEntries(names.map((k, i) => [k, point[i]!]));
+  return {
+    raw,
+    weights: Object.fromEntries(names.map((k, i) => [k, (SIGNS[k] ?? 1) * point[i]! < 0 ? 0 : point[i]!])),
+    intervals: Object.fromEntries(names.map((k, i) => [k, [q(draws.map((d) => d[i]!), 0.05), q(draws.map((d) => d[i]!), 0.95)] as const])),
+    scale,
+    n: data.length,
+  };
 }

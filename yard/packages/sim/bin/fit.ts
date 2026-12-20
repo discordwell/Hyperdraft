@@ -5,7 +5,7 @@
 //   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 3] [--workers N] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300,1000] [--passes 2]
 //                [--death 100] [--bench-acts 0] [--bench] [--race CAP,Z,FLOOR | off] [--la-beam N] [--la-nodes N] [--la-chance N] [--refit]
-//                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
+//                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...] [--census-only]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
 // stopped fit carries on where it stopped, a round from the labels it has (rerun the same command):
@@ -19,6 +19,7 @@
 //                              the workers stay busy to the round's end and a stopped round loses only the labels
 //                              in progress (loops-game, 2026-12-05; the jobs were two whole runs each)
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
+// --census-only stops after the census and writes its rates to <dir>/census-rates.json.
 // The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
 // or, with any --content, --tuning or --hard, or another --game than the first, <dir>/table.json (load it with
 // --policy). Another game's fit has a folder of its own (out/fit-<id>), so it never resumes the first game's labels.
@@ -54,11 +55,13 @@ const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--la
 const rest: string[] = [];
 let refit = false;
 let benchFlag = false;
+let censusOnly = false;
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
   if (OWN.includes(f)) own[f.slice(2)] = argv[++i] ?? "";
   else if (f === "--refit") refit = true;
   else if (f === "--bench") benchFlag = true;
+  else if (f === "--census-only") censusOnly = true;
   else rest.push(f);
 }
 // sim:runs's flags, with --runs and --samples read as the fit's (--samples is T2's own flag there).
@@ -143,6 +146,13 @@ const censusSpec = (i: number) => (i % 2 === 0 ? spec : { ...spec, run: { ...(sp
 const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds, i) => ({ ...setup, spec: censusSpec(i), seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
 const rates = ratesOf(sums, PRIOR_RATES);
 log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
+if (censusOnly) {
+  // The play rates alone (the doubled pool's U4 took the rates its new forms read from a census, beside the table's).
+  const out = join(dir, "census-rates.json");
+  writeFileSync(out, JSON.stringify(rates, null, 1) + "\n");
+  log(`wrote ${out}`);
+  process.exit(0);
+}
 
 // 2 and 3. Rounds of labels and fits.
 // A table that prices in the deck (PolicyTable.readsDeck) is fitted and written so.

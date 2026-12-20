@@ -181,3 +181,31 @@ describe("every offerable card is worth something to the drafter beyond its cost
     expect(unseen).toEqual([]);
   });
 });
+
+// The worth fit (fit.ts worthFit): what scry and drink are worth read from each card's measured worth in the starter's
+// slot. Read on the branch's strength measure it held both at 0 (run-policy.json's about); here it reads back weights
+// planted in made-up worths.
+describe("the worth fit", () => {
+  const offered = Object.values(noir.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
+  const starter = STARTER.map((card) => ({ card, upgraded: false }));
+  const worths = (scry: number) => offered.map((c, i) => {
+    const x = cardFeatures(noir, c.id, false, deckRates(noir, rates, [...starter, { card: c.id, upgraded: false }], []), EVEN);
+    const score = dot(W, Object.fromEntries(Object.entries(x).filter(([k]) => k !== "scry" && k !== "drink" && !["take", "takeDeck", "takeDay"].includes(k))));
+    return { card: c.id, worth: 0.02 * score + 0.02 * scry * (x["scry"] ?? 0) + 1 + ((i % 3) - 1) * 0.01, se: 1 };
+  });
+
+  it("reads back a planted scry weight in the table's units", async () => {
+    const { worthFit } = await import("../src/index.ts");
+    const fit = worthFit(noir, worths(7), starter, RUN_POLICY, ["scry"], 50);
+    expect(fit.raw["scry"]).toBeCloseTo(7, 0);
+    expect(fit.weights["scry"]).toBeCloseTo(7, 0);
+    expect(fit.scale).toBeCloseTo(0.02, 3);
+  });
+
+  it("holds a weight the worths push past its sign at 0, and says what they read", async () => {
+    const { worthFit } = await import("../src/index.ts");
+    const fit = worthFit(noir, worths(-9), starter, RUN_POLICY, ["scry"], 50);
+    expect(fit.raw["scry"]).toBeCloseTo(-9, 0);
+    expect(fit.weights["scry"]).toBe(0);
+  });
+});

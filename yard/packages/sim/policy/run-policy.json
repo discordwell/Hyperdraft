@@ -102,7 +102,9 @@
   "urgency": -10.4051,
   "walk": 0,
   "home": 5,
-  "off": -6
+  "off": -6,
+  "neutral": 0,
+  "even": 5
  },
  "rates": {
   "turns": 5.194,
