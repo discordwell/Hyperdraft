@@ -18,14 +18,15 @@ import { story } from "./story.ts";
  * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay rides the end of the turn's payload, so
  * lifting a card off is the screen's and the engine holds no state for it (the T3 referee's finding 13). Promises 20
  * and 21 are LN284's (the Town's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
- * The Offer's price), rules A1 wires into the run's stops.
+ * The Offer's price), rules A1 wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214,
+ * LN218, LN215: `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
  */
 export const PROMISES = [
-  "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1.",
+  "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1 (LN214).",
   "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
   "At the whistle the laid cards couple and each fires once, in flatcar order.",
-  "A coupled card is out of the draw for the fight and back in the deck after it.",
-  "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand.",
+  "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
+  "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand (LN215).",
   "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
   // T5 r1 closed fork chain on `loop`: an activated fire may activate others, and every chain still ends.
   "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",

@@ -147,9 +147,11 @@ function chainsEnd(run: Run): void {
   ]);
   run(rods.ctx, "run");
   // The first rod swaps the shovel with the second rod and fires both (a fire is told once it is done, so the rod's own
-  // comes after the two it made); the second rod, fired by an activation, swaps nothing.
-  expect(fired(rods.f)).toEqual([1, 1, 3, 2, 4]);
-  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 2, 3: 1, 4: 4 }, 4, 2]);
+  // comes after the ones it made). The second rod, now at the front, swaps the two cars nearest it (the first rod and the
+  // shovel) and fires the shovel but not the first rod. The first rod then fires the shovel again, in its own chain, and
+  // its fire ends on flatcar 3, where the second rod moved it.
+  expect(fired(rods.f)).toEqual([1, 2, 1, 2, 3, 4]);
+  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6, 3]);
 
   const shifts = train([
     [1, "coal_shovel"],
@@ -227,7 +229,30 @@ describe("promise 7: an activation fires a car at once; in one chain a card sets
     );
     runTrain(rods.ctx, "run");
     // The second rod, fired by the first, may swap, but fires no Coupling Rod.
-    expect(fired(rods.f)).toEqual([1, 1, 3, 2, 4]);
+    expect(fired(rods.f)).toEqual([1, 2, 1, 2, 3, 4]);
+  });
+  // Regression (A1, examples-train's finding 2): a car's `fire` line named the flatcar its fire started on, so after a
+  // second rod fired inside it moved it, the text game said "Car 3 fires." of a rod standing on flatcar 1.
+  it("a car's fire is told on the flatcar it stands on when its fire ends, after a second rod fired inside it moved it", () => {
+    const rods = train([
+      [1, "brace"],
+      [2, "brace"],
+      [3, "coupling_rod"],
+      [4, "coupling_rod"],
+    ]);
+    runTrain(rods.ctx, "run");
+    // The first rod (flatcar 3) swaps the second Brace and the second rod, which, fired on flatcar 2, swaps the first
+    // Brace and the first rod: the first rod ends its fire on flatcar 1.
+    expect(rods.ctx.s.cars).toEqual({ 1: 3, 2: 4, 3: 1, 4: 2 });
+    const told = rods.f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [[e.about?.card, e.about?.flatcar]] : []));
+    expect(told).toEqual([
+      [1, 1],
+      [2, 2],
+      [1, 3],
+      [4, 2],
+      [2, 4],
+      [3, 1],
+    ]);
   });
 });
 
