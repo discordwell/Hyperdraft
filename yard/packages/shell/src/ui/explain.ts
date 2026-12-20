@@ -22,12 +22,17 @@ export const IN_HOVER_MS = 180;
  */
 export const IN_GRACE_MS = 400;
 
-/** The key that holds the explanation of the thing the keyboard is on, as a right click does (`isHoldKey`). */
-export const HOLD_KEY = "I";
+/**
+ * The key that holds the explanation of the thing the keyboard is on, as a right click does (`isHoldKey`): the
+ * keyboard's own right click, Shift+F10 (the menu key does the same). Not a letter: letters are a game's, its actions'
+ * keys, and a letter that held an explanation under the run's introduction left Escape to close it rather than skip
+ * the introduction (gfx/input/layers.spec.ts, on the stub, 2026-12-20).
+ */
+export const HOLD_KEY = "Shift+F10";
 
-/** Whether a key press holds an explanation: I, or the keyboard's own right click (the menu key, Shift+F10). */
+/** Whether a key press holds an explanation: the keyboard's own right click, Shift+F10 or the menu key. */
 export const isHoldKey = (e: { readonly key: string; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean }): boolean =>
-  e.ctrlKey !== true && e.metaKey !== true && e.altKey !== true && (e.key === "i" || e.key === "I" || e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey === true));
+  e.ctrlKey !== true && e.metaKey !== true && e.altKey !== true && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey === true));
 
 /** Where a word is drawn: inside an explanation of this depth, held or only shown. Null: on the page. */
 export type ExplainAt = { readonly depth: number; readonly held: boolean };

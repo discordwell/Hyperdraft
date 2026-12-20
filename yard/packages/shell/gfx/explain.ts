@@ -25,6 +25,9 @@ export type ExplainOpts = {
   readonly upgrades?: boolean;
 };
 
+/** The key that holds the focused thing's explanation (ui/explain.ts `HOLD_KEY`, held equal to it by test/explain.test.ts). */
+export const GFX_HOLD_KEY = "Shift+F10";
+
 /** What a press acts in (ui/Tip.tsx `ACTING`, held equal to it by test/explain.test.ts). */
 export const GFX_ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
 
@@ -231,8 +234,8 @@ export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promi
 }
 
 /**
- * Rules 1, 2 and 5 by the keys: the hold key (I) on a focused thing holds its explanation; Escape closes it and gives
- * the focus back to the thing.
+ * Rules 1, 2 and 5 by the keys: the hold key (Shift+F10) on a focused thing holds its explanation; Escape closes it and
+ * gives the focus back to the thing.
  */
 export async function keysHold(page: Page): Promise<ExplainFault[]> {
   const faults: ExplainFault[] = [];
@@ -248,7 +251,13 @@ export async function keysHold(page: Page): Promise<ExplainFault[]> {
     });
   }
   if (name === null) return faults;
-  await page.keyboard.press("i");
+  // The explanation the focus shows names the key that holds it, in its foot.
+  const foot = await page.evaluate(() => {
+    const shown = document.querySelector('[data-explain="1"]');
+    return shown === null || shown.getAttribute("data-pinned") === "true" ? null : (shown.querySelector("[data-tip-hold-key]")?.textContent ?? "");
+  });
+  if (foot !== null && !foot.includes(GFX_HOLD_KEY)) faults.push({ rule: 1, at: `the focused "${name}"`, what: `its explanation's foot does not name the hold key, ${GFX_HOLD_KEY}` });
+  await page.keyboard.press(GFX_HOLD_KEY);
   await page.waitForTimeout(120);
   const root = (await chain(page)).find((x) => x.depth === 1);
   if (root === undefined || !root.held) faults.push({ rule: 2, at: `the focused "${name}"`, what: "the hold key held no explanation" });

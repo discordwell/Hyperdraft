@@ -11,8 +11,8 @@ import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
 import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
-import { GFX_ACTING } from "../gfx/explain.ts";
-import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
+import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
+import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile } from "../src/wiki/pages.ts";
 import { setCardFace } from "../src/ui/card/faces.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -284,11 +284,12 @@ describe("closing the chain (rule 5)", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
-  it("holds by one key, I, or the keyboard's own right click", () => {
-    expect(["i", "I", "ContextMenu"].every((key) => isHoldKey({ key }))).toBe(true);
+  it("holds by the keyboard's own right click, and by no letter", () => {
     expect(isHoldKey({ key: "F10", shiftKey: true })).toBe(true);
-    expect(isHoldKey({ key: "i", ctrlKey: true })).toBe(false);
-    expect(isHoldKey({ key: "e" })).toBe(false);
+    expect(isHoldKey({ key: "ContextMenu" })).toBe(true);
+    expect(isHoldKey({ key: "F10" })).toBe(false);
+    expect(isHoldKey({ key: "F10", shiftKey: true, ctrlKey: true })).toBe(false);
+    expect([..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"].some((key) => isHoldKey({ key }))).toBe(false);
   });
 });
 
@@ -318,8 +319,9 @@ describe("a click outside a held explanation (rule 6)", () => {
     expect(clickGoesToPage(w, w, false)).toBe(true);
   });
 
-  it("is read by the harness's walker as the shell reads it: what a press acts in", () => {
+  it("is read by the harness's walker as the shell reads it: what a press acts in, and the key that holds", () => {
     expect(GFX_ACTING).toBe(ACTING);
+    expect(GFX_HOLD_KEY).toBe(HOLD_KEY);
   });
 });
 
