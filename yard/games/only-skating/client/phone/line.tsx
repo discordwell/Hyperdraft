@@ -23,7 +23,7 @@ import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts
 import { GOD_TRICK_NAME } from "../../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../../mechanics/types.ts";
 import type { LineChip } from "../line.tsx";
-import { KIND_FOR, KIND_NAME, LINE_UID, ULTIMATE, landingAt, landings, pointsOf } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_UID, SPOT_WORDS, ULTIMATE, landingAt, landings, pointsOf } from "../line.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
 import { LINE_CELL, LINE_H } from "./table.ts";
@@ -39,17 +39,6 @@ export function usePhoneTermTip(term: string | null, words: TipWords): TipProps 
   const tip = useTip(known ? { ...words, more: { label: "More", go: () => openWiki(termPage(term)) } } : words, { focusable: false, acts: false });
   return known ? { ...tip, "data-term-of": term } : tip;
 }
-
-/** A spot's shape in a person's words (line.tsx's own words for it). */
-const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
-
-/** The god trick each kind has at four, as a person says it (line.tsx's words for it; mechanic page 2.5). */
-const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
-  spin: "Land four spins and it's a 720.",
-  grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
-  hands: "Ride with four Hands leading and Dead Hang hangs the closing-in hit over you until you come down.",
-  flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
-};
 
 /** A cell's box: a tap high, `w` wide, its glyph over its number. */
 const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({

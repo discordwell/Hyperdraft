@@ -112,7 +112,7 @@ describe("the gods' offer", () => {
     const godMarks = [...html.matchAll(/<span[^>]* data-god="([a-z]+)" data-held="(\d)"/g)];
     expect(godMarks.map((m) => [m[1], m[2]])).toEqual([[god, "1"]]);
     expect(tagsWith(html, { "data-blessing": id })).toHaveLength(1);
-    expect(html).toMatch(/data-value-of="blessings"[^>]*data-n="1"/);
+    expect(html).toMatch(/data-region="blessings"[^>]*data-n="1"/);
     // Each is a thing the wiki explains (LN496): a hover says what it is now, a click opens its term's page.
     expect(tagsWith(html, { "data-term": TERM.debt, "aria-label": "Debts 1" })).toHaveLength(1);
     expect(tagsWith(html, { "data-term": TERM.god[god], "data-god": god })).toHaveLength(1);

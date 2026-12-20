@@ -60,7 +60,7 @@ export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The control that ends the turn, whatever the line (bible `fight/end-turn`). */
 export const END_TURN = bibleWord("fight/end-turn", "End turn");
 
-const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
+export const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`; Hands is one word for both: LN600), and as a title. */
 export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly many: string; readonly title: string }>> = Object.fromEntries(
@@ -79,7 +79,7 @@ export const KIND_FOR: Readonly<Record<Kind, string>> = {
 };
 
 /** The god trick each kind has at four, as a person says it (2.5). */
-const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
+export const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
   spin: "Land four spins and it's a 720.",
   grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
   hands: "Ride with four Hands leading and Dead Hang hangs the closing-in hit over you until you come down.",
