@@ -30,3 +30,11 @@
 - Shell build: the shell's build writes no wiki/index.html, which shelf-build now requires for beast.
 - In-game (client built from the lane into scratch, ask.json from the lane): no Rules control on the title, settings or run bar (shell draws it only with words.terms); a held card's WIKI control opens the panel on the card's page; a click on a word inside a held explanation opens nothing (keywords have no page). Ask W1-client-terms.
 - Late notes re-read: 153 rows, none new.
+
+## Report (2026-12-20)
+
+- Close-ups (tools/faces.mjs): + tab covers 80% of an uncommon corner, 39% of a rare's; enemies?icon=heal and hesitate 0 of 42, hit 26; Act 3 chosen unticked 0 of 42; at 1280x720 all 57 example pages start their words below the first view.
+- In-game pass at all five sizes: same at each (no Rules control; WIKI on a held card opens the card's page; a word inside a held explanation opens nothing).
+- Report written: run/results/W1/r1/p1/looker-screen.md, 20 findings. No asks filed; findings name the open asks W1-wiki-pictures, W1-client-terms, W1-drawer-notice.
+- Late notes re-read: 156 rows; LN681, LN682, LN683 new, all placed at A5.
+- Browsers and servers closed (each tool closes its browser and server in finally).

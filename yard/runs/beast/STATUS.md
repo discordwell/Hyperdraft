@@ -1,14 +1,14 @@
 # beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A4's end built at 2fed09d51d70, of 2026-12-20, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A4's end built at 2fed09d51d70, of 2026-12-20, 7 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 131.1 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
+Bill: 133 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 153 rows; 132 taken, 21 placed, 0 open, 0 red.
+Late notes: 156 rows; 132 taken, 24 placed, 0 open, 0 red.
 Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
-| W1 | running | 1 | first | 1.3 h |  |  | - Report: run/results/W1/r1/p0/solo.md. Late notes re-read: 153 rows, none new. |
+| W1 | ready | 2 | look-fix |  |  |  | - Browsers and servers closed (each tool closes its browser and server in finally). |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -77,7 +77,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 81 to the harness, 0 a stage must close, 145 with no stage named, 1 to the owner
+## Open asks: 85 to the harness, 0 a stage must close, 147 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -164,6 +164,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - W1-docs-notice (to harness, about docs/yard/beast/): The same licence notice (yard/games/beast/wiki/LICENCE.md, naming its own folder) in docs/yard/beast/, which quotes and sums up SCP Wiki entries (l
 - W1-wiki-pictures (to harness, about yard/packages/shell/bin/build.ts): No build fills beast's wiki pictures: a page names each picture by its key (`<img data-art="card/the_prize">`) and the first game
 - W1-probe-choice (to harness, about yard/harness/checks/wiki/makers-probe.ts): wiki.term-makers' probe (harness/checks/wiki/makers-probe.ts) reads a card's play only up to its first choice (put back, u
+- LN681-holder (to harness, about yard/harness/ledger/rows.json): Row LN681 ("The engine never waits on a choice that the game's screen gives the player no way to answer: every choice an op can open has
+- W1-shelf-wiki (to harness, about yard/packages/shell/bin/build.ts): Naming the wiki in beast's manifest (yard/games/beast/game.json `wiki`, which page.credits-shown needs) makes the shelf build refuse
+- W1-pages-source (to harness, about yard/harness/checks/wiki/pages.check.ts): wiki.pages passes a page whose picture frame has no source: it reads that a frame leads the page, not that the frame shows 
+- W1-shell-words (to harness, about yard/packages/protocol/src/names.ts): Words the shell and the protocol print that the wiki cannot mend (looker-first-timer findings 1 to 12, looker-screen 3): (1) pac
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
@@ -311,3 +315,5 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - W1-folder-notice (to gameplay, about yard/games/beast/content/): docs/yard/beast/research/licence.md section 4 asks for a licence notice in each of beast's folders that hold SCP-derived text; the owne
 - W1-art-notice (to graphics, about art-runs/yard-beast/): The same licence notice (yard/games/beast/wiki/LICENCE.md, naming its own folder) in art-runs/yard-beast/, whose pictures show the setting's th
 - W1-client-terms (to graphics, about yard/games/beast/client/index.tsx): The client hands the shell no `terms` (packages/shell/src/game.ts GameWords.terms), so the screen marks only `keywords` in card 
+- W1-rule-words (to gameplay, about yard/games/beast/mechanics/cage/words.ts): Three rule sentences are false or read so, and the wiki's rules page and manual quote them as written (looker-rules F5, F6,
+- W1-wiki-standins (to graphics, about yard/games/beast/client/art.tsx): Where the art run has no final (120 of 123 cards, every trophy, 37 of 42 things), a wiki page shows an empty frame, where the gam
