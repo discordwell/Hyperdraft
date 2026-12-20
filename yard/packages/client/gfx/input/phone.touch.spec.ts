@@ -3,7 +3,9 @@
 // - the fight is the phone's own: the hand a row of tabs, END TURN at the bottom right, every press 44 or more and no
 //   text under 11 px;
 // - a tap on a tab raises the card's whole face, raising never plays, and a tap on its PLAY plays it; a hold reads it;
-// - a finger's drag of a tab onto its enemy plays it;
+// - a finger's drag of a tab onto its enemy plays it; a tap on a card, then on its foe's plate, plays it there;
+// - the title and the new run keep every control in the window; the scry's tray keeps clear of DONE; a foe's panel
+//   draws its chips a tap's size and its WIKI link in sight;
 // - a tap on an intent opens its words pinned with a close mark, and the tap that closes them presses nothing;
 // - the phone turned upright draws "Turn the phone." over the page, and turned back the fight is as it was;
 // - the sound starts after the first tap, and stops while the page is hidden;
@@ -16,7 +18,7 @@ import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
-import { frame } from "./frames.ts";
+import { frame, loadFrame } from "./frames.ts";
 
 type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; hp: number }[] } } };
 
@@ -79,12 +81,13 @@ function audit(page: Page): Promise<{ readonly small: string[]; readonly tiny: s
 
 /**
  * Every part a tap reads (a tip's anchor) whose press, its tap pad counted (ui/TapPad.tsx), is under 44 on its smaller
- * side. One inside a part that acts is pressed as that part, and words in a sentence are exempt (DESIGN 1.1 sizes).
+ * side, in the page or in the part `within` names. One inside a part that acts is pressed as that part, and words in a
+ * sentence are exempt (DESIGN 1.1 sizes).
  */
-function smallReads(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+function smallReads(page: Page, within = "body"): Promise<string[]> {
+  return page.evaluate((within) => {
     const small: string[] = [];
-    for (const el of document.querySelectorAll("[data-tip]")) {
+    for (const el of document.querySelectorAll(`:is(${within}) [data-tip]`)) {
       const r0 = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       if (r0.width === 0 || r0.height === 0 || cs.visibility === "hidden" || r0.right <= 0 || r0.bottom <= 0 || r0.left >= innerWidth || r0.top >= innerHeight) continue;
@@ -97,7 +100,20 @@ function smallReads(page: Page): Promise<string[]> {
       if (Math.min(w, h) < 43.5) small.push(`${el.getAttribute("data-tip")} ${Math.round(w)}x${Math.round(h)}`);
     }
     return small;
-  });
+  }, within);
+}
+
+/** Every control the part `sel` holds that does not stand wholly in the window (one past its foot is cut off, unreached). */
+function offWindow(page: Page, sel: string): Promise<string[]> {
+  return page.evaluate((sel) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll(`:is(${sel}) :is(button, a[href], [role=button])`)) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${el.tagName} ${(el.textContent ?? "").trim().slice(0, 16)} ${Math.round(r.left)},${Math.round(r.top)}..${Math.round(r.right)},${Math.round(r.bottom)}`);
+    }
+    return out;
+  }, sel);
 }
 
 /**
@@ -210,6 +226,43 @@ test("a card reward on a small phone draws no word under 11 px", async ({ page }
   await page.waitForTimeout(250);
   await expect(page.locator(".enc-type-tag").first()).toBeVisible();
   expect((await audit(page)).tiny, f.id).toEqual([]);
+});
+
+// Regression (unit hermark-phone, verify r2): the title's row of WIKI, SETTINGS and CREDITS ran past the window's foot
+// at 750 by 340 and 800 by 360, and at 844 by 390 with CONTINUE or THE LAST RUN over NEW RUN, cut off by the title's
+// hidden overflow; the new run's BACK ran 5 px past the foot at 750 by 340.
+test("the title and the new run keep every control in the window, with a run to continue and without", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  const restart = async () => {
+    await page.reload();
+    await hooks(page, (h) => h.ready());
+    await page.waitForTimeout(300);
+  };
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (h) => h.ready());
+  const f = await finger(page, browserName);
+  for (const kept of [null, ["turn-start"], ["screen:over"]] as const) {
+    await page.evaluate(() => localStorage.clear());
+    if (kept !== null) await loadFrame(page, kept, { save: true });
+    for (const size of [{ width: 750, height: 340 }, { width: 800, height: 360 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
+      await page.setViewportSize(size);
+      await restart();
+      const at = `${kept?.join(" ") ?? "no save"} at ${size.width}x${size.height}`;
+      await expect(page.locator("[data-region=title] [data-control=new-run]")).toBeVisible();
+      if (kept !== null) await expect(page.locator("[data-region=title] [data-control=continue]")).toHaveCount(1);
+      expect(await offWindow(page, "[data-region=title]"), `the title, ${at}`).toEqual([]);
+      expect(await coveredControls(page), `the title, ${at}`).toEqual([]);
+      if (kept === null) {
+        await tap(f, await centre(page, "[data-control=new-run]"));
+        await expect(page.locator("[data-region=title]")).toHaveCount(0);
+        await page.waitForTimeout(300);
+        expect(await offWindow(page, "body"), `the new run, ${at}`).toEqual([]);
+        expect(await coveredControls(page), `the new run, ${at}`).toEqual([]);
+      }
+    }
+  }
+  expect(real(errors)).toEqual([]);
 });
 
 test.describe("the fight on a phone", () => {
@@ -363,6 +416,43 @@ test.describe("the fight on a phone", () => {
     }
   });
 
+  // Regression (LN503; unit hermark-phone, verify r2): a card raised from the second tab or later stood its controls over
+  // a lone foe's plate, so the tap on the plate pressed SPEND (Jab, Sweet Talk and Gumshoe; the guided cellar's "Play Jab
+  // on Sewer Rat 3"); with five foes, the tap on the Mugger's plate opened the words of a status chip on it.
+  test("a tap on any card that takes a foe, then on that foe's plate, plays it there, from every tab", async ({ page, browserName }) => {
+    test.setTimeout(300_000);
+    await open(page, null);
+    const f = await finger(page, browserName);
+    let tried = 0;
+    for (const reference of ["v2-first-turn", "v2-sal", "v2-crowd5"]) {
+      const load = () => page.evaluate(async (r) => {
+        const h = (window as unknown as { __yard: Y }).__yard;
+        await h.load({ reference: r });
+        await h.settle();
+      }, reference);
+      await load();
+      const cards = await page.evaluate(() => {
+        const o = (window as unknown as { __yard: { observation(): { screen: { hand: readonly { uid: number; name: string }[] }; legal: readonly { action: { t: string; card?: number; target?: number | null } }[] } } }).__yard.observation();
+        return o.screen.hand
+          .map((h) => ({ uid: h.uid, name: h.name, targets: o.legal.filter((l) => l.action.t === "play" && l.action.card === h.uid).map((l) => l.action.target ?? null) }))
+          .filter((c) => c.targets.length > 0 && c.targets.every((t) => t !== null));
+      });
+      for (const c of cards) {
+        await load();
+        const foe = c.targets[c.targets.length - 1]!;
+        const n = await handSize(page);
+        await tap(f, await centre(page, `.enc-phone-tab[data-hand-uid="${c.uid}"]`));
+        await expect(page.locator(`[data-raised="${c.uid}"]`), `${reference}: ${c.name} raised`).toBeVisible();
+        await tap(f, await centre(page, `[data-enemy-uid="${foe}"]`));
+        await settle(page);
+        expect(await handSize(page), `${reference}: ${c.name}(${c.uid}) played on foe ${foe} by a tap on its plate`).toBe(n - 1);
+        await expect(page.locator("[data-tip-open]"), `${reference}: ${c.name} opened no words`).toHaveCount(0);
+        tried++;
+      }
+    }
+    expect(tried).toBeGreaterThanOrEqual(6);
+  });
+
   // Regression (unit hermark-phone, verify r1): a raised uncommon card's close mark lay under the card's rarity corner,
   // so a tap on it opened "Uncommon" and the card stayed raised.
   test("a tap on a raised uncommon card's close mark puts it back", async ({ page, browserName }) => {
@@ -456,6 +546,50 @@ test.describe("the fight on a phone", () => {
     await expect(page.locator("[data-tip-open]")).toHaveCount(0);
     await expect(page.locator("[data-raised]")).toHaveCount(0);
   });
+
+  // Regression (unit hermark-phone, verify r2): a foe's panel drew its pattern's chips 41 by 37 with no tap pad, and its
+  // WIKI link sat under the fold of a panel that showed no sign it scrolled.
+  test("a foe's panel draws its pattern's chips a tap's size, and its WIKI link in sight", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-boss" });
+    const f = await finger(page, browserName);
+    const foes = await page.locator("[data-enemy-uid]").evaluateAll((els) => els.map((e) => e.getAttribute("data-enemy-uid")!));
+    for (const uid of foes.slice(0, 2)) {
+      await tap(f, await centre(page, `[data-enemy-uid="${uid}"]`));
+      await expect(page.locator("[data-region=inspect]")).toBeVisible();
+      expect(await smallReads(page, "[data-region=inspect]"), `foe ${uid}'s panel`).toEqual([]);
+      const wiki = await page.locator("[data-region=inspect] a:text-is('WIKI')").evaluate((a) => {
+        const r = a.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { reached: at !== null && (at === a || a.contains(at)), w: r.width, h: r.height };
+      });
+      expect(wiki, `foe ${uid}'s WIKI`).toEqual(expect.objectContaining({ reached: true }));
+      expect(Math.min(wiki.w, wiki.h)).toBeGreaterThanOrEqual(44);
+      await tap(f, await centre(page, "[data-region=inspect] button[aria-label=Close]"));
+      await expect(page.locator("[data-region=inspect]")).toHaveCount(0);
+    }
+  });
+
+  // Regression (unit hermark-phone, verify r2): at 750 by 340 the scry's tray stacked its cards up the panel, two of them
+  // over DONE, so the tap on DONE took a tray card and the scry stayed open.
+  test("the scry's tray keeps clear of DONE however many cards are sent to it", async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 750, height: 340 });
+    await open(page, { example: "client-scry-owner", at: 1 });
+    const f = await finger(page, browserName);
+    const cards = await page.locator("[data-scry-card]").evaluateAll((els) => els.map((e) => e.getAttribute("data-scry-card")!));
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    for (const c of cards.slice(0, 2)) {
+      await tap(f, await centre(page, `[data-scry-card="${c}"] [data-tip-acts=true]`));
+      await page.waitForTimeout(150);
+      await tap(f, await centre(page, "[data-scry-tray]"));
+      await page.waitForTimeout(200);
+    }
+    await expect(page.locator("[data-scry-out]")).not.toHaveCount(0);
+    expect(await coveredControls(page)).toEqual([]);
+    await tap(f, await centre(page, "[data-region=scry-panel] button[data-action-key]"));
+    await settle(page);
+    const pending = await page.evaluate(() => (window as unknown as { __yard: { observation(): { screen: { pending?: { choice: string } | null } } } }).__yard.observation().screen.pending?.choice ?? "none");
+    expect(pending, "DONE closed the scry").not.toBe("scryPlace");
+  });
 });
 
 test("the phone turned upright asks to be turned back over the page, and the fight comes back as it was", async ({ page, browserName }) => {
@@ -515,7 +649,11 @@ test("the home screen's manifest and icons are served beside the page", async ({
   await open(page, null);
   const href = await page.locator("link[rel=manifest]").getAttribute("href");
   expect(href).not.toBeNull();
-  const manifest = await page.evaluate(async (h) => (await fetch(h)).json(), href!);
+  const [manifest, type] = await page.evaluate(async (h) => {
+    const res = await fetch(h);
+    return [await res.json(), res.headers.get("content-type")] as const;
+  }, href!);
+  expect(type, "the manifest is served as one").toBe("application/manifest+json");
   expect(manifest.name).toBe("Her Mark");
   expect(manifest.orientation).toBe("landscape");
   for (const icon of manifest.icons as { src: string }[]) {
@@ -543,14 +681,29 @@ function controlsOverEnemy(page: Page): Promise<string[]> {
   });
 }
 
-/** One move of the guided cellar by taps alone, as its marks show it; false when nothing is marked. */
-async function guidedMove(page: Page, f: Finger): Promise<boolean> {
+/**
+ * One move of the guided cellar by taps alone, as its marks show it; false when nothing is marked. `direct` plays a card
+ * that takes a foe by a tap on the card, then a tap on the marked foe, as the guide's words tell the player; otherwise
+ * by its AIM.
+ */
+async function guidedMove(page: Page, f: Finger, direct: boolean): Promise<boolean> {
   const at = (sel: string): Promise<Point | null> => page.locator(sel).first().isVisible().then((v) => (v ? centre(page, sel) : null));
   const play = await at(".enc-phone-tab[data-guide=play]");
   if (play !== null) {
     await tap(f, play);
+    // Regression (unit hermark-phone, verify r2): the raised face's Paired mark was pressed in 23 by 17.
+    await expect(page.locator("[data-raised]")).toHaveCount(1);
+    expect(await smallReads(page, "[data-raised]"), "the raised face's reads").toEqual([]);
+    const marked = direct ? await at("[data-guide=target]") : null;
     const aim = await at("[data-card-controls] [data-aim]");
-    if (aim !== null) {
+    if (marked !== null) {
+      // Regression (LN503; unit hermark-phone, verify r2): "Play Jab on Sewer Rat 3", Jab raised from the third tab stood
+      // its SPEND over the rat's plate, and the tap on the rat spent the card.
+      const n = await handSize(page);
+      await tap(f, marked);
+      await settle(page);
+      expect(await handSize(page), "the tap on the marked foe played the card").toBe(n - 1);
+    } else if (aim !== null) {
       await tap(f, aim);
       // Aimed, the card's controls stand over no enemy: a tap on the enemy plays the card. Regression: they stood beside
       // the raised face, over Sewer Rat 3's plate, and the tap that should have played Jab on it pressed SPEND.
@@ -578,17 +731,19 @@ async function guidedMove(page: Page, f: Finger): Promise<boolean> {
   return false;
 }
 
-test("the guided cellar plays to its end by taps alone", async ({ page, browserName }) => {
-  test.setTimeout(240_000);
-  const errors = await open(page, null);
-  const f = await finger(page, browserName);
-  await tap(f, await centre(page, "[data-control=guided]"));
-  await settle(page);
-  for (let i = 0; i < 120; i++) {
+for (const direct of [false, true]) {
+  test(`the guided cellar plays to its end by taps alone, ${direct ? "the card, then the marked foe" : "by AIM"}`, async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    const errors = await open(page, null);
+    const f = await finger(page, browserName);
+    await tap(f, await centre(page, "[data-control=guided]"));
     await settle(page);
-    if ((await page.locator("[data-region=guided-end], [data-guide-off=true]").count()) > 0) break;
-    if (!(await guidedMove(page, f))) await page.waitForTimeout(200);
-  }
-  await expect(page.locator("[data-region=guided-end], [data-guide-off=true]").first()).toBeVisible();
-  expect(real(errors)).toEqual([]);
-});
+    for (let i = 0; i < 120; i++) {
+      await settle(page);
+      if ((await page.locator("[data-region=guided-end], [data-guide-off=true]").count()) > 0) break;
+      if (!(await guidedMove(page, f, direct))) await page.waitForTimeout(200);
+    }
+    await expect(page.locator("[data-region=guided-end], [data-guide-off=true]").first()).toBeVisible();
+    expect(real(errors)).toEqual([]);
+  });
+}
