@@ -580,6 +580,27 @@ describe("uninterrupted play", () => {
     expect(engine.observe({ ...state, inner: { ...state.inner, contentHash: engine.contentHash(null)! } }).event).toBeDefined();
   });
 
+  // ADDENDUM-15 follow-up (2026-12-20): from a87f8dc1b on the bench is an event, so a save of a87f8dc1b or of the hosted
+  // b5251c643 standing on one with its event still to choose opens with that event, as the head's own run there has it,
+  // and with nothing met that the run did not meet (engine.tsx `KELDS_BENCH`).
+  it("opens a save of a build whose bench was an event, standing on the bench, with its event still to choose", () => {
+    const saved = frame(FRAME.seam);
+    const map = structuredClone(saved.inner.run.map!);
+    const bench = map.stops.find((x) => x.kind === "bench")!;
+    map.at = bench.id;
+    const run = { ...saved.inner.run, map, day: bench.row + 2 };
+    const own = engine.observe({ ...saved, inner: { ...saved.inner, contentHash: engine.contentHash(null)!, screen: { screen: "board" as const }, run } }).event;
+    expect(own).toBeDefined();
+    for (const previous of ["94bdbd1cd9a915ad", "92474a15d956e4ff"]) {
+      const state = { ...saved, inner: { ...saved.inner, contentHash: previous, screen: { screen: "board" as const }, run } };
+      const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state };
+      const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+      if (opened.kind !== "ok") throw new Error(`a save of ${previous} on the bench did not open`);
+      expect(engine.observe(opened.envelope.state).event, previous).toEqual(own);
+      expect(opened.envelope.state.inner.run.mech, previous).toEqual(run.mech);
+    }
+  });
+
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line
   // migrates a save of the old content. Each line's test holds its own part; this holds both on one save.
   it("opens a won run's save of the old content with the run still won", () => {

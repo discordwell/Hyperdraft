@@ -360,6 +360,13 @@ const RELEASED: readonly (readonly [variant: string | null, hashes: readonly str
   ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602"]],
 ];
 
+/**
+ * The listed hashes of the builds whose map's `bench` stop was Keld's bench, a prize stop: the trunk's before the join
+ * (791f…, 31d4…), the shelf's pin (5669…, 2507…) and the hosted 36ecdf9d0 (df76…, efd8…). From a87f8dc1b on the stop is
+ * an event (A4 r3), and a save's own `met` says what its run did at each; only these have `benchBehind` carried.
+ */
+const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022bec6d89", "5669ff00d7cf546b", "25074b7df50055ca", "df7664bd9e0cf6c9", "efd8d8674528b367"]);
+
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
   variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null;
@@ -387,6 +394,9 @@ function namesHeld(g: Game, inner: GameState): boolean {
  * bench, the event "bench" of the head's pool, and an event is met once a run (course/events.ts `drawable`), so the run
  * does not meet Keld's Bench again at a later stop. A bench of an act before this one is not on the save's map and
  * cannot be read.
+ * ADDENDUM-15 follow-up (2026-12-20): only a save of a build whose bench was Keld's (`KELDS_BENCH`). It ran for every
+ * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
+ * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
  */
 export function benchBehind(inner: GameState): void {
   const map = inner.run.map;
@@ -439,7 +449,7 @@ export const engine: Engine<Shape> = {
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
-    benchBehind(inner);
+    if (KELDS_BENCH.has(previous)) benchBehind(inner);
     stoodCarried(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },

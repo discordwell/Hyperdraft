@@ -5,7 +5,11 @@
 // folder whose hashes RELEASED does not list fails here: its saves open as another build's.
 
 import { describe, expect, it, vi } from "vitest";
+import { openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { engine } from "../engine.tsx";
+import client from "../index.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
 import { fileOf, hostedFolders, opensAsLeft, pageHolding, playOn, savedIn, textIn, traderKeepsStock } from "./hosted.ts";
 
 /** The card renamed: the starter's pick (hoisted with the mock, which runs before this file's own lines). */
@@ -45,6 +49,25 @@ for (const h of HOSTED) {
 
     for (const f of variants.flatMap((v) => [fileOf(v, "a1-trader"), fileOf(v, "a1-trader-bought")]))
       it(`${f}: opens her visit with the stock it had, what was bought marked so, and sells from it`, () => traderKeepsStock(h, f));
+
+    // ADDENDUM-15 follow-up (2026-12-20): its bench is an event already, so a save standing on one with its event still
+    // to choose opens with that event, as the head's own run there has it, and with nothing met the run did not meet.
+    it("opens a save standing on a bench with its event still to choose with that event", () => {
+      for (const v of variants) {
+        const f = fileOf(v, "a1-map");
+        const env = JSON.parse(textIn(h, f)) as { state: DelveState };
+        const map = structuredClone(env.state.inner.run.map!);
+        const bench = map.stops.find((x) => x.kind === "bench")!;
+        map.at = bench.id;
+        const state: DelveState = { ...env.state, inner: { ...env.state.inner, screen: { screen: "board" }, run: { ...env.state.inner.run, map, day: bench.row + 2 } } };
+        const own = engine.observe({ ...state, inner: { ...state.inner, contentHash: engine.contentHash(v)! } }).event;
+        expect(own, `${f}: the head's own run on that bench meets an event`).toBeDefined();
+        const opened = openEnvelope<Shape>(JSON.stringify({ ...env, state, undo: null }), expectOf(client));
+        if (opened.kind !== "ok") throw new Error(`${f} on a bench did not open`);
+        expect(engine.observe(opened.envelope.state).event, f).toEqual(own);
+        expect(opened.envelope.state.inner.run.mech, f).toEqual(state.inner.run.mech);
+      }
+    });
 
     // What carries each save is its hash's listing: the same save under a hash RELEASED does not list is another build's.
     it("opens each save as another build's under a content hash RELEASED does not list", () => {
