@@ -49,11 +49,13 @@ describe("a save of a tuning the game no longer has", () => {
       expect(back, r.contentHash).toEqual(now);
       expect(back!.contentHash).toBe(contentHash(noir.content));
     }
-    // The two tunings of 2026-12-08, and the build hosted before the doubled pool (2026-12-20).
+    // The two tunings of 2026-12-08, and the two builds hosted before the doubled pool (2026-12-20): the release pin and
+    // the build the site serves.
     expect(noir.retired!.map((r) => [r.name, r.contentHash])).toEqual([
       [null, "6e7f6337d7459390"],
       ["extra-loose", "585e444188bcfbd9"],
       [null, "4212ffca37cc7226"],
+      [null, "20155c758bc85603"],
     ]);
   });
 

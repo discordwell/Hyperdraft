@@ -13,6 +13,11 @@
 // hosted.pool.json lists that build's cards and relics. The trunk this pool is built on had also rewritten cases since
 // that build (45 of its 65 cases have other steps here), so a save inside a fight of such a case is still another
 // build's: the Act 2 fight is one, in Last Call at the Gilded Bell.
+//
+// The site serves another build now (f116bd26, the trunk where the doubled pool began), whose saves the pool's first
+// branch refused (the doubled pool's review, 2026-12-20). It is retired too. The saves in old-saves/live.*.json were
+// recorded on that content (notes/doubled-pool/live-saves.gen.ts) by a greedy player on Hard, seed 41: a fight of each
+// act, the board of Act 2 and the Fence. Its cases are this build's, so a fight carries on as well as a board.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -40,16 +45,16 @@ function loaded(name: string): { readonly session: Session; readonly storage: Re
 const stateOf = (s: Session): GameState => (s as unknown as { state: GameState }).state;
 
 describe("a save of an old tuning", () => {
-  // The list is pinned at three: the two tunings, and the build hosted before the doubled pool (below).
+  // The list is pinned at four: the two tunings, and the two builds hosted before the doubled pool (below).
   it("was written under a hash the game lists as retired, and the content as it is has another", () => {
-    expect(noir.retired?.map((r) => r.contentHash).sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"]].sort());
+    expect(noir.retired?.map((r) => r.contentHash).sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]].sort());
     expect(Object.values(hashes)).not.toContain(now);
   });
 
   // The site's door read only the build's own hash from save-format.json, so it said Play over a run the title continues.
   it("is one the published save format tells the site this build continues", () => {
     const f = saveFormat(noir);
-    expect([...f.retired].sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"]].sort());
+    expect([...f.retired].sort()).toEqual([hashes["loose"], hashes["extra-loose"], hashes["hosted"], hashes["live"]].sort());
     expect(f.retired).not.toContain(f.contentHash);
   });
 
@@ -217,4 +222,39 @@ describe("a save of the build hosted before the doubled pool", () => {
     other.setItem(SAVE_KEY, JSON.stringify({ ...env, contentHash: "0123456789abcdef", state: { ...env.state, contentHash: "0123456789abcdef" } }));
     expect(readSave(other, noir).kind).toBe("stale");
   });
+});
+
+// The doubled pool's review (2026-12-20): the site serves f116bd26, whose content is this branch's before the pool
+// (20155c758bc85603), not the release pin's, and every save of it read as another build's.
+describe("a save of the build the site serves, the content where the doubled pool began", () => {
+  type Saved = { contentHash: string; variant?: string; state: GameState };
+  const pool = JSON.parse(at("live.pool")) as { contentHash: string; cards: string[]; relics: string[] };
+  const WHERE: Readonly<Record<string, string>> = { fight: "a fight of Act 1", fence: "the Fence", "act2-fight": "a fight of Act 2", "act2-board": "the board of Act 2", "act3-fight": "a fight of Act 3" };
+  const deckOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}:${c.tier}`);
+
+  it("was written under the hash the game retires for it, by a build whose every card and relic the doubled pool still has", () => {
+    expect(pool.contentHash).toBe(hashes["live"]);
+    expect(noir.retired).toContainEqual({ name: null, contentHash: hashes["live"] });
+    expect(pool.cards.filter((id) => !Object.hasOwn(noir.content.cards, id))).toEqual([]);
+    expect(pool.relics.filter((id) => !Object.hasOwn(noir.content.relics, id))).toEqual([]);
+  });
+
+  for (const where of Object.keys(WHERE)) {
+    it(`at ${WHERE[where]} loads on the doubled pool as the run it was, plays on, and its next save is this build's`, () => {
+      const old = JSON.parse(at(`live.${where}`)) as Saved;
+      expect([old.contentHash, old.state.contentHash, "tuning" in old.state.run]).toEqual([hashes["live"], hashes["live"], false]);
+      const { session, storage } = loaded(`live.${where}`);
+      const s = stateOf(session);
+      expect(s.contentHash).toBe(now);
+      const run = (x: GameState) => [x.run.seed, x.run.act, x.run.day, x.run.hp, x.run.gold, deckOf(x), x.run.relics, x.screen.screen];
+      expect(run(s)).toEqual(run(old.state));
+      for (let i = 0; i < 12 && session.obs().screen.view !== "over"; i++) {
+        const r = session.act(session.obs().legal[0]!.key);
+        expect(r.ok).toBe(true);
+      }
+      const saved = JSON.parse(storage.getItem(SAVE_KEY)!) as Saved;
+      expect([saved.contentHash, saved.state.contentHash, saved.variant]).toEqual([now, now, undefined]);
+      expect(readSave(storage, noir).kind).toBe("ok");
+    });
+  }
 });
