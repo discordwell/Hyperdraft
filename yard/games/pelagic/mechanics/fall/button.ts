@@ -79,32 +79,20 @@ export function drawsOf(game: Game): Draws {
 const factorial = (n: number): bigint => (n <= 1 ? 1n : BigInt(n) * factorial(n - 1));
 
 /**
- * Under F15's `sure`, how many sources she has met by turn M, each count with its whole-number weight: turn one's hand
- * holds `sure[0]` to `sure[1]` of the deck's L where the deck allows it, and a later turn that would start with none in
- * hand (she lays one a turn) brings the next (hand.ts `sureDraw`).
+ * Under F15's `sure`, how many sources she has met by turn M at the least, each count with its whole-number weight:
+ * turn one's hand holds `sure[0]` to `sure[1]` of the deck's L where the deck allows it, and no later turn starts
+ * without one to lay while the deck holds one, so by turn M she has met M (hand.ts `sureDraw`). What more the later
+ * draws bring by chance is left out, so a need is met at least as often as the button says.
  */
 export function sureMet(N: number, L: number, M: number, d: Draws & { readonly sure: readonly [number, number] }): ReadonlyMap<number, bigint> {
-  const per = d.perTurn ?? 1;
-  const h = Math.min(d.hand + (d.firstTurnDraw ? per : 0), N);
-  let met = new Map<number, bigint>();
-  const add = (to: Map<number, bigint>, j: number, w: bigint): void => {
-    if (w > 0n) to.set(j, (to.get(j) ?? 0n) + w);
-  };
-  for (let c = Math.max(0, h - (N - L)); c <= Math.min(L, h); c++) {
-    // The most the deck can make it is all its sources or the whole hand; the fewest, what is left once its spells are in.
-    const j = Math.max(Math.min(c, Math.max(d.sure[1], h - (N - L))), Math.min(d.sure[0], L, h));
-    add(met, j, choose(L, c) * choose(N - L, h - c));
-  }
-  for (let turn = 2; turn <= M; turn++) {
-    const left = Math.max(0, N - h - per * (turn - 2));
-    const k = Math.min(per, left);
-    const next = new Map<number, bigint>();
-    for (const [j, w] of met)
-      for (let a = 0; a <= k; a++) {
-        const brought = a === 0 && k > 0 && j <= turn - 1 && j < L ? 1 : a;
-        add(next, j + brought, w * choose(L - j, a) * choose(left - (L - j), k - a));
-      }
-    met = next;
+  const h = Math.min(d.hand + (d.firstTurnDraw ? (d.perTurn ?? 1) : 0), N);
+  const spells = N - L;
+  const met = new Map<number, bigint>();
+  for (let c = Math.max(0, h - spells); c <= Math.min(L, h); c++) {
+    // The deck's spells cannot fill the hand to fewer than h - spells sources, nor its sources to more than L.
+    const first = Math.max(Math.min(c, Math.max(d.sure[1], h - spells)), Math.min(d.sure[0], L, h));
+    const j = Math.max(first, Math.min(M, L));
+    met.set(j, (met.get(j) ?? 0n) + choose(L, c) * choose(spells, h - c));
   }
   return met;
 }
@@ -117,7 +105,7 @@ export function sureMet(N: number, L: number, M: number, d: Draws & { readonly s
 export function consistency(N: number, L: number, K: number, M: number, P: number, d: Draws): { readonly num: bigint; readonly den: bigint } | null {
   const O = L - K;
   if (d.sure !== undefined) {
-    // Which sources she has met is chance alone, so a count j of them holds the colour as any j of the L do.
+    // Which of her sources she has met is chance alone, so j of them hold the colour as any j of the L do.
     let num = 0n;
     let den = 0n;
     for (const [j, w] of sureMet(N, L, M, { ...d, sure: d.sure })) {

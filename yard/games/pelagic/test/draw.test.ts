@@ -5,11 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { legalActions, observe } from "../../../packages/core/src/index.ts";
+import { cardId, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
-import { consistency, drawsOf } from "../mechanics/fall/button.ts";
+import { buttonAnswer, consistency, drawsOf, sureMet } from "../mechanics/fall/button.ts";
 import { fallDraw, openingSize, spread, sureDraw } from "../mechanics/fall/hand.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { DrawForm, FallTuning, PelagicTuning } from "../mechanics/types.ts";
@@ -246,6 +246,41 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
       if (hand(plain, s).filter((u) => isSource(plain, s, u)).length < t.draw.sources[0]) without += 1;
     }
     expect(without).toBeGreaterThan(0);
+  });
+});
+
+describe("the button under F15 sure", () => {
+  const spells = (n: number) => Array.from({ length: n }, (_, i) => ({ card: cardId(idOf(["nip", "grouper", "goatfish", "rockfish"][i % 4]!)) }));
+
+  it("asks for six sources at most, however big the deck grows; T4's draw goes on asking for more", () => {
+    expect([8, 11, 20, 30].map((n) => buttonAnswer(pack, spells(n)).total)).toEqual([5, 6, 6, 6]);
+    expect([8, 11, 20, 30].map((n) => buttonAnswer(fixture, spells(n)).total)).toEqual([5, 7, 12, 18]);
+  });
+
+  it("the sources it reckons she has met by a turn: turn one's exactly, and never more than the fight deals her later", () => {
+    const g = drawing("sure", { perTurn: 2 }, { opening: 4 });
+    const N = 20;
+    const deck = [BASIC.glow, BASIC.glow, BASIC.glow, BASIC.drift, BASIC.drift, BASIC.drift, ...Array.from({ length: N - 6 }, (_, i) => ["nip", "grouper", "rockfish"][i % 3]!)];
+    const seeds = 400;
+    const met = [1, 2, 3, 4].map((): number[] => []);
+    for (let seed = 1; seed <= seeds; seed++) {
+      let s = deal(g, HUNT.alone, deck, { seed });
+      for (const m of met) {
+        const held = hand(g, s).filter((u) => isSource(g, s, u));
+        m.push(held.length + fallIn(g, s).sources.length);
+        s = endTurn(g, act(g, s, `play:${held[0]}`).state).state;
+      }
+    }
+    met.forEach((dealt, i) => {
+      const said = sureMet(N, 6, i + 1, { ...drawsOf(g), sure: [2, 3] });
+      const ways = Number([...said.values()].reduce((a, b) => a + b, 0n));
+      for (let n = 1; n <= 6; n++) {
+        const p = [...said].reduce((sum, [j, w]) => sum + (j >= n ? Number(w) / ways : 0), 0);
+        const got = dealt.filter((j) => j >= n).length / seeds;
+        const off = 4 * Math.sqrt((p * (1 - p)) / seeds) + 1e-9;
+        expect([i + 1, n, got >= p - off, i > 0 || got <= p + off, got, p]).toEqual([i + 1, n, true, true, got, p]);
+      }
+    });
   });
 });
 
