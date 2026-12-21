@@ -2162,3 +2162,22 @@
 {"at":"2026-12-20T23:06:54.072Z","key":"hours|A5|r1|p0","event":"agent-hours","stage":"A5","round":1,"hours":0,"from":"no agents"}
 {"at":"2026-12-20T23:06:54.072Z","key":"ready|A5|r1|p1","event":"ready","stage":"A5","round":1,"part":1,"work":"solo","role":"first"}
 {"at":"2026-12-20T23:07:15.906Z","key":"started|A5|r1|p1|wf_63aade45-ec7","event":"started","stage":"A5","round":1,"part":1,"work":"solo","run":"wf_63aade45-ec7"}
+{"at":"2026-12-21T05:38:53.935Z","key":"result|A5|r1|p1","event":"result","stage":"A5","round":1,"part":1,"work":"solo","result":"results/A5/r1/p1.json"}
+{"at":"2026-12-21T05:38:53.935Z","key":"hours|A5|r1|p1","event":"agent-hours","stage":"A5","round":1,"hours":4.982318611111111,"from":"the workflow's wall time"}
+{"at":"2026-12-21T05:38:53.935Z","key":"load|A5|r1","event":"load","stage":"A5","round":1,"load":5.61}
+{"at":"2026-12-21T05:38:53.935Z","key":"cell|A5|r1|content.fire-census","event":"cell","stage":"A5","round":1,"check":"content.fire-census","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-21T05:38:53.935Z","key":"cell|A5|r1|players.c0","event":"cell","stage":"A5","round":1,"check":"players.c0","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-21T05:38:53.935Z","key":"cell|A5|r1|players.ladder","event":"cell","stage":"A5","round":1,"check":"players.ladder","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-21T05:38:53.935Z","key":"gate|A5|r1","event":"gate","stage":"A5","round":1,"blocking":[],"soft":["content.fire-census"],"bands":[],"frozen":[],"verdicts":"verdicts/A5.json"}
+{"at":"2026-12-21T05:38:53.935Z","key":"round|A5|r2","event":"round","stage":"A5","round":2,"role":"get-good","why":"the certificate fails: content.fire-census fail"}
+{"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN417","event":"note","row":"LN417","state":"taken","by":["A5 r1 p1"]}
+{"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN670","event":"note","row":"LN670","state":"taken","by":["A5 r1 p1"]}
+{"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN671","event":"note","row":"LN671","state":"taken","by":["A5 r1 p1"]}
+{"at":"2026-12-21T05:38:53.935Z","key":"note-taken|LN672","event":"note","row":"LN672","state":"taken","by":["A5 r1 p1"]}
+{"at":"2026-12-21T05:38:53.935Z","key":"ready|A5|r2|p0","event":"ready","stage":"A5","round":2,"part":0,"work":"job","role":"get-good"}
+{"at":"2026-12-21T05:40:19.346Z","key":"started|A5|r2|p0|job","event":"started","stage":"A5","round":2,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-21T05:41:02.044Z","key":"started|W1|r1|p0|wf_0c77f442-a92","event":"started","stage":"W1","round":1,"part":0,"work":"solo","run":"wf_0c77f442-a92"}
+{"at":"2026-12-21T06:56:25.773Z","key":"result|W1|r1|p0","event":"result","stage":"W1","round":1,"part":0,"work":"solo","result":"results/W1/r1/p0.json"}
+{"at":"2026-12-21T06:56:25.773Z","key":"hours|W1|r1|p0","event":"agent-hours","stage":"W1","round":1,"hours":1.080385,"from":"the workflow's wall time"}
+{"at":"2026-12-21T06:56:25.773Z","key":"ready|W1|r1|p1","event":"ready","stage":"W1","round":1,"part":1,"work":"look-fix","role":"first"}
+{"at":"2026-12-21T06:56:53.273Z","key":"started|W1|r1|p1|wf_eb7ad7cc-d06","event":"started","stage":"W1","round":1,"part":1,"work":"look-fix","run":"wf_eb7ad7cc-d06"}

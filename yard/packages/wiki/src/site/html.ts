@@ -13,6 +13,14 @@ export function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** A game's hook as its title page shows it (shell app/Title.tsx): each `*word*` emphasised, the rest as written. */
+export function hookHtml(hook: string): string {
+  return hook
+    .split(/(\*[^*]+\*)/g)
+    .map((part) => (/^\*[^*]+\*$/.test(part) ? `<em>${esc(part.slice(1, -1))}</em>` : esc(part)))
+    .join("");
+}
+
 /** A site path (from the root, no leading slash) as seen from the page at `from`. */
 export function rel(from: string, to: string): string {
   const depth = from.split("/").length - 1;
