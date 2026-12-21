@@ -11,7 +11,7 @@ import { INK_EV } from "../types.ts";
 import type { InkCut } from "./bill.ts";
 import { billFor, cutFor, holdsOldShell, inkGiven, inkRefused, nextBill, nextCut } from "./bill.ts";
 import { billWords, markInked } from "./fight.ts";
-import { inkTuning } from "./tuning.ts";
+import { INK_TUNING, inkTuning } from "./tuning.ts";
 
 export type InkView = {
   readonly inks: number;
@@ -60,39 +60,41 @@ export function inkRules(t: InkTuning): readonly MechRule[] {
           { id: "bill-floor", text: "An ink's bill never takes Maren below 1 health." },
           // Pelagic gives Maren no Block (her cover is guards and Away), so the rule names the two a hit can meet.
           { id: "bill-no-hit", text: "An ink's bill is no hit, so no guard and no Away meets it." },
-          { id: "refused", text: "An ink is refused when Maren's health, less the halved strikes the hunt shows, would not stay above its bill." },
+          { id: "refused", text: later.stop ? "An ink is refused when Maren's health would not stay above its bill." : "An ink is refused when Maren's health, less the halved strikes the hunt shows, would not stay above its bill." },
         ]
       : []),
     { id: "inked", text: "Inked counts Maren's inks this fight, and it is gone when the fight ends." },
   ];
 }
 
-const INKS: CountDef<InkState> = {
-  id: "inks",
-  name: "Inks this fight",
-  on: "fight",
-  read: (_es, s) => s.inks,
-  // As a rule would: the count, its Inked mark, and a bill owed, which is set from the count (none for no ink).
-  set: (es, s, n) => {
-    s.inks = Math.max(0, Math.floor(n));
-    if (s.owed !== null) s.owed = s.inks === 0 ? null : billFor(inkTuning(es.game), s.inks, holdsOldShell(es.game, es.run));
-    markInked(es, s.inks);
-  },
-  says: "Each ink halves this round's strikes; the next one costs a draw and more blood.",
-  // As play shows them (the fall-value unit's reading of 12 greedy runs, joined by the integrator, T4 round 1): the
-  // count's bill is set as the turn ends (`costs`), and it takes its draw as her next turn starts (`hand`).
-  claims: {
-    raisedBy: ["turn"],
-    loweredBy: [],
-    does: [
-      { move: "costs", when: "turn-end" },
-      { move: "hand", when: "turn-start" },
-    ],
-  },
-};
+/** The inks count under a tuning: its claims are the moves its bill makes (health as the turn ends, the draw as the next starts). */
+function inksCount(t: InkTuning): CountDef<InkState> {
+  const bills = [1, 2, 3, 4].map((n) => billFor(t, n, false));
+  return {
+    id: "inks",
+    name: "Inks this fight",
+    on: "fight",
+    read: (_es, s) => s.inks,
+    // As a rule would: the count, its Inked mark, and a bill owed, which is set from the count (none for no ink).
+    set: (es, s, n) => {
+      s.inks = Math.max(0, Math.floor(n));
+      if (s.owed !== null) s.owed = s.inks === 0 ? null : billFor(inkTuning(es.game), s.inks, holdsOldShell(es.game, es.run));
+      markInked(es, s.inks);
+    },
+    says: "How many times I have inked this fight: my ink cards count it, and the next ink's bill reads it.",
+    // As play shows them (the fall-value unit's reading of 12 greedy runs, joined by the integrator, T4 round 1): the
+    // count's bill is set as the turn ends (`costs`), and a bill with the draw takes it as her next turn starts (`hand`).
+    claims: {
+      raisedBy: ["turn"],
+      loweredBy: [],
+      does: [...(bills.some((b) => b.health > 0) ? [{ move: "costs", when: "turn-end" } as const] : []), ...(bills.some((b) => b.draw) ? [{ move: "hand", when: "turn-start" } as const] : [])],
+    },
+  };
+}
 
-export function inkCounts(): readonly CountDef<InkState>[] {
-  return [INKS];
+/** The ink's counts under a tuning (the pack's own by default): Inks this fight. */
+export function inkCounts(t: InkTuning = INK_TUNING): readonly CountDef<InkState>[] {
+  return [inksCount(t)];
 }
 
 export function inkObserve(es: EncSim, s: InkState): Json {

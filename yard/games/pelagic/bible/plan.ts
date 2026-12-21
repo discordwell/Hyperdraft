@@ -33,8 +33,10 @@ export const PROMISES = [
   "The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses.",
   "Bold: at the end of your turn, if the hunter lost no health this turn and a follower that could have struck did not eat, its strikes grow, by one more each time, and carry Through. It fires on no turn number, and never on a turn no follower of yours could strike. The preview shows its rise and its cause before End turn.",
   "Maren's Bite: at any turn's end, 2 of her health for 1 of the hunter's, past every kin, and 1 more each time after the first in a fight; refused at its price or less.",
-  "Ink: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn is halved, rounded down, and the screen shows the halved numbers first.",
-  "The nth ink of a fight costs the next turn's draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill.",
+  // The owner, 2026-12-21: the game never uses a player's ability for her, and ink is stronger (the ink's designer's
+  // standing arm, measured in hd-scratch/pelagic-design/ink.md; T4's ink stays a switch, `INK_AS_BUILT`).
+  "Ink: once a turn, as she ends it, by her choice alone (the game never inks for her); the hunt's strikes in its next turn do nothing to Maren or her followers, and the screen shows what reaches her and who dies before End turn.",
+  "The nth ink of a fight costs 3 x (n - 1) health by `loseHp` as her next turn starts, and no draw, so the first is free; never below 1 health, shown on its button; an ink is refused when her health would not stay above its bill.",
   "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
   "The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length.",
   "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",

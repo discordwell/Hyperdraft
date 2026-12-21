@@ -218,9 +218,9 @@ describe("a card's play", () => {
       s = play(g, s, first(g, s, "rockfish")).state;
       s = play(g, s, first(g, s, "black-water")).state;
       const seen = [hp(g, s)];
-      // Turn 1 ends inked (the given ink) with no striker; turn 2 strikes with no ink; turn 3 strikes and inks (the
+      // Turn 1 ends inked (her first ink) with no striker; turn 2 strikes with no ink; turn 3 strikes and inks (the
       // fight's second); turn 4 inks with no striker.
-      for (const p of ["1:w", "1:s", "1:s;ink", "1:w;ink"]) {
+      for (const p of ["1:w;ink", "1:s", "1:s;ink", "1:w;ink"]) {
         s = endTurn(g, s, p).state;
         seen.push(hp(g, s));
       }
