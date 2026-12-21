@@ -308,16 +308,14 @@ class ModeAdapter:
             session._action_processed_event = None
 
         loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
+        acted = session._pending_action_future = loop.create_future()
         session._pending_player_id = player_id
         session._action_processed_event = asyncio.Event()
 
         await broadcast_state(session)
 
         try:
-            action = await asyncio.wait_for(
-                session._pending_action_future, timeout=HUMAN_ACTION_TIMEOUT_S
-            )
+            action = await asyncio.wait_for(acted, timeout=HUMAN_ACTION_TIMEOUT_S)
             session._consecutive_timeouts = 0
             return action
         except asyncio.TimeoutError:

@@ -195,3 +195,53 @@ def test_finish_match_releases_every_waiter():
         assert session._pending_choice_future.done()
 
     asyncio.run(run())
+
+
+def test_a_magic_move_sent_while_its_prompt_is_still_being_pushed_is_taken():
+    """The person's answer can arrive while the state that asks for it is still going out.
+
+    The prompt then waited on the session's reference, which taking the move had
+    cleared: the game loop died with a TypeError and the match stood still. Every
+    answer here, each choice (the opening hand) and each pass, comes from inside
+    the push of its own prompt.
+    """
+    async def run():
+        session, human, _bot = await new_match("mtg")
+        answers: list[asyncio.Task] = []
+        passed: list[tuple[bool, str]] = []
+
+        async def answer_choice(choice):
+            first = [o.get("id") if isinstance(o, dict) else o for o in choice.options[:max(1, choice.min_choices)]]
+            await session.handle_choice(choice.id, human, first)
+
+        async def answer_pass():
+            passed.append(await session.handle_action(PlayerActionRequest(action_type="PASS", player_id=human)))
+
+        async def push(pid, _state):
+            if pid != human:
+                return
+            choice = session.game.get_pending_choice_for_player(human)
+            if choice and session._pending_choice_player_id == human:
+                answers.append(asyncio.create_task(answer_choice(choice)))
+            elif session._pending_player_id == human and len(passed) < 3:
+                answers.append(asyncio.create_task(answer_pass()))
+            # The push is still going out while the answer is taken.
+            await asyncio.sleep(0.01)
+
+        session.on_state_change = push
+        await session.start_game()
+        loop_task = asyncio.create_task(session.run_until_human_input())
+        try:
+            for _ in range(2000):
+                if len(passed) >= 3 or loop_task.done():
+                    break
+                await asyncio.sleep(0.01)
+            if loop_task.done():
+                loop_task.result()
+            assert [ok for ok, _message in passed[:3]] == [True, True, True], passed
+        finally:
+            loop_task.cancel()
+            await asyncio.gather(loop_task, *answers, return_exceptions=True)
+            await session_manager.remove_session(session.id)
+
+    asyncio.run(run())

@@ -910,13 +910,17 @@ class GameSession:
                     await asyncio.wait_for(processed_event.wait(), timeout=5.0)
                 except asyncio.TimeoutError:
                     pass  # Continue anyway if timeout
-                self._action_processed_event = None
+                # The loop may already have opened the next prompt.
+                if self._action_processed_event is processed_event:
+                    self._action_processed_event = None
+            # Read before the sleep: the next request clears it for its own answer.
+            answer = priority_system.human_action_result
 
             # Give the game loop a chance to advance (AI actions, phase changes)
             # by yielding control briefly
             await asyncio.sleep(0.05)
 
-            return priority_system.human_action_result or (False, "The game did not take the move")
+            return answer or priority_system.human_action_result or (False, "The game did not take the move")
 
         return False, "No pending action expected"
 
@@ -1008,7 +1012,7 @@ class GameSession:
             # The engine is waiting on a PendingChoice, not an action.
             # Block here until the client submits /choice.
             loop = asyncio.get_event_loop()
-            self._pending_choice_future = loop.create_future()
+            answered = self._pending_choice_future = loop.create_future()
             self._pending_choice_player_id = player_id
             self._pending_choice_id = pending_choice.id
 
@@ -1018,7 +1022,7 @@ class GameSession:
             self._mark_seat_asked()
 
             try:
-                await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
+                await asyncio.wait_for(answered, timeout=300.0)
             except asyncio.TimeoutError:
                 # Timeout: choose a safe fallback to avoid permanently wedging the match.
                 fallback = []
@@ -1037,9 +1041,11 @@ class GameSession:
 
             return None
 
-        # Create a future to wait for the action
+        # Create a future to wait for the action. Held here too: the person can
+        # act while the state below is still being pushed, and handle_action
+        # clears the session's reference as it takes the move.
         loop = asyncio.get_event_loop()
-        self._pending_action_future = loop.create_future()
+        acted = self._pending_action_future = loop.create_future()
         self._pending_player_id = player_id
         # Create event that will be signaled by on_action_processed callback
         self._action_processed_event = asyncio.Event()
@@ -1052,7 +1058,7 @@ class GameSession:
 
         # Wait for the action
         try:
-            action = await asyncio.wait_for(self._pending_action_future, timeout=300.0)
+            action = await asyncio.wait_for(acted, timeout=300.0)
             return action
         except asyncio.TimeoutError:
             # Timeout - pass priority, signal event so handle_action doesn't hang
@@ -2102,7 +2108,7 @@ class GameSession:
             callback_data=callback_data,
         )
         loop = asyncio.get_event_loop()
-        self._pending_choice_future = loop.create_future()
+        answered = self._pending_choice_future = loop.create_future()
         self._pending_choice_player_id = player_id
         self._pending_choice_id = choice.id
 
@@ -2112,7 +2118,7 @@ class GameSession:
         self._mark_seat_asked()
 
         try:
-            await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
+            await asyncio.wait_for(answered, timeout=300.0)
         except asyncio.TimeoutError:
             self.game.submit_choice(choice.id, player_id, list(timeout_answer))
             self._pending_choice_future = None
