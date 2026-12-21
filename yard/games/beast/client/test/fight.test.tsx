@@ -907,7 +907,10 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("hello"))).toBe("scare");
     expect(cardGlyph(o, face("lights_out"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
-    expect(cardNumbers(o, face("duck")).map((x) => x.glyph)).toEqual(["block", "calm"]);
+    // Duck's calm says its half; a calm that takes it all has no number (LN743), and what it pays is by the panic.
+    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "panic"]]);
+    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "panic"]]);
+    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "panic"]]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 
@@ -935,7 +938,7 @@ describe("a card's face on the cage", () => {
     ]);
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
-    expect([shareMark(25), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "1", "1½", "30%"]);
+    expect([shareMark(25), shareMark(33), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "⅓", "1", "1½", "30%"]);
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
