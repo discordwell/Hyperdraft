@@ -724,7 +724,7 @@
       }
     },
     "A1": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "fix",
@@ -732,9 +732,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-21T15:40:15.064Z",
+      "run": "wf_43667ff1-55c",
+      "started": "2026-12-21T15:44:30.867Z",
+      "progress": "2026-12-21T15:44:30.867Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
