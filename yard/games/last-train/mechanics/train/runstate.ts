@@ -19,7 +19,8 @@
 // - `offerPrice` (promise 24): The Offer pays the shop's price for the card's rarity (`economy.cardPrice`); a starter
 //   is priced as a common, the shop's cheapest. `takeOffer`: the card left on the siding is gone for the run (core
 //   `dropFromRun`, logged `cardRemoved` as the Fence's removal is; LN360) and its price is paid (logged `gold`); a junk
-//   card or one its definition keeps is not offered (`offerable`).
+//   card, one its definition keeps, or one the shop's removal would not take (the deck's last attack) is not offered
+//   (`offerable`).
 // - `trainHub` (the module's `hub`), by where it is listed (core `HubAt`):
 //   - on the board or a reward screen, the Berths: while a Berth fitting has no card, one offer for each card of the
 //     deck that is not junk, "Berth on flatcar 2: Steam Hammer", best first by rarity then name; nothing once each
@@ -33,7 +34,7 @@
 //   or The Offer holds, as the chart says it before the stop is chosen.
 
 import type { CardId, CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, deckCards, dropFromRun, emitMech, loseForRun, moneyWord, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, deckCards, dropFromRun, emitMech, loseForRun, moneyWord, removableAt, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import type { FittingKey } from "../../content/keys.ts";
@@ -148,12 +149,19 @@ export function offerPrice(game: Game, card: CardId): number {
   }
 }
 
-/** Whether The Offer may take this card: one of the run's deck that is not junk and that its definition does not keep. */
+/**
+ * Whether The Offer may take this card: one of the run's deck that is not junk, that its definition does not keep, and
+ * that the shop's removal would take (core `removableAt`, rule 135: never the deck's last attack). A1 fixer (verifier
+ * finding 4): on a deck of one Headbutt and four Braces The Offer bought the Headbutt the removal refuses, and left a
+ * deck with no attack.
+ */
 export function offerable(game: Game, run: RunState, uid: CardUid): boolean {
   const c = run.deck[uid];
   if (c === undefined) return false;
   const def = cardDef(game.content, c.card);
-  return def.type !== "junk" && def.kept !== true;
+  if (def.type === "junk" || def.kept === true) return false;
+  const deck = deckCards(run);
+  return removableAt(game, deck)[deck.findIndex((d) => d.uid === uid)] === true;
 }
 
 /** The Offer taken: the card is gone for the run and its price paid in the run's money. Returns the price. */

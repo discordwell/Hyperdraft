@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { applyHub, cardDef, carriedOf, createLog, hubOffers, relicId, stopId } from "../../../packages/core/src/index.ts";
+import { applyHub, cardDef, carriedOf, createCard, createLog, deckCards, hubOffers, relicId, stopId } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { TRAIN_ACTS, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
@@ -178,6 +178,26 @@ describe("the train's acts at the chart's stops and in its scenes", () => {
     expect(offers.every((o) => o.forced === undefined && /^offer:\d+$/.test(o.payload))).toBe(true);
     // The board keeps its own: the Berth's card, never The Offer's.
     expect(trainHub.menu(fixture, s.run, trainRunOf(s)).every((o) => o.payload.startsWith("berth_1:"))).toBe(true);
+  });
+
+  // A1 fixer (verifier findings 4 and 7): The Offer takes a card from the deck by the shop's removal's own rule (core
+  // `removableAt`, rule 135). It bought the deck's last attack, which the removal refuses, and no test held that it
+  // refuses Hard's junk, which never leaves the deck.
+  it("leaves Hard's junk and the deck's last attack off The Offer, as the shop's removal does", () => {
+    const s = onBoard(win(fightOf("first", SECTION_9)));
+    const junk = createCard(s.run, fixture.content.hardJunk!, 0, "run", "start");
+    const offered = (): string[] => trainHub.menu(fixture, s.run, trainRunOf(s), atStop(TRAIN_ACTS.offer)).map((o) => o.payload);
+    expect(offered()).not.toContain(`offer:${junk}`);
+    expect(offered().length).toBeGreaterThan(0);
+    // One Headbutt left of the deck's attacks: it is not offered, and the deck's other cards still are.
+    const attacks = deckCards(s.run).filter((c) => cardDef(fixture.content, c.card).type === "attack");
+    const kept = attacks.find((c) => c.card === card("headbutt"))!;
+    for (const c of attacks) if (c.uid !== kept.uid) delete s.run.deck[c.uid];
+    expect(offered()).not.toContain(`offer:${kept.uid}`);
+    const brace = uidsOf(s.run, "brace")[0]!;
+    expect(offered()).toContain(`offer:${brace}`);
+    expect(() => takeOffer({ game: fixture, state: s, log: createLog(false) }, kept.uid)).toThrow(/takes no card/);
+    expect(s.run.deck[kept.uid]).toBeDefined();
   });
 
   it("takes The Offer's card through the hub: gone for the run, its price paid, and a Berth that held it empty again", () => {

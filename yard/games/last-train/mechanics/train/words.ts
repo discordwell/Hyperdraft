@@ -8,7 +8,7 @@
 //   faces open with words of their own, so no two cards open with the same sentence and differ in what stays
 //   (`page.look-alike`). Every card at every tier within the `cards.words` band of yard/harness/targets.ts. The Cinder:
 //   "Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2." with the ash's numbers.
-//   Hard's junk (the Ear Tag, `hardJunkWords`): why it is in the deck, its lay at the lay floor, what it is.
+//   Hard's junk (the Ear Tag, `hardJunkWords`): that it never leaves the deck, its lay at the lay floor, what it is.
 // - `trainRules` (the module's `rules`): one entry a rule of sections 3.1 to 3.9 and the LN286 rules (a Pick-up at the
 //   cap, the back car, The Offer's price), with its text in the player's words.
 // - `trainTell`: the narration's line for each of the train's events (`TRAIN_TELLS`): "Car 3 fires: 12 damage.", "The
@@ -289,15 +289,15 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
 }
 
 /**
- * Hard's junk card (content `hardJunk`, the Ear Tag): why it is in the deck, in the game's words (`words.hardJunk`), then
+ * Hard's junk card (content `hardJunk`, the Ear Tag): that it never leaves the deck, in the game's words (`words.hardJunk`), then
  * its lay at the train's lay floor, then what it is (its `says`). Regression (ask T7-ear-tag-words; early slice, verifier
  * r2 finding 7): its face said it can't be played and named no lay, yet laying it took 1 energy, where the Cinder's face
  * says "Lay it for 1".
  */
 export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_TUNING): string {
-  const why = wordsOf(game).hardJunk ?? "It never leaves your deck.";
+  const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
   const says = card.type === "junk" && card.says !== undefined ? ` ${card.says}` : "";
-  return `${why} Can't be played; lay it for ${t.layFloor} as a dead car.${says}`;
+  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead car.${says}`;
 }
 
 /** A card's words at a tier (the module's `cardText`); null for a card that is no train card. */
@@ -321,10 +321,12 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
   return [
     { id: "train.cars", text: `Your train is the locomotive, then flatcars numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} flatcars, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card coupled on a flatcar is a car, or carriage.` },
     { id: "train.lay", text: `Each card in your hand can be played, or laid on a free flatcar. Either way it costs its cost${floor}. A laid card couples on when you end your turn.` },
-    { id: "train.coupled", text: "A coupled card stays on the train for the rest of the fight and is out of your draw. It goes back into your deck when the fight ends." },
+    // A1 fixer (verifier finding 10): "stays on the train for the rest of the fight" was not so for a car that leaves.
+    { id: "train.coupled", text: "A coupled card stays on the train and out of your draw until the fight ends or its car leaves the train. It goes back into your deck when the fight ends." },
     { id: "train.leaves", text: "A car leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A car knocked loose or pulled off goes to your discard pile and comes round again." },
     { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose." },
-    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once in a chain: all that one car's own fire, one card you play or one car leaving sets off. ${chain}` },
+    // A1 fixer (verifier finding 10): the chain's clause did not read aloud or cold.
+    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once in a chain. A chain is all that follows from one car firing, one card you play, or one car leaving. ${chain}` },
     { id: "train.sit-out", text: "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each pass." },
     { id: "train.aim", text: "Your cars' hits land first on a foe standing on a car, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at." },
     { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each fires once, in flatcar order." : "When you end your turn, the cards you laid couple on. They first fire on the next pass." },
@@ -341,6 +343,9 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
     { id: "train.pick-up-cap", text: `A Pick-up at ${numberWord(t.cap)} flatcars brings no flatcar. Its riders pay you ${t.pickUpAtCap} scrip instead.` },
     ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back car, your train is a flatcar short until you beat the Hangman Express." }] : []),
     { id: "train.offer", text: "The Offer pays you the shop's price for the card you leave on the siding. That card is gone for the run." },
+    // Promise 21 (A1 fixer, verifier finding 8): the Berth's rule, which no module stated.
+    // Promise 15: no rule names a turn's number, so "the fight's first pass", not "turn 1".
+    { id: "train.berth", text: "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its flatcar, so its car runs in the fight's first pass." },
   ];
 }
 

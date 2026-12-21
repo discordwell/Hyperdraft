@@ -19,7 +19,9 @@
 // - switch-fires-all, switch-uncoupled (train.leaves, promise 13: Dead Man's Switch knocked loose, and uncoupled by Cut
 //   Loose, fires every other car);
 // - worked-example (train.run, train.whistle, train.highball: mechanic synthesis section 9's fight as the pack plays it
-//   now, test/example.test.ts's script).
+//   now, test/example.test.ts's script);
+// - berth-turn-one (train.berth, promise 21: a Berth's card, shuffled to the bottom, starts on top of the draw pile,
+//   couples free after the first draw, and its car runs in the fight's first pass).
 //
 // Each plays a fight of the pack (content/keys.ts `FIGHTS`, content/fights.ts) on Regular through the real `step`, at the
 // pack's numbers, the deck dealt in its listed order unless the example states its shuffle.
@@ -36,7 +38,7 @@
 
 import type { CaseId, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
-import { EXAMPLE, card, fight } from "../content/keys.ts";
+import { EXAMPLE, card, fight, fitting } from "../content/keys.ts";
 import { FOES } from "../content/foes.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -651,6 +653,31 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       play("Head3", "Gang"),
       end(":hb"),
       { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 4 }] },
+    ],
+  },
+
+  // ---- train.berth (promise 21) -------------------------------------------------------------------------------------
+  {
+    id: "berth-turn-one",
+    title: "A Coal Shovel chosen for the Berth on flatcar 2, shuffled to the bottom of the draw pile, starts the fight on top of it, couples free on flatcar 2 after the first draw, and its car runs in the fight's first pass",
+    teaches: [],
+    setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 5), ...many("Head", "headbutt", 4)], {
+      relics: [fitting("berth_2")],
+      // The deck's uids are its order from 1: the Shovel is card 1.
+      mech: { [TRAIN]: { flatcars: START, backCar: "home", berths: { berth_2: 1 } } satisfies TrainRun as unknown as Json },
+      shuffles: [["Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Head1", "Head2", "Head3", "Head4", "Shovel"]],
+    }),
+    script: [
+      {
+        expect: [
+          car(2, "coal_shovel"),
+          car(1, null),
+          seen("heat", SHOVEL),
+          { check: "energy", is: ENERGY },
+          { check: "hand", is: ["Brace1", "Brace2", "Brace3", "Brace4"] },
+          { check: "pile", pile: "exhausted", is: ["Shovel"] },
+        ],
+      },
     ],
   },
 ];

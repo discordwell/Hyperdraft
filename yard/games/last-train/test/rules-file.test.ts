@@ -55,6 +55,21 @@ describe("bible/rules.json", () => {
     expect(missing).toEqual([]);
   });
 
+  // A1 fixer (verifier finding 9): the brief plays each stacking promise twice, the second use beside what the first
+  // arranged (L26). Promise 4 could lose couple-twice and the file still read and agreed: core's `rulesFileFaults` asks a
+  // `stacks` rule for its `twice` example, not the promise it keeps.
+  it("names, on each promise a stacking rule keeps, the example that plays that rule twice", () => {
+    const f = file();
+    const byId = new Map(f.rules.map((r) => [r.id, r] as const));
+    const stacking = f.promises.filter((p) => p.rules.some((id) => byId.get(id)?.kind === "stacks"));
+    expect(stacking.map((p) => p.n)).toContain(4);
+    const missing = stacking.flatMap((p) => p.rules.flatMap((id) => {
+      const twice = byId.get(id)?.twice;
+      return byId.get(id)?.kind === "stacks" && (twice === undefined || !p.examples.includes(twice)) ? [`promise ${p.n}: ${id}'s twice example ${twice ?? "(none)"}`] : [];
+    }));
+    expect(missing).toEqual([]);
+  });
+
   it("every example the pack exports plays a rule of the file", () => {
     const named = new Set(file().rules.flatMap((r) => r.examples));
     expect(examples.map((e) => e.id).filter((id) => !named.has(id))).toEqual([]);

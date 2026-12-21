@@ -22,6 +22,7 @@ import { train } from "../mechanics/train/index.ts";
 import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshRun, freshTurn, leave, runTrain } from "../mechanics/train/run.ts";
+import { whistle } from "../mechanics/train/whistle.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import {
@@ -174,12 +175,13 @@ describe("a card's words, read from its acts", () => {
     expect(cardWords(game, junk, 0)).toContain(`lay it for ${TRAIN_TUNING.layFloor}`);
   });
 
-  it("the Ear Tag says why it is in the deck, that it can't be played, what its lay costs, and what it is", () => {
+  it("the Ear Tag says that it never leaves the deck, that it can't be played, what its lay costs, and what it is", () => {
     const tagged: Game = { ...game, words: { ...game.words, ...PACK_WORDS }, content: { ...game.content, cards: { ...game.content.cards, [EAR_TAG.id]: EAR_TAG }, hardJunk: EAR_TAG.id } } as Game;
     const text = cardTextAt({ game: tagged, combat: null }, EAR_TAG, 0);
-    expect(text).toBe("Hard's price: it never leaves your deck. Can't be played; lay it for 1 as a dead car. Your lot number from the yards.");
-    // Read as the early slice's verifier read it (r1 finding 9): no workshop words.
-    expect(text).not.toMatch(/nothing takes it out|puts it in your deck/);
+    expect(text).toBe("It never leaves your deck. Can't be played; lay it for 1 as a dead car. Your lot number from the yards.");
+    // Read as the early slice's verifier read it (r1 finding 9): no workshop words; and as A1's verifier read it (finding
+    // 10, L102): nothing of how it came to be in the deck.
+    expect(text).not.toMatch(/nothing takes it out|puts it in your deck|Hard's price/);
   });
 
   it("Open Her Up's highball says it runs the cars coupled now and that each throws a Cinder (asks T7-early-highball-words, T7-highball-cinder)", () => {
@@ -283,6 +285,41 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
     expect(shovelFires).toBe(3);
     expect(ruleText("train.again")).toMatch(/at most once in a chain/);
     expect(ruleText("train.again")).not.toMatch(/once a pass/);
+  });
+
+  // A1 fixer (verifier finding 6, L52): the rules held to play by their sentences were three; train.run's sentence could
+  // say the pass runs from the rear, in words.ts and rules.json alike, and every test still passed. Each order a rule
+  // names is read here off the module's own play.
+  /** The flatcars (from 1) of the cars that fired, in order. */
+  const fired = (f: ReturnType<typeof fakeFight>): number[] => f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" && e.about?.flatcar !== undefined ? [e.about.flatcar] : []));
+
+  it("train.run says the pass runs from flatcar 1 to the last, as runTrain plays it", () => {
+    const f = fakeFight();
+    const ctx = fakeCtx(f);
+    for (const n of [1, 2, 3]) onFlatcar(ctx, f, n, addCard(f, n, "brace"));
+    runTrain(ctx, "run");
+    expect(fired(f)).toEqual([1, 2, 3]);
+    expect(ruleText("train.run")).toMatch(/every coupled car from flatcar 1 to the last/);
+    expect(ruleText("train.run")).not.toMatch(/from the last|rear first|from the caboose/);
+  });
+
+  it("train.sit-out says the rearmost cars sit out for the Drag, as runTrain plays it", () => {
+    const f = fakeFight();
+    const ctx = fakeCtx(f);
+    for (const n of [1, 2, 3]) onFlatcar(ctx, f, n, addCard(f, n, "brace"));
+    ctx.s.drag = 1;
+    runTrain(ctx, "run");
+    expect(fired(f)).toEqual([1, 2]);
+    expect(ruleText("train.sit-out")).toMatch(/the rearmost cars, as many as the Drag, sit out/);
+  });
+
+  it("train.whistle says the laid cards fire in flatcar order, as the whistle plays them: laid on 2 and 1, 1 fires first", () => {
+    const f = fakeFight();
+    const ctx = fakeCtx(f);
+    f.hand = [addCard(f, 1, "brace"), addCard(f, 2, "brace")];
+    whistle(ctx, { lays: [{ card: 2, flatcar: 2 }, { card: 1, flatcar: 1 }], highball: false });
+    expect(fired(f)).toEqual([1, 2]);
+    expect(ruleText("train.whistle")).toMatch(/each fires once, in flatcar order/);
   });
 
   it("train.aim: a foe aboard that stands on no car is hit after the foes ahead and alongside, as the rule's last place says", () => {

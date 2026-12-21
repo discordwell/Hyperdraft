@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EventBlock, GameEvent, GameState, Mechanic, PayloadFire } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, newRun, observe, payloadForecast, payloadsOf, seed, step } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, forecastTurn, newRun, observe, payloadForecast, payloadsOf, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { EncounterSetup } from "../../../packages/sim/src/index.ts";
 import { encounterState, growthOrderFaults, growthProbeStates, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -536,5 +536,42 @@ describe("the member through the engine, on the pack", () => {
     expect(faults.length).toBeGreaterThan(0);
     expect(faults.every((x) => x.code === "search.one-order")).toBe(true);
     expect(faults.map((x) => x.message).join("\n")).toContain("adds no card before the cards a payload holds");
+  });
+});
+
+// A1 fixer (verifier finding 3, LN446): "Incoming: 5, 5 after your Block and cars", and a Brace laid that turn fired 2
+// Block at the whistle, so 3 landed. The line is read for the plain end (core `forecastTurn`'s default payload), and on
+// a turn that can end more than one way it says so; the end with the lay lands what the forecast for that end says.
+describe("the damage preview and the end of the turn it is read for (LN446)", () => {
+  const setup: EncounterSetup = { caseId: fight("a2_town"), difficulty: "hard", soured: false, deck: Array.from({ length: 10 }, () => ({ card: card("brace"), upgraded: false })), relics: [], flags: [], hp: 80 };
+  /** The Company Town's turn 2: its model stands and stamps, which hits you and no car. */
+  const turnTwo = (): GameState => {
+    const r = step(game, encounterState(game, setup, 3), { t: "endTurn", payload: "" });
+    if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("turn 2 not reached");
+    return r.state;
+  };
+  const lost = (s: GameState, payload: string): number => {
+    const r = step(game, s, { t: "endTurn", payload });
+    if (!r.ok) throw new Error(`refused: ${payload}`);
+    return s.run.hp - r.state.run.hp;
+  };
+
+  it("says Incoming is the plain end's, and the plain end lands it", () => {
+    const s = turnTwo();
+    const obs = observe(game, s);
+    if (obs.screen.view !== "encounter") throw new Error("not a fight");
+    const line = renderObservation(obs).split("\n").find((l) => l.startsWith("Incoming:"))!;
+    expect(line).toBe(`Incoming: ${obs.screen.incoming.total}, ${obs.screen.incoming.afterBlock} after your Block and cars if you end the turn with no lay or highball`);
+    expect(obs.screen.incoming.afterBlock).toBeGreaterThan(0);
+    expect(lost(s, "")).toBe(obs.screen.incoming.afterBlock);
+  });
+
+  it("lands, on an end that lays a Brace, what the forecast for that end says, and less than the plain end", () => {
+    const s = turnTwo();
+    if (s.screen.screen !== "encounter") throw new Error("not a fight");
+    const payload = `${s.screen.enc.piles.hand[0]!.uid}@1`;
+    const told = forecastTurn(encSim({ game, state: s, log: createLog(false) }), { payload }).pastBlock;
+    expect(lost(s, payload)).toBe(told);
+    expect(told).toBeLessThan(lost(s, ""));
   });
 });

@@ -24,7 +24,7 @@
     {
       "id": "train.coupled",
       "by": "train",
-      "text": "A coupled card stays on the train for the rest of the fight and is out of your draw. It goes back into your deck when the fight ends.",
+      "text": "A coupled card stays on the train and out of your draw until the fight ends or its car leaves the train. It goes back into your deck when the fight ends.",
       "kind": "stacks",
       "examples": [
         "coupled-out-of-draw",
@@ -60,7 +60,7 @@
     {
       "id": "train.again",
       "by": "train",
-      "text": "Activating a car fires it at once. A card fires a given car at most once in a chain: all that one car's own fire, one card you play or one car leaving sets off. A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.",
+      "text": "Activating a car fires it at once. A card fires a given car at most once in a chain. A chain is all that follows from one car firing, one card you play, or one car leaving. A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.",
       "kind": "exact",
       "examples": [
         "double-shift",
@@ -199,6 +199,16 @@
       "examples": [
         "offer-pays",
         "offer-left"
+      ],
+      "edge": "The Offer takes a card from the deck as the shop's removal does: never the deck's last attack, a card its definition keeps, or a card that never leaves. It also takes no junk, which the shop's removal takes when the junk can leave: the Devil pays for a car, and junk is worth none."
+    },
+    {
+      "id": "train.berth",
+      "by": "train",
+      "text": "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its flatcar, so its car runs in the fight's first pass.",
+      "kind": "exact",
+      "examples": [
+        "berth-turn-one"
       ]
     },
     {
@@ -447,9 +457,12 @@
     {
       "n": 21,
       "text": "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
-      "rules": [],
-      "examples": [],
-      "test": "test/module.test.ts: promise 21: a Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1"
+      "rules": [
+        "train.berth"
+      ],
+      "examples": [
+        "berth-turn-one"
+      ]
     },
     {
       "n": 22,

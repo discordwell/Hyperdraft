@@ -52,7 +52,9 @@ export const words: Partial<Words> = {
   junkRefused: "it can't be played",
   // Ask T7-ear-tag-words (early slice, verifier r1 finding 9): "Hard puts it in your deck, and nothing takes it out" read
   // as the workshop's words. The face goes on to say it can't be played and what its lay costs (words.ts `hardJunkWords`).
-  hardJunk: "Hard's price: it never leaves your deck.",
+  // A1 fixer (verifier finding 10, L102): "Hard's price:" said how the card came to be in the deck; the face says what it
+  // is now.
+  hardJunk: "It never leaves your deck.",
   toldBy: "hero",
   statusCounts: { [STRENGTH]: "adds" },
   // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before
@@ -60,5 +62,8 @@ export const words: Partial<Words> = {
   takenAfterBlock: "taken by your car",
   // T5 r1 finding 13: "Incoming: 30, 22 after Block" stood at Block 0, where the 8 was a car's.
   incomingAfter: "after your Block and cars",
+  // A1 fixer (verifier finding 3, LN446): Incoming is read for the plain end, and a lay's car or a highball fires at the
+  // whistle before the foes act, so on a turn that can end more than one way the line says which end its numbers are.
+  plainEnd: "if you end the turn with no lay or highball",
 };
 
