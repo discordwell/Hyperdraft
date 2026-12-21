@@ -3,12 +3,12 @@
   "ran": {
     "stage": "W1"
   },
-  "at": "2026-12-20T21:55:58.924Z",
+  "at": "2026-12-21T00:01:34.384Z",
   "machine": {
-    "mechanicsHash": "19b7478934516bba",
+    "mechanicsHash": "79036ad0c5292e06",
     "contentHash": "d70b9a739a223127",
-    "commit": "32f86a1e6fd1",
-    "load": 5.87
+    "commit": "e93a0b159334",
+    "load": 4.78
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -128,7 +128,8 @@
     "wiki.rule-word": "gate",
     "wiki.term-figures": "gate",
     "wiki.term-makers": "gate",
-    "wiki.term-unused": "gate"
+    "wiki.term-unused": "gate",
+    "run.stage-end": "gate"
   },
   "holds": {
     "page.credits-shown": false,
@@ -138,7 +139,8 @@
     "wiki.rule-word": false,
     "wiki.term-figures": false,
     "wiki.term-makers": false,
-    "wiki.term-unused": false
+    "wiki.term-unused": false,
+    "run.stage-end": true
   },
   "verdicts": [
     {
@@ -150,10 +152,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
       "evidence": "8 sources (1 of the bible's credit lines, 7 beds), read on the wiki's"
@@ -161,32 +163,32 @@
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 11635,
+      "examined": 11784,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
-      "evidence": "11635 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/wiki, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
+      "evidence": "11784 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/wiki, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 12391,
+      "examined": 12540,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "entries": [
         {
@@ -220,24 +222,24 @@
           "path": "yard/games/beast/client/skin.tsx:203: Quiet is the title \"The Quiet\" (SCP-8178; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
         }
       ],
-      "evidence": "11635 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/wiki, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 756 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 10 hits"
+      "evidence": "11784 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/wiki, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 756 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 10 hits"
     },
     {
       "check": "wiki.pages",
       "state": "pass",
-      "examined": 356,
+      "examined": 357,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
-      "evidence": "356 pages; 13 of 13 of the wiki's own checks pass; every page of a thing pictured, every card on one page, the front page says how it differs"
+      "evidence": "357 pages; 13 of 13 of the wiki's own checks pass; every page of a thing pictured, every card on one page, the front page says how it differs"
     },
     {
       "check": "wiki.rule-word",
@@ -248,10 +250,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
       "evidence": "581 sentences of player text read for statuses, counts, rules' own words and capitals inside a sentence; each such word a term"
@@ -265,10 +267,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
       "evidence": "27 figures in the terms' popouts and pages, each held to its sentence's rules, notes and things named; each one said there"
@@ -282,13 +284,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
-      "evidence": "17 terms held to the engine (the reading kept for b770d3c6f42df45e): 41 fight states, every card at every tier, 6 fights replayed with each trophy; every maker seen listed, every listed card and trophy seen but those the reading says no probe reaches, each giving a status to whom and as its reading says; makers no probe reaches, as the reading says, for a person to read against their words: beast_final_round for Fright (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_bargain_bin for Fright (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for Fright (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bullhorn for Fright (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_chalk for Fright (its Fright lands with the card after a door, and the door already sets that Fright waiting, which parts the replayed fight from the plain one, after which the probe reads no more of it); beast_prop_box for Fright (it acts only when a card is aimed at a thing holding a status or a mark, which never happens in the fights the probe replays with it before they part from the plain fight); beast_blackout for Fright (it acts only when Creeped Out lands on a Spooked thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_seekers_lamp for Fright (it acts only when a card is aimed at a Jittery thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_prize for panic (its one Fright is its Loud 1, which makes panic only on what is already in the cage; it is aimed, so it is played only while a thing is loose, and the one probe state with anything in the cage has nothing loose); beast_final_round for panic (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_across_hall for panic (its one Fright is its Loud 1, which makes panic only on what is already in the cage; it is aimed, so it is played only while a thing is loose, and the one probe state with anything in the cage has nothing loose); beast_bargain_bin for panic (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for panic (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bullhorn for panic (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_prop_box for panic (it acts only when a card is aimed at a thing holding a status or a mark, which never happens in the fights the probe replays with it before they part from the plain fight); beast_blackout for panic (it acts only when Creeped Out lands on a Spooked thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_over_shoulder for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_final_round for push (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_bargain_bin for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_found_footage for push (it acts only when Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_poker_chip for bars (it acts only when a dare is taken, which never happens in the fights the probe replays with it before they part from the plain fight); beast_whistle for bars (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_pleaser for Hype (it acts only when a dare is taken, which never happens in the fights the probe replays with it before they part from the plain fight); beast_warehouse for big noise (it uses up the hand before its noise lands, the reader of the big noise the probe holds there with it, and the big noise counts only while a card in the hand reads it); beast_bullhorn for big noise (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_echo_chamber for big noise (it acts only when a turn ends with a big noise to carry, which never happens in the fights the probe replays with it before they part from the plain fight); beast_feedback_loop for big noise (it acts only when a turn ends with a big noise to carry, which never happens in the fights the probe replays with it before they part from the plain fight); beast_nightmare_fuel for Creeped Out (it is a power that makes it later in the fight (at a turn's start, a door or a run-in), and the probe reads the card's own play alone); beast_bedtime for Creeped Out (it acts only when a card gives a thing Creeped Out, which never happens in the fights the probe replays with it before they part from the plain fight); beast_found_footage for Creeped Out (it acts only when Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_name_tags for Special Guest (it acts only when Everybody Back In frightens a thing into the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_give_away for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bargain_bin for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_clear_shelves for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bury_tape for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_must_go for Used up (it acts only when a card is used up, which never happens in the fights the probe replays with it before they part from the plain fight); beast_final_round for Block (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_front_row for Block (it is a power that makes it later in the fight (at a turn's start, a door or a run-in), and the probe reads the card's own play alone); beast_clear_shelves for Block (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_gift_bag for Block (it acts only when a card is used up, which never happens in the fights the probe replays with it before they part from the plain fight); beast_tally_wall for Block (it acts only when a fight starts with a cell A Hundred Days shut, which never happens in the fights the probe replays with it before they part from the plain fight); beast_late_checkout for Block (it acts only when a door is held, which never happens in the fights the probe replays with it before they part from the plain fight)"
+      "evidence": "17 terms held to the engine: 41 fight states, every card at every tier, 6 fights replayed with each trophy; every maker seen listed, every listed card and trophy seen but those the reading says no probe reaches, each giving a status to whom and as its reading says; makers no probe reaches, as the reading says, for a person to read against their words: beast_final_round for Fright (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_bargain_bin for Fright (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for Fright (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bullhorn for Fright (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_chalk for Fright (its Fright lands with the card after a door, and the door already sets that Fright waiting, which parts the replayed fight from the plain one, after which the probe reads no more of it); beast_prop_box for Fright (it acts only when a card is aimed at a thing holding a status or a mark, which never happens in the fights the probe replays with it before they part from the plain fight); beast_blackout for Fright (it acts only when Creeped Out lands on a Spooked thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_seekers_lamp for Fright (it acts only when a card is aimed at a Jittery thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_prize for panic (its one Fright is its Loud 1, which makes panic only on what is already in the cage; it is aimed, so it is played only while a thing is loose, and the one probe state with anything in the cage has nothing loose); beast_final_round for panic (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_across_hall for panic (its one Fright is its Loud 1, which makes panic only on what is already in the cage; it is aimed, so it is played only while a thing is loose, and the one probe state with anything in the cage has nothing loose); beast_bargain_bin for panic (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for panic (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bullhorn for panic (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_prop_box for panic (it acts only when a card is aimed at a thing holding a status or a mark, which never happens in the fights the probe replays with it before they part from the plain fight); beast_blackout for panic (it acts only when Creeped Out lands on a Spooked thing, which never happens in the fights the probe replays with it before they part from the plain fight); beast_over_shoulder for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_final_round for push (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_bargain_bin for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for push (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_found_footage for push (it acts only when Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_poker_chip for bars (it acts only when a dare is taken, which never happens in the fights the probe replays with it before they part from the plain fight); beast_whistle for bars (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_pleaser for Hype (it acts only when a dare is taken, which never happens in the fights the probe replays with it before they part from the plain fight); beast_warehouse for big noise (it uses up the hand before its noise lands, the reader of the big noise the probe holds there with it, and the big noise counts only while a card in the hand reads it); beast_bullhorn for big noise (it acts only when a card of Loud 3 or more is played, which never happens in the fights the probe replays with it before they part from the plain fight); beast_echo_chamber for big noise (it acts only when a turn ends with a big noise to carry, which never happens in the fights the probe replays with it before they part from the plain fight); beast_feedback_loop for big noise (it acts only when a turn ends with a big noise to carry, which never happens in the fights the probe replays with it before they part from the plain fight); beast_nightmare_fuel for Creeped Out (it is a power that makes it later in the fight (at a turn's start, a door or a run-in), and the probe reads the card's own play alone); beast_bedtime for Creeped Out (it acts only when a card gives a thing Creeped Out, which never happens in the fights the probe replays with it before they part from the plain fight); beast_found_footage for Creeped Out (it acts only when Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_name_tags for Special Guest (it acts only when Everybody Back In frightens a thing into the cage, which never happens in the fights the probe replays with it before they part from the plain fight); beast_give_away for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bargain_bin for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_clear_shelves for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_bury_tape for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_triple_dog for Used up (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_must_go for Used up (it acts only when a card is used up, which never happens in the fights the probe replays with it before they part from the plain fight); beast_final_round for Block (it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read); beast_front_row for Block (it is a power that makes it later in the fight (at a turn's start, a door or a run-in), and the probe reads the card's own play alone); beast_clear_shelves for Block (it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice); beast_gift_bag for Block (it acts only when a card is used up, which never happens in the fights the probe replays with it before they part from the plain fight); beast_tally_wall for Block (it acts only when a fight starts with a cell A Hundred Days shut, which never happens in the fights the probe replays with it before they part from the plain fight); beast_late_checkout for Block (it acts only when a door is held, which never happens in the fights the probe replays with it before they part from the plain fight)"
     },
     {
       "check": "wiki.term-unused",
@@ -299,15 +301,42 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "19b7478934516bba",
+        "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "d70b9a739a223127",
-        "commit": "32f86a1e6fd1",
-        "load": 5.87
+        "commit": "e93a0b159334",
+        "load": 4.78
       },
       "faults": [],
       "evidence": "36 terms read against every card at every tier, trophy, foe, status, rule and term line; each is said"
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "79036ad0c5292e06",
+        "contentHash": "d70b9a739a223127",
+        "commit": "e93a0b159334",
+        "load": 4.78
+      },
+      "faults": [
+        {
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL story check tests (23.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (47.6 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (112.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL art check tests (293.4 s): Test Files 1 failed | 6 passed (7); Tests 79 passed | 20 skipped (99) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/W1.pnpm-game.log)",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "run.stage-end"
+  ]
 }
