@@ -12,6 +12,8 @@
 // read from the pack. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/after.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyUid, EventLog, GameEvent, GameState, LogEntry, RelicId } from "../../../../packages/core/src/index.ts";
 import { cloneState, createCard, createLog, encSim, endTurnThroughEnemyTurn, giveRelic, step as coreStep } from "../../../../packages/core/src/index.ts";
@@ -20,12 +22,22 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { fallKeepsakes } from "../../mechanics/fall/data.ts";
-import { keywordOf } from "../../mechanics/fall/floor.ts";
+import { keywordOf, theHunter } from "../../mechanics/fall/floor.ts";
+import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { isAfterField } from "../facts.tsx";
+import { Fight } from "../fight.tsx";
+import client from "../index.tsx";
 import { fallOf } from "../../mechanics/state.ts";
 import type { Keyword } from "../../mechanics/types.ts";
 import { payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import type { After, FallPayload, PgState } from "../shape.tsx";
+import type { After, FallPayload, PgState, Shape } from "../shape.tsx";
+import { VALUE } from "../shape.tsx";
 import type { BySource } from "../turn.tsx";
 import { afterOf, orderOf, outcomeOf, played, problemIn, quiet, withOrder } from "../turn.tsx";
 
@@ -232,4 +244,70 @@ describe("the numbers on the board before END TURN", () => {
     expect(unknown).toBeLessThan(held / 5);
     expect(drewDiffers).toBe(0);
   });
+
+  it("are drawn on the board as the preview says them, each on its figure, at a desk's size and a phone's", () => {
+    // Each mark's number (`data-value-of`, facts.tsx `isAfterField`) against `Outcome.after`, the drafts of a sample of
+    // the positions set as the page sets them; a mark is drawn where the preview has its number and nowhere else.
+    let marks = 0;
+    for (const s of turns.filter((_, i) => i % 25 === 0)) {
+      for (const d of draftsAt(s).slice(0, 4)) {
+        const at: PgState = { ...s, draft: d };
+        const a = outcomeOf(at.inner, d)!.after;
+        for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+          const drawn = valuesIn(pageOf(at, box));
+          const want = new Map<string, string>();
+          const ends = a.hp === 0;
+          for (const [id, f] of Object.entries(a.followers)) {
+            if (f.strike !== null) want.set(VALUE.strikes(Number(id)), String(f.strike.n));
+            if (f.eats > 0) want.set(VALUE.eats(Number(id)), `+${f.eats}`);
+            if (f.dies === null && f.takes > 0 && !ends) want.set(VALUE.takes(Number(id)), `−${f.takes}`);
+          }
+          const hunter = theHunter(quiet(at.inner)) as number | null;
+          for (const [uid, f] of Object.entries(a.foes)) {
+            if (f.dies !== null || ends) continue;
+            if (Number(uid) === hunter) {
+              if (f.loses > 0) want.set(VALUE.foeAfter(Number(uid)), `→${f.hp}`);
+            } else {
+              if (f.loses > 0) want.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
+              if (f.eats > 0) want.set(VALUE.foeEats(Number(uid)), `+${f.eats}`);
+            }
+          }
+          for (const h of a.hunt) if (h.hits > 0 && !ends) want.set(VALUE.reaches(h.foe), h.reaches > 0 ? `−${h.reaches}` : "0");
+          if (!ends && (a.hp !== at.inner.run.hp || a.unknown.hidden || a.unknown.drew)) want.set(VALUE.hpAfter, `→${a.hp}`);
+          const fallNow = fallOf(quiet(at.inner))?.fall ?? 0;
+          if (!ends && a.fall !== fallNow) want.set(VALUE.fallAfter, `→${a.fall}`);
+          expect(drawn, `${payloadText(d)} at ${box.size.w}x${box.size.h}`).toEqual(want);
+          marks += want.size;
+        }
+      }
+    }
+    expect(marks).toBeGreaterThan(100);
+  });
 });
+
+function storeOf(s: PgState): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  store.settleNow();
+  return store;
+}
+
+function boxOf(w: number, h: number, form: "desk" | "phone"): DesignBox {
+  const b = boxFor({ w, h }, form);
+  if (!b.ok) throw new Error(`no ${form} box at ${w} by ${h}`);
+  return b.box;
+}
+
+function pageOf(s: PgState, box: DesignBox): string {
+  const store = storeOf(s);
+  const m = store.getSnapshot().model;
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+}
+
+/** The board's forecast numbers a page draws, by field. */
+function valuesIn(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const x of html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)</g)) if (isAfterField(x[1]!)) out.set(x[1]!, x[2]!.replace(/&#x27;/g, "'"));
+  return out;
+}

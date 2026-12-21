@@ -36,7 +36,7 @@ import { game } from "../content/index.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
-import { AfterMarks, foeLine, followerLine, heroLine, reachLine, withLine } from "./after.tsx";
+import { AfterMarks, fallLine, foeLine, followerLine, heroLine, reachLine, withLine } from "./after.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -344,7 +344,6 @@ function FollowerPlate(props: { readonly f: FollowerView; readonly order: OrderC
       </span>
       {f.damage > 0 && <span style={{ color: "var(--hot)" }}>−{f.damage}</span>}
       {props.order !== null && <Glyph name={ORDER[props.order.kind].glyph} size={Math.round(18 * u)} />}
-      {props.dies && <Glyph name="dies" size={Math.round(18 * u)} />}
       {phone ? followerChips(f).map((c) => <Glyph key={c.glyph} name={c.glyph} size={16} />) : <StatusRow figure={FIG.follower(f.id)} statuses={followerChips(f)} u={u * 0.8} />}
     </div>
   );
@@ -1180,7 +1179,7 @@ export function Fight(props: Props) {
   const exhausted = enc.exhausted.length;
   const heroRect = l.plates.hero;
   const heroBare = heroPlate(o, enc, v);
-  const heroP = after === null ? heroBare : { ...heroBare, tip: withLine(heroBare.tip ?? `Health ${heroBare.hp} of ${heroBare.maxHp}.`, heroLine(after, o.run.hp)) };
+  const heroP = after === null ? heroBare : { ...heroBare, tip: withLine(heroBare.tip ?? `Health ${heroBare.hp} of ${heroBare.maxHp}.`, heroLine(after, o.run.hp, t?.ink.on === true && ink !== null ? ink.next.health : 0)) };
   // The piles and the hand's limit, each with its own mark: in the band's left column on a desk; in the run bar's middle
   // on a phone, each a tap's size (the slice's fixer, 2026-12-20: in the rail each was under a tap, LN4011).
   const pileSize = phone ? 16 : 20;
@@ -1229,7 +1228,7 @@ export function Fight(props: Props) {
         const uid = e.uid as number;
         const p = foeAt(uid);
         const bare = foePlate(e, v);
-        const plate = after === null ? bare : { ...bare, tip: withLine(bare.tip ?? `Health ${bare.hp} of ${bare.maxHp}.`, foeLine(after, uid, isHunter(e))) };
+        const plate = after === null ? bare : { ...bare, tip: withLine(withLine(bare.tip ?? `Health ${bare.hp} of ${bare.maxHp}.`, reachLine(after, uid, (id) => fall.followers.find((f) => f.id === id)?.name ?? "A follower")), foeLine(after, uid, isHunter(e))) };
         const plateRect = foePlateRect(uid);
         // A card dropped on this foe lands on its drawing (its body as the stage fits it) or on its plate, never on the
         // room between, where another foe's plate may stand in a crowd; while a card that can go to it is held, its
@@ -1302,7 +1301,7 @@ export function Fight(props: Props) {
         return <Ring t={t} f={f} feet={p.feet} height={Math.max(tap, p.height)} stage={l.stage} size={tap} />;
       })()}
       {/* The fall: what the hunt leaves on the floor, eaten by a follower dragged onto it. Its box is the anchor of its words. */}
-      <FallBox fall={fall} rect={l.fall} size={big} through={aimFree !== null} />
+      <FallBox fall={fall} rect={l.fall} size={big} through={aimFree !== null} ahead={after === null ? null : fallLine(after, fall.fall)} />
       {fall.rivalSources !== null && <Count glyph="source" n={fall.rivalSources} title="The rival's sources" line={`What it can pay each turn.${fall.rivalHand === null ? "" : ` Its hand: ${fall.rivalHand.join(", ")}.`}`} size={big * 0.7} style={{ position: "absolute", left: l.stage.x + l.stage.w - 70, top: l.stage.y + 6, ...CHIP, padding: "2px 6px" }} />}
       {fall.dealtAgain && v?.encounter?.turn === 1 && <Captions by={{ words: "screen" }} lines={[{ by: null, text: "Dealt again" }]} style={phone ? { position: "absolute", left: cornerRect(l, phone).x, top: cornerRect(l, phone).y + cornerRect(l, phone).h + 4 } : { position: "absolute", left: cornerRect(l, phone).x + cornerRect(l, phone).w + 12, top: l.stage.y + 8 }} />}
       {after !== null && (
@@ -1311,12 +1310,10 @@ export function Fight(props: Props) {
           hpNow={o.run.hp}
           fallNow={fall.fall}
           at={{
-            hero: heroRect,
+            // On a phone a figure's statuses stand over its plate (`PhoneStatuses`): its marks stand over them.
+            hero: { plate: heroRect, lift: phone && heroP.statuses.length > 0 ? 22 : 0 },
             followers: fall.followers.map((f) => ({ id: f.id, plate: followerPlateRect(f, followerAt(f)) })),
-            foes: foes.map((e) => {
-              const r = rows.get(e.uid as number);
-              return { uid: e.uid as number, hunter: isHunter(e), plate: foePlateRect(e.uid as number), intent: r === undefined ? null : { x: r.cx - 28, y: r.bottom - (phone ? PHONE.tap : 34), w: 56, h: phone ? PHONE.tap : 34 } };
-            }),
+            foes: foes.map((e) => ({ uid: e.uid as number, hunter: isHunter(e), plate: foePlateRect(e.uid as number), lift: phone && foePlate(e, v).statuses.length > 0 ? 22 : 0 })),
             fall: l.fall,
           }}
         />
@@ -1482,9 +1479,9 @@ function PhoneStatuses(props: { readonly figure: string; readonly chips: readonl
  * phone. `through`: a card with no foe is held, so a press on the box is a press on the stage under it, which plays the
  * card (the slice's p1 fixer, 2026-12-20: on a phone a tap on the stage's middle opened the fall's words and laid nothing).
  */
-function FallBox(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; readonly through: boolean }) {
+function FallBox(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; readonly through: boolean; readonly ahead?: string | null }) {
   const { fall } = props;
-  const tip = useTip({ title: "The fall", line: `${fall.fall} food on the floor. A follower dragged here eats from it.${fall.putDown > 0 ? ` ${fall.putDown} put down this turn.` : ""}` }, { page: THING.term(TERM.fall) });
+  const tip = useTip({ title: "The fall", line: withLine(`${fall.fall} food on the floor. A follower dragged here eats from it.${fall.putDown > 0 ? ` ${fall.putDown} put down this turn.` : ""}`, props.ahead ?? null) }, { page: THING.term(TERM.fall) });
   return (
     <div {...tip} data-zone={ZONE.fall} data-drop={DROP.fall} role="img" aria-label={`The fall: ${fall.fall} food`} className="display" style={{ ...at(props.rect), ...CHIP, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", fontSize: props.size, lineHeight: 1, ...(props.through ? { pointerEvents: "none" } : {}) }}>
       <Glyph name="fall" size={Math.round(props.size * 1.15)} />

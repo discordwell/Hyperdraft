@@ -234,10 +234,10 @@ describe("UNDO on the page", () => {
         // Off the stage, beside the turn's controls: in the band on a desk, in the rail on a phone.
         expect(u.box.y, at).toBeGreaterThanOrEqual(form === "desk" ? l.bandTop : l.outcome.y);
         if (form === "desk") {
-          // At the hand's right end, against the column of END TURN, its foot level with END TURN's.
+          // Over END TURN, its right edge END TURN's, beside the hand.
+          expect(u.box.x + u.box.w, `${at}: over END TURN`).toBe(l.endTurn.x + l.endTurn.w);
+          expect(l.endTurn.y - (u.box.y + u.box.h), `${at}: just over END TURN`).toBeLessThan(40);
           expect(u.box.x, `${at}: right of the hand`).toBeGreaterThanOrEqual(l.hand.x + l.hand.w);
-          expect(l.sources.x - (u.box.x + u.box.w), `${at}: by the column of END TURN`).toBeLessThanOrEqual(12);
-          expect(u.box.y + u.box.h, `${at}: its foot`).toBe(l.endTurn.y + l.endTurn.h);
         } else {
           expect(u.box.x, at).toBeGreaterThanOrEqual(l.stage.x + l.stage.w);
           expect(l.ink.y - (u.box.y + u.box.h), `${at}: over the ink`).toBeLessThan(12);

@@ -552,9 +552,8 @@ export type FightLayout = {
   readonly ink: Rect;
   readonly bite: Rect;
   /**
-   * UNDO, where the turn is planned: on a desk between the hand and the column of END TURN, its foot level with END
-   * TURN's; on a phone in the rail over the ink and the Bite (the owner, 2026-12-21: he never found the undo at the
-   * stage's corner).
+   * UNDO, where the turn is planned: on a desk over END TURN, at the outcome strip's right end; on a phone in the rail
+   * over the ink and the Bite (the owner, 2026-12-21: he never found the undo at the stage's corner).
    */
   readonly undo: Rect;
   /** Where the outcome's strip stands before END TURN (3.2 step 5): clear of the hand and of every figure's plate. */

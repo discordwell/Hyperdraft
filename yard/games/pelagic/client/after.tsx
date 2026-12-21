@@ -4,10 +4,11 @@
 // run of the turn) is drawn on the figure it is about, as small marks along the top of its plate:
 // - a follower: at the left its strike as it lands (the strike's mark and the number, on the kin that blocks it or the
 //   hunter), at the right what it eats (+n), what it takes (-n) or that it dies;
-// - a kin: what it loses (-n) or that it dies, and what it eats in the hunt's turn (+n, a bite is +1/+1);
-// - the hunter: its health after (the arrow and the number), or that it dies;
+// - a foe: at the left what its strikes in the hunt's turn land on Maren (the health mark and -n), at the right a kin's
+//   loss (-n) or death and what it eats (+n, a bite is +1/+1), the hunter's health after (the arrow and the number);
 // - Maren: her health after the hunt's turn, or that she falls; the dark mark where the hunt may do more than it says;
-// - the fall: what is left in it; a shown strike: what reaches Maren from it, on its guard chip.
+// - the fall: what is left in it.
+// So every plate says the same way round: what the figure does at the left, what is done to it at the right.
 // The marks take no press: the figure's plate or anchor under them carries the words (`*Line`), by hover, a tap or a hold.
 // Where she falls in the hunt's turn the run ends there: only the turn's end is drawn, and her fall.
 
@@ -44,16 +45,20 @@ function Mark(props: { readonly m: AfterMark; readonly h: number }) {
   );
 }
 
-/** A row of marks along the top of `rect` (a plate, the fall's box, a chip): `left` from its left end, `right` to its right. */
-export function MarksOn(props: { readonly rect: Rect; readonly left?: readonly AfterMark[]; readonly right?: readonly AfterMark[]; readonly of: string; readonly below?: boolean }) {
+/**
+ * A row of marks along the top of `rect` (a plate), or along its foot (`foot`: the fall's box, whose top the intents'
+ * guard chips may reach on a phone): `left` from its left end, `right` to its right. `lift`: how much higher it stands,
+ * over a phone's status row on top of a plate (fight.tsx `PhoneStatuses`).
+ */
+export function MarksOn(props: { readonly rect: Rect; readonly left?: readonly AfterMark[]; readonly right?: readonly AfterMark[]; readonly of: string; readonly foot?: boolean; readonly lift?: number }) {
   const phone = useForm() === "phone";
   const h = phone ? 18 : 20;
   const left = props.left ?? [];
   const right = props.right ?? [];
   if (left.length === 0 && right.length === 0) return null;
   const row = (ms: readonly AfterMark[]): ReactNode => ms.map((m) => <Mark key={m.key} m={m} h={h} />);
-  // Straddling the top edge (or the foot, `below`), never wider than what it stands on, taking no press.
-  const top = props.below === true ? props.rect.y + props.rect.h - Math.round(h / 2) : props.rect.y - Math.round(h * 0.7);
+  // Straddling the edge, as wide as what it stands on and a little more, taking no press.
+  const top = (props.foot === true ? props.rect.y + props.rect.h - Math.round(h * 0.3) : props.rect.y - Math.round(h * 0.7)) - (props.lift ?? 0);
   return (
     <div data-after-of={props.of} aria-hidden="true" style={{ position: "absolute", left: props.rect.x - 4, top, width: props.rect.w + 8, height: h, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: 12 }}>
       <span style={{ display: "inline-flex", gap: 2 }}>{row(left)}</span>
@@ -134,12 +139,13 @@ export function heroMarks(a: After, hpNow: number): AfterMark[] {
   return [{ key: "after", tone: "after", text: `→${a.hp}`, field: VALUE.hpAfter, doubt }];
 }
 
-/** Maren's numbers in words, for her plate's tooltip. */
-export function heroLine(a: After, hpNow: number): string {
+/** Maren's numbers in words, for her plate's tooltip; `bill`, the ink's bill in health as her next turn starts (0: none). */
+export function heroLine(a: After, hpNow: number, bill: number): string {
   const doubt = doubtLine(a);
   if (falls(a)) return `If you end the turn now, the hunt's strikes take the last of your health.${doubt === null ? "" : ` ${doubt}`}`;
   const said = a.hp === hpNow ? "your health stays at" : "your health is";
-  return `If you end the turn now, after the hunt's turn ${said} ${a.hp}.${doubt === null ? "" : ` ${doubt}`}`;
+  const then = bill > 0 ? ` Then the ink's bill takes ${bill} as your next turn starts.` : "";
+  return `If you end the turn now, after the hunt's turn ${said} ${a.hp}.${then}${doubt === null ? "" : ` ${doubt}`}`;
 }
 
 /** The fall's mark: what is left in it as the hunt's turn ends. */
@@ -148,7 +154,13 @@ export function fallMarks(a: After, now: number): AfterMark[] {
   return [{ key: "after", tone: "after", text: `→${a.fall}`, field: VALUE.fallAfter }];
 }
 
-/** A shown strike's mark on its guard chip: what of the foe's strikes reaches Maren's health. */
+/** The fall's numbers in words, for its tooltip; null where END TURN leaves it as it is. */
+export function fallLine(a: After, now: number): string | null {
+  if (falls(a) || a.fall === now) return null;
+  return `If you end the turn now, ${a.fall} is left in it after the hunt's turn.`;
+}
+
+/** A foe's strikes' mark on its plate: what of them reaches Maren's health in the hunt's turn (0 where the guards stop all). */
 export function reachMarks(a: After, foe: number): AfterMark[] {
   const h = a.hunt.find((x) => x.foe === foe);
   if (h === undefined || h.hits === 0 || falls(a)) return [];
@@ -165,28 +177,27 @@ export function reachLine(a: After, foe: number, followerName: (id: number) => s
 
 // ---- the board's marks ---------------------------------------------------------------------------------------------------
 
-/** Where each figure's marks stand: its plate; a foe's strike's, under its intent's row. */
+/** Where each figure's marks stand: its plate, and the fall's box. */
 export type AfterPlaces = {
-  readonly hero: Rect;
+  readonly hero: { readonly plate: Rect; readonly lift: number };
   readonly followers: readonly { readonly id: number; readonly plate: Rect }[];
-  readonly foes: readonly { readonly uid: number; readonly hunter: boolean; readonly plate: Rect; readonly intent: Rect | null }[];
+  readonly foes: readonly { readonly uid: number; readonly hunter: boolean; readonly plate: Rect; readonly lift: number }[];
   readonly fall: Rect;
 };
 
-/** Every mark of `after` on the board: on each plate, on the fall, under each striking foe's intent. */
+/** Every mark of `after` on the board: on each plate and on the fall. */
 export function AfterMarks(props: { readonly after: After; readonly at: AfterPlaces; readonly hpNow: number; readonly fallNow: number }) {
   const { after: a, at: p } = props;
   return (
     <>
-      <MarksOn of="hero" rect={p.hero} right={heroMarks(a, props.hpNow)} />
+      <MarksOn of="hero" rect={p.hero.plate} lift={p.hero.lift} right={heroMarks(a, props.hpNow)} />
       {p.followers.map((f) => (
         <MarksOn key={`f${f.id}`} of={`f${f.id}`} rect={f.plate} {...followerMarks(a, f.id)} />
       ))}
       {p.foes.map((e) => (
-        <MarksOn key={`e${e.uid}`} of={`e${e.uid}`} rect={e.plate} right={foeMarks(a, e.uid, e.hunter)} />
+        <MarksOn key={`e${e.uid}`} of={`e${e.uid}`} rect={e.plate} lift={e.lift} left={reachMarks(a, e.uid)} right={foeMarks(a, e.uid, e.hunter)} />
       ))}
-      {p.foes.map((e) => (e.intent === null ? null : <MarksOn key={`r${e.uid}`} of={`reach:${e.uid}`} rect={e.intent} right={reachMarks(a, e.uid)} below />))}
-      <MarksOn of="fall" rect={p.fall} right={fallMarks(a, props.fallNow)} />
+      <MarksOn of="fall" rect={p.fall} foot right={fallMarks(a, props.fallNow)} />
     </>
   );
 }
