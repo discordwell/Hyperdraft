@@ -429,9 +429,239 @@ function oldMan(kit: Kit) {
   }
 }
 
+// SCP-914, the Clockworks. Each tick travels through three gears and the overhead belt.
+// The selector whips to Rough and the intake flies open. A blow skips a tooth on the little pinion.
+function clockworks(kit: Kit) {
+  const { body, joint, move } = kit;
+  kit.turn(.105);
+  const copper = coat(0xbe5932, .32, .13), bronze = coat(0x733729, .29, .09);
+  const gold = coat(0xffce63, .32, .19), enamel = 0x15505a, black = 0x1b1728;
+  const amber = coat(0xff9232, .07, .74), red = coat(0xf72c20, .17, .26);
+  function disc(part: Piece, color: number, x: number, y: number, z: number, r: number, d: number, n = 24) {
+    part.shape(color, new THREE.CylinderGeometry(r, r, d, n).rotateX(PI / 2), x, y, z);
+  }
+  // The only painted parts are the lettering plates. Keep their geometry in the headless cast too.
+  function plate(part: Piece, geometry: THREE.BufferGeometry, x: number, y: number, z: number,
+    height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+    const material = new THREE.MeshBasicMaterial({ color: cream });
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffedbf';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#271421';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        draw(ctx);
+        material.color.setHex(0xffffff);
+        material.map = new THREE.CanvasTexture(canvas);
+        material.map.colorSpace = THREE.SRGBColorSpace;
+      }
+    }
+    const lettering = new THREE.Mesh(geometry, material);
+    lettering.position.set(x, y, z);
+    part.add(lettering);
+  }
+  // All pitch radii use the same module. The rim steps through root, flank, tip and back,
+  // with a small bevel on the forward edges to pick up the stage light.
+  const pitchRadiusPerTooth = 1.18;
+  function wheel(x: number, y: number, teeth: number, color: number) {
+    const gear = joint(body, x, y, 2), r = pitchRadiusPerTooth * teeth;
+    const points = [], indices = [];
+    const profile = [[-.5, -2.56], [-.30, -2.56], [-.24, .1], [-.115, 2.15],
+      [.115, 2.15], [.24, .1], [.30, -2.56]] as const;
+    for (let tooth = 0; tooth < teeth; tooth++) {
+      for (const [offset, depth] of profile) {
+        const a = 2 * PI * (tooth + offset) / teeth, edge = r + depth, inside = r - 5.5;
+        const k = points.length / 3, next = (k + 6) % (teeth * profile.length * 6);
+        for (const [rad, z] of [[inside, -2], [edge, -2], [edge, 1.48], [edge - .56, 2.2],
+          [inside + .42, 2.2], [inside, 1.6]] as const) points.push(cos(a) * rad, sin(a) * rad, z);
+        for (let i = 0; i < 6; i++) {
+          const j = (i + 1) % 6;
+          indices.push(k + i, next + i, k + j, k + j, next + i, next + j);
+        }
+      }
+    }
+    const rim = new THREE.BufferGeometry();
+    rim.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    rim.setIndex(indices);
+    rim.computeVertexNormals();
+    gear.shape(color, rim, 0, 0, 0);
+    const count = teeth === 20 ? 6 : 4;
+    for (let i = 0; i < count; i++) {
+      const a = 2 * PI * i / count;
+      gear.shape(color, new THREE.BoxGeometry(r - 5, 3.1, 3.6), cos(a) * (r - 5) / 2, sin(a) * (r - 5) / 2, 0, a);
+    }
+    gear.shape(bronze, new THREE.TorusGeometry(r - 4.1, .56, 5, 48), 0, 0, 2.16);
+    disc(gear, bronze, 0, 0, 0, 5.8, 6);
+    disc(gear, gold, 0, 0, 3, 4.2, 3, 8);
+    disc(gear, black, 0, 0, 5, 2.5, 2, 6);
+    if (teeth === 20) {
+      gear.ring(antique, 0, 0, 1.9, 9, .91);
+      for (let i = 0; i < 6; i++) {
+        const a = PI * i / 3;
+        gear.ball(gold, 15.8 * cos(a), 15.8 * sin(a), 1.65, 1.17);
+      }
+    }
+    body.cord(bronze, 3.2, [x, y, 1], [x, y, -9], [x, 0, -9]);
+    body.shape(copper, turn([0, 6], [5.2, 6], [5.2, 17], [4.5, 19], [0, 19]), x, 0, -9);
+    return gear;
+  }
+  const main = wheel(-15, 42, 20, brass);
+  const leftAngle = PI + .39, rightAngle = -.215;
+  function driven(teeth: number, angle: number) {
+    const distance = (20 + teeth) * pitchRadiusPerTooth;
+    return wheel(main.position.x + distance * cos(angle), main.position.y + distance * sin(angle), teeth, gold);
+  }
+  body.cord(bronze, 2.25, [-47, 29, -7], [-15, 42, -7], [25, 34, -7]);
+  const small = driven(10, leftAngle), drive = driven(14, rightAngle);
+  const pulley = joint(body, 49, 43, 2);
+  const dx = pulley.position.x - drive.position.x, dy = pulley.position.y - drive.position.y;
+  const slope = Math.atan2(dy, dx);
+  for (const hub of [drive, pulley]) {
+    disc(hub, bronze, 0, 0, 5.5, 7.3, 3.8);
+    disc(hub, copper, 0, 0, 7.7, 6.1, 1.4);
+    disc(hub, brass, 0, 0, 9, 3.6, 2, 6);
+    hub.ball(black, 1.5, 0, 10, 1);
+    body.shape(black, new THREE.TorusGeometry(7.4, 1.34, 7, 20, PI),
+      hub.position.x, hub.position.y, 8, slope + (hub === drive ? .5 : -.5) * PI);
+  }
+  for (const s of sides) {
+    const x = -s * 7.4 * sin(slope), y = s * 7.4 * cos(slope);
+    body.cord(black, 1.34, [drive.position.x + x, drive.position.y + y, 8], [49 + x, 43 + y, 8]);
+  }
+  body.cord(bronze, 3.3, [49, 43, 5], [49, 43, -3], [49, 4, -3]);
+  const wire: Point[] = [];
+  for (let i = 0; i <= 60; i++) wire.push([49 + 6 * cos(i * PI / 6), 11 + i * .44, -3 + 6 * sin(i * PI / 6)]);
+  body.cord(copper, 1.48, ...wire);
+  // Paired steam chests. Wisps expand, drift and fade out below the crown of the main wheel.
+  for (const s of sides) {
+    const x = s < 0 ? -55 : 36, top = s < 0 ? 42 : 46;
+    body.shape(bronze, turn([0, 5], [4.6, 5], [4.6, top], [0, top]), x, 0, -9);
+    body.shape(copper, turn([0, -7], [5.6, -7], [5.6, -4], [6.8, -3], [6.8, 1], [0, 1]), x, top, -9);
+    body.ring(brass, x, top, -9, 6.5, .86, PI / 2);
+    for (let i = 0; i < 4; i++) {
+      const puff = joint(body);
+      const fog = new THREE.MeshStandardMaterial({ color: 0xd7f8fc, transparent: true, depthWrite: false });
+      puff.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fog));
+      move((t, a) => {
+        const age = (i * .25 + .56 * t + .14 * s + 1 + a * .91) % 1;
+        puff.position.set(x + age * (sin(7 * age + t) * 6 + 8 * s * a), top + age * (18 + 11 * a), -9);
+        const size = 2 + age * (6 + 5 * a);
+        puff.scale.set(size, size * 1.23, size);
+        fog.opacity = (1 - age ** 2) * (.55 + .38 * a);
+      });
+    }
+  }
+  body.box(bronze, 0, -25, -4, 116, 50, 20);
+  body.box(copper, 0, -21, 4, 60, 61, 17);
+  body.box(bronze, 0, -50, 0, 124, 7, 34);
+  body.box(brass, 0, -47, 0, 126, 3, 36);
+  const intake = joint(body, -57.3, -23, 17);
+  intake.box(black, 13.3, 0, -.5, 21, 39, 2);
+  for (const y of [-14, 14]) intake.box(antique, 13.3, y, -1.7, 18, 2.4, 2.3);
+  intake.ring(antique, 13.3, 8, -2, 5.8, 1.24);
+  for (const s of sides) {
+    const x = s * 44;
+    body.cord(antique, 2.5, [x, 4, -6], [s * 35, 17, -6], [s * 26, 18, -6], [s * 19, 7, -6]);
+    body.box(black, x, -54, 0, 35, 6, 32);
+    body.box(copper, x, -50, 0, 37, 4.7, 38);
+    body.box(bronze, x, -19, 0, 34, 60, 32);
+    body.box(black, x, -23, 14, 28, 49, 4);
+    for (const side of sides) {
+      body.shape(copper, turn([0, -24], [3.9, -24], [3.9, -20], [2.9, -19], [2.9, 18], [4, 19],
+        [4, 23], [0, 23]), x + side * 14.6, -23, 14);
+    }
+    if (s < 0) {
+      for (let i = 0; i < 5; i++) body.box(amber, x + i * 4 - 8, -23, 16, 1.7, 38, 1);
+      for (const y of [-39, -7]) body.box(antique, x, y, 16.5, 22, 1.5, 1.2);
+    }
+    body.box(brass, x, 5, 0, 36, 13, 38);
+    body.box(antique, x, 11.6, 0, 34, 3.5, 35);
+    body.box(black, x, 5, 19, 31, 10.4, 2);
+    const title = s < 0 ? 'INTAKE' : 'OUTPUT';
+    plate(body, new THREE.PlaneGeometry(28, 7.7), x, 5, 20.1, 136, ctx => {
+      ctx.font = '900 121px sans-serif';
+      ctx.fillText(title, 256, 75, 482);
+    });
+    const door = s < 0 ? joint(intake, 13.3) : joint(body, x, -23, 17);
+    door.box(enamel, 0, 0, 1.8, 24, 45, 4);
+    door.box(black, 0, -5, 3.9, 19, 29, 1.4);
+    door.box(enamel, 0, -5, 4.5, 16, 27, 1.4);
+    disc(door, bronze, 0, 8, 5, 10, 3);
+    disc(door, black, 0, 8, 7, 8, 2);
+    door.ring(brass, 0, 8, 8, 8.4, 1.25);
+    disc(door, s < 0 ? amber : pool, 0, 8, 8.2, 5.6, .8);
+    for (const bar of [-2.3, 2.3]) door.box(black, bar, 8, 9, 1.65, 13, 1.8);
+    for (let i = 0; i < 3; i++) door.box(black, 0, -9 - i * 3.5, 5.4, 13, 1.7, 1.3);
+    door.ball(brass, -s * 7.2, -4.4, 6.2, 2.3);
+    for (const y of [-15, 15]) door.box(brass, s * 11.6, y, 3, 3.8, 7.5, 4.8);
+  }
+  disc(body, bronze, 0, -14, 13, 29.5, 10, 48);
+  body.ring(brass, 0, -14, 18.5, 26.7, 2.4);
+  const step = .72;
+  plate(body, new THREE.CircleGeometry(25, 64), 0, -14, 19.3, 512, ctx => {
+    ctx.translate(256, 256);
+    ctx.strokeStyle = '#9c5540';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 239, 0, 2 * PI);
+    ctx.stroke();
+    for (const [i, word] of ['Rough', 'Coarse', '1:1', 'Fine', 'Very Fine'].entries()) {
+      ctx.save();
+      ctx.rotate((i - 2) * step);
+      ctx.fillStyle = i === 0 ? '#971f0e' : '#25161d';
+      ctx.font = '900 47px sans-serif';
+      ctx.fillText(word, 0, -203, 139);
+      ctx.fillRect(-6, -169, 12, 32);
+      ctx.restore();
+    }
+    for (let i = -10; i <= 10; i++) {
+      ctx.save();
+      ctx.rotate(i * step / 5);
+      ctx.fillRect(-2.4, -169, 4.8, 14);
+      ctx.restore();
+    }
+  });
+  const knob = joint(body, 0, -14, 21);
+  knob.box(red, 0, 8, .6, 4.6, 13, 3);
+  knob.shape(red, new THREE.ConeGeometry(5.7, 7.8, 4), 0, 13.3, 1);
+  disc(knob, bronze, 0, 0, 2, 10.3, 5);
+  disc(knob, brass, 0, 0, 5, 9.3, 6, 16);
+  disc(knob, black, 0, 0, 8, 7.3, 4);
+  knob.box(gold, 0, 0, 11, 4.4, 13.6, 4.2);
+  const key = joint(body, 0, -31.8, 21);
+  key.scale.setScalar(.73);
+  disc(body, bronze, 0, -31.8, 20, 4.1, 1.6);
+  disc(body, black, 0, -31.8, 21, 3.1, 1.6);
+  disc(key, antique, 0, 0, 3, 1.55, 7);
+  for (const s of sides) key.ring(antique, s * 4.2, 0, 6, 4, 1.3);
+  for (const x of [-21, 21]) disc(body, gold, x, -40, 13, 2.66, 2.8, 6);
+  move((t, a, h) => {
+    const beat = t * 2, tick = Math.floor(beat) + Math.min(1, (beat % 1) * 4);
+    const travel = 2 * PI * (tick * .5 + a * a * 10);
+    main.rotation.z = -travel / 20;
+    key.rotation.z = .25 + travel / 8;
+    const slip = Math.min(1, Math.max(0, (h - .28) / .44));
+    // The two contact angles add up to half a tooth, whatever the time or lunge.
+    small.rotation.z = leftAngle + PI + (20 * leftAngle + travel - PI + slip * PI * 2) / 10;
+    small.position.z = 2 + 7 * sin(PI * h);
+    drive.rotation.z = rightAngle + PI + (20 * rightAngle + travel - PI) / 14;
+    pulley.rotation.z = drive.rotation.z;
+    const select = Math.min(1, a * 1.55);
+    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select;
+    intake.rotation.y = -2.65 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
+    body.rotation.z += .066 * a ** 3 - .01 * sin(t * 12);
+  });
+}
+
 /** By kind, the key behind `enemy/` and `beast_`. */
 export const ACT_TWO_ELITES: Readonly<Record<string, Build>> = {
   a2_scp_049: doctor,
   a2_patient: patient,
   a2_scp_106: oldMan,
+  a2_scp_914: clockworks,
 };

@@ -27,7 +27,6 @@ const ENEMIES = Object.keys(game.content.enemies);
  */
 const AWAITING_FIGURE: readonly string[] = [
   "beast_bear",
-  "beast_a2_scp_914",
   "beast_a3_scp_035",
 ];
 const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
