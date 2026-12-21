@@ -1,5 +1,5 @@
-// The run search's cost and choices, a run at a time on this thread: each run's end, its seconds, its fights and the
-// trials its route played, one JSON line a run.
+// The run search's cost and choices, a run at a time on this thread: each run's end, its seconds, its fights (and its
+// hard fights by act) and the trials its route played, one JSON line a run.
 //
 //   node packages/sim/bin/run-search.ts --game pelagic --hard --runs 1 [--from K] [any sim flag] [--decisions PATH]
 //
@@ -27,7 +27,8 @@ const rs = bot instanceof RunSearchBot ? bot : null;
 if (decisions !== null) writeFileSync(decisions, "");
 console.error(`# ${describeSpec(flags)}`);
 for (const seed of seedsOf(flags.pool, flags.runs, flags.from)) {
-  const row = playMeasuredRun(game, seed, bot, newStats(), {
+  const stats = newStats();
+  const row = playMeasuredRun(game, seed, bot, stats, {
     difficulty: flags.difficulty,
     cap: 20_000,
     tier0: "off",
@@ -43,6 +44,11 @@ for (const seed of seedsOf(flags.pool, flags.runs, flags.from)) {
           },
         }),
   });
-  const out = { seed, result: row.result, act: row.act, day: row.day, encounters: row.encounters, bossHp: row.bossHp, seconds: Number(row.seconds.toFixed(2)), botSeconds: Number(row.botSeconds.toFixed(2)), ...(rs === null ? {} : { route: { ...rs.tally } }) };
+  const hard: Record<number, number> = {};
+  for (const [c, e] of Object.entries(stats.encounters)) {
+    const def = game.content.cases[c as keyof typeof game.content.cases];
+    if (def?.tier === "elite") hard[def.act] = (hard[def.act] ?? 0) + e.played;
+  }
+  const out = { seed, result: row.result, act: row.act, day: row.day, encounters: row.encounters, hard, bossHp: row.bossHp, seconds: Number(row.seconds.toFixed(2)), botSeconds: Number(row.botSeconds.toFixed(2)), ...(rs === null ? {} : { route: { ...rs.tally } }) };
   console.log(JSON.stringify(out));
 }
