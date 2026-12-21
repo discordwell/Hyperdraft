@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 20 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | gating | 8 | fix | 2.8 h | its gate's measures: a job makes them before its checks read them |  | - Report written: `run/results/T5/r8/p0/fix.md`. Late notes at the final read: 239 rows, LN257..LN66 |
-| T7 | ready | 6 | look-fix |  |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
+| T5 | gating | 8 | fix | 3.2 h | its gate's measures: a job makes them before its checks read them |  | - Report written: `run/results/T5/r8/p0/fix.md`. Late notes at the final read: 239 rows, LN257..LN66 |
+| T7 | running | 6 | look-fix |  |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,10 +49,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 8) (process 27804, since 2026-12-21T10:42:53.546Z; its log jobs/T5/r8/gate/a737c8c36908.log)
-  job:T5: 3 of 8 chunks done; oldest running census (census, seed 0) for 31 min
+  job:T5: 3 of 8 chunks done; oldest running census (census, seed 0) for 54 min
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:census: 238 of 241 chunks done; oldest running census 238 (strongest:route:block:boardslide:dead, seeds 1000143 to 1000206) for 0 s
-      a chunk is stuck past 2 min (the fence over 238 finished chunks, Q3 44 s), and stopped past 15 min
+    discover:census: 241 of 244 chunks done; oldest running census 241 (strongest:card:five_forty, seeds 1000143 to 1000206) for 20 s
+      a chunk is stuck past 2 min (the fence over 241 finished chunks, Q3 44 s), and stopped past 15 min
 
 ## Measured gates
 

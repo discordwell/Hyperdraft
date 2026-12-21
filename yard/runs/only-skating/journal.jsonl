@@ -1452,3 +1452,4 @@
 {"at":"2026-12-21T12:56:00.969Z","key":"gate|T7|r5|regate3","event":"gate","stage":"T7","round":5,"blocking":[],"soft":["screen.phone-fits"],"bands":["art.screens"],"frozen":[],"verdicts":"verdicts/T7.json"}
 {"at":"2026-12-21T12:56:00.969Z","key":"round|T7|r6|regate3","event":"round","stage":"T7","round":6,"role":"look-fix","why":"the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom)"}
 {"at":"2026-12-21T12:56:00.969Z","key":"ready|T7|r6|p0","event":"ready","stage":"T7","round":6,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-21T13:19:08.310Z","key":"started|T7|r6|p0|wf_9d73f19e-a1c","event":"started","stage":"T7","round":6,"part":0,"work":"look-fix","run":"wf_9d73f19e-a1c"}
