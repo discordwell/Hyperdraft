@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:boss",
+ "game": "pelagic",
+ "at": "2026-12-21T05:21:10.218Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 26.526,
+ "chunks": {
+  "total": 7,
+  "played": 7,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 31.859170383000023,
+ "perChunk": {
+  "mean": 4.551310054714289,
+  "q1": 3.3947435909999912,
+  "median": 3.515961054000014,
+  "q3": 5.785476621499998,
+  "max": 7.502038120000012
+ }
+}

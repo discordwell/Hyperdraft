@@ -1,6 +1,6 @@
-# pelagic: waiting
+# pelagic: launches printed
 
-Play now: `pnpm yard play --game pelagic` serves the copy T7's end built at 0793ccfed5ea, of 2026-12-21, 23 minutes old; `pnpm yard play --game pelagic --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game pelagic` serves the copy T7's end built at 0793ccfed5ea, of 2026-12-21, 2 hours old; `pnpm yard play --game pelagic --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T7: art.screens: 56 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 45.6 of 250 agent-hours planned; 12 model runs (not planned); most: T7 24.5 of 8.9, T4 5.3 of 8.9, T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 99 rows; 84 taken, 15 placed, 0 open, 0 red.
+Late notes: 100 rows; 84 taken, 16 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -19,7 +19,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | done, passed | 1 | first |  |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Lane untouched; scratch copies restored clean. |
-| T5 | running | 1 | first | 25.7 h (over 3 h) |  |  |  |
+| T5 | ready | 1 | first |  |  |  |  |
 | T7 | done, listed | 2 | look-fix |  |  | carried page.says-true to A1, screen.phone-fits to G2, screen.phone-no-hover-only to G2, screen.phone-press-size to G2, art.screens to G1 | - 22:35 Report written: run/results/T7/r2/p0/looker-screen.md. Late notes re-read before finishing:  |
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | pending | 1 | first |  | needs T5 |  |  |
@@ -45,11 +45,6 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- T5's job (round 1) (process 2367439, since 2026-12-21T03:43:26.907Z; its log results/T5/r1/p0.job.log)
-  job:T5: 22 of 40 chunks done; FAILED: the harness's own processes held 7.3 cores against 4 slots for 20 minutes
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 

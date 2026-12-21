@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:tiers",
+ "game": "pelagic",
+ "at": "2026-12-21T04:38:40.793Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 237.871,
+ "chunks": {
+  "total": 1280,
+  "played": 1280,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 946.0108017810002,
+ "perChunk": {
+  "mean": 0.7390709388914064,
+  "q1": 0.436864647999997,
+  "median": 0.5737754404999942,
+  "q3": 0.7599434067500002,
+  "max": 4.275105519999983
+ }
+}

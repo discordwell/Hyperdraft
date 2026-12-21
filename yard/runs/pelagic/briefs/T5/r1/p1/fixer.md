@@ -62,7 +62,7 @@ The owner's theme for `pelagic`, in their words (`theme` in `run/run.json`):
 What the owner said with it is in the ledger and in `run/late-notes.md`, row by row, each with its mark; a stage's rows are listed below.
 
 Its folder is `yard/games/pelagic/`: the manifest `game.json` says where each part is, and `brief.md` what goes where. Its documents are in `docs/yard/pelagic/`.
-Its manifest does not name its wiki, story, client, trace yet. The stage that makes a part names it in `game.json` (the style stage its art run, kept style and references; the wiki stage its wiki), and a check that reads a part the game lacks fails until then.
+Its manifest does not name its wiki, story, trace yet. The stage that makes a part names it in `game.json` (the style stage its art run, kept style and references; the wiki stage its wiki), and a check that reads a part the game lacks fails until then.
 
 ## What the screen takes from this stage
 
@@ -152,7 +152,7 @@ The targets those checks read. Each number is in `yard/harness/targets.ts` and n
 
 ## Late notes at launch
 
-`LN2001`, `LN2002`, `LN2003`, `LN2004`, `LN2005`, `LN2006`, `LN2007`, `LN2008`, `LN2009`, `LN2010`, `LN2011`, `LN2012`, `LN2013`, `LN2019`, `LN2014`, `LN2015`, `LN2016`, `LN2017`, `LN2020`, `LN2018`, `LN2021`, `LN2022`, `LN2023`, `LN2024`, `LN2025`, `LN2026`, `LN2027`, `LN2028`, `LN2029`, `LN2030`, `LN2031`, `LN2032`, `LN2033`, `LN2034`, `LN2035`, `LN2036`, `LN2037`, `LN2038`, `LN2039`, `LN2040`, `LN2041`, `LN2042`, `LN2043`, `LN2044`, `LN2045`, `LN2046`, `LN2047`, `LN2048`, `LN2049`, `LN2050`, `LN2051`, `LN2052`, `LN2053`, `LN2054`, `LN2055`, `LN2056`, `LN2057`, `LN2058`, `LN2059`, `LN2060`, `LN2061`, `LN2062`, `LN2063`, `LN2064`, `LN2065`, `LN2066`, `LN2067`, `LN2068`, `LN2069`, `LN2070`, `LN2071`, `LN2072`, `LN2073`, `LN2074`, `LN2075`, `LN2076`, `LN2077`, `LN2078`, `LN2079`, `LN2080`, `LN2081`, `LN2082`, `LN2083`, `LN2084`, `LN2085`, `LN2086`, `LN2087`, `LN2088`, `LN2089`, `LN2090`, `LN2091` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN2001`, `LN2002`, `LN2003`, `LN2004`, `LN2005`, `LN2006`, `LN2007`, `LN2008`, `LN2009`, `LN2010`, `LN2011`, `LN2012`, `LN2013`, `LN2019`, `LN2014`, `LN2015`, `LN2016`, `LN2017`, `LN2020`, `LN2018`, `LN2021`, `LN2022`, `LN2023`, `LN2024`, `LN2025`, `LN2026`, `LN2027`, `LN2028`, `LN2029`, `LN2030`, `LN2031`, `LN2032`, `LN2033`, `LN2034`, `LN2035`, `LN2036`, `LN2037`, `LN2038`, `LN2039`, `LN2040`, `LN2041`, `LN2042`, `LN2043`, `LN2044`, `LN2045`, `LN2046`, `LN2047`, `LN2048`, `LN2049`, `LN2050`, `LN2051`, `LN2052`, `LN2053`, `LN2054`, `LN2055`, `LN2056`, `LN2057`, `LN2058`, `LN2059`, `LN2060`, `LN2061`, `LN2062`, `LN2063`, `LN2064`, `LN2065`, `LN2066`, `LN2067`, `LN2068`, `LN2069`, `LN2070`, `LN2071`, `LN2072`, `LN2073`, `LN2074`, `LN2075`, `LN2076`, `LN2077`, `LN2078`, `LN2079`, `LN2080`, `LN2081`, `LN2082`, `LN2083`, `LN2084`, `LN2085`, `LN2086`, `LN2087`, `LN2088`, `LN2089`, `LN2090`, `LN2091`, `LN2092`, `LN2093`, `LN2094`, `LN2095`, `LN2096`, `LN2097`, `LN2098`, `LN2099`, `LN2100` are in `run/late-notes.md` now. Read them, and every row added while you work.
 A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.
 
 ## Inputs
