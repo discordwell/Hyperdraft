@@ -14,9 +14,8 @@
 // The plants are laid on the judged game's own page, so a reader is calibrated on the client it will judge.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FactsSet, FrameFacts, Page } from "../checks/screen/facts.ts";
@@ -36,6 +35,7 @@ import { MOMENT_TAG, STRUCK_POSES } from "../../packages/shell/src/page.ts";
 import { frameKey } from "./frames.ts";
 import { lookDistance, lookIn, lookOf, sameLook } from "./look.ts";
 import type { Picture, Question, ReaderFrame } from "./types.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 type Browser = Awaited<ReturnType<typeof launch>>;
 type BrowserPage = Awaited<ReturnType<Browser["newPage"]>>;
@@ -180,7 +180,7 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
 /** Opens the camera on a game whose facts are `set`: its build in a browser, and the reference's. */
 export async function openCamera(opts: { readonly root: string; readonly gameId: string; readonly set: FactsSet; readonly reference?: string }): Promise<Camera> {
   const reference = opts.reference ?? REFERENCE;
-  const dir = mkdtempSync(join(tmpdir(), "yard-readers-"));
+  const dir = tempDir("yard-readers-");
   let n = 0;
   // YARD_READER_KEEP=<folder outside the repository>: a copy of each picture under a name that says what it is, for a
   // person to look at. The reader is still handed the copy that says nothing.
@@ -317,12 +317,12 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
       closeBrowser,
       async close() {
         await closeBrowser();
-        rmSync(dir, { recursive: true, force: true });
+        removeDir(dir);
       },
     };
   } catch (e) {
     await closeBrowser();
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
     throw e;
   }
 }

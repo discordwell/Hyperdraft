@@ -49,35 +49,18 @@
   "every": 1
  },
  "turns": {
-  "read": 5501,
-  "beaten": 2,
-  "share": 0.00036357025995273584,
-  "meanGain": 41.13,
-  "chance": 1357,
-  "worst": [
-   {
-    "seed": 1000745,
-    "fight": 14,
-    "turn": 1,
-    "gain": 78,
-    "made": "Nosebone, then Smith, then Revert, then Land on foe 2",
-    "wider": "Smith, then Varial, then Revert, then Land on foe 1"
-   },
-   {
-    "seed": 1001081,
-    "fight": 18,
-    "turn": 1,
-    "gain": 4.25,
-    "made": "540, then Carve, then Ride on",
-    "wider": "Japan, then Carve, then Ollie Flip, then Ride on"
-   }
-  ]
+  "read": 400,
+  "beaten": 0,
+  "share": 0,
+  "meanGain": 0,
+  "chance": 117,
+  "worst": []
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0.15,
-  "wider": 0.15,
+  "n": 15,
+  "base": 0,
+  "wider": 0,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -88,37 +71,95 @@
    "wider": 0
   }
  },
- "verdict": "trusted",
- "reasons": [],
+ "drafts": {
+  "spec": {
+   "bot": "p4",
+   "t2": {
+    "probes": true,
+    "distinct": true,
+    "maxSteps": 50000
+   },
+   "policy": "prior",
+   "lookahead": {
+    "kinds": [
+     "hub"
+    ],
+    "rollout": {
+     "beam": 4
+    },
+    "samples": 2,
+    "horizon": 0
+   },
+   "draft": {
+    "kind": "first"
+   }
+  },
+  "headline": {
+   "name": "runs won",
+   "n": 5,
+   "base": 0,
+   "wider": 0.2,
+   "diff": 0.2,
+   "lo": -0.192,
+   "hi": 0.5920000000000001,
+   "gained": 1,
+   "lost": 0,
+   "stalled": {
+    "base": 0,
+    "wider": 0
+   }
+  },
+  "took": {
+   "player": {
+    "taken": 187,
+    "offered": 187
+   },
+   "drafts": {
+    "taken": 74,
+    "offered": 74
+   }
+  }
+ },
+ "verdict": "open",
+ "reasons": [
+  "not settled on the runs read, so faulted nowhere: runs won on 15 of 200 runs; the run policy's runs won on 5 of 200 runs"
+ ],
  "sample": {
   "base": {
-   "runs": 200,
+   "runs": 15,
    "of": 200,
-   "full": true,
+   "full": false,
    "settled": "below"
   },
   "wider": {
-   "runs": 200,
+   "runs": 15,
    "of": 200,
-   "full": true,
+   "full": false,
+   "settled": "open"
+  },
+  "drafts": {
+   "runs": 5,
+   "of": 200,
+   "full": false,
    "settled": "open"
   }
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.523,
+  "spent": 1.193,
   "before": 0,
-  "passes": 6,
-  "ended": "full",
+  "passes": 2,
+  "ended": "budget",
   "first": 10,
   "full": 200,
   "open": [
-   "cause:wider"
+   "cause:wider",
+   "cause:drafts"
   ]
  },
  "spent": {
-  "runs": 420,
-  "threadHours": 0.523
+  "runs": 35,
+  "threadHours": 1.193
  },
  "contentHash": "0bb2c71f3d8862f9",
  "making": {
@@ -140,7 +181,7 @@
  },
  "code": {
   "engineHash": "04e613127cf01a91",
-  "playerHash": "457b5aedd2291faf",
+  "playerHash": "5a89b27d628995a0",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -63,6 +63,7 @@ export const T = {
   counted: "grit",
   rest: "rest",
   read: "read",
+  shop: "shop",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -346,7 +347,8 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   commentary: NONE,
   late_checkout: { makes: [T.block] },
   prize_budget: NONE,
-  found_footage: { makes: [T.creeped, T.push], reads: [T.creeped] },
+  // What Creeped Out lands past a nerve goes on to another thing as Fright, and no thing gains the mark (dread.ts, spill).
+  found_footage: { makes: [T.push], reads: [T.creeped] },
   clearance: { reads: [T.used] },
   feedback_loop: { makes: [T.noise], reads: [T.noise] },
   must_go: { makes: [T.used] },
@@ -405,7 +407,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["seekers_lamp", [T.fright], "a card is aimed at a Jittery thing"],
       ["blackout", [T.fright, T.panic], "Creeped Out lands on a Spooked thing"],
       ["bedtime", [T.creeped], "a card gives a thing Creeped Out"],
-      ["found_footage", [T.creeped, T.push], "Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage"],
+      ["found_footage", [T.push], "a Creeped Out thing is in the cage"],
       ["poker_chip", [T.bars], "a dare is taken"],
       ["pleaser", [T.hype], "a dare is taken"],
       ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
@@ -862,6 +864,16 @@ export const terms: GameTerms = {
       forms: ["Read"],
       short: "At a Rest stop, Read makes cards better in place of resting.",
       page: ["At a Rest stop, Read makes cards better in place of resting."],
+      rules: [],
+    }),
+    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
+    row({
+      id: T.shop,
+      name: "Shop",
+      kind: "term",
+      forms: ["Shop", "shop"],
+      short: "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.",
+      page: ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
       rules: [],
     }),
   ],

@@ -6,8 +6,7 @@
 // disk, those screens themselves. No test reads a game the harness is carrying (harness/test/live-games.test.ts).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
@@ -26,6 +25,7 @@ import { ACCEPTED_SCREENS, SHIP_WIDTHS, recordOutline, recordScreens, recordStyl
 import { referencesText } from "./references.ts";
 import type { OutlineLine, References, ScreenAnchors, StyleScreens } from "./rules.ts";
 import { NO_MASK, NO_STRONG_FLOOR, outline, screens } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const FIRST = referencesFor("four-dollars")!;
 const ANCHORS: ScreenAnchors = FIRST.accepted!.screens!;
@@ -92,7 +92,7 @@ describe("the rules", () => {
 describe("the picked style's screens' floor", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-style-screens-"));
+    dir = testDir("yard-art-style-screens-");
     const py = `
 import sys
 from pathlib import Path
@@ -120,7 +120,7 @@ Image.new("RGB", (1440, 900), (128, 126, 124)).save(d / "style" / "scenes" / "ca
 describe("screen.py and the batch on controls", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-"));
+    dir = testDir("yard-art-screens-");
     // A night ground with a lit figure and a figure in the ground's own colour; its mask; the same screen at three sizes.
     const py = `
 import sys
@@ -209,7 +209,7 @@ describe("the first game's accepted screens", () => {
   // resized to 1024 wide reads 11.29%: over the 10.55% of the accepted screens at their own 1920, under their 12.06% read
   // at 1024, where it is held.
   it.skipIf(!HAVE_ACCEPTED)("hold a narrower copy of one at its own width", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-art-narrow-"));
+    const dir = testDir("yard-art-narrow-");
     const py = "import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert('RGB')\nim.resize((1024, round(im.height * 1024 / im.width)), Image.LANCZOS).save(sys.argv[2])";
     const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, join(RUNS_NOIR, ACCEPTED_SCREENS[1]!), join(dir, "office.1024.png")], { encoding: "utf8" });
     if (r.status !== 0) throw new Error(r.stderr);
@@ -242,7 +242,7 @@ describe("the registered checks on painted screens", () => {
   const quiet = () => ({ what: "quiet screens", dir: join(dir, "quiet", "screens"), screens: true });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-checks-"));
+    dir = testDir("yard-art-screens-checks-");
     const py = `
 import sys
 from pathlib import Path

@@ -1,8 +1,7 @@
 // What a run shows of its pool (harness unit HX-b; ledger LN332 to LN335, LN340; BRIEF 5.43): the band fails a pool a
 // player can count on and a named slot, passes a sound one, and the census at T5 lists what the band would fail.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -11,6 +10,7 @@ import band from "../checks/balance/pool-seen.check.ts";
 import census from "../checks/content/pool-seen-census.check.ts";
 import countedOn from "../plants/balance/pool-counted-on.plant.ts";
 import { plantPoolSeen, readingAt, soundPoolSeen } from "../plants/content/pool-seen-base.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -18,7 +18,7 @@ let stub: Game;
 const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-pool-seen-"));
+  root = testDir("yard-pool-seen-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

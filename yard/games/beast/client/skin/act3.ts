@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 
-// Act 3's things (content/act3/things.ts) and the Porter, the front gate's Scene, in the 3D cast (beast cast-3d,
+// Act 3's things (content/act3/things.ts) in the 3D cast (beast cast-3d,
 // 2026-12-20), each a figure of its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes
 // and palette (kit.ts), by kind: the key behind `enemy/` and `beast_` (the kennel dog, fence walker and Thing from the
 // Bottom under the style's ids, client/art.tsx `STYLE_ART`).
@@ -424,94 +424,6 @@ const gateGuard: Build = kit => {
     cape.rotation.set(.035 * sin(2.6 * time) + .1 * attack + .23 * hit, .07 * sin(time * 2), .045 * sin(2.6 * time) - .17 * hit);
     cape.scale.set(1 + .33 * hit, 1 - .13 * hit, 1 + .25 * hit);
     head.rotation.set(.18 * attack - .27 * hit, -.13, .024 * cos(time * 2.6) - .18 * hit);
-  });
-};
-
-const violet = coat(0x403982, .12, .14), braid = coat(0x282654, .23, .13);
-const patent = coat(0x334d78, .48, .1), lilacGrey = 0xd8cfe0;
-
-function porterHead(kit: Kit, head: Piece) {
-  head.ball(lilacGrey, 0, 0, 0, 10.9, 15.9, 10.45);
-  head.ball(lilacGrey, 0, -7.5, 1.7, 8.15, 8.1, 7.25);
-  const lids = kit.joint(head, 0, 1.4, 9.35);
-  lids.scale.y = .55;
-  kit.eyes(lids, 0, 0, 4.42, 2.98);
-  for (const side of sides) {
-    head.ball(lilacGrey, side * 10.6, -.4, -.1, 2.66, 4.33, 2.42);
-    head.ball(white, side * 9.2, 5.4, -.6, 2.85, 6.93, 7, side * .11);
-    head.ball(white, side * 9.5, 2.6, 4.4, 1.56, 5, 2.13, side * .05);
-    head.ball(white, side * 4.78, 4.81, 9.48, 3.66, 1.12, 1.4, -side * .24);
-    head.cord(0xa99baa, .39, [side * 6.94, -.64, 8.64], [side * 4.38, -1.4, 9.92]);
-    head.ball(0xa99baa, side * 2.44, -5.27, 9.42, 3.14, 1.56, 1.24, -side * .2);
-    head.ball(white, side * 2.44, -4.85, 9.94, 3.08, 1.59, 1.45, -side * .19);
-    head.ball(ink, side * 4.3, -7.8, 8.56, .66);
-  }
-  head.ball(lilacGrey, 0, -.85, 10, 2.07, 4.21, 2.17);
-  head.ball(0xd0bcd0, 0, -2.92, 11.79, 2.64, 2.16, 2.48);
-  head.cord(ink, .65, [-4.3, -7.8, 8.56], [-2.7, -8.8, 8.91], [0, -9.26, 9.05], [2.7, -8.8, 8.91], [4.3, -7.8, 8.56]);
-
-  head.shape(braid, new THREE.CylinderGeometry(12.5, 11.86, 5, 32).scale(1, 1, .93), 0, 10, 0);
-  head.shape(violet, turned([[0, 0], [11.8, 0], [15.8, 3.8], [16, 5.2], [14.5, 6.7], [8, 7.6], [0, 7.8]])
-    .scale(1, 1, .89).rotateX(-.14), 0, 10.6, 1.45);
-  head.ball(ink, 0, 7.4, 8.1, 12.55, 1.43, 9.74);
-  head.ball(patent, 0, 7.97, 8.9, 12, 1.37, 8.57);
-  head.cord(silver, .52, [-11.4, 9.6, 4.51], [-7, 9.4, 9.65], [0, 9.22, 11.79], [7, 9.4, 9.65], [11.4, 9.6, 4.51]);
-  head.ball(braid, 0, 13.9, 14.1, 3.69, 4.04, 1.55);
-  head.ball(silver, 0, 13.9, 15.18, 2.95, 3.29, 1.3);
-}
-
-// The Porter — upright in a slim double-breasted blue-violet coat, peaked cap, white moustache and white gloves.
-// Bobs with one hand behind him, bows and sweeps the other out for “After you”, draws himself up unruffled.
-const porter: Build = kit => {
-  const { body, joint, move } = kit;
-  kit.turn(.33);
-  for (const side of sides) {
-    const x = side * 5.74;
-    body.shape(braid, new THREE.CylinderGeometry(4.45, 3.9, 23, 18), x, 16, 0);
-    body.ball(ink, x, 1.65, 3.3, 5, 1.65, 10);
-    body.ball(patent, x, 4.67, 1.8, 4.82, 4.68, 6.6);
-    body.ball(patent, x, 3.98, 7.4, 5, 3.29, 7.3);
-  }
-  const suit = joint(body, 0, 38);
-  suit.shape(violet, turned([[0, -21], [12.32, -21], [13, -20], [11.28, 3], [13, 19],
-    [12.8, 21], [10.5, 23.5], [7.8, 24.8], [0, 25]]).scale(1, 1, .73), 0, 0, 0);
-  suit.cord(braid, .46, [0, -20.7, 9.53], [0, 3, 8.28], [0, 19, 9.5], [0, 24, 6.4]);
-  for (const side of sides) {
-    for (let i = 0; i < 6; i++) {
-      const y = 20 - 6.44 * i, z = 8 + .066 * Math.abs(y - 3);
-      suit.ball(silver, side * 4.63, y, z, 1.58, 1.58, 1.18);
-    }
-  }
-  suit.shape(braid, new THREE.CylinderGeometry(9.3, 8.4, 7, 28), 0, 25, 0);
-  suit.ring(violet, 0, 28, 0, 9.02, .91, PI / 2);
-  suit.ring(cream, 0, 28.85, 0, 8.6, .63, PI / 2);
-  const head = joint(suit, 0, 41.5, 1.88);
-  porterHead(kit, head);
-
-  const back = joint(suit, 11, 20);
-  back.cord(violet, 3.7, [0, 0, 0], [6.8, -14, -5.7], [-1, -21, -11]);
-  back.ball(violet, 0, 0, 0, 4.25);
-  back.ball(cream, -1, -21, -11, 2.55, 3.94, 3.9, .72);
-  const tucked = kit.hand(back, [-4, -23, -11], .43, white, 1, 5);
-  tucked.rotation.z = 1.84;
-  const arm = joint(suit, -11, 20, 1);
-  arm.ball(violet, 0, 0, 0, 4.26);
-  arm.cord(violet, 3.63, [0, 0, 0], [0, -15.6, 0]);
-  const elbow = joint(arm, 0, -15.6);
-  elbow.ball(violet, 0, 0, 0, 3.66);
-  elbow.shape(violet, new THREE.CylinderGeometry(3.52, 3.24, 14, 18), 0, -7, 0);
-  elbow.shape(cream, new THREE.CylinderGeometry(3.54, 3.64, 3.4, 18), 0, -14, 0);
-  const open = kit.hand(elbow, [0, -18.3, 0], .51, white, 1, 5);
-  move((time, attack, hit) => {
-    const bow = attack ** 2 * (3 - 2 * attack);
-    const bob = .53 * sin(2.34 * time) * (1 - bow);
-    body.rotation.z = -.034 * hit;
-    suit.position.y = 38 + bob + 1.86 * hit;
-    suit.rotation.set(.18 * bow, .05 * hit, .21 * bow + .05 * hit * sin(time * 3));
-    head.rotation.set(.04 + .08 * bow - .16 * hit, -.14, .058 + .03 * bob + .08 * bow);
-    arm.rotation.set(-.33 - .17 * bow, .13, -.33 - .79 * bow);
-    elbow.rotation.z = -1.59 + 1.44 * bow;
-    open.rotation.set(-.33 - .37 * bow, .12, 2.39 + .8 * bow);
   });
 };
 
@@ -1196,7 +1108,6 @@ export const ACT_THREE_FIGURES: Readonly<Record<string, Build>> = {
   a3_extra_dog: extraDog,
   fence_walker: fenceWalker, a3_fence_walker: fenceWalker,
   a3_gate_guard: gateGuard,
-  villain: porter,
   a3_crawler: shutterCrawler,
   a3_big_moth: floodlightMoth,
   a3_storm_arm: stormArm,

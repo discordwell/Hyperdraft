@@ -6,8 +6,7 @@
 // well-formed log that does not replay is never counted; every table is split by difficulty and has a table per
 // fight; every rate carries its count, and one from fewer than --least runs is not printed.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game } from "../../packages/core/src/index.ts";
@@ -25,6 +24,7 @@ import { runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 import { corporaOf, fightsFromMarks, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const OWNER = join(YARD, "playtests", "runlogs");
 
@@ -86,7 +86,7 @@ function botRun(game: Game, seed: number, difficulty: "regular" | "hard", n: num
 const lines = (text: string): string[] => text.split("\n").filter((l) => l !== "");
 
 describe("bot runs played on this build", () => {
-  const dir = mkdtempSync(join(tmpdir(), "yard-runs-"));
+  const dir = testDir("yard-runs-");
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   beforeAll(async () => {
     const game = await loadGame("four-dollars");
@@ -138,7 +138,7 @@ describe("bot runs played on this build", () => {
   }, 120_000);
 
   it("with builds.jsonl, refuses a run whose header names any other build, and hands it to no build", async () => {
-    const gated = mkdtempSync(join(tmpdir(), "yard-runs-gated-"));
+    const gated = testDir("yard-runs-gated-");
     try {
       for (const f of ["r-bot-00000004.jsonl", "r-bot-00000005.jsonl"]) writeFileSync(join(gated, f), readFileSync(join(dir, f), "utf8"));
       // The same run as r-bot-00000006, its header naming a build the site never served.
@@ -255,7 +255,7 @@ async function shellRun(id: string, seed: number, difficulty: "regular" | "hard"
 }
 
 describe("runs of the games the shell draws", () => {
-  const dir = mkdtempSync(join(tmpdir(), "yard-runs-shell-"));
+  const dir = testDir("yard-runs-shell-");
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   beforeAll(async () => {
     mkdirSync(dir, { recursive: true });
@@ -296,7 +296,7 @@ describe("runs of the games the shell draws", () => {
       const e = client.engine;
       const opening = e.opening!(e.observe(e.newRun({ seed: id === "stub" ? 7 : 70, difficulty: "regular", variant: null }, e.profiles.fresh)));
       expect(opening, id).not.toBeNull();
-      const one = mkdtempSync(join(tmpdir(), "yard-runs-opening-"));
+      const one = testDir("yard-runs-opening-");
       try {
         // The run's header and its first two actions: a run left in the fight it began in, which no step opened.
         const all = lines(readFileSync(join(dir, `r-${id}-0.jsonl`), "utf8"));

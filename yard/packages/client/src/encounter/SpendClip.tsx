@@ -290,6 +290,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
       : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
+  const question = asking && (
+    <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
+      End without spending? Your hand is discarded.
+    </span>
+  );
   return (
     <>
       <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
@@ -351,12 +356,15 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             {snap.status}
           </div>
         )}
-        {asking && (
-          <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-            End without spending? Your hand is discarded.
-          </span>
-        )}
+        {layout.phone !== true && question}
       </div>
+      {/* On a phone the foes' marks share the row over the clip, so the question stands over them on the forecast's paper,
+          under their HP (the hosted phone build, 2026-12-20: its first half lay under the forecast). */}
+      {layout.phone === true && asking && (
+        <div data-region="end-turn-question" className="paper enc-receipt" style={{ position: "absolute", right: layout.backdrop.w - right(layout.endTurn), bottom: layout.backdrop.h - layout.clip.y + 4, zIndex: "var(--z-inspect)", padding: "4px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}>
+          {question}
+        </div>
+      )}
       <UndoButton m={m} reduced={reduced} />
       <div
         data-region="end-turn"
@@ -383,7 +391,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           if (longPressed.current) swallowUntil.current = performance.now() + 600;
           longPressed.current = false;
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={(e) => {
+          // Focus from the keyboard opens it at once; a press's focus leaves it to the pointer, as at every tooltip
+          // (Tip.tsx). Regression (the hosted phone build, 2026-12-20): a tap on END TURN focused it, so the forecast
+          // opened over the start of "End without spending?".
+          if (e.target.matches(":focus-visible")) setOpen(true);
+        }}
         onBlur={() => setOpen(false)}
         onClickCapture={(e) => {
           // SPEC §6.8: a press right after a drop never ends the turn; nor does the release of a long-press.
@@ -429,7 +442,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         )}
         {pending && <EndTurnWaits />}
       </div>
-      {open && f !== null && !pending && <Receipt plan={f} m={m} staged={staged} />}
+      {open && f !== null && !pending && !(asking && layout.phone === true) && <Receipt plan={f} m={m} staged={staged} />}
     </>
   );
 }

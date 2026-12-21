@@ -33,6 +33,8 @@ import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Lay
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
+import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { phoneFightLayout } from "./phone/fight.tsx";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -280,7 +282,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean };
+export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -294,44 +296,20 @@ export function weightOf(def: string, g: Game = game): Weight {
  * Regression (the cast-3d looker, 2026-12-20): the Thing from the Bottom, the biggest and oldest thing, kept by its role
  * alone, gave way to two Floodlight Moths and stood the smallest in the room, at 0.27 of the Beast.
  */
-export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium" || thingDataOf(g, enemy)?.cls === "keter", drawn: reachDrawn(look.figureArt(enemy)) });
-
-/**
- * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
- * else the kept ones (`keep`: an old thing, packet section 9: "the furniture gives way, never the cage and never an old
- * thing") their whole want, none under `least`, and the rest their want times one measure, none under `least`, when that fits; else each its
- * want times one measure for all, none under `least`; else the span shared evenly. Regression (the looker-rules, T7 r1
- * p1, 2026-12-11): in the boss's fight of three the Counting Man, "huge, humped and heavy", stood shorter than the Beast.
- */
-export function sharesOf(span: number, wants: readonly number[], least: number, keep: readonly boolean[] = []): readonly number[] {
-  const n = wants.length;
-  if (n === 0) return [];
-  if (least * n >= span) return wants.map(() => span / n);
-  // A kept thing keeps its whole want, and never less than `least`: a narrow boss drawn under it stood over a line too
-  // narrow to read (G2 r1, 2026-12-17: the Director at 1024 by 768, her line 129 px).
-  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? Math.max(least, x) : 0), 0);
-  const others = wants.filter((_, i) => keep[i] !== true).length;
-  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x) : Math.max(least, x * k)));
-  const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
-  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-  let k = 1;
-  if (sum(at(1)) > span) {
-    let lo = 0;
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + k) / 2;
-      if (sum(at(mid)) > span) k = mid;
-      else lo = mid;
-    }
-    k = lo;
-  }
-  const xs = at(k);
-  const extra = (span - sum(xs)) / n;
-  return xs.map((x) => x + extra);
+export function sizeOf(enemy: string, g: Game = game): FigureSize {
+  const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
+  const size = { scale: figureScale(key), reach: figureReach(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
+  if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "alone" };
+  // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
+  return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
 }
+
+/** How a row's room is shared (shares.ts), read here and by the phone's layout. */
+export { sharesOf };
 
 /** What the layout is laid from: the window, the things of the fight by uid with their sizes and stands, and the fallen. */
 export type LayoutInput = {
-  readonly box: Pick<DesignBox, "size">;
+  readonly box: Pick<DesignBox, "size" | "form">;
   readonly framed: { readonly window: Rect; readonly bar: number } | null;
   /** Every thing with a home, by uid in board order (`rosterOf`). */
   readonly roster: readonly number[];
@@ -361,7 +339,11 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
   const bandTop = win.y + win.h - BAND_H;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM };
+  // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
+  // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
+  const homeWidth = ((w * (1 - ACROSS.things) - EDGE) * rowRoom(i).share + GAP) / Math.max(1, rowRoom(i).most) - GAP;
+  const extra = Math.round(Math.min(48, Math.max(0, PLATE_LEAST - homeWidth)));
+  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - PLATE_ROOM - extra };
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
@@ -374,12 +356,12 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // (`BACK_SHRINK`), the things' homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
   // and under its intent, in front of its oval, so the boss's numbers and blows read as his.
   // It takes only the room the things' lines leave over, each at least `PLATE_LEAST`, and stands smaller in less.
-  const to = win.x + w - EDGE;
+  const edge = win.x + w - EDGE;
   const asideHalf = Math.max(i.aside?.reach ?? 0, BOX_HALF);
   const asideWant = i.aside ? 2 * asideHalf * heroH * i.aside.scale * (1 - BACK_SHRINK * i.aside.lift) + GAP : 0;
-  const asideW = Math.max(0, Math.min(asideWant, to - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
+  const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
-  const from = win.x + w * ACROSS.things + asideW;
+  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 110);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -390,8 +372,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
-  const wants = i.roster.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
-  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, i.roster.map((uid) => size(uid).keep === true));
+  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
+  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
@@ -403,14 +385,21 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // What stands on the floor at some point of the fight, whoever is loose, in the cage or shut now: every home with its
   // figure and its intent over it. The fallen are laid clear of it, so they lie still all fight.
   const homes: Rect[] = [];
-  i.roster.forEach((uid, k) => {
+  for (const [uid, s] of spots) {
+    const box = boxOf(s, size(uid).reach);
+    stands.set(s.id, s);
+    homes.push(box);
+    lines.set(uid, { x: box.x, y: Math.round(s.feet.y), w: box.w, h: PLATE_H });
+    things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
+  }
+  row.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
-    const lineW = Math.min(PLATE_W, share - GAP);
-    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole));
+    const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
+    lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
+    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12));
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     stands.set(s.id, s);
@@ -423,7 +412,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     const members = i.roster.filter((uid) => group.includes(uid) && i.stands.get(uid) === "shut");
     if (members.length === 0) continue;
     cells.push(members.map(thingFigure));
-    if (members.length < 2) continue;
+    if (members.length < 2 || spots.has(members[0]!)) continue;
     const ks = members.map((uid) => i.roster.indexOf(uid));
     const side = ks.every((k, n) => n === 0 || k === ks[n - 1]! + 1);
     const first = ks[0]!;
@@ -563,9 +552,11 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
     const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
-    if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return layoutFrom(input);
+    // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
+    const laid = box.form === "phone" ? (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares))) : layoutFrom;
+    if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return laid(input);
     const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
-    return layoutFrom({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
+    return laid({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
   };
 }
 
@@ -610,7 +601,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const enemy = enemyOf.get(t.figure) ?? "";
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
-      else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
+      else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
+        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
+        if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
+        else figures.push(prop);
+      } else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
     const aside = sceneAsideOf(g, enc.case.id as string);
@@ -995,7 +990,11 @@ const LOUD_TITLE_ROOM = 71;
  * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7
  * r5, 2026-12-12): a Loud 1 card wore no Loud chip anywhere.
  */
-export type BeastFace = CardFace & { readonly loud: number | null };
+/**
+ * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
+ */
+export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
@@ -1018,6 +1017,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,
     upgraded: plus > 0,
+    id: c.card as string,
+    tier: c.tier,
   };
 }
 
@@ -1032,7 +1033,10 @@ export function statusLine(id: string): string {
   if (def === undefined) return id;
   const note = def.note ?? def.name;
   const cut = note.startsWith(`${def.name}: `) ? note.slice(def.name.length + 2) : note;
-  return `${cut.charAt(0).toUpperCase()}${cut.slice(1)}.`;
+  // One stop at its end: a note that ends on its own (Starstruck's, Counted's) took a second (the phone unit's second
+  // player, 2026-12-19: "..").
+  const said = `${cut.charAt(0).toUpperCase()}${cut.slice(1)}`;
+  return /[.!?]$/.test(said) ? said : `${said}.`;
 }
 
 /** A status's name, for a tooltip's title. */

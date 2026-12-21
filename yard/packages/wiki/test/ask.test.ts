@@ -2,8 +2,7 @@
 // beside the page. Its shape is the contract the in-game pages, the ask box and the site's ask endpoint read; its links
 // name only pages of the file; and nothing the static wiki hides (a foe first met in a game's last act) is in it.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -12,6 +11,7 @@ import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { loadSource } from "../src/game.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const PREFIX: Readonly<Record<string, string>> = { t: "term", c: "card", r: "trophy", e: "foe", u: "rule" };
 
@@ -90,7 +90,7 @@ describe("the ask file of a game the shell draws", () => {
   });
 
   it("is written beside the page for a game that names its terms, and not for one that names none", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-ask-"));
+    const dir = testDir("yard-ask-");
     try {
       expect(await writeAsk(readManifest("stub"), join(dir, "stub"))).toBe(join(dir, "stub", "wiki", "ask.json"));
       expect((JSON.parse(readFileSync(join(dir, "stub", "wiki", "ask.json"), "utf8")) as AskFile).game).toBe("stub");

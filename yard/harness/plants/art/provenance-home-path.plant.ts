@@ -2,15 +2,16 @@
 // and its saved image each an absolute path, two of them in the home folder, which names the account. Written into a
 // folder of the test's own; `art.public-paths` must fail it, and pass the same file with its paths shown.
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Plant } from "../../checks/types.ts";
 import type { PathsCtx } from "../../checks/art/public-paths.check.ts";
+import { tempDir } from "../../../packages/tmp/src/index.ts";
 
 /** A provenance file in a new folder: with absolute paths (`absolute`), or shown from the repository's root and ~. */
 export function provenanceFolder(absolute: boolean): string {
-  const dir = mkdtempSync(join(tmpdir(), "yard-public-paths-"));
+  const dir = tempDir("yard-public-paths-");
   const raw = join(dir, "raw");
   mkdirSync(raw, { recursive: true });
   const home = homedir();

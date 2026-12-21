@@ -18,7 +18,7 @@ import { AnswerView, PageView, WordsIndex, modelDrawn } from "../src/wiki/Panel.
 import { answerLocal, howLine, rankPages, termPages } from "../src/wiki/search.ts";
 import { WikiStore } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideFlagAt, guideKey, readGuide, stepAt, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, writeGuide } from "../src/wiki/Tutorial.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -307,7 +307,7 @@ describe("the ask endpoint's client", () => {
 
 describe("the first fight's guide", () => {
   type S = TutorialSeen<GameShape>;
-  const seen = (action: string | null): S => ({ model: null, obs: null, page: "fight", step: action === null ? null : ({ action } as unknown as S["step"]), input: "mouse" });
+  const seen = (action: string | null): S => ({ model: null, obs: null, page: "fight", step: action === null ? null : ({ action } as unknown as S["step"]), input: "mouse", again: false });
   const steps: TutorialStep<GameShape>[] = [
     { id: "lay", says: () => "Lay a card.", at: "[data-card]", done: (s) => (s.step?.action as unknown) === "lay" },
     { id: "fire", says: () => "Then fire.", at: "[data-control]", done: (s) => (s.step?.action as unknown) === "fire" },
@@ -327,8 +327,14 @@ describe("the first fight's guide", () => {
     expect(readGuide(store, "tiny" as never)).toBe(1);
     writeGuide(store, "tiny" as never, "done");
     expect(store.data.get(guideKey("tiny" as never))).toBe("done");
+    expect(guideAsked(store, "tiny" as never)).toBe(false);
     guideAgain(store, "tiny" as never);
     expect(readGuide(store, "tiny" as never)).toBeNull();
+    // The steps are told it was asked for, through a reload mid-guide, until that guide is done.
+    writeGuide(store, "tiny" as never, 1);
+    expect(guideAsked(store, "tiny" as never)).toBe(true);
+    writeGuide(store, "tiny" as never, "done");
+    expect(guideAsked(store, "tiny" as never)).toBe(false);
   });
 
   it("is done once its fight is left, whichever way; one asked for again waits for the next fight; a reload's step waits for CONTINUE", () => {

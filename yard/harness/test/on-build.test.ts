@@ -4,16 +4,16 @@
 // build in a scratch copy, with that build's own engine and not the tree's, and the copy is removed after; a run whose
 // commit the repository does not hold stays refused, and so does one the disk plan's floor leaves no room for.
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testVolume } from "../run/disk.ts";
 import { commitOf, copyBytes, readOnBuild } from "../run/on-build.ts";
 import { CONFIG_DIR, run as git } from "./stage/scratch.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ha-builds-"));
+const root = testDir("yard-ha-builds-");
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(CONFIG_DIR, { recursive: true, force: true });

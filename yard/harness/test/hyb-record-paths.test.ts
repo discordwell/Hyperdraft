@@ -2,16 +2,16 @@
 // B's readers). The repository is public, and the committed records under runs/ named the account's home folder: the
 // job readers and the routes reader put the absolute file they read into every fault's path.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { latestJobResult, recordShown, resultFaults } from "../checks/players/job-result.ts";
 import { readRoutes } from "../checks/bold/routes-result.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const runs = mkdtempSync(join(tmpdir(), "yard-record-paths-"));
+const runs = testDir("yard-record-paths-");
 afterAll(() => rmSync(runs, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root: join(runs, "elsewhere"), runs, stamp: STAMP, workers: 1, plant: null };

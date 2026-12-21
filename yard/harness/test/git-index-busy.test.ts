@@ -3,16 +3,16 @@
 // finds the index held by another git process waits for it and runs; one that never gets it says so, in git's words.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { INDEX_WAIT, git, gitTry, indexBusy } from "../run/lanes.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 let repo: string;
 const kept = { ...INDEX_WAIT };
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "yard-index-"));
+  repo = testDir("yard-index-");
   git(repo, ["init", "--quiet"]);
   git(repo, ["config", "user.name", "t"]);
   git(repo, ["config", "user.email", "t@t"]);

@@ -199,6 +199,18 @@ describe("the fight's layout", () => {
     }
   });
 
+  it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
+    const box = boxAt(1024, 768);
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
+    for (const t of l.things) {
+      const line = l.lines.get(t.uid)!;
+      expect(t.box.y + t.box.h).toBeLessThanOrEqual(line.y);
+      expect(line.w).toBeGreaterThanOrEqual(100);
+      expect(line.h).toBeGreaterThanOrEqual(38 + 2 * 24);
+      for (const s of l.slots(9)) expect(line.y + line.h).toBeLessThan(l.hand.y + s.y);
+    }
+  });
+
   // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
   // and its Loud number was cut by 3 px in a spine 44 px wide.
   it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {

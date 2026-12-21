@@ -541,7 +541,7 @@ export const CONTROL = {
   // ADDENDUM-12 (2026-12-19; LN539): the trader's removal's offer, which opens her deck over her page, and that deck's
   // way back, which shuts it with nothing taken out.
   remove: "remove",
-  removeBack: "remove-back",
+  removeBack: "back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */

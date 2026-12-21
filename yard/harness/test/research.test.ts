@@ -4,8 +4,7 @@
 // yard/tools/research/test_tools.py, run here too, so `pnpm game` runs them.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadRegistry } from "../checks/registry.ts";
@@ -37,6 +36,7 @@ import unjudgedName from "../plants/research/unjudged-name.plant.ts";
 import unsearchedName from "../plants/research/unsearched-name.plant.ts";
 import unheldQuestion from "../plants/research/unheld-question.plant.ts";
 import namesSearched from "../checks/research/names-searched.check.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "x", contentHash: "x", commit: "x", load: 0 };
@@ -51,7 +51,7 @@ afterAll(() => {
 });
 /** A copy of the fixture research folder, to change. */
 function fixtureCopy(): string {
-  const dir = join(mkdtempSync(join(tmpdir(), "yard-research-test-")), "research");
+  const dir = join(testDir("yard-research-test-"), "research");
   made.push(resolve(dir, ".."));
   cpSync(FIXTURE, dir, { recursive: true });
   return dir;
@@ -182,7 +182,7 @@ describe("the names and entries checks, over a game's words", () => {
   // which bible/screens.json's mark must spell as the table does ("Neow (run start)", "Create-A-Skater"), was listed
   // against the research's rows as if the game had chosen it.
   it("read a screen list's marks for their why and never their table's name for the line", async () => {
-    const root = join(mkdtempSync(join(tmpdir(), "yard-research-marks-")), "repo");
+    const root = join(testDir("yard-research-marks-"), "repo");
     made.push(resolve(root, ".."));
     cpSync(join(YARD, "harness/scaffold"), join(root, "yard/harness/scaffold"), { recursive: true });
     mkdirSync(join(root, "yard/games/stub/bible"), { recursive: true });
