@@ -28,9 +28,10 @@ import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
-import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
+import type { Marked } from "./rarity.tsx";
+import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { nameBox, nameSteps, syllables } from "./name.ts";
+import { nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -362,6 +363,16 @@ export const NARROW_UNDER = 136;
 /** A card's sentence as a popout says it: each glyph by its name. */
 const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
+/** The rarity a face's hold says, under its sentence: the corner's own words (rarity.tsx). */
+function RaritySaid(props: { readonly m: Marked }) {
+  const w = RARITY_WORDS[props.m];
+  return (
+    <div data-rarity-said={props.m} style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+      {w.title}. {w.line}
+    </div>
+  );
+}
+
 /**
  * The card as a thing (the kit's GRAMMAR.md): its explanation is its name and its words and, held, its upgrades (rule 7;
  * ui/Tip.tsx `CardSection`), and its page is its card page (wiki/pages.ts `cardPage`). Resting the mouse on it shows
@@ -369,8 +380,11 @@ const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title
  * inside an anchor with words of its own (a game's hand card in its play control, an offered card in its take control)
  * leaves all of that to the anchor, whose held explanation draws the card's part: one explanation a card. A card drawn
  * inside an explanation (an upgrade's face) is no thing there: its words go on in, and nothing else answers.
+ * `rarity`: on a phone, the shell's rarity corner takes no press (rarity.tsx), so the card's own explanation says it.
+ * Regression (shell-mend verify, round 1): on a phone a card's rarity could be read nowhere: its corner had lost its
+ * words, and no hold said it.
  */
-function useCardThing(f: CardFace, props: CardProps) {
+function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   const store = useStore();
   const inside = useContext(ExplainContext) !== null;
   const id = useRef(0);
@@ -389,7 +403,7 @@ function useCardThing(f: CardFace, props: CardProps) {
     if (pick) el.setAttribute("data-pick", "");
     else el.removeAttribute("data-pick");
   });
-  const words = (): TipWords => ({ title: `${f.title}${f.upgraded ? "+" : ""}`, line: saidText(f.text, store.game.glyphs) });
+  const words = (): TipWords => ({ title: `${f.title}${f.upgraded ? "+" : ""}`, line: saidText(f.text, store.game.glyphs), ...(rarity === null ? {} : { extra: { key: `rarity:${rarity}`, node: <RaritySaid m={rarity} /> } }) });
   if (inside || props.faceDown === true) return { ref, on: null };
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
@@ -415,7 +429,7 @@ function useCardThing(f: CardFace, props: CardProps) {
         by.current = e.pointerType;
         if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
           took.current = false;
-          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true) }, at(e), e.nativeEvent);
+          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
         }
         props.onPointerDown?.(e);
       },
@@ -466,8 +480,8 @@ export function Card(props: CardProps) {
   const sizes = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
   const startPx = f.text.length > 90 ? 11 : narrow ? 12 : 13;
   const start: Fit = { name: 0, text: phone ? Math.max(0, sizes.indexOf(Math.max(startPx, PHONE.rules))) : TEXT_SIZES.indexOf(startPx), art: 0, names: "under" };
-  const steps = nameSteps(narrow, f.title.trim().includes(" "));
-  const names = phone ? steps.filter((n) => n.px >= PHONE.text) : steps;
+  const words = f.title.trim().includes(" ");
+  const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
@@ -482,7 +496,7 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
-  const thing = useCardThing(f, props);
+  const thing = useCardThing(f, props, phone && slots?.rarity === undefined ? marked(f.rarity) : null);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
@@ -509,7 +523,8 @@ export function Card(props: CardProps) {
   const artH = windowHeight(artW, h, pad, now.art);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
+  // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost =
@@ -526,6 +541,9 @@ export function Card(props: CardProps) {
         {f.cost}
       </span>
     );
+  // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
+  // above it. With no cost the title has the row to itself already.
+  const ownRow = nameStep.own === true && cost !== null;
   return (
     <div
       className="card"
@@ -556,9 +574,9 @@ export function Card(props: CardProps) {
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
           {cost}
-          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
+          <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
               <TitleWords title={f.title} step={nameStep} />
             </span>

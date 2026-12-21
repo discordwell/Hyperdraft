@@ -51,6 +51,15 @@ describe("process words", () => {
     const files = new Map([["cards/x.html", "<main><p>Gain 5 Block. (Owner, 2026-12-03.)</p></main>"]]);
     expect(checkPlayerText(model, files, "").details).toEqual(["cards/x.html: “2026-12-03” (a date)", "cards/x.html: “(Owner” (the owner's word)"]);
   });
+
+  // Regression (the third game's W1, 2026-12-20): its card Previously On read as rule history on all 125 card pages.
+  it("read a name of the game's as its name, and the same word outside it as history", () => {
+    const [first, ...rest] = model.cards;
+    const named = { ...model, cards: [{ ...first!, def: { ...first!.def, name: "Previously On" } }, ...rest] };
+    const page = (text: string) => new Map([["cards/x.html", `<main><p>${text}</p></main>`]]);
+    expect(checkPlayerText(named, page("Draw a card. Previously On draws 1 more."), "").details).toEqual([]);
+    expect(checkPlayerText(named, page("Previously, it drew 3."), "").details).toEqual(["cards/x.html: “Previously” (rule history)"]);
+  });
 });
 
 describe("the player's rules", () => {
