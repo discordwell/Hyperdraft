@@ -1546,7 +1546,7 @@
       }
     },
     "W1": {
-      "status": "gating",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -1556,9 +1556,9 @@
       ],
       "run": null,
       "started": "2026-12-20T22:01:18.183Z",
-      "progress": "2026-12-21T00:42:14.292Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-21T01:55:47.978Z",
+      "merged": "9ff034a8de619f21794b13b5c9ba92666a99ace9",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1579,9 +1579,24 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "F1 and screen 1: most pages lead with an empty picture frame. 120 of 123 cards, every trophy and 37 of 42 things have no final, and in this checkout the art run's finals are Git LFS pointers (the build's report now names them). Needs stand-in drawings the wiki can use, and a wiki.pages reading that refuses a frame with no source. (waits on ask W1-wiki-standins, W1-pages-source)",
+          "F6 and screen 2: the game gives no way into its wiki. The client hands the shell no terms, so the screen has no popout for rule words, no wiki panel, no Rules control and no ask box. (waits on ask W1-client-terms)",
+          "F5 and screen 6: the credits page gives two licences. The client's Story lines say CC BY-SA 3.0 and 'the same licence', while the Licence part and the footer say 4.0. (waits on ask W1-drawer-notice)",
+          "F2: three rule sentences in the cage's rules say what the engine does not do (cage.nerve, cage.push, cage.loud), and the rules page and the manual quote them as written. (waits on ask W1-rule-words)",
+          "F14: the Quiet Thing's intent says 'mends 6' for Fright taken off. (waits on ask W1-rule-words)",
+          "F3: intent chips show their glyph's name in words, not the fight screen's drawing, because the client's glyph set is a React module the wiki's build cannot import. (waits on ask W1-glyph-module)",
+          "F13, second item: the Held fight's close reads 'Gain Ruth, held.', which reads as gaining Ruth. This is core's wording for the flag's name in the content. (waits on ask W1-flag-name)",
+          "F16: 19 card texts explain their mechanic (LN495), which the tooltip and the glossary explain again. (waits on ask W1-card-explains)",
+          "First-timer 8: a tip bonus says 'the plan names the Fight', where the screen and the wiki say the map. (waits on ask W1-tip-words)",
+          "First-timer 8: day 1's trophy offer says 'Nan has kept these for sixty years' before the story introduces Nan. (waits on ask W1-nan-lines)",
+          "First-timer 8: the text game opens on 'HYPERDRAFT YARD, beast-probe.' and not the game's title. (waits on ask W1-text-title)",
+          "First-timer 8: the text game numbers things by slot ('Drain Hands 2' and '3' with no 1), and one thing is numbered in some lines and not in others. (waits on ask W1-slot-numbers)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (10)"
+        ]
       },
       "follow": null,
       "carried": []
@@ -1604,7 +1619,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, W1",
+      "hold": "needs A7, G4",
       "loop": {
         "fix": 0,
         "premise": false,
