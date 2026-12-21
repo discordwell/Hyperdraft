@@ -11,6 +11,7 @@ import { starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
 import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -42,6 +43,7 @@ import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { cardPage, thingPage } from "./things.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -64,7 +66,8 @@ export function Drawing(props: { readonly drawn: Drawn; readonly r: Rect; readon
 
 /** A glyph and a number in a chip, its words a tooltip; the number names its field when it has one. */
 export function Chip(props: { readonly glyph: string; readonly n?: number | null; readonly field?: string; readonly tip: TipWords; readonly dashed?: boolean; readonly u?: number; readonly style?: CSSProperties; readonly lead?: ReactNode }) {
-  const tip = useTip(props.tip);
+  // Its term's page in the wiki where its title names one ("Wall 10"), on the desk: on a phone its holder lists it.
+  const tip = useTip(props.tip, { page: useForm() === "phone" ? null : thingPage(props.tip.title) });
   const u = props.u ?? 0.8;
   return (
     <ChipFace glyph={props.glyph} u={u} dashed={props.dashed === true} label={`${props.tip.title}. ${props.tip.line}`} attrs={tip} {...(props.style === undefined ? {} : { style: props.style })}>
@@ -136,7 +139,8 @@ function Block(props: {
   // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
   const phone = isPhone(l);
   const rows: readonly Listed[] = !phone ? NONE : [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
-  const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, rows), { focusable: false });
+  // Its page in the wiki: the card that stands on it, else the block's.
+  const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, rows), { focusable: false, page: standing === undefined ? "t:block" : cardPage(standing.card) });
   // Under a laid card on a phone the block is no anchor of its own: the card covers it whole, so no finger reached it, and
   // the card's words list what the block's would (Course `coveredListed`; delve-merge, 2026-12-20, the phone checks).
   const under = phone && props.covered;
@@ -686,7 +690,8 @@ function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; re
 /** One thing beside the course, in its slot: its drawing, its number where it grows, its count where it reads one. */
 function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean }) {
   const { b, r } = props;
-  const tip = useTip(props.words, { focusable: false });
+  // Its card's page in the wiki.
+  const tip = useTip(props.words, { focusable: false, page: b.card === null ? null : cardPage(b.card) });
   return (
     <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} aria-hidden={props.quiet || undefined} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
@@ -728,7 +733,7 @@ const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wa
 
 /** The phone's one tap over the column beside the course, listing what stands there. */
 function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {
-  const tip = useSaid(listedWords({ title: BESIDE_TITLE, line: "" }, props.rows), { focusable: false });
+  const tip = useSaid(listedWords({ title: BESIDE_TITLE, line: "" }, props.rows), { focusable: false, page: "t:beside-the-course" });
   return <span {...tip} {...listsAttrs(props.rows)} data-beside-reach="" style={{ ...place(props.r), pointerEvents: "auto" }} />;
 }
 
@@ -759,7 +764,8 @@ export const WORK_LOOK: CSSProperties = {
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
-  const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
+  // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
+  const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
   return (
     <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: isPhone(props.l) ? 16 : "var(--fs-xl)", ...WORK_LOOK, ...(isPhone(props.l) ? { gap: 4, padding: "0 6px", zIndex: "var(--z-live)" } : {}) }}>
       <Glyph name="work" size={Math.round(Math.min(isPhone(props.l) ? 22 : 34, props.l.work.h * 0.5))} />

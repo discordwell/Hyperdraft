@@ -1,9 +1,10 @@
 // A card's next tier on its peek (the G2 architect, 2026-12-12; G2's standing affordances: "Any card anywhere shows its
 // upgraded face"; screens.json, Deck view: "Every card, each with its next tier on a peek"; Card reward: "the raised
 // face can be seen"). Wherever a card is drawn (the hand, a reward, the bench, the trader, the deck and the piles, the
-// forge), the page wraps it in `Peekable`: a right-click or a long press on it (L118, the owner: "when I right-click on a
-// card, I should be able to see the upgraded version") or a frame's `peek:<uid>` tag opens its peek (`Local.peek`, msg
-// `peek`): the card one tier up beside it, drawn as `faceOf` draws any card, in its new metal, with its words a tooltip.
+// forge), the page wraps it in `Peekable`: a frame's `peek:<uid>` tag opens its peek (`Local.peek`, msg `peek`): the
+// card one tier up beside it, drawn as `faceOf` draws any card, in its new metal, with its words a tooltip. A right-click
+// or a hold on a card is the shell's now (the YARD kit's GRAMMAR.md rule 7; LN528, the owner: "right clicking on a card
+// selection should show upgrades"): it holds the card's explanation with its upgrades (client/wiki.tsx `upgradesOf`).
 // Escape, a press elsewhere or a step closes it, and so does the card leaving the page. The card's tooltip says how to
 // open it. A forge's raise is read this way before it is taken (L119). Opening a peek changes nothing: no card laid moves
 // (L143), no action is taken, the card stays the control it was. The peek stands beside the card inside the window,
@@ -12,13 +13,13 @@
 //
 // The unit `bar` writes it (G2, 2026-12-12). Every unit that draws a card wraps it here.
 
-import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createContext, createElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -60,9 +61,6 @@ export const PEEK_LIFT = 0.25;
 /** The size of the chip over a raised face's top edge that marks it as the card raised, in design px. */
 export const PEEK_BADGE = 28;
 
-/** A press held still this far, in px, is a long press; one that moves further is a drag. */
-const PRESS_SLOP = 8;
-
 /** The design box the page is drawn in (packages/shell/src/app/App.tsx `App`): a peek is drawn over it, in its px. */
 const APP = '[data-region="app"]';
 
@@ -80,30 +78,6 @@ export function inertBeside(layers: readonly Layer[], sheet: Layer): () => void 
   const made = layers.filter((el) => el !== sheet && !el.hasAttribute("inert") && !el.matches(KEPT_LIVE));
   for (const el of made) el.setAttribute("inert", "");
   return () => made.forEach((el) => el.removeAttribute("inert"));
-}
-
-/** What befalls a card's hold: the hold opens its peek, a press starts on the card or anywhere else, or a click comes. */
-export type HoldEvent = "held" | "down-on-card" | "down-elsewhere" | "click";
-
-/**
- * The hold's release, which clicks nothing: `held`, a hold opened the peek and its release has not clicked; `takes`, this
- * click is that release, and is taken. On a phone a press anywhere after the hold ends it, so only the lift's own click is
- * taken, wherever it lands: the sheet the hold opens may cover the card, and where the lift clicked nothing (a laid card
- * on the fight, under its words) the sheet's close took the next tap for the release (delve-merge, 2026-12-20: in
- * Chromium and WebKit at 844 by 390 the close shut the sheet only at its second tap; and a ware's sheet, over the card,
- * shut at the lift once only a click on the card was taken). The desk's is as the lane has it.
- */
-export function holdStep(held: boolean, ev: HoldEvent, phone: boolean): { readonly held: boolean; readonly takes: boolean } {
-  switch (ev) {
-    case "held":
-      return { held: true, takes: false };
-    case "down-on-card":
-      return { held: false, takes: false };
-    case "down-elsewhere":
-      return { held: held && !phone, takes: false };
-    case "click":
-      return { held: false, takes: held };
-  }
 }
 
 /** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
@@ -329,16 +303,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   const sendRef = useRef(send);
   sendRef.current = send;
 
-  // A long press with a finger or a pen opens it (a mouse's right press opens it by its menu); its release clicks nothing.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const from = useRef<{ readonly x: number; readonly y: number } | null>(null);
-  const pressed = useRef(false);
-  const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => stop, []);
-
   // Open: Escape closes it first, a press off the card and its peek closes it (`closesOn`). The card leaving the page
   // closes it.
   useEffect(() => (open ? closesOn(window, () => [wrap.current, peek.current], () => sendRef.current(null)) : undefined), [open]);
@@ -368,12 +332,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host, rel: { dx: p.x - card.x, dy: p.y - card.y } });
   });
 
-  // On a phone the held thing's own words open with its sheet, pinned beside it and clear of its face (Tip.tsx `takePress`
-  // keep): what a hold on a ware, a laid card or a reward's card does is read by no other way there (delve-merge,
-  // 2026-12-20: the phone checks' finger held each and no words opened).
-  useEffect(() => {
-    if (phone && open && pressed.current) tips.takePress({ keep: true });
-  }, [phone, open, at]);
   // A sheet over the whole box (any page but the fight's, whose room leaves the course and the hand live) is the one live
   // part of the box while it is open: every layer under it is inert, so no finger and no key reaches what it covers. The
   // words a hold opens and the lines read aloud stay as they are.
@@ -382,46 +340,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (!phone || !open || room !== null || at === null || sheet === null) return undefined;
     return inertBeside(Array.from(at.host.children), sheet);
   }, [phone, open, room, at]);
-
-  const onContextMenu = (e: MouseEvent<HTMLElement>): void => {
-    e.preventDefault();
-    e.stopPropagation();
-    // A long press that opened it already: the menu a finger's hold also fires adds nothing.
-    if (pressed.current) return;
-    send(open ? null : props.uid);
-  };
-  const step = (ev: HoldEvent): boolean => {
-    const s = holdStep(pressed.current, ev, phone);
-    pressed.current = s.held;
-    return s.takes;
-  };
-  const onPointerDown = (e: PointerEvent<HTMLElement>): void => {
-    stop();
-    step("down-on-card");
-    if (e.pointerType === "mouse" || e.button !== 0) return;
-    from.current = { x: e.clientX, y: e.clientY };
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      step("held");
-      if (phone) window.addEventListener("pointerdown", () => step("down-elsewhere"), { capture: true, once: true });
-      // The card's own tooltip, timed by the same press, gives way to the peek (Tip.tsx `takePress`). On a phone it opens
-      // with the sheet instead (`keep`, below).
-      if (!phone) {
-        tips.clear();
-        tips.takePress();
-      }
-      sendRef.current(props.uid);
-    }, TIP_PRESS_MS);
-  };
-  const onPointerMove = (e: PointerEvent<HTMLElement>): void => {
-    const f = from.current;
-    if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
-  };
-  const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
-    if (!step("click")) return;
-    e.stopPropagation();
-    e.preventDefault();
-  };
 
   // While a drawer is open, a card of the page under it draws no peek over the drawer. Where the card is drawn is read
   // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
@@ -445,12 +363,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
       ref={wrap}
       data-peekable={String(props.uid)}
       data-peek-open={open ? "true" : undefined}
-      onContextMenu={onContextMenu}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onClickCapture={onClickCapture}
       style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >
       {props.children}

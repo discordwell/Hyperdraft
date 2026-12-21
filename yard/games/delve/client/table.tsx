@@ -30,6 +30,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
+import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
@@ -1041,7 +1042,9 @@ export function plateScale(w: number, hp: number, max: number): number {
 export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
+  // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
+  const page = foePage(e.enemy);
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -1546,7 +1549,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
-    face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised ?? c.text}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }

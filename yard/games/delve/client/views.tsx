@@ -36,6 +36,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
@@ -386,10 +387,12 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
           // for another it still read "Raise a card with ore." over the raised tile alone, with nothing to say why no raise
           // was offered (T7 r11 fixer, 2026-12-11, looker-rules 7; it said why only while no tile stood).
           <span data-forge-short="" className="small">
-            {props.short}
+            <Words text={props.short} />
           </span>
         ) : (
-          <span className="small">{FORGE_LINE}</span>
+          <span className="small">
+            <Words text={FORGE_LINE} />
+          </span>
         )}
       </span>
       <div data-forge-tiles={tiles} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${TILE.w}px)`, gap: 10, minHeight: Math.min(rows * TILE.h + (rows - 1) * 10, Math.max(TILE.h + 4, props.maxH)), alignContent: "start", maxHeight: Math.max(TILE.h + 4, props.maxH), overflowY: "auto", overflowX: "hidden", padding: 2 }}>
@@ -804,9 +807,13 @@ function Reward(props: Props) {
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">{OPENING_STORY}</span>
+          <span data-words="story">
+            <Words text={OPENING_STORY} />
+          </span>
           <br />
-          <span data-words="rules">{OPENING_RULE}</span>
+          <span data-words="rules">
+            <Words text={OPENING_RULE} />
+          </span>
         </div>
       )}
       {cards.length > 0 && kind === "fight" && (
@@ -862,7 +869,9 @@ function KitTaken(props: { readonly flag: string }) {
       </span>
       <span className="col" style={{ gap: 2, alignItems: "flex-start" }}>
         <span data-words="story" className="display" style={{ fontSize: "var(--fs-lg)" }}>{`You took ${name.replace(/^The /, "the ")}.`}</span>
-        <span data-words="rules">{kitDoes(props.flag)}</span>
+        <span data-words="rules">
+          <Words text={kitDoes(props.flag)} />
+        </span>
       </span>
     </div>
   );
@@ -1699,7 +1708,7 @@ function EventPage(props: Props) {
       {ev.chose === null ? (
         <>
           <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
+            <Words text={ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`} />
           </p>
           <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
             {ev.choices.map((c) => (
@@ -1712,7 +1721,7 @@ function EventPage(props: Props) {
           {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
               so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
           <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            {ev.said ?? ""}
+            <Words text={ev.said ?? ""} />
           </p>
           <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
             Go on
@@ -1745,7 +1754,7 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
         <span>{c.label}</span>
         {!c.walk && (
           <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            {line}
+            <Words text={line} />
           </span>
         )}
       </span>

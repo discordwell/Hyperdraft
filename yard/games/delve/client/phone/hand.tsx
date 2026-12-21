@@ -196,8 +196,9 @@ export const glyphTitle = (g: string): string => (glyphTable as Readonly<Record<
  * A figure's column: a tap opens its words and every chip's on it, its forecast too (rule 1: nothing only by hover).
  * `rim`: the rim of the light's column, whose figures wait past it, has no figure of its own to arrive.
  */
-export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly rows: readonly Listed[]; readonly rim?: boolean }) {
-  const tip = useTip(listedWords(props.words, props.rows), { acts: false, focusable: false });
+export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly rows: readonly Listed[]; readonly rim?: boolean; readonly page?: string | null }) {
+  // A foe's column opens its page in the wiki from its words (things.tsx `foePage`).
+  const tip = useTip(listedWords(props.words, props.rows), { acts: false, focusable: false, page: props.page ?? null });
   const arrived = useArrived(props.figure) || props.rim === true;
   if (!arrived) return null;
   return <span {...tip} {...listsAttrs(props.rows)} data-figure-tip={props.figure} data-column-of={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...arrivedStyle(arrived) }} />;

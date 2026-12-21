@@ -6,6 +6,8 @@
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { keepsakePage } from "../things.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -46,7 +48,8 @@ export function PhoneKeepsakes(props: { readonly relics: Observation["run"]["rel
     line: "",
     extra: { key: props.relics.map((r) => r.relic).join(","), node: <KeepsakeRows relics={props.relics} /> },
   };
-  const tip = useTip(words, { acts: false });
+  // One keepsake's chip opens its page in the wiki; several, the term's.
+  const tip = useTip(words, { acts: false, page: n === 1 && first !== undefined ? keepsakePage(first.relic) : "t:keepsake" });
   if (first === undefined) return null;
   return (
     <span {...tip} role="img" aria-label={words.title} data-keepsakes={String(n)} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -111,7 +114,7 @@ function KeepsakeRows(props: { readonly relics: Observation["run"]["relics"] }) 
             <Art artKey={keepsakeArt(r.relic)} w={28} h={28} fit="contain" />
           </span>
           <span>
-            <b>{r.name}</b> {r.text}
+            <b>{r.name}</b> <Words text={r.text} />
           </span>
         </li>
       ))}
@@ -128,7 +131,7 @@ export function PhoneOre(props: { readonly items: readonly { readonly metal: num
     line: "",
     extra: { key: props.items.map((x) => `${x.metal}:${x.n}:${x.dug}`).join(","), node: <ListedRows rows={props.items.map((x) => ({ glyph: "seam", ...props.words(x.metal, x.n, x.dug) }))} /> },
   };
-  const tip = useTip(words, { acts: false });
+  const tip = useTip(words, { acts: false, page: "t:ore" });
   return (
     <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} dug in this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="seam" size={18} />

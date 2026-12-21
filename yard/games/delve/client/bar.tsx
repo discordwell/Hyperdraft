@@ -14,6 +14,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -94,7 +95,7 @@ export function oreWords(metal: number, n: number, dug: number): { readonly titl
 /** One metal's ore on the bar, and the ore of it dug in this fight, dashed until the fight is won. */
 function Ore(props: { readonly metal: number; readonly n: number; readonly dug: number }) {
   const name = metalName(props.metal);
-  const tip = useTip(oreWords(props.metal, props.n, props.dug));
+  const tip = useTip(oreWords(props.metal, props.n, props.dug), { page: "t:ore" });
   return (
     <span {...tip} role="img" aria-label={`${props.n} ${name} ore${props.dug === 0 ? "" : `, and ${props.dug} dug in this fight`}`} data-ore={props.metal} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
       <OreCount metal={props.metal} n={props.n} field={VALUE.ore(props.metal)} />
@@ -152,7 +153,8 @@ const KEEPSAKE_PX = 24;
 
 /** A keepsake on the bar: its picture (`relic/<id>`), its name and what it does a tooltip. Never a control. */
 function Keepsake(props: { readonly relic: string; readonly name: string; readonly text: string }) {
-  const tip = useTip({ title: props.name, line: props.text });
+  // Its page in the wiki (`r:<id>`): a click on it opens it (kit/shell-things' `data-thing`).
+  const tip = useTip({ title: props.name, line: props.text }, { page: keepsakePage(props.relic) });
   return (
     <span {...tip} role="img" aria-label={props.name} data-relic={props.relic} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden" }}>
       <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />

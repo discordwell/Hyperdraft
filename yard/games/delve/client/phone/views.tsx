@@ -15,6 +15,7 @@ import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
@@ -160,7 +161,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
         <Art artKey={keepsakeArt(props.relic)} w={props.pic.w} h={props.pic.h} fit="contain" />
       </span>
       <span data-relic-words={props.relic} style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden" }}>
-        <b>{props.name}</b> — {props.text}
+        <b>{props.name}</b> — <Words text={props.text} />
       </span>
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...at(props.take), minHeight: TAP }}>
@@ -237,7 +238,12 @@ export function PhoneReward(props: Props) {
       )}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: 13, lineHeight: 1.3, overflowY: "auto" }}>
-          <span data-words="story">{OPENING_STORY}</span> <span data-words="rules">{OPENING_RULE}</span>
+          <span data-words="story">
+            <Words text={OPENING_STORY} />
+          </span>{" "}
+          <span data-words="rules">
+            <Words text={OPENING_RULE} />
+          </span>
         </div>
       )}
       {gains.map((g, i) => {
@@ -341,7 +347,9 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
             <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
-              <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">{r.text}</span>
+              <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
+                <Words text={r.text} />
+              </span>
             </span>
           </span>
           {stock === "sold" && <SoldMark glyph="relic" />}
@@ -371,7 +379,7 @@ function PhoneRemovalOffer(props: { readonly stock: RemovalStock; readonly price
       </UiButton>
       {props.why !== null && (
         <span data-words="rules" data-removal-why="" style={{ ...at(props.why), fontSize: 12, lineHeight: 1.32 }}>
-          {removalLine(props.stock, props.price, props.gold)}
+          <Words text={removalLine(props.stock, props.price, props.gold)} />
         </span>
       )}
     </span>
@@ -514,7 +522,7 @@ function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (
           <span data-words="rules" style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
-            {line}
+            <Words text={line} />
           </span>
         )}
       </span>
@@ -553,7 +561,7 @@ export function PhoneEvent(props: Props) {
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
       <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        {text}
+        <Words text={text} />
       </p>
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
