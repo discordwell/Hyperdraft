@@ -149,6 +149,8 @@ export function splitBy(total: number, weights: Readonly<Record<Colour, number>>
 // ---- the answer ------------------------------------------------------------------------------------------------------------
 
 const ZERO: Readonly<Record<Colour, number>> = { glow: 0, drift: 0, heat: 0 };
+/** PROBE ONLY (see buttonAnswer): the prober's shift of the source count, 0 unless the environment sets it. */
+const PROBE_SOURCES: number = Number((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["PELAGIC_PROBE_SOURCES"] ?? 0) || 0;
 const mvOf = (cost: ManaCost): number => cost.generic + COLOURS.reduce((t, c) => t + (cost.pips[c] ?? 0), 0);
 
 /** Whether a spell is a cheap draw or colour fixing (mana.md 5.2, R3's d): mana value 2 or less, and it draws or makes mana of any colour. */
@@ -192,7 +194,9 @@ export function buttonAnswer(game: Game, deck: ButtonDeck): ButtonAnswer {
   const n = spells.length;
   const T = spells.reduce((sum, x) => sum + mvOf(x.cost), 0);
   const cheap = spells.filter((x) => isCheapDraw(x.data, x.cost)).length;
-  const S = sourceCount(n, T, cheap);
+  // PROBE ONLY (branch probe/take-or-skip, 2026-12-21, never merged): a forced arm moves the rule's count by
+  // PELAGIC_PROBE_SOURCES (a whole number, 0 when unset), so the prober can price two sources more or fewer.
+  const S = Math.max(1, sourceCount(n, T, cheap) + PROBE_SOURCES);
   const N = n + S;
   const needs: Partial<Record<Colour, ColourNeed>> = {};
   const pips: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };
