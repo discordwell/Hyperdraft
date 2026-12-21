@@ -17,7 +17,7 @@ import { fallView } from "../mechanics/fall/observe.ts";
 import { kinBlocks } from "../mechanics/fall/round.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { BlockWhy, FallState } from "../mechanics/types.ts";
-import { FALL, FALL_EV } from "../mechanics/types.ts";
+import { FALL, FALL_EV, parsePayload } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, play, read } from "./helpers/fight.ts";
 import { HUNT, game as fixture } from "./helpers/fixture.ts";
 import { FOES, foe, hunt, testKey, wait, withTestFoes } from "./helpers/foes.ts";
@@ -67,13 +67,13 @@ describe("a kin is its power and toughness", () => {
     expect([plate(next.kin[0]!), plate(next.followers[0]!)]).toEqual(["1/5", "2/3"]);
   });
 
-  it("every kin's plate is what the engine does with it: the damage it strikes and blocks for, and the damage that kills it", () => {
+  it("every kin's plate is what the engine does with it, the damage it strikes and blocks for and the damage that kills it, and it blocks whom the screen said", { timeout: 60_000 }, () => {
     let strikes = 0;
     let blocks = 0;
     for (const [i, key] of (["a1-first-stragglers", "a1-long", "a2-first-cold", "a3-first-slime", "a3-first-shells", "boss-3"] as const).entries()) {
       const player = makeBot(pack, { bot: "greedy" });
       player.reset();
-      let s = fightOf(pack, fightId(key) as string, [...START, "moray", "lanternfish", "sea_cucumber"], { seed: i + 1, hp: 80 });
+      let s = fightOf(pack, fightId(key) as string, [...START, "moray", "lanternfish", "sea_cucumber", "brittle_star", "glass_shrimp", "squat_lobster"], { seed: i + 1, hp: 80 });
       for (let n = 0; n < 60 && s.screen.screen === "encounter"; n++) {
         const o = observe(pack, s);
         if (o.screen.view !== "encounter") throw new Error("not in a fight");
@@ -86,10 +86,18 @@ describe("a kin is its power and toughness", () => {
           expect([key, k.name, hit.perHit]).toEqual([key, k.name, k.plate.power]);
           strikes++;
         }
-        const action = player.decide(o, publicModel(pack, s)).key;
+        // Everyone who can strikes, so the kin have strikers to block.
+        const all = v.followers.filter((f) => !f.isNew && !f.tapped).map((f) => `${f.id}:s`).join(",");
+        const chosen = player.decide(o, publicModel(pack, s)).key;
+        const action = chosen.startsWith("endTurn") && all !== "" ? `endTurn:${all}` : chosen;
         const r = act(pack, s, action);
         if (action.startsWith("endTurn")) {
           const events = flat(r.events as unknown as LogEntry[]);
+          // Promise 9 over whole fights, Gulp and "when it strikes" among them: who blocks whom, as read before the turn ends.
+          const p = parsePayload(action.slice("endTurn:".length));
+          if ("refused" in p) throw new Error(p.refused);
+          const drawn = kinBlocks(read(pack, s), fallOf(read(pack, s))!, p.orders).map((b) => `${b.kin}>${b.striker}`).sort();
+          expect([key, told(r.events).filter((e) => e.ev === FALL_EV.block).map((e) => `${e.foe}>${e.n}`).sort()]).toEqual([key, drawn]);
           events.forEach((e, j) => {
             if (e.e !== "mech" || e.by !== FALL || e.ev !== FALL_EV.block) return;
             const k = v.kin.find((x) => x.uid === (e.about?.foe as unknown as number))!;
