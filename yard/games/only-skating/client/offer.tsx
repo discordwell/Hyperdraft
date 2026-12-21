@@ -99,9 +99,12 @@ const WALK_W = 132;
  * The gods' offer in its place on a page: the gods' line (`say`, from `godsLine`) over the blessings, each its own
  * control, Walk on apart. Nothing is drawn for an offer with no act legal in it.
  */
-export function Offer(props: OfferProps & { readonly say?: string | null }) {
+export function Offer(props: OfferProps & { readonly say?: string | null; readonly walkApart?: boolean }) {
   const arm = props.gods.arm;
-  const { blessings, walk, other } = offerParts(props.offer, arm);
+  const parts = offerParts(props.offer, arm);
+  const { blessings, other } = parts;
+  // A phone's column draws Walk on apart, at its foot, where it is always in sight (`walkApart`; phone/pages.tsx).
+  const walk = props.walkApart === true ? null : parts.walk;
   if (blessings.length === 0 && walk === null && other.length === 0) return null;
   const r = props.rect;
   const row = r.w >= ROW_FROM;
@@ -231,7 +234,7 @@ function OtherAct(props: { readonly view: HubView; readonly row: boolean }) {
 }
 
 /** Walk on: the way past the offer, apart from the gifts, plainly a way on and no gift. */
-function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
+export function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
   const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (

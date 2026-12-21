@@ -174,7 +174,7 @@ export const vigil: Skin = {
       text: PALETTE.bone,
       frame: PALETTE.rule,
       back: { fill: PALETTE.ink, text: PALETTE.brass },
-      rarity: { starter: PALETTE.pearl, common: PALETTE.pearl, uncommon: PALETTE.verdigris, rare: PALETTE.brass, special: PALETTE.violet },
+      rarity: { starter: PALETTE.pearl, common: PALETTE.pearl, uncommon: PALETTE.brassDeep, rare: PALETTE.brass, special: PALETTE.violet },
     },
     // The 2D stage (the fallback): the finals carry their own rose rim, so no keyline; a hit flashes bone; the light
     // under whoever acts is the war's rose; a figure past the light is the page's dark with a rose rim.

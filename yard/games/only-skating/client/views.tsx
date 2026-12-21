@@ -39,10 +39,10 @@ import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
-import { ZineMap, layerOf, stopsOpen } from "./grid.tsx";
+import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { CUT_WORDS, GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
-import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
+import { ART, FIG, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -212,13 +212,18 @@ function SoldPlace(props: { readonly size: { readonly w: number; readonly h: num
 /** What a thing costs: the coin glyph and the number; where it can be bought now, the claim the engine's step holds it to. */
 function Price(props: { readonly n: number; readonly on: ActionKey | null }) {
   const claim = props.on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: [props.on] });
+  // Its words and the coin's page (LN496; T7 r6, looker-rules 7: the Shop's prices anchored no words at all).
+  const tip = useTip({ title: `${props.n} coin`, line: priceLine(props.on !== null) }, { focusable: false, page: `t:${TERM.coin}` });
   return (
-    <span {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
+    <span {...tip} {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
   );
 }
+
+/** What a price says when pointed at: what buying takes, or that her coin does not reach it. */
+export const priceLine = (can: boolean): string => (can ? "Buying it takes this much of your coin." : "You don't have the coin for it yet, or it's gone.");
 
 // ---- the run on the zine's page ---------------------------------------------------------------------------------------------
 
@@ -309,7 +314,7 @@ const PLACE_DIM = 0.72;
 function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ width: 196, height: 196, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, textTransform: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)" }}>
+    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ width: 196, height: 196, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
       <Glyph name={props.glyph} size={72} />
       <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
         {props.word}
@@ -415,11 +420,15 @@ function Reward(props: Props) {
     <>
       {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind act={o?.run.act ?? 1} w={w} h={h} region="reward" />}
       <Bar {...props} />
-      <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end" } } : {})}>
+      {/* At home the body lets a pointer through to Wheels and Velvet behind it, and its own controls take theirs (T7 r6,
+          looker-rules 4: a hover at their middles reached the reward's region, and "She runs the cart" never opened). */}
+      <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end", pointerEvents: "none" } } : {})}>
+        <div style={{ display: "contents", pointerEvents: "auto" }}>
         {/* The fight just won, the coin it paid and the most health the gods took for a debt left unpaid, on each reward
             page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 1 and 11, looker-screen 10: a hard fight's part page
             had no heading, and the cut was said only to a screen reader). */}
         {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} />}
+        {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "prizeRelic" && !home && (
@@ -438,9 +447,19 @@ function Reward(props: Props) {
           </div>
         )}
         <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+        </div>
       </Body>
       <BandOffer {...props} o={o} />
     </>
+  );
+}
+
+/** What she said as the fight closed (the case's `told`, slice.tsx `toldOf`), under "Fight won", as a line of hers. */
+export function ToldLine(props: { readonly text: string }) {
+  return (
+    <div data-told style={{ position: "relative" }}>
+      <Captions lines={[{ by: game.words?.hero ?? "Scuff", text: props.text }]} words="story" />
+    </div>
   );
 }
 
@@ -684,6 +703,22 @@ export function lossLine(act: number): { readonly by: string; readonly text: str
   return { by: LOSS_BY[act] ?? GODS_SAY, text };
 }
 
+/**
+ * Where a lost run fell, in a line: the act by its number and name, and which of the act's fights she fell in, counted by
+ * the fights she stood on there (the map's stops taken whose kind is a fight). Null with no map. T7 r6 (looker-screen 7,
+ * first-timer 6): a run lost in Act 1 or 2 ended on "You lost" and TITLE alone, no word of how far she got.
+ */
+export function lossWhere(o: Pick<Observation, "run"> | null): string | null {
+  const map = o?.run.map;
+  if (o === null || map === undefined) return null;
+  const glyphs = mapGlyphs(game);
+  const fights = map.stops.filter((x) => x.been === "taken" && ["fight", "hard", "boss"].includes(glyphs[x.kind] ?? "")).length;
+  const act = o.run.act;
+  const name = game.content.acts.find((a) => a.act === act)?.name;
+  const where = name === undefined ? `Act ${act}` : `Act ${act}, ${name}`;
+  return fights > 0 ? `${where}. She fell in fight ${fights}.` : `${where}.`;
+}
+
 /** Who says each act's loss line, by the story's table (synthesis 8.6): an Attendant in Act 3, the dark gods in Act 4. */
 const GODS_SAY = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 const LOSS_BY: Readonly<Record<number, string>> = { 3: (game.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)["attendant"]?.name ?? "Attendant", 4: GODS_SAY };
@@ -730,6 +765,7 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
           {named}
         </p>
       )}
+      {!won && <LossPicture act={act} w={Math.min(560, Math.round(props.box.size.w * 0.46))} where={lossWhere(pageObs(props.model))} />}
       {said !== null && (
         <div data-loss-act={act} style={{ position: "relative" }}>
           <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
@@ -739,6 +775,26 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
         TITLE
       </TipButton>
     </>
+  );
+}
+
+/**
+ * A lost run's picture: the act's place where she fell, framed as a picture of the run's (story 8.6: one picture an act),
+ * and under it where she fell (`lossWhere`).
+ */
+export function LossPicture(props: { readonly act: number; readonly w: number; readonly where: string | null }) {
+  const h = Math.round((props.w * 9) / 16);
+  return (
+    <figure data-region="loss-picture" style={{ position: "relative", margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+      <div aria-hidden="true" style={{ width: props.w, height: h, overflow: "hidden", border: "2px solid var(--line)", boxShadow: "0 10px 30px var(--shadow)" }}>
+        <Art artKey={ART.plate(props.act)} w={props.w} h={h} fit="cover" />
+      </div>
+      {props.where !== null && (
+        <figcaption data-loss-where style={{ fontSize: "var(--fs-md)", color: "var(--game-pearl)" }}>
+          {props.where}
+        </figcaption>
+      )}
+    </figure>
   );
 }
 

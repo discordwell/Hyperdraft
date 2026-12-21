@@ -75,7 +75,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       enemies: { Bear: 1 },
     }),
     script: [
-      work(`${braces(1, 2)},{Muffle}@2,{PickA}@3`),
+      // A6 r1 (2026-12-21; LN749): Muffle lifts the card after it a tier, so a Brace stands between it and the Pick, which
+      // digs at stone as before.
+      work("{Brace1}@0,{Muffle}@1,{Brace2}@2,{PickA}@3"),
       // The Pick took 2 ore, quietly: nothing heard.
       expect(shown("dug", 2), heard("heard", 0), noiseSaid()),
       work(`${braces(5, 3)},{PickB}@3`),

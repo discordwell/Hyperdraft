@@ -543,8 +543,9 @@ export function termsFor(g: Game): GameTerms {
       kind: "term",
       forms: [bibleWord("page/key/rest", "Rest")],
       // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer
-      // comes at the stash a run starts at (debt.offer).
-      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, as they do at the stash where the run starts.",
+      // comes at the stash a run starts at (debt.offer). T7 r6 (first-timer 14): that stash comes after the first fight,
+      // and the map calls only its X stops a stash, so "where the run starts" read as somewhere never seen.
+      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, and once after your first fight.",
       rules: only("debt.offer", "debt.back"),
     },
 

@@ -16,9 +16,10 @@ import { PREFIX } from "./keys.ts";
 
 /**
  * A room's kind on the plan (content/map.ts `PLAN.kinds`): a cold open, a Fight, an Unknown room, a Hard fight, the
- * middle room, the last guard post, or the act's boss (the plan's last stop). Each act's file uses the same seven.
+ * middle room, the last guard post, or the act's boss (the plan's last stop). Each act's file uses the same seven, and
+ * Act 1's an eighth, `probe`: the probe's two measured Hard fights, cases of the pack that no map deals (A4 r3; LN703).
  */
-export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
+export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "probe";
 
 /** A room of an act: its act, its case's key after the pack's prefix, the bible's scene it plays and its kind on the plan. */
 export type Piece = { readonly act: ActNo; readonly key: string; readonly scene: string; readonly kind: PieceKind };

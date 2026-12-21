@@ -21,6 +21,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
+import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -334,6 +335,41 @@ export function saidLine(said: Said, mech: FightMech | null): Line_ {
   }
 }
 
+/** A word count as the frames count a caption's: its runs of letters and numbers. */
+const tokensOf = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/**
+ * The fight's own line (core rule 175: the case's opening line, shown until her first action; the observation's
+ * `stage.line`), as captions said over the stage: who says it by the name the stage gives them, and its words, a
+ * sentence or more a caption so no caption with its speaker holds more than CAPTION_WORDS words (the dress check's).
+ * Narration (a zine's note) is said by no one. T7 r6 (first-timer 2): every fight's spoken line lived only in the screen
+ * reader's region, so a sighted player never heard who was after her or why.
+ */
+export function spokenLines(line: { readonly name: string; readonly says: string; readonly narrated?: true } | null): readonly Line_[] {
+  if (line === null || line.says.trim() === "") return [];
+  const by = line.narrated === true || line.name.trim() === "" ? null : `${line.name.charAt(0).toUpperCase()}${line.name.slice(1)}`;
+  const room = CAPTION_WORDS - (by === null ? 0 : tokensOf(by));
+  // Sentences, a sentence too long for a caption at its commas, and a clause still too long at the caption's last word.
+  const byWords = (x: string): string[] => {
+    const ws = x.split(/\s+/);
+    const out: string[] = [];
+    for (let i = 0; i < ws.length; i += Math.max(1, room)) out.push(ws.slice(i, i + Math.max(1, room)).join(" "));
+    return out;
+  };
+  const parts = line.says
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .flatMap((x) => (tokensOf(x) <= room ? [x] : x.split(/(?<=,)\s+/)))
+    .flatMap((x) => (tokensOf(x) <= room ? [x] : byWords(x)));
+  const out: string[] = [];
+  for (const x of parts) {
+    const last = out.at(-1);
+    if (last !== undefined && tokensOf(`${last} ${x}`) <= room) out[out.length - 1] = `${last} ${x}`;
+    else out.push(x);
+  }
+  return out.map((text) => ({ by, text }));
+}
+
 /** The pending choice's prompt, in the band over the sticker's place, never over the hand. */
 function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
   return (
@@ -467,7 +503,6 @@ export function Fight(props: Props) {
             <Plate plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} at={f.land} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} />}
-            {skate !== null && skate.foe === uid && legal.has(skate.key) && m.shell.replayKind !== "other" && <SkateMark end={skate} at={f.land} />}
           </div>
         );
       })}
@@ -475,6 +510,11 @@ export function Fight(props: Props) {
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={[saidLine(m.said, mech)]} />
+        </div>
+      )}
+      {m.said == null && spokenLines(enc.stage.line).length > 0 && (
+        <div data-spoken="" style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+          <Captions lines={spokenLines(enc.stage.line)} />
         </div>
       )}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
@@ -549,6 +589,11 @@ export function Fight(props: Props) {
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
+        {skate !== null && legal.has(skate.key) && m.shell.replayKind !== "other" && (
+          <div style={{ position: "absolute", right: 20, bottom: 24 + 64 + 12, display: "flex" }}>
+            <SkateMark end={skate} />
+          </div>
+        )}
         <div style={{ position: "absolute", right: 20, bottom: 24, display: "flex", alignItems: "center", gap: 12 }}>
           <UndoButton />
           {done !== null ? (

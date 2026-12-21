@@ -26,7 +26,7 @@ import { faceOf, viewOfFace } from "./table.tsx";
 /** What one end's step did. */
 type Read = {
   /** By foe, in the order the step first touched its health: what it is down, and whether it fell. */
-  readonly foes: Map<number, { down: number; falls: boolean }>;
+  readonly foes: Map<number, { down: number; falls: boolean; healed: number }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -40,7 +40,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0 };
   r.foes.set(uid, at);
   return at;
 };
@@ -49,7 +49,13 @@ function readEvent(r: Read, e: GameEvent): void {
   switch (e.e) {
     case "hp":
       if (e.unit.unit === "player") r.hers += e.delta;
-      else foeAt(r, e.unit.uid).down -= e.delta;
+      else {
+        const f = foeAt(r, e.unit.uid);
+        f.down -= e.delta;
+        // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
+        // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
+        if (e.delta > 0) f.healed += e.delta;
+      }
       return;
     case "gold":
       r.coin += e.delta;
@@ -104,7 +110,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 ? [{ uid, hp: f.down, falls: f.falls }] : []));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;

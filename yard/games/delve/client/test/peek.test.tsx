@@ -518,7 +518,7 @@ describe("where a peek stands", () => {
 
   // G2 verifier, finding 7: on `fight-peek` at 1440 by 900 the raised Pick stood over the seam's face and hid its ore
   // chip, since what a peek stands clear of held controls and cards and nothing the course shows to read.
-  it("stands clear of the seam's face and its ore, a thing built, frost and a hint, but not of an empty block", () => {
+  it("stands clear of the seam's face and its ore, a thing built and frost, but not of an empty block", () => {
     const named = [...IN_THE_WAY.matchAll(/\[([a-z-]+)\]/g)].map((m) => m[1]!);
     const inWay = (tag: string) => named.some((a) => tag.includes(` ${a}="`));
     const blocksOf = (s: DelveState) => {
@@ -534,10 +534,9 @@ describe("where a peek stands", () => {
     const seam = [...page.matchAll(/<div[^>]* data-seam-row="\d+"[^>]*>/g)].map((m) => m[0]);
     expect(seam).toHaveLength(1);
     expect(inWay(seam[0]!)).toBe(true);
-    // The first fight's hint to press Work: a peek clear of the face stood over it and cut it to "ress Work." (G2 fixer).
-    const hint = [...page.matchAll(/<div[^>]* data-hint="[a-z]+"[^>]*>/g)].map((m) => m[0]);
-    expect(hint).toHaveLength(1);
-    expect(inWay(hint[0]!)).toBe(true);
+    // The first fight's guide (the shell's, which took the page's hint): a peek clear of the face stood over the hint to
+    // press Work and cut it to "ress Work." (G2 fixer).
+    expect(IN_THE_WAY).toContain('[data-region="guide"]');
     // An empty block, with no card laid over it, is no control and shows nothing: a peek may stand over it.
     const empty = course.blocks.filter((b) => !b.face && b.stands === null && !b.rime && !s.row.some((l) => l.at === b.at));
     expect(empty.length).toBeGreaterThan(0);

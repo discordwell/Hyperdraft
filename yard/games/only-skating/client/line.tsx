@@ -44,7 +44,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
-import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape } from "./shape.tsx";
+import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
@@ -339,6 +339,20 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
   );
 }
 
+/**
+ * Closing in's words: every turn she ends without landing, whether she rides on or played nothing, they hit her for this
+ * much more. T7 r6 (first-timer 10): the tip said "If you ride on", and End turn on an empty line closed in too, as the
+ * rules list says ("Every turn you end without landing").
+ */
+export const closingWords = (n: number): string => `Every turn you end without landing, they close in and hit you for ${n} more. It doubles each time, and a landing sets it back.`;
+
+/**
+ * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
+ * 1 and 6: "the interface is dark iron and slate"). T7 r6 (looker-screen 5): it was a bone band, the brightest thing on
+ * the fight, and the kinds' pale inks were faint on it.
+ */
+export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" };
+
 /** The row's height and the counter's under it. */
 export const LINE_ROW_H = 40;
 
@@ -397,7 +411,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         data-control={CONTROL.line}
         role="group"
         aria-label={open ? `Your line: ${points}` : "Your line"}
-        style={{ position: "absolute", left: 0, top: 0, width: r.w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+        style={{ position: "absolute", left: 0, top: 0, width: r.w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", ...LINE_LOOK, borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
@@ -420,7 +434,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
           ))}
         </span>
         <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
-        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
+        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing.next)} />
         {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
@@ -448,6 +462,22 @@ export function claimsOf(end: End): readonly Says[] {
   ];
 }
 
+/**
+ * What an end's step did to each foe, in words: the health it takes, and a mend on their turn said as its own (a foe
+ * mended whole is said too: its health is back where it was).
+ */
+export function tookWords(took: readonly Took[], name: (uid: number) => string): string {
+  return took
+    .map((t) => {
+      const who = name(t.uid);
+      if (t.falls) return `${who} takes ${t.hp} and falls`;
+      const healed = t.healed ?? 0;
+      if (healed === 0) return `${who} takes ${t.hp}`;
+      return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
+    })
+    .join(", then ");
+}
+
 /** What their turn does after an end, in a sentence, from the step: the health and coin it takes, the Grip, a wipe-out. */
 export function afterLine(end: End, hp: number | null = null): string {
   const a = end.after;
@@ -455,7 +485,8 @@ export function afterLine(end: End, hp: number | null = null): string {
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
   const takes = a.takes === 0 ? "You take nothing" : `You take ${a.takes}`;
-  const grip = a.grip > 0 ? `, and spend ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}` : "";
+  // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
+  const grip = a.grip > 0 ? `, and lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}` : "";
   const wipe = a.wipeOut ? ", and wipe out" : "";
   const coin = a.coin > 0 ? `, and lose ${a.coin} coin` : "";
   return `${takes}${grip}${wipe}${coin}.`;
@@ -481,7 +512,7 @@ export const LETS_GO_RIBBON = 16;
 export function LandMark(props: { readonly end: End; readonly at: Point; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ribbon?: boolean; readonly size?: number }) {
   const e = props.end;
   const deals = e.deals ?? 0;
-  const took = e.took.map((t) => `${props.name(t.uid)} ${t.falls ? `takes ${t.hp} and falls` : `takes ${t.hp}`}`).join(", then ");
+  const took = tookWords(e.took, props.name);
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${deals} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`} ${afterLine(e, props.hp ?? null)}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
@@ -521,11 +552,14 @@ export function LandMark(props: { readonly end: End; readonly at: Point; readonl
  * Skate with her (LN621, LN622): beside Velvet's landing at the Last Park while it is listed; it replaces the hit and ends
  * the run. `topLeft` stands it there instead (a phone, where the foes' part has no room beside her ring).
  */
-export function SkateMark(props: { readonly end: End; readonly at: Point; readonly topLeft?: Point }) {
+export function SkateMark(props: { readonly end: End; readonly at?: Point; readonly topLeft?: Point }) {
   const e = props.end;
   const tip = useTip({ title: SKATE_WITH_HER, line: "Instead of the last hit. It ends the fight." });
+  // On the desk it stands in the band beside END TURN, flat as the kicktail (packet section 6; T7 r6, looker-screen 10:
+  // it stood on the stage over the first Bailiff's head); `at` or `topLeft` stand it on the stage (a phone's band has no room).
+  const where: CSSProperties = props.topLeft !== undefined ? { position: "absolute", left: props.topLeft.x, top: props.topLeft.y } : props.at !== undefined ? { position: "absolute", left: props.at.x + 34, top: props.at.y - 22 } : { position: "relative" };
   return (
-    <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ position: "absolute", left: props.topLeft?.x ?? props.at.x + 34, top: props.topLeft?.y ?? props.at.y - 22, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
+    <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ ...where, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
       <Glyph name="skate" size={20} />
       <span className="display">{SKATE_WITH_HER}</span>
     </ActionButton>

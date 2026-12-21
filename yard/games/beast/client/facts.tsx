@@ -188,7 +188,7 @@ export const facts: FactsTable<Shape> = {
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length });
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars });
     const pressed = o.turn?.ends.find((x) => x.payload === "press");
     if (pressed !== undefined) Object.assign(t, { [VALUE.hits]: pressed.hits.total, [VALUE.hitsPast]: pressed.hits.afterBlock });
     return t;
@@ -439,11 +439,29 @@ function rested(s: S): S {
  * gate.
  */
 function gateWon(s: S): S {
+  if (caseOf(s) !== BOSSES_LATER.cases.gate) throw new Missed(`not at the front gate: ${caseOf(s) ?? s.screen.screen}`);
+  return won(s);
+}
+
+/** A fight won as the core closes a won fight: its outcome set, then core's `finishEndedEncounters`. */
+function won(s: S): S {
   const out = structuredClone(s);
-  if (out.screen.screen !== "encounter" || out.screen.enc.caseId !== BOSSES_LATER.cases.gate) throw new Missed(`not at the front gate: ${caseOf(s) ?? out.screen.screen}`);
+  if (out.screen.screen !== "encounter") throw new Missed(`not in a fight: ${out.screen.screen}`);
   out.screen.enc.outcome = "victory";
   finishEndedEncounters({ game: played(out), state: out, log: createLog(false) });
   return out;
+}
+
+/**
+ * Whether a fight is one of the rooms sized past a drawing deck's big turn (A4 r3, the fixer, 2026-12-21; LN746): the
+ * boss and Hard rooms of Acts 2 and 3. The frames' player lost O-5's room on every one of `LATER_SEEDS` at her new size,
+ * and SCP-682's Hard room on the Act 3 walk, so the walks win those rooms as `won` wins them and frame the pages after;
+ * A6 tunes them.
+ */
+function sizedPast(s: S): boolean {
+  const id = caseOf(s);
+  const c = id === null ? undefined : played(s).content.cases[id as CaseDef["id"]];
+  return c !== undefined && c.act >= 2 && (c.tier === "boss" || c.tier === "elite");
 }
 
 /** Plays a fight to its end by `turnBy`, at most `turns` turns. */
@@ -833,7 +851,8 @@ export function script(variant: string | null = null): { readonly frames: readon
   const planPage = (s: S): boolean => packObs(s).screen.view === "board" && keysOf(s, "offDuty").length === 0 && seamAt(engine.observe(s)) === null;
   /**
    * The act a state is in, walked by `turnBy` along the best way `worth` reads (`routeBy`, read again at every stop, as
-   * his health changes), sleeping at a Rest room while he is hurt; `see` frames what it wants of each state as it comes,
+   * his health changes), sleeping at a Rest room while he is hurt, the rooms `sizedPast` names won as `won` wins them;
+   * `see` frames what it wants of each state as it comes,
    * and every row's scenes are framed as `sceneFrames` frames them. Ends with the state the run left the act on, or
    * ended on, or that `until` stops at.
    */
@@ -843,7 +862,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       see(s);
       sceneFrames(s);
       if (inFight(s)) {
-        s = fightOut(rested(s));
+        s = sizedPast(s) ? won(s) : fightOut(rested(s));
         continue;
       }
       const o = packObs(s);
@@ -931,8 +950,8 @@ export function script(variant: string | null = null): { readonly frames: readon
   // Act 3 from its start with two Hard rooms of Act 1 walked past, their things waiting at the gate (story 6.2): its plan
   // and its rows' scenes, walked to the front gate by the way past the fewest Hard rooms of Act 3, the scene of the gate's
   // row over its fight; then the gate's fight entered from the plan as the act's first room left it, as every fight of
-  // the pack is entered (`enter`), and won (`gateWon`): Day One and the end card. Entered there, the gate holds SCP-3125
-  // and two things of the yard, the two things walked past waiting in its queue.
+  // the pack is entered (`enter`), and won (`gateWon`): Day One and the end card. Entered there, the gate holds the
+  // Doorman alone (A4 r3, LN696), the two things walked past waiting in its queue.
   laterRuns("Act 3", (base) => {
     const gate = BOSSES_LATER.cases.gate as string;
     let plan: S | null = null;
@@ -1186,7 +1205,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     let s = enter(fight("boss"), { variant, seed: RUN_SEED });
     push("boss", s, [composeTag("boss")]);
     s = turnBy(s);
-    if (!inFight(s)) throw new Missed("the Counting Man's room ended in a turn");
+    if (!inFight(s)) throw new Missed("the Grey Man's room ended in a turn");
     push("boss-2", s);
   });
 
@@ -1321,7 +1340,7 @@ function atLastStop(s: S): S {
  */
 export function endingWon(variant: string | null): S {
   const counted = fightOut(enter(fight("boss"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
-  if (counted.screen.screen !== "reward") throw new Missed(`the Counting Man's room ended on ${counted.screen.screen}`);
+  if (counted.screen.screen !== "reward") throw new Missed(`the Grey Man's room ended on ${counted.screen.screen}`);
   const s = gateWon(atLastStop(atAct(counted, 3)));
   if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate ended on ${s.screen.screen}`);
   return s;

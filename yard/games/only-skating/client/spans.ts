@@ -34,7 +34,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   rails_bailiff: { left: 0.501, right: 0.358, canvas: [2064, 1392] },
   receiver: { left: 0.719, right: 0.366, canvas: [2560, 1712] },
   seer: { left: 0.433, right: 0.165 },
-  sergeant: { left: 0.545, right: 0.268, canvas: [1600, 1200] },
+  sergeant: { left: 0.415, right: 0.304, canvas: [1600, 1200] },
   shrine_walker: { left: 0.356, right: 0.338 },
   sister: { left: 0.4, right: 0.241 },
   swarm_mother: { left: 0.4, right: 0.33 },

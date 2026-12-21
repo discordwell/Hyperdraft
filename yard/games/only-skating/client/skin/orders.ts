@@ -38,6 +38,10 @@ export function officer(coat: T.Group, head: T.Group, pistol: T.Group, marshal: 
   peak.rotation.x=.16;
   egg(peak,P.nickel,0,-.35,0,8.7,.72,7.2);
   egg(peak,P.tyre,0,.1,0,8.9,.78,7.5);
+  wheelLock(pistol);
+}
+
+export function wheelLock(pistol:T.Group) {
   plate(pistol,P.bark,[[-5,5],[-2,-8],[4,-8],[1,6]],-2.4,4.8,.56);
   ring(pistol,P.brass,-6.7,1.5,0,3.1,.65);
   rod(pistol,P.iron,[-5,4,0],[-6,1,0],.75);

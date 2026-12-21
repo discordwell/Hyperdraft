@@ -2,9 +2,9 @@
 // shell, a game the shell draws by the shell's parts, each game's records in its own folder.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
@@ -130,6 +130,8 @@ describe("pnpm gfx", () => {
   // again only when one of those changed.
   it("keeps a client's forms between loops, and reads them again when a file the client was loaded from changes", async () => {
     const dir = mkdtempSync(join(tmpdir(), "yard-forms-"));
+    // The checkout's root is the manifest's: the files the client was loaded from are kept by their place under it.
+    const game: Manifest = { ...shellGame, root: dir };
     try {
       const view = join(dir, "view.tsx");
       writeFileSync(view, "export const forms = ['desk', 'phone'];\n");
@@ -139,22 +141,72 @@ describe("pnpm gfx", () => {
         loads++;
         return { forms: readFileSync(view, "utf8").includes("phone") ? ["desk", "phone"] : ["desk"], files: [view] };
       };
-      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: true, note: null });
-      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: true, note: null });
+      expect(await phoneOf(game, load, cache)).toEqual({ phone: true, note: null });
+      expect(await phoneOf(game, load, cache)).toEqual({ phone: true, note: null });
       expect(loads, "the second loop reads the kept forms").toBe(1);
       writeFileSync(view, "export const forms = ['desk'];\n");
-      expect(await phoneOf(shellGame, load, cache)).toEqual({ phone: false, note: null });
+      expect(await phoneOf(game, load, cache)).toEqual({ phone: false, note: null });
       expect(loads, "a changed file reads the client again").toBe(2);
-      expect(await phoneOf({ ...shellGame, client: "yard/games/probe/client/other.ts" }, load, cache)).toEqual({ phone: false, note: null });
+      expect(await phoneOf({ ...game, client: "yard/games/probe/client/other.ts" }, load, cache)).toEqual({ phone: false, note: null });
       expect(loads, "another client module reads it again").toBe(3);
-      await phoneOf(shellGame, load, cache);
+      await phoneOf(game, load, cache);
       expect(loads).toBe(4);
       rmSync(view);
       let again = 0;
-      await phoneOf(shellGame, async () => (again++, { forms: ["desk"], files: [] }), cache);
+      await phoneOf(game, async () => (again++, { forms: ["desk"], files: [] }), cache);
       expect(again, "a file gone reads it again").toBe(1);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // The kit verifier's nit (round 3, 2026-12-19): the forms were kept by each file's absolute path, so a checkout copied
+  // with its ignored cache went on checking the original's files; a game made phone-form in the copy got no phone run,
+  // and pnpm gfx went green without it. The files are kept by their place under the checkout's root (the manifest's),
+  // and a cache kept for another root, or naming a file outside the root, is no cache.
+  it("reads a copied checkout's own files, both ways, and keeps nothing of a file outside the checkout", async () => {
+    const top = mkdtempSync(join(tmpdir(), "yard-forms-copy-"));
+    try {
+      const view = (root: string) => join(root, "games", "probe", "client", "view.tsx");
+      const cache = (root: string) => join(root, "yard", "loops", ".cache", "probe", "forms.json");
+      let loads = 0;
+      const load = async (m: Manifest) => {
+        loads++;
+        return { forms: readFileSync(view(m.root), "utf8").includes("phone") ? ["desk", "phone"] : ["desk"], files: [view(m.root)] };
+      };
+      const at = (root: string): Manifest => ({ ...shellGame, root });
+      for (const [from, to] of [
+        ["desk", "phone"],
+        ["phone", "desk"],
+      ] as const) {
+        const a = join(top, `${from}-a`);
+        const b = join(top, `${from}-b`);
+        mkdirSync(dirname(view(a)), { recursive: true });
+        writeFileSync(view(a), from === "phone" ? "export const forms = ['desk', 'phone'];\n" : "export const forms = ['desk'];\n");
+        expect(await phoneOf(at(a), load, cache(a))).toEqual({ phone: from === "phone", note: null });
+        const was = loads;
+        expect(await phoneOf(at(a), load, cache(a))).toEqual({ phone: from === "phone", note: null });
+        expect(loads, "the original keeps its forms").toBe(was);
+        // The checkout copied with its cache, every time kept; the copy's client turned the other way.
+        cpSync(a, b, { recursive: true, preserveTimestamps: true });
+        writeFileSync(view(b), to === "phone" ? "export const forms = ['desk', 'phone'];\n" : "export const forms = ['desk'];\n");
+        expect(await phoneOf(at(b), load, cache(b)), `a copy turned ${to}`).toEqual({ phone: to === "phone", note: null });
+        expect(loads, "the copy reads its own client").toBe(was + 1);
+        expect(await phoneOf(at(a), load, cache(a)), "the original as it was").toEqual({ phone: from === "phone", note: null });
+      }
+      // A file the client was loaded from outside the checkout's root: nothing is kept, so it is read every time.
+      const root = join(top, "outside");
+      mkdirSync(dirname(view(root)), { recursive: true });
+      writeFileSync(view(root), "export const forms = ['desk', 'phone'];\n");
+      const elsewhere = join(top, "elsewhere.tsx");
+      writeFileSync(elsewhere, "export {};\n");
+      let outside = 0;
+      const loadOutside = async (m: Manifest) => (outside++, { forms: ["desk", "phone"], files: [view(m.root), elsewhere] });
+      await phoneOf(at(root), loadOutside, cache(root));
+      await phoneOf(at(root), loadOutside, cache(root));
+      expect(outside, "a file outside the root keeps nothing").toBe(2);
+    } finally {
+      rmSync(top, { recursive: true, force: true });
     }
   });
 });

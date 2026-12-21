@@ -131,8 +131,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   net: { svg: pen("M4 4c6 2 10 2 16 0M5 9.5c5 1.5 9 1.5 14 0M6 15c4 1.2 8 1.2 12 0M7 20.5c3 .8 7 .8 10 0M4 4l3 16.5M12 5.5v15.5M20 4l-3 16.5", 1.6), title: "Net" },
   sign: { svg: pen("M3 20h11", 1.8) + pen("M14 15l6.5-11 1.5 1-6.5 11-2.5 1.5Z", 2), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
-  // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark).
-  wages: { svg: pen("M12 20.5C5.5 15 2.5 11.2 2.5 7.8A4.7 4.7 0 0 1 12 6.3a4.7 4.7 0 0 1 9.5 1.5c0 3.4-3 7.2-9.5 12.7Z", 2) + pen("M8 11.5h8", 2.6), title: "Pays health" },
+  // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
+  // a minus before a cracked heart, so it never reads as a heal (T7 r6, first-timer 8: a plain heart and 13 read as one).
+  wages: { svg: pen("M1.5 12h5", 3) + pen("M15 20C10.2 16 8 13.2 8 10.6A3.6 3.6 0 0 1 15 9.4a3.6 3.6 0 0 1 7 1.2c0 2.6-2.2 5.4-7 9.4Z", 2) + pen("M15.5 9.8l-1.6 3.2 2.2 1.4-1.4 3", 1.4), title: "Pays its own health" },
   // Scout the Spot: a look at the draw pile (T7 r2, looker-rules 6: it wore the Block shield).
   scout: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + ring(12, 12, 3.2, 2) + dot(12, 12, 1.3), title: "Look" },
   // ---- a hit by the party's want, as the sack, the broom and the bell are drawn, each titled "Hit" (T7 r1 p1 fixer) ----

@@ -1,7 +1,8 @@
 import { group, egg, rod, box, loft, cord, ring, weather, crack, type Pt } from './materials.ts';
 import { dinner, bunker, fire, road, journey } from './craters.ts';
 import { threshold, names, exhibits, pool, session, lastPark } from './gallery.ts';
-import { down, free } from './endings.ts';
+import { down, free, air, kiss } from './endings.ts';
+import { pilot, disembark } from './flight.ts';
 import { chain } from './monuments.ts';
 import * as T from 'three';
 import { sign } from './signs.ts';
@@ -73,7 +74,7 @@ export const runScenes:Record<string,(s:Stage)=>void>={
   'a1-mid':lift, 'a1-late':gate, 'a1-close':through,
   'a2-open':dinner, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
   'a3-open':threshold, 'a3-home':names, 'a3-mid':exhibits, 'a3-late':pool, 'a3-close':session,
-  'a4-open':lastPark, 'a4-down':down, 'a4-free':free,
+  'a4-open':lastPark, 'a4-down':down, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark,
 };
 
 function lift(s:Stage) {
@@ -142,7 +143,7 @@ function gateway(s:Stage) {
 }
 
 function grimshaw(s:Stage,x:number,y:number,z:number,h:number,seated=false) {
-  const a=player(s,'sergeant',x,y,z,h,'idle',.13);
+  const a=player(s,'grimshaw',x,y,z,h,'idle',.13);
   joint(a,'weapon').visible=false;
   const cap=group(joint(a,'crown'));
   loft(cap,P.fern,[[2,9,10],[7,10,11],[10,14,14],[14,11,12],[15,6,7]],.8);

@@ -17,7 +17,7 @@ import { DESIGN_READINGS, heldAs, ledgerCheck } from "../ledger/check.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import type { Registry } from "../checks/registry.ts";
 import { readCarry } from "../intake/carry.ts";
-import { PER_GAME_UNTIL, noteIdClashes } from "../brief/late-notes.ts";
+import { PER_GAME_UNTIL, keptClashes, noteIdClashes } from "../brief/late-notes.ts";
 
 export const about = "check: the ledger as a test; every row held, no † a gate or a band (DESIGN 3.8)";
 
@@ -129,7 +129,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   // One counter numbers every game's late notes and the ledger (brief/late-notes.ts): an id above those numbered within a
   // game that names two notes, or a row of one game and another game's note, is a clash.
   const runs = resolve(values.runs ?? join(YARD, "runs"));
-  const clashes = noteIdClashes(runs, h.rows.map((r) => ({ id: r.id, scope: r.scope, rule: r.rule, quote: r.quote })));
+  // The clashes that stand are the live ledger's: a test's own runs folder is judged with none.
+  const kept = values.runs === undefined ? keptClashes(join(HARNESS, "ledger", "clashes-kept.json")) : new Map<string, readonly string[]>();
+  const clashes = noteIdClashes(runs, h.rows.map((r) => ({ id: r.id, scope: r.scope, rule: r.rule, quote: r.quote })), kept);
   console.log(`late-note ids: one counter for every game's notes and the ledger past LN${PER_GAME_UNTIL} (the ids to it were numbered within each game, and keep their meaning); ${clashes.length} clashes past it`);
   const fails = [
     ...missing.map((p) => `sources: cannot read ${p}`),

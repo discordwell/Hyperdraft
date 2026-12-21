@@ -6,20 +6,35 @@
 // room, the boss as big as the rooms and counting 2 a move. Each kind is sized from the Act 1 kind it stands in for
 // (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10, Cut the Bars 2 ->
 // 3), the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
-// the Thing with a Thousand Eyes, and the Director from the Counting Man (68/23 with two moths -> 96/28 with two guards,
+// the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
-// opening hand can answer: no thing's first move is past 10 alone, and the boss's and the Head of the Table's first
-// moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
+// opening hand can answer: no thing's first move is past 10 alone, and the boss's, the Head of the Table's and SCP-914's
+// first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
+//
+// A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
+// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30.
+//
+// The Hard rooms (A4 r3, the act-two author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
+// SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
+// `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
+// smallest room:
+// - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its first
+//   move puts out a wrong copy of him (a call); then its dial turns one setting a move, in that order, round and round.
+//   On 1:1 again it rebuilds itself (a mend): a 1:1 copy of what is in it. Safe, as the wiki has it.
+// - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
+//   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
+// - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every move he makes cuts bars off the cage,
+//   so a cage never holds him for long (fights.boss-acts: no old wall holds a Hard room's thing for good). Keter. Alone.
 //
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
 // an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
-// The cage's enemy words: `cut` (bars down: the guards' bolt cutters, the masked men's torches, the burn team's captain),
-// bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table, the Copier, the
-// Director). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the starter
-// frightens a thing by in a turn.
+// The cage's enemy words: `cut` (bars down: the guards' bolt cutters, the masked men's torches, SCP-914 on Coarse,
+// SCP-106's rot), bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table,
+// SCP-914, SCP-049, O-5). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the
+// starter frightens a thing by in a turn; SCP-914 on 1:1 mends 8.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
 // files can take one.
@@ -32,7 +47,7 @@ import { PREFIX } from "../keys.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
-  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "copier", "copy", "choir", "captain", "director",
+  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director",
 ] as const;
 export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
 export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
@@ -67,6 +82,19 @@ const cuts = (name: string, how: HowDone, n: number, bars: number): Move => ({ n
 /** A call of the case's nth thing (`mech.cage.calls`), with a hit or none. */
 const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Move => ({ name, how, hit: n, times: 1, cage: { ev: "call", n: nth } });
 const mends = (name: string, how: HowDone, n: number, mend: number): Move => ({ name, how, hit: n, times: 1, mend });
+/** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
+const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
+
+/**
+ * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
+ * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
+ * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
+ * Hard room on turn 1 in 5 of 6 meetings. O-5 still stands after a turn of `fright` with `bars` up, and each Hard room's
+ * SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that lands all of it
+ * on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning stage sizes them
+ * against the drawing player (LN747).
+ */
+export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 
 /** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
@@ -94,26 +122,42 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   white: { name: "The Thing in the White Room", role: "regular", nerve: 26, push: 9, cls: "safe", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
   // The thing that eats every sound: it eats the noise made at it, then hushes him.
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [mends("Eat the Noise", "reach", 3, 6), hit("Hush", "reach", 10)] },
-  // The copier prints a wrong copy of him, heats its toner, prints another, then jams and burns.
-  copier: {
-    name: "The Copier", role: "elite", nerve: 40, push: 15, cls: "keter",
-    opener: [calls("Print a Copy", 0, "flame", 4), hit("Toner", "flame", 9), calls("Print Another Copy", 1, "flame", 4)],
-    moves: [hit("Paper Jam", "club", 5, 2), hit("Hot Toner", "flame", 14)],
+  // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
+  // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
+  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 14, 10, 5 and nothing.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
+  scp_914: {
+    name: "SCP-914", role: "elite", nerve: 155, push: 20, cls: "safe",
+    opener: [calls("1:1", 0)],
+    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 14), hit("Rough", "club", 10), cuts("Coarse", "club", 5, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
-  // A wrong copy of the Beast, off the tray: it has his catchphrase wrong and his prize wrong.
+  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong.
   copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
-  // The thing behind every warning, singing like a choir. It hides behind its door: what it sings next shows once a card
-  // is aimed at it.
-  choir: {
-    name: "The Thing Behind Every Warning", role: "elite", nerve: 48, push: 18, cls: "keter", hides: true,
-    moves: [hit("Every Voice", "reach", 3, 4), hit("Look on Me", "reach", 15), hit("Hymn", "reach", 8)],
+  // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
+  // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 15 and 8.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
+  scp_049: {
+    name: "SCP-049", role: "elite", nerve: 160, push: 24, cls: "euclid",
+    opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
+    moves: [hit("His Touch", "reach", 15), hit("Bone Saw", "knife", 4, 2)],
   },
-  // The burn team's captain: burns the bars, then the flamethrower, then he doesn't do cages.
-  captain: { name: "The Captain", role: "elite", nerve: 32, push: 12, cls: "euclid", moves: [cuts("Burn It All", "flame", 7, 3), hit("Flamethrower", "flame", 5, 3), hit("No Cages", "club", 13)] },
-  // The Director calls her guard to the lift, then holds him, tells him to stand aside, and brings the shutters down.
-  // She counts (12.4): each move she makes or loses, every hit after it is 2 more.
+  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
+  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
+  // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
+  // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
+  // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
+  scp_106: {
+    name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
+    opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
+    moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
+  },
+  // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
+  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 2 more.
   director: {
-    name: "The Director", role: "boss", nerve: 72, push: 22, cls: "safe", counts: 2,
+    // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
+    // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
+    // leaves her standing, and she makes her move before the next.
+    name: "O-5", role: "boss", nerve: 200, push: 30, cls: "safe", counts: 2,
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
   },

@@ -3,8 +3,10 @@
 // blocks and what stands beside it, which the cards that count them read), and the ore dug this fight (the seam's line).
 // Each `set` changes the state as a card or a rule would: a Cairn or a light taken away leaves the course and stays in
 // the exhausted pile, where a thing waits while it stands, so the piles a turn draws from are as they were (the first
-// reading threw it to the discard pile, and the next draw changed with it); none is built by a count; the ore dug is
-// the seam's books.
+// reading threw it to the discard pile, and the next draw changed with it); the ore dug is the seam's books. Cairns set
+// higher than stand are built, as Mason's Mallet builds one (A6 r1 builder, 2026-12-21; LN421, LN679): a Cairn made for
+// the fight on the first free block, waiting in the exhausted pile while it stands. Before, the set only threw Cairns down,
+// so no probe of content.core-share ever held one and every card that pays Cairns read unread. Lights are not built.
 //
 // Not declared, with why: a wall's health is on its block (a thing's own number, as beast leaves out a card's Loud); the
 // edges Temper counts are counted inside a Work and stand nowhere between Works (ask T7-temper-counts); Cracks, Undermined,
@@ -14,8 +16,9 @@
 //
 // This file does not import index.ts: index.ts reads `courseCounts()` as it loads.
 
-import type { CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseState, FeedKind } from "../types.ts";
+import type { CardId, CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
+import { createCard, gainPlace, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { Built, CourseState, FeedKind, Tier } from "../types.ts";
 import { dataFn } from "./data.ts";
 import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
@@ -43,6 +46,37 @@ function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): voi
   if (kind === "light" && fedCount(c, data, kind) > n) (c as { litAlways: boolean }).litAlways = false;
 }
 
+/** The card a Cairn built by the count is: the pool's plain Cairn, the one Mason's Mallet stands (keepsakes.ts `MADE`). */
+const BUILT_CAIRN = "delve_cairn";
+
+/** The first block of the course nothing stands on, or null. */
+function firstFree(c: CourseState): number | null {
+  for (let x = 0; x < c.len; x++) if (!c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width)) return x;
+  return null;
+}
+
+/**
+ * Builds Cairns on the first free blocks until `n` stand or no block is free: each a card made for the fight (lifetime
+ * "encounter"), waiting in the exhausted pile while it stands, as a keepsake's Cairn does at a fight's start.
+ */
+function buildUpTo(es: EncSim, c: CourseState, n: number): void {
+  const data = dataFn(es.game);
+  const tier = starterTier(es.game) as Tier;
+  for (let at = firstFree(c); at !== null && fedCount(c, data, "cairn") < n; at = firstFree(c)) {
+    const uid = createCard(es.run, BUILT_CAIRN as CardId, tier, "encounter", gainPlace(es.state));
+    toExhausted(es, uid);
+    const thing: Built = { uid, card: BUILT_CAIRN, tier, at, width: 1, health: 0, flat: false, n: 0 };
+    const i = c.built.findIndex((b) => b.at > at);
+    c.built.splice(i === -1 ? c.built.length : i, 0, thing);
+  }
+}
+
+/** Sets the Cairns standing to `n`: thrown down to it, or built up to it. */
+function setCairns(es: EncSim, c: CourseState, n: number): void {
+  if (fedCount(c, dataFn(es.game), "cairn") > n) throwDownTo(es, c, "cairn", n);
+  else buildUpTo(es, c, n);
+}
+
 const standing = (kind: FeedKind) => (es: EncSim, s: Json): number => fedCount(stateOf(s), dataFn(es.game), kind);
 
 /** The course's counts (`Mechanic.counts`), in the order the screen draws them. */
@@ -53,7 +87,7 @@ export function courseCounts(): readonly CountDef[] {
       name: "Cairns standing",
       on: "fight",
       read: standing("cairn"),
-      set: (es, s, n) => throwDownTo(es, stateOf(s), "cairn", whole(n)),
+      set: (es, s, n) => setCairns(es, stateOf(s), whole(n)),
       // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): it said every Cairn lifts the cards to
       // its right, which Waymark, Standing Stone, Guide Stone and Heaped Cairn count as and do not, and left out the Guard
       // the Cairns give, which play shows most (Standing Stone, Stand Behind the Stones, the Braces a Cairn lifts).

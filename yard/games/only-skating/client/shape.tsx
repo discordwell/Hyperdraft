@@ -84,7 +84,11 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
  * What a foe is down by the end of the step (the step's own `hp` events: the landing, and a mend in their turn), in the
  * order the step first hits it: the foe landed on, then each it carries on to.
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean };
+/**
+ * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
+ * fell, and `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart.
+ */
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -172,7 +176,7 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly ending?: EndingKey | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -197,6 +201,8 @@ export type Model = {
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly cut?: number | null;
+  /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
+  readonly told?: string | null;
   readonly ending?: EndingKey | null;
   readonly shell: ShellState;
 };

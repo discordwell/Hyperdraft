@@ -65,6 +65,17 @@ describe("enemy sentences", () => {
   });
 });
 
+describe("a move the pattern holds and never picks", () => {
+  it("is named on the page as the fight's own, with no odds claimed for it", () => {
+    // Regression (2026-12-21, ask A4-wiki-besides): a spider's Derealizing, set by a fight's script, was on no page.
+    const a = actionId("a");
+    const z = actionId("z");
+    const b = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: z, name: "Z", effect: [] }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] });
+    expect(b.sentences.map(plainSentence)).toEqual(["Every turn: A.", "When the fight calls for it, instead: Z."]);
+    expect(b.claims.map((c) => c.kind)).toEqual(["cycle"]);
+  });
+});
+
 describe("a first pick against the engine (review R37)", () => {
   const goonCases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(GOON)).map((c) => c.id);
   // The check's own seed count. At 100 seeds a fair first pick has a standard error of 1.9 points, so the

@@ -266,8 +266,7 @@ export type FightLayout = Layout & {
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
-  /** The dress's joke over the play disc (LN27), UNDO at the band's right, the pending choice's prompt and DONE. */
-  readonly beside: Rect;
+  /** UNDO at the band's right, the pending choice's prompt and DONE. */
   readonly undo: Rect;
   readonly choice: Rect;
   readonly done: Rect;
@@ -370,9 +369,9 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const stand = (id: FigureId, x: number, height: number): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
-  // The Scene that acts (the gate's Porter) stands in a room of its own at the start of the room's side, at the back:
-  // its feet lifted toward the back by `lift` of the stage's height and smaller for it (`BACK_SHRINK`), the things'
-  // homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
+  // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
+  // the room's side, at the back: its feet lifted toward the back by `lift` of the stage's height and smaller for it
+  // (`BACK_SHRINK`), the things' homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
   // and under its intent, in front of its oval, so the boss's numbers and blows read as his.
   // It takes only the room the things' lines leave over, each at least `PLATE_LEAST`, and stands smaller in less.
   const to = win.x + w - EDGE;
@@ -515,7 +514,6 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
     ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
-    beside: { x: endsX + 8, y: bandTop + 6, w: END_COLUMN - 16 - UNDO_W, h: 26 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },
@@ -1098,6 +1096,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: `${said(`it gives ${p.on === "you" ? "you" : p.on === "self" ? "itself" : "each of them"} ${p.stacks} ${statusName(p.status as string)}`)}${what}` }];
     }
     case "mech":
+      // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
+      if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
     case "arrives":
     case "call":
@@ -1151,6 +1151,17 @@ export function movesLine(enemy: string, g: Game = game): string | null {
   const order = p.then.order.map(name);
   const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
   return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
+}
+
+/**
+ * A kind of thing's traits, each its name and what it says (core `TraitDef`), for its hover after its moves; null for a
+ * kind with none. A4 r3, the fixer (2026-12-21; LN746): the content gave the antimemetic field, what A Hundred Days does
+ * to the gate's things, the portal's words (LN699) and the door's cost as traits, and no page of the game drew a trait.
+ */
+export function traitsLine(enemy: string, g: Game = game): string | null {
+  const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
+  if (traits.length === 0) return null;
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

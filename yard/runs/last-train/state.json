@@ -724,17 +724,17 @@
       }
     },
     "A1": {
-      "status": "running",
-      "round": 3,
+      "status": "ready",
+      "round": 4,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.client-suite (fail: the last-train client's typecheck and suite are red at the merged head where they are green with the trunk's rules (1 red of the stage's own, beside 42 the trunk had already): the seams' people, as the painter gets them (G1 r3) gives every person of the pack a bust to paint, and paints Clinker's from his figure: AssertionError: yokemate: expected false to be true // Object.is equality. The client does not know what the stage's rules now hold: give it a line for each operation and kind the rules have)",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/wiki (3.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/shell (9.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc harness (10.9 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/client (the contract) (11.0 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/A1.pnpm-game.log))",
       "work": [
         "build"
       ],
-      "run": "wf_43667ff1-55c",
-      "started": "2026-12-21T15:44:30.867Z",
-      "progress": "2026-12-21T15:44:30.867Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T19:25:56.603Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -742,7 +742,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 3,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -779,6 +779,19 @@
           },
           {
             "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 3,
             "asked": "changed",
             "told": [
               {

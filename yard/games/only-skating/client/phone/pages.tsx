@@ -9,7 +9,7 @@
 // or chosen card shows its upgrades in its explanation held by a finger (the shell's, index.tsx `upgradesOf`; LN528).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -29,11 +29,11 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
-import { GodsAnswer, Offer, godsAnswer, godsLine } from "../offer.tsx";
+import { GodsAnswer, Offer, WalkOn, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, lossLine, overPictures, removalEnds } from "../views.tsx";
+import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures, removalEnds } from "../views.tsx";
 import { PhoneBar } from "./bar.tsx";
 
 type Props = ViewProps<Shape>;
@@ -108,13 +108,21 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const offer = offerOf(o);
   const w = props.w - 2 * PHONE.edge;
   const h = props.box.size.h - PHONE.bar - 2 * PHONE.edge;
-  const rect = { x: 0, y: 0, w, h };
+  // Walk on stands at the column's foot, out of the list that scrolls, so it is in sight on every phone (T7 r6,
+  // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
+  const walk = offer.length === 0 ? null : offerParts(offer, o.gods.arm).walk;
+  const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   return (
     <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)" }}>
-      <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge }}>
-        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} />}
+      <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
+        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} walkApart />}
       </div>
       <ScrollMore list={list} name="offer-column" />
+      {walk !== null && (
+        <div data-region="walk-on" style={{ flex: "none", display: "flex", flexDirection: "column", padding: PHONE.edge, paddingTop: 0 }}>
+          <WalkOn k={walk} row={false} />
+        </div>
+      )}
     </div>
   );
 }
@@ -227,35 +235,63 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
   const room = { w: props.room.w, h: Math.max(PHONE.tap, props.room.h - KEY_APART_H) };
   const size = zineSize(map, room);
-  const focus = Object.keys(props.open)[0] ?? map.at ?? null;
+  // Brought to the middle of every stop open now and where she stands, so the ways on and her own stop are in sight
+  // together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and her stop were out
+  // of the box at 750 by 340).
+  const focus = [...Object.keys(props.open), ...(map.at === null || map.at === undefined ? [] : [map.at])];
+  const focusKey = focus.join(" ");
+  const [right, setRight] = useState(false);
+  // The box is brought to its focus only when the focus or the sizes change, never on a draw for anything else: the map
+  // is a new object each draw, and with it in the effect's keys a finger's scroll was put back whenever the page drew.
+  const placed = useRef("");
+  const at = `${focusKey}|${size.w}|${size.h}|${room.w}|${room.h}`;
   useEffect(() => {
     const el = ref.current;
-    if (el === null || focus === null) return;
-    const p = zineGeometry(map, size.w, size.h, game, true).at(focus);
-    el.scrollLeft = Math.max(0, Math.min(size.w - room.w, p.x - room.w / 2));
-    el.scrollTop = Math.max(0, Math.min(size.h - room.h, p.y - room.h / 2));
-  }, [focus, size.w, size.h, room.w, room.h, map]);
+    if (el === null) return;
+    if (placed.current !== at && focus.length > 0) {
+      placed.current = at;
+      const g = zineGeometry(map, size.w, size.h, game, true);
+      const ps = focus.map((id) => g.at(id));
+      const mid = { x: (Math.min(...ps.map((p) => p.x)) + Math.max(...ps.map((p) => p.x))) / 2, y: (Math.min(...ps.map((p) => p.y)) + Math.max(...ps.map((p) => p.y))) / 2 };
+      el.scrollLeft = Math.max(0, Math.min(size.w - room.w, mid.x - room.w / 2));
+      el.scrollTop = Math.max(0, Math.min(size.h - room.h, mid.y - room.h / 2));
+    }
+    setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  });
   // The key takes the room its rows need under the page's box, and the box the rest: a key of a fixed height whose rows
   // wrapped stood over the map's foot, Scuff's stop and two ways open now under it at 750 by 340 (T7 r5 p1,
   // looker-screen 13). The box says when it holds more below (the shell's ScrollMore).
   return (
     <div style={{ width: room.w, height: props.room.h, flex: "none", display: "flex", flexDirection: "column" }}>
       <div style={{ position: "relative", width: room.w, flex: "1 1 0", minHeight: PHONE.tap, display: "flex", flexDirection: "column" }}>
-        <div ref={ref} data-region="map-scroll" style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
+        <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
           <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} keyApart />
         </div>
         <ScrollMore list={ref} name="map-scroll" />
+        {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
+            said the box held more). A picture, never pressed: the page is swiped. */}
+        {right && <MoreRight />}
       </div>
-      <MapKey map={map} faces={keyFaces(map, 1)} style={{ width: room.w, minHeight: KEY_APART_H, flex: "none", padding: "2px 0" }} />
+      {/* On a phone the key is the kinds of stop alone: each kind of trick says itself on a stop's tag and on the fight's
+          bar, and its row took a tap's height off a map already too small (looker-screen 1). */}
+      <MapKey map={map} faces={keyFaces(map, 1)} kinds={false} style={{ width: room.w, minHeight: KEY_APART_H, flex: "none", padding: "2px 0" }} />
     </div>
   );
 }
 
-/**
- * The map's key under the page's box on a phone: the kinds of stop, each its glyph a tap across, on one row, and the four
- * kinds of trick a tap high each on the next (grid.tsx `MapKey`).
- */
-export const KEY_APART_H = 2 * PHONE.tap + 8;
+/** The map's key under the page's box on a phone: the kinds of stop, each its glyph a tap across, on one row (grid.tsx `MapKey`). */
+export const KEY_APART_H = PHONE.tap + 4;
+
+/** A chevron at the map box's right edge while the page goes on past it: a picture, never pressed. */
+function MoreRight() {
+  return (
+    <div data-more-right="" aria-hidden="true" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 28, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: "linear-gradient(to right, transparent, var(--ink))" }}>
+      <svg width={14} height={24} viewBox="0 0 14 24" aria-hidden="true">
+        <path d="M3 3l8 9-8 9" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
 
 /** The act's page, its stops open now the ways on, in the page's column. */
 function PhoneRun(props: Props) {
@@ -293,7 +329,7 @@ function stopSaysOf(o: Observation, starts: string): string | null {
 function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly size: number; readonly children?: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ width: props.size, height: props.size, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textTransform: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)" }}>
+    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ width: props.size, height: props.size, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
       <Glyph name={props.glyph} size={Math.round(props.size * 0.36)} />
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
         {props.word}
@@ -358,13 +394,15 @@ function PhoneReward(props: Props) {
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
-  const top = won ? 32 + PHONE.gap : 0;
+  // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
+  const top = won ? 32 + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0;
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind act={o?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} cut={m.cut ?? null} phone />}
+      {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {choice?.choice === "prizeRelic" && !home && (
         <h2 data-region="stash-title" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", flexShrink: 0 }}>
