@@ -3811,3 +3811,20 @@ Mac.
   one of them, is not exciting.
 - **For every game**: an upgrade is judged by whether a player wants
   it, not by whether a number went up.
+
+### 5.78 His play is compared with the strongest test players (2026-12-21)
+
+Said about 08:33 UTC, after he played the hosted Pelagic (eleven starts,
+none won) and asked what the test player does that he does not:
+
+> oh we should be comparing vs. the strongest test players
+
+Read as:
+
+- **For every game**: when his runs are set beside a test player's
+  from the same starts, the test player is the strongest the build
+  has, not a lower rung. The play reading (`yard balance`) and the
+  stop page's "Your play" use that player.
+- Where a build has more than one strong player, the reading names
+  which one played, in words, so two win rates are never quoted as if
+  one player made both.
