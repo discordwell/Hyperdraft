@@ -60,6 +60,7 @@ describe("F15's standing arm on the pack (2026-12-21, the owner asked the game t
     expect(said("opening")).toBe("A fight opens on six cards, two or three of them sources.");
     expect(said("draw")).toBe("You draw two cards as each later turn starts.");
     expect(said("always-a-source")).toBe("You never start a turn without a source, or without a follower or a trick, while your deck still has one.");
+    expect(said("most-sources")).toBe("The button asks for six sources at most: the draw brings one each turn while your deck has one.");
     expect(said("dealt-again")).toBeUndefined();
     const terms = termsOf(pack).terms;
     expect(terms.find((x) => x.id === "the-draw")?.short).toBe("Two cards each turn, and you never start one without a source, or without a follower or a trick, while your deck still has one.");

@@ -22,7 +22,7 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
+import { mostSaid, numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
 import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import type { Clause, FallAmount, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
@@ -534,7 +534,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.cleanOut, "clean-out", "term", null, "At the cleaners, a card taken out of the deck; its price rises each time, and she may back out with nothing paid.", ["A clean-out takes a card out of the deck.", "A clean-out costs more each time.", "A clean-out can be backed out of with nothing paid."], []),
     row(TERM.deeds, "deeds", "term", ["deeds?"], "A fight's own aims beside the win; a deed done pays more when the fight ends.", ["A deed is an aim of a fight beside the win.", "A deed done pays more catch when the fight ends."], []),
     row(TERM.gang, "Gang page", "term", ["Gang page"], "Between fights: add or remove basic sources, and press the button.", ["The Gang page adds and removes basic sources between fights.", "The Gang page holds the button."], []),
-    row(TERM.button, "button", "term", null, "It sets the deck's basic sources to its spells and says why in a single line.", ["The button sets how many basic sources the deck holds, and of which colours.", "The button says its answer in a single line."], []),
+    row(TERM.button, "button", "term", null, "It sets the deck's basic sources to its spells and says why in a single line.", ["The button sets how many basic sources the deck holds, and of which colours.", "The button says its answer in a single line.", ...(mostSaid(t) ? [`The button asks for ${numberWord(t.draw.most)} sources at most: the draw brings one each turn while your deck has one.`] : [])], mostSaid(t) ? [f("most-sources")] : []),
     row(TERM.curve, "curve", "term", null, "The mean cost of the deck's spells; the bar beside the button's line shows them by cost.", ["The curve is the mean cost of the deck's spells."], []),
     row(TERM.rest, "Rest", "term", ["Rest"], "A stop on the map: heal, or practise a card.", ["A Rest heals Maren, or practises a card."], []),
     row(TERM.treasure, "Treasure", "term", ["Treasure"], "A stop on the map with a keepsake to take.", ["A Treasure holds a keepsake to take."], []),

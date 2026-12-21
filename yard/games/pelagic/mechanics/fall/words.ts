@@ -405,6 +405,9 @@ function drawLine(t: FallTuning): string {
   return `You draw ${cardsSaid(t.draw.perTurn)} as each later turn starts.`;
 }
 
+/** Whether the button's top number is one a deck meets (`draw.most`; an arm with none states 99). */
+export const mostSaid = (t: FallTuning): boolean => t.draw.form === "sure" && t.draw.most < 20;
+
 /** What the deck's pile says of the draw to come (the client's tooltip on it). */
 export function deckSaid(t: FallTuning): string {
   if (t.draw.form === "pick") return `Each turn you see the top ${numberWord(t.draw.shown)} and take one.`;
@@ -431,7 +434,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     ...(t.draw.form === "even" ? [rule("even", "Each time your deck is shuffled, its sources are spread evenly through it, so they come at a steady pace.")] : []),
     rule("draw", drawLine(t)),
     // 2026-12-21, the owner: "Mana screw (and mana flood) aren't fun in MTG. We can kind of force this by fixing the player's draw".
-    ...(t.draw.form === "sure" ? [rule("always-a-source", "You never start a turn without a source, or without a follower or a trick, while your deck still has one."), rule("left-on-top", "Cards you left on top of your deck still come first.")] : []),
+    ...(t.draw.form === "sure" ? [rule("always-a-source", "You never start a turn without a source, or without a follower or a trick, while your deck still has one."), rule("left-on-top", "Cards you left on top of your deck still come first."), ...(mostSaid(t) ? [rule("most-sources", `The button asks for ${numberWord(t.draw.most)} sources at most: the draw brings one each turn while your deck has one.`)] : [])] : []),
     rule("deck", "An empty deck takes back the spent pile, shuffled, and a source on the floor stays on the floor."),
     rule("deck-never-loses", "An empty deck never loses a fight."),
     rule("hand", "Your hand is kept from turn to turn."),
