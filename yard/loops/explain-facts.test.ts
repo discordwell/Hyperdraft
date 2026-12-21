@@ -5,7 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { MarksRead } from "../packages/shell/gfx/marks.ts";
-import { EVERY, SAMPLE_RULE, SOME, TIPS, walkFrames } from "./explain-facts.ts";
+import { SIZE_GRID } from "../harness/targets.ts";
+import { EVERY, SAMPLE_RULE, SOME, TIPS, walkFrames, wordSizes } from "./explain-facts.ts";
+import { PHONE } from "./phone-facts.ts";
 
 const marks = (...keys: string[]): MarksRead => ({ version: 1, sentences: [], unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: keys.map((key) => ({ key, kind: "word", page: null, name: key })), canvases: 0 });
 const job = (id: string, tags: string[] = []) => ({ f: { id, tags, save: null }, hash: id });
@@ -61,5 +63,20 @@ describe("the frames the ways walk", () => {
   // of beast's 172 were never shown, and a dead tooltip on any of them gave no fault.
   it("shows every anchor of words with no mark, with no cap a way", () => {
     expect([TIPS.each, TIPS.most]).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
+  });
+});
+
+// Regression (harness-words verify r3, its plant K5): Draw drawn plain at rest on a desk under 1300 px wide passed, the
+// words at rest read at 1440 by 900 and at the first phone size alone.
+describe("the sizes words at rest are read at", () => {
+  const grid = SIZE_GRID.map(([width, height]) => ({ width, height }));
+  const said = (a: ReturnType<typeof wordSizes>) => a.map((x) => `${x.form} ${x.size.width}x${x.size.height}`);
+  it("reads every desk size of the run but the full one, and every phone size for a game in the phone form", () => {
+    expect(said(wordSizes(grid, "desk"))).toEqual(["desk 1024x768", "desk 1280x720", "desk 1920x1080", "desk 2560x1440"]);
+    expect(said(wordSizes(grid, "phone"))).toEqual([...said(wordSizes(grid, "desk")), ...PHONE.map((p) => `phone ${p.width}x${p.height}`)]);
+    expect(PHONE.length).toBeGreaterThan(1);
+  });
+  it("reads only the desk sizes the run was given", () => {
+    expect(said(wordSizes([{ width: 1024, height: 768 }, { width: 1440, height: 900 }], "desk"))).toEqual(["desk 1024x768"]);
   });
 });

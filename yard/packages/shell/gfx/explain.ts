@@ -65,6 +65,14 @@ export const GFX_ACTING = "button, a[href], [data-control], [role=button], [data
 const HOVER_WAIT = 450;
 /** Past the grace an explanation inside another stays while the pointer crosses (ui/explain.ts `IN_GRACE_MS`, 400). */
 const PAST_GRACE = 700;
+/**
+ * How long an explanation a hover opened must stay, from when it showed, while the mouse rests on its anchor: the shell's
+ * own grace (ui/explain.ts `IN_GRACE_MS`, 400), the least time the shell keeps an explanation after the pointer has
+ * gone. One that closes sooner with the pointer still on it is gone before a player has read it. Regression
+ * (harness-words verify r3, its plant H12): the hover waited for the explanation to show and looked no further, so a
+ * tooltip that closed by itself 100 ms after it opened passed (the wait before e2fcae961, a whole 450 ms, had caught it).
+ */
+export const STAY_MS = 400;
 
 export type Kind = "word" | "thing" | "pick" | "tip";
 export const SELECTOR: Readonly<Record<Kind, string>> = { word: "[data-term]", thing: "[data-thing]", pick: "[data-pick]", tip: "[data-tip]" };
@@ -203,12 +211,13 @@ export async function emptyPoint(page: Page): Promise<Point | null> {
 
 export const revision = (page: Page): Promise<number | null> => page.evaluate(() => (window as unknown as Win).__yard?.revision() ?? null);
 
-/** The explanations open, deepest last: their depth, title, whether held, and box. */
+/** The explanations open, deepest last: their depth, title, whether held, box, and whether in sight (drawn, not hidden or faded out). */
 export async function chain(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("[data-explain]")].map((e) => {
       const r = e.getBoundingClientRect();
-      return { depth: Number(e.getAttribute("data-explain")), title: e.getAttribute("data-tip-open") ?? "", held: e.getAttribute("data-pinned") === "true", mark: e.querySelector("[data-held-mark]") !== null, edge: getComputedStyle(e).outlineStyle, page: e.getAttribute("data-explain-page"), box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+      const shown = e.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false && r.width >= 2 && r.height >= 2;
+      return { depth: Number(e.getAttribute("data-explain")), title: e.getAttribute("data-tip-open") ?? "", held: e.getAttribute("data-pinned") === "true", mark: e.querySelector("[data-held-mark]") !== null, edge: getComputedStyle(e).outlineStyle, page: e.getAttribute("data-explain-page"), shown, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
     }),
   );
 }
@@ -249,13 +258,21 @@ export const meets = (a: { x: number; y: number; w: number; h: number }, b: { x:
 
 /**
  * The mouse brought to rest on `p`, and the explanation it should open given its time: until `shows` (a selector) is in the
- * page, at most `HOVER_WAIT`, or the whole wait where nothing should open.
+ * page, at most `HOVER_WAIT`, or the whole wait where nothing should open. When it showed (the clock's ms), for `stays`.
  */
-async function hover(page: Page, p: Point, shows: string | null): Promise<void> {
+async function hover(page: Page, p: Point, shows: string | null): Promise<number> {
   await page.mouse.move(p.x - 3, p.y - 2);
   await page.mouse.move(p.x, p.y, { steps: 3 });
   if (shows === null) await page.waitForTimeout(HOVER_WAIT);
   else await page.waitForSelector(shows, { state: "attached", timeout: HOVER_WAIT }).catch(() => undefined);
+  return performance.now();
+}
+
+/** Whether what `sel` names is still in the page `STAY_MS` after it showed (`since`), the mouse resting where it was. */
+async function stays(page: Page, since: number, sel: string): Promise<boolean> {
+  const left = since + STAY_MS - performance.now();
+  if (left > 0) await page.waitForTimeout(left);
+  return page.evaluate((s) => document.querySelector(s) !== null, sel);
 }
 
 /**
@@ -273,9 +290,12 @@ export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<Ex
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
-    await hover(page, p, "[data-explain]");
+    const shown = await hover(page, p, "[data-explain]");
     if ((await chain(page)).length === 0) faults.push({ rule: 1, at: label(s), what: "resting the mouse on it showed no explanation" });
-    else await opts.opened?.(spotOf(s));
+    else {
+      await opts.opened?.(spotOf(s));
+      if (!(await stays(page, shown, "[data-explain]"))) faults.push({ rule: 1, at: label(s), what: `its explanation showed and closed by itself within ${STAY_MS} ms, the mouse still resting on it` });
+    }
     if (!s.alone) return;
     const before = await revision(page);
     await page.mouse.click(p.x, p.y);
@@ -431,7 +451,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
     for (let d = 1; d <= 3; d++) {
       const w = await wordIn(d);
       if (w === null) break;
-      await hover(page, w, d === 3 ? null : `[data-explain="${d + 1}"]`);
+      const shown = await hover(page, w, d === 3 ? null : `[data-explain="${d + 1}"]`);
       const c = await chain(page);
       const next = c.find((x) => x.depth === d + 1);
       if (d === 3) {
@@ -444,10 +464,17 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
       }
       deepest = d + 1;
       await opts.opened?.(spotOf(s));
-      const prev = c.find((x) => x.depth === d)!;
-      // Beside: on a phone's form the next takes the place of the one before (and has a way back), on a desk neither covers the other.
+      // Beside: on a phone's form the next takes the place of the one before (and has a way back), on a desk neither
+      // covers the other, and the one before stays in sight. Regression (harness-words verify r3, its plant N4): level 1
+      // hidden as level 2 opened passed, its box still in the page and met by none.
       const phone = await page.evaluate(() => document.querySelector("[data-form]")?.getAttribute("data-form") === "phone");
-      if (!phone && c.some((x) => x.depth === d) && meets(prev.box, next.box)) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} covers level ${d}` });
+      const later = (await stays(page, shown, `[data-explain="${d + 1}"]`)) ? await chain(page) : null;
+      if (later === null) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} showed and closed by itself within ${STAY_MS} ms, the mouse still resting on "${w.name}"` });
+      // Level d as level d+1 opened, and again once it has stood its while.
+      const before = [c, later ?? c].map((k) => k.find((x) => x.depth === d));
+      if (!phone && before.some((x) => x === undefined)) faults.push({ rule: 3, at: label(s), what: `level ${d} closed as level ${d + 1} opened beside it` });
+      else if (!phone && before.some((x) => x?.shown === false)) faults.push({ rule: 3, at: label(s), what: `level ${d} went out of sight as level ${d + 1} opened beside it` });
+      else if (!phone && meets(before[0]!.box, next.box)) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} covers level ${d}` });
       if (next.box.x < 0 || next.box.y < 0 || next.box.x + next.box.w > view.width + 1 || next.box.y + next.box.h > view.height + 1) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} stands past the window's edge` });
       await page.mouse.move(next.box.x + next.box.w / 2, next.box.y + 4, { steps: 4 });
       await page.waitForTimeout(100);

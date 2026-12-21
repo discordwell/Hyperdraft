@@ -4,8 +4,9 @@
 // - every frame at the desk's full size (1440 by 900): the marks read in the page (packages/shell/gfx/marks.ts
 //   `collectMarks`): its words sentence by sentence with the runs a term's mark covers, the things that look like they
 //   mean something and carry no mark, the symbols it draws with the anchor each stands in, the cards it shows to pick
-//   from, and the spots a walk may take, each said in reach or not (`hid`); and for a game drawn in the phone form,
-//   every frame's words again at the first phone size on a touch screen (`phone`);
+//   from, and the spots a walk may take, each said in reach or not (`hid`, and what keeps it so); and every frame's
+//   words again at each other size the run reads the desk at (the harness's SIZE_GRID, or the sizes it was given), and
+//   for a game drawn in the phone form at each phone size on a touch screen (`words`, `wordSizes`);
 // - the frames at rest (no moment, no staging, no Names), in order, those that show in reach a spot no frame before
 //   showed (a word, a thing, a card offered, or an anchor of words with no mark, a `tip`): each walked three ways, by
 //   the mouse on the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and the keys, going in, the
@@ -35,7 +36,7 @@ import type { ExplainOpts, ExplainSpot, Kind, Spot } from "../packages/shell/gfx
 import { hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades, spotKey, spotsOf, wikiPages } from "../packages/shell/gfx/explain.ts";
 import type { Hand, Took } from "../packages/shell/gfx/explain-finger.ts";
 import { fingerNested, fingerShowsAndCloses, fingerUpgrades, heldUpgrades, innerWords, launchWebkit, openWords, pickTry, placeOf, sample, samePlace, shut, wikiAndBack } from "../packages/shell/gfx/explain-finger.ts";
-import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PhoneWords, PickTry, Sentence, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
+import type { BehindTry, ExplainIndex, MarksFrame, MarksRead, PickTry, Sentence, SizeWords, Walk, WalkedSpot, Way, WayRead } from "../packages/shell/gfx/marks.ts";
 import { MARKS_VERSION, collectMarks, symbolClashes } from "../packages/shell/gfx/marks.ts";
 import { behindNow, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { finger as fingerOf } from "../packages/shell/gfx/input/finger.ts";
@@ -108,6 +109,16 @@ async function openAt(browser: Browser, url: string, query: string, size: Size, 
 }
 
 const sizeName = (s: Size): string => `${s.width}x${s.height}`;
+
+/**
+ * The sizes a frame's words at rest are read at besides the desk's full size: each other desk size the run reads
+ * (`desk`), and for a game drawn in the phone form each phone size, on a touch screen. Words alone, no walk: a surface
+ * may mark a term at one size and draw it plain at another. Regression (harness-words verify r3, its plant K5): Draw
+ * drawn plain at rest on a desk under 1300 px wide passed, the words read at 1440 by 900 and at the first phone size alone.
+ */
+export function wordSizes(desk: readonly Size[], form: "phone" | "desk"): { readonly size: Size; readonly form: "desk" | "phone" }[] {
+  return [...desk.filter((s) => sizeName(s) !== sizeName(DESK)).map((size) => ({ size, form: "desk" as const })), ...(form === "phone" ? PHONE.map((size) => ({ size, form: "phone" as const })) : [])];
+}
 const errLine = (e: unknown): string => (e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e));
 
 /**
@@ -373,9 +384,10 @@ export type ExplainPass = {
 
 /**
  * The explanation pass over a game's frames, on pages of `browser` (Chromium, with WebKit launched for its finger) at
- * `url`. `form`: the form the phone pass found on a phone. `desk` reads a frame's desk facts at 1440 by 900.
+ * `url`. `form`: the form the phone pass found on a phone. `desk` reads a frame's desk facts at 1440 by 900. `sizes`:
+ * the desk sizes the run reads, its words read at each (`wordSizes`).
  */
-export async function explainPass(o: { readonly browser: Browser; readonly url: string; readonly query: string; readonly dir: string; readonly build: string; readonly jobs: readonly ExplainJob[]; readonly force: boolean; readonly workers: number; readonly plants: boolean; readonly game: string; readonly form: "phone" | "desk"; readonly desk: (j: ExplainJob) => DeskRead | null }): Promise<ExplainPass> {
+export async function explainPass(o: { readonly browser: Browser; readonly url: string; readonly query: string; readonly dir: string; readonly build: string; readonly jobs: readonly ExplainJob[]; readonly force: boolean; readonly workers: number; readonly plants: boolean; readonly game: string; readonly form: "phone" | "desk"; readonly sizes: readonly Size[]; readonly desk: (j: ExplainJob) => DeskRead | null }): Promise<ExplainPass> {
   const t0 = performance.now();
   const phases: Record<string, number> = {};
   let lapAt = t0;
@@ -384,7 +396,8 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
     phases[name] = Math.round(now - lapAt);
     lapAt = now;
   };
-  const cache = `${o.dir}explain-${sha(o.build, EXPLAIN_WALKER, String(o.plants), o.form, ...o.jobs.map((j) => j.hash)).slice(0, 16)}.json`;
+  const atSizes = wordSizes(o.sizes, o.form);
+  const cache = `${o.dir}explain-${sha(o.build, EXPLAIN_WALKER, String(o.plants), o.form, atSizes.map((a) => `${a.form} ${sizeName(a.size)}`).join(","), ...o.jobs.map((j) => j.hash)).slice(0, 16)}.json`;
   if (!o.force && existsSync(cache)) {
     const got = JSON.parse(readFileSync(cache, "utf8")) as { readonly index: ExplainIndex; readonly plants: readonly PlantResult[]; readonly notLaid: readonly string[]; readonly failed: readonly string[] };
     return { ...got, ms: Math.round(performance.now() - t0), phases, cached: true };
@@ -417,31 +430,31 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   await Promise.all(pagesRead.map((p) => p.context().close()));
   lap("marks");
 
-  // A game drawn in the phone form: every frame's words at rest at the first phone size, on a touch screen, as the desk's.
-  // Regression (harness-words verify r2, its plant K3): a term marked on the desk and drawn plain on a phone passed, as
-  // only the desk's words at rest were read.
-  let phone: PhoneWords | undefined;
-  if (o.form === "phone") {
-    const size = PHONE[0]!;
+  // Every frame's words at rest again at each other size (`wordSizes`), on `workers` pages a size, each size its own phase.
+  // Regressions (harness-words verify r2 and r3, their plants K3 and K5): a term marked at 1440 by 900 and drawn plain
+  // in the phone form, or on a desk under 1300 px wide, passed.
+  const words: SizeWords[] = [];
+  for (const at of atSizes) {
     const said = new Map<string, readonly Sentence[]>();
-    const pagesPhone = await Promise.all(Array.from({ length: Math.max(1, Math.min(o.workers, o.jobs.length)) }, () => openAt(o.browser, o.url, o.query, size, { scale: PHONE_DEVICE.scale, mobile: true })));
-    let at = 0;
+    const touch = at.form === "phone" ? { scale: PHONE_DEVICE.scale, mobile: true } : null;
+    const pagesAt = await Promise.all(Array.from({ length: Math.max(1, Math.min(o.workers, o.jobs.length)) }, () => openAt(o.browser, o.url, o.query, at.size, touch)));
+    let k = 0;
     await Promise.all(
-      pagesPhone.map(async (page) => {
-        for (let i = at++; i < o.jobs.length; i = at++) {
+      pagesAt.map(async (page) => {
+        for (let i = k++; i < o.jobs.length; i = k++) {
           const j = o.jobs[i]!;
           try {
-            await loadPhoneFrame(page, j.f, size);
+            await loadPhoneFrame(page, j.f, at.size);
             said.set(j.f.id, ((await page.evaluate(collectMarks, "words")) as MarksRead).sentences);
           } catch (e) {
-            failed.push(`${j.f.id} @${sizeName(size)} words: ${errLine(e)}`);
+            failed.push(`${j.f.id} @${sizeName(at.size)} words: ${errLine(e)}`);
           }
         }
       }),
     );
-    await Promise.all(pagesPhone.map((p) => p.context().close()));
-    phone = { size: sizeName(size), frames: o.jobs.flatMap((j) => (said.has(j.f.id) ? [{ frame: j.f.id, sentences: said.get(j.f.id)! }] : [])) };
-    lap("phone words");
+    await Promise.all(pagesAt.map((p) => p.context().close()));
+    words.push({ size: sizeName(at.size), form: at.form, frames: o.jobs.flatMap((j) => (said.has(j.f.id) ? [{ frame: j.f.id, sentences: said.get(j.f.id)! }] : [])) });
+    lap(`words ${at.form} ${sizeName(at.size)}`);
   }
   const frames: MarksFrame[] = o.jobs.flatMap((j) => {
     const m = marks.get(j.f.id);
@@ -520,7 +533,7 @@ export async function explainPass(o: { readonly browser: Browser; readonly url: 
   const plants = laid.plants;
   const notLaid = laid.notLaid;
   lap("plants");
-  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], titles, ...(phone === undefined ? {} : { phone }), ms: Math.round(performance.now() - t0) };
+  const index: ExplainIndex = { walker: EXPLAIN_WALKER, form: o.form, desk: sizeName(DESK), rule: SAMPLE_RULE, frames, ways, pages: [...pages], titles, ...(words.length === 0 ? {} : { words }), ms: Math.round(performance.now() - t0) };
   writeFileSync(cache, JSON.stringify({ index, plants, notLaid, failed }));
   return { index, failed, plants, notLaid, ms: index.ms, phases, cached: false };
 }

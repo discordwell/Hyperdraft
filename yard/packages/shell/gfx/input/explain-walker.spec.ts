@@ -7,7 +7,7 @@
 // reward, by the mouse and by a finger).
 
 import { expect, test } from "@playwright/test";
-import { emptyPoint, faultLines, hoverShows, pointOf, rightClickHolds, spotsOf } from "../explain.ts";
+import { emptyPoint, faultLines, hoverShows, nestedToWiki, pointOf, rightClickHolds, spotsOf } from "../explain.ts";
 import { clearPoint } from "../explain-finger.ts";
 import { type MarksRead, collectMarks } from "../marks.ts";
 
@@ -216,3 +216,79 @@ test("a card offered drawn upgraded is a spot apart from the same card drawn pla
   const left = await spotsOf(page, "pick", 6, new Set(["pick:c:strike"]));
   expect(left.map((s) => [s.name, s.upgraded === true])).toEqual([["Strike+", true]]);
 });
+
+// What keeps a spot out of reach at rest, and whether it is in sight there (marks.ts `SpotSeen.under`, `clear`): a layer
+// that draws nothing over it and takes the pointer leaves it in sight and out of every pointer's reach. Regression
+// (harness-words verify r3, its plant H9): Bench Bell under a clear layer on every frame was walked by no way, and no
+// check said so.
+test("a spot under a layer that draws nothing is said in sight there, one under a picture or past the window is not", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <span data-thing="r:bell" style="position:absolute;left:40px;top:40px;width:90px;height:28px;background:#c93">Bell</span>
+    <span data-thing="r:horn" style="position:absolute;left:300px;top:40px;width:90px;height:28px;background:#c93">Horn</span>
+    <span data-thing="r:gong" style="position:absolute;left:40px;top:2000px;width:90px;height:28px">Gong</span>
+    <span data-thing="r:drum" style="position:absolute;left:600px;top:40px;width:90px;height:28px">Drum <b data-term="block">Block</b></span>
+    <div data-region="veil" style="position:absolute;left:0;top:0;width:250px;height:120px"><p style="margin:100px 0 0 0;background:#fff">below</p></div>
+    <div data-region="scene" style="position:absolute;left:260px;top:0;width:200px;height:120px;background:#000"></div>
+  </body>`);
+  const spots = (await page.evaluate(collectMarks)).spots.filter((s) => s.kind === "thing");
+  expect(spots.map((s) => [s.key, s.hid === true, s.under ?? null, s.clear === true])).toEqual([
+    ["thing:r:bell", true, 'div[data-region="veil"]', true],
+    ["thing:r:horn", true, 'div[data-region="scene"]', false],
+    ["thing:r:gong", true, "the window's edge", false],
+    ["thing:r:drum", false, null, false],
+  ]);
+});
+
+// The hover's wait (explain.ts `hover`) ends as the explanation shows; it must still be there a while after, the mouse
+// resting where it was (`STAY_MS`). Regression (harness-words verify r3, its plant H12): from e2fcae961 the hover waited
+// only for the explanation to show, so a tooltip that closed by itself 100 ms after it opened passed.
+test("a hover's explanation that closes by itself under the resting mouse is a fault, and one that stays is not", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <p style="position:absolute;left:40px;top:40px;margin:0">Keep <span data-term="steady">Steady</span> and <span data-term="flicker">Flicker</span> apart.</p>
+    <script>
+      window.__yard = { revision: () => 0, settled: async () => {} };
+      const close = () => document.querySelectorAll("[data-explain]").forEach((e) => e.remove());
+      for (const w of document.querySelectorAll("[data-term]")) {
+        w.addEventListener("pointerenter", () => {
+          close();
+          document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-tip-open="' + w.textContent + '" style="position:fixed;left:400px;top:300px;width:200px">' + w.textContent + ' explained.</div>');
+          if (w.textContent === "Flicker") setTimeout(close, 100);
+        });
+        w.addEventListener("pointerleave", close);
+      }
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    </script>
+  </body>`);
+  expect(faultLines(await hoverShows(page, { kinds: ["word"] }))).toEqual(['rule 1: word "Flicker": its explanation showed and closed by itself within 400 ms, the mouse still resting on it']);
+});
+
+// Going in on a desk (explain.ts `nestedToWiki`): a word's explanation opens beside the one it stands in, and that one
+// stays in sight. Regression (harness-words verify r3, its plant N4): level 1 hidden as level 2 opened passed, as only
+// whether the two boxes met was read.
+test("a level hidden as the one inside it opens beside it is a fault on a desk", async ({ page }) => {
+  const held = (hide: boolean) => `<!doctype html><body style="margin:0">
+    <p style="position:absolute;left:40px;top:40px;margin:0"><span data-thing="r:bell">Bell</span></p>
+    <script>
+      window.__yard = { revision: () => 0, settled: async () => {} };
+      const close = () => document.querySelectorAll("[data-explain]").forEach((e) => e.remove());
+      document.addEventListener("contextmenu", (e) => {
+        if (e.target.closest("[data-thing]") === null) return;
+        e.preventDefault();
+        close();
+        document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-pinned="true" data-tip-open="Bell" style="position:fixed;left:300px;top:100px;width:250px;height:150px;background:#eee"><div class="display">Bell</div>Ring it: gain <span data-in-word data-in-page="t:block">Block</span>.</div>');
+        const word = document.querySelector("[data-in-word]");
+        word.addEventListener("pointerenter", () => setTimeout(() => {
+          if (document.querySelector('[data-explain="2"]') !== null) return;
+          document.body.insertAdjacentHTML("beforeend", '<div data-explain="2" data-tip-open="Block" style="position:fixed;left:600px;top:100px;width:200px;height:100px;background:#ddd">Block stops damage.</div>');
+          if (${hide}) document.querySelector('[data-explain="1"]').style.visibility = "hidden";
+        }, 50));
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    </script>
+  </body>`;
+  await page.setContent(held(true));
+  expect(faultLines(await nestedToWiki(page))).toEqual(['rule 3: thing "Bell": level 1 went out of sight as level 2 opened beside it']);
+  await page.setContent(held(false));
+  expect(faultLines(await nestedToWiki(page))).toEqual([]);
+});
+

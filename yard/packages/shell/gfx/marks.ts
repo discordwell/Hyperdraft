@@ -68,9 +68,11 @@ export type CardsShown = { readonly faces: number; readonly picks: number };
  * A spot the walks may take, by `spotKey` (explain.ts): what is in sight to explain on the page. A `tip` is an anchor of
  * words with no mark (the census's `explained`): it has no page, and a hover or a tap must still show its words. `hid`:
  * drawn, and out of reach at rest, as explain.ts `spotsOf` takes a spot (its centre out of the window, or under something
- * else there: a scene's picture, a layer's button), so no walk takes it on this frame.
+ * else there: a scene's picture, a layer's button), so no walk takes it on this frame; `under`, what keeps it so (what
+ * stands on its centre, or the window's edge), and `clear` where that draws nothing there (no colour, picture, border
+ * or words of its own) and takes the pointer: the spot is in sight, and no pointer reaches it.
  */
-export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string; readonly hid?: true };
+export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string; readonly hid?: true; readonly under?: string; readonly clear?: true };
 
 export type MarksRead = {
   readonly version: number;
@@ -310,6 +312,35 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
   // them there, and the frames with them in reach were not walked: "Forfeit owed" and 10 more were never shown.
   const spots: SpotSeen[] = [];
   const keys = new Map<string, number>();
+  // What stands on a spot out of reach, said by its tag and its first mark, and whether it draws anything there: a
+  // colour, a picture, a border or a shadow, words of its own, or a replaced element (an image, a canvas, an svg). Seen
+  // through (`clear`), a player sees the spot and no pointer reaches it. Regression (harness-words verify r3, its plant
+  // H9): a clear box over Bench Bell on every frame left it walked by no way, and no check said so.
+  const named = (el: Element): string => {
+    const a = ["data-region", "data-control", "data-tip", "aria-label", "alt", "role"].find((n) => el.hasAttribute(n)) ?? [...el.attributes].find((x) => x.name.startsWith("data-"))?.name;
+    return `${el.tagName.toLowerCase()}${a === undefined ? "" : `[${a}="${(el.getAttribute(a) ?? "").slice(0, 24)}"]`}`;
+  };
+  const alpha = (c: string): number => {
+    if (c === "transparent") return 0;
+    const p = /rgba?\(([^)]*)\)/.exec(c)?.[1]?.split(/[\s,/]+/).filter((x) => x !== "") ?? [];
+    return p.length >= 4 ? parseFloat(p[3]!) : 1;
+  };
+  const paints = (el: Element): boolean => {
+    if ((el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) === false) return false;
+    if (["IMG", "CANVAS", "VIDEO", "IFRAME", "svg", "PICTURE", "INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return true;
+    const s = style(el);
+    if (alpha(s.backgroundColor) > 0.05 || s.backgroundImage !== "none" || s.boxShadow !== "none" || (s.backdropFilter ?? "none") !== "none") return true;
+    if ((["Top", "Right", "Bottom", "Left"] as const).some((d) => parseFloat(s[`border${d}Width`]) > 0 && s[`border${d}Style`] !== "none" && alpha(s[`border${d}Color`]) > 0.05)) return true;
+    return [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue ?? "").trim() !== "");
+  };
+  /** What stands on `el` at its centre, up to the first element round `el` too, and whether any of it draws there. */
+  const cover = (el: Element, top: Element): { under: string; clear: boolean } => {
+    // A part of its own at its centre (another mark inside it) is no cover: it is drawn, and a pointer reaches it round that.
+    if (el.contains(top)) return { under: `its own ${named(top)}`, clear: false };
+    let clear = true;
+    for (let at: Element | null = top; at !== null && !at.contains(el); at = at.parentElement) if (paints(at)) clear = false;
+    return { under: named(top), clear };
+  };
   for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"], ["tip", "[data-tip]"]] as const)
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       if (el.closest(OFF) !== null || !shown(el)) continue;
@@ -325,7 +356,8 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
       const y = r.top + r.height / 2;
       const under = x < 0 || y < 0 || x > innerWidth || y > innerHeight ? null : document.elementFromPoint(x, y);
       const reached = under !== null && (kind === "pick" ? under.closest("[data-card]") === el.closest("[data-card]") : under.closest(sel) === el);
-      const spot: SpotSeen = { key, kind, page, name, ...(reached ? {} : { hid: true as const }) };
+      const why = reached ? null : under === null ? { under: "the window's edge", clear: false } : cover(el, under);
+      const spot: SpotSeen = { key, kind, page, name, ...(why === null ? {} : { hid: true as const, under: why.under, ...(why.clear ? { clear: true as const } : {}) }) };
       const had = keys.get(key);
       if (had === undefined) {
         keys.set(key, spots.length);
@@ -415,15 +447,16 @@ export type ExplainIndex = {
   /** Each page's title, by its id (the census reads an anchor's words against them). */
   readonly titles?: Readonly<Record<string, string>>;
   /**
-   * A game drawn in the phone form: every frame's words at rest read at the first phone size on a touch screen, as the
-   * desk's are (a surface may mark a term on the desk and draw it plain on a phone). Absent for a game drawn on the desk alone.
+   * Every frame's words at rest read again at each other size a page is drawn at, as at the desk's full size: the desk's
+   * other sizes of the harness's grid, and for a game drawn in the phone form each phone size on a touch screen (a
+   * surface may mark a term at one size and draw it plain at another).
    */
-  readonly phone?: PhoneWords;
+  readonly words?: readonly SizeWords[];
   readonly ms: number;
 };
 
-/** The words of every frame at rest at a phone's size (`size`), sentence by sentence, as `collectMarks` reads them. */
-export type PhoneWords = { readonly size: string; readonly frames: readonly { readonly frame: string; readonly sentences: readonly Sentence[] }[] };
+/** The words of every frame at rest at one window size (`size`) in a form, sentence by sentence, as `collectMarks` reads them. */
+export type SizeWords = { readonly size: string; readonly form: "desk" | "phone"; readonly frames: readonly { readonly frame: string; readonly sentences: readonly Sentence[] }[] };
 
 // ---------------------------------------------------------------------------
 // What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).

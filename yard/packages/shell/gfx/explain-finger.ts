@@ -238,6 +238,12 @@ export async function fingerNested(page: Page, browser: string, spots: readonly 
         faults.push({ rule: 3, at: label(s), what: `a tap on "${w.name}" at level ${d} opened no level of its own`, code: "screen.nested-unopened" });
         break;
       }
+      // On a desk's form the level before stays in sight beside it (on a phone's the new one takes its place). Regression
+      // (harness-words verify r3, its plant N4): level 1 hidden as level 2 opened passed.
+      if ((await page.evaluate(() => document.querySelector("[data-form]")?.getAttribute("data-form"))) !== "phone") {
+        const prev = (await chain(page)).find((x) => x.depth === d);
+        if (prev === undefined || !prev.shown) faults.push({ rule: 3, at: label(s), what: `level ${d} ${prev === undefined ? "closed" : "went out of sight"} as a tap opened level ${d + 1} beside it`, code: "screen.nested-hidden" });
+      }
       depth = d + 1;
     }
     // The Wiki control of the deepest level reached short of three: its page, the chain closed, and back.
