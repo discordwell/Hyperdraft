@@ -427,7 +427,7 @@ describe("the fight page", () => {
       const at = `${box.form} ${box.size.w}x${box.size.h}`;
       const { html } = drawn(pick, box, true);
       expect((html.match(/data-region="choice"/g) ?? []).length, at).toBe(1);
-      expect(html, at).toMatch(/data-words="prompt"[^>]*>Take one card into your hand. The other two go to the bottom of your pile.</);
+      expect(html, at).toMatch(/data-words="prompt"[^>]*>Take one card. The other two go to the bottom of your pile.</);
       for (const l of keys) expect((html.match(new RegExp(`data-action-key="${l.key as string}"`, "g")) ?? []).length, `${at}: ${l.key}`).toBe(1);
       const laid = layoutFor(m, box);
       if (laid === null) throw new Error("no layout");

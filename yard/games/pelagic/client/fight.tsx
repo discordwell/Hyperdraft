@@ -768,7 +768,7 @@ function TakePanel(props: { readonly scry: Scry; readonly at: ScryView | null; r
   return (
     <div data-region="choice" className="col" style={{ ...at(props.rect), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", alignItems: "center", justifyContent: "center", gap: TAKE.gap, padding: TAKE.pad, boxSizing: "border-box", flexWrap: "nowrap", zIndex: 13 }}>
       <span data-words="prompt" className="display" style={{ fontSize: props.phone ? 14 : SCRY.prompt, lineHeight: 1.2, textAlign: "center" }}>
-        {rest <= 0 ? "Take this card into your hand." : `Take one card into your hand. The ${rest === 1 ? "other goes" : `other ${numberWord(rest)} go`} to the bottom of your pile.`}
+        {rest <= 0 ? "Take this card." : `Take one card. The ${rest === 1 ? "other goes" : `other ${numberWord(rest)} go`} to the bottom of your pile.`}
       </span>
       <div className="row" style={{ gap: TAKE.gap, flexWrap: "nowrap", alignItems: "flex-start" }}>
         {cards.map((c) => (
@@ -799,7 +799,8 @@ export const TAKE = { pad: 6, gap: 6, press: PHONE.tap, beside: 64 } as const;
  * stands under it; on a phone, beside it, since a card over its press was too short to hold its words.
  */
 export function takeCard(panel: Rect, n: number, phone: boolean): { readonly w: number; readonly h: number } {
-  const prompt = Math.ceil((phone ? 14 : SCRY.prompt) * 1.2 * 2);
+  // The prompt is one line on a phone, two at most on a desk.
+  const prompt = Math.ceil(phone ? 14 * 1.2 : SCRY.prompt * 1.2 * 2);
   const byH = panel.h - 2 * TAKE.pad - prompt - (phone ? TAKE.gap : TAKE.press + 2 * TAKE.gap) - 4;
   const byW = (panel.w - 2 * TAKE.pad - (Math.max(1, n) - 1) * TAKE.gap) / Math.max(1, n) - (phone ? TAKE.gap + TAKE.beside : 0);
   const h = Math.max(0, Math.floor(Math.min(SCRY.card.h, byH, byW / 0.71)));
