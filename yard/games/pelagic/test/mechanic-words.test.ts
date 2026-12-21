@@ -136,7 +136,7 @@ describe("every rule word is a term with a sentence of its own (R18, F9, looker-
   });
 
   it("an intent and an order of one word have a row each", () => {
-    for (const w of ["strike", "guard", "eat"]) {
+    for (const w of ["strike", "wait", "eat"]) {
       expect(terms.filter((r) => r[0]!.toLowerCase().startsWith(w)).length, w).toBeGreaterThanOrEqual(2);
     }
   });

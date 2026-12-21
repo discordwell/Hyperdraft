@@ -37,7 +37,7 @@ describe("marks", () => {
     expect(glyphs["fall"]?.title).toBe("The fall");
   });
 
-  it("keeps a glint inside the pearl, a card on its side for tapped and round, falling flecks for Drift", () => {
+  it("keeps a glint inside the pearl, a quarter turn for tapped and round, falling flecks for Drift", () => {
     for (const [key, glyph] of Object.entries(glyphs)) {
       expect(glyph.svg, key).not.toMatch(/<(text|circle|polygon|image)\b/);
       const lines = paths(glyph.svg);
@@ -49,7 +49,7 @@ describe("marks", () => {
       }
     }
     expect(paths(marks.generic)).toEqual(["M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0ZM6 12Q6 6 13 6Q8 9 9 12Z"]);
-    expect(paths(marks.tapped)).toEqual(["M1 12H23V22H1ZM5 15V19H19V15Z", "M7 8V2H17V8"]);
+    expect(paths(marks.tapped)).toEqual(["M5 21V9H15", "M13 1L23 9L13 17Z"]);
     const [, trails, flecks] = paths(marks.drift);
     expect(trails).toBe("M9 3L6 8M19 4L16 10M12 13L9 19");
     expect(flecks?.match(/a[\d.]+ /g)).toEqual(["a2.5 ", "a2.5 ", "a3.5 ", "a3.5 ", "a2 ", "a2 ", "a1.5 ", "a1.5 "]);
