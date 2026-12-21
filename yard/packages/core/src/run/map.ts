@@ -28,14 +28,14 @@ import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
-import { bossCase } from "./days.ts";
+import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
-import { openStudy, rest } from "./off-duty.ts";
+import { openStudy, rest, restHealOf } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
 import type { EndingPanel, MapSceneShown } from "../events.ts";
-import { openPrize, panelsOf } from "./rewards.ts";
+import { isLastAct, openPrize, panelsOf } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { ModulePay } from "../mechanic.ts";
@@ -467,6 +467,18 @@ export function travelActions(game: Game, state: GameState): Action[] {
   return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
 }
 
+/**
+ * Whether a stop that is the one way on waits for the player's press (content `MapRules.waits`): the act's last fight,
+ * a rest that would mend nothing, or any stop after the act's first, where the game says so. Every other one-way stop
+ * is taken as the row comes.
+ */
+export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
+  const waits = mapRulesOf(game)?.waits ?? [];
+  if (waits.includes("rooms") && (run.map?.at ?? null) !== null) return true;
+  if (stop.kind === LAST_STOP) return waits.includes("last");
+  return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
+}
+
 /** The stop the player stands on, or null before the first row. */
 export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
@@ -565,7 +577,8 @@ export function travel(sim: Sim, stop: StopId): void {
   if (d === undefined) throw new Error(`${s.id} is of no kind the game names (${s.kind})`);
   switch (d.does.does) {
     case "fight": {
-      if (d.dealt === "entered" && s.case === null) {
+      // A fight a module dealt onto the stop before it was entered (beast's tip, A4 r1) keeps the fight the plan named.
+      if (d.dealt === "entered" && s.case === null && map.dealt?.[s.id] === undefined) {
         const dealt = dealOnEntry(game, run, map, s);
         if (dealt !== null) map.dealt = { ...map.dealt, [s.id]: dealt };
       }
@@ -582,6 +595,9 @@ export function travel(sim: Sim, stop: StopId): void {
       return openFence(sim);
     case "prize":
       return openPrize(sim, d.does, s.id);
+    case "event":
+      // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events).
+      return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
       return;
@@ -675,6 +691,11 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
   if (s.kind === LAST_STOP) {
     const boss = caseDef(game.content, bossCase(game, run));
     const modules = modulePays(game, boss.id);
+    // Rule 102 (LN541, 2026-12-19): the last act's boss wins the run and pays none of the chassis's rewards (rewards.ts
+    // `closeCase`), as Spire's Act 3 boss gives nothing; its stop promises none. It had said its tier's gold, relic and
+    // card. A module's pay is still paid (encounter.ts runs `runFightClose` before the case closes), so it is still said.
+    if (isLastAct(game, { ...run, act: run.map?.act ?? run.act }))
+      return { says: andList(modules.map((m) => m.words)), pays: { gold: 0, relic: false, card: false, takes: [] }, ...(modules.length === 0 ? {} : { modules }) };
     return { says: rewardText(game, run, boss, false, modules.map((m) => m.words)), pays: rewardOf(game, run, boss, false), ...(modules.length === 0 ? {} : { modules }) };
   }
   const d = rules.kinds[s.kind]!;
@@ -695,6 +716,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       return { says: doesSays(game, run, d.does.does) };
     case "prize":
       return prizePay(game, d.does);
+    case "event":
+      return { says: d.does.says };
     case "either":
       return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
   }
@@ -748,7 +771,9 @@ export function mapView(game: Game, run: RunState): MapView | null {
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
-    const named = kase !== null && (d?.named === true || been !== undefined) ? { name: caseDef(game.content, kase).name } : {};
+    // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
+    const told = been === undefined && map.dealt?.[s.id] !== undefined;
+    const named = kase !== null && (d?.named === true || been !== undefined || told) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
     return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules) };
   });

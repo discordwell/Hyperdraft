@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
+import { gameForRun, waitsAt } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -112,14 +113,22 @@ describe("the scripted frames", () => {
     if (!on.ok) throw new Error(on.reason);
     const fight = engine.observe(on.state).inner.screen;
     expect(fight.view === "encounter" && fight.case.name).toBe(next.name);
+    // ADDENDUM 10 item 7 (2026-12-19): or its one way is a stop that waits for the player's press, the act's boss or a
+    // bunk that would mend nothing (content/map.ts `waits`): a stretch of the map with one way on is fine (LN379).
+    let waited = 0;
     for (const v of variants)
       for (const fr of scripts.get(v)!.frames) {
         if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
+        const run = (fr.save as DelveState).inner.run;
         const legal = engine.observe(fr.save as DelveState).legal;
-        const ways = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
+        const ways = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [l.action.action.stop] : []));
         const forge = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "mech");
-        expect(ways.length > 1 || forge.length > 0, `${fr.id} offers more than one way on, or the forge`).toBe(true);
+        const stop = ways.length === 1 ? run.map?.stops.find((x) => x.id === ways[0]) : undefined;
+        const waits = stop !== undefined && waitsAt(gameForRun(game, run), run, stop);
+        if (waits) waited++;
+        expect(ways.length > 1 || forge.length > 0 || waits, `${fr.id} offers more than one way on, the forge, or a stop that waits`).toBe(true);
       }
+    expect(waited, "the run page before the boss is a frame").toBeGreaterThan(0);
   });
 
   it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {
@@ -192,9 +201,11 @@ describe("the scripted frames", () => {
     expect(ways).toContain(true);
     expect(ways).toContain(false);
     expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
-    expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
-    const bench = screenOf(FRAME.bench);
-    expect(bench.view === "reward" && bench.opening).toBeFalsy();
+    // A4 r3 (2026-12-19; LN469): the bench's stop is an event, on the board until its choice is made.
+    expect(screenOf(FRAME.bench).view).toBe("board");
+    expect(obsOf(FRAME.bench).event?.chose).toBeNull();
+    expect(byId(FRAME.bench).tags).toContain("page:service");
+    expect(obsOf(FRAME.cache).event?.chose).not.toBeNull();
     expect(screenOf(FRAME.trader).view).toBe("fence");
     expect(byId(FRAME.trader).tags).toContain("page:service");
     expect(screenOf(FRAME.rest).view).toBe("board");
@@ -233,13 +244,13 @@ describe("the screen list's frames", () => {
   const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
   const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
   const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
-  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache, FRAME.piece]);
+  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes]);
 
   it("name a fixture on the frames that stand on one, and on no other", () => {
     for (const v of variants)
       for (const f of scripts.get(v)!.frames) {
         if (f.save === null) continue;
-        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? (f.id === FRAME.piece ? "piece" : "keepsakes") : undefined);
+        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? "keepsakes" : undefined);
       }
   });
 
@@ -323,11 +334,10 @@ describe("the screen list's frames", () => {
     for (const id of [FRAME.barKit, FRAME.barFull]) expect(stateOf(id).inner.run.maxHp, id).toBeLessThan(999);
   });
 
-  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three, a find's one", () => {
+  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three", () => {
     const offers = [
       [FRAME.rewardKeepsake, "eliteRelic", 2],
       [FRAME.bossKeepsakes, "bossRelic", 3],
-      [FRAME.cache, "prizeRelic", 1],
     ] as const;
     for (const [id, choice, n] of offers) {
       const o = screenOf(id);
@@ -342,7 +352,7 @@ describe("the screen list's frames", () => {
     expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
     const o = obsOf(FRAME.piece).inner.screen;
     expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
-    // The line said over the stage as the fight opens (core StageView.line, rule 175), the fixture's.
+    // The line said over the stage as the fight opens (core StageView.line, rule 175), the pack's own (A4).
     expect(o.view === "encounter" && o.stage.line?.says).toBe(PIECE.says);
   });
 

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A4"
   },
-  "at": "2026-12-20T07:05:22.666Z",
+  "at": "2026-12-20T19:46:47.067Z",
   "machine": {
-    "mechanicsHash": "4b1989b3ce19a7fe",
-    "contentHash": "92474a15d956e4ff",
-    "commit": "9cf4bd3b4543",
-    "load": 2.09
+    "mechanicsHash": "22d50e3ddafa58c5",
+    "contentHash": "05281fa09dac25fc",
+    "commit": "bba36f1c56bd",
+    "load": 8.17
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -200,10 +200,10 @@
         "difficulty": "both",
         "acts": "all",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [
         {
@@ -232,10 +232,10 @@
         "difficulty": "both",
         "acts": "all",
         "seeds": "10 a difficulty",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 390 boards: 49 offer a harder way beside a plain one (58 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -249,10 +249,10 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "confirm from 0, 24 runs an arm",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "entries": [
@@ -272,10 +272,10 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "15 probe states",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [
         {
@@ -293,7 +293,7 @@
           "fix": "give it trophies that change how it plays: which maker is best, when to cash it in, what counts as its fuel"
         }
       ],
-      "evidence": "119 card kinds (0 never playable on a probe: none), 48 trophies; cairn (course.cairns): strict 8 of 119 card kinds (6.7%), makes 8, pays 0 (multiplies 0, converts 0, cashes in 0); wide 8 (6.7%), under 12%; trophies 0 of 48, 0 making or spending it; its payers unread: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it; lamplight (course.lights): strict 19 of 119 card kinds (16.0%), makes 8, pays 12 (multiplies 0, converts 0, cashes in 3); wide 19 (16.0%); trophies 0 of 48, 0 making or spending it; lode (course.dug, course.beyond): strict 21 of 119 card kinds (17.6%), makes 9, pays 14 (multiplies 0, converts 2, cashes in 13); wide 21 (17.6%); trophies 4 of 48, 4 making or spending it; noise (noise.toward): strict 10 of 119 card kinds (8.4%), makes 10, pays 0 (multiplies 0, converts 0, cashes in 0); wide 10 (8.4%), under 12%; trophies 14 of 48, 14 making or spending it; all together 47 (39.5%)"
+      "evidence": "119 card kinds (0 never playable on a probe: none), 48 trophies; cairn (course.cairns): strict 8 of 119 card kinds (6.7%), makes 8, pays 0 (multiplies 0, converts 0, cashes in 0); wide 8 (6.7%), under 12%; trophies 0 of 48, 0 making or spending it; its payers unread: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it; lamplight (course.lights): strict 19 of 119 card kinds (16.0%), makes 8, pays 12 (multiplies 0, converts 0, cashes in 3); wide 19 (16.0%); trophies 0 of 48, 0 making or spending it; lode (course.dug, course.beyond): strict 21 of 119 card kinds (17.6%), makes 9, pays 14 (multiplies 0, converts 2, cashes in 13); wide 21 (17.6%); trophies 7 of 48, 7 making or spending it; noise (noise.toward): strict 10 of 119 card kinds (8.4%), makes 10, pays 0 (multiplies 0, converts 0, cashes in 0); wide 10 (8.4%), under 12%; trophies 14 of 48, 14 making or spending it; all together 47 (39.5%)"
     },
     {
       "check": "content.count-twice",
@@ -305,10 +305,10 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "dev 0 to 23",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 86 fights; 5 counts, 2 read for stand-ins: Cairns standing (course.cairns) given back by course.lights on 1 of 103, course.dug on 1 of 103, course.lights+course.dug on 1 of 103; ore dug beyond the seam's own (course.beyond) given back by course.lights on 0 of 89"
@@ -322,10 +322,10 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "dev 0 to 11, each arm",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [
         {
@@ -349,10 +349,10 @@
         "difficulty": "none",
         "acts": "3",
         "seeds": "1-500",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of hollow 100%, vein 100%, bunk 100%, bench 100%, door 100%, open 100%, middle 100% of runs (line 50%)"
@@ -366,13 +366,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
-      "evidence": "the owner gave delve no number of its own; read 256 files under games/delve; each marked and pinned"
+      "evidence": "the owner gave delve no number of its own; read 266 files under games/delve; each marked and pinned"
     },
     {
       "check": "content.rare-pity",
@@ -383,10 +383,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "entries": [],
       "evidence": "rare pity: start 0, +100 a common offered; 3 boss encounters; the core draws a boss's card reward from rares alone"
@@ -400,10 +400,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "entries": [],
       "evidence": "4 enemies call someone in\nThe Mason, Call the Watch: calls 1, no cap on heads, again and again\nForeman, Bellow: calls 1, no cap on heads, again and again\nHorn-blower, Sound the Horn: calls 1, again and again\nThe King, Call the Rows: calls 1, once\nThe King, Call a Miner: calls 1, again and again\nThe Horn-blower: 1 heads at most by its waves; callers Horn-blower\nThe Foreman: 1 heads at most by its waves; callers Foreman\nThe Mason: 1 heads at most by its waves; callers The Mason\nThe Horn Hall: 2 heads at most by its waves; callers Horn-blower\nThe King: 3 heads at most by its waves; callers The King"
@@ -417,10 +417,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "849 strings a player reads; none from the workshop"
@@ -434,10 +434,10 @@
         "difficulty": "hard",
         "acts": "1-3",
         "seeds": "confirm, 24 runs, 3 shuffles",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "entries": [],
@@ -452,10 +452,10 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "2273 fights",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "entries": [
@@ -595,7 +595,7 @@
           "path": "delve_a1_ring"
         }
       ],
-      "evidence": "the reading runs/delve/lab/fight-ends.json: game=delve p4 probes=true,distinct=true,maxSteps=50000 policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 2273 fights; a long fight is past 15 turns (the far fence over 1124 ordinary fights: median 4, quartiles 3 and 6) or cut off at 100; 0 the game's that cannot end, 16 the game's that end slowly, 1 the player's; 16 runs people and lookers played (15 not read: the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 92474a15d956e4ff), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 103 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 28 lost positions, 2 won from there; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001284, its fight 5: the strongest player played 29 turns, won; a player 5 times as wide played 29 turns, won; shaken on the The Great Tor climbs from 0 to 2 and comes back, 9 times over its last turns; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001375, its fight 4: the strongest player played 25 turns, won; a player 5 times as wide played 25 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000962, its fight 4: the strongest player played 24 turns, won; a player 5 times as wide played 24 turns, won; shaken on the The Great Tor climbs from 8 to 13 and comes back, 4 times over its last turns; the game's, and it ends, slowly: The Foreman (act 2, elite), run seed 1000962, its fight 6: the strongest player played 22 turns, won; a player 5 times as wide played 22 turns, won; shaken on the Stair Watch #2 climbs from 1 to 3 and comes back, 2 times over its last turns; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000766, its fight 4: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; shaken on the The Great Tor climbs from 4 to 9 and comes back, 2 times over its last turns; the game's, and it ends, slowly: The Ice Cave (act 1, elite), run seed 1000087, its fight 2: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000472, its fight 4: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000367, its fight 5: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Marl's Lamp (act 2, normal), run seed 1000150, its fight 8: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Ice Cave (act 1, elite), run seed 1001284, its fight 4: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000024, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000430, its fight 3: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001263, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Thing in the Lake (act 2, elite), run seed 1001284, its fight 7: the strongest player played 16 turns, lost; a player 5 times as wide played 16 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001340, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Stone Ring (act 1, elite), run seed 1001396, its fight 4: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the player's, not the game's: The King (act 3, boss), run seed 1000521, its fight 14: the strongest player played 23 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000003, its fight 4: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000010, its fight 9: from its turn 2 (the hero at 43 of the 49 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000017, its fight 12: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000024, its fight 14: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000038, its fight 20: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000045, its fight 23: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 15 turns, and a player 5 times as wide lost in 15 turns; from the fight's start the strongest player lost in 15 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000052, its fight 27: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000059, its fight 31: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000066, its fight 35: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000073, its fight 40: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000080, its fight 43: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Ice Cave in the first-time player's run, seed 1000087, its fight 45: from its turn 2 (the hero at 65 of the 70 health he began it with) the strongest player lost in 15 turns, and a player 5 times as wide lost in 15 turns; from the fight's start the strongest player lost in 15 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000094, its fight 48: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000108, its fight 54: from its turn 2 (the hero at 65 of the 65 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000115, its fight 58: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000122, its fight 62: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000129, its fight 66: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000136, its fight 70: from its turn 2 (the hero at 57 of the 69 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000143, its fight 73: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000150, its fight 77: from its turn 2 (the hero at 56 of the 56 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000157, its fight 80: from its turn 2 (the hero at 58 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000164, its fight 84: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Ice Cave in the first-time player's run, seed 1000171, its fight 86: from its turn 2 (the hero at 63 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000178, its fight 90: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000185, its fight 93: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000192, its fight 97: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000199, its fight 101: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000206, its fight 103: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why"
+      "evidence": "the reading runs/delve/lab/fight-ends.json: game=delve p4 probes=true,distinct=true,maxSteps=50000 policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 2273 fights; a long fight is past 15 turns (the far fence over 1124 ordinary fights: median 4, quartiles 3 and 6) or cut off at 100; 0 the game's that cannot end, 16 the game's that end slowly, 1 the player's; 16 runs people and lookers played (15 not read: the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 05281fa09dac25fc), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 103 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 28 lost positions, 2 won from there; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001284, its fight 5: the strongest player played 29 turns, won; a player 5 times as wide played 29 turns, won; shaken on the The Great Tor climbs from 0 to 2 and comes back, 9 times over its last turns; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001375, its fight 4: the strongest player played 25 turns, won; a player 5 times as wide played 25 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000962, its fight 4: the strongest player played 24 turns, won; a player 5 times as wide played 24 turns, won; shaken on the The Great Tor climbs from 8 to 13 and comes back, 4 times over its last turns; the game's, and it ends, slowly: The Foreman (act 2, elite), run seed 1000962, its fight 6: the strongest player played 22 turns, won; a player 5 times as wide played 22 turns, won; shaken on the Stair Watch #2 climbs from 1 to 3 and comes back, 2 times over its last turns; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000766, its fight 4: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; shaken on the The Great Tor climbs from 4 to 9 and comes back, 2 times over its last turns; the game's, and it ends, slowly: The Ice Cave (act 1, elite), run seed 1000087, its fight 2: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000472, its fight 4: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000367, its fight 5: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Marl's Lamp (act 2, normal), run seed 1000150, its fight 8: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Ice Cave (act 1, elite), run seed 1001284, its fight 4: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000024, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1000430, its fight 3: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001263, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Thing in the Lake (act 2, elite), run seed 1001284, its fight 7: the strongest player played 16 turns, lost; a player 5 times as wide played 16 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Great Tor (act 1, boss), run seed 1001340, its fight 5: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Stone Ring (act 1, elite), run seed 1001396, its fight 4: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the player's, not the game's: The King (act 3, boss), run seed 1000521, its fight 14: the strongest player played 23 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000003, its fight 4: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000010, its fight 9: from its turn 2 (the hero at 43 of the 49 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000017, its fight 12: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000024, its fight 14: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000038, its fight 20: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000045, its fight 23: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 15 turns, and a player 5 times as wide lost in 15 turns; from the fight's start the strongest player lost in 15 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000052, its fight 27: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000059, its fight 31: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000066, its fight 35: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000073, its fight 40: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000080, its fight 43: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Ice Cave in the first-time player's run, seed 1000087, its fight 45: from its turn 2 (the hero at 65 of the 70 health he began it with) the strongest player lost in 15 turns, and a player 5 times as wide lost in 15 turns; from the fight's start the strongest player lost in 15 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000094, its fight 48: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000108, its fight 54: from its turn 2 (the hero at 65 of the 65 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000115, its fight 58: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000122, its fight 62: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000129, its fight 66: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000136, its fight 70: from its turn 2 (the hero at 57 of the 69 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000143, its fight 73: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000150, its fight 77: from its turn 2 (the hero at 56 of the 56 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000157, its fight 80: from its turn 2 (the hero at 58 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000164, its fight 84: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Ice Cave in the first-time player's run, seed 1000171, its fight 86: from its turn 2 (the hero at 63 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000178, its fight 90: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000185, its fight 93: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000192, its fight 97: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Great Tor in the first-time player's run, seed 1000199, its fight 101: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Stone Ring in the first-time player's run, seed 1000206, its fight 103: from its turn 2 (the hero at 70 of the 70 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player lost in 9 turns, nothing repeating: a lost position; nothing in its log says why"
     },
     {
       "check": "fights.first-turn",
@@ -606,10 +606,10 @@
         "difficulty": "hard",
         "acts": "1-3",
         "seeds": "confirm, 24 runs, 3 shuffles",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "entries": [],
       "evidence": "50 boards from 24 runs of the reference player on Hard (confirm seeds), 0 from people's runs\nlisted: 25% of opening hands or more hold no answer and lose 10% of health or more in the first enemy turn (fights.first-turn-hands, fights.first-turn-health), on 12 hands or more\nact 1: 60 hands; foes hit on the first turn in 93%; no answer in 0%; no answer and 10% of health lost or more in 0%\nact 2: 45 hands; foes hit on the first turn in 0%; no answer in 100%; no answer and 10% of health lost or more in 0%\nact 3: 45 hands; foes hit on the first turn in 73%; no answer in 0%; no answer and 10% of health lost or more in 0%\nThe Great Tor (act 1, boss): 60 hands; hit on turn 1 93%; no answer 0%, costing none of health against 1% with one; listed share 0%\nThe Mason (act 2, boss): 45 hands; hit on turn 1 0%; no answer 100%, costing 0% of health against none with one; listed share 0%\nThe King (act 3, boss): 45 hands; hit on turn 1 73%; no answer 0%, costing none of health against 3% with one; listed share 0%"
@@ -623,10 +623,10 @@
         "difficulty": "both",
         "acts": "1-3",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "The Stone Ring (act 1): spendable gold 30, relic choices 1, card choices 1, ore 3; rares expected 0.6; out-pays 17 of 17 plain fights\nThe Ice Cave (act 1): spendable gold 30, relic choices 1, card choices 1, ore 3; rares expected 0.6; out-pays 17 of 17 plain fights\nThe Foreman (act 2): spendable gold 30, relic choices 1, card choices 1, ore 4; rares expected 0.6; out-pays 12 of 12 plain fights\nThe Thing in the Lake (act 2): spendable gold 30, relic choices 1, card choices 1, ore 4; rares expected 0.6; out-pays 12 of 12 plain fights\nThe Shield-bearer (act 3): spendable gold 30, relic choices 1, card choices 1, named things 1, ore 6; rares expected 0.6; out-pays 9 of 9 plain fights\nThe Lamp-thief (act 3): spendable gold 30, relic choices 1, card choices 1, named things 1, ore 6; rares expected 0.6; out-pays 9 of 9 plain fights"
@@ -641,10 +641,10 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "dev 0 to 19",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (50 the plain player won, 1 it lost left out): the plain player loses 4.0 a fight and wins 50; the waiter loses 54.6 and wins 35; waiting 4 turns costs 26.0 in the middle fight (50.6 ±15.1 on average): waiting costs; elite fights (0 the plain player won, 3 it lost left out): the plain player loses 0.0 a fight and wins 0; the waiter loses 0.0 and wins 0; waiting 4 turns costs 0.0 in the middle fight (0.0 ±0.0 on average): unread, under 5 fights; boss fights (0 the plain player won, 16 it lost left out): the plain player loses 0.0 a fight and wins 0; the waiter loses 0.0 and wins 0; waiting 4 turns costs 0.0 in the middle fight (0.0 ±0.0 on average): unread, under 5 fights"
@@ -658,10 +658,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -674,10 +674,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
     },
@@ -690,10 +690,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 3, found 0\n  the Great Tor: \"On the first night the Great Tor walked over Keld's cottage.\"\n  the Mason: \"The Mason took Marl down the stair.\"\n  the King: \"The King's miners came up through the open door and took the roof off the house.\"\ncontent: not read: delve's content carries no spine, facts\ncontent: read as delve's content"
     },
@@ -706,10 +706,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 7, found 0\n  5 recurring people: player, villain, smith, trader, surveyor\ncontent: not read: delve's content carries no wants\ncontent: read as delve's content"
     },
@@ -722,10 +722,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 1000, found 0\n  pieces at the finale over 1000 routes: 1: 6, 2: 44, 3: 216, 4: 442, 5: 292; 16 different finales\ncontent: not read: delve's content carries no collectible, spine\ncontent: read as delve's content"
     },
@@ -738,10 +738,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 1, found 0\n  1 dated mention in 172 lines read against the chronology (50; 1 event)\ncontent: examined 0, found 0\n  0 dated mentions in 366 lines read against the chronology (50; 1 event)\ncontent: read as delve's content"
     },
@@ -754,28 +754,28 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 2, found 0\n  2 named objects over 3 seams and the end; the hook named 10 times\ncontent: not read: delve's content carries no objects\ncontent: read as delve's content"
     },
     {
       "check": "story.no-text-says-no-effect",
       "state": "pass",
-      "examined": 1674,
+      "examined": 1684,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
-      "evidence": "story rule 10, the words (a gate for any story): No player-facing string says that a thing has no effect.\nbible: examined 197, found 0\n  197 strings read\n  0 rule strings say an intent or a Scene does nothing (mechanics, not story text; not judged)\ncontent: examined 1477, found 0\n  1477 strings read\n  7 rule strings say an intent or a Scene does nothing (mechanics, not story text; not judged)\ncontent: read as delve's content"
+      "evidence": "story rule 10, the words (a gate for any story): No player-facing string says that a thing has no effect.\nbible: examined 197, found 0\n  197 strings read\n  0 rule strings say an intent or a Scene does nothing (mechanics, not story text; not judged)\ncontent: examined 1487, found 0\n  1487 strings read\n  7 rule strings say an intent or a Scene does nothing (mechanics, not story text; not judged)\ncontent: read as delve's content"
     },
     {
       "check": "story.optional-step-pays",
@@ -786,10 +786,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 25, found 0\n  25 optional steps; pays by kind: card 8, gold 7, heal 5, tip 4, piece 1\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as delve's content"
     },
@@ -802,10 +802,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names or has someone speak while away, and every case has a way in and a way out.\nbible: examined 121, found 0\n  ways in and out: 54 cases read\n  names: 67 scenes over 1000 sampled runs\n  act 1: 11 spine, 16 pool (2 linked as follow-ups)\n  act 2: 10 spine, 12 pool (0 linked as follow-ups)\n  act 3: 10 spine, 8 pool (0 linked as follow-ups)\n  who introduces whom (7): narrator > player, narrator > villain, narrator > boss-1, narrator > smith, smith > trader, narrator > surveyor, surveyor > boss-2\ncontent: not read: delve's content carries no openings\ncontent: read as delve's content"
     },
@@ -818,10 +818,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 196, found 0\n  196 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: examined 48, found 0\n  48 sentences of three words or more; 2 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as delve's content"
     },
@@ -834,10 +834,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "entries": [
         {
@@ -888,10 +888,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.\nbible: examined 17, found 0\n  14 facts every run must see, 3 bosses\n  act 1: 33 spine lines\n  act 2: 28 spine lines\n  act 3: 39 spine lines\ncontent: not read: delve's content carries no spine, facts\ncontent: read as delve's content"
     },
@@ -904,10 +904,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 0, found 0\n  default 2 is dropped in the bible: the owner asked for the block-world sandbox itself and a tale that shrinks to a line (LN48); a genre turn needs story text in every act\ncontent: not read: delve's content carries no spine, facts\ncontent: read as delve's content"
     },
@@ -920,10 +920,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 0, found 0\n  default 7 is dropped in the bible: there is no genre turn to tease (default 2 is dropped, LN48)\ncontent: not read: delve's content carries no hints, spine\ncontent: read as delve's content"
     },
@@ -936,10 +936,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "evidence": "story rule default 4 (a default of this story's method; advisory: a list, it blocks nothing): The graph of who pays, stakes or answers to whom, from lines every run sees, has a path from every boss up to the villain.\nbible: examined 3, found 0\n  boss-1 serves villain\n  boss-2 serves villain\ncontent: not read: delve's content carries no spine, facts\ncontent: read as delve's content"
     },
@@ -952,21 +952,21 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "4b1989b3ce19a7fe",
-        "contentHash": "92474a15d956e4ff",
-        "commit": "9cf4bd3b4543",
-        "load": 2.09
+        "mechanicsHash": "22d50e3ddafa58c5",
+        "contentHash": "05281fa09dac25fc",
+        "commit": "bba36f1c56bd",
+        "load": 8.17
       },
       "faults": [
         {
           "code": "verdict.nothing-examined",
           "path": "words.cold-read-list",
-          "message": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build d90586d7babc, the client under the root is c7566eafd3c3: run `pnpm gfx`",
+          "message": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`",
           "row": null,
           "fix": null
         }
       ],
-      "evidence": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build d90586d7babc, the client under the root is c7566eafd3c3: run `pnpm gfx`"
+      "evidence": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`"
     }
   ],
   "refused": [],

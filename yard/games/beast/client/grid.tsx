@@ -28,7 +28,7 @@
 // only place a day is drawn.
 //
 // On the three acts (the unit run, G2, 2026-12-17; story 6.1, 6.2): every content read goes through the game the run is
-// on (fixtures.ts `gameAt`), so the sheet reads "SHEET n OF 3" and the act's place on the fixture; Act 3's last stop is
+// on (acts.ts `gameAt`), so the sheet reads "SHEET n OF 3" and the act's place; Act 3's last stop is
 // the front gate, drawn with the gate's mark and the page pinned beside it with a number where its name should be; and
 // what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out. Every act
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
@@ -47,7 +47,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
-import { gameAt, ruthHeld } from "./fixtures.ts";
+import { gameAt, ruthHeld } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -70,6 +70,10 @@ function markOf(d: StopKindDef): GlyphName {
       return "page";
     case "fence":
       return "shop";
+    // No stop of the Beast's map is an event (core `StopDoes` holds one since block world's benches, 2026-12-19): one
+    // would be drawn as a stop not yet known.
+    case "event":
+      return "unknown";
     // A stop of one thing or another (LN125, core `StopDoes` either): drawn by the first thing it offers.
     case "either":
       return d.does.of[0] === "study" ? "page" : d.does.of[0] === "fence" ? "shop" : "rest";
@@ -159,6 +163,8 @@ export function stopSays(o: Observation, s: MapStopFacts, g: Game = gameAt(o)): 
       return doesSays(o, d.does.does, g);
     case "either":
       return eitherSays(o, d.does.of, g);
+    case "event":
+      return d.does.says;
   }
 }
 
@@ -185,7 +191,7 @@ export function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fen
 
 /**
  * The game each plan was read against (`planOf`), so the sheet a page draws from the plan (`SitePlan`) names the acts,
- * and pins the boss's page, from the same game as its stops (fixtures.ts `gameAt`). A plan made otherwise reads the pack.
+ * and pins the boss's page, from the same game as its stops (acts.ts `gameAt`). A plan made otherwise reads the pack.
  */
 const PLAN_GAME = new WeakMap<MapFacts, Game>();
 

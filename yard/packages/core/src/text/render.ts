@@ -352,6 +352,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever you scry, ${cond}${body}.`;
     case "enemyDefeated":
       return `Whenever an enemy ${defeatedWord(wordsOf(tc.game))} on your turn, ${cond}${body}.`;
+    case "enemyArrived":
+      return `Whenever an enemy arrives, ${cond}${body}.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":

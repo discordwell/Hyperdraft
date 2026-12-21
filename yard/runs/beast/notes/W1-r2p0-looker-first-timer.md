@@ -1,0 +1,33 @@
+# W1 r2 p0 looker-first-timer: notes
+
+- Started. Read worker.md, brief, late-notes (rows LN6..LN682; only LN231 is placed at W1; LN681/683 Sneak Peek soft-lock relevant to text-game play).
+- Lane: the words lane of beast. Scratch: the seat's scratch folder (pnpm yard stage scratch ...).
+- Built the wiki at the lane head (eec6c61c8) into the seat's scratch: 13 of 13 build checks ok, 356 pages, 26,257 links, 57 of 57 examples, 47 of 47 statements over 400 seeds. Took 4 min.
+- Read only the front page (`index.html`) and the Quick start it leads to (`differ.html`, 682 words incl. nav; under 800). 12 items now (r1 had 10).
+- Front-page questions before play (a first-timer's, not yet surprises): "Stores" beside "Shops" (what is a Store?); "Calming the cage" (what calms?); item 9 "3 more for each dare still open when you took it" reads oddly; "Rules 4" singular; Special Guest not named; Unknown stops not named; what is "push" on a thing and where it comes from.
+- Play plan: pnpm play --game beast --hard --seed 1000143 (dev pool i=20), act 1 whole.
+- Fight 1 (The Drain, Hard): won turn 2, 65/70. Held the door 2 short (took 4). Prize money 5 = 2^2+1^2, as item 8 says. Two commands sent at once shifted the numbers: took Stage Dive by accident (send one command at a time from here).
+- Text game's banner reads "HYPERDRAFT YARD, beast-probe." where the wiki and the cover say "Everybody Back In": the game's content name is a workshop word.
+- Narration says "loses 2 nerve" where the status says "Fright 4 of nerve 10" (r1 finding 11, kept as the game's words).
+- Fights 2-6 (Laundry, Tenant via Unknown 3a, Barricade 4a, Drains 5a, Lockers 6a): won all; health 28/70 after Lockers. Dare Winner Takes All won on Lockers (3 in one door, 15 paid) as item 9 says. Creeped Out landed with first card (item 11) as told: "Creeped Out lands on X: 3 Fright" line now precedes the credit line.
+- From 3a, 4a and 5a the game walked into the next fight with no map shown (only one way on): LN676's instance (A5's). Three times on this route.
+- Big noise line shows only while a card in hand reads it ("Big noise this turn: 0, the Loud of your cards of Loud 3 or more"). Front page item 11 says only naming cards use it but never says what makes it.
+- Barricade bonus "It pays a tip: the plan names the Fight nearest ahead" and after: "The plan now names the Fight ahead: The Drains." "the plan" is not a word the screen uses for the map ("Map (12 rows...)"). And the walk then skipped the map, so the named fight was never seen on a map.
+- Nan's trophy offer ("Nan has kept these for sixty years") comes before her introduction lines on day 2.
+- Act 1 won on Hard, seed 1000143: 10 fights (incl. Hard fight A Thousand Eyes at 9d, Cell Nine, The Counting Man on turn 5 at 4/70), 2 rests, no shop. Act close healed 59 (to 63/70); Act 2 opened straight into a fight (Nets). Quit there. Commands are in the seat's scratch (cmds.txt) and the run log (run.jsonl).
+- Passed Hard fights: 7b "Side by Side" (The Same Thing; I chose 7c over it) and 8a "The Hall Monitor", which no stop I stood on could reach (7c leads only to 8d). Both "gone on ahead to the front gate".
+- Still printed: "[scene/a1-close]" (x2) and "[scene/a2-open]"; "Not in the fight: Ruth." every fight; "Window: empty" every fight.
+- Thing names numbered by slot: Cell Nine "Drain Hands 2/3" with no 1; boss "Hall Moth 2/3"; actions say "Hall Moth 3" where the enemy line says "Hall Moth".
+- Nan's "I've kept these for sixty years. Take one." on day 2 follows the offer I already took on day 1.
+- Surprise count candidates: (1) 8a passing (unreachable Hard fight chased me). Not counted, told on screen when met: reinforcements, fight bonuses, Counted note, Creeped Out landing line, dare line, Hype line, big noise line.
+- After play, checked the wiki against what I met (allowed for findings, not for the count):
+  - cases/beast-monitor.html says "If you go past its stop and take another on the same row" (the row rule); front page item 12 says only "go past".
+  - On this seed's Act 1 map no route takes all three Hard fights (7b, 8a, 9d): at most 7b and 9d.
+  - The built site's art/ holds 25 files, every one a 130-byte Git LFS pointer; 556 of 7,033 frames point at them (src set). packages/wiki/src/pictures.ts never checks a final's bytes. r1 fixer's decision said the site drops pointers: it does not.
+  - Fight pages' tiles: "Hard · 29 nerve left" (Eyes; 32 in play on Hard), "Boss · 68 nerve left" (75 on Hard). Enemy page says "68; on Hard 75". "Hard" there is the role, beside the Regular figure.
+  - Barricade page says "the map names the Fight nearest ahead"; the game says "the plan names" (games/beast/mechanics/cage/steps.ts 137, 155).
+  - credits.html still has the 3.0 "same licence" lines above the 4.0 Licence part (W1-drawer-notice open).
+- Surprise count: 1 (the 8a pass). Under front-page.surprises (2).
+- Browser shots of index/differ queued behind looker-screen's slot (one browser at a time).
+- Browser (slot held via the lock's withBrowser, headless shell): index.html shows 16 empty frames; the page's script `dropBroken` strips each pointer source, so no broken icon. Corrected finding 1 to "no picture, and the build counts pointers as pictures". Hover on "big noise" on the Quick start opens its tip. Shots in the seat's scratch (shots/).
+- Report written: run/results/W1/r2/p0/looker-first-timer.md. Late notes re-read: 156 rows, no new row since start.

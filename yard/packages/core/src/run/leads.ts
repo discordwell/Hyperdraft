@@ -1,7 +1,8 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef } from "../content.ts";
+import { goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -12,7 +13,7 @@ import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { offerSlots } from "./economy.ts";
+import { goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
@@ -613,8 +614,11 @@ export type TakePay = { readonly tier: TakeTier; readonly slots: readonly OfferS
 /**
  * What a case pays as the board shows it (rules 100, 118): its gold, whether a relic comes with it, whether its own card
  * reward does (`card`; an elite's joins its take instead, rule 100), and the takes its own close adds, soured or not.
+ * `gold` is one whole number: the tier's flat gold, or where it is a range (content `Gold`, LN540) the range's middle
+ * rounded down (economy.ts `goldMid`), with the range itself in `goldRange` so a page can say "10 to 20"; `goldRange` is
+ * absent for a flat number.
  */
-export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakePay[] };
+export type LeadPay = { readonly gold: number; readonly goldRange?: GoldRange; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakePay[] };
 
 /**
  * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
@@ -656,7 +660,10 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { gold: game.content.economy.gold[kase.tier], relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  // The tier's range however the game states it (content `goldRange`): a `gold` that is a range, or a flat one and its spread.
+  const { lo, hi } = goldRange(game.content.economy, kase.tier);
+  const gold: GoldRange = { min: lo, max: hi };
+  return { gold: goldMid(gold), ...(lo === hi ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -670,13 +677,14 @@ function takeText(slots: readonly OfferSlot[]): string {
 
 /**
  * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
- * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
+ * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
 export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
-  const parts = [`${pay.gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [`${goldText(pay.goldRange ?? pay.gold)} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

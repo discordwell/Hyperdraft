@@ -60,9 +60,15 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledge", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
       act: 2,
       enemies: { CrawlerA: 1, CrawlerB: 2, CrawlerC: 3 },
+      shuffles: [
+        ["Muffle", "PickA", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Sledge", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10"],
+        ["Sledge", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "PickA", "Heirloom", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Muffle"],
+      ],
     }),
     script: [
       work("{Muffle}@3,{PickA}@4"),
+      // A4 (2026-12-18): Crawlers is two, then one. The Sledge fells the two, the third comes in, and the Sledge again fells it.
+      work("{Sledge}@0"),
       work("{Sledge}@0"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "3": 6 } }, { check: "tier", card: "Heirloom", is: 1 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Heirloom}" } },
@@ -91,20 +97,21 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
-    // content.kit; promise 17. The King's fight with the menders' bucket in the kit. Four stone Picks strike him for 5
-    // each; his first move would have his menders patch him for 12.
+    // content.kit; promise 17. The King's fight with the menders' bucket in the kit. A4 (2026-12-18): two Hall Miners
+    // stand in front of him, so a stone Sledge, which strikes every foe, reaches him for 12; his first move would have
+    // his menders patch him for 20.
     id: "kit-bucket",
     title: "With the menders' bucket, the King's menders stop patching him",
     teaches: [],
-    setup: fight(20, [...cards("Pick", "pick", 4), ...cards("Brace", "brace", 4)], {
+    setup: fight(20, [card("Sledge", "sledge"), ...cards("Brace", "brace", 4)], {
       act: 3,
       flags: [KIT.dew],
-      enemies: { King: 1 },
+      enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
       expect({ check: "enemyHp", enemy: "King", is: 750 }),
-      work("{Pick1}@0,{Pick2}@1,{Pick3}@2,{Pick4}@3,{Brace1}@4,{Brace2}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 730 }),
+      work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
+      expect({ check: "enemyHp", enemy: "King", is: 738 }),
     ],
   },
 ];

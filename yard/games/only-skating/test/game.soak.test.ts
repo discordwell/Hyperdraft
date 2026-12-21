@@ -1,10 +1,10 @@
-// The probe pack's slow tests (`pnpm game:soak`; T4 unit pack, round 1). Promise 22 on the pack's own foes: each state a
-// party drives her into, made every turn (the foe's move that makes it, alone in its pattern), and the searching player
-// ends the fight from it, won or lost, inside the turn cap. And no fight of the 44 is left at the cap: by the greedy
-// player on 40 dev seeds, by the searching player on 10; with the break a foe that undoes her every turn makes.
+// The probe pack's slow tests (`pnpm game:soak`; T4 unit pack, round 4). Promise 39 on the pack's own foes (LN154): each
+// state a party drives her into, made every turn (the foe's move that makes it, alone in its pattern), and the searching
+// player ends the fight from it, won or lost, inside the turn cap. And no fight of the pack is left at the cap: by the
+// greedy player on 40 dev seeds, by the searching player on 10; with the break a foe that undoes her every turn makes.
+// The planted states of synthesis 4.3 on the fixture are unit line-foes' (test/foes.test.ts); these are the pack's foes.
 //
-// The fights are played step by step with the engine's own `step`, not the sim's Tier 0 walk: Tier 0's Incoming check
-// holds a landing to the screen's Incoming, which plays a ride (game.test.ts reads it, and ask T4-incoming-payload).
+// The fights are played step by step with the engine's own `step`, not the sim's Tier 0 walk.
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameState, LegalAction, Op } from "../../../packages/core/src/index.ts";
@@ -13,17 +13,15 @@ import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } fro
 import { game } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
+import type { LineFoeEv } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 
 const SEEDS = seedsOf("dev", 40);
-/**
- * The turn a fight is called stuck at: the sim's fight frames stop a fight there (packages/sim/src/frames.ts
- * `FIGHT_TURN_CAP`).
- */
+/** The turn a fight is called stuck at: the sim's fight frames stop a fight there (packages/sim/src/frames.ts `FIGHT_TURN_CAP`). */
 const TURN_CAP = 60;
 
-/** A deck that has crossed an act: the starter and a route's worth of cards (the grind route's, the commonest kinds). */
-const CROSSED: readonly CardKey[] = [...STARTER, "fifty_fifty", "boardslide", "pop_out", "kickflip", "tail_grab", "frontside_180", "kick_turn", "lockdown"];
+/** A deck that has crossed an act: the starter and a trick or two of each kind. */
+const CROSSED: readonly CardKey[] = [...STARTER, "fifty_fifty", "boardslide", "kickflip", "heelflip", "tail_grab", "melon", "frontside_180", "kick_turn", "lockdown"];
 
 function start(f: string, runSeed: number, g: Game = game, keys: readonly CardKey[] = STARTER): GameState {
   const deck = keys.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
@@ -62,13 +60,13 @@ function playOut(g: Game, s0: GameState, pick: Pick): string {
   return s.run.lastEncounter?.result ?? s.screen.screen;
 }
 
-// ---- promise 22 -----------------------------------------------------------------------------------------------------------
+// ---- promise 39 -----------------------------------------------------------------------------------------------------------
 
 /** Whether a move holds a word to the line, or a mend. */
-const says = (ev: string) => (op: Op): boolean => (ev === "mend" ? op.op === "mend" : op.op === "mech" && op.id === LINE && op.ev === ev);
+const says = (ev: LineFoeEv | "mend") => (op: Op): boolean => (ev === "mend" ? op.op === "mend" : op.op === "mech" && op.id === LINE && op.ev === ev);
 
 /** The pack with a foe's move that holds `ev` made every turn: that move alone, its whole pattern. */
-export function everyTurn(g: Game, key: FoeKey, ev: string): Game {
+function everyTurn(g: Game, key: FoeKey, ev: LineFoeEv | "mend"): Game {
   const def = g.content.enemies[foe(key)]!;
   const m = def.pattern.actions.find((a) => a.effect.some(says(ev)));
   if (m === undefined) throw new Error(`${key} has no move that says ${ev}`);
@@ -76,21 +74,22 @@ export function everyTurn(g: Game, key: FoeKey, ev: string): Game {
   return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [only.id]: only } } };
 }
 
-/** Each state a party drives her into (4.1; 4's list), on a fight whose foe makes it, every turn. */
-const STATES: readonly { readonly name: string; readonly fight: string; readonly foe: FoeKey; readonly ev: string }[] = [
-  { name: "Grabbed every turn by a Greedygut", fight: "a2-first-scouts", foe: "brute", ev: "grab" },
+/** Each state a party drives her into (synthesis 2.12, 4.3), on a fight whose foe makes it, every turn. */
+const STATES: readonly { readonly name: string; readonly fight: string; readonly foe: FoeKey; readonly ev: LineFoeEv | "mend" }[] = [
+  { name: "grabbed every turn by a Greedygut", fight: "a2-first-scouts", foe: "brute", ev: "grab" },
   { name: "a Greedygut's mending bite every turn", fight: "a2-larder", foe: "brute", ev: "mend" },
-  { name: "Roped every turn by Attendants", fight: "a1-marble", foe: "attendant", ev: "rope" },
+  { name: "roped every turn by Attendants", fight: "a1-marble", foe: "attendant", ev: "rope" },
   { name: "polish on a riding line every turn by Attendants", fight: "a1-label", foe: "attendant", ev: "polish" },
-  { name: "Whistled every turn by a Provost's man", fight: "a1-poster", foe: "provost", ev: "whistle" },
-  { name: "the Huntsman's net every turn", fight: "a2-hunt", foe: "huntsman", ev: "mark" },
-  { name: "the lord's heave every turn", fight: "a3-boss", foe: "lord", ev: "heave" },
+  { name: "whistled every turn by a Provost", fight: "a1-poster", foe: "provost", ev: "whistle" },
+  { name: "the Huntsman's net every turn", fight: "a2-hunt", foe: "huntsman", ev: "net" },
   { name: "the lord's sand every turn", fight: "a3-boss", foe: "lord", ev: "sand" },
+  { name: "a trick seized every turn by Wrights", fight: "a1-hung", foe: "wright", ev: "seize" },
+  { name: "the spot eaten every turn by the Teeming", fight: "a2-first-swarm", foe: "crawler", ev: "eat" },
 ];
 
-describe("promise 22 on the probe pack's own foes", () => {
+describe("promise 39 on the probe pack's own foes (LN154)", () => {
   for (const p of STATES)
-    it(`promise 22: ${p.name}: the searching player ends the fight, won or lost, inside the turn cap on three dev seeds`, () => {
+    it(`promise 39: ${p.name}: the searching player ends the fight, won or lost, inside the turn cap on three dev seeds`, () => {
       const g = everyTurn(game, p.foe, p.ev);
       const ends = SEEDS.slice(0, 3).map((sd) => playOut(g, start(p.fight, sd, g, CROSSED), searcher(g)));
       expect(ends.filter((o) => o !== "victory" && o !== "loss")).toEqual([]);
@@ -118,7 +117,7 @@ function undoer(g: Game): Game {
 }
 
 describe("every fight of the probe ends", () => {
-  it("no fight of the 44 is left at the turn cap: by the greedy player on 40 dev seeds, by the searching player on 10", () => {
+  it("no fight of the pack is left at the turn cap: by the greedy player on 40 dev seeds, by the searching player on 10", () => {
     expect(capped(game, FIGHT_KEYS, SEEDS, (_g, sd) => greedy(sd))).toEqual([]);
     expect(capped(game, FIGHT_KEYS, SEEDS.slice(0, 10), (g) => searcher(g), CROSSED)).toEqual([]);
   });

@@ -139,7 +139,7 @@ describe("the client template", () => {
     for (const ev of events) v = e.fold(v, ev as never);
     const done = at(v);
     expect(done.hand.map((h) => h.uid)).toEqual(uids(o1));
-    if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.unseenCount, o1.screen.discard.length]);
+    if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.window.length + o1.screen.unseenCount, o1.screen.discard.length]);
   });
 
   // Regression (the X5b check, 2026-12-08, played by mouse): a step that ends a day and opens the next day's first

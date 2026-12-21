@@ -174,6 +174,8 @@ export type Story = {
   readonly channels: readonly Channel[];
   readonly daysOff: readonly DayOffStory[];
   readonly acts: readonly ActStory[];
+  /** The line on black at the start of every run, before the panels a profile sees once, its speaker's face beside it. */
+  readonly opening: { readonly by: Speaker; readonly line: string };
   readonly intro: readonly IntroPanel[];
   /** Each lead's cases, from the content, so a street case closed is never handed its own lead again. */
   readonly targets: Readonly<Partial<Record<LeadId, readonly CaseId[]>>>;

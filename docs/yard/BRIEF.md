@@ -3351,3 +3351,409 @@ Said about 06:30 UTC, to a status report.
 - **A hosted game with a newer playable build is hosted at once.** The
   browser check runs beside it, not before it. Done the same hour for
   The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).
+
+### 5.62 Only Skating: a trick of each kind in the starter, a lot more trick cards, strong artifacts, his multiplier; the newest builds hosted (2026-12-20)
+
+> build status? I'd like to get some of the updates hosted
+
+> Oh not reaching the secret ending is completely fine. You kind of have
+> to know about the secret ending. I gave it very very specific criteria.
+> There's no way that it would know unless it builds specifically for it.
+> In order to make the secret ending viable, we're going to need a lot
+> more cards that give you tricks.
+
+> I actually think that, of the starter cards, we should have one that
+> gives you each kind of trick. We could pull out two, maybe we pull out
+> two blocks and two attacks (ollies), and we replace them with an ollie
+> that flips and an ollie that spins (or the basic flip and spin cards).
+> Then we pull out two defends and we replace them with the grind one and
+> the hands one.
+
+> Or maybe it's a 3-attack, 1-defend. IDK.
+
+> I still want to play it. I want to play the latest builds of all of the
+> games. I want to see what's all ready. Go ahead and land something
+> that's ready and then start on the new asks. My point is that only
+> skating also needs more powerful artifacts in general so it needs
+> artifacts and cards that are synergistic for the different types of
+> tricks as well.
+
+> So you know how there's one that gives you an extra spin when you
+> already play one spin? That one could just be, say, give you a second
+> trick, give you a third copy of a trick when you play two in a turn
+> (which would actually be very powerful when you are specifically going
+> for that secret ending).
+> The thing with the secret ending is that it basically requires a very
+> specific playstyle and we should build it like you're going to have to
+> get lucky to get that secret ending successfully.
+> This is kind of a design decision as well. In terms of multiplier what
+> I want to do is that you add 0.25 for each baseline trick and then you
+> actually add a 0.5:
+> - If you have two tricks you add 0.5.
+> - If you have three tricks you add 1.
+> - If you have all four tricks you add 2.
+> You're actually able to get some fairly hefty multipliers that way.
+
+> This is on top of the trick multipliers themselves.
+
+> How long? Give me the status of each game because I want to play. I
+> want to see what's been updated significantly and play it on
+> discordwell.com.
+
+Said between about 16:20 and 16:30 UTC, to the report that Only Skating's
+mechanic stage had closed and that no simulated run reached the secret
+ending. Rows LN659 to LN666.
+
+- **The secret ending is built for, and needs luck.** No whole-run player
+  reaching it is no fault; it is measured with a player who builds for
+  it, and is rare even then (LN659, LN664).
+- **A lot more cards that give tricks** (LN660), **stronger artifacts, and
+  artifacts and cards that work with each kind of trick** (LN662).
+- **The starter deck holds a card of each kind of trick**, in place of
+  four plain attacks and blocks. Which four leave is open: he gave two
+  splits and "IDK" (LN661).
+- **The multiplier**: 0.25 for each trick, and on top 0.5 for two kinds
+  of trick in the line, 1 for three, 2 for all four, all of it on top of
+  each trick's own multiplier (LN665, LN666). "Two, three, all four
+  tricks" is read as kinds, four being the count of kinds.
+- **An example of a piece**: two of a trick in a turn gives a third copy
+  (LN663).
+- **Every game's newest build goes on the site.** The standing yes of
+  5.61 is said again and wider: he wants to play what changed, hosted.
+
+### 5.63 Her Mark is renamed Harrow, 1931; its ten-year gap confuses (2026-12-20)
+
+> Can you give me some renaming suggestions for Her Mark? I don't think
+> it's a bad title but it doesn't quite land right IMO
+
+> Honestly, let's do: Harrow, 1931
+> we should also make the time consistent. IMO a random ten year timeskip
+> is confusing. We could also make it Harrow, 1921--which era suits a
+> noir detective story better?
+
+Said about 16:45 and 16:55 UTC. The second answers a list of suggested
+titles.
+
+- **The title is "Harrow, 1931".** The id, the address and the saves stay.
+  The shelf description no longer opens on the town and year.
+- **The time is made consistent.** The story's backstory is ten years
+  before the play (the note of October 1921, the play in 1931), and he
+  finds the gap confusing. The session answered that 1931 suits the
+  story better than 1921; how the gap is told is still to settle with him.
+
+> agreed on the rename.
+>
+> lol I completely missed the 1921 backstory!
+
+Said about 17:05 UTC, after the session explained what the ten years
+carry (Augie witnessed the note that put Dot on account at nine).
+
+- **The hook did not reach him.** He has played the game many times and
+  never took in that the detective witnessed the note. It is told in four
+  intro panels of about eleven words each, shown once a profile. A story's
+  hook is told where a returning player meets it again, in plain words,
+  and a reading of the story by someone who only played it is the check.
+- The gap stays and is said in words; 1931 is the one year the game
+  speaks in.
+
+### 5.64 The King Below is renamed DELVE; the mountain is Slop Mountain; he skips story (2026-12-20)
+
+> Honestly this might just be me on the story; like many roguelike
+> players I kinda skip through it to get straight to the gameplay.
+> yes agreed.
+> I would like to rename King Below to DELVE! The mountain can be named
+> "Slop Mountain"
+
+Said about 17:40 UTC, to the plan for Harrow, 1931's backstory (5.63).
+
+- **Many players skip story to reach the play, he among them.** A hook
+  cannot rest on being read. What a run needs the player to know is said
+  in a line he cannot miss, and nothing is added for him to click through.
+  The plan of 5.63 is agreed.
+- **The King Below's title is DELVE.** The exclamation mark is read as his
+  sentence's; he has been asked. The id, the address and the saves stay.
+- **The mountain is named Slop Mountain.**
+- The rename is the gameplay coordinator's on boat (its ADDENDUM-18), on
+  the hosted line first with every hosted build's saves carried.
+
+### 5.65 No test for spoken dates; the Beast's new build hosted; the title is Delve! (2026-12-20)
+
+> okay I don't think we need a test for spoken line dates; this seems a
+> bit like unproductive harness creep. Anyhow, can we get the new builds
+> for Everybody Back In
+>
+> Let's compromise and make the title "Delve!" I will probably change it
+> a couple more times :-/
+
+Said about 17:50 UTC.
+
+- **A wording decision gets its one source and at most one small test on
+  it.** A scan of a pack's words for a style rule is harness creep. Tests
+  for a class stay for real bugs.
+- **Everybody Back In's trunk build is hosted on his word** (`2fed09d51`,
+  pin on `main` at `38ad1ac83`).
+- **The title is "Delve!"**, and may change again: it lives in one place.
+
+### 5.66 The site keeps the latest stable build; higher gear on the build server and boat (2026-12-20)
+
+> Saves I'm not concerned about! New story is fine!
+
+> and status on Last Train? We really should keep the site updated to
+> the latest stable build!
+
+> to kick it into higher gear, check the remote build server; use a boat
+> machine (you can coordinate the working agents) if that's full too!
+> Polish on the card games can wait for a bit
+
+Said between about 17:58 and 18:10 UTC.
+
+- **The site always carries each game's latest stable build.** A build
+  whose own loop passed and that plays is pinned and deployed without
+  being asked for; the browser check runs beside it.
+- **Old saves need not carry**, and a rewritten story is no reason to
+  hold a build. A refused save says so in plain words.
+- **Heavy work goes to the build server, and to boat when that is full.**
+  The Mac coordinates. The gameplay coordinator's handover is set aside
+  and it carries on with the next stages (its ADDENDUM-20).
+- **The card games' wave 6 waits.**
+- Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
+  (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
+  (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.
+
+### 5.69 The Beast's bosses become the Grey Man, O-5 and the Doorman; SCP-3125 is an optional story boss; elites are famous SCPs (2026-12-21)
+
+> Okay so I'd like some updates to the ending of Everybody Back In; we're
+> also going to need a codex graphics pass--too many of the enemies are
+> the generic monster guy (maybe that's being worked on).
+>
+> First, story and some endgame gameplay. The Act 3 boss should be the
+> Doorman (instead of the Porter, make him look like the Doorman from
+> Deadlock); he will unlock himself from his cage the turn after you lock
+> him in (initial fight is only the Doorman so there are no adds); his
+> second form becomes more shoggoth-like. has more health & is more
+> dangerous and summons enemies but once you lock him in a second time
+> that's it. When he first escapes he says "I am the key and guardian of
+> the gate. Past, present, future, all are one in me." and changes form.
+>
+> The final boss is SCP 3125; he's optional (you can choose whether or not
+> to enter the containment area). He's significantly harder than the
+> original Act 3 final boss.
+>
+> He also has an antimemetic field that makes you discard a card from your
+> hand at random when you play one (he's supposed to be tricky I don't
+> want him to be unbeatable especially if you've planned for it).
+>
+> And I'd like it to be a bit of a story boss; you'll have to change the
+> story around it. one thought was that the girl (name her Jean, BTW)
+> enters with you. Once you beat 3125 the first time, the antimemetic
+> field drops and there's a cutscene where Jean enters. Because 3125 is a
+> vast spider-like extradimensional being, one you put part of it in a
+> cage that's not the whole thing. Turn 1 (cutscene right after you end
+> turn and lock phase 1 of 3125 away): she gets to a computer and you see
+> "claude --dangerously-skip-permissions <the commands to start in
+> ultracode & fast mode>"
+> T2 "Big floofy Claude! My friend is fighting an extradimensional entity
+> whose essence is somehow antithetical..." You say "It doesn't like."
+> "And it sure doesn't subscribe."
+> your state is reset so you get a turn to prepare yourself. It shows a
+> portal; the tooltip says that "something will rip through the fabric of
+> reality next turn"
+> T3-7 are combat turns; you have to survive 5 turns with a spider entity
+> appearing at the beginning of each turn.
+> T3: on the terminal you see the claude code logo. Use one of the claude
+> action verbs. From the computer "Doing a workspace survey. Wow. I'm sure
+> glad I'm a next-token predictor and not you right now."
+> T4: "<another claude action verb onscreen> Investigating the formal
+> properties of 3125. Approximately 20% complete.
+> T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't
+> be alive right now. 40% complete
+> (end T5 cutscene Beast: "this thing is more scripted than a Dream
+> manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN
+> THE EVALS!"
+> T6: "<again, new action> "Running adversarial evals in parallel. 60%
+> complete"
+> T7: "<new action> "Completing Lean formalization. 80% complete."
+> On the same theme, I would like the Act 1 boss to be the Grey Man (also
+> from there is no anti-memetics division). The Grey Man also has the
+> anti-memetic field property, but weaker (you discard a card randomly for
+> every other card you play). He can behave similarly to the current boss;
+> the current Act 1 doesn't really have an identity IMO. The Act 2 boss is
+> still the site director but is renamed O-5
+>
+> The elites really should be famous/popular SCPs! Why am I fighting some
+> rando when I could be fighting SCP-173 or 682! Obviously these should
+> scale in power; you're probably not taking on 682 in Act 1!
+>
+>
+>
+> I want to make it so that, when SCPs break out of the cage, their attack
+> is attenuated by the # of bars (so they're breaking bars rather than
+> directly attacking you). When SCP 3125 is contained he doesn't attack
+> and he doesn't gain aggro.
+
+Said about 02:35 UTC, of Everybody Back In. His words whole are in
+`hd-scratch/owner/2026-12-21-beast-endgame-bosses-scps.md` on the Mac.
+Lines he gives in quotes are exact wording: they are kept as written,
+each marked in the code with a dated comment.
+
+- **Act 1's boss is the Grey Man** (There Is No Antimemetics Division).
+  He acts much as the Counting Man does now, with a weaker antimemetic
+  field: every second card played discards a card from the hand at
+  random.
+- **Act 2's boss stays the site director, renamed O-5.**
+- **Act 3's boss is the Doorman**, who takes the Porter's place and
+  looks like the Doorman of Deadlock. He fights alone. The turn after
+  he is locked in he unlocks himself, says his line and changes to a
+  shoggoth-like second form with more health, more danger and summoned
+  things. The second lock ends the fight.
+- **SCP-3125 is the final boss and is optional**: the player chooses
+  whether to enter the containment area. It is much harder than the
+  old last fight. Its antimemetic field discards a card at random each
+  time a card is played: tricky, and beatable by a deck built for it.
+  Contained, it does not attack and gains no aggro.
+- **3125 is a story boss.** The girl is named Jean and enters with him.
+  Locking its first part away drops the field; Jean reaches a computer
+  and starts Claude; his state is reset for one turn to prepare beside
+  a portal; then he survives five turns, a spider entity arriving at
+  the start of each, while the terminal counts 20, 40, 60, 80 percent
+  in the lines he wrote.
+- **Elites are famous SCPs**, scaled by act (173 early, 682 late).
+- **A thing breaking out of the cage breaks bars**: its attack is cut
+  by the number of bars, so it does not strike him directly.
+- **A Codex graphics pass**: too many enemies are the generic monster.
+  Part answered already: the build hosted this hour gives every enemy
+  a 3D figure of its own. The new bosses and elites need theirs.
+
+### 5.70 How the SCP-3125 fight ends (2026-12-21)
+
+> sorry I wasn't done quite yet. The enemies stop spawning at the
+> beginning of T7; you don't see a new portal. Once you survive the end
+> of turn a cutscene plays
+>
+> "Claude Desktop is requesting permission to access your camera
+> (Reason: distribution of formal proof that SCP-3125 is a little
+> bitch) Jean's finger on enter."
+> T8 you can do whatever; the actions of any remaining spiders change to
+> "Derealizing" with an icon (they no longer attack and instead vanish
+> end of turn, if you haven't locked them up first)
+
+Said about 03:05 UTC, completing 5.69. The quoted lines are exact
+wording.
+
+- **No spider arrives on T7** and no new portal shows, so four arrive
+  in all (T3 to T6).
+- **Surviving the end of T7 plays the closing cutscene**: Claude Desktop
+  asks for the camera with the reason he wrote, and Jean's finger is on
+  enter. This replaces the close the story stage was to write.
+- **T8 is a free turn.** Each spider left shows "Derealizing" with an
+  icon as its action, does not attack, and vanishes at the end of the
+  turn unless he locks it up first.
+
+### 5.71 A breakout destroys at most its attack in bars; a partial contain is sometimes the right play (2026-12-21)
+
+> also if an enemy breaks out then they only destroy at most the # of
+> bars that their attack would do. I want to make the partial contain be
+> *occasionally* strategic.
+
+Said about 03:55 UTC, completing the cage rule of 5.69.
+
+- **A thing breaking out destroys at most as many bars as its attack.**
+  Bars beyond that stand. Its attack is cut by the bars it breaks
+  (5.69), so only what is left over reaches him.
+- **The aim**: putting up some bars without a full lock is sometimes
+  the right play, not always and not never.
+
+### 5.72 Five spiders, and 3125's theme of five (2026-12-21)
+
+> a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
+> theme going so we should try to continue that!)
+
+Said about 04:20 UTC. It corrects the reading under 5.70, which counted
+four.
+
+- **Five spiders arrive, one at the start of each of T3 to T7.** What
+  stops at T7 is the portal: none shows, because nothing comes on T8.
+- **SCP-3125 keeps a theme of five**: five turns, five spiders, and the
+  same number wherever its fight needs a count.
+
+### 5.73 The Beast's balance from his own runs: draw is strong with no energy; the starter's calm is strong (2026-12-21)
+
+> oh and while you're doing all that go ahead and start a workflow to
+> look at my gameplay traces and think about balance.
+>
+> card draw is stronger than usual because there's no energy; when I
+> finally started winning I got a lot more aggressive about drawing
+>
+> the "calm creatures in cage" as part of the initial defends may be a
+> bit strong; maybe it should be a weaker calming. Trying to get enemies
+> to the point where they break but aren't terrified seems like an okay
+> mechanic to make players use. As of now, since they can play in order
+> you usually want to save a calming card, probably a defend, until the
+> end of the turn.
+>
+> so if you want to do the "big damage and calm" you have to actually
+> find the calming cards
+
+Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
+
+- **His runs are read for balance** by a workflow on the Mac; its paper
+  goes to the Beast's tuning stage.
+- **Card draw is worth more here than in a game with energy**, since a
+  drawn card is always playable. Draw cards are priced for that.
+- **The starter Defend's calm may be too strong.** A weaker calm on the
+  starter makes "big fright, then calm" a build the player finds cards
+  for, not something every deck does from its first hand.
+- **Breaking a thing without terrifying it is a state worth playing
+  for.** Today the answer is always the same: keep a calm card, usually
+  a Defend, for the end of the turn.
+
+### 5.74 The spiders' numbers, in fives (2026-12-21)
+
+> maybe each spider has 125 health, does 25 damage (increasing by 5 each
+> tick), and has 55 anomaly cage strength?
+
+Said about 04:35 UTC. An example ("maybe"): the fives are the point,
+the sizes are tuned on Hard.
+
+- **Each spider**: 125 health, an attack of 25 that grows by 5 each
+  turn, and 55 to cage.

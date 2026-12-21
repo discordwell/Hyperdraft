@@ -6,7 +6,8 @@
 import type { ShellHooks } from "../src/page.ts";
 
 /**
- * Each legal action's control: the selector of the control it is made on and whether it is on the page, and for a
+ * Each legal action's control: the selector of the control it is made on (of several gestures in turn, `steps`, the
+ * first made, as page.ts `firstControl` reads it) and whether it is on the page, and for a
  * click reached through other controls (`Gesture`'s `via`), each of them in order, its selector and which of the
  * elements it names are drawn (their places among all it names, as a locator's `nth` counts them). The shell's own
  * title and new-run pages, before a run, are not the game's. `back`: what a `WaysBack` ask found (-1 when none was asked,
@@ -181,7 +182,9 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
   return {
     kind,
     controls: y.legal().flatMap((l): ControlsRead["controls"][number][] => {
-      const g = y.gesture!(l.key);
+      // Of several gestures in turn (`steps`), the one made first (page.ts `firstControl`).
+      let g = y.gesture!(l.key);
+      while (g !== null && g.kind === "steps") g = g.steps[0] ?? null;
       const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
       if (at === null) return [];
       // A `via` of none is no `via` (page.ts `firstControl`).
