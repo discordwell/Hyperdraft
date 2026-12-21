@@ -430,7 +430,7 @@ function oldMan(kit: Kit) {
 }
 
 // SCP-914, the Clockworks. Each tick travels through three gears and the overhead belt.
-// The selector whips to Rough and the intake flies open. A blow skips a tooth on the little pinion.
+// The selector whips to Rough and the output flies open. A blow skips a tooth on the little pinion.
 function clockworks(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.105);
@@ -560,10 +560,10 @@ function clockworks(kit: Kit) {
   body.box(copper, 0, -21, 4, 60, 61, 17);
   body.box(bronze, 0, -50, 0, 124, 7, 34);
   body.box(brass, 0, -47, 0, 126, 3, 36);
-  const intake = joint(body, -57.3, -23, 17);
-  intake.box(black, 13.3, 0, -.5, 21, 39, 2);
-  for (const y of [-14, 14]) intake.box(antique, 13.3, y, -1.7, 18, 2.4, 2.3);
-  intake.ring(antique, 13.3, 8, -2, 5.8, 1.24);
+  const output = joint(body, 57.3, -23, 17);
+  output.box(black, -13.3, 0, -.5, 21, 39, 2);
+  for (const y of [-14, 14]) output.box(antique, -13.3, y, -1.7, 18, 2.4, 2.3);
+  output.ring(antique, -13.3, 8, -2, 5.8, 1.24);
   for (const s of sides) {
     const x = s * 44;
     body.cord(antique, 2.5, [x, 4, -6], [s * 35, 17, -6], [s * 26, 18, -6], [s * 19, 7, -6]);
@@ -575,8 +575,8 @@ function clockworks(kit: Kit) {
       body.shape(copper, turn([0, -24], [3.9, -24], [3.9, -20], [2.9, -19], [2.9, 18], [4, 19],
         [4, 23], [0, 23]), x + side * 14.6, -23, 14);
     }
-    if (s < 0) {
-      for (let i = 0; i < 5; i++) body.box(amber, x + i * 4 - 8, -23, 16, 1.7, 38, 1);
+    if (s > 0) {
+      for (let i = 0; i < 5; i++) body.box(pool, x + i * 4 - 8, -23, 16, 1.7, 38, 1);
       for (const y of [-39, -7]) body.box(antique, x, y, 16.5, 22, 1.5, 1.2);
     }
     body.box(brass, x, 5, 0, 36, 13, 38);
@@ -587,7 +587,7 @@ function clockworks(kit: Kit) {
       ctx.font = '900 121px sans-serif';
       ctx.fillText(title, 256, 75, 482);
     });
-    const door = s < 0 ? joint(intake, 13.3) : joint(body, x, -23, 17);
+    const door = s > 0 ? joint(output, -13.3) : joint(body, x, -23, 17);
     door.box(enamel, 0, 0, 1.8, 24, 45, 4);
     door.box(black, 0, -5, 3.9, 19, 29, 1.4);
     door.box(enamel, 0, -5, 4.5, 16, 27, 1.4);
@@ -653,7 +653,7 @@ function clockworks(kit: Kit) {
     pulley.rotation.z = drive.rotation.z;
     const select = Math.min(1, a * 1.55);
     knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select;
-    intake.rotation.y = -2.65 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
+    output.rotation.y = 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
     body.rotation.z += .066 * a ** 3 - .01 * sin(t * 12);
   });
 }
