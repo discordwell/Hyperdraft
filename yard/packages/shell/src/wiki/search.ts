@@ -91,10 +91,36 @@ export function scorePage(q: string, qTokens: readonly string[], p: AskPage, ter
   return score;
 }
 
+/**
+ * A question of how a thing works, up to its verb: "how does Shatter work?", "explain how Cairns work with walls". Not
+ * where "I", "you" or "we" is the one that does it ("how do I skip Work?").
+ */
+const WORKS_ASKED =
+  /(?<![\p{L}\p{N}])how\s+(?!(?:(?:exactly|do|does|did|would|will|can|should|is|are)\s+)*(?:i|you|we)(?![\p{L}\p{N}]))(?:[^?.!;]*?\s)?(works?|working)(?=\s*(?:$|[?.!,;:)]|(?:with|on|in|against|when|if|for|at|here|exactly|together|and|or|between)(?![\p{L}\p{N}])))/iu;
+/** A word that makes the "work" after it a noun: "in a Work", "at every Work". */
+const NOUN_AFTER = /(?<![\p{L}\p{N}])(an?|the|my|your|his|her|its|their|this|that|each|every|one|per|next|another|in|during|of|at|after|before|until|by|through)\s+$/iu;
+
+/**
+ * The question with that verb blanked, every other letter in its place, so it names no term; `named` are the names in it,
+ * whose own words make no noun ("how does Dig In work?").
+ * Regression (Delve!, 2026-12-21): "how does Shatter work?" was answered with the page of the term Work, as were 189 of
+ * the game's 190 cards, trophies and foes: the question's own verb read as the term.
+ */
+function withoutWorks(q: string, named: readonly Span[]): string {
+  const m = WORKS_ASKED.exec(q);
+  if (m === null) return q;
+  const end = m.index + m[0].length;
+  const verb = end - m[1]!.length;
+  const noun = NOUN_AFTER.exec(q.slice(0, verb));
+  if (noun !== null && !named.some((n) => n.start <= noun.index && noun.index < n.end)) return q;
+  return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
+}
+
 /** The pages ranked for a question, best first; none that match nothing. */
-export function rankPages(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
+export function rankPages(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
+  const named = namedSpans(question, pages, terms);
+  const q = withoutWorks(question, named);
   const qTokens = tokensOf(q);
-  const named = namedSpans(q, pages, terms);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
     .filter((x) => x.s > 0)
