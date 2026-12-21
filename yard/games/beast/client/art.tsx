@@ -526,7 +526,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],
     beast_a3_fog: [0.7, PALETTE.paper, PALETTE.grey, PALETTE.floorLight],
     // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
-    beast_grey: [0.8, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
+    beast_grey: [1.0, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
     beast_scp_173: [0.72, PALETTE.wall, PALETTE.wallDark, PALETTE.green],
     beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
     beast_scp_1048: [0.34, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
