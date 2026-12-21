@@ -16,7 +16,7 @@ import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
-import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
+import { STAGE_CAPS } from "../../stage/resolution.ts";
 import { figureIn } from "../../stage/scene.ts";
 import { parseSpendPayload } from "@yard/core";
 
@@ -91,8 +91,10 @@ function canvasSize(): string[] {
   const c = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
   if (c === null) return [];
   const r = c.getBoundingClientRect();
-  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * STAGE_MAX_RESOLUTION);
-  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * STAGE_MAX_RESOLUTION);
+  // The phone form caps lower (resolution.ts); the app's root says which form drew it.
+  const cap = STAGE_CAPS[document.querySelector("[data-region=app]")?.getAttribute("data-form") === "phone" ? "phone" : "desk"].pixi;
+  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * cap);
+  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * cap);
   return Math.abs(c.width - w) > 1.5 || Math.abs(c.height - h) > 1.5 ? [`the stage is drawn at ${c.width} by ${c.height} into ${Math.round(w)} by ${Math.round(h)} pixels`] : [];
 }
 

@@ -12,7 +12,7 @@ import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { placeTip } from "../ui/Tip.tsx";
+import { ACTING, placeTip } from "../ui/Tip.tsx";
 
 /** The guide's flag on this device: absent before its first fight, the step it is at during it, "done" after. */
 export const guideKey = (ns: Namespace): string => storageKey(ns, "guide");
@@ -147,7 +147,75 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-/** The guide's words beside what they point at, never over it; a ring round it; Skip. */
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** The step, in design pixels, of the places the guide tries over the whole box when none beside its target is clear. */
+const SCAN = 8;
+
+/**
+ * Where the guide's box stands (its top left, in the screen box's design pixels): never over its target (`t`), with its Skip (`skip`, within the guide's box) over no live control, and over as little of the
+ * live controls as can be: first a place beside the target over none of them (`placeTip`'s order), then any place
+ * in the box over the least of them, nearest the target. Where no place keeps Skip off every control (a box full of
+ * controls), the far edge of the box from the target, as before.
+ *
+ * Regression (shell-wiki verify, round 3): the guide cleared only its target. Step 2 of bench-wiki's guide ("Then press
+ * FIRE.") stood over UNDO on a phone with its SKIP over UNDO's centre: a tap meant for UNDO ended the guide for good
+ * and undid nothing.
+ */
+export function guidePlace(t: Box, size: { readonly w: number; readonly h: number }, skip: Box, room: { readonly w: number; readonly h: number }, controls: readonly Box[]): { readonly x: number; readonly y: number } {
+  const fits = (at: { readonly x: number; readonly y: number }): boolean => {
+    if (meets({ ...at, w: size.w, h: size.h }, t)) return false;
+    const s = { x: at.x + skip.x, y: at.y + skip.y, w: skip.w, h: skip.h };
+    return !controls.some((c) => meets(s, c));
+  };
+  const pressed = (at: { readonly x: number; readonly y: number }): number => controls.reduce((n, c) => n + overlap({ ...at, w: size.w, h: size.h }, c), 0);
+  const beside = placeTip(t, size, room, [t, ...controls]);
+  if (fits(beside) && pressed(beside) === 0) return beside;
+  const cx = t.x + t.w / 2;
+  const cy = t.y + t.h / 2;
+  let best: { readonly x: number; readonly y: number } | null = null;
+  let bestPressed = Infinity;
+  let bestFar = Infinity;
+  const xMax = Math.max(0, room.w - size.w);
+  const yMax = Math.max(0, room.h - size.h);
+  for (let y = 0; y <= yMax + SCAN - 1; y += SCAN) {
+    for (let x = 0; x <= xMax + SCAN - 1; x += SCAN) {
+      const at = { x: Math.min(x, xMax), y: Math.min(y, yMax) };
+      if (!fits(at)) continue;
+      const n = pressed(at);
+      const far = Math.hypot(at.x + size.w / 2 - cx, at.y + size.h / 2 - cy);
+      if (n < bestPressed || (n === bestPressed && far < bestFar)) {
+        best = at;
+        bestPressed = n;
+        bestFar = far;
+      }
+    }
+  }
+  if (best !== null) return best;
+  // No place beside it leaves it in sight: the far edge of the box from it.
+  const at = placeTip(t, size, room, [t]);
+  return meets({ ...at, w: size.w, h: size.h }, t) ? { x: at.x, y: cy > room.h / 2 ? 8 : room.h - size.h - 8 } : at;
+}
+
+/**
+ * What a finger or the pointer can press now inside `box` (Tip.tsx `ACTING`, the cards a hand holds), in its design
+ * pixels: drawn (a box, not hidden), not disabled, not under an inert layer, and not the guide's own.
+ */
+function liveControls(box: HTMLElement, scale: number): Box[] {
+  const b = box.getBoundingClientRect();
+  const out: Box[] = [];
+  for (const el of box.querySelectorAll<HTMLElement>(`${ACTING}, [data-card-zone=hand]`)) {
+    if (el.closest("[data-region=guide], [inert]") !== null) continue;
+    if ((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+    out.push({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
+  }
+  return out;
+}
+
+/** The guide's words beside what they point at, never over it nor over a live control; a ring round it; Skip. */
 function Bubble(props: { readonly id: string; readonly at: string; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
@@ -162,9 +230,9 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly word
     const t = { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
     const size = { w: el.offsetWidth, h: el.offsetHeight };
     const room = { w: box.offsetWidth, h: box.offsetHeight };
-    let at = placeTip(t, size, room, [t]);
-    // No place beside it leaves it in sight: the far edge of the box from it.
-    if (at.x < t.x + t.w && t.x < at.x + size.w && at.y < t.y + t.h && t.y < at.y + size.h) at = { x: at.x, y: t.y + t.h / 2 > room.h / 2 ? 8 : room.h - size.h - 8 };
+    const s = el.querySelector<HTMLElement>("[data-guide-skip]");
+    const skip = s === null ? { x: 0, y: 0, w: 0, h: 0 } : { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, h: s.offsetHeight };
+    const at = guidePlace(t, size, skip, room, liveControls(box, scale));
     setPlace((p) => (p !== null && p.x === at.x && p.y === at.y && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h ? p : { target: t, ...at }));
   };
   useLayoutEffect(measure);

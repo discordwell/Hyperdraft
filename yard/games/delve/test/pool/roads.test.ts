@@ -6,7 +6,7 @@
 // of these rules are held by client/test/words.test.tsx.
 
 import { describe, expect, it } from "vitest";
-// A3 r2: the Work here runs on the unit fixture's tuning (an edge worked by its metal, Temper's step 1).
+// A3 r2: the Work here runs on the unit fixture's tuning (Temper counts the edges raised past stone, its step 1).
 import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { coursePort } from "../../mechanics/course/port.ts";
@@ -17,7 +17,7 @@ import { fightOf, read } from "../helpers/course-fixture.ts";
 import { M, STONE, built, inline, laid, size, workOnce } from "./kit.ts";
 
 const cairn = inline("cairn", { kind: "stands", feeds: "cairn", ops: [] });
-const temper = inline("temper", { kind: "spike", ops: [{ op: "edgeTier", count: "worked" }], spike: { grows: 0, ring: "ring" } });
+const temper = inline("temper", { kind: "spike", ops: [{ op: "edgeTier", count: "edges" }], spike: { grows: 0, ring: "ring" } });
 const edge = inline("edge", { kind: "edge", ops: [{ op: "hit", who: "front", size: size(1) }] });
 const wall = inline("wall", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } });
 const fold = inline("fold", { kind: "spike", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: size(2), mend: size(1) }, spike: { grows: 0, ring: "ring" } });
@@ -41,7 +41,7 @@ describe("P-roads: the roads' rules the pool decides", () => {
   it("caps 3 and 4 (LN167 R1): Temper waits for nothing by default, and two Tempers' lifts add", () => {
     expect([COURSE_TUNING.temperSet, COURSE_TUNING.temperCopies]).toEqual(["whole", "add"]);
     const { f } = workOnce([laid(1, temper, 0), laid(2, temper, 1), laid(3, edge, 2, 2)], { foes: [{ hp: 999 }] });
-    // Each Temper lifts the one worked edge to its right temperPer x rise(1); the two add.
+    // Each Temper lifts the one edge it counts to its right temperPer x rise(1); the two add.
     expect(callsOf(f.calls, "fired").find((c) => c.card === 3)?.tier).toBe(2 + 2 * COURSE_TUNING.temperPer);
   });
 
@@ -168,10 +168,12 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
     expect(courseText(KINDS.drive.course, 3, t)).toContain("for 12 once");
   });
 
-  it("Temper on its block says the edges to its right and its tiers for each worked edge there, under every arm", () => {
-    const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "worked" as const }], spike: { grows: 0, ring: "ring" as const } };
-    expect(courseText(own, STONE, t)).toBe("Stays on its block. Each edge to its right gains a tier with one worked edge there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.");
-    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gains 2 tiers with one worked edge there, 6 with two, 12 with three");
+  // A4 r2 (LN449, LN456): the edges it counts by the bar's own words, never "worked".
+  it("Temper on its block says the edges to its right and its tiers for each edge it counts there, under every arm", () => {
+    const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "edges" as const }], spike: { grows: 0, ring: "ring" as const } };
+    expect(courseText(own, STONE, t)).toBe("Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.");
+    expect(courseText(own, STONE, { ...t, temperBar: "every" })).toContain("gains a tier with one edge there, 3 with two, 6 with three");
+    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gains 2 tiers with one edge of bluesilver or better there, 6 with two, 12 with three");
     expect(courseText(own, STONE, { ...t, temperSet: "waits" })).toContain("It lifts nothing in the Work you lay it.");
     expect(courseText(own, STONE, { ...t, temperSet: "fewer" })).toContain("In the Work you lay it, it lifts one step less.");
   });

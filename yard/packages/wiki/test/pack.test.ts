@@ -14,7 +14,10 @@ import { readManifest } from "../../core/node/manifest.ts";
 import { buildWiki } from "../src/build.ts";
 import { asCited } from "../src/cases.ts";
 import { noirOwn } from "../src/noir/own.ts";
-import { packBook, packWiki } from "../src/pack.ts";
+import { packBook, packSource, packWiki } from "../src/pack.ts";
+import type { GameTerms } from "../src/registry.ts";
+import { thingNames } from "../src/registry.ts";
+import { unmetRows } from "../src/said.ts";
 import { simulateFights } from "../src/simulate.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { visibleText } from "../src/site/html.ts";
@@ -76,6 +79,31 @@ describe("a new game's wiki, from what it declares", () => {
     expect(glossary).toContain("Familiar as Strength");
     expect(glossary).toContain("Familiar as Vulnerable");
   });
+
+  // Regression (the fourth game's W1, 2026-12-21): its glossary listed Grit and Bleeding, which its table carries for
+  // readers outside core and nothing in the game gives or says, as its in-game ask file does not.
+  it("leaves out of a registry game's glossary each status row a player never meets", () => {
+    const registry: GameTerms = { game: "fixture", names: thingNames(keep), terms: [] };
+    const unmet = unmetRows(keep, registry, "The Cairn");
+    expect(unmet.length).toBeGreaterThan(0);
+    const statuses = (t?: GameTerms) => packSource({ title: "The Cairn", game: keep }, { differ: DIFFER }, t).wiki.terms.filter((x) => x.kind === "status").map((x) => x.id);
+    expect(statuses(registry).filter((id) => unmet.includes(id))).toEqual([]);
+    expect(statuses()).toEqual(expect.arrayContaining(unmet));
+  });
+});
+
+// Regression (the fourth game's W1, 2026-12-21, L112): its starter deck page said every run starts with its ten cards,
+// and never that the run opens on a choice of three more.
+describe("the starter deck page of a game whose run opens on a choice of cards", () => {
+  it("says when the choice comes, how many it offers, and which cards it offers them from", () => {
+    const [a, b, c] = Object.values(keep.content.cards).filter((d) => d.type !== "junk" && !keep.content.starterDeck.includes(d.id));
+    const choosing: Game = { ...keep, content: { ...keep.content, firstChoice: { at: "start", cards: [a!.id, b!.id, c!.id], draw: 2 } } };
+    // The page's words as read: a linked name's words before the comma or stop after it.
+    const page = visibleText(buildWiki(packWiki({ title: "The Cairn", game: choosing }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.])/g, "$1");
+    expect(page).toContain(`Before the first bout, you are offered 2 of these cards and may add one to your deck: ${a!.name}, ${b!.name} and ${c!.name}.`);
+    const plain = visibleText(buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!);
+    expect(plain).not.toContain("you are offered");
+  });
 });
 
 describe("a module's rules for a game whose words name no rules", () => {
@@ -110,4 +138,31 @@ describe("the wiki's simulated fights", () => {
     const game: Game = { ...keep, statuses: [...CLASSIC_STATUSES, { id: "rise", behaviour: "hitBonus", ticks: "never", name: "Rise" }], content: { ...keep.content, enemies: { ...keep.content.enemies, [dummy.id]: rising } } };
     expect(() => simulateFights(game, 5)).not.toThrow();
   });
+});
+
+// beast W1: the manual's first line gave the Beast "70 nerve left" and "20 gold", a thing's health word and the first
+// game's money, where its words name the hero's health "health" and its money "prize money".
+describe("the manual's start, in the game's words", () => {
+  it("gives the hero's health and the money by the game's words for them", () => {
+    const words = { ...keep.words, heroHealth: "health", health: "nerve left", money: "prize money" };
+    const built = buildWiki(packWiki({ title: "The Cairn", game: { ...keep, words } }, { differ: DIFFER }), { seeds: 4 });
+    const start = built.files.get("manual.md")!.split("\n").find((l) => l.includes("You start with"))!;
+    const eco = keep.content.economy;
+    expect(start).toContain(`${eco.maxHp} health (also your maximum), ${eco.startGold} prize money and`);
+    // A foe's tile gives its health by the foe's word; a fight's pay gives the money and the hero's heal by theirs.
+    const pages = [...built.files].filter(([p]) => p.endsWith(".html")).map(([, html]) => visibleText(html)).join("\n");
+    expect(pages).not.toMatch(/\d HP\b|\d gold\b|heal \d+ nerve left/);
+    expect(pages).toMatch(/· \d+ nerve left/);
+    expect(pages).toMatch(/\d+ prize money; heal \d+ health/);
+  }, 120_000);
+});
+
+// beast W1: a game whose modules mark no rule as one of the order of play got an "Order of play" page with nothing on
+// it, linked from the rules page.
+describe("the order of play", () => {
+  it("is neither built nor linked for a game with no rule of the order of play", () => {
+    const built = buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 });
+    expect(built.files.has("order.html")).toBe(false);
+    for (const [p, html] of built.files) if (p.endsWith(".html")) expect(html, p).not.toContain("order.html");
+  }, 120_000);
 });

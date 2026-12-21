@@ -1,0 +1,138 @@
+import type { BuiltLook, Place } from "../shape.tsx";
+import { GROUND, INK as I } from "../skin.tsx";
+import { Model, cached } from "./voxels.ts";
+import { tool, type Tool } from "./tools.ts";
+
+// Each of these sits on a course block or on the ground beside it. Keep
+// recognisable profiles above the foot where the shell prints a count.
+export function build(m: Model, kind: BuiltLook, place: Place) {
+  const b = m.add.bind(m);
+  const local = GROUND[place].course;
+  switch (kind) {
+    case "wall":
+    case "wall-flat": {
+      // Stagger the joints. After a blow only rubble one course high remains.
+      for (let j = 0; j < (kind === "wall" ? 3 : 1); j++) {
+        for (let i = 0; i < 3-j; i++) {
+          const x = 6*i+3*j, y = j*5;
+          const h = kind === "wall" ? 5 : 2 + i%2;
+          b(I.granite,x,y,0, 6,h,6);
+          b((i+j)%2 ? local : I.slateLight,x,y+1,0, 5,h-1,6);
+        }
+      }
+      break;
+    }
+    case "lamp":
+      b(I.slate,4,0,2, 3,10,3);
+      b(I.brass,3,7,1, 5,2,5,"steel");
+      b(I.amber,0,9,0, 11,9,7,"glass");
+      b(I.lamp,1,10,-1, 9,7,1,"glass");
+      b(I.moss,4,12,-1, 3,3,1,"glass");
+      break;
+    case "light-room":
+      // LN108. Light the Room grows inside a frame, with light past the posts.
+      b(local,-1,0,0, 20,2,5);
+      for (const x of [0,16]) for (const z of [0,3]) b(I.brass,x,2,z, 2,15,2,"steel");
+      b(I.iron,0,16,0, 18,2,5,"steel");
+      b(I.amber,2,3,0, 14,13,4,"glass");
+      b(I.lamp,4,5,-1, 10,9,1,"glass");
+      b(I.moss,7,7,-1, 4,5,1,"glass");
+      b(I.paper,8,8,-1, 2,3,1,"glass");
+      for (const x of [-3,19]) for (const y of [3,17]) b(I.flame,x,y,0, 2,2,2,"glass");
+      break;
+    case "temper":
+      for (const x of [1,14]) b(I.wood,x,0,1, 3,8,4,"grain");
+      b(I.oak,0,7,0, 18,2,6,"grain");
+      b(I.stone,4,9,0, 10,12,5);
+      b(I.slateLight,2,11,0, 14,8,5);
+      b(I.slateDeep,7,13,-1, 4,4,1,"steel");
+      for (let i = 0; i < 5; i++) {
+        b(I.bluesilver,11+2*i,16+i,-1, 2,3,2,"steel");
+        b(I.rime,11+2*i,18+i,-1, 2,1,1,"steel");
+      }
+      break;
+    case "lode":
+      b(local,4,0,0, 11,5,7);
+      for (let i = 0; i < 4; i++) b(i%2 ? I.rootsMetal : I.bluesilver,6,5+i*4,0, 7,4,6,"steel");
+      b(I.rime,7,6,0, 1,13,1,"glass");
+      b(I.rootsMetal,0,0,0, 3,3,3,"steel");
+      b(I.bluesilver,17,0,0, 2,2,2,"steel");
+      break;
+    case "spike":
+      b(local,0,0,0, 14,5,8);
+      for (let i = 0; i < 5; i++) b(I.rootsMetal,2+i,5+i*3,1, 10-2*i,3,5,"glass");
+      b(I.gold,6,6,1, 1,12,1,"steel");
+      break;
+    case "stands":
+      for (let i = 0; i < 3; i++) b(i === 1 ? local : I.slateLight,3*i,5*i,i, 18-6*i,5,8-i,"bed");
+      b(I.lamp,7,15,2, 4,4,4,"glass");
+  }
+}
+
+const built = cached(24, key => {
+  const [kind, place] = key.split(":");
+  const m = new Model();
+  build(m, kind as BuiltLook, place as Place);
+  return m.project();
+});
+
+export const construction = (kind: BuiltLook, place: Place = "fell") => built(kind + ":" + place);
+
+export function implement(kind: Tool, metal?: string) {
+  const m = new Model();
+  tool(m,kind,metal);
+  return m.project();
+}
+
+export function cuttingEdge() {
+  const m = new Model();
+  m.add(I.wood,0,0,0,4,5,3,"grain");
+  for (let i = 0; i < 6; i++) {
+    m.add(I.bluesilver,3+i*2,3+i*2,0, 4,4,2,"steel");
+    m.add(I.rime,5+i*2,3+i*2,0, 2,2,1,"steel");
+  }
+  m.add(I.brass,1,4,0,5,2,2,"steel");
+  return m.project();
+}
+
+export function crossed(elite: boolean) {
+  const m = new Model();
+  for (const side of [-1,1]) {
+    const z = 2*side;
+    for (let j = 0; j < 7; j++) m.add(I.wood,side*(2*j-6)-1,2*j,z, 3,3,2,"grain");
+    m.add(elite ? I.hit : I.iron,side*6-5,13,z, 11,3,3,"steel");
+    m.add(I.brass,side*6-1,12,z-1, 3,5,3,"steel");
+    m.add(elite ? I.hit : I.rime,side*10-1,10,z, 3,4,2,"steel");
+  }
+  if (elite) {
+    m.add(I.gold,-1,16,0, 2,7,2,"glass");
+    m.add(I.gold,-3,18,0, 6,3,2,"glass");
+  }
+  return m.project();
+}
+
+// Three individual stones in the Guard sign. The shell also uses the sign
+// as Brace's picture at the forge and in the small intent above a foe.
+export function guardStone() {
+  const m = new Model();
+  m.add(I.guard,0,0,0,7,7,6);
+  return m.project();
+}
+
+export function farHit() {
+  const m = new Model();
+  m.add(I.rose,0,0,0,4,4,4);
+  m.add(I.rose,15,4,0,7,6,5);
+  // A rising flight of metal chips turning down at the farther block.
+  for (const [i,y] of [7,11,14,16,17,17,17,16,15].entries())
+    m.add(I.bluesilver,i*2,y+Math.floor(i/2),0,3,4,2,"steel");
+  for (let i=0;i<5;i++) m.add(I.gold,17-i,13+i,0,2+2*i,1,3,"steel");
+  return m.project();
+}
+
+export function tiers() {
+  const m = new Model();
+  for (const [i,ink] of [I.wood,I.bluesilver,I.rootsMetal].entries())
+    m.add(ink,7*i,2*i,0,6,6+6*i,5,i ? "steel" : "grain");
+  return m.project();
+}

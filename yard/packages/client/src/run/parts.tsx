@@ -16,6 +16,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import "./style.ts";
 
 /**
@@ -34,13 +35,15 @@ export function Fact(props: {
   readonly children?: ReactNode;
 }) {
   const tip = useTip(props.tip, { focusable: props.focusable ?? true });
+  const pad = useTapPad(true);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const size = props.size ?? 20;
   return (
-    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       <Sym name={props.sym} size={size} />
       {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
       {props.children}
+      {pad.node}
     </span>
   );
 }
@@ -54,11 +57,13 @@ export function CountPips(props: { readonly on: number; readonly of: number; rea
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const usable = Math.min(props.on, props.usable ?? props.on);
+  const pad = useTapPad(true);
   return (
-    <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: props.of }, (_, i) => (
         <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
       ))}
+      {pad.node}
     </span>
   );
 }
