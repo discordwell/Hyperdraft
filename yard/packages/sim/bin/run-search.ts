@@ -38,7 +38,8 @@ for (const seed of seedsOf(flags.pool, flags.runs, flags.from)) {
       : {
           onStep: ({ before, decision }) => {
             const screen = observe(game, before).screen.view;
-            appendFileSync(decisions, `${JSON.stringify({ seed, act: before.run.act, day: before.run.day, screen, key: decision.key })}\n`);
+            const route = rs?.last ?? null;
+            appendFileSync(decisions, `${JSON.stringify({ seed, act: before.run.act, day: before.run.day, hp: before.run.hp, screen, key: decision.key, ...(route === null ? {} : { route }) })}\n`);
           },
         }),
   });
