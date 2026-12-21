@@ -73,11 +73,13 @@ test("a click outside that also acts is still a fault", async ({ page }) => {
 // 2026-12-20): on bench-aim's reward at the touch desk the tap fell 5 px past the held explanation's edge, Chromium put it
 // in the explanation, and the walk read a tap outside that left the chain open.
 test("a finger's place where nothing is stands clear of a held explanation by its margin", async ({ page }) => {
-  await page.setContent(`<!doctype html><body style="margin:0"><div data-explain="1" style="position:fixed;left:250px;top:150px;width:300px;height:400px;background:#eee"><button>Wiki</button></div></body>`);
+  // And clear of a word smaller than the margin, standing where the first place tried would hold it between its corners.
+  await page.setContent(`<!doctype html><body style="margin:0"><div data-explain="1" style="position:fixed;left:250px;top:150px;width:300px;height:400px;background:#eee"><button>Wiki</button></div><span data-term="block" style="position:fixed;display:block;left:40px;top:215px;width:30px;height:10px;background:#9c9"></span></body>`);
   const at = await clearPoint(page, 24);
   expect(at).not.toBeNull();
   const off = Math.max(250 - at!.x, at!.x - 550, 150 - at!.y, at!.y - 550);
   expect(off).toBeGreaterThanOrEqual(24);
+  expect(Math.max(40 - at!.x, at!.x - 70, 215 - at!.y, at!.y - 225)).toBeGreaterThanOrEqual(24);
   expect(await emptyPoint(page)).not.toBeNull();
 });
 

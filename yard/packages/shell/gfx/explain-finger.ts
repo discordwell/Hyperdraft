@@ -71,7 +71,11 @@ export async function clearPoint(page: Page, margin = 24): Promise<Point | null>
         const el = document.elementFromPoint(x, y);
         return el === null || el.closest(`[data-tip], [data-card], [data-thing], [data-term], [data-explain], [data-region=wiki], [data-drop], ${acting}`) !== null;
       };
-      const clear = (x: number, y: number): boolean => [[0, 0], [-m, 0], [m, 0], [0, -m], [0, m], [-m, -m], [m, -m], [-m, m], [m, m]].every(([dx, dy]) => !busy(x + dx!, y + dy!));
+      // Every 8 px of the square `m` round it: no anchor of 8 px or more stands between the samples.
+      const clear = (x: number, y: number): boolean => {
+        for (let dx = -m; dx <= m; dx += 8) for (let dy = -m; dy <= m; dy += 8) if (busy(x + dx, y + dy)) return false;
+        return true;
+      };
       const rows: number[] = [];
       for (let y = innerHeight * 0.3; y < innerHeight - m; y += 23) rows.push(y);
       for (let y = m; y < innerHeight * 0.3; y += 23) rows.push(y);

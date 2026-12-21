@@ -131,7 +131,11 @@ export async function pointOf(page: Page, s: Spot, margin = 16): Promise<Point |
         // An anchor round the face (the offer's, the face's own page) is the card's.
         return inner === null || inner.contains(face) || !el.contains(inner);
       };
-      const clear = (x: number, y: number) => own(x, y) && own(x - margin, y) && own(x + margin, y) && own(x, y - margin) && own(x, y + margin);
+      // Every 8 px of the square `margin` round it: no word or glyph of 8 px or more stands between the samples.
+      const clear = (x: number, y: number): boolean => {
+        for (let dx = -margin; dx <= margin; dx += 8) for (let dy = -margin; dy <= margin; dy += 8) if (!own(x + dx, y + dy)) return false;
+        return true;
+      };
       if (clear(centre.x, centre.y)) return centre;
       const c = el.getBoundingClientRect();
       const tries: { x: number; y: number }[] = [];
