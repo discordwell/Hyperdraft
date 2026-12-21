@@ -3702,3 +3702,47 @@ Said about 03:55 UTC, completing the cage rule of 5.69.
   (5.69), so only what is left over reaches him.
 - **The aim**: putting up some bars without a full lock is sometimes
   the right play, not always and not never.
+
+### 5.72 Five spiders, and 3125's theme of five (2026-12-21)
+
+> a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
+> theme going so we should try to continue that!)
+
+Said about 04:20 UTC. It corrects the reading under 5.70, which counted
+four.
+
+- **Five spiders arrive, one at the start of each of T3 to T7.** What
+  stops at T7 is the portal: none shows, because nothing comes on T8.
+- **SCP-3125 keeps a theme of five**: five turns, five spiders, and the
+  same number wherever its fight needs a count.
+
+### 5.73 The Beast's balance from his own runs: draw is strong with no energy; the starter's calm is strong (2026-12-21)
+
+> oh and while you're doing all that go ahead and start a workflow to
+> look at my gameplay traces and think about balance.
+>
+> card draw is stronger than usual because there's no energy; when I
+> finally started winning I got a lot more aggressive about drawing
+>
+> the "calm creatures in cage" as part of the initial defends may be a
+> bit strong; maybe it should be a weaker calming. Trying to get enemies
+> to the point where they break but aren't terrified seems like an okay
+> mechanic to make players use. As of now, since they can play in order
+> you usually want to save a calming card, probably a defend, until the
+> end of the turn.
+>
+> so if you want to do the "big damage and calm" you have to actually
+> find the calming cards
+
+Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
+
+- **His runs are read for balance** by a workflow on the Mac; its paper
+  goes to the Beast's tuning stage.
+- **Card draw is worth more here than in a game with energy**, since a
+  drawn card is always playable. Draw cards are priced for that.
+- **The starter Defend's calm may be too strong.** A weaker calm on the
+  starter makes "big fright, then calm" a build the player finds cards
+  for, not something every deck does from its first hand.
+- **Breaking a thing without terrifying it is a state worth playing
+  for.** Today the answer is always the same: keep a calm card, usually
+  a Defend, for the end of the turn.
