@@ -38,15 +38,17 @@ export type ControlsRead = {
  * The ways back (`sel`, the elements marked as one) drawn now. `keep` keeps them in the page, each as its element and
  * its place (its box on the page and its words). `new` finds the way back of what the press after the keep opened: the
  * place, among all `sel` names, of the first drawn that was not kept, as an element nor in a place, as a player sees one
- * (the one a press drew, showed or marked); where every one not kept as an element stands in a kept place (a page that
- * makes its elements anew at each draw), the first of those, unless `under`. `under`: a part of the way lies open under
- * the one asked of (a layer past the first, or a way started part-way); with no new way back, that part's (the one found
- * for the layer under, or, with none found, the last drawn of those kept), the same element or one made anew in its
- * place, is the way back, and `stepBack` says its press must close what the last press opened and no more (the kit
- * verifier of harness-via, round 1, 2026-12-20: a drawer of one part at a time under one BACK, kept across the parts, a
- * step back at each press). -1 for none. `layer` (0 when absent) keeps them apart for each control of a `via` pressed
- * in turn: the ways back kept before the `layer`th press, so each layer's own is told from the ones the layers under it
- * drew. A keep at layer 0 starts a way afresh.
+ * (the one a press drew, showed or marked), and that a player can press (a point of it, seen now, meets it), or else the
+ * first such. `under`: a part of the way lies open under the one asked of (a layer past the first, or a way started
+ * part-way); with no new way back a player can press, that part's is the way back, and `stepBack` says its press must
+ * close what the last press opened and no more (the kit verifier of harness-via, round 1, 2026-12-20: a drawer of one
+ * part at a time under one BACK, kept across the parts, a step back at each press). That part's way back is the one
+ * found for the layer under, or one in its place (made anew there, or drawn over it, as a stack of screens draws each
+ * screen's BACK over the last), or, where it is gone and none stands in its place, the nearest with its words (made anew
+ * and moved); with none found for the layer under, the last drawn of those kept; in each, the first a player can press.
+ * Without `under`, a way back made anew where one stood is taken last. -1 for none. `layer` (0 when absent) keeps them
+ * apart for each control of a `via` pressed in turn: the ways back kept before the `layer`th press, so each layer's own
+ * is told from the ones the layers under it drew. A keep at layer 0 starts a way afresh.
  */
 export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number; readonly under?: boolean };
 
@@ -138,6 +140,46 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && shown(el) && reached(el, r);
   };
+  /**
+   * The part of `el`'s box seen now, with nothing scrolled: within each box round it that clips what spills (as `reached`
+   * walks them) and the window. Null where none of it is.
+   */
+  const seenNow = (el: Element): { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number } | null => {
+    const r = el.getBoundingClientRect();
+    let [x0, x1, y0, y1] = [r.left, r.right, r.top, r.bottom];
+    let pos = getComputedStyle(el).position;
+    for (let a = el.parentElement; a !== null && a !== root; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      const holds = pos === "fixed" ? holdsFixed(s) : pos === "absolute" ? s.position !== "static" || holdsFixed(s) : true;
+      if (!holds) continue;
+      pos = s.position;
+      if (!(a instanceof HTMLElement) || (a === document.body && bodyIsWindow)) continue;
+      if (s.display === "inline" || s.display === "contents" || /^table-(row|column|header|footer)/.test(s.display)) continue;
+      const b = a.getBoundingClientRect();
+      const kx = a.offsetWidth > 0 ? b.width / a.offsetWidth : 1;
+      const ky = a.offsetHeight > 0 ? b.height / a.offsetHeight : 1;
+      if (s.overflowX !== "visible") [x0, x1] = [Math.max(x0, b.left + a.clientLeft * kx), Math.min(x1, b.left + (a.clientLeft + a.clientWidth) * kx)];
+      if (s.overflowY !== "visible") [y0, y1] = [Math.max(y0, b.top + a.clientTop * ky), Math.min(y1, b.top + (a.clientTop + a.clientHeight) * ky)];
+    }
+    [x0, x1, y0, y1] = [Math.max(x0, 0), Math.min(x1, innerWidth), Math.max(y0, 0), Math.min(y1, innerHeight)];
+    return x1 - x0 >= 1 && y1 - y0 >= 1 ? { x0, x1, y0, y1 } : null;
+  };
+  /**
+   * A press on it can meet it: of what is seen of it now, some point is it or in it, not under another element. One
+   * none of which is seen now is taken to be pressable: a finger scrolls it into view (gfx/drive.ts `press`, which names
+   * one it cannot press).
+   */
+  const pressable = (el: Element): boolean => {
+    const v = seenNow(el);
+    if (v === null) return true;
+    const fs = [0.5, 0.35, 0.65, 0.2, 0.8];
+    return fs.some((fy) =>
+      fs.some((fx) => {
+        const h = document.elementFromPoint(v.x0 + (v.x1 - v.x0) * fx, v.y0 + (v.y1 - v.y0) * fy);
+        return h !== null && (h === el || el.contains(h));
+      }),
+    );
+  };
   let back = -1;
   let stepBack = false;
   if (ways) {
@@ -150,31 +192,53 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
       return { x, y, w: r.width, h: r.height, words: (el.textContent ?? "").trim().replace(/\s+/g, " ") };
     };
     const at = (a: Place, b: Place): boolean => a.words === b.words && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1;
-    type Kept = { readonly els: WeakSet<Element>; readonly places: readonly Place[] };
-    type Own = { readonly el: Element; readonly place: Place };
-    const w = window as unknown as { __yardBack?: { kept: Kept[]; own: (Own | null)[] } };
+    const apart = (a: Place, b: Place): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+    /** A way back as it stood: its element and its place. */
+    type Stood = { readonly el: Element; readonly place: Place };
+    const w = window as unknown as { __yardBack?: { kept: (readonly Stood[])[]; own: (Stood | null)[] } };
     const all = [...document.querySelectorAll(ways.sel)];
     const layer = ways.layer ?? 0;
+    const under = ways.under === true;
     if (ways.mode === "keep" && layer === 0) w.__yardBack = { kept: [], own: [] };
     const book = (w.__yardBack ??= { kept: [], own: [] });
     const now = all.filter(drawn);
-    if (ways.mode === "keep") book.kept[layer] = { els: new WeakSet(now), places: now.map(placeOf) };
+    const places = new Map(now.map((el) => [el, placeOf(el)] as const));
+    const placed = (el: Element): Place => places.get(el)!;
+    if (ways.mode === "keep") book.kept[layer] = now.map((el) => ({ el, place: placed(el) }));
     else {
-      const k = book.kept[layer];
-      const keptEl = (el: Element) => k?.els.has(el) === true;
-      const keptAt = (el: Element) => k !== undefined && k.places.some((p) => at(p, placeOf(el)));
-      // Drawn by the press, as an element and in a place; then, on the first layer, made anew where one stood.
-      let found = now.find((el) => !keptEl(el) && !keptAt(el)) ?? (ways.under === true ? undefined : now.find((el) => !keptEl(el)));
-      if (found === undefined && ways.under === true) {
-        // The way back of the part under it: the one found for the layer under, or one made anew in its place; else the
-        // last drawn of those kept before the press.
-        const under = layer > 0 ? book.own[layer - 1] : null;
-        found =
-          (under === null || under === undefined ? undefined : now.find((el) => el === under.el) ?? now.find((el) => at(under.place, placeOf(el)))) ??
-          now.findLast((el) => keptEl(el) || keptAt(el));
+      const k = book.kept[layer] ?? [];
+      const keptEl = (el: Element): boolean => k.some((e) => e.el === el);
+      const keptAt = (el: Element): boolean => k.some((e) => at(e.place, placed(el)));
+      // Past the first part, a way back kept that is gone from the page, with none made anew in its place, was made anew
+      // and moved: it is the nearest drawn with its words that is no other (the kit verifier of harness-via, round 2,
+      // 2026-12-21: a page that makes its elements anew at each draw moved column 1's BACK 3 px once column 2 opened, and
+      // column 2's missing BACK passed).
+      const moved = new Map<Element, Stood>();
+      if (under)
+        for (const e of k) {
+          if (places.has(e.el) || now.some((el) => at(e.place, placed(el)))) continue;
+          const near = now
+            .filter((el) => !keptEl(el) && !keptAt(el) && !moved.has(el) && placed(el).words === e.place.words)
+            .sort((a, b) => apart(e.place, placed(a)) - apart(e.place, placed(b)))[0];
+          if (near !== undefined) moved.set(near, e);
+        }
+      // Drawn by the press, as an element and in a place: the first a player can press, or the first.
+      const fresh = now.filter((el) => !keptEl(el) && !keptAt(el) && !moved.has(el));
+      let found = fresh.find(pressable);
+      if (found === undefined && under) {
+        // The way back of the part under it, one a player can press: the one found for the layer under, then one in its
+        // place (made anew there, or over it: a stack of screens, each with its BACK in one spot, the ones under it left
+        // drawn and covered; the kit verifier of harness-via, round 2, 2026-12-21), then it moved; else the last drawn of
+        // those kept before the press.
+        const u = layer > 0 ? (book.own[layer - 1] ?? null) : null;
+        const its = u === null ? [] : [...now.filter((el) => el === u.el), ...now.filter((el) => el !== u.el && at(u.place, placed(el))), ...now.filter((el) => moved.get(el)?.el === u.el)];
+        found = its.find(pressable) ?? [...now].reverse().find((el) => (keptEl(el) || keptAt(el) || moved.has(el)) && pressable(el));
         stepBack = found !== undefined;
       }
-      book.own[layer] = found === undefined ? null : { el: found, place: placeOf(found) };
+      // Else drawn by the press though nothing of it can be pressed (the drive names it); then, on the first layer, made
+      // anew where one stood.
+      found ??= fresh[0] ?? (under ? undefined : (now.find((el) => !keptEl(el) && pressable(el)) ?? now.find((el) => !keptEl(el))));
+      book.own[layer] = found === undefined ? null : { el: found, place: placed(found) };
       back = found === undefined ? -1 : all.indexOf(found);
     }
   }

@@ -211,10 +211,12 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  * - Each is pressed in turn and the next waited for. A press of one takes no action, then or within 1.5 s, and puts
  *   nothing that acts where it was pressed, from the press for 500 ms (a double click's time) or once the page is still.
  *   Every element of each that is drawn is pressed so.
- * - What each opens has a way back of its own, and pressing it takes no action. Either its press draws, shows or marks
- *   one (not there before it, as an element nor in its place), which closes what that press opened (a step back, or
- *   more); or, past the first part, the way back of the part under it stays (a drawer's one BACK), and pressing it is a
- *   step back to that press's control. The proof backs out of each in turn: a list two presses away has two ways back.
+ * - What each opens has a way back of its own that a player can press, and pressing it takes no action. Either its
+ *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
+ *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
+ *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
+ *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.
  */

@@ -3,10 +3,10 @@
 // desk's play spec and by a finger in the phone's. On the first frame of each page kind where a way to one starts, for
 // each such way (each opener: a shop may open its removals and its upgrades; a way of more than one control, from the
 // last of them drawn), each element of its way in drawn: the way opened a control at a time and each part backed out
-// of by its own marked way back with nothing changed (gfx/drive.ts `backOut`); a second press where each control of the
-// way was pressed, while it opens and once open, takes nothing (`pressAgain`: a double click, two quick taps; every
-// element of each control of the way drawn, the page loaded afresh after each); then an action behind it opened again
-// and taken (`perform`), the game moved by it.
+// of by its own marked way back with nothing changed (gfx/drive.ts `backOut`; every element drawn of each control of
+// the way); a second press where each control of the way was pressed, while it opens and once open, takes nothing
+// (`pressAgain`: a double click, two quick taps; every element of each control of the way drawn, the page loaded afresh
+// after each); then an action behind it opened again and taken (`perform`), the game moved by it.
 
 import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
@@ -65,6 +65,9 @@ export async function proveBehind(page: Page, by: By, fresh: (page: Page) => Pro
         await fresh(page);
         await load(f.save);
       }
+      // Every element drawn past the way in backs out too (the kit verifier of harness-via, round 2, 2026-12-21: a second
+      // CARDS whose column had no BACK passed on a game whose frames start no way part-way).
+      for (let d = 1; d < depth; d++) for (let nth = 1; nth < (counts[d] ?? 1); nth++) said.push(await backOut(page, key, by, nth, d));
       for (let d = 0; d < depth; d++)
         for (let nth = 0; nth < (counts[d] ?? 1); nth++) {
           said.push(await pressAgain(page, key, by, nth, d));

@@ -354,36 +354,43 @@ const waysBack = async (page: Page, ways: WaysBack): Promise<{ readonly at: numb
 
 /**
  * The way back out of what each control of a click's `via` opens (page.ts `WAY_BACK`; the owner, LN539: "should allow
- * you to back out"). For `key`, whose control stands behind a click now, from the way in drawn now (its `nth` element):
- * for each control of the way, the way opened up to it (`step`), the way back found in what it opened and pressed; then
- * what is still open closed a layer at a time, each by its own way back (one may step back past more than its own).
+ * you to back out"). For `key`, whose control stands behind a click now, from the way in drawn now: for each control of
+ * the way from the `at`th (0, the way in), the way opened up to it (`step`), the way back found in what it opened and
+ * pressed; then what is still open closed a layer at a time, each by its own way back (one may step back past more than
+ * its own). The way opens by the first element drawn of each control, but the `at`th by its `nth` (the kit verifier of
+ * harness-via, round 2, 2026-12-21: past the way in, only the first was backed out of, so a second CARDS whose column
+ * had no BACK passed on a game whose frames start no way part-way).
  * What a press opened has its own way back: a control the press draws, shows or marks `data-control="back"`, told from
- * those drawn before it as an element and in its place (`WaysBack`); or, where a part of the way is open under it and
- * the press drew none, the way back of that part, kept or made anew in its place, whose press then closes what the last
- * press opened and no more (a drawer's one BACK, a step back at each press: the kit verifier of harness-via, round 1,
- * 2026-12-20). Each way back closes what its press opened and takes no action: once the page is still and LATE_MS has
- * passed, the revision, the legal actions and what the player sees are as they were, and a control of the way is drawn
- * again. A press outside what opened may close it for a player too; the harness holds a game to the marked control.
- * Throws by name; returns what it saw, in words. The page is left as it was.
+ * those drawn before it as an element and in its place, that a player can press (`WaysBack`); or, where a part of the
+ * way is open under it and the press drew none, the way back of that part, kept, made anew in its place or moved, or
+ * drawn over it, whose press then closes what the last press opened and no more (a drawer's one BACK, a step back at
+ * each press: the kit verifier of harness-via, round 1, 2026-12-20). Each way back closes what its press opened and
+ * takes no action: once the page is still and LATE_MS has passed, the revision, the legal actions and what the player
+ * sees are as they were, and a control of the way is drawn again. A press outside what opened may close it for a player
+ * too; the harness holds a game to the marked control. Throws by name; returns what it saw, in words. The page is left
+ * as it was.
  */
-export async function backOut(page: Page, key: string, by: By = DESK, nth = 0): Promise<string> {
+export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, at = 0): Promise<string> {
   const way = await wayOf(page, key);
+  if (at >= way.rest.length) throw new Error(`${key}: the way to its control has ${way.rest.length} control${way.rest.length === 1 ? "" : "s"} to press, and no ${ordinal(at)}`);
   const back = sel.control(WAY_BACK);
   const before = await calmNow(page);
   const said: string[] = [];
+  /** Which element drawn of the `d`th control of the way is pressed. */
+  const pick = (d: number): number => (d === at ? nth : 0);
   /** The ask for the way back of what the `d`th press opened: a part of the way is open under it past the first press, or where the way started part-way. */
   const ask = (d: number): WaysBack => ({ sel: back, mode: "new", layer: d, under: way.from + d > 0 });
-  /** The `d`th control of the way as what it opened is named: the way in by its `nth` element. */
-  const shutName = (d: number): string => openerName(way, d, d === 0 ? nth : 0);
+  /** The `d`th control of the way as what it opened is named: by its element pressed, past the first. */
+  const shutName = (d: number): string => openerName(way, d, pick(d));
   const noWayBack = (d: number, more = ""): string => `${key}: what pressing ${shutName(d)} opened has no way back: mark the control that closes it ${back} (the harness holds a game to that control; a press outside what opened is not enough${more})`;
-  for (let depth = 0; depth < way.rest.length; depth++) {
+  for (let depth = at; depth < way.rest.length; depth++) {
     // Opened up to `depth`, the ways back drawn before each press kept, layer by layer: the one a press draws or marks is
     // told apart from any already there (another page's BACK, a way back of a layer under it). A control the press
     // draws, shows or marks so (an opener that turns into BACK) counts. Each layer's own is found as it opens, so the
     // one above can be told to be its, kept.
     for (let d = 0; d <= depth; d++) {
       await waysBack(page, { sel: back, mode: "keep", layer: d });
-      await step(page, key, way, d, by, d === 0 ? nth : 0);
+      await step(page, key, way, d, by, pick(d));
       if (d < depth) await waysBack(page, ask(d));
     }
     if ((await waysBack(page, ask(depth))).at < 0) throw new Error(noWayBack(depth));
@@ -391,11 +398,15 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0): 
     let after = before;
     for (let d = depth; d >= 0; ) {
       const shut = shutName(d);
-      const { at, stepBack } = await waysBack(page, ask(d));
-      if (at < 0) throw new Error(`${key}: once what ${shutName(d + 1)} opened was closed, what pressing ${shut} opened has no way back drawn: mark the control that closes it ${back}`);
-      await press(page, back, by, `${key}: the way back,`, at);
-      // Closed: what the press opened is gone, and a control of the way up to it is drawn again.
-      const gone = (c: ControlsRead["controls"][number] | null) => c !== null && !brought(way, d, c) && way.rest.slice(0, d + 1).some((_, j) => drawnAt(way, j, c));
+      const { at: which, stepBack } = await waysBack(page, ask(d));
+      if (which < 0) throw new Error(`${key}: once what ${shutName(d + 1)} opened was closed, what pressing ${shut} opened has no way back drawn: mark the control that closes it ${back}`);
+      await press(page, back, by, `${key}: the way back,`, which);
+      // Closed: what the press opened is gone, and a control of the way up to it is drawn again: for the way back of the
+      // part under, any control of the `via`, even one before where the way started, so one that closes more than its
+      // part is named for it below (the kit verifier of harness-via, round 2, 2026-12-21: from a frame with a part open,
+      // it waited 20 s and said the control was not drawn again).
+      const gone = (c: ControlsRead["controls"][number] | null) =>
+        c !== null && !brought(way, d, c) && (stepBack ? (c.via ?? []).slice(0, way.from + d + 1).some((v) => v.drawn.length > 0) : way.rest.slice(0, d + 1).some((_, j) => drawnAt(way, j, c)));
       const closed = await until(page, async () => gone(await controlOf(page, key)) || (await gameNow(page)).revision !== before.revision, ACT_MS);
       after = await calmNow(page, LATE_MS);
       if (after.revision !== before.revision) throw new Error(`${key}: its way back ${back} took an action (the game moved from revision ${before.revision} to ${after.revision}): backing out changes nothing`);
