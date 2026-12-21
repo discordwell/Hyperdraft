@@ -67,11 +67,12 @@ function choose(n: number, k: number): bigint {
 }
 
 /** How a fight's draws stand: the opening's size, cards drawn by turn M beside it, and whether a bad opening is dealt again. */
-export type Draws = { readonly hand: number; readonly firstTurnDraw: boolean; readonly redeal: boolean };
+export type Draws = { readonly hand: number; readonly firstTurnDraw: boolean; readonly redeal: boolean; readonly perTurn?: number };
 
-/** The fight's draws under the game's tuning (promise 19, F11). */
+/** The fight's draws under the game's tuning (promise 19, F11; F15's `perTurn`, a pick read as one card). */
 export function drawsOf(game: Game): Draws {
-  return { hand: openingSize(game), firstTurnDraw: fallTuning(game).opening !== "noDraw", redeal: true };
+  const t = fallTuning(game);
+  return { hand: openingSize(game), firstTurnDraw: t.opening !== "noDraw", redeal: true, perTurn: t.draw.form === "pick" ? 1 : t.draw.perTurn };
 }
 
 /**
@@ -83,7 +84,7 @@ export function consistency(N: number, L: number, K: number, M: number, P: numbe
   const O = L - K;
   const S = N - L;
   const h = Math.min(d.hand, N);
-  const draws = Math.min(M - 1 + (d.firstTurnDraw ? 1 : 0), N - h);
+  const draws = Math.min((M - 1 + (d.firstTurnDraw ? 1 : 0)) * (d.perTurn ?? 1), N - h);
   const H = choose(N, h);
   // The opening's hands, by sources of the colour, other sources and spells, each with its count of ways.
   const hands: { c: number; o: number; s: number; w: bigint }[] = [];
