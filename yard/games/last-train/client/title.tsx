@@ -144,12 +144,12 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 }
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
-const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
   { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
-function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
   const tip = useTip({ title: props.d.title, line: props.d.line });
   return (
     <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>

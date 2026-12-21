@@ -11,8 +11,7 @@
 // ends under the strongest player and under one that lays nothing, at every noise level: light arrivals fall to the
 // standing spikes, and heavy ones outgrow the mend.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -27,6 +26,7 @@ import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { RISE, weightOf } from "../mechanics/noise/index.ts";
 import type { CourseState, NoiseState } from "../mechanics/types.ts";
 import { plantedCopy } from "./helpers/planted.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 /** The read's player: the sim expert taking the owner's picks, on Hard (notes/delve-balance/players-probes.sh, owner-line). */
 const OWNER_LINE = ["--game", "delve", "--skill", "expert", "--hard", ...["prop", "fold", "temper", "lode", "lightroom", "drive", "swing"].flatMap((k) => ["--prefer", `delve_${k}`])];
@@ -220,7 +220,7 @@ describe("LN55: every fight ends", () => {
   // The read's own board grew its Folds by the Works: a Fold's step rose by one at each fire, so its walls mended more
   // at every Work, as fast as each arrival grew. The course module rebuilt on a work.ts with that rule planted.
   it("break: a Fold whose step grows with the Works that pass (the read's board), caught by the mend example", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "delve-d7-"));
+    const dir = testDir("delve-d7-");
     try {
       const WORK_TS = new URL("../mechanics/course/work.ts", import.meta.url);
       let src = readFileSync(WORK_TS, "utf8");

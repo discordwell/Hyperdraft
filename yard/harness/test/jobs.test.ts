@@ -6,8 +6,8 @@
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -21,12 +21,13 @@ import { integrationJob } from "../jobs/F6.job.ts";
 import { foldHead } from "../jobs/head.ts";
 import { LADDER_RUNGS, foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
 import { LIMITS } from "../targets.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const TARGETS_SEEDS = LIMITS["seeds.confirm"].value;
 
 const YARD = resolve(import.meta.dirname, "../..");
-const root = mkdtempSync(join(tmpdir(), "yard-jobs-"));
-const tmp = mkdtempSync(join(tmpdir(), "yard-jobs-"));
+const root = testDir("yard-jobs-");
+const tmp = testDir("yard-jobs-");
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(tmp, { recursive: true, force: true });

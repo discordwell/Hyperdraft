@@ -1,7 +1,8 @@
 // The ask box's two sources (the YARD kit's design 2.4): the wiki file beside the page, fetched once (`askFile`), and on
 // the hosted page the site's ask endpoint (`askModel`: POST `ask` relative to the game's page, the ask-server's
 // contract). The panel shows the file's answer at once and puts the model's in its place when it comes; any other
-// reply (an error, a limit, an old server's 405, no reply in `ASK_MS`) keeps the file's answer and says nothing.
+// reply (an error, a limit, an old server's 405, no reply in `ASK_MS`) keeps the file's answer and says nothing. A
+// question of what one term is goes to no model: the file holds its author's own words for that (search.ts `meaningAsked`).
 
 import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
 import type { WhyState } from "../game.ts";

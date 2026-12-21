@@ -3,18 +3,19 @@
 // this machine: install is tested on a temp folder, without launchctl, and refuses without the owner's yes.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { readJournal } from "../../run/journal.ts";
 import { type RunState, initRun, readRun, readState, writeState } from "../../run/state.ts";
 import { LABEL, alive, decide, install, installed, instruction, readLease, tick, uninstall, writeLease } from "../restart.ts";
 import { T0, hoursLater } from "./fixture.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "..", "..", "..");
 const STANDIN = join(import.meta.dirname, "standin.ts");
-const root = mkdtempSync(join(tmpdir(), "yard-n5-restart-"));
+const root = testDir("yard-n5-restart-");
 const runs = join(root, "runs");
 const home = join(root, "home");
 const kids: ChildProcess[] = [];

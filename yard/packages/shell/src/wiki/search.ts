@@ -10,8 +10,11 @@ import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
 import { pageOf } from "../../../wiki/src/registry.ts";
 
-/** An answer: plain words, and the pages it rests on (most useful first). */
-export type Answer = { readonly answer: string; readonly pages: readonly string[] };
+/**
+ * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
+ * only the meaning of (`meaningAsked`): it heads the answer, whose words are its page's own and all that was asked.
+ */
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -91,10 +94,36 @@ export function scorePage(q: string, qTokens: readonly string[], p: AskPage, ter
   return score;
 }
 
+/**
+ * A question of how a thing works, up to its verb: "how does Shatter work?", "explain how Cairns work with walls". Not
+ * where "I", "you" or "we" is the one that does it ("how do I skip Work?").
+ */
+const WORKS_ASKED =
+  /(?<![\p{L}\p{N}])how\s+(?!(?:(?:exactly|do|does|did|would|will|can|should|is|are)\s+)*(?:i|you|we)(?![\p{L}\p{N}]))(?:[^?.!;]*?\s)?(works?|working)(?=\s*(?:$|[?.!,;:)]|(?:with|on|in|against|when|if|for|at|here|exactly|together|and|or|between)(?![\p{L}\p{N}])))/iu;
+/** A word that makes the "work" after it a noun: "in a Work", "at every Work". */
+const NOUN_AFTER = /(?<![\p{L}\p{N}])(an?|the|my|your|his|her|its|their|this|that|each|every|one|per|next|another|in|during|of|at|after|before|until|by|through)\s+$/iu;
+
+/**
+ * The question with that verb blanked, every other letter in its place, so it names no term; `named` are the names in it,
+ * whose own words make no noun ("how does Dig In work?").
+ * Regression (2026-12-21): in a game with a term "Work", "how does Shatter work?" was answered with that term's page, as
+ * were 189 of its 190 cards, trophies and foes: the question's own verb read as the term.
+ */
+function withoutWorks(q: string, named: readonly Span[]): string {
+  const m = WORKS_ASKED.exec(q);
+  if (m === null) return q;
+  const end = m.index + m[0].length;
+  const verb = end - m[1]!.length;
+  const noun = NOUN_AFTER.exec(q.slice(0, verb));
+  if (noun !== null && !named.some((n) => n.start <= noun.index && noun.index < n.end)) return q;
+  return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
+}
+
 /** The pages ranked for a question, best first; none that match nothing. */
-export function rankPages(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
+export function rankPages(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage[] {
+  const named = namedSpans(question, pages, terms);
+  const q = withoutWorks(question, named);
   const qTokens = tokensOf(q);
-  const named = namedSpans(q, pages, terms);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
     .filter((x) => x.s > 0)
@@ -106,6 +135,69 @@ export function rankPages(q: string, pages: readonly AskPage[], terms: CompiledT
 export function listed(words: readonly string[]): string {
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+/** The most names a sentence of an answer lists, where what makes or reads a term is asked for. */
+const MOST_NAMED = 14;
+
+/**
+ * The names of what makes or reads a term, as a sentence holds them: "A, B, C and 61 more" (one more than the most is
+ * named too, for "and 1 more" is no shorter).
+ * Regression (2026-12-21): "how do I get Fright?" was answered with the names of its 75 makers.
+ */
+const namesOf = (pages: readonly AskPage[]): string =>
+  pages.length <= MOST_NAMED + 1 ? listed(pages.map((p) => p.title)) : `${pages.slice(0, MOST_NAMED).map((p) => p.title).join(", ")} and ${pages.length - MOST_NAMED} more`;
+
+/** The words that ask what a term is and nothing else: "what is", "what does ... do", "how does ... work", "explain". */
+const MEANING_WORDS = new Set(
+  "what whats s is are was does do did how work works working mean means meaning the a an of explain define definition describe tell me about please can could you exactly in this game term word keyword status mechanic".split(" "),
+);
+
+/**
+ * The term a question asks only the meaning of ("what is Spooked?", "what does Rise do", "how does a cairn work?",
+ * "Guard?"), or null: any other word in it asks something more ("what does Loud 2 mean on a card", "how do I get Rise").
+ */
+export function meaningAsked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage | null {
+  const best = rankPages(question, pages, terms)[0];
+  if (best === undefined || best.kind !== "term") return null;
+  const q = withoutWorks(question, namedSpans(question, pages, terms));
+  const rest = [whole(best.title), ...termFinders(best, terms)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
+  const words = rest.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.every((w) => MEANING_WORDS.has(w)) ? best : null;
+}
+
+/** The most lines, and the most words with them, that a term's meaning takes from its page after the short. */
+const MOST_LINES = 2;
+const MOST_WORDS = 60;
+/** The most makers a term's meaning names after it: more than these are its page's to list. */
+const FEW_MAKERS = 4;
+/** A line that leans on the one before it. */
+const LEANS = /^(it|its|they|their|them|that|this|those|these|then|so|such|otherwise|her|his)(?![\p{L}\p{N}])/iu;
+/** A word less its ending, so "caged" is said by "cage" and "lands" by "land". */
+const stemOf = (w: string): string => w.replace(/(ing|ed|es|s|e)$/u, "");
+
+/**
+ * What a term is, in its page's own words: its short, then the page's next lines that say something the short does not
+ * (a line that leans on one left out is left out too), within `MOST_LINES` and `MOST_WORDS`.
+ */
+function meaningOf(p: AskPage): string {
+  const short = firstLine(p);
+  const stems = (s: string) => tokensOf(s).map(stemOf);
+  const said = new Set([...stems(short), ...stems(p.title)]);
+  const out = [short];
+  let before = true;
+  for (const l of p.text.split("\n").map((x) => x.trim())) {
+    if (out.length > MOST_LINES) break;
+    if (l === "" || l === short || /^(Makes it:|Reads it:|Made by |To \p{L})/u.test(l)) continue;
+    const words = stems(l);
+    const fresh = words.filter((w) => !said.has(w)).length;
+    const takes: boolean = words.length > 0 && fresh * 2 > words.length && (before || !LEANS.test(l)) && [...out, l].join(" ").split(/\s+/u).length <= MOST_WORDS;
+    before = takes;
+    if (!takes) continue;
+    out.push(l);
+    for (const w of words) said.add(w);
+  }
+  return out.join(" ");
 }
 
 /** The first sentence-line of a page's text that is not its short again. */
@@ -276,6 +368,15 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   if (best.kind === "term") {
     const things = (ids: readonly string[] | undefined) => (ids ?? []).map((id) => byId.get(id)).filter((p): p is AskPage => p !== undefined && (p.kind === "card" || p.kind === "trophy"));
     const makers = things(best.makes);
+    // What it is, where the question asks only that: the page's own words, all that was asked (Panel.tsx asks no model).
+    // Regression (2026-12-21, two games' 84 terms, claude-haiku-4-5): the model's answer took the place of the page's and
+    // now and then had lost the meaning ("What is Loud?": "A quiet card frightens nothing.") or told it wrong ("Spooked is
+    // a thing you can be.").
+    if (meaningAsked(q, pages, terms) !== null) {
+      const made = makers.length === 0 || makers.length > FEW_MAKERS ? "" : ` ${howLine("how", best) ?? `Made by ${namesOf(makers)}.`}`;
+      const links = [best.id, ...makers.map((p) => p.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
+      return { answer: `${meaningOf(best)}${made}`, pages: links.slice(0, MOST_LINKS), term: best.title };
+    }
     // The question's own words: a word inside a thing's name it says ("Break Guard", "Get Behind the Wall") asks nothing.
     const asked = namedSpans(q, pages, terms).reduceRight((s, n) => `${s.slice(0, n.start)}${" ".repeat(n.end - n.start)}${s.slice(n.end)}`, q);
     // How it is lost, where the question asks that: the page's own sentence and its readers' that say it is lost or
@@ -293,12 +394,12 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
     // Regression (shell-wiki verify, round 2): "what reads cracks" was answered with the cards that make Cracks.
     if (readsAsked(asked) && how === null) {
       const readers = things(best.reads);
-      const read = readers.length === 0 ? "" : ` Read by ${listed(readers.map((p) => p.title))}.`;
+      const read = readers.length === 0 ? "" : ` Read by ${namesOf(readers)}.`;
       const links = [best.id, ...readers.map((p) => p.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
       return { answer: `${firstLine(best)}${read}`, pages: links.slice(0, MOST_LINKS) };
     }
     // How to make it: the page's own line for what the question asks ("To give a foe Cracks, ..."), else its makers.
-    const made = how !== null ? ` ${how}` : makers.length === 0 ? "" : ` Made by ${listed(makers.map((p) => p.title))}.`;
+    const made = how !== null ? ` ${how}` : makers.length === 0 ? "" : ` Made by ${namesOf(makers)}.`;
     // The makers the answer names first, then the rest, then what the page rests on.
     const named = how === null ? makers : [...makers.filter((p) => how.includes(p.title)), ...makers.filter((p) => !how.includes(p.title))];
     const links = [best.id, ...named.map((p) => p.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));

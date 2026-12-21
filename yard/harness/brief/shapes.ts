@@ -7,11 +7,12 @@
 //   node harness/brief/shapes.ts check    print every shape's faults; exit 1 if any
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import type { Shape } from "../graph.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const SHAPES: readonly Shape[] = ["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"];
 
@@ -66,7 +67,7 @@ export function pasted(text: string): string {
  * `node --check` on the file itself proves nothing: under a `"type": "module"` package a script's top-level
  * `return` always fails, and with no type Node 25 reads `export` as ambiguous and passes a broken file. */
 export function syntaxFaults(parts: Parts): string[] {
-  const dir = mkdtempSync(join(tmpdir(), "yard-shape-check-"));
+  const dir = tempDir("yard-shape-check-");
   try {
     const file = join(dir, "body.cjs");
     writeFileSync(file, `(async function shape(args, agent, parallel, pipeline, log, phase, budget, workflow) {\n${parts.prefix}${parts.common}${parts.body}\n})\n`);
@@ -75,7 +76,7 @@ export function syntaxFaults(parts: Parts): string[] {
     const why = (r.stderr || r.stdout).split("\n").find((l) => /Error/.test(l)) ?? "a syntax error";
     return [`node --check on its body fails: ${why.trim()}`];
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 }
 

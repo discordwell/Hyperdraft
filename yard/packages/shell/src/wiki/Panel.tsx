@@ -106,9 +106,10 @@ function WikiPanel() {
     if (!/[\p{L}\p{N}]/u.test(question)) return;
     const n = ++seq.current;
     const reason = kind === "why" && state.why !== null ? state.why.reason : null;
-    const local = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
+    const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
     setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
-    if (!hostedPage()) return;
+    // What a term is, and nothing more, is its own page's to say: the model is not asked (search.ts `meaningAsked`).
+    if (!hostedPage() || local.term !== undefined) return;
     const why = reason !== null && state.why !== null ? { action: state.why.action, reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
     // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
     // since the question was asked (a Why asks as the panel opens, before the file is read).
@@ -239,6 +240,12 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite" style={{ marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
       {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
+      {/* What a term is: its name over its page's words, as its page has them. */}
+      {props.answer.term !== undefined && (
+        <h3 data-wiki-meaning="" style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>
+          {props.answer.term}
+        </h3>
+      )}
       {/* A Why the model answered: the engine's own reason first, as it was shown at once. */}
       {props.answer.reason !== undefined && (
         <p data-wiki-reason="" style={{ margin: "0 0 6px", fontWeight: 700 }}>

@@ -176,6 +176,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   for (const x of t.cage.things) {
     const f = thingFigure(x.uid);
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
+    if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
   for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length });
   const press = t.ends.find((o) => o.payload === "press");
@@ -252,7 +253,7 @@ describe("the cage's parts on a fight", () => {
     expect(controls.map((a) => a["data-control"])).toEqual([CONTROL.endTurn, CONTROL.holdDoor]);
     for (const [i, o] of short.t.ends.entries()) expect(controls[i]!["data-tip"]).toBe(o.name);
     expect(short.t.ends[1]!.name).toMatch(/hold the door \(take \d+\)/);
-    // The play disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
+    // The next-video disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
     expect(short.markup).toContain(`>${END_TURN_WORDS}<`);
   });
 
@@ -397,12 +398,121 @@ describe("the cage's parts on a fight", () => {
   });
 });
 
+describe("a card held over the nerve bar", () => {
+  function preview(t: CageTurn, uid: number, key: string) {
+    const thing = t.cage.things.find((x) => x.uid === uid)!;
+    const after = t.previews[key]!.things[String(uid)]!;
+    const markup = render(<ThingLine thing={thing} enemy={null} box={BOX} preview={after} pick={null} />);
+    const numbers = numbersIn(markup);
+    const read = (field: string) => numbers.find((n) => n.field === field)?.n;
+    const fig = thingFigure(uid);
+    const mark = walk(markup).elements.find((a) => a["data-preview"] !== undefined && a["role"] === "img")!;
+    expect(read(VALUE.frightAfter(fig))).toBe(thing.fright === after.fright ? undefined : after.fright);
+    expect(mark["data-tip-line"]).toBeTruthy();
+    expect(mark["aria-label"]).toContain(mark["data-tip"]!);
+    expect(mark["aria-label"]).toContain(mark["data-tip-line"]!);
+    return { markup, fig, read, mark, after };
+  }
+
+  it("marks only the exact break between a point short and a point past", () => {
+    const s = fight([["hello", 10]]);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // One Hello, Everybody! on three neighbouring Fright totals.
+    s.screen.enc.enemies.forEach((e, i) => { e.hp = 5 - i; });
+    const t = turn(s);
+    const key = Object.keys(t.previews)[0]!;
+    for (const [i, x] of t.cage.things.entries()) {
+      const { markup, fig, read, mark, after } = preview(t, x.uid, key);
+      expect(after.fright - x.nerve).toBe(i - 1);
+      expect(markup.includes('data-glyph="exact"')).toBe(i === 1);
+      expect(markup.includes('data-glyph="panic"')).toBe(i === 2);
+      expect(mark["data-runs-in"]).toBe(i > 0 ? fig : undefined);
+      expect(read(VALUE.panicAdded(fig))).toBe(i === 2 ? 1 : undefined);
+      expect(read(VALUE.frightLeft(fig))).toBe(x.nerve - x.fright);
+      if (i === 0) expect(mark["data-tip-line"]).toContain("1 more Fright");
+      if (i === 1) {
+        expect(mark["data-tip"]).toMatch(/exact/i);
+        expect(mark["data-tip-line"]).toContain("without panic");
+      }
+      if (i === 2) expect(mark["data-tip"]).toContain("1 more panic");
+    }
+  });
+
+  it("shows the panic a Loud card adds in the cage separately from the panic already there", () => {
+    const s = shortCage();
+    const t = turn(s);
+    const x = t.cage.things.find((x) => x.inCage)!;
+    const key = Object.keys(t.previews)[0]!;
+    const { markup, fig, read, mark, after } = preview(t, x.uid, key);
+    const played = play(s, "surprise", t.cage.things.find((c) => !c.inCage)!.uid);
+    const panic = turn(played).cage.things.find((c) => c.uid === x.uid)!.panic;
+    expect(panic).toBeGreaterThan(x.panic);
+    expect(after.panic).toBe(panic);
+    expect(read(VALUE.panic(fig))).toBe(x.panic);
+    expect(read(VALUE.panicAdded(fig))).toBe(panic - x.panic);
+    expect(markup).toContain('data-glyph="panic"');
+    expect(markup).not.toMatch(/data-runs-in|data-glyph="exact"/);
+    expect(mark["data-tip"]).toContain(`${panic - x.panic} more panic`);
+    expect(mark["data-tip-line"]).toContain(`${panic} panic`);
+  });
+
+  it("lets a short cage's push and shortfall wrap inside its plate when both grow", () => {
+    const t = turn(shortCage());
+    const pv = Object.values(t.previews)[0]!;
+    const markup = render(<CagePlate cage={t.cage} preview={pv} box={{ ...BOX, w: 173, h: 34 }} />);
+    const plate = walk(markup).elements.find((a) => a["data-region"] === "cage")!;
+    expect(plate["style"]).toContain("flex-wrap:wrap");
+    expect(plate["style"]).toContain("min-height:34px");
+    expect(numbersIn(markup).filter((n) => n.path.some((a) => "data-preview" in a)).map((n) => n.n)).toEqual([pv.push, pv.door.short]);
+  });
+
+  it("draws the panic left by a calm, including zero, from the preview even when Fright stays put", () => {
+    const t = turn(shortCage());
+    const x = t.cage.things.find((x) => x.inCage)!;
+    const key = Object.keys(t.previews)[0]!;
+    for (const kept of [0, 2]) {
+      const calm = { ...t.previews[key]!, things: { [x.uid]: { ...x, panic: kept } } };
+      const { markup, fig, read, mark } = preview({ ...t, previews: { [key]: calm } }, x.uid, key);
+      expect(markup).toContain('data-glyph="calm"');
+      expect(markup).not.toContain('data-glyph="exact"');
+      expect(read(VALUE.panicAfter(fig))).toBe(kept);
+      expect(read(VALUE.panicAdded(fig))).toBeUndefined();
+      expect(mark["data-tip"]).toContain(`${kept} panic left`);
+      expect(markup).toMatch(new RegExp(`data-panic-run="${fig}"[^>]*><span style="[^"]*width:${100 * kept / x.panic}%`));
+    }
+  });
+});
+
 // Regressions (the verifier, T7 r10, 2026-12-15): with each of these drawn wrong or not at all, every test of the client
 // and the gate passed. screen.truth holds every number the page draws to the facts, and nothing asked that a count the
 // turn holds is drawn, nor that a line says what the engine does.
 describe("what the cage's parts must show (each held here, as nothing else held it)", () => {
   const all = scenes();
   const drawnOf = (markup: string) => new Map(numbersIn(markup).filter((x) => x.field !== null && !x.path.some((a) => a["data-preview"] !== undefined)).map((x) => [x.field!, x.n]));
+
+  it("shows the exact Fright left beside the bar, sharing the nerve at zero and leaving the cage clear", () => {
+    const start = fight(SURPRISES);
+    const uid = enemies(start)[0]!.uid;
+    const fig = thingFigure(uid);
+    const part = play(start, "surprise", uid);
+    const inside = play(part, "surprise", uid);
+    for (const s of [start, part, inside]) {
+      const x = turn(s).cage.things.find((x) => x.uid === uid)!;
+      const enemy = enemies(s).find((e) => e.uid === uid)!;
+      const markup = render(<ThingLine thing={x} enemy={enemy} box={BOX} preview={null} pick={null} />);
+      const left = numbersIn(markup).filter((n) => n.field === VALUE.frightLeft(fig));
+      const target = walk(markup).elements.find((a) => a["data-glyph"] === "target");
+      expect(!!target).toBe(s !== inside);
+      expect(left.map((n) => n.n)).toEqual(s === inside ? [] : [enemy.hp]);
+      if (s === inside) continue;
+      const pill = numbersIn(markup).filter((n) => n.path.some((a) => a["data-pill"] === fig));
+      expect(pill.map((n) => n.n)).toEqual(s === start ? [0, x.nerve] : [x.fright, x.nerve, enemy.hp]);
+      const anchor = left[0]!.path.find((a) => a["role"] === "img")!;
+      expect(anchor["data-tip"]).toContain(`${enemy.hp} more Fright`);
+      expect(anchor["data-tip-line"]).toContain("without panic");
+      expect(anchor["aria-label"]).toContain(anchor["data-tip"]!);
+    }
+  });
 
   it("draw every count the turn holds: a thing's panic past its nerve, as its run past the bar and its +N, Cornered, Hype and the big noise", () => {
     const seen = { panic: 0, out: 0, hype: 0, noise: 0 };
@@ -460,6 +570,31 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
+  });
+
+  // Regression (A4 r3, the integrator, 2026-12-21; LN704, LN717, LN719): a burst said "every bar is gone", and the moth's
+  // hit went at him whole. Now what gets out breaks the bars first, a bar a point, and the end's offer says how many
+  // break, how many stay up and what reaches him before the press, as the press plays it.
+  it("say before the press the bars a burst's thing breaks, the bars left and what reaches him, as the press plays it", () => {
+    const s0 = fightWithHand([["surprise", 5], ["put_up_bars", 5]], { surprise: 2, put_up_bars: 1 });
+    const moth = enemies(s0)[0]!.uid;
+    const s = play(play(play(s0, "surprise", moth), "surprise", moth), "put_up_bars");
+    const t = turn(s);
+    const press = t.ends.find((o) => o.payload === "press")!;
+    expect(press.does).toBe("burst");
+    expect(cageOf(s).bars).toBe(6);
+    // Its Batter, Cornered, 6: the 6 bars take all of it.
+    expect(press.hits.bars).toBe(6);
+    expect(press.barsLeft).toBe(0);
+    const line = endLine(press);
+    expect(line).not.toContain("every bar is gone");
+    expect(line).toContain("its hits break 6 bars first");
+    expect(line).toContain("the bars take 6");
+    expect(render(createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
+    const hp = s.run.hp;
+    const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
+    expect(cageOf(after).bars).toBe(press.barsLeft);
+    expect(hp - after.run.hp).toBe(press.hits.afterBlock);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
@@ -529,9 +664,9 @@ function redOrOrange(hex: string): boolean {
 
 
 // Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
-// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The play disc's tooltip says.
+// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The next-video disc's tooltip says.
 describe("a hold not offered", () => {
-  it("is said in the play disc's tooltip, and only while it is not offered", () => {
+  it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
     const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);

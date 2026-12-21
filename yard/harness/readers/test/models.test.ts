@@ -1,7 +1,7 @@
 // The model readers (HD, 2026-12-08), on stand-in command line tools: a script in the place of `claude` or `codex` that
 // writes down what it was handed and answers as the test says. No model is called and no browser opened.
 
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,9 +11,10 @@ const CODEX_PINNED_MUTABLE = CODEX_PINNED as string[];
 import { FIRST_LOOK } from "../questions.ts";
 import type { Picture } from "../types.ts";
 import { BadAnswer, ToolFault } from "../types.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 let dir: string;
-beforeEach(() => void (dir = realpathSync(mkdtempSync(join(tmpdir(), "yard-readers-test-")))));
+beforeEach(() => void (dir = realpathSync(testDir("yard-readers-test-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const READS = { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" };

@@ -7,8 +7,7 @@
 //   after the target run: taken.
 // - A stage with one failure that holds and three that do not (a screen check, a band, the session's judged fail).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { readLateNotes } from "../brief/late-notes.ts";
@@ -18,8 +17,9 @@ import { carriedLines, fileCarried } from "../run/carry.ts";
 import { type GateInput, type RunState, type StageResult, Tx, afterGate, backPlan, followOwed, initRun, initState, parseResult, sendBack, stepBack } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { carriedBackQuestions } from "../stop/read.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ia-check-"));
+const root = testDir("yard-ia-check-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const run = { game: "g", theme: "g", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-15T00:00:00.000Z" };
 const AT = "2026-12-15T09:00:00.000Z";

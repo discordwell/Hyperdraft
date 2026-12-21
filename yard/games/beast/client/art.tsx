@@ -202,7 +202,7 @@ export function figureReach(key: string): number {
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (STYLE_FIGURES.has(key)) return castReach(key);
+  if (key === SMUDGE || STYLE_HEIGHT[key] !== undefined) return castReach(key);
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -492,7 +492,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // The Director, Act 2's boss: tall, a little under the Hall Monitor.
   [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
-  [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.2, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
+  [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.4, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
@@ -525,6 +525,24 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a3_van: [0.7, PALETTE.creamLight, PALETTE.door, PALETTE.pool],
     beast_a3_tall: [1.2, PALETTE.grey, PALETTE.floor, PALETTE.nightLight],
     beast_a3_fog: [0.7, PALETTE.paper, PALETTE.grey, PALETTE.floorLight],
+    // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
+    beast_grey: [1.0, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
+    beast_scp_173: [0.72, PALETTE.wall, PALETTE.wallDark, PALETTE.green],
+    beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
+    beast_scp_1048: [0.5, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
+    beast_bear: [0.34, PALETTE.cream, PALETTE.wall, PALETTE.ink],
+    beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
+    beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
+    beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],
+    beast_a2_scp_106: [0.76, PALETTE.ink, PALETTE.night, PALETTE.steel],
+    beast_a3_scp_079: [0.91, PALETTE.creamLight, PALETTE.steelDark, PALETTE.pool],
+    beast_a3_scp_035: [0.95, PALETTE.paper, PALETTE.steel, PALETTE.ink],
+    beast_a3_scp_682: [1.25, PALETTE.hedge, PALETTE.steelDark, PALETTE.cream],
+    beast_a3_gate_two: [1.34, PALETTE.plum, PALETTE.ink, PALETTE.lemon],
+    beast_a3_spider: [0.9, PALETTE.creamLight, PALETTE.lilac, PALETTE.paper],
+    beast_a3_door: [0.9, PALETTE.door, PALETTE.steelDark, PALETTE.paper],
+    beast_a3_terminal: [0.6, PALETTE.steelDark, PALETTE.ink, PALETTE.nightLight],
+    beast_a3_portal: [1.0, PALETTE.creamLight, PALETTE.grey, PALETTE.lilac],
   }),
 };
 
@@ -1416,18 +1434,19 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
- * - the Director (art/tables.ts `beast_boss_2`) drawn in code (`director`), as the Hall Monitor is; in the 3D cast the
- *   Hall Monitor's rig, tall and long-coated (skin/theatre.tsx);
- * - SCP-3125 as the packet draws it, a smudge with no line and no colour, drawn in code (`smudge`); in the 3D cast a pale
- *   shape with no line (skin/cast.ts `makeSmudge`).
+ * - O-5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/o5.ts;
+ * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
  */
-export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE };
+export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
 
-/** The figure a case's Scene that acts stands as, by its name: the Porter holding the front gate (content/act3). */
-export const SCENE_ART: Readonly<Record<string, string>> = { "The Porter": PORTER };
+/**
+ * The figure a case's Scene that acts stands as, by its name. None acts now: A4 r3 (2026-12-21, LN696), the Doorman, in
+ * the Porter's place, is fought at the front gate, and stands as the Porter's figure did (`ROLE_ART.villain`).
+ */
+export const SCENE_ART: Readonly<Record<string, string>> = {};
 
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3" };
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain" };
 
 /**
  * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the
@@ -1471,7 +1490,8 @@ export function standIns(): readonly StandIn[] {
   const rows = (g.content.map?.scenes ?? []).filter((r) => r.act >= 2).flatMap((r) => panels(r.panels));
   const seams = g.content.acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]);
   const pictures = [...new Set([...rows, ...seams])];
-  const painted = new Set<string>(Object.values(THING_ART));
+  // A thing is painted when its art id has a final (A4 r3: the Grey Man has an art id and no picture yet, LN710).
+  const painted = new Set<string>(Object.values(THING_ART).filter((id) => FINALS[`char.${id}.idle`] !== undefined));
   const enemies = Object.keys(g.content.enemies).filter((e) => !painted.has(e));
   const cases = Object.values(g.content.cases)
     .filter((c) => c.act >= 2)
@@ -1563,11 +1583,8 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
  */
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
 
-/** `STYLE_ART`'s figures' heights beside the Beast, the art tables' (art/tables.ts `KENNEL_DOG`, `FENCE_WALKER`, `RUNNER_FIGURE`). */
-const STYLE_HEIGHT: Readonly<Record<string, number>> = { "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
-
-/** The art keys of `STYLE_ART`'s figures. */
-const STYLE_FIGURES: ReadonlySet<string> = new Set(Object.values(STYLE_ART).map((id) => `enemy/${id}`));
+/** The Doorman and the style's three Act 3 figures take their heights from the art tables, including the Doorman's door. */
+const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
 
 export const look: Look = {
   figureArt: (enemy) => {

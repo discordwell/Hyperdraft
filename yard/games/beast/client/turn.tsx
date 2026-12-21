@@ -9,9 +9,10 @@ import type { Game, GameState, LegalAction, MechEvent, Observation } from "../..
 import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
-import { CAGE, DARE, PAYLOADS } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
-import type { CageTurn, CageView, DareView, DoorPayload, EndOffer, PlayPreview, TurnOf } from "./shape.tsx";
+import type { CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
+import { END_PAYLOADS } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -36,7 +37,7 @@ const said = (mech: readonly MechEvent[], by: string, ev: string): number[] => m
  * under The Old Padlock; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2,
  * 2026-12-15): with The Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
  */
-export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
+export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload): number {
   const copy = cloneState(state);
   runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
   return cageStateOf(copy)?.bars ?? 0;
@@ -62,8 +63,8 @@ export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: {
  * end now.
  */
 export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction, cage: CageView): EndOffer | null {
-  if (l.action.t !== "endTurn" || !(PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
-  const payload = l.action.payload as DoorPayload;
+  if (l.action.t !== "endTurn" || !(END_PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
+  const payload = l.action.payload as EndPayload;
   const p = endTurnPlan(game, state, payload);
   if (p === null) return null;
   const mech = p.mech ?? [];
@@ -72,6 +73,9 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
+  // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
+  // takes of a hit before Block (cage index.ts `beforeBlock`).
+  const bars = p.taken ?? 0;
   return {
     payload,
     key,
@@ -83,8 +87,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     out: does === "burst" ? inside : [],
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total: p.total, afterBlock: p.afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : 0,
+    hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cageStateOf(state)?.bars ?? 0) - bars) : 0,
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
@@ -109,7 +113,7 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
     const offer = offerOf(game, state, o, l, cage);
     return offer === null ? [] : [offer];
   });
-  return ends.sort((a, b) => PAYLOADS.indexOf(a.payload) - PAYLOADS.indexOf(b.payload));
+  return ends.sort((a, b) => END_PAYLOADS.indexOf(a.payload) - END_PAYLOADS.indexOf(b.payload));
 }
 
 /**

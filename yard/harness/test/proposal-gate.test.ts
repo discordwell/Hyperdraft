@@ -3,13 +3,13 @@
 // It fails its plant (a cut with nothing under it), passes changes that hold, fails an offset and a cut toward an
 // advisory target, and passes a run that has changed nothing.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import gate, { intervalOf, proposalFaults, readChanges } from "../checks/balance/proposal-gate.check.ts";
 import ungrounded, { BAD, GOOD, changesRoot } from "../plants/balance/cut-ungrounded.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -18,7 +18,7 @@ const NO_GAME = {} as Game;
 const HEAD = "at\tstage\tpath\tbefore\tafter\ttarget\tcause\tprobe\trung\tconfirm\tpower\teffect\tgrounds\twhy";
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-hnb-"));
+  root = testDir("yard-hnb-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

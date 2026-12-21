@@ -3,14 +3,338 @@
     "stage": "A5",
     "round": 2,
     "game": "delve",
-    "complete": false,
-    "done": 26,
-    "of": 30
+    "what": "the ladder for the first act (runs are whole; the result says which acts each rung reached): random, greedy, search, reference, rollouts, on the hard setting over 300 confirm seeds",
+    "complete": true,
+    "chunks": 30,
+    "bill": {
+      "arms": 5,
+      "seeds": 300,
+      "interval": "about 6 points either way at a rate of one half",
+      "estimateThreadHours": 13.666666666666664,
+      "measuredThreadHours": 8.223338055555557,
+      "wallHours": 2.681757222222222
+    }
   },
-  "halt": {
-    "reason": "over-slots",
-    "message": "the harness's own processes held 6.5 cores against 4 slots for 20 minutes"
+  "chunks": [
+    {
+      "id": "random-0",
+      "file": "../../../jobs/A5/r2/p0/random-0.json"
+    },
+    {
+      "id": "random-50",
+      "file": "../../../jobs/A5/r2/p0/random-50.json"
+    },
+    {
+      "id": "random-100",
+      "file": "../../../jobs/A5/r2/p0/random-100.json"
+    },
+    {
+      "id": "random-150",
+      "file": "../../../jobs/A5/r2/p0/random-150.json"
+    },
+    {
+      "id": "random-200",
+      "file": "../../../jobs/A5/r2/p0/random-200.json"
+    },
+    {
+      "id": "random-250",
+      "file": "../../../jobs/A5/r2/p0/random-250.json"
+    },
+    {
+      "id": "greedy-0",
+      "file": "../../../jobs/A5/r2/p0/greedy-0.json"
+    },
+    {
+      "id": "greedy-50",
+      "file": "../../../jobs/A5/r2/p0/greedy-50.json"
+    },
+    {
+      "id": "greedy-100",
+      "file": "../../../jobs/A5/r2/p0/greedy-100.json"
+    },
+    {
+      "id": "greedy-150",
+      "file": "../../../jobs/A5/r2/p0/greedy-150.json"
+    },
+    {
+      "id": "greedy-200",
+      "file": "../../../jobs/A5/r2/p0/greedy-200.json"
+    },
+    {
+      "id": "greedy-250",
+      "file": "../../../jobs/A5/r2/p0/greedy-250.json"
+    },
+    {
+      "id": "search-0",
+      "file": "../../../jobs/A5/r2/p0/search-0.json"
+    },
+    {
+      "id": "search-50",
+      "file": "../../../jobs/A5/r2/p0/search-50.json"
+    },
+    {
+      "id": "search-100",
+      "file": "../../../jobs/A5/r2/p0/search-100.json"
+    },
+    {
+      "id": "search-150",
+      "file": "../../../jobs/A5/r2/p0/search-150.json"
+    },
+    {
+      "id": "search-200",
+      "file": "../../../jobs/A5/r2/p0/search-200.json"
+    },
+    {
+      "id": "search-250",
+      "file": "../../../jobs/A5/r2/p0/search-250.json"
+    },
+    {
+      "id": "reference-0",
+      "file": "../../../jobs/A5/r2/p0/reference-0.json"
+    },
+    {
+      "id": "reference-50",
+      "file": "../../../jobs/A5/r2/p0/reference-50.json"
+    },
+    {
+      "id": "reference-100",
+      "file": "../../../jobs/A5/r2/p0/reference-100.json"
+    },
+    {
+      "id": "reference-150",
+      "file": "../../../jobs/A5/r2/p0/reference-150.json"
+    },
+    {
+      "id": "reference-200",
+      "file": "../../../jobs/A5/r2/p0/reference-200.json"
+    },
+    {
+      "id": "reference-250",
+      "file": "../../../jobs/A5/r2/p0/reference-250.json"
+    },
+    {
+      "id": "rollouts-0",
+      "file": "../../../jobs/A5/r2/p0/rollouts-0.json"
+    },
+    {
+      "id": "rollouts-50",
+      "file": "../../../jobs/A5/r2/p0/rollouts-50.json"
+    },
+    {
+      "id": "rollouts-100",
+      "file": "../../../jobs/A5/r2/p0/rollouts-100.json"
+    },
+    {
+      "id": "rollouts-150",
+      "file": "../../../jobs/A5/r2/p0/rollouts-150.json"
+    },
+    {
+      "id": "rollouts-200",
+      "file": "../../../jobs/A5/r2/p0/rollouts-200.json"
+    },
+    {
+      "id": "rollouts-250",
+      "file": "../../../jobs/A5/r2/p0/rollouts-250.json"
+    }
+  ],
+  "measured": {
+    "rungs": [
+      {
+        "rung": "random",
+        "what": "random play",
+        "runs": 300,
+        "won": 0,
+        "winRate": 0,
+        "interval": [
+          0,
+          1.3
+        ],
+        "capped": 0,
+        "stalled": 0,
+        "reached": {
+          "act 1": 300
+        }
+      },
+      {
+        "rung": "greedy",
+        "what": "greedy play: one card at a time by the leaf",
+        "runs": 300,
+        "won": 0,
+        "winRate": 0,
+        "interval": [
+          0,
+          1.3
+        ],
+        "capped": 0,
+        "stalled": 0,
+        "reached": {
+          "act 1": 300,
+          "act 2": 2,
+          "act 3": 1
+        }
+      },
+      {
+        "rung": "search",
+        "what": "the one-turn search on the prior run policy",
+        "runs": 300,
+        "won": 6,
+        "winRate": 2,
+        "interval": [
+          0.9,
+          4.3
+        ],
+        "capped": 0,
+        "stalled": 0,
+        "reached": {
+          "act 1": 300,
+          "act 2": 21,
+          "act 3": 7
+        }
+      },
+      {
+        "rung": "reference",
+        "what": "the search with this game's leaf and its fitted drafter: the reference",
+        "runs": 300,
+        "won": 153,
+        "winRate": 51,
+        "interval": [
+          45.4,
+          56.6
+        ],
+        "capped": 0,
+        "stalled": 0,
+        "reached": {
+          "act 1": 300,
+          "act 2": 227,
+          "act 3": 186
+        }
+      },
+      {
+        "rung": "rollouts",
+        "what": "the reference with rollouts in its fights (C3)",
+        "runs": 300,
+        "won": 206,
+        "winRate": 68.7,
+        "interval": [
+          63.2,
+          73.7
+        ],
+        "capped": 1,
+        "stalled": 1,
+        "reached": {
+          "act 1": 300,
+          "act 2": 264,
+          "act 3": 236
+        }
+      }
+    ],
+    "steps": [
+      {
+        "upper": "greedy",
+        "lower": "random",
+        "diff": 0,
+        "interval": [
+          0,
+          0
+        ],
+        "pairs": 300,
+        "beats": false
+      },
+      {
+        "upper": "search",
+        "lower": "greedy",
+        "diff": 2,
+        "interval": [
+          0.4,
+          3.6
+        ],
+        "pairs": 300,
+        "beats": true
+      },
+      {
+        "upper": "reference",
+        "lower": "search",
+        "diff": 49,
+        "interval": [
+          43.2,
+          54.8
+        ],
+        "pairs": 300,
+        "beats": true
+      },
+      {
+        "upper": "rollouts",
+        "lower": "reference",
+        "diff": 17.7,
+        "interval": [
+          12.5,
+          22.8
+        ],
+        "pairs": 300,
+        "beats": true
+      }
+    ],
+    "top": {
+      "rung": "rollouts",
+      "diedInAct": {
+        "act 1": 36,
+        "act 3": 30,
+        "act 2": 27
+      },
+      "dies": [
+        {
+          "encounter": "delve_fight_20",
+          "deaths": 26,
+          "played": 232
+        },
+        {
+          "encounter": "delve_fight_14",
+          "deaths": 19,
+          "played": 255
+        },
+        {
+          "encounter": "delve_a1_ring",
+          "deaths": 17,
+          "played": 177
+        },
+        {
+          "encounter": "delve_fight_7",
+          "deaths": 13,
+          "played": 277
+        },
+        {
+          "encounter": "delve_fight_6",
+          "deaths": 6,
+          "played": 169
+        },
+        {
+          "encounter": "delve_fight_13",
+          "deaths": 4,
+          "played": 166
+        },
+        {
+          "encounter": "delve_a2_foreman",
+          "deaths": 3,
+          "played": 143
+        },
+        {
+          "encounter": "delve_fight_19",
+          "deaths": 3,
+          "played": 147
+        },
+        {
+          "encounter": "delve_a2_lamp",
+          "deaths": 1,
+          "played": 260
+        },
+        {
+          "encounter": "delve_fight_18",
+          "deaths": 1,
+          "played": 10
+        }
+      ]
+    }
   },
   "decisions": [],
-  "sig": "09cd0e524eb3d9b90b5c4d099f939e633e848278ffbe30b225e521e13571fed2"
+  "sig": "0c79d28710c6f37012a8050561d0401b79b83b120b0d8be4868a77c25b5564a2"
 }
