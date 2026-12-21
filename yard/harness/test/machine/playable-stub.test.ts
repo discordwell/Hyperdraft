@@ -1,0 +1,31 @@
+// `pnpm yard playable` whole, on the shell's stub: its rules walked, its client built, and a run of it played in a real
+// browser. And the browser run on a page whose way on takes no press, which must be caught.
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import type { PageRun } from "../../../loops/page-run.ts";
+import type { Playable } from "../../run/playable.ts";
+
+const YARD = resolve(import.meta.dirname, "..", "..", "..");
+const dir = mkdtempSync(join(tmpdir(), "yard-playable-stub-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+const node = (...args: string[]) => spawnSync(process.execPath, args, { cwd: YARD, encoding: "utf8" });
+
+describe("the shell's stub", () => {
+  it("can be played through, and a page whose way on takes no press cannot", () => {
+    const out = join(dir, "playable.json");
+    const r = node("harness/bin/yard.ts", "playable", "--game", "stub", "--out", out);
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    const p = JSON.parse(readFileSync(out, "utf8")) as Playable;
+    expect([p.findings, p.machine]).toEqual([[], null]);
+    expect(p.said).toMatch(/^60 of 60 runs to an end at real health; 12 with it held, the furthest to act 1; its client builds; a run played in a browser: (won|lost) in \d+ actions/);
+
+    const planted = join(dir, "run.json");
+    const bad = node("loops/page-run.ts", "--game", "stub", "--plant", "refused-action", "--out", planted);
+    expect(bad.status, bad.stdout + bad.stderr).toBe(1);
+    expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: expect.stringMatching(/^(stuck|refused)$/), where: expect.stringContaining("the fight page") });
+  }, 900_000);
+});

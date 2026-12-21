@@ -327,9 +327,11 @@ export function forGame(steps: readonly Step[], game: Manifest): Step[] {
   return run;
 }
 
-/** The pack's TypeScript project, from yard/: the nearest folder above its module that holds a tsconfig.json. */
-function packProject(game: Manifest): string {
-  const module = pathIn(game, game.pack.module);
+/** The pack's TypeScript project, from yard/. */
+const packProject = (game: Manifest): string => projectOf(pathIn(game, game.pack.module));
+
+/** The TypeScript project a module is compiled by, from yard/: the nearest folder above it that holds a tsconfig.json. */
+export function projectOf(module: string): string {
   for (let dir = dirname(module); relative(YARD, dir) !== "" && !relative(YARD, dir).startsWith(".."); dir = dirname(dir)) {
     if (existsSync(join(dir, "tsconfig.json"))) return relative(YARD, dir);
   }

@@ -1,0 +1,290 @@
+// Can this game be played through? The one question that holds a stage's work back (DESIGN 2.6; the owner, 2026-12-21,
+// BRIEF 5.89), answered in minutes for the tree it stands in: `pnpm yard playable`. Five parts, each a process of its own
+// under a time limit:
+//
+//   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned
+//   walk    whole runs by weak players, by the rules alone (packages/sim/src/walk.ts)
+//   build   the client builds
+//   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
+//   run     one run is played in a browser to an ending (loops/page-run.ts)
+//
+// The first three run side by side, and the pages and the run once there is a build. A game with no client yet is read by
+// its rules alone.
+//
+// A finding counts only when it comes twice, the second time with nothing else of ours running: the runs are seeded, so a
+// fault of the game's repeats, and one of a loaded machine's does not. A part that runs out of time twice, or whose
+// failure is the machine's (no disk, no browser, a signal), says nothing of the game: the test is not answered
+// (`machine`), and is asked again.
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import type { Unplayable } from "../checks/types.ts";
+import type { Manifest } from "../../packages/core/node/manifest.ts";
+import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
+import type { PageRun } from "../../loops/page-run.ts";
+import { parseWalk } from "../../packages/sim/src/walk.ts";
+import type { WalkFinding } from "../../packages/sim/src/walk.ts";
+import { LIMITS } from "../targets.ts";
+import type { FirstPages } from "./first-pages.ts";
+import type { Fault } from "./guard.ts";
+import { MODULE, moduleGraph } from "./modules.ts";
+import { type Timed, runTimed } from "./push.ts";
+
+/** One thing a person cannot get past. `what`: in words a builder can act on; `again`: the command that shows it once more. */
+export type Finding = { readonly kind: Unplayable; readonly where: string; readonly what: string; readonly again: string };
+
+export type Playable = {
+  readonly game: string;
+  readonly commit: string;
+  readonly seconds: number;
+  /** Empty: the game can be played through, as far as the test plays it. */
+  readonly findings: readonly Finding[];
+  /** What was tried, in one line. */
+  readonly said: string;
+  /** What was seen on the way and holds nothing: a type error elsewhere, an error the page logged and got past. */
+  readonly advice: readonly Fault[];
+  /** Why the question could not be answered: the machine's fault, or null. */
+  readonly machine: string | null;
+};
+
+type PartName = "types" | "walk" | "build" | "pages" | "run";
+type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
+const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
+
+export type PlayableInput = {
+  readonly manifest: Manifest;
+  /** The files the stage changed, from the repository's root: a type error in shared code holds the stage that made it. */
+  readonly changed: readonly string[];
+  readonly commit: string;
+  readonly say?: (line: string) => void;
+  /** Runs a part's process; a test gives its own. */
+  readonly run?: (part: PartName, cmd: string, args: readonly string[], limitMs: number) => Promise<Timed>;
+};
+
+/** A failure that says nothing of the game: the volume is full, or the process was killed from outside. */
+const machines = (t: Timed): string | null => {
+  const said = /ENOSPC|no space left on device|ENOMEM|EMFILE|too many open files/i.exec(`${t.err}\n${t.out}`)?.[0];
+  return said !== undefined ? said : t.code === null && !t.hung ? "its process was killed by a signal" : t.code === MACHINE_EXIT ? lastLines(t, 1) : null;
+};
+const lastLines = (t: Timed, n: number): string => `${t.out}\n${t.err}`.split("\n").map((l) => l.trim()).filter(Boolean).slice(-n).join(" / ");
+
+const isTest = (path: string): boolean => /(?:^|\/)(?:test|tests|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
+
+/** Every module the game runs: its pack's and its client's own, by relative import, from the repository's root. */
+export function runsOf(m: Manifest): ReadonlySet<string> {
+  const client = m.client;
+  return moduleGraph(m.root, [m.pack.module, ...(client !== undefined && MODULE.test(client) ? [client] : [])]).files;
+}
+
+const TS_ERROR = /^(\S.*?)\((\d+),(\d+)\): (error TS\d+: .*)$/;
+
+/**
+ * The type errors of a compile, sorted: one in a module the game runs holds when it is the game's own, or shared code this
+ * stage changed; any other is advice. A project that will not compile at all (its config, a missing file) holds. `out`:
+ * the compiler's own output, its paths from yard/.
+ */
+export function typeFindings(out: string, o: { readonly game: string; readonly project: string; readonly runs: ReadonlySet<string>; readonly changed: readonly string[] }): { readonly findings: readonly Finding[]; readonly advice: readonly Fault[] } {
+  const again = `cd yard && node_modules/.bin/tsc -p ${o.project}`;
+  const own = `yard/games/${o.game}/`;
+  const changed = new Set(o.changed);
+  const byFile = new Map<string, { first: string; n: number }>();
+  const loose: string[] = [];
+  for (const l of out.split("\n")) {
+    const m = TS_ERROR.exec(l);
+    if (m === null) {
+      if (/^error TS\d+: /.test(l)) loose.push(l.trim());
+      continue;
+    }
+    const file = join("yard", m[1]!);
+    const had = byFile.get(file);
+    if (had === undefined) byFile.set(file, { first: `line ${m[2]}: ${m[4]}`, n: 1 });
+    else had.n++;
+  }
+  const findings: Finding[] = loose.slice(0, 1).map((l) => ({ kind: "no-build", where: `yard/${o.project}`, what: `the project does not compile: ${l}`, again }));
+  const advice: Fault[] = [];
+  for (const [file, e] of byFile) {
+    const what = `${e.first}${e.n > 1 ? ` (and ${e.n - 1} more in the file)` : ""}`;
+    const plays = !isTest(file) && (file.startsWith(own) ? o.runs.has(file) : changed.has(file));
+    if (plays) findings.push({ kind: "no-build", where: file, what: `does not compile: ${what}`, again });
+    else advice.push({ code: "types", path: file, message: what });
+  }
+  return { findings, advice };
+}
+
+/** Answers for the tree `manifest` was read from. */
+export async function playable(i: PlayableInput): Promise<Playable> {
+  const { manifest: m } = i;
+  const yard = join(m.root, "yard");
+  const t0 = performance.now();
+  const say = i.say ?? (() => undefined);
+  const scratch = mkdtempSync(join(tmpdir(), "yard-playable-"));
+  const limitMs = LIMITS["playable.part-minutes"].value * 60_000;
+  const real = realpathSync(m.root);
+  // What is found is written in the run's record, which a public repository tracks: no folder of this machine.
+  const plain = (s: string): string => [`${real}/`, `${m.root}/`].reduce((t, p) => t.split(p).join(""), s).split(homedir()).join("~").slice(0, 400);
+  const run = i.run ?? ((_part, cmd, args, ms) => runTimed(cmd, args, yard, ms, { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" }));
+  const outFile = (part: string): string => join(scratch, `${part}.json`);
+  const read = <T>(part: string): T | null => {
+    try {
+      return JSON.parse(readFileSync(outFile(part), "utf8")) as T;
+    } catch {
+      return null;
+    }
+  };
+  const node = process.execPath;
+
+  const types = async (): Promise<PartOut> => {
+    const runs = runsOf(m);
+    const client = m.client === undefined ? null : MODULE.test(m.client) ? projectOf(join(m.root, m.client)) : relative(yard, join(m.root, m.client));
+    const projects = [...new Set([projectOf(join(m.root, m.pack.module)), ...(client === null ? [] : [client])])].filter((p) => existsSync(join(yard, p, "tsconfig.json")));
+    const found = { findings: [] as Finding[], advice: [] as Fault[] };
+    for (const project of projects) {
+      const t = await run("types", join(yard, "node_modules", ".bin", "tsc"), ["-p", project, "--noEmit", "--pretty", "false"], limitMs);
+      const broke = machines(t) ?? (t.hung ? `it ran past ${LIMITS["playable.part-minutes"].value} minutes` : null);
+      if (broke !== null) return { machine: broke };
+      const f = typeFindings(t.out, { game: m.id, project, runs, changed: i.changed });
+      if (t.code !== 0 && f.findings.length + f.advice.length === 0) return { machine: `the compiler failed on ${project} and named no file: ${lastLines(t, 2)}` };
+      found.findings.push(...f.findings);
+      found.advice.push(...f.advice);
+    }
+    return { ...found, said: null };
+  };
+
+  const walk = async (only?: string): Promise<PartOut> => {
+    rmSync(outFile("walk"), { force: true });
+    const t = await run("walk", node, ["packages/sim/bin/walk.ts", "--game", m.id, "--out", outFile("walk"), ...(only === undefined ? [] : ["--run", only])], limitMs);
+    if (t.hung) return { machine: `the walk ran past ${LIMITS["playable.part-minutes"].value} minutes` };
+    const broke = machines(t);
+    if (broke !== null) return { machine: broke };
+    const r = read<{ said: string; findings: readonly (WalkFinding & { readonly again: string })[] }>("walk");
+    // The walk's own command failed before it wrote: the pack does not load.
+    if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${lastLines(t, 3)}`, again: `pnpm sim:walk --game ${m.id}` }], said: null, advice: [] };
+    return { findings: r.findings.map((f) => ({ kind: f.kind, where: f.where, what: f.what, again: f.again })), said: r.said, advice: [] };
+  };
+
+  const build = async (): Promise<PartOut> => {
+    const t = await run("build", node, ["packages/shell/bin/build.ts", "--game", m.id], limitMs);
+    if (t.hung) return { machine: `the client's build ran past ${LIMITS["playable.part-minutes"].value} minutes` };
+    const broke = machines(t);
+    if (broke !== null) return { machine: broke };
+    return t.code === 0 ? nothing("its client builds") : { findings: [{ kind: "no-build", where: m.client!, what: `the client does not build: ${lastLines(t, 4)}`, again: `pnpm client:build --game ${m.id}` }], said: null, advice: [] };
+  };
+
+  const pages = async (): Promise<PartOut> => {
+    rmSync(outFile("pages"), { force: true });
+    const again = `pnpm yard check --check page.every-card-renders --game ${m.id}`;
+    const t = await run("pages", node, ["harness/run/first-pages.ts", "--game", m.id, "--out", outFile("pages")], limitMs);
+    if (t.hung) return { machine: `the first pages were not drawn in ${LIMITS["playable.part-minutes"].value} minutes` };
+    const broke = machines(t);
+    if (broke !== null) return { machine: broke };
+    const r = read<FirstPages>("pages");
+    if (r === null || r.threw !== null) return { findings: [{ kind: "crash", where: m.client!, what: `the client's module throws before a page is drawn: ${r?.threw ?? lastLines(t, 3)}`, again }], said: null, advice: [] };
+    // One finding a card and fault: a kind that throws everywhere is one line.
+    const met = new Map(r.failed.filter((f) => f.fault !== "card not drawn").map((f) => [`${f.kind}|${f.fault}|${f.message}`, f]));
+    const undrawn = new Map(r.failed.filter((f) => f.fault === "card not drawn").map((f) => [f.kind, f]));
+    return {
+      findings: [...met.values()].map((f) => ({ kind: "crash" as const, where: `the page with ${f.kind} ${f.how}`, what: `${f.fault === "threw" ? "it throws" : "it draws nothing"}: ${f.message}`, again })),
+      said: null,
+      advice: [...undrawn.values()].map((f) => ({ code: "page.card-undrawn", path: `${f.kind} ${f.how}`, message: f.message })),
+    };
+  };
+
+  const browser = async (seed?: number): Promise<PartOut> => {
+    rmSync(outFile("run"), { force: true });
+    const t = await run("run", node, ["loops/page-run.ts", "--game", m.id, "--out", outFile("run"), ...(seed === undefined ? [] : ["--seed", String(seed)])], limitMs);
+    if (t.hung) return { machine: `the run in a browser went past ${LIMITS["playable.part-minutes"].value} minutes` };
+    const broke = machines(t);
+    if (broke !== null) return { machine: broke };
+    const r = read<PageRun>("run");
+    if (r === null) return { machine: `the run in a browser failed before it began: ${lastLines(t, 2)}` };
+    return {
+      findings: r.finding === null ? [] : [{ ...r.finding, again: `pnpm client:build --game ${m.id} && node loops/page-run.ts --game ${m.id} --seed ${r.seed}` }],
+      said: r.said,
+      advice: [...new Set(r.logged)].map((l) => ({ code: "page.logged", path: m.client!, message: l.split("\n")[0]! })),
+    };
+  };
+
+  /**
+   * A part's answer, a finding or a failure of the machine's asked again before it counts. `again`: how each finding is
+   * asked again alone, where that is cheaper than the whole part.
+   */
+  const twice = async (name: PartName, part: () => Promise<PartOut>, again?: (f: Finding) => Promise<PartOut>): Promise<PartOut> => {
+    const one = await part();
+    if ("machine" in one) {
+      say(`${name}: ${one.machine}; asked again`);
+      return part();
+    }
+    if (one.findings.length === 0) return one;
+    if (again !== undefined) {
+      const kept: Finding[] = [];
+      for (const f of one.findings.slice(0, MOST_ASKED)) {
+        const two = await again(f);
+        if ("machine" in two) return two;
+        kept.push(...two.findings.filter((x) => x.kind === f.kind));
+      }
+      return { ...one, findings: kept };
+    }
+    const two = await part();
+    if ("machine" in two) return two;
+    const met = new Set(one.findings.map((f) => `${f.kind}|${f.where}`));
+    return { ...two, findings: two.findings.filter((f) => met.has(`${f.kind}|${f.where}`)) };
+  };
+
+  try {
+    const drawn = m.client !== undefined;
+    const shell = drawn && MODULE.test(m.client!);
+    // Side by side first, each asked once; what needs a second asking is asked after, alone.
+    const first = await Promise.all([types(), walk(), drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))]);
+    const once = (n: 0 | 1 | 2): (() => Promise<PartOut>) => {
+      let given = false;
+      return () => {
+        if (!given) {
+          given = true;
+          return Promise.resolve(first[n]);
+        }
+        return ([types, walk, build] as const)[n]();
+      };
+    };
+    const outs: { readonly name: PartName; readonly out: PartOut }[] = [
+      // The compiler's answer is the same twice.
+      { name: "types", out: "machine" in first[0] ? await twice("types", once(0)) : first[0] },
+      {
+        name: "walk",
+        out: await twice("walk", once(1), (f) => {
+          const name = /--run (\S+)$/.exec(f.again)?.[1];
+          return walk(name !== undefined && parseWalk(name) !== null ? name : undefined);
+        }),
+      },
+      { name: "build", out: await twice("build", once(2)) },
+    ];
+    const built = outs[2]!.out;
+    if (shell && !("machine" in built) && built.findings.length === 0) {
+      outs.push({ name: "pages", out: await twice("pages", pages) });
+      outs.push({ name: "run", out: await twice("run", browser, (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
+    }
+    const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
+    const stopped = outs.flatMap((o) => ("machine" in o.out ? [`${o.name}: ${plain(o.out.machine)}`] : []));
+    for (const o of outs) say(`${o.name}: ${"machine" in o.out ? `not answered: ${plain(o.out.machine)}` : o.out.findings.length === 0 ? (o.out.said ?? "nothing found") : `${o.out.findings.length} finding${o.out.findings.length === 1 ? "" : "s"}`}`);
+    return {
+      game: m.id,
+      commit: i.commit,
+      seconds: Math.round((performance.now() - t0) / 100) / 10,
+      findings: answered.flatMap((o) => o.findings).map((f) => ({ ...f, where: plain(f.where), what: plain(f.what) })),
+      said: answered.flatMap((o) => (o.said === null ? [] : [o.said])).join("; "),
+      advice: answered.flatMap((o) => o.advice).map((f) => ({ ...f, path: plain(f.path), message: plain(f.message) })),
+      machine: stopped.length === 0 ? null : stopped.join("; "),
+    };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/** The most findings of one part asked again: a pack that throws everywhere is as unplayable at five as at fifty. */
+const MOST_ASKED = 5;
+
+/** Writes the answer whole, where a stage's end reads it. */
+export function writePlayable(file: string, p: Playable): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(p, null, 2)}\n`);
+}
