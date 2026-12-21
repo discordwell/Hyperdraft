@@ -41,7 +41,7 @@ const deadCard = (dead === "" ? game.content.hardJunk : dead) as CardId | null;
 
 /** Seconds of each fight played (cache misses), by role. */
 const seconds: Record<string, number[]> = {};
-const deadGaps: { readonly act: number; readonly perCopy: number }[] = [];
+const deadGaps: { readonly seed: number; readonly act: number; readonly perCopy: number }[] = [];
 let decisions = 0;
 let decisionSeconds = 0;
 
@@ -80,7 +80,7 @@ function measure(state: GameState, sd: number): void {
     const plus = withDead(state, deadCard);
     const gaps = fought.flatMap((trial) => Array.from({ length: K }, (_, k) => (timed(t, trial, plus, null, k).hpLost - timed(t, trial, state, null, k).hpLost) / copies));
     const mean = gaps.reduce((a, b) => a + b, 0) / Math.max(1, gaps.length);
-    deadGaps.push({ act: state.run.act, perCopy: mean });
+    deadGaps.push({ seed: sd, act: state.run.act, perCopy: mean });
     row["deadPerCopy"] = mean;
   }
   if (flags.out !== null) appendFileSync(flags.out, `${JSON.stringify(row)}\n`);
@@ -118,12 +118,15 @@ console.log(`fights ${all.length}: ${mean(all).toFixed(3)} s a fight on the mean
 for (const [role, xs] of Object.entries(seconds)) console.log(`  ${role}: ${xs.length} fights, ${mean(xs).toFixed(3)} s on the mean, 90th percentile ${quantile(xs, 0.9).toFixed(3)}`);
 console.log(`decisions ${decisions}: ${(decisionSeconds / Math.max(1, decisions)).toFixed(1)} s each with every option on ${K} samples; wall ${((performance.now() - wall) / 1000).toFixed(1)} s`);
 /** A mean with its 95% normal interval. */
-const interval = (xs: readonly number[]): string => {
+const interval = (xs: readonly number[], of: string): string => {
   const m = mean(xs);
   const se = Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, xs.length - 1) / Math.max(1, xs.length));
-  return `${m.toFixed(2)} [${(m - 1.96 * se).toFixed(2)}, ${(m + 1.96 * se).toFixed(2)}] over ${xs.length} rewards; costs at ${xs.filter((x) => x > 0).length}, saves at ${xs.filter((x) => x < 0).length}`;
+  return `${m.toFixed(2)} [${(m - 1.96 * se).toFixed(2)}, ${(m + 1.96 * se).toFixed(2)}] over ${xs.length} ${of}; costs at ${xs.filter((x) => x > 0).length}, saves at ${xs.filter((x) => x < 0).length}`;
 };
 if (deadGaps.length > 0) {
-  console.log(`dead card ${deadCard}, HP a fight a copy: ${interval(deadGaps.map((g) => g.perCopy))}`);
-  for (const act of [...new Set(deadGaps.map((g) => g.act))].sort()) console.log(`  act ${act}: ${interval(deadGaps.filter((g) => g.act === act).map((g) => g.perCopy))}`);
+  console.log(`dead card ${deadCard}, HP a fight a copy: ${interval(deadGaps.map((g) => g.perCopy), "rewards")}`);
+  // A run's rewards share its deck, so the interval over runs is the honest one.
+  const runs = [...new Set(deadGaps.map((g) => g.seed))].map((sd) => mean(deadGaps.filter((g) => g.seed === sd).map((g) => g.perCopy)));
+  console.log(`  by run: ${interval(runs, "runs")}`);
+  for (const act of [...new Set(deadGaps.map((g) => g.act))].sort()) console.log(`  act ${act}: ${interval(deadGaps.filter((g) => g.act === act).map((g) => g.perCopy), "rewards")}`);
 }
