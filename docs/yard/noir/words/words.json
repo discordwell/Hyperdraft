@@ -1,19 +1,19 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1633,
-  "rewritten": 743,
+  "kept": 1630,
+  "rewritten": 746,
   "cut": 65,
   "added": 7,
-  "before": 12390,
-  "after": 11402
+  "before": 12402,
+  "after": 11414
  },
  "entries": [
   {
    "key": "yard/packages/client/index.html:6",
    "old": "Her Mark",
-   "new": "Her Mark",
-   "why": "cold read r1 asked; it stands: the title is kept by the brief, and Ida's mark on panel 4 pays it off",
+   "new": "Harrow, 1931",
+   "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); the tab names the game as the title does",
    "section": "chrome"
   },
   {
@@ -234,17 +234,10 @@
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:2",
-   "old": "Her Mark",
-   "new": "Her Mark",
-   "why": "first-run.new.md screen 1: the title, kept by the brief. Cold read r2 took it for Ida's X before the intro showed one, which is the title's job",
-   "section": "seams"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:3",
    "old": "Harrow, 1931",
    "new": "Harrow, 1931",
-   "why": "first-run.new.md screen 1: place and year, plain; it is also what makes \"Harrow\" understood cold later. Stands: cold read r2 found it the one title line it needed, since no other words give the place and year",
+   "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark): the place and year are the title now. Before: first-run.new.md screen 1: place and year, plain; it is also what makes \"Harrow\" understood cold later",
    "section": "seams"
   },
   {
@@ -336,6 +329,13 @@
    "old": "FOURTH PCT.",
    "new": "FOURTH PCT.",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
+   "section": "seams"
+  },
+  {
+   "key": "noirStory.opening.line",
+   "old": "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.",
+   "new": "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.",
+   "why": "the owner, 2026-12-20: the hook told every run in one line, on black beside Augie's face (VOICE rule 3); ten years ago, and no year but 1931 spoken",
    "section": "seams"
   },
   {
@@ -16875,15 +16875,15 @@
   {
    "key": "wiki.title",
    "old": "Her Mark",
-   "new": "Her Mark",
-   "why": "cold read r1 asked; it stands: as index.html:6",
+   "new": "Harrow, 1931",
+   "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); as index.html:6",
    "section": "chrome"
   },
   {
    "key": "wiki.tagline",
    "old": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-   "new": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-   "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it",
+   "new": "A detective deckbuilder in three acts: you play Augie Sloane.",
+   "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), so the tagline no longer says the town and year after it",
    "section": "chrome"
   },
   {
@@ -16924,8 +16924,8 @@
   {
    "key": "wiki.differ.lede",
    "old": "Her Mark is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
-   "new": "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
-   "why": "cold read r2: «this page is the part that is not» read as a website's; whole sentences",
+   "new": "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+   "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), which names the town and year, so the lede no longer says them again. Before: cold read r2: «this page is the part that is not» read as a website's; whole sentences",
    "section": "chrome"
   },
   {

@@ -68,8 +68,8 @@
  {
   "key": "yard/packages/client/index.html:6",
   "old": "Her Mark",
-  "new": "Her Mark",
-  "why": "cold read r1 asked; it stands: the title is kept by the brief, and Ida's mark on panel 4 pays it off"
+  "new": "Harrow, 1931",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); the tab names the game as the title does"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:62",
@@ -7682,14 +7682,14 @@
  {
   "key": "wiki.title",
   "old": "Her Mark",
-  "new": "Her Mark",
-  "why": "cold read r1 asked; it stands: as index.html:6"
+  "new": "Harrow, 1931",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); as index.html:6"
  },
  {
   "key": "wiki.tagline",
   "old": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-  "new": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "new": "A detective deckbuilder in three acts: you play Augie Sloane.",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), so the tagline no longer says the town and year after it"
  },
  {
   "key": "wiki.sectionTitles.2.15",
@@ -7724,8 +7724,8 @@
  {
   "key": "wiki.differ.lede",
   "old": "Her Mark is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
-  "new": "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
-  "why": "cold read r2: «this page is the part that is not» read as a website's; whole sentences"
+  "new": "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), which names the town and year, so the lede no longer says them again. Before: cold read r2: «this page is the part that is not» read as a website's; whole sentences"
  },
  {
   "key": "wiki.differ.standard[0]",

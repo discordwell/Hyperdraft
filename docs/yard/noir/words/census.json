@@ -3,7 +3,7 @@
  "rows": [
   {
    "key": "yard/packages/client/index.html:6",
-   "text": "Her Mark",
+   "text": "Harrow, 1931",
    "words": 2,
    "kind": "page",
    "screen": "the browser tab",
@@ -378,19 +378,7 @@
    "text": "HYPERDRAFT YARD",
    "words": 2,
    "kind": "title screen",
-   "screen": "the title screen and the new-run screen, the game's name and place",
-   "who": null,
-   "when": "every visit",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:2",
-   "text": "Her Mark",
-   "words": 2,
-   "kind": "title screen",
-   "screen": "the title screen and the new-run screen, the game's name and place",
+   "screen": "the title screen and the new-run screen, the game's name",
    "who": null,
    "when": "every visit",
    "picture": null,
@@ -402,7 +390,7 @@
    "text": "Harrow, 1931",
    "words": 2,
    "kind": "title screen",
-   "screen": "the title screen and the new-run screen, the game's name and place",
+   "screen": "the title screen and the new-run screen, the game's name",
    "who": null,
    "when": "every visit",
    "picture": null,
@@ -561,6 +549,18 @@
    "screen": "the intro's panels 2 and 4, words set on the painted carbon",
    "who": null,
    "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "noirStory.opening.line",
+   "text": "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.",
+   "words": 20,
+   "kind": "black line",
+   "screen": "black at the start of every run, a line beside its speaker's face",
+   "who": "augie",
+   "when": "every run",
    "picture": null,
    "status": "built",
    "act": 1
@@ -36279,7 +36279,7 @@
   },
   {
    "key": "wiki.title",
-   "text": "Her Mark",
+   "text": "Harrow, 1931",
    "words": 2,
    "kind": "wiki",
    "screen": "the wiki",
@@ -36291,8 +36291,8 @@
   },
   {
    "key": "wiki.tagline",
-   "text": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-   "words": 12,
+   "text": "A detective deckbuilder in three acts: you play Augie Sloane.",
+   "words": 10,
    "kind": "wiki",
    "screen": "the wiki",
    "who": null,
@@ -40731,8 +40731,8 @@
   },
   {
    "key": "wiki.differ.lede",
-   "text": "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
-   "words": 39,
+   "text": "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+   "words": 35,
    "kind": "wiki",
    "screen": "the wiki",
    "who": null,
