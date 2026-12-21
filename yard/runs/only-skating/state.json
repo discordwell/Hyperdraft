@@ -544,26 +544,25 @@
       ]
     },
     "T7": {
-      "status": "gating",
-      "round": 5,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "status": "ready",
+      "round": 6,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_83d37088-af7",
-      "started": "2026-12-20T17:25:37.862Z",
-      "progress": "2026-12-21T11:16:57.570Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T12:56:00.969Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the records: its gates examined nothing, for records the gate could not make for its tree",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1833,14 +1832,7 @@
     "edge:T5>T3": 0,
     "class:to-mechanic": 0
   },
-  "halt": {
-    "reason": "machine",
-    "stage": "T7",
-    "round": 5,
-    "message": "The run of only-skating holds T7 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7 round 5. A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90. No fix round is opened, since the work was not at fault. Still moving: T5. Once the records can be made for the lane's tree, the session reads the gate again: `pnpm yard advance --game only-skating --regate T7 --why \"<what mended the records>\"`.",
-    "at": "2026-12-21T11:16:57.570Z",
-    "alone": true
-  },
+  "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
     "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
