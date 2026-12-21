@@ -415,7 +415,14 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 /** Bars go up. A card's bars (a port made for a card) are first folded through the families' `barsPut` (Deluxe Cage). */
 function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
   const card = put > 0 && acts("barsPut") ? port.card() : null;
-  const n = card === null ? put : at.barsPut({ s, ctx, card }, put);
+  let n = card === null ? put : at.barsPut({ s, ctx, card }, put);
+  // PROBE (draw lens): DRAW_PROBE=door, bars put up pay the turn's draw debt first.
+  const debt = drawDebtOf(s);
+  if (n > 0 && debt > 0) {
+    const pay = Math.min(n, debt);
+    setDrawDebt(s, debt - pay);
+    n -= pay;
+  }
   if (n <= 0) return;
   s.bars += n;
   port.emit("barsUp", n);
@@ -433,14 +440,32 @@ function draw(s: CageState, port: CagePort, n: number): number {
   const got = port.draw(n);
   s.drawn += got;
   if (got === 0) idle(port, "noCard");
+  // PROBE (draw lens): DRAW_PROBE=door, each card a card draws costs DOOR_PRICE bars this turn: standing bars come down
+  // now, and what they cannot pay is owed by the next bars put up this turn (so the order of plays does not dodge it).
+  if (DRAW_PROBE === "door" && got > 0) {
+    const owe = DOOR_PRICE * got;
+    const down = Math.min(s.bars, owe);
+    if (down > 0) {
+      s.bars -= down;
+      port.emit("barsDown", down);
+    }
+    setDrawDebt(s, drawDebtOf(s) + owe - down);
+  }
   return got;
 }
 
 // PROBE (draw lens, probe/beast-balance; not for merge): DRAW_PROBE=spend makes the three draw readers spend the count
 // they read, as the game's converters do (Rattle the Bars, Cool Down): Check the Locks takes down its bars for each card
 // it draws, Turn It Up spends its Hype for each card it draws, and Previously On spends the count of cards drawn (each
-// copy reads only the cards drawn since the last). Unset, or any other value: as written.
+// copy reads only the cards drawn since the last). DRAW_PROBE=door: each card a card draws costs DOOR_PRICE bars this
+// turn (the turn's debt is forgotten as the next turn starts). Unset, or any other value: as written.
 const DRAW_PROBE: string = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_PROBE"] ?? "base";
+const DOOR_PRICE = 2;
+const drawDebtOf = (s: CageState): number => (s as unknown as { drawDebt?: number }).drawDebt ?? 0;
+const setDrawDebt = (s: CageState, v: number): void => {
+  if (v > 0) (s as unknown as { drawDebt?: number }).drawDebt = v;
+  else delete (s as unknown as { drawDebt?: number }).drawDebt;
+};
 
 /**
  * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
@@ -864,6 +889,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
+  setDrawDebt(s, 0);
   s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];
