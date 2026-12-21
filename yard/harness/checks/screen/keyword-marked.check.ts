@@ -14,10 +14,10 @@
 //
 // A game that names no terms passes with the one plain finding `wiki.no-registry`, not a finding per sentence.
 
-import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
+import type { CompiledTerms, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import type { ExplainIndex, MarksFrame, Sentence } from "../../../packages/shell/gfx/marks.ts";
-import type { Check, Fault } from "../types.ts";
+import type { Check, Fault, Game } from "../types.ts";
 import { noRegistry, termsFor } from "../wiki/terms-read.ts";
 import { tally } from "./facts.ts";
 import { explainVerdict, noExplain, openExplain } from "./explain.ts";
@@ -66,7 +66,11 @@ export function unmarkedTerms(frames: readonly Pick<MarksFrame, "frame" | "kind"
         uses++;
         if (s.within === `t:${h.term.id}`) continue;
         if (s.explains != null && fold(s.explains) === fold(h.term.name)) continue;
-        if (s.marks.some((m) => m.from < h.end && h.start < m.to)) continue;
+        // A mark over the word is its mark only where it is the term's: Block marked as Draw shows Draw and opens Draw's page.
+        // Regression (harness-words verify r2, its plant K4): any mark over the word passed it, whatever its term.
+        const over = s.marks.filter((m) => m.from < h.end && h.start < m.to);
+        if (over.some((m) => m.term === h.term.id)) continue;
+        const wrong = over[0]?.term ?? null;
         const word = s.text.slice(h.start, h.end);
         const key = `${h.term.id}\u0000${s.text}`;
         const had = found.get(key);
@@ -77,12 +81,24 @@ export function unmarkedTerms(frames: readonly Pick<MarksFrame, "frame" | "kind"
         const sentence = s.text.length > 140 ? `${s.text.slice(Math.max(0, h.start - 60), h.end + 60).trim()}...` : s.text;
         found.set(key, {
           more: new Set(),
-          fault: { code: "screen.keyword-unmarked", path: f.path, message: `${placeSaid(s, f.kind)}, "${sentence}": "${word}" (the term ${h.term.name}) is drawn plain`, row: ROW, fix: "draw the words through the shell's <Words> (packages/shell/src/ui/Words.tsx), which marks each term (data-term); a word a game draws itself carries data-term, or inside a card or a control spreads `wordOnPage(useTip(words))`" },
+          fault:
+            wrong === null
+              ? { code: "screen.keyword-unmarked", path: f.path, message: `${placeSaid(s, f.kind)}, "${sentence}": "${word}" (the term ${h.term.name}) is drawn plain`, row: ROW, fix: "draw the words through the shell's <Words> (packages/shell/src/ui/Words.tsx), which marks each term (data-term); a word a game draws itself carries data-term, or inside a card or a control spreads `wordOnPage(useTip(words))`" }
+              : { code: "screen.keyword-mismarked", path: f.path, message: `${placeSaid(s, f.kind)}, "${sentence}": "${word}" (the term ${h.term.name}) is marked as the term ${wrong}, so its explanation and its page are another term's`, row: ROW, fix: `mark it with its own term (data-term="${h.term.id}"): the shell's <Words> marks each term by the registry's matcher` },
         });
       }
     }
   const faults = [...found.values()].map(({ fault, more }) => (more.size === 0 ? fault : { ...fault, message: `${fault.message}, and so in ${more.size} more place${more.size === 1 ? "" : "s"}` }));
   return { faults, uses, sentences };
+}
+
+/**
+ * The names read before the terms: the registry's (its things', `thingNames`) and the names of the game's acts, which a
+ * page heads its act with. Regression (harness-words verify r2): beast's "Act 1: The Deep Cells" read "Cells" as its term,
+ * its registry naming no act.
+ */
+export function namesOf(game: Partial<Pick<Game, "content">>, terms: GameTerms): string[] {
+  return [...(terms.names ?? []), ...(game.content?.acts ?? []).map((a) => a.name)];
 }
 
 const check: Check = {
@@ -95,14 +111,14 @@ const check: Check = {
   plants: ["screen.keyword-plain", "screen.keyword-plain-inside"],
   reads: ["facts"],
   needs: "a client whose words are drawn through the shell's <Words> with the game's terms (GameWords.terms, its wiki/terms.ts), so every term its pages say is marked",
-  async run(_game, ctx) {
+  async run(game, ctx) {
     const t = await termsFor(ctx);
     if (t.terms === null) return noRegistry(check, ctx, t.file);
     const got = await openExplain(ctx);
     if ("state" in got) return noExplain(check, ctx, got);
     const { index } = got.set;
     const reads = readsOf(index);
-    const r = unmarkedTerms(reads, compileTerms(t.terms, t.title));
+    const r = unmarkedTerms(reads, compileTerms(t.terms, t.title, namesOf(game, t.terms)));
     const inside = reads.length - index.frames.length;
     const said = [`${r.sentences} sentences on ${index.frames.length} frames and inside ${inside} things the walks opened (explanations, wiki pages) read against ${t.terms.terms.length} terms (names first, the title whole): ${r.uses} uses of a term`, ...(r.faults.length === 0 ? [] : [`unmarked, by term: ${tally(r.faults.map((f) => /the term (.+?)\)/.exec(f.message)?.[1] ?? "?"))}`])];
     const unread: Fault[] = index.frames.length === 0 ? [{ code: "screen.marks-unread", path: got.set.dir, message: "the explanation pass read no frame's words", row: ROW, fix: `run \`pnpm gfx --game ${ctx.gameId}\`` }] : [];

@@ -219,6 +219,23 @@ describe("the words inside, and the pages", () => {
     expect(k2.faults![0]!.message).toMatch(/^inside the explanation of "Bell" on the fight page, "Ring it: gain 3 Block\.": "Block" \(the term Block\) is drawn plain/);
   });
 
+  // Regression (harness-words verify r2, its plant K4): the reward's "Gain 4 Block." with Block marked as the term Draw
+  // passed: any mark over the word was taken as its own.
+  it("fails a term marked as another term", async () => {
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "mismarked", (x) => void x.frames[1]!.marks.sentences.push({ text: "Gain 4 Block.", marks: [{ from: 7, to: 12, term: "draw" }], within: null, region: "reward" })));
+    expect(v.state).toBe("fail");
+    expect(codes(v.faults)).toEqual(["screen.keyword-mismarked"]);
+    expect(v.faults![0]!.message).toMatch(/"Gain 4 Block\.": "Block" \(the term Block\) is marked as the term draw/);
+  });
+
+  // Regression (harness-words verify r2, on beast): "Act 1: The Deep Cells" read Cells as the term, the registry naming no act.
+  it("reads an act's name before the terms", async () => {
+    const ctx = plantExplainRoot(t.ctx, "act-name", (x) => void x.frames[0]!.marks.sentences.push({ text: "Act 1: The Block Lands", marks: [], within: null, region: "map" }));
+    expect((await keywordMarked.run(NO_GAME, ctx)).state).toBe("fail");
+    const v = await keywordMarked.run({ content: { acts: [{ name: "The Block Lands" }] } } as never, ctx);
+    expect(v.state).toBe("pass");
+  });
+
   // bench-wiki's first run with the words inside (mender r1, 2026-12-21): the explanation of the tip "Draw pile" is headed
   // "Draw pile", and the heading was read as a use of the term Draw drawn plain.
   it("takes the heading of what is open as its name, and a sentence under it as words", async () => {
