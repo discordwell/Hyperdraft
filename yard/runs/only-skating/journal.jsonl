@@ -1490,3 +1490,4 @@
 {"at":"2026-12-21T14:19:14.022Z","key":"carried|T5|r8|content.counts-explained","event":"listed","stage":"T5","round":8,"check":"content.counts-explained","cls":"band","note":"LN750","placed":"A6"}
 {"at":"2026-12-21T14:19:14.022Z","key":"ready|T5|r9|p0","event":"ready","stage":"T5","round":9,"part":0,"work":"play","role":"fix"}
 {"at":"2026-12-21T14:19:14.022Z","key":"trunk|T5|r9|p0|launch","event":"trunk","stage":"T5","round":9,"part":0,"when":"launch","from":"32b6b14f216db7d7c0deb049d8b67d9687a03f5e","to":"94b2e450298e0c3cccec5ed37c7e4a0cb6f9d392"}
+{"at":"2026-12-21T15:40:12.976Z","key":"started|T5|r9|p0|wf_d8099f7b-020","event":"started","stage":"T5","round":9,"part":0,"work":"play","run":"wf_d8099f7b-020"}

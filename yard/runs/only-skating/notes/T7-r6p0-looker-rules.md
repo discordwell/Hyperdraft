@@ -24,3 +24,6 @@
 - Late notes re-read: 239, unchanged.
 - Shop: a right click on a card holds it with its upgraded face (LN528). Scout played from an edited save draws 2 (no pending choice in the pack's base cards; L100 moot).
 - Closed my browser (15:37Z) and stopped my play server. Slot freed.
+- Read the fixer's LN496 test (client/test/fixer-r5p1.test.tsx): it asserts each plate's `page` prop, never that a click opens the page, so it passes while the click does nothing on a fresh page. The home people sit in `data-region="home"` (aria-hidden, under the reward region): views.tsx HomePerson.
+- Late notes re-read: 239, unchanged. Writing the report.
+- Late notes re-read: 241 rows now. New since start: LN749 and LN750, both placed at A6 (T5's carried bands), not mine.
