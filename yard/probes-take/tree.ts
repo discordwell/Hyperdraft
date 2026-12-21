@@ -81,6 +81,10 @@ for (const def of Object.values(game.content.cards) as any[]) {
   const gulp = [has("makes", "gulp"), has("reads", "gulp")].filter(Boolean).length;
   roles.set(def.id, { shoal, gulp });
 }
+if (process.env["PROBE_SHOW_ROLES"] === "1") {
+  for (const b of ["shoal", "gulp"] as const) console.log(b, [...roles].filter(([, r]) => r[b] > 0).map(([id, r]) => `${id}:${r[b]}`).join(" "));
+  process.exit(0);
+}
 const worth = (id: string): number => (game.rules.mechanics as any).defining?.cardWorth?.(game, id, false) ?? 0;
 const inBuild = (rule: Rule, id: string): boolean => {
   const r = roles.get(id);
