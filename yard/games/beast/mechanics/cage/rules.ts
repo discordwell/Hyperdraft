@@ -427,13 +427,20 @@ function addHype(s: CageState, port: CagePort, n: number): void {
   port.emit("hypeUp", n);
 }
 
-/** Draw n cards a card makes him draw, counted for Previously On. */
-function draw(s: CageState, port: CagePort, n: number): void {
-  if (n <= 0) return;
+/** Draw n cards a card makes him draw, counted for Previously On. Returns the cards drawn (PROBE, draw lens: the spend arm reads it). */
+function draw(s: CageState, port: CagePort, n: number): number {
+  if (n <= 0) return 0;
   const got = port.draw(n);
   s.drawn += got;
   if (got === 0) idle(port, "noCard");
+  return got;
 }
+
+// PROBE (draw lens, probe/beast-balance; not for merge): DRAW_PROBE=spend makes the three draw readers spend the count
+// they read, as the game's converters do (Rattle the Bars, Cool Down): Check the Locks takes down its bars for each card
+// it draws, Turn It Up spends its Hype for each card it draws, and Previously On spends the count of cards drawn (each
+// copy reads only the cards drawn since the last). Unset, or any other value: as written.
+const DRAW_PROBE: string = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_PROBE"] ?? "base";
 
 /**
  * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
@@ -710,12 +717,28 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
       // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
       if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
-      if (n > 0) draw(s, port, Math.floor(hypeRead(s, ctx) / n));
+      if (n > 0) {
+        const got = draw(s, port, Math.floor(hypeRead(s, ctx) / n));
+        // PROBE (draw lens): spend n Hype for each card drawn.
+        if (DRAW_PROBE === "spend" && got > 0) {
+          const spent = Math.min(s.hype, got * n);
+          s.hype -= spent;
+          if (spent > 0) port.emit("hypeSpent", spent);
+        }
+      }
       return;
     case "drawByBars":
       // A card for every n bars, with no top: the card's words name none (`sim.py` stopped at three).
       if (n > 0 && s.bars < n) idle(port, "fewBars");
-      if (n > 0) draw(s, port, Math.floor(s.bars / n));
+      if (n > 0) {
+        const got = draw(s, port, Math.floor(s.bars / n));
+        // PROBE (draw lens): take down n bars for each card drawn.
+        if (DRAW_PROBE === "spend" && got > 0) {
+          const down = Math.min(s.bars, got * n);
+          s.bars -= down;
+          if (down > 0) port.emit("barsDown", down);
+        }
+      }
       return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
@@ -733,6 +756,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "drawByDrawn":
       draw(s, port, n + s.drawn);
+      // PROBE (draw lens): the count is spent, so the next copy reads only the cards drawn after this one.
+      if (DRAW_PROBE === "spend") s.drawn = 0;
       return;
     case "runNow": {
       // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
