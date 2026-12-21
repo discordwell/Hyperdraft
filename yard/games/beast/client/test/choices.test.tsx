@@ -24,5 +24,7 @@ describe("every choice Beast can wait on has an answer", () => {
       expect(f.text.ok, f.text.why).toBe("answers");
       expect(f.sim.ok, f.sim.why).toBe("answers");
     });
+    // Regression (the check of the look, 2026-12-20): the draw pile's count left out the cards kept on top.
+    if (f.choice !== "exhaustFromHand") it(`${f.choice} (${f.from}): once answered, the draw pile's count counts the cards left on top`, () => expect(f.pile?.ok, f.pile?.why).toBe("answers"));
   }
 });

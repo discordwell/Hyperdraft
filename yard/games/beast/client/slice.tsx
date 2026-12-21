@@ -11,11 +11,11 @@
 // past videos and the Site's book (`device`, history.tsx `historyAfter`), written once a run ends.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
-import type { BeastEvent, CageTold, Local, Shape } from "./shape.tsx";
+import type { BeastEvent, CageTold, Healed, Local, Shape } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
@@ -41,13 +41,16 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+/**
+ * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
+ * spent (LN539, 2026-12-19); else nothing is held.
+ */
+export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removing === true ? { ...l, removing: false } : null);
 
 /**
- * What a step healed the hero before a fight began in it, or null: a rest taken (the Rest room's sleep), and on a run
- * that goes straight on from a stop with one way on, the fight it came to in the same step (ask beast T7-rest-seen: the
- * rest happened off screen, the page opening on the next fight).
+ * What a step healed the hero before a fight began in it, or null: a heal off a fight, and on a run that goes straight
+ * on from a stop with one way on, the fight it came to in the same step (ask beast T7-rest-seen: the heal happened off
+ * screen, the page opening on the next fight).
  */
 export function healedBefore(shown: Log<GameEvent>): number | null {
   let heal = 0;
@@ -66,6 +69,25 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
   return heal > 0 ? heal : null;
 }
 
+/**
+ * What a step healed him off a fight, and what healed him (shape.tsx `Healer`), or null for none: the Rest room's sleep
+ * (the step's rest, core `offDuty`, even where it mends nothing); else what it healed before a fight began in it
+ * (`healedBefore`), by a step from the page between fights: the heal between acts (a step that ends an act, seam.ts
+ * `seamOf`), a room's bonus taken on its reward page (a module's act the page it left offered, by its name), or a heal
+ * the page names by its number alone. A step from a fight heals in the fight, which says it.
+ * Regression (LN674, 2026-12-20): every heal off a fight was the Rest room's, so after Fetch it a blanket the page said
+ * "YOU SLEPT.", and after an act's boss room the heal between acts stood over the seam as a sleep.
+ */
+export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before" | "after" | "shown">): Healed | null {
+  if (step.action.t === "offDuty" && step.action.what === "rest") return { heal: step.after.run.hp - step.before.run.hp, by: "rest" };
+  if (step.before.screen.view === "encounter") return null;
+  const heal = healedBefore(step.shown);
+  if (heal === null) return null;
+  if (seamOf(step.shown) !== null) return { heal, by: "acts" };
+  const bonus = step.before.screen.view === "reward" ? (step.before.screen.hub ?? []).find((h) => (h.key as string) === (step.key as string)) : undefined;
+  return { heal, by: bonus === undefined ? "other" : { bonus: bonus.name } };
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({
@@ -82,6 +104,7 @@ export const slice: Slice<Shape> = {
     raised: i.local.raised ?? false,
     history: i.local.history ?? NO_HISTORY,
     video: i.local.video ?? null,
+    removing: i.local.removing ?? false,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -90,7 +113,7 @@ export const slice: Slice<Shape> = {
       case "drop":
         return { ...local, aim: null };
       case "rested":
-        return { ...local, rest: { heal: msg.heal } };
+        return { ...local, rest: { heal: msg.heal, by: "rest" } };
       case "restSeen":
         return { ...local, rest: null };
       case "scene":
@@ -103,24 +126,28 @@ export const slice: Slice<Shape> = {
         return { ...local, seam: seamAt(obs), scene: 0 };
       case "history":
         return { ...local, history: msg.history, video: null };
+      case "removing":
+        return { ...local, removing: msg.open };
     }
   },
-  // A rest taken opens the rest page with what it healed: the Rest room's sleep (core `offDuty` rest, the map's either
-  // stop, LN125), or a step that went straight on through a rest into what came next. The scenes a step comes to are the
-  // step's own: none of their pictures has been gone on from yet.
+  // A heal off a fight is kept with what healed him (`healedOf`): the Rest room's sleep (core `offDuty` rest, the map's
+  // either stop, LN125) opens the rest page; a bonus, the heal between acts or a step that went straight on into what
+  // came next stands over the page it came to. The scenes a step comes to are the step's own: none of their pictures
+  // has been gone on from yet.
   // G2: a step that ends an act keeps its seam, over the scenes of the row it comes to; the plans of the acts left and,
   // once the run ends, the device's history move on with the step (history.tsx). The deck's toggle stays as it was.
   onStep: (step, local) => {
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
+    const healed = healedOf(step);
     const seam = seamOf(step.shown);
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
-    const { seam: _seam, plans: _plans, history: _history, ...kept } = local;
+    // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, ...kept } = local;
     return {
       ...kept,
       aim: null,
-      rest: healed === null ? null : { heal: healed },
+      rest: healed,
       scene: 0,
       told: null,
       ...(seam === null ? {} : { seam }),

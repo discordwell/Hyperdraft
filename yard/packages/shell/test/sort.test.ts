@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Gesture } from "../src/page.ts";
 import type { SortCardView } from "../src/ui/sort.ts";
-import { keptOf, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortSel } from "../src/ui/sort.ts";
+import { SORT_WORDS, keptOf, lookIn, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, sortSel } from "../src/ui/sort.ts";
 
 const card = (uid: number, name = `Card ${uid}`): SortCardView => ({ uid, card: `c${uid}`, name, type: "skill", rarity: "common", cost: 1, text: "Do a thing.", tierMark: { word: null, plus: 0 } });
 const obs = (window: SortCardView[], revealed: SortCardView[]) => ({ screen: { view: "encounter", pending: { choice: "scryPlace", window, revealed, shuffledAt: null, by: null } } });
@@ -81,5 +81,26 @@ describe("the shared look, its pure part", () => {
   it("draws a card in the shell's plain face when the game gives none: its name with its tier, its words, kind and cost", () => {
     expect(plainFace({ ...card(3, "Peek"), tierMark: { word: null, plus: 1 } })).toMatchObject({ uid: 3, title: "Peek", upgraded: true, text: "Do a thing.", kind: "skill", cost: 1 });
     expect(plainFace({ ...card(3, "Pick"), tierMark: { word: "bluesilver", plus: 2 } }).title).toBe("Pick (bluesilver)");
+  });
+});
+
+describe("a look in a game's own observation, and its line", () => {
+  // Regression (the check of the look, 2026-12-20): the look was read off the chassis's observation shape alone, so a
+  // game whose observation wraps it (as a field, `inner`) drew no look, and a card of its that looked would have locked
+  // the fight as Sneak Peek did.
+  it("reads the look through the game's way to the chassis's observation, and off the observation itself without one", () => {
+    const inner = obs([], [card(7), card(2)]);
+    expect(lookIn({}, { inner })).toBeNull();
+    expect(lookIn({ sort: { observation: (o: { inner: unknown }) => o.inner } } as never, { inner } as never)?.cards.map((c) => c.uid)).toEqual([7, 2]);
+    expect(lookIn({}, inner as never)?.cards.map((c) => c.uid)).toEqual([7, 2]);
+    expect(lookIn({}, null)).toBeNull();
+  });
+
+  it("says the shell's line unless the game gives its own, and names no left with one card", () => {
+    const two = sortChoiceOf(obs([], [card(7), card(2)]))!;
+    const one = sortChoiceOf(obs([], [card(7)]))!;
+    expect(sortLine({}, two, null)).toBe(SORT_WORDS.line(2));
+    expect(sortLine({}, one, null)).not.toMatch(/left/);
+    expect(sortLine({ sort: { line: (c: { cards: readonly unknown[] }) => `own ${c.cards.length}` } } as never, two, null)).toBe("own 2");
   });
 });

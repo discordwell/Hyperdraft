@@ -19,6 +19,12 @@ export type ChoiceFinding = {
   readonly page: Answered;
   readonly text: Answered;
   readonly sim: Answered;
+  /**
+   * After the answer the choice opens on, the draw pile's count on the page (`[data-value-of="draw"]`) counts every card
+   * on the pile, the cards kept or put back on top among them; null for a choice that puts no card on the pile, or a page
+   * that shows no count.
+   */
+  readonly pile: Answered | null;
 };
 
 export type ChoicesOut = {

@@ -161,10 +161,10 @@ export const facts: FactsTable<Shape> = {
     if (o.paid?.tier !== undefined) t[VALUE.paidTier] = o.paid.tier.n;
     const e = fightOf(o);
     if (e === null) return t;
-    // The draw pile, the cards out this turn (in the observation's discard pile until the turn ends), the discard pile
-    // without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
+    // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
+    // observation's discard pile until the turn ends), the discard pile without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -250,6 +250,10 @@ export const AIM_TAG = "aim";
 export const EXAMPLE_TAG = "example:11";
 /** The tag of a fight frame whose room holds fallen staff (LN203 to LN208). */
 export const FALLEN_TAG = "fallen";
+/** `removing`: his deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539, slice.tsx `removing`). */
+export const REMOVING_TAG = "removing";
+/** The frame of his deck opened over Nan's hatch. */
+export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
  * Synthesis 11's room and deck on the real module: the Counting Man and two hall moths, Regular, with the starter and
@@ -588,6 +592,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     seen.add(id);
     make();
   };
+  /**
+   * Nan's hatch, and his deck opened over it for her take-out where his prize money covers it (LN539: the deck is drawn
+   * only once her offer is pressed), so the looks see both.
+   */
+  const shopFrames = (s: S) => {
+    once("shop", () => push("shop", pastScenes(s)));
+    const f = s.screen.screen === "fence" ? s.screen.stock : null;
+    if (f !== null && !f.removalUsed && s.run.gold >= f.removalPrice) once(FRAME_TAKE_OUT, () => push(FRAME_TAKE_OUT, pastScenes(s), [REMOVING_TAG]));
+  };
   /** A frame of each picture of the scenes a state plays, the first time they play. */
   const sceneFrames = (s: S) => {
     const sc = scenesOf(s);
@@ -673,7 +686,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       const t = engine.step(s, key);
       if (!t.ok) continue;
       if (want === "stores") reward(t.state);
-      else if (want === "shop" && t.state.screen.screen === "fence") once("shop", () => push("shop", pastScenes(t.state)));
+      else if (want === "shop" && t.state.screen.screen === "fence") shopFrames(t.state);
       else if (want === "rest") restStop(t.state);
     }
   };
@@ -719,7 +732,7 @@ export function script(variant: string | null = null): { readonly frames: readon
         continue;
       }
       reward(s);
-      if (o.screen.view === "fence") once("shop", () => push("shop", pastScenes(s)));
+      if (o.screen.view === "fence") shopFrames(s);
       else if (o.screen.view === "study") once("study", () => push("study", pastScenes(s)));
       s = press(s, choiceOf(o, route));
     }
@@ -1470,7 +1483,7 @@ export const frames: FrameSource<Shape> = {
   // began the act, before the pictures are gone on from; `deck-raised` turns the deck drawer's toggle on; `history` puts
   // on the page the history a device that played the frames' finished runs keeps, and `video:<n>` opens one of its
   // videos; `raised:<uid>` opens the raised face of the card drawn under that uid (raised.tsx `openRaised`, the page's
-  // own and no slice's), and a frame without it shuts any left open.
+  // own and no slice's), and a frame without it shuts any left open; `removing` opens his deck over Nan's hatch (LN539).
   place: (tags, send) => {
     const raised = tagOf(tags, RAISED_TAG);
     openRaised(raised === undefined ? null : Number(raised));
@@ -1482,6 +1495,7 @@ export const frames: FrameSource<Shape> = {
     const aim = tagOf(tags, AIM_TAG);
     if (aim !== undefined) local({ t: "aim", card: Number(aim) });
     if (tags.includes(DECK_RAISED_TAG)) local({ t: "raised" });
+    if (tags.includes(REMOVING_TAG)) local({ t: "removing", open: true });
     if (tags.includes(HISTORY_TAG)) local({ t: "history", history: madeFor(asked).history });
     const video = tagOf(tags, VIDEO_TAG);
     if (video !== undefined) local({ t: "video", n: Number(video) });
