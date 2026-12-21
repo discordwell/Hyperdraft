@@ -1,11 +1,13 @@
 # only-skating: waiting
 
-Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 17 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 19 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (held at its gate: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7)
+
+HELD: The run of only-skating holds T7 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7 round 5. A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90. No fix round is opened, since the work was not at fault. Still moving: T5. Once the records can be made for the lane's tree, the session reads the gate again: `pnpm yard advance --game only-skating --regate T7 --why "<what mended the records>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 75 of 250 agent-hours planned; 134 model runs (not planned); most: T7 26.4 of 8.9, T6 16.3 of 8.9, T5 9.4 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
+Bill: 82.3 of 250 agent-hours planned; 134 model runs (not planned); most: T7 33.1 of 8.9, T6 16.3 of 8.9, T5 10 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 239 rows; 232 taken, 4 placed, 3 open, 0 red.
@@ -19,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | running | 8 | fix |  |  |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
-| T7 | running | 5 | again | 16.7 h (over 3 h) |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
+| T5 | gating | 8 | fix | 1.9 h | its gate's measures: a job makes them before its checks read them |  | - Report written: `run/results/T5/r8/p0/fix.md`. Late notes at the final read: 239 rows, LN257..LN66 |
+| T7 | gating | 5 | again | 18.5 h | the records: its gates examined nothing, for records the gate could not make for its tree |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,6 +48,15 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- T5's gate's measures (round 8) (process 27804, since 2026-12-21T10:42:53.546Z; its log jobs/T5/r8/gate/a737c8c36908.log)
+  job:T5: 2 of 8 chunks done; oldest running strength-tiers (strength-tiers, seed 0) for 35 min
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:tiers: 1552 of 2835 chunks done; oldest running lab 1484 (lab, seed 0) for 2 min
+      a chunk is stuck past 60 s (the fence over 1552 finished chunks, Q3 3 s), and stopped past 10 min
+      STUCK: chunk lab 1484 (lab, seed 0) running 2 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/only-skating/lab/strength-tiers.chunks/mxx7wcm9-v7d1fp.json
+
 ## Measured gates
 
 - T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 4 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 107 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 7 changed only (player-cause: 1 made, 0 stood; strength: 62 made, 0 stood; strength-tiers: 62 made, 0 stood; census: 190 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -61,7 +72,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
 - T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
-## Open asks: 104 to the harness, 0 a stage must close, 22 with no stage named, 1 to the owner
+## Open asks: 106 to the harness, 0 a stage must close, 22 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -171,6 +182,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-scroller-end (to harness, about yard/harness/checks/screen/clipping.check.ts): screen.phone-fits (clipping.check.ts, scrollEdge) counts a box that scrolls as ending inside the window only where som
 - T7-intent-page (to harness, about yard/packages/shell/src/ui/plate/IntentChips.tsx): LN496 (every thing on screen with a meaning opens its wiki page on a click): a foe's intent chip opens nothing on a
 - T7-blocked-pop (to harness, about yard/packages/shell/src/stage/fx/fx.ts): A hit Block took whole floats '-0' over Scuff (T7 r5 p1 first-timer 15). The shell's fx draws a hit's pop with n = blocked ? 
+- T5-lock-race (to harness, about yard/packages/sim/src/soft-lock.ts): fights.every-fight-ends fails only-skating's T5 gate (run/verdicts/T5.json, 2026-12-21, at 6f310b006) on a lost damage race read as
+- T5-g1-blind (to harness, about yard/packages/sim/src/task.ts): The greedy player (G1) and the first-time player, whose choices between fights are G1's, draft by the sim's default run table (packages/s
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
