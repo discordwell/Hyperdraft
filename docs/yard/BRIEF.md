@@ -3973,3 +3973,70 @@ Read as:
   what "meet you at the whale" gives. A way's page must say what it
   gives in the game's terms (a story hook cannot rest on being read,
   5.64).
+
+### 5.84 Pelagic: Bold is removed; Hollow Stone gives the keyword; a wiki page for a base mechanic explains it in plain words and answers the nits (2026-12-21)
+
+Said about 16:55 UTC, in answer to 5.82's and 5.83's replies:
+
+> okay honestly that's fine; I just haven't made it to the whale yet
+> so I don't know the mechanic.
+
+> Yeah that's bad design that you explicitly have a keyword and are
+> replicating it without using it. hollow stone is already strong IMO.
+> I would say "All followers gain Gulp 2." and we can exclude it
+> specifically from the ray. Or, you know, just leave it
+
+> I get bold but IMO this is a bit of a failure; if you have a fish
+> that's strong enough to tank hunter hits then you've on your way
+> towards winning it's just the player being overly cautious and not
+> closing out the bout. Maybe after N turns fish start scaling? My
+> main complaints are that the description is confusing, though I did
+> figure it out, and there's a whole extra mechanic (octopus bite)
+> that had to be added to deal with the frustration when the enemy's
+> adds are shielding and you can be as aggro as you like they're still
+> getting it. Bold is also extremely punishing if they get it, because
+> their hits are then persistently penetrating.
+
+> IMO remove it enitrely.
+
+> There is one feature that you did very well here: the wiki with
+> hotlinks!
+
+> Some of the wiki elements need writing! Like gulp; when you're
+> looking at a base mechanic it should explain what it does without
+> keywords; you got into a bit of recursive definition. Something like
+> "Eats up to N food while attacking or guarding, before damage is
+> calculated.
+
+> (Is this synergistic with eat? Like if I have gulp 2 and there's 4
+> food can I eat to get all of it? Does waiting trigger gulp? These
+> are the kinds of nits that players will care about and that the wiki
+> is kinda intended for)
+
+Read as:
+
+- **The whale's meetings stand as they are.** 5.83's last point is
+  withdrawn: he had not reached the whale; nothing is built for it.
+- **Pelagic: Bold is removed entirely.** His reasons name a class: a
+  rule that punishes a player who is winning slowly, whose words
+  confuse, that needs a second mechanic (Maren's Bite) to soften it,
+  and whose penalty lasts the fight, is a failure even when it is
+  understood. What takes its place is mine to find and measure; his
+  spitball is that after N turns the hunt starts to scale. No safe
+  place to wait (5.33) still holds. Whether the Bite stays without
+  Bold is decided by measurement, and said to him.
+- **Hollow Stone**: "All followers gain Gulp 2." (his wording, or
+  leave it; leaving it would keep the fault he names, so it is
+  changed). "The ray" is read as the Pelican Eel, whose bonus reads
+  Gulp: the Stone's Gulp may be kept out of the Eel's count if the
+  pair measures as too strong. The eat-now trick clause is the same
+  fault. The rule for every game is 5.83's.
+- **A keep, for every game**: the wiki with links from every term is
+  done well.
+- **A rule for every game's wiki**: the page of a base mechanic says
+  what it does in plain words, with no other keyword standing in for
+  the explanation and no definition that leads back to itself; and it
+  answers the questions a player will have about how it meets the
+  other mechanics (his: does Gulp stack with Eat; does waiting
+  trigger it). His sentence for Gulp is an example of the style; the
+  page says what the engine does.
