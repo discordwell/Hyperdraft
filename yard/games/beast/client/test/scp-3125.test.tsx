@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { look } from "../art.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
-import { PHONE_SHORT, PHONE_SIZES, meets } from "../phone/rect.tsx";
+import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rect.tsx";
 import { thingFigure } from "../shape.tsx";
 import { figureOf } from "../skin/cast.ts";
 import { cast } from "../skin/theatre.tsx";
@@ -30,7 +30,7 @@ describe("inside SCP-3125's room", () => {
   });
 
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
-    const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_SHORT];
+    const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
       const phone = size.w < 1024;
       const result = boxFor(size, phone ? "phone" : "desk");
@@ -65,9 +65,15 @@ describe("inside SCP-3125's room", () => {
         expect(Math.abs(plate.x + plate.w / 2 - stand(uid).feet.x)).toBeLessThan(1);
         expect(plate.y).toBeGreaterThanOrEqual(stand(uid).feet.y);
         expect(plate.w).toBeGreaterThanOrEqual(phone ? 44 : 86);
+        if (phone && count >= 3 && plate.w < 96) expect(plate.y - stand(uid).feet.y).toBeGreaterThanOrEqual(24);
       }
       if ("phone" in l) for (const uid of count < 5 ? [terminal, portal] : [terminal]) {
-        expect(l.phone.columns.find(c => c.id === thingFigure(uid))!.r).toEqual(box(uid));
+        const tap = l.phone.columns.find(c => c.id === thingFigure(uid))!.r;
+        const b = box(uid);
+        expect(Math.abs(tap.x + tap.w / 2 - (b.x + b.w / 2))).toBeLessThan(1);
+        expect(Math.abs(tap.y + tap.h / 2 - (b.y + b.h / 2))).toBeLessThan(1);
+        expect(Math.min(tap.w, tap.h), `${size.w}, ${count} spiders, ${id(uid)}`).toBeGreaterThanOrEqual(TAP);
+        for (const u of spiders) expect(meets(tap, l.phone.columns.find(c => c.id === thingFigure(u))!.r)).toBe(false);
       }
     }
   });

@@ -183,11 +183,13 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE + 6);
+  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE + 6, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
-  const thingsGround = crowded ? upperTop - UNDER_FEET : ground;
+  // Late in the room, a spider's push and growing damage stack above its narrow plate.
+  const chipRoom = spots.size > 0 && n >= 3 && (to - from + LINE_GAP) / n < LINE.full + LINE_GAP ? 20 : 0;
+  const thingsGround = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
   const tallest = crowded ? thingsGround - capBottom - 4 : ground - capBottom - INTENT_ROOM;
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
@@ -225,7 +227,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    lines.set(uid, box);
+    lines.set(uid, i.stands.get(uid) === "shut" ? box : phoneFallenSpot(box));
     intents.set(uid, box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
