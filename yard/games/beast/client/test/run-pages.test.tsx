@@ -10,8 +10,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -26,7 +26,7 @@ import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
-import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
+import { RUTH_HELD, atAct, gameAt, packRun, gameOf } from "../acts.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
@@ -62,8 +62,8 @@ import {
   unknownSays,
 } from "../grid.tsx";
 import client from "../index.tsx";
-import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
-import { ART, FRAME, GLYPHS, VALUE } from "../shape.tsx";
+import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
+import { ART, CONTROL, FRAME, GLYPHS, VALUE } from "../shape.tsx";
 import { art } from "../art.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { script } from "../facts.tsx";
@@ -71,11 +71,15 @@ import { faceOf } from "../table.tsx";
 import {
   ENDS_VISIT,
   KEPT_LINE,
+  HALF_PRICE,
   NAN_TIP,
+  OPEN_TAKE_OUT,
+  OWN_SHELF,
   NARROW_FACE,
   RESTED_WORDS,
   SHOP_BODY,
   SHOP_HEADING,
+  SHUT_TAKE_OUT,
   TAKE_OUT,
   TAKE_TIP,
   choiceParts,
@@ -95,7 +99,6 @@ import {
   rewardParts,
   route,
   scenePictures,
-  shopDeckSize,
   shopParts,
   small,
   cardsWord,
@@ -104,6 +107,8 @@ import {
   studyLabel,
   studyParts,
   takeOutKey,
+  takeOutOffer,
+  takeOutOfferTip,
   takeOutTip,
   takenOutWords,
   pickOutLine,
@@ -134,10 +139,18 @@ function boxAt(w: number, h: number): DesignBox {
   return b.box as DesignBox;
 }
 
-/** A run's state drawn as the shell draws it, at a size of the grid. */
-function renderPage(state: GameState, w = 1440, h = 900): string {
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(state) as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
+/** A run's state drawn as the shell draws it, at a size of the grid, once the player's own inputs `sent` are made. */
+function renderPage(state: GameState, w = 1440, h = 900, sent: readonly Input<Msg>[] = []): string {
+  const store = storeOf(state);
+  for (const i of sent) store.send(i);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
 }
+
+/** A run's state with prize money to spare. */
+const richOf = (x: GameState): GameState => ({ ...x, run: { ...x.run, gold: 999 } });
+
+/** His deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539). */
+const OPENED: readonly Input<Msg>[] = [{ kind: "local", msg: OPEN_TAKE_OUT }];
 
 /** A view of the client's drawn alone with a model of its own, in the store of `state`. */
 function renderView(state: GameState, View: (p: never) => unknown, m: Model, w = 1440, h = 900): string {
@@ -388,8 +401,11 @@ describe("the run on the Site's plan", () => {
       if (s.been !== undefined) expect(s.says, s.id).toBe("");
     }
     const ahead = (kind: string) => plan.stops.filter((s) => s.kind === kind && s.been === undefined);
-    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts).
-    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${game.content.economy.gold.elite} prize money`);
+    // A Hard fight pays its tier's prize money on top of its cells (LN540; test/tier-pay.test.ts), said before the fight
+    // as the range it is drawn from. Regression (A5): the plan said the range's middle as if it were the pay.
+    const { min, max } = goldBounds(game.content.economy.gold.elite);
+    expect(min).toBeLessThan(max);
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money`);
     for (const s of ahead("fight")) expect(s.says).toBe("win a card");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
@@ -707,8 +723,9 @@ describe("a card of his deck at Nan's hatch", () => {
   // Regression (G2 r1 p1, the looker-rules, 2026-12-17): its hover was the card's own text, and a press on it picked it
   // to be taken out, which only TAKE A CARD OUT's hover said, and only once a card was picked.
   it("says behind its hover what a press on it does", () => {
-    const markup = renderPage(PAGES.get("fence")!);
+    const markup = renderPage(richOf(PAGES.get("fence")!), 1440, 900, OPENED);
     const row = markup.slice(markup.indexOf('data-zone="remove"'));
+    expect(row).not.toBe(markup);
     const lines = [...row.matchAll(/data-rules-hover=""|data-tip-line="([^"]*)"/g)].flatMap((m) => (m[1] === undefined ? [] : [html2text(m[1])]));
     expect(lines.some((l) => l.endsWith(pickOutLine(false)))).toBe(true);
   });
@@ -911,19 +928,19 @@ describe("the pages between fights", () => {
   // came to, pressed to go on. Round 1 drew a chip on the reward and the shop; the over covers every page but the run's,
   // which draws its own heal over the plan.
   it("stands what a Rest healed over every page the run went straight on to, and draws it on the run page itself", () => {
-    for (const p of ["prizeRelic", "fence", "card"] as const) expect(overOf({ ...modelOf(page(p)), rest: { heal: 21 } }), p).toBe("rested");
-    expect(client.views.over({ ...modelOf(page("prizeRelic")), rest: { heal: 21 } })?.name).toBe("rested");
+    for (const p of ["prizeRelic", "fence", "card"] as const) expect(overOf({ ...modelOf(page(p)), rest: { heal: 21, by: "rest" as const } }), p).toBe("rested");
+    expect(client.views.over({ ...modelOf(page("prizeRelic")), rest: { heal: 21, by: "rest" as const } })?.name).toBe("rested");
     // On the run page with no scene playing, nothing stands over it: the page draws the heal itself.
-    expect(overOf({ ...modelOf(obsOf(bare(PAGES.get("board")!))), rest: { heal: 21 } })).toBeNull();
+    expect(overOf({ ...modelOf(obsOf(bare(PAGES.get("board")!))), rest: { heal: 21, by: "rest" as const } })).toBeNull();
     expect(overOf(modelOf(page("fence")))).toBeNull();
-    const m = { ...modelOf(page("board")), rest: { heal: 13 } };
+    const m = { ...modelOf(page("board")), rest: { heal: 13, by: "rest" as const } };
     expect(route(m)).toEqual({ view: "run" });
     expect(viewsOf(null).rest).toBeNull();
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
     expect(run).toContain('aria-label="Slept, and healed 13"');
-    const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21 } })!;
-    const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21 } });
+    const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } })!;
+    const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);
     expect(drawn).toContain("+21<");
     // Regression (T7 r10 p1, looker-first-timer 15, 2026-12-15): the way on is drawn as a control, not left unseen.
@@ -941,7 +958,7 @@ describe("the pages between fights", () => {
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
     const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
     expect(overOf(m)).toBe("scene");
-    expect(overOf({ ...m, rest: { heal: 21 } })).toBe("rested");
+    expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });
 
   it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Stores room's and Nan's three things", () => {
@@ -982,7 +999,7 @@ describe("the pages between fights", () => {
   // Regression (the lookers, T7 r1 p1, 2026-12-11): I Bet I Can's rules were cut at the foot of its narrow face in the
   // deck drawer and in Nan's take-out row: no size the shell draws holds them there.
   it("draws a narrow face off the hand with its name and its rules behind its hover, never its rules cut", () => {
-    const markup = renderPage(PAGES.get("fence")!);
+    const markup = renderPage(richOf(PAGES.get("fence")!), 1440, 900, OPENED);
     const row = markup.split('data-zone="remove"')[1]!;
     const deck = page("fence").run.deck;
     const hovers = [...row.matchAll(/<span[^>]*data-rules-hover=""[^>]*>/g)].map((m) => m[0]);
@@ -1000,11 +1017,14 @@ describe("the pages between fights", () => {
     broke.run.gold = 0;
     const markup = renderPage(broke);
     const parts = shopParts(modelOf(obsOf(broke)));
-    const n = parts.cards.filter((c) => !c.sold).length;
+    // Her own shelf's cards too (LN538).
+    const n = [...parts.cards, ...parts.own].filter((c) => !c.sold).length;
     expect(n).toBeGreaterThan(0);
     // A trophy he cannot afford says why too (the first-timer, T7 r2, 2026-12-11).
     const t = parts.trophies.filter((x) => !x.sold).length;
-    expect([...markup.matchAll(/data-not-now=""/g)].length).toBe(n + t);
+    // And her take-out offer, out of reach (LN539).
+    expect(markup).toContain('data-take-out="short"');
+    expect([...markup.matchAll(/data-not-now=""/g)].length).toBe(n + t + 1);
     // The shell's tooltip carries its line as an attribute too (ATTR.tipLine, harness HU-c), between the two.
     for (const x of parts.trophies.filter((y) => !y.sold)) expect(markup).toMatch(new RegExp(`data-tip="${html(`${x.name}: ${x.price} prize money`).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*data-not-now=""`));
     const after = markup.split('data-not-now=""')[1]!;
@@ -1013,8 +1033,8 @@ describe("the pages between fights", () => {
     // the pointer, and the button inside said only "Not enough prize money.": what each thing does is said there too.
     const buttons = markup.split('data-not-now=""').slice(1).map((x) => x.slice(x.indexOf("<button"), x.indexOf(">", x.indexOf("<button")) + 1));
     const lineOf = (b: string): string => html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "");
-    for (const x of parts.trophies.filter((y) => !y.sold)) expect(buttons.map(lineOf)).toContain(`Not enough prize money. ${x.text}`);
-    expect(buttons.map(lineOf).filter((l) => l === "Not enough prize money." || l === "")).toEqual([]);
+    for (const x of parts.trophies.filter((y) => !y.sold)) expect(buttons.map(lineOf)).toContain(`It costs ${x.price} prize money, and you have 0. ${x.text}`);
+    expect(buttons.map(lineOf).filter((l) => /^It costs \d+ prize money, and you have \d+\.$/.test(l) || l === "")).toEqual([]);
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     rich.run.gold = 999;
     expect(renderPage(rich)).not.toContain('data-not-now=""');
@@ -1071,24 +1091,106 @@ describe("the pages between fights", () => {
     expect(parts.plain.map((l) => l.action.t)).toEqual(["skipCard"]);
   });
 
-  it("gives every legal action of the shop a control: its cards, its trophies, each card she would take out, and leaving", () => {
+  it("gives every legal action of the shop a control: its cards, her own shelf's, its trophies, each card she would take out, and leaving", () => {
     const m = modelOf(page("fence"));
     const parts = shopParts(m);
     expect(parts.trophies.length).toBeGreaterThan(0);
-    each([...parts.cards.map((c) => c.k), ...parts.trophies.map((t) => t.k), ...parts.remove.map((r) => r.k)], parts.plain, m);
+    each([...parts.cards.map((c) => c.k), ...parts.own.map((c) => c.k), ...parts.trophies.map((t) => t.k), ...parts.remove.map((r) => r.k)], parts.plain, m);
     expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveFence"]);
     if (parts.removal !== null) expect(parts.remove.length).toBe(m.obs!.run.deck.length);
+  });
+
+  // LN538 (2026-12-19; the owner: a shop's cards "a wider and different selection worth paying for"): beside the five a
+  // fight could offer, her own shelf of two cards only she sells, under its caption, each bought by its own control.
+  it("lays Nan's own shelf under its caption: two cards no fight offers, each with its price and its control", () => {
+    const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+    rich.run.gold = 999;
+    const o = obsOf(rich);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    const parts = shopParts(modelOf(o));
+    expect(parts.own.map((c) => c.card.card)).toEqual((o.screen.secondShelf ?? []).map((c) => c.card.card));
+    expect(parts.own.length).toBe(2);
+    const fights = new Set(rewardCards(game).map((c) => c.id as string));
+    for (const c of parts.own) {
+      expect(fights.has(c.card.card as string), c.card.name).toBe(false);
+      expect(c.k, c.card.name).not.toBeNull();
+    }
+    const markup = renderPage(rich);
+    expect(markup).toContain(`data-own-caption=""`);
+    expect(markup).toContain(`>${html(OWN_SHELF.title)}<`);
+    const row = markup.split('data-zone="own"')[1]!.split("data-zone=")[0]!;
+    for (const c of parts.own) {
+      expect(row, c.card.name).toContain(`data-action-key="${c.k as string}"`);
+      expect(row, c.card.name).toContain(`<span>${c.price}</span>`);
+    }
+    // Every ware stands inside the window at the grid's smallest, the deck row under them.
+    for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(renderPage(rich, w, h), `${w} by ${h}`).toContain('data-zone="own"');
+  });
+
+  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one of the five at half price, marked so on the
+  // page, its full price struck out before its price, and said so in the words its control carries.
+  it("marks the one card of her five at half price, its full price struck out, and no other", () => {
+    const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+    rich.run.gold = 999;
+    const o = obsOf(rich);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    const listed = gameAt(o).content.economy.cardPrice as Readonly<Record<string, number>>;
+    const half = o.screen.cards.filter((c) => c.price < listed[c.card.rarity]!);
+    expect(half.length).toBe(1);
+    expect(half[0]!.price).toBe(Math.floor(listed[half[0]!.card.rarity]! / 2));
+    const parts = shopParts(modelOf(o));
+    expect(parts.cards.filter((c) => c.full !== undefined).map((c) => [c.card.card, c.full])).toEqual([[half[0]!.card.card, listed[half[0]!.card.rarity]]]);
+    expect(parts.own.filter((c) => c.full !== undefined)).toEqual([]);
+    const markup = renderPage(rich);
+    expect([...markup.matchAll(/data-half-price=""/g)].length).toBe(1);
+    expect(markup).toContain(`>${HALF_PRICE}<`);
+    expect([...markup.matchAll(/<s data-full-price=""[^>]*>(\d+)<\/s>/g)].map((m) => Number(m[1]))).toEqual([listed[half[0]!.card.rarity]]);
+    // What a reader takes from it: the struck price is drawn for the eye alone.
+    const text = html2text(markup.replace(/<s [^>]*aria-hidden="true"[^>]*>\d+<\/s>/g, "").replace(/<[^>]+>/g, ""));
+    expect(text).toContain(`, half price, for ${half[0]!.price}, not ${listed[half[0]!.card.rarity]}`);
+    // Bought, it is an empty space marked sold, and nothing on the page is at half price.
+    const sold = JSON.parse(JSON.stringify(rich)) as GameState;
+    if (sold.screen.screen !== "fence") throw new Error("not the shop");
+    const slot = sold.screen.stock.cards.find((c) => c.offer.card === half[0]!.card.card)!;
+    slot.sold = true;
+    expect(renderPage(sold)).not.toContain("data-half-price");
+  });
+
+  // LN538, LN541 (2026-12-19; Spire's shop holds three relics): three trophies, each drawn with its price whether or not
+  // he can pay it; one out of reach says what it costs and what he has, and one in reach is his to buy.
+  it("lays three trophies, each with its price, one out of reach saying what it costs and what he has", () => {
+    const fence = PAGES.get("fence")!;
+    const o = obsOf(fence);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    expect(o.screen.relics.length).toBe(3);
+    const prices = o.screen.relics.map((r) => r.price).sort((a, b) => a - b);
+    // A purse between the cheapest trophy and the dearest: some in reach, some not.
+    const gold = prices[0]!;
+    const at = JSON.parse(JSON.stringify(fence)) as GameState & { run: { gold: number } };
+    at.run.gold = gold;
+    const parts = shopParts(modelOf(obsOf(at)));
+    const markup = renderPage(at);
+    const text = html2text(markup.replace(/<[^>]+>/g, ""));
+    for (const t of parts.trophies) {
+      expect(text, t.name).toContain(`${t.name}, for ${t.price}`);
+      if (t.price <= gold) expect(t.k, t.name).not.toBeNull();
+      else {
+        expect(t.k, t.name).toBeNull();
+        expect(markup, t.name).toContain(`data-tip-line="${html(`It costs ${t.price} prize money, and you have ${gold}. ${t.text}`)}"`);
+      }
+    }
+    if (prices[2]! === gold) return;
+    expect(parts.trophies.some((t) => t.k === null)).toBe(true);
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): each card of the deck in Nan's hatch was the button that took
   // it out, so one click to look at a card deleted it.
   it("takes a card of the deck out only once it is picked, or dragged onto the take-out control; no single click does", () => {
-    const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
-    rich.run.gold = 999;
+    const rich = richOf(PAGES.get("fence")!);
     const m = modelOf(obsOf(rich));
     const parts = shopParts(m);
     expect(parts.removal).not.toBeNull();
-    const markup = renderPage(rich);
+    const markup = renderPage(rich, 1440, 900, OPENED);
     const removals = new Set(parts.remove.flatMap((r) => (r.k === null ? [] : [r.k as string])));
     expect(removals.size).toBeGreaterThan(0);
     // No control on the page sends a removal before a card is picked: the take-out control waits, empty.
@@ -1099,12 +1201,76 @@ describe("the pages between fights", () => {
     expect([...markup.matchAll(/data-control="pick-out:(\d+)"/g)].map((x) => Number(x[1])).sort((a, b) => a - b)).toEqual(parts.remove.map((r) => r.uid).sort((a, b) => a - b));
     for (const r of parts.remove) expect(takeOutKey(parts.remove, r.uid)).toBe(r.k);
     expect(takeOutKey(parts.remove, null)).toBeNull();
-    // A removal's gesture is a drag of its card onto the take-out control, never a click on the card (gestures.tsx).
+    // A removal's gesture opens the deck by Nan's offer, picks its card, then presses the take-out control, which then
+    // carries its key (gestures.tsx); never a single click on the card.
     for (const l of m.legal.filter((x) => x.action.t === "removeCard")) {
-      const g = gestures(l, m.obs!);
-      expect(g.kind).toBe("drag");
-      if (g.kind === "drag") expect(g.to).toBe(`[data-drop="${TAKE_OUT}"]`);
+      const uid = (l.action as { card: number }).card;
+      expect(gestures(l, m.obs!)).toEqual({ kind: "click", at: `[data-action-key="${l.key as string}"]`, via: [`[data-control="${CONTROL.takeOutOpen}"]`, `[data-control="pick-out:${uid}"]`] });
     }
+  });
+
+  // LN539 (2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to back
+  // out)"). Regression: his whole deck was laid out under Nan's shelves at every visit, its first click a pick for her
+  // take-out, with no way to look at the shop without it.
+  it("draws his deck at Nan's hatch only once her take-out offer is pressed, and Back or Escape shuts it with nothing taken", () => {
+    const rich = richOf(PAGES.get("fence")!);
+    const parts = shopParts(modelOf(obsOf(rich)));
+    const rest = renderPage(rich);
+    expect(rest).not.toContain('data-zone="remove"');
+    expect(rest).not.toContain('data-control="pick-out:');
+    expect(rest).not.toContain('data-region="removal"');
+    // The offer stands with the wares, its price apart from its words, and opens the deck.
+    expect(rest).toContain('data-take-out="open"');
+    const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(rest)?.[0] ?? "";
+    expect(offer).not.toBe("");
+    expect(offer).not.toContain("disabled");
+    expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999, false).line);
+    const open = renderPage(rich, 1440, 900, OPENED);
+    expect(open).toContain('data-region="removal"');
+    expect([...open.matchAll(/data-control="pick-out:(\d+)"/g)].length).toBe(parts.remove.length);
+    expect(open).toContain(`data-control="${CONTROL.takeOutBack}"`);
+    // Her page stands under it, out of reach of a click or a key, until it shuts.
+    expect(open).toMatch(/<div[^>]*inert=""[^>]*aria-hidden="true"/);
+    // Back, and Escape, shut it: his deck as it was, his prize money as it was, the offer there to open again.
+    for (const shut of [{ kind: "local", msg: SHUT_TAKE_OUT }, { kind: "cancel" }] as const) {
+      const store = storeOf(rich);
+      store.send(OPENED[0]!);
+      store.send(shut);
+      const after = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
+      expect(after, shut.kind).not.toContain('data-region="removal"');
+      expect(after, shut.kind).toContain('data-take-out="open"');
+      expect(after, shut.kind).not.toMatch(/<div[^>]*inert=""/);
+    }
+    // A shut deck spends nothing: no step was taken, his deck and prize money as they were.
+    const store = storeOf(rich);
+    const was = store.getSnapshot();
+    store.send(OPENED[0]!);
+    expect((store.getSnapshot().model as Model).removing).toBe(true);
+    store.send({ kind: "cancel" });
+    const now = store.getSnapshot();
+    expect((now.model as Model).removing).toBe(false);
+    expect(now.shell.revision).toBe(was.shell.revision);
+    expect(store.obs()!.run.gold).toBe(999);
+    expect(store.obs()!.run.deck.length).toBe(parts.remove.length);
+  });
+
+  // LN539: her offer says why it cannot be opened, and once used, which card went.
+  it("says on Nan's take-out offer why it is shut, out of reach or with nothing she takes, and once used which card went", () => {
+    const fence = PAGES.get("fence")!;
+    const o = obsOf(fence);
+    if (o.screen.view !== "fence") throw new Error("not the shop");
+    const price = o.screen.removalPrice;
+    const broke = { ...fence, run: { ...fence.run, gold: price - 1 } };
+    const parts = shopParts(modelOf(obsOf(broke)));
+    expect(takeOutOffer(obsOf(broke).screen as typeof o.screen, parts, price - 1)).toBe("short");
+    const shortPage = renderPage(broke, 1440, 900, OPENED);
+    expect(shortPage).toContain('data-take-out="short"');
+    // Pressed while out of reach, nothing opens.
+    expect(shortPage).not.toContain('data-region="removal"');
+    expect(/<button[^>]*data-control="take-out-open"[^>]*>/.exec(shortPage)?.[0]).toMatch(/\sdisabled=""/);
+    expect(takeOutOfferTip("short", price, price - 1, false).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
+    expect(takeOutOffer(o.screen, { remove: parts.remove.map((r) => ({ ...r, k: null })) }, 999)).toBe("none");
+    expect(takeOutOfferTip("none", price, 999, false).line).toMatch(/^Nan keeps every card of your deck in/);
   });
 
   // LN169 (1), LN185 (2) (ask T7-keep-answer, answered: core `CardCommon.kept`): Nan never takes out the last Put Up
@@ -1130,7 +1296,7 @@ describe("the pages between fights", () => {
     expect(keptWhy({ card: kindId("hello") }, null, true)).toMatch(/frighten the whole room\.$/);
     // While she takes nothing (the take-out not affordable), nothing is greyed as kept.
     expect(keptWhy({ card: kindId("duck") }, null, false)).toBeNull();
-    const markup = renderPage(rich);
+    const markup = renderPage(rich, 1440, 900, OPENED);
     const row = markup.split('data-zone="remove"')[1]!;
     expect([...row.matchAll(/data-kept=""/g)].length).toBe(kept.length);
     const tips = [...row.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-kept=""/g)].map((x) => [html2text(x[1]!), html2text(x[2]!)] as const);
@@ -1154,6 +1320,17 @@ describe("the pages between fights", () => {
     expect(takeOutTip(null, price, true).line).toMatch(/so your visit ends\.$/);
     expect(removalEnds(o.screen, price + cheapest)).toBe(false);
     expect(renderPage(at(price + cheapest))).not.toContain("data-removal-ends");
+    // Said on her offer at rest, and again beside the take-out once his deck is open.
+    expect(renderPage(at(price), 1440, 900, OPENED).split('data-region="removal"')[1]).toContain(`data-removal-ends="true"`);
+    // Regression (core-eco's report, de770c7ac): her own shelf was not read, so with one of its cards in reach and nothing
+    // else, the take-out said it ended the visit, and the visit went on (core's `fenceActions` sells both shelves).
+    const own = o.screen.secondShelf ?? [];
+    expect(own.length).toBeGreaterThan(0);
+    const allSold = { ...o.screen, cards: o.screen.cards.map((c) => ({ ...c, sold: true })), relics: o.screen.relics.map((r) => ({ ...r, sold: true })) };
+    const oneLeft = { ...allSold, secondShelf: own.map((c, i) => ({ ...c, sold: i > 0 })) };
+    expect(removalEnds(oneLeft, price + own[0]!.price)).toBe(false);
+    expect(removalEnds(oneLeft, price + own[0]!.price - 1)).toBe(true);
+    expect(removalEnds({ ...allSold, secondShelf: own.map((c) => ({ ...c, sold: true })) }, 999)).toBe(true);
   });
 
   it("gives every legal action of Ruth's page a control", () => {
@@ -1208,19 +1385,15 @@ describe("the pages between fights", () => {
   });
 
   // Regressions (T7 r4, 2026-12-12): the looker-screen's shelf dropped 180 px when the take-out row went; the
-  // first-timer's deck row had no word, and a buy wrapped it and moved the page up by 84 px.
-  it("stands the shop from its top, names his deck's row, and sizes that row so a buy never wraps it", () => {
+  // first-timer's deck row had no word. Since LN539 his deck is drawn only once her take-out offer is pressed, over her
+  // page, so no buy and no take-out moves her wares.
+  it("stands the shop from its top, and names his deck's row once her take-out opens it", () => {
     expect(SHOP_BODY.justifyContent).toBe("flex-start");
     const fence = PAGES.get("fence")!;
     const html0 = renderPage(fence, 1024, 768);
     expect(html0).toMatch(/data-region="fence"[^>]*justify-content:flex-start/);
-    expect(html0).toMatch(/data-deck-row=""[^>]*>Your deck</);
-    const before = shopParts(modelOf(page("fence")));
-    const buy = page("fence").legal.find((l) => l.action.t === "buyCard")!;
-    const after = obsOf((step(gameForRun(game, fence.run), fence, buy.action) as { state: GameState }).state);
-    const parts = shopParts(modelOf(after));
-    expect(parts.remove.length).toBe(before.remove.length + 1);
-    expect(shopDeckSize(parts, 972, 240)).toEqual(shopDeckSize(before, 972, 240));
+    expect(html0).not.toContain("data-deck-row");
+    expect(renderPage(richOf(fence), 1024, 768, OPENED)).toMatch(/data-deck-row=""[^>]*>Your deck</);
   });
 
   // Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's deck row takes a
@@ -1237,21 +1410,23 @@ describe("the pages between fights", () => {
   });
 
   // Regression (the looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the take-out and the deck row went, LEAVE
-  // jumped 370 px up at 1024 by 768, and nothing said a card had gone.
-  it("keeps the take-out's place once a card is out: that it is done, and the deck row at its size", () => {
-    const fence = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
-    fence.run.gold = 999;
-    const before = shopParts(modelOf(obsOf(fence)));
+  // jumped 370 px up at 1024 by 768, and nothing said a card had gone. Since LN539 her offer keeps its place and its size.
+  it("keeps the take-out's place once a card is out: that it is done, at the offer's size, and no deck to open again", () => {
+    const fence = richOf(PAGES.get("fence")!);
     const out = obsOf(fence).legal.find((l) => l.action.t === "removeCard")!;
     const after = (step(gameForRun(game, fence.run), fence, out.action) as { state: GameState }).state;
+    const boxOf = (m: string): string => /<span[^>]*data-take-out="[^"]*"[^>]*style="(width:[^;]*;height:[^;]*)/.exec(m)?.[1] ?? "none";
+    const html0 = renderPage(fence, 1024, 768);
     const html1 = renderPage(after, 1024, 768);
+    expect(html1).toContain('data-take-out="used"');
     expect(html1).toContain("data-taken-out");
-    expect(html1).toMatch(/data-deck-row=""[^>]*>Your deck</);
-    const row = html1.split('data-zone="remove"')[1]!;
-    expect([...row.matchAll(/data-rules-hover=""/g)].length).toBe(obsOf(after).run.deck.length);
-    const parts = shopParts(modelOf(obsOf(after)));
-    expect(parts.removal).toBeNull();
-    expect(shopDeckSize(parts, 972, 240, obsOf(after).run.deck.length + 1)).toEqual(shopDeckSize(before, 972, 240));
+    expect(html1).toContain(`>${takenOutWords(null)}<`);
+    expect(boxOf(html1)).toBe(boxOf(html0));
+    expect(boxOf(html1)).not.toBe("none");
+    expect(shopParts(modelOf(obsOf(after))).removal).toBeNull();
+    // Pressed once it is used, nothing opens: Nan takes one card out a visit.
+    expect(renderPage(after, 1024, 768, OPENED)).not.toContain('data-region="removal"');
+    expect(takeOutOfferTip("used", 15, 999, false, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");

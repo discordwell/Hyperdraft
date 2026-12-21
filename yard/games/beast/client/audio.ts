@@ -66,6 +66,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
+    // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
+    // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
+    // the browser fetched all seven beds (about 15 MB) before the run had played one.
+    loads: "wanted",
   };
 }
 

@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
+import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, FRAME_TAKE_OUT, REMOVING_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
 import { BOSSES_LATER, RUTH_HELD, ruthHeld } from "../acts.ts";
 import { INTRO } from "../intro.ts";
 import { seamAt, seamPictures } from "../seam.ts";
@@ -565,6 +565,12 @@ describe("the facts", () => {
     const uid = Number(aim.slice(AIM_TAG.length + 1));
     expect(fightOf("fight-aim").hand.find((h) => (h.uid as number) === uid)?.name).toBe("Surprise!");
     expect(sent([aim])).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
+    // His deck opened over Nan's hatch (LN539): a shop he can pay her take-out at, the deck opened as her offer opens it.
+    const takeOut = byId(FRAME_TAKE_OUT);
+    const shop = obsOf(FRAME_TAKE_OUT).screen;
+    expect(shop.view === "fence" && !shop.removalUsed && obsOf(FRAME_TAKE_OUT).run.gold >= shop.removalPrice).toBe(true);
+    expect(sent(takeOut.tags.filter((t) => t === REMOVING_TAG))).toEqual([{ kind: "local", msg: { t: "removing", open: true } satisfies Msg }]);
+    expect(byId("shop").tags).not.toContain(REMOVING_TAG);
   });
 
   // The endings stand by themselves too, for a run that does not reach one.

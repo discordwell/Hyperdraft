@@ -1,12 +1,12 @@
 {
   "game": "beast",
   "stop": 1,
-  "stage": "A4",
-  "commit": "2fed09d51d70387861ebcadc80741caba1d46bf4",
-  "lane": "gameplay",
-  "built": "2026-12-20T15:04:53.042Z",
+  "stage": "W1",
+  "commit": "9ff034a8de619f21794b13b5c9ba92666a99ace9",
+  "lane": "words",
+  "built": "2026-12-21T01:55:47.978Z",
   "folder": "play/beast/stop-1",
-  "bytes": 50071560,
+  "bytes": 57059321,
   "imports": [
     "art-runs/yard-beast/final/gloss"
   ]

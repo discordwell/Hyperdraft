@@ -114,9 +114,12 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 
 /**
  * What each legal play would do to the cage (2.4: the push a thing will have is on the screen before the play that
- * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it. Nothing else of the
- * step is read, so a card that draws shows nothing of what it would draw. A play that ends the fight (the room's last
- * thing locked in) leaves no cage to read, and has no preview.
+ * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it, with his Hype as
+ * the cage holds it and the Stick of Chalk's Fright still waiting. Nothing else of the step is read, so a card that
+ * draws shows nothing of what it would draw. A play that ends the fight (the room's last thing locked in) leaves no cage
+ * to read, and has no preview.
+ * Regression (LN675, the Mac's browser check of the hosted build, 2026-12-20): a card that adds Hype showed none of it,
+ * for the preview read Hype off the cage's view, which holds none until a card in the deck reads it.
  */
 export function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, PlayPreview> {
   const out: Record<string, PlayPreview> = {};
@@ -132,8 +135,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       push: cage.push,
       door: cage.door,
       block: r.state.screen.enc.player.block,
-      hype: cage.hype,
+      hype: cageStateOf(r.state)?.hype ?? null,
       noise: cage.noise,
+      chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])),
     };
