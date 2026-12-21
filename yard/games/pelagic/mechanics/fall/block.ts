@@ -5,12 +5,15 @@
 // F3's `rising` arm, carry what the guards do not stop to Maren; without it a strike that met a guard stops there. Each
 // guard deals its power back to a kin that struck it, and never to the hunter. Away then stops the first hit that
 // still reaches her this round and draws its `awayDraws`. An At glow strike does nothing while the floor is not
-// Glowing. It lowers and routes, never raises; the ink's halving is the ink's own `beforeBlock`, after this one.
+// Glowing. It lowers and routes, never raises. An ink on her side (the ink's `form` "all", "stop", "firstStops") cuts the
+// strike before any guard meets it, by the ink's pure `sideCut`; an ink on her alone halves what passes, in the ink's own
+// `beforeBlock`, after this one.
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { actionDef, computeHit, dealHit, drawCards, evalAmount, hitFactors, intentHidden, opsIn, patternOf, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
+import { sideCut } from "../ink/bill.ts";
 import { fireTriggers, sinkNow } from "./cardop.ts";
 import { foeOf } from "./data.ts";
 import { followerDies, powerOf, setAway, sizeOf } from "./floor.ts";
@@ -54,6 +57,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const foe = hit.source.enemy;
   if (hit.flags.includes("atGlow") && !s.glowing) return { pass: 0, block: true };
+  const amount = sideCut(es, hit.amount, foe);
   const ref = strikeRefOf(es, foe);
   let guards = guardsOn(es, s, ref);
   if (guards.length === 0 && hit.flags.includes("beckon")) {
@@ -64,7 +68,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   const through = hit.flags.includes("through") || (ref === "h" && s.bold > 0 && fallTuning(es.game).bold === "rising");
   // Every guard's power is read before the strike lands on any of them: they meet it together.
   const back = guards.map((g) => powerOf(es, s, g));
-  let left = hit.amount;
+  let left = amount;
   for (const g of guards) {
     if (left <= 0) break;
     const shell = keywordN(es.game, g, "shell");
@@ -83,7 +87,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   }
   // A guard deals its power back to a kin that struck it, never to the hunter (promise 10; LN141).
   if (ref !== "h") guards.forEach((_, i) => dealHit(es, FALL_SOURCE, null, { unit: "enemy", uid: foe }, back[i]!, false));
-  let pass = guards.length === 0 ? hit.amount : through ? Math.max(0, left) : 0;
+  let pass = guards.length === 0 ? amount : through ? Math.max(0, left) : 0;
   if (pass > 0 && s.away) {
     pass = 0;
     setAway(es, s, false);

@@ -10,6 +10,7 @@ export const INK_TUNING: InkTuning = {
   bill: "drawAndHealth",
   step: 2,
   first: "given",
+  form: "me",
 };
 
 /** The ink's tuning in this game: the content's `tuning.mech.ink` over the defaults. */
