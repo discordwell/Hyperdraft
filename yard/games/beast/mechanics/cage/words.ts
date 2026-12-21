@@ -198,7 +198,10 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     // The one calm, by the share of its panic each thing keeps: none on a found calm's face, half on Duck's (LN743). Not
     // "keeps": that word is the game's for what stays (page.look-alike).
     case "calm":
-      if (k === 0) return "calm the cage: everything in it falls back to its nerve";
+      // A found calm says no more than that: what it pays follows, and `panic`'s tip says what a calm does. Regression (the
+      // coordinator's look, 2026-12-21): with "everything in it falls back to its nerve", Quiet on Set!+ lost its last
+      // words, its Block among them, below the hand's face.
+      if (k === 0) return "calm the cage";
       return k === 50 ? "calm the cage halfway: each thing's panic is halved, rounded down" : `calm the cage part of the way: each thing's panic falls to ${shareOf(k, "what it was")}, rounded down`;
     case "barsByCalm":
       return `put up as many bars as ${shareOf(k, "the panic calmed")}`;

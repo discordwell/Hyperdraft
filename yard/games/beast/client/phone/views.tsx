@@ -38,6 +38,7 @@ import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGr
 import type { BonusOffered } from "../views.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
+import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
@@ -745,7 +746,7 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
       style={{ ...box(props.r), touchAction: "pan-y" }}
     >
       <UiButton control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={props.picked} disabled={c.k === null} tip={tip} attrs={{ "data-card-uid": String(c.uid), ...(props.why === null ? {} : { "data-kept": "" }) }} onClick={props.pick} style={{ position: "absolute", left: 0, top: 0, width: props.r.w, height: props.r.h, ...TAB, ...(props.why === null ? {} : { opacity: 0.5 }) }}>
-        <TabBody face={face} card={c.card} o={props.o} />
+        <TabBody face={face} card={c.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>
   );
@@ -754,21 +755,14 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
 /** A tab's look: a card's paper, its name over its numbers. */
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null }) {
-  const nums = cardNumbers(props.o, props.card).slice(0, 3);
+/** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <span aria-hidden="true" style={{ display: "flex", gap: 6, fontSize: 11, lineHeight: 1 }}>
-        {nums.map((x, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Glyph name={x.glyph} size={11} />
-            {x.n}
-          </span>
-        ))}
-      </span>
+      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -838,7 +832,7 @@ function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly ca
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} Click it to see it made better.` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
-      <TabBody face={props.face} card={props.card} o={props.o} />
+      <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
     </UiButton>
   );
 }
@@ -872,7 +866,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
           ×{props.n}
