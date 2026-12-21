@@ -191,7 +191,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       </div>
       {noted && (
         <div style={{ ...box(notesR), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexWrap: "wrap", gap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
-          <RestedNote heal={m.rest?.heal ?? null} style={{ fontSize: 13, padding: "0 8px" }} />
+          <RestedNote heal={m.rest} style={{ fontSize: 13, padding: "0 8px" }} />
           <ForfeitNote landed={b.landed} style={{ fontSize: 13, padding: "0 8px" }} />
         </div>
       )}

@@ -221,12 +221,19 @@ describe("the front gate", () => {
     expect(HARD.slice(0, 2).every((c) => two.run.flags.includes(LOOSE[c]!))).toBe(true);
   });
 
-  it("is come to from the Rest row by way of the room by the gatehouse, its scene shown over the fight", () => {
+  // LN676 (2026-12-20): the plan is shown before each room, its one way on pressed (content/map.ts `waits`), so the
+  // room by the gatehouse's scene stands over the plan and the gate is the one stop it offers.
+  it("is come to from the Rest row by way of the room by the gatehouse, its scene shown over the plan before it", () => {
     const rows = game.content.map!.rows;
     const rest = onStop(atAct(packRun({ seed: 6, difficulty: "regular", variant: null }), 3, 1), rows - 1);
     const slept = stepBy(rest, (a) => a.t === "offDuty" && a.what === "rest").state;
-    expect(encOf(slept).caseId).toBe(BOSSES_LATER.cases.gate);
+    expect(slept.screen.screen).toBe("board");
     expect(slept.run.map!.scenes).toEqual(["a3-room"]);
+    const ways = engine.legal(engine.observe(slept)).map((l) => l.action as Action);
+    const last = slept.run.map!.stops.find((x) => x.kind === LAST_STOP)!.id;
+    expect(ways.filter((a) => a.t === "travel").map((a) => (a.t === "travel" ? a.stop : ""))).toEqual([last]);
+    const gate = stepBy(slept, (a) => a.t === "travel").state;
+    expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
   });
 
   it("won ends the run, with Day One's pictures", () => {

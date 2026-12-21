@@ -23,3 +23,4 @@
 - Gate in the lane on facts of d75b0d10f: 26 pass, 7 fail: clipping (Handplant 1-2 px, T7-name-fit-scale), phone-fits, phone-press-size, phone-no-hover-only, art.screens (read stale in lane), words-at-rest and cold-read-list (advisory).
 - Closed asks T7-park-place and T2-client-pins. Filed T7-covered-words, T7-rarity-phone, T7-drag-refit-thing, T7-explain-walk-time.
 - Cold read running (442 lines, 120 a run, three readers).
+- Cold read: 120 of 442 lines asked (bound), 321 left; list saved to run/results/T7/r5/p0/integrator-cold-read-list.txt; readers' answers checkpointed ("integrator cold read"). Report written. Late notes re-read: 239 rows, none added.

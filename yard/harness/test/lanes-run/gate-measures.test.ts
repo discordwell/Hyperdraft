@@ -10,7 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { gateSpecOf, jobHaltOf, jobPastBudget } from "../../cmd/advance.ts";
+import { gateSpecOf, jobPastBudget } from "../../cmd/advance.ts";
+import { jobHaltOf } from "../../run/job-start.ts";
 import { measuresOf } from "../../cmd/status.ts";
 import { waitForJob } from "../../cmd/wait.ts";
 import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";

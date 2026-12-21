@@ -128,8 +128,7 @@
     "wiki.rule-word": "gate",
     "wiki.term-figures": "gate",
     "wiki.term-makers": "gate",
-    "wiki.term-unused": "gate",
-    "run.stage-end": "gate"
+    "wiki.term-unused": "gate"
   },
   "holds": {
     "page.credits-shown": false,
@@ -139,8 +138,7 @@
     "wiki.rule-word": false,
     "wiki.term-figures": false,
     "wiki.term-makers": false,
-    "wiki.term-unused": false,
-    "run.stage-end": true
+    "wiki.term-unused": false
   },
   "verdicts": [
     {
@@ -308,35 +306,8 @@
       },
       "faults": [],
       "evidence": "36 terms read against every card at every tier, trophy, foe, status, rule and term line; each is said"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "79036ad0c5292e06",
-        "contentHash": "d70b9a739a223127",
-        "commit": "e93a0b159334",
-        "load": 4.78
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL story check tests (23.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (47.6 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (112.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL art check tests (293.4 s): Test Files 1 failed | 6 passed (7); Tests 79 passed | 20 skipped (99) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/W1.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

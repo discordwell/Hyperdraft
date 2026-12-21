@@ -1,435 +1,850 @@
-// Everybody Back In's terms (the YARD kit's design 2.1; packages/wiki/src/registry.ts): every word a player reads that
-// names a rule (each status and mark on a thing, each of the cage's counts, the words the cards say their rules in, the
-// plan's rooms), each with its popout (`short`), its page (how it works, with its numbers, one rule a sentence, each
-// naming its subject), the rules it rests on, and the cards, trophies and foes that make it and read it.
+// The Beast's terms (packages/wiki/src/registry.ts): the one list its wiki's glossary and pages, the shell's keywords
+// and popouts, and the ask box read. Each term is a word the game's cards, trophies, foes or rules say with one meaning.
 //
-// Every number is read from the game's data (the cage's and the dare's tuning, the statuses' notes, the economy, a
-// cell's pay), never typed. Makers and readers come from the cards' words to the cage (`CARD_ROLES`, each of the
-// cage's words read once), core's own ops (packages/wiki/src/roles.ts), the trophies the cage reads by their keys
-// (`TROPHY_ROLES`) and the things' own cage data: `wiki.term-figures` holds the numbers to the words of what each term
-// rests on, and `wiki.term-makers` holds the makers to the engine's fights. A maker the probe of the engine never reaches
-// is in `reading.unseen` with why, and each such entry is played on the real engine by test/wiki-unseen.test.ts.
-//
-// The client marks every term in every sentence it draws (client/index.tsx `words.terms`); the names of the game's
-// things are read first (`names`), so "Steel Bars" or "The Quiet Thing" is a name and never a term's word.
+// - `short` is the popout, `page` the mechanic's page, a line each, in the rules' own words. Every number is read from
+//   the game's tuning (`cageTuning`, `dareTuning`), and the rules a term names state it (`wiki.term-figures`).
+// - `makes` and `reads` come from the pack's data through `reading`: what each word a card says to the cage or the
+//   dare makes and reads (`CARD_WORDS`, one row for every word, so a new word states its terms), and what each trophy
+//   does (`TROPHY_TERMS`). `wiki.term-makers` holds them to the engine's fights.
+// - A status's page says how a player comes by it in the lines `makerLines` writes from the reading.
 
-import type { CardDef, Effect, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
-import { statusTableOf, wordsOf } from "../../../packages/core/src/index.ts";
-import { statusNote } from "../../../packages/protocol/src/index.ts";
+import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
+import { topTier } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
-import { statusRow, thingNames } from "../../../packages/wiki/src/registry.ts";
-import type { RoleOf, RoleReading, Unseen } from "../../../packages/wiki/src/roles.ts";
+import { thingNames } from "../../../packages/wiki/src/registry.ts";
+import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
-import { STARSTRUCK_BPS } from "../content/statuses.ts";
-import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
-import { cellPay } from "../mechanics/cage/value.ts";
+import { trophyId } from "../content/keys.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
-import type { CageCardEv, ThingData } from "../mechanics/types.ts";
-import { POWER_EVS } from "../mechanics/types.ts";
+import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
 
 const GAME = "beast";
+
+/** Every term's id, so the reading and the rows name one list. A status's term has its status's id. */
+export const T = {
+  fright: "fright",
+  nerve: "nerve",
+  panic: "panic",
+  push: "push",
+  bars: "bars",
+  cage: "cage",
+  door: "door",
+  cell: "cell",
+  hold: "hold-the-door",
+  burst: "burst",
+  calm: "calm",
+  loud: "loud",
+  quiet: "quiet",
+  loose: "loose",
+  hiding: "hiding",
+  intent: "intent",
+  cls: "class",
+  head: "head",
+  hype: "hype",
+  noise: "big-noise",
+  spooked: "spooked",
+  jittery: "jittery",
+  camera: "on-camera",
+  creeped: "creeped-out",
+  guest: "special-guest",
+  used: "used-up",
+  dare: "dare",
+  forfeit: "forfeit",
+  prize: "prize",
+  money: "prize-money",
+  block: "block",
+  cornered: "cornered",
+  starstruck: "starstruck",
+  counted: "grit",
+  rest: "rest",
+  read: "read",
+  shop: "shop",
+} as const;
+type TermId = (typeof T)[keyof typeof T];
+
+// ---- the reading: what makes and reads each term, from the pack's data ------------------------------------------------
+
+/**
+ * What a word a card says to the cage makes and reads, by the word (mechanics/types.ts says what each does): `makes` in
+ * the card's own play, `later` what a power makes later in the fight (at a turn's start, a door, a run-in), `clears`
+ * what the word takes off again before the card is done (Mic Drop calms the cage after its noise), and for a status,
+ * whom it is given to and how.
+ */
+type Says = {
+  readonly makes?: readonly TermId[];
+  readonly later?: readonly TermId[];
+  readonly clears?: readonly TermId[];
+  readonly reads?: readonly TermId[];
+  readonly on?: Side;
+  readonly ways?: readonly Way[];
+};
+
+/** Fright on a thing: past its nerve it is panic (cage.panic). A thing it brings to its nerve runs in as the card ends, and pushes (`RUN_IN`). */
+const SCARE: Says = { makes: [T.fright, T.panic] };
+const BARS: Says = { makes: [T.bars] };
+const HYPE: Says = { makes: [T.hype] };
+const CREEP: Says = { makes: [T.creeped] };
+const NONE: Says = {};
+const scare = (...reads: TermId[]): Says => ({ ...SCARE, reads });
+
+/** Each word a card says to the cage. The record holds every word: one added to the cage must say its terms here. */
+export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
+  aimed: NONE,
+  scare: SCARE,
+  spook: { makes: [T.spooked] },
+  star: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
+  prize: NONE,
+  scareByHype: scare(T.hype),
+  scareByPush: scare(T.push),
+  scareByStatuses: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  doubleFright: scare(T.fright),
+  // Its Loud number: every word but `loud` itself is read before it (cardRoles reads n).
+  loud: NONE,
+  scareLoose: SCARE,
+  bars: BARS,
+  hype: HYPE,
+  draw: NONE,
+  calm: { reads: [T.panic] },
+  prizeAll: NONE,
+  scaffold: { later: [T.bars], reads: [T.bars] },
+  echo: { later: [T.fright] },
+  wild: { later: [T.hype] },
+  amp: NONE,
+  megaphone: { later: [T.fright], reads: [T.hype] },
+  louder: NONE,
+  barsByHype: { makes: [T.bars], reads: [T.hype] },
+  reveal: scare(T.hype),
+  cooldown: { makes: [T.block], reads: [T.hype] },
+  doubleHype: { makes: [T.hype], reads: [T.hype] },
+  hypeByPanic: { makes: [T.hype], reads: [T.panic] },
+  scareByNoise: scare(T.noise),
+  barsByNoise: { makes: [T.bars], reads: [T.noise] },
+  double: { makes: [T.bars], reads: [T.bars] },
+  rattle: scare(T.bars),
+  behind: { makes: [T.block], reads: [T.bars] },
+  drawByBars: { reads: [T.bars] },
+  drawByHype: { reads: [T.hype] },
+  barsByPush: { makes: [T.bars], reads: [T.push] },
+  drawByHeads: { reads: [T.guest] },
+  barsByClasses: BARS,
+  drawByDrawn: NONE,
+  // The thing runs in now, at its nerve: no panic.
+  runNow: { makes: [T.fright, T.push] },
+  shutNow: NONE,
+  lockOne: { reads: [T.push] },
+  dared: NONE,
+  // The pool's words (mechanics/types.ts POOL_WORDS), by family.
+  jitter: { makes: [T.jittery] },
+  jitterLoose: { makes: [T.jittery] },
+  starLoose: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
+  scareByStar: scare(T.starstruck),
+  unstar: { reads: [T.starstruck] },
+  scareByEscapes: scare(T.cornered),
+  uncorner: { reads: [T.cornered] },
+  uncount: { reads: [T.counted] },
+  unbonus: { reads: [T.cornered, T.counted] },
+  spookLoose: { makes: [T.spooked] },
+  findAll: NONE,
+  weld: NONE,
+  hushNext: NONE,
+  drawMore: NONE,
+  barsByHundreds: BARS,
+  // A thing On Camera gives Hype to each card whose Fright or Loud reaches it, the card's own Loud first.
+  onCamera: { makes: [T.camera, T.hype] },
+  onCameraLoose: { makes: [T.camera, T.hype] },
+  stream: { later: [T.hype], reads: [T.camera] },
+  hypeByNoise: { makes: [T.hype], reads: [T.noise] },
+  hypeBlock: { later: [T.block], reads: [T.hype] },
+  // Each card that gives Hype is louder by it, the card's own Hype after it too.
+  hypeLoud: { makes: [T.noise] },
+  premiere: scare(T.hype),
+  blockByHype: { makes: [T.block], reads: [T.hype] },
+  mosh: scare(T.panic),
+  aimByNoise: scare(T.noise),
+  stack: { later: [T.bars] },
+  loudUp: NONE,
+  calmAfter: { clears: [T.panic], reads: [T.panic] },
+  creep: CREEP,
+  creepLoose: CREEP,
+  creepOthers: CREEP,
+  doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
+  haunt: { later: [T.creeped] },
+  // The stack lands as Fright now, and then the thing has none.
+  tickNow: { ...scare(T.creeped), clears: [T.creeped] },
+  scareByCreep: scare(T.creeped),
+  creepByFright: { makes: [T.creeped], reads: [T.fright] },
+  blockByCreep: { makes: [T.block], reads: [T.creeped] },
+  copyCreep: { makes: [T.creeped], reads: [T.creeped] },
+  contagion: { later: [T.creeped], reads: [T.creeped] },
+  creepOnDoor: { later: [T.creeped] },
+  doubleTick: { later: [T.fright], reads: [T.creeped] },
+  creepLooseByNoise: { makes: [T.creeped], reads: [T.noise] },
+  barsOnOwnRun: { makes: [T.bars], reads: [T.push] },
+  guest: { makes: [T.guest] },
+  blockByHeads: { makes: [T.block], reads: [T.guest] },
+  hypeByHeads: { makes: [T.hype], reads: [T.guest] },
+  barsByHeads: { makes: [T.bars], reads: [T.guest] },
+  barsOnRun: { later: [T.bars], reads: [T.push] },
+  scareByHeads: scare(T.guest),
+  scareClass: SCARE,
+  passOn: scare(T.fright),
+  runAll: { makes: [T.fright, T.push] },
+  spareTurn: NONE,
+  cheapHold: NONE,
+  releaseOne: { reads: [T.push] },
+  blockToBars: { makes: [T.bars], reads: [T.block] },
+  aimRattle: scare(T.bars),
+  barsUp: NONE,
+  holdNow: { reads: [T.bars, T.push] },
+  scareByUsed: scare(T.used),
+  barsByUsed: { makes: [T.bars], reads: [T.used] },
+  hypeByUsed: { makes: [T.hype], reads: [T.used] },
+  scareLooseByUsed: scare(T.used),
+  giveAll: { makes: [T.used] },
+  giveaway: { later: [T.fright], reads: [T.used] },
+};
+
 const cage = cageTuning(game);
 const dare = dareTuning(game);
-const economy = game.content.economy;
-/** The cards more Reading Glasses has Read make better (its passive on the economy's `studyUpgrades`). */
-const glasses = game.content.relics["beast_reading_glasses" as keyof typeof game.content.relics]?.passives.statics.flatMap((x) => (x.mod === "economy" && x.field === "studyUpgrades" ? [x.delta] : []))[0] ?? 0;
 
-/** A share in basis points as a person says it. */
-function share(bps: number): string {
-  const said: Readonly<Record<number, string>> = { 2500: "a quarter", 3333: "a third", 5000: "half", 7500: "three quarters", 10000: "all" };
-  return said[bps] ?? `${bps / 100} percent`;
+/** Core's ops that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
+
+/** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */
+type When = "play" | "after a choice" | "later";
+
+/** What a card makes at a tier, and when; and what it reads. */
+function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<TermId, When>; readonly reads: readonly TermId[] } {
+  const made = new Map<TermId, When>();
+  const reads: TermId[] = [];
+  if (def.type === "junk") return { made, reads };
+  const face = tier > 0 ? def.upgraded : def.base;
+  const asks = face.effect.some((o) => CHOICES.has((o as { readonly op: string }).op));
+  const end: When = asks ? "after a choice" : "play";
+  const rank: Readonly<Record<When, number>> = { play: 0, "after a choice": 1, later: 2 };
+  const make = (term: TermId, when: When) => {
+    const was = made.get(term);
+    if (was === undefined || rank[when] < rank[was]) made.set(term, when);
+  };
+  let now: When = "play";
+  const cleared: TermId[] = [];
+  for (const o of face.effect) {
+    const op = o as { readonly op: string; readonly id?: string; readonly ev?: string; readonly n?: number };
+    if (CHOICES.has(op.op)) now = "after a choice";
+    if (op.op === "block") make(T.block, now);
+    if (op.op === "exhaustFromHand") make(T.used, "after a choice");
+    if (op.op !== "mech") continue;
+    if (op.id === "dare" && op.ev === "bet") {
+      // A dare card opens a dare, and reads those open for its forfeit (dare.step).
+      make(T.dare, now);
+      reads.push(T.dare);
+    }
+    if (op.id !== "cage" || op.ev === undefined) continue;
+    const says = CARD_WORDS[op.ev as CageCardEv];
+    if (says === undefined) throw new Error(`${def.name} says the word ${op.ev} to the cage, which CARD_WORDS has no row for`);
+    for (const t of says.makes ?? []) make(t, now);
+    for (const t of says.later ?? []) make(t, "later");
+    reads.push(...(says.reads ?? []));
+    cleared.push(...(says.clears ?? []));
+    // Its Loud lands on everything not shut in, in the cage or out (cage.loud); of the big noise's size, it adds to it.
+    if (op.ev === "loud" && (op.n ?? 0) > 0) for (const t of [...SCARE.makes!, ...((op.n ?? 0) >= cage.bigLoud ? [T.noise] : [])]) make(t, now);
+  }
+  // A thing a card brings to its nerve runs into the cage as the card ends, and pushes there (cage.run-in).
+  if (made.has(T.fright) && made.get(T.fright) !== "later") make(T.push, end);
+  // A card used up goes as its act ends.
+  if ((face.keywords ?? []).includes("exhaust")) make(T.used, end);
+  for (const t of cleared) made.delete(t);
+  return { made, reads };
 }
 
-// ---- what each of the cage's words does to the terms ------------------------------------------------------------------
-
-/** A term a word makes, and a term it reads, as lists: `[makes, reads]`. */
-type Says = readonly [makes: readonly string[], reads: readonly string[]];
-
-/** Fright on what a card frightens: it fills the nerve, runs a thing in (its push) and past the nerve is panic. */
-const FRIGHT = ["fright", "panic", "push"] as const;
-
-/**
- * Every word a card says to the cage (mechanics/types.ts `CageCardEv`), and what it makes and reads, as its rule does it
- * (mechanics/cage/rules.ts and ops/<family>.ts). A word a test or a new card adds and this table lacks is a type error.
- */
-const CARD_ROLES: Readonly<Record<CageCardEv, Says>> = {
-  // The probe's words.
-  aimed: [[], ["hiding"]],
-  scare: [FRIGHT, []],
-  spook: [["spooked"], []],
-  star: [["starstruck"], []],
-  prize: [["prize"], []],
-  scareByHype: [FRIGHT, ["hype"]],
-  scareByPush: [FRIGHT, ["push"]],
-  scareByStatuses: [FRIGHT, ["cornered", "spooked", "starstruck", "prize", "jittery", "on-camera", "creeped-out", "special-guest"]],
-  doubleFright: [FRIGHT, ["fright"]],
-  loud: [[], []],
-  scareLoose: [FRIGHT, ["loose"]],
-  bars: [["bar"], []],
-  hype: [["hype"], []],
-  draw: [[], []],
-  calm: [[], ["panic"]],
-  prizeAll: [["prize"], ["loose"]],
-  scaffold: [["bar"], ["bar", "door"]],
-  echo: [FRIGHT, ["nerve"]],
-  wild: [["hype"], ["door", "head"]],
-  amp: [[], ["loud"]],
-  megaphone: [FRIGHT, ["hype"]],
-  louder: [[], ["loud"]],
-  barsByHype: [["bar"], ["hype"]],
-  reveal: [FRIGHT, ["hype"]],
-  cooldown: [["block"], ["hype"]],
-  doubleHype: [["hype"], ["hype"]],
-  hypeByPanic: [["hype"], ["panic"]],
-  scareByNoise: [FRIGHT, ["big-noise"]],
-  barsByNoise: [["bar"], ["big-noise"]],
-  double: [["bar"], ["bar"]],
-  rattle: [FRIGHT, ["bar"]],
-  behind: [["block"], ["bar"]],
-  drawByBars: [[], ["bar"]],
-  drawByHype: [[], ["hype"]],
-  barsByPush: [["bar"], ["push"]],
-  drawByHeads: [[], ["head"]],
-  barsByClasses: [["bar"], ["class"]],
-  drawByDrawn: [[], []],
-  runNow: [["push"], ["nerve"]],
-  shutNow: [[], ["bar", "door"]],
-  lockOne: [[], ["push", "cell"]],
-  dared: [[], []],
-  // The pool's marks.
-  jitter: [["jittery"], []],
-  jitterLoose: [["jittery"], ["loose"]],
-  starLoose: [["starstruck"], ["loose"]],
-  scareByStar: [FRIGHT, ["starstruck"]],
-  unstar: [[], ["starstruck"]],
-  scareByEscapes: [FRIGHT, ["cornered"]],
-  uncorner: [[], ["cornered"]],
-  uncount: [[], ["grit"]],
-  unbonus: [[], ["cornered", "grit"]],
-  spookLoose: [["spooked"], ["loose"]],
-  findAll: [[], ["hiding"]],
-  weld: [[], ["bar"]],
-  hushNext: [[], ["quiet"]],
-  drawMore: [[], []],
-  barsByHundreds: [["bar"], ["cell"]],
-  // The Show.
-  // Thumbnail Face: its own Loud reaches the thing it just put On Camera, and that pays Hype.
-  onCamera: [["on-camera", "hype"], []],
-  onCameraLoose: [["on-camera"], ["loose"]],
-  stream: [["hype"], ["on-camera"]],
-  hypeByNoise: [["hype"], ["big-noise"]],
-  hypeBlock: [["block"], ["hype"]],
-  // Superfan: each card that gives Hype is Loud more by it, itself too (Loud 2 and 2 Hype: Loud 4, a big noise).
-  hypeLoud: [["big-noise"], ["hype", "loud"]],
-  premiere: [FRIGHT, ["hype"]],
-  blockByHype: [["block"], ["hype"]],
-  // The Volume.
-  mosh: [FRIGHT, ["panic"]],
-  aimByNoise: [FRIGHT, ["big-noise"]],
-  stack: [["bar"], ["loud"]],
-  loudUp: [[], ["loud"]],
-  calmAfter: [[], ["panic"]],
-  // The Dread.
-  creep: [["creeped-out"], []],
-  creepLoose: [["creeped-out"], ["loose"]],
-  creepOthers: [["creeped-out"], ["loose"]],
-  doubleCreep: [["creeped-out"], ["creeped-out"]],
-  haunt: [["creeped-out"], []],
-  tickNow: [FRIGHT, ["creeped-out"]],
-  scareByCreep: [FRIGHT, ["creeped-out"]],
-  creepByFright: [["creeped-out"], ["fright"]],
-  blockByCreep: [["block"], ["creeped-out"]],
-  copyCreep: [["creeped-out"], ["creeped-out"]],
-  contagion: [["creeped-out"], ["creeped-out"]],
-  creepOnDoor: [["creeped-out"], ["door"]],
-  doubleTick: [[], ["creeped-out"]],
-  creepLooseByNoise: [["creeped-out"], ["big-noise"]],
-  barsOnOwnRun: [["bar"], ["push"]],
-  // The Crowd.
-  guest: [["special-guest"], []],
-  blockByHeads: [["block"], ["head"]],
-  hypeByHeads: [["hype"], ["head"]],
-  barsByHeads: [["bar"], ["head"]],
-  barsOnRun: [["bar"], ["push"]],
-  scareByHeads: [FRIGHT, ["head"]],
-  scareClass: [FRIGHT, ["class"]],
-  passOn: [FRIGHT, ["fright"]],
-  runAll: [["push"], ["nerve"]],
-  // The Build.
-  spareTurn: [["bar"], ["door"]],
-  cheapHold: [[], ["door"]],
-  releaseOne: [[], ["push"]],
-  blockToBars: [["bar"], ["block"]],
-  aimRattle: [FRIGHT, ["bar"]],
-  barsUp: [["bar"], ["bar"]],
-  holdNow: [[], ["door", "bar"]],
-  // The Giveaway.
-  scareByUsed: [FRIGHT, ["used-up"]],
-  barsByUsed: [["bar"], ["used-up"]],
-  hypeByUsed: [["hype"], ["used-up"]],
-  scareLooseByUsed: [FRIGHT, ["used-up"]],
-  giveAll: [["used-up"], []],
-  giveaway: [FRIGHT, ["used-up"]],
-};
-
-/** How a word gives a status to a thing: on foes, put on from nothing or added to what it holds. */
-const STATUS_WAYS: Partial<Record<CageCardEv, readonly RoleOf[]>> = {
-  star: [{ term: "starstruck", role: "makes", on: "foes", way: "puts" }, { term: "starstruck", role: "makes", on: "foes", way: "adds" }],
-  starLoose: [{ term: "starstruck", role: "makes", on: "foes", way: "puts" }, { term: "starstruck", role: "makes", on: "foes", way: "adds" }],
-};
-
-/** The cage's words in an effect: `{ op: "mech", id: "cage", ev, n }`. */
-const cageOps = (effect: Effect): { readonly ev: CageCardEv; readonly n: number }[] =>
-  (effect as readonly { readonly op: string; readonly id?: string; readonly ev?: string; readonly n?: number }[]).filter((o) => o.op === "mech" && o.id === "cage").map((o) => ({ ev: o.ev as CageCardEv, n: o.n ?? 0 }));
-
-/** What a card's words do to the terms at a tier: its words to the cage, its Loud, its keywords and core's ops it says. */
 function cardRoles(def: CardDef, tier: number): RoleOf[] {
+  const { made, reads } = cardSays(def, tier);
+  const out: RoleOf[] = reads.map((term) => ({ term, role: "reads" }));
+  const words = wordsOfFace(def, tier);
+  for (const term of made.keys()) {
+    const status = words.find((w) => (w.makes ?? []).includes(term) && w.on !== undefined);
+    if (status === undefined) out.push({ term, role: "makes" });
+    else for (const way of status.ways ?? []) out.push({ term, role: "makes", on: status.on!, way });
+  }
+  return out;
+}
+
+/** The rows of the words a card's face says to the cage. */
+function wordsOfFace(def: CardDef, tier: number): Says[] {
   if (def.type === "junk") return [];
   const face = tier > 0 ? def.upgraded : def.base;
-  const out: RoleOf[] = [];
-  const make = (...ts: readonly string[]) => out.push(...ts.map((term) => ({ term, role: "makes" as const })));
-  const read = (...ts: readonly string[]) => out.push(...ts.map((term) => ({ term, role: "reads" as const })));
-  for (const { ev, n } of cageOps(face.effect)) {
-    const ways = STATUS_WAYS[ev];
-    const [makes, reads] = CARD_ROLES[ev];
-    if (ways !== undefined) out.push(...ways);
-    else make(...makes);
-    read(...reads);
-    // Its Loud lands on everything not shut in, in the cage too: Fright, and past a nerve panic; a big one is big noise.
-    // Mic Drop calms the cage after its noise, and what its noise runs in runs in after that calm: it leaves no panic.
-    if (ev === "loud" && n > 0) make(...FRIGHT.filter((t) => t !== "panic" || !cageOps(face.effect).some((o) => o.ev === "calmAfter")), ...(n >= cage.bigLoud ? ["big-noise"] : []));
-    // A power is used up as it is played (its words say so), and stays down for the fight.
-    if (POWER_EVS.includes(ev)) make("used-up");
-  }
-  for (const op of face.effect as readonly { readonly op: string; readonly id?: string; readonly ev?: string }[]) {
-    // You may use up a card from your hand (core `exhaustFromHand`).
-    if (op.op === "exhaustFromHand") make("used-up");
-    // A dare card's bet (mechanics/dare): one more dare open.
-    if (op.op === "mech" && op.id === "dare" && op.ev === "bet") make("dare");
-  }
-  // A card that says Used up is out once played (core `exhaust`): one more card used up this fight.
-  if (face.keywords.includes("exhaust")) make("used-up");
-  // Lights Flicker gives Creeped Out and cashes all of it in at once: it leaves none.
-  if (cageOps(face.effect).some((o) => o.ev === "tickNow")) return out.filter((r) => !(r.term === "creeped-out" && r.role === "makes"));
-  return out;
+  return face.effect.flatMap((o) => {
+    const op = o as { readonly op: string; readonly id?: string; readonly ev?: string };
+    return op.op === "mech" && op.id === "cage" && op.ev !== undefined ? [CARD_WORDS[op.ev as CageCardEv]] : [];
+  });
 }
 
-/** What each trophy the cage reads by its key does to the terms, as its words say it (content/relics.ts; mechanics/cage/trophies.ts). */
-const TROPHY_ROLES: Readonly<Record<string, Says>> = {
-  beast_indoor: [[], ["loud"]],
-  beast_bullhorn: [[...FRIGHT, "big-noise"], ["loud"]],
-  beast_earplugs: [[], ["loud", "cage"]],
-  beast_padlock: [["bar"], ["bar", "door"]],
-  beast_spare_key: [[], ["door"]],
-  beast_padded: [["fright"], ["nerve"]],
-  beast_chalk: [FRIGHT, ["door", "head"]],
-  beast_popper: [[], ["loud"]],
-  beast_biscuit: [["hype"], []],
-  beast_ring_light: [["hype"], ["door"]],
-  beast_confetti: [[], ["hype"]],
-  beast_pleaser: [["hype"], ["dare"]],
-  beast_stunt_mat: [[], ["dare", "forfeit"]],
-  beast_double: [["prize-money"], ["dare"]],
-  beast_mixed_bag: [["prize-money"], ["cell", "class"]],
-  beast_boombox: [["big-noise"], []],
-  beast_creepy_doll: [["creeped-out"], []],
-  beast_bedtime: [["creeped-out"], ["creeped-out"]],
-  beast_glow_stick: [["creeped-out"], []],
-  beast_clicker: [["block"], []],
-  beast_toolbox: [["bar"], []],
-  beast_hard_hat: [["block"], ["door"]],
-  beast_poker_chip: [["bar"], ["dare"]],
-  beast_gift_bag: [["block"], ["used-up"]],
-  beast_donation_box: [["prize-money"], ["used-up"]],
-  beast_night_vision: [[], ["hiding"]],
-  beast_whistle: [["bar"], ["loud"]],
-  beast_laugh_track: [["hype"], ["panic"]],
-  beast_catch_release: [["hype"], []],
-  beast_foam_finger: [["hype"], []],
-  beast_velvet_rope: [[], ["special-guest", "push"]],
-  beast_name_tags: [["special-guest"], []],
-  beast_folding_chairs: [["bar"], ["door", "head"]],
-  // A cut takes fewer bars, so more stand: the engine reads it as bars made.
-  beast_gaffer: [["bar"], ["bar"]],
-  beast_tally_wall: [["block"], ["cell"]],
-  beast_prop_box: [FRIGHT, ["cornered", "spooked", "starstruck", "prize", "jittery", "on-camera", "creeped-out", "special-guest"]],
-  beast_teleprompter: [[], ["hype"]],
-  beast_studio_audience: [["hype"], ["cell", "head"]],
-  beast_echo_chamber: [["big-noise"], ["big-noise"]],
-  beast_night_light: [[], ["creeped-out", "panic"]],
-  beast_blackout: [FRIGHT, ["creeped-out", "spooked"]],
-  beast_collector_shelf: [[], ["special-guest", "head"]],
-  beast_prize_wheel: [[], ["used-up"]],
-  beast_turnstile: [[], ["door"]],
-  beast_reading_glasses: [[], ["rest"]],
-  beast_second_camera: [FRIGHT, ["hype"]],
-  beast_seekers_lamp: [["push"], ["jittery"]],
-  beast_clown_car: [[], ["push", "door"]],
-  beast_commentary: [FRIGHT, ["hype"]],
-  beast_late_checkout: [["block"], ["door"]],
-  beast_prize_budget: [[], ["prize", "forfeit"]],
-  // Its Creeped Out past one nerve moves to another thing (no more Fright in all); its price pushes harder in the cage.
-  beast_found_footage: [["push"], ["creeped-out"]],
-  beast_clearance: [[], ["used-up"]],
-  beast_feedback_loop: [[...FRIGHT, "big-noise"], ["big-noise"]],
-  beast_must_go: [["used-up"], ["used-up"]],
+/** What each trophy makes and reads (mechanics/cage/trophies.ts and content/relics.ts act each), by its key. */
+export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
+  indoor: NONE,
+  bullhorn: { makes: [T.fright, T.panic, T.noise] },
+  earplugs: NONE,
+  padlock: BARS,
+  spare_key: NONE,
+  // A burst lets things out at three quarters of their nerve, not half: more Fright.
+  padded: { makes: [T.fright] },
+  chalk: { makes: [T.fright] },
+  popper: NONE,
+  biscuit: HYPE,
+  ring_light: HYPE,
+  confetti: { reads: [T.hype] },
+  pleaser: HYPE,
+  stunt_mat: NONE,
+  double: NONE,
+  mixed_bag: NONE,
+  boombox: { makes: [T.noise] },
+  creepy_doll: CREEP,
+  bedtime: CREEP,
+  glow_stick: CREEP,
+  clicker: { makes: [T.block] },
+  toolbox: BARS,
+  hard_hat: { makes: [T.block] },
+  poker_chip: BARS,
+  gift_bag: { makes: [T.block], reads: [T.used] },
+  donation_box: { reads: [T.used] },
+  snack_bag: NONE,
+  clipboard: NONE,
+  night_vision: NONE,
+  whistle: BARS,
+  laugh_track: { makes: [T.hype], reads: [T.panic] },
+  catch_release: HYPE,
+  foam_finger: HYPE,
+  velvet_rope: { reads: [T.guest] },
+  name_tags: { makes: [T.guest] },
+  folding_chairs: BARS,
+  // A thing's cut takes half the bars it would: more stay up.
+  gaffer: BARS,
+  tally_wall: { makes: [T.block] },
+  prop_box: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  sticky_note: NONE,
+  teleprompter: { reads: [T.hype] },
+  studio_audience: HYPE,
+  echo_chamber: { makes: [T.noise], reads: [T.noise] },
+  night_light: { reads: [T.creeped] },
+  blackout: scare(T.creeped, T.spooked),
+  collector_shelf: { reads: [T.guest] },
+  prize_wheel: { reads: [T.used] },
+  turnstile: NONE,
+  reading_glasses: NONE,
+  // Its price: every card you aim is Loud 1 more.
+  second_camera: { makes: [T.fright, T.panic, T.push], reads: [T.hype] },
+  // Its price: a thing you aimed a card at this fight pushes 2 more in the cage.
+  seekers_lamp: { makes: [T.fright, T.push], reads: [T.jittery] },
+  clown_car: { reads: [T.push] },
+  commentary: NONE,
+  late_checkout: { makes: [T.block] },
+  prize_budget: NONE,
+  found_footage: { makes: [T.creeped, T.push], reads: [T.creeped] },
+  clearance: { reads: [T.used] },
+  feedback_loop: { makes: [T.noise], reads: [T.noise] },
+  must_go: { makes: [T.used] },
 };
 
+/** A trophy's key from its id (content/keys.ts `trophyId`: the pack's prefix and the key). */
+const trophyKey = (def: Pick<RelicDef, "id">): TrophyKey => def.id.replace(/^beast_/, "") as TrophyKey;
+
 function trophyRoles(def: RelicDef): RoleOf[] {
-  const [makes, reads] = TROPHY_ROLES[def.id as string] ?? [[], []];
-  return [...makes.map((term) => ({ term, role: "makes" as const })), ...reads.map((term) => ({ term, role: "reads" as const }))];
+  const says = TROPHY_TERMS[trophyKey(def)];
+  if (says === undefined) throw new Error(`${def.name} has no row in TROPHY_TERMS`);
+  return [...(says.makes ?? []).map((term) => ({ term, role: "makes" as const })), ...(says.reads ?? []).map((term) => ({ term, role: "reads" as const }))];
 }
 
-/** What a thing's own cage data does to the terms: a hider hides; a thing that counts gains its count by its own moves; a cut reads the bars. */
-function foeRoles(def: EnemyDef): RoleOf[] {
-  const data = (def.mech as Readonly<Record<string, unknown>> | undefined)?.["cage"] as ThingData | undefined;
-  const out: RoleOf[] = [];
-  if (data?.hides === true) out.push({ term: "hiding", role: "makes" });
-  if ((data?.counts ?? 0) > 0) out.push({ term: "grit", role: "makes", on: "foes", way: "puts" });
-  for (const a of def.pattern.actions)
-    for (const op of cageOps(a.effect)) {
-      if (op.ev === ("cut" as CageCardEv)) out.push({ term: "bar", role: "reads" });
-      if (op.ev === ("forget" as CageCardEv)) out.push({ term: "fright", role: "reads" }, { term: "hiding", role: "makes" });
-    }
+// ---- what the probe of the engine never reaches (`RoleReading.unseen`) ------------------------------------------------
+
+/** Why the engine's probe never sees a card make a term it makes only after a choice, or only later as a power. */
+const WHEN_WHY: Readonly<Record<Exclude<When, "play">, string>> = {
+  "after a choice": "it makes it only once the choice it asks is made (a card put back or used up from the hand, the pile looked at), and the probe reads a card's play up to that choice",
+  later: "it is a power that makes it later in the fight (at a turn's start, a door or a run-in), and the probe reads the card's own play alone",
+};
+
+/**
+ * Makers whose moment the probe never reaches, read by hand against the engine: a card's Fright that is only its Loud 1
+ * makes panic only on what is already in the cage, which no probe state holds; and each trophy whose moment the six
+ * replayed fights, played with the starting deck, never meet before the trophy parts them from the plain fight.
+ */
+const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; readonly why: string }[] = [
+  ...(["prize", "across_hall"] as const).map((k) => ({
+    ref: { kind: "card" as const, id: kindId(k) },
+    terms: [T.panic],
+    why: "its one Fright is its Loud 1, which makes panic only on what is already in the cage; it is aimed, so it is played only while a thing is loose, and the one probe state with anything in the cage has nothing loose",
+  })),
+  {
+    ref: { kind: "card", id: kindId("final_round") },
+    terms: [T.fright, T.panic, T.push, T.block],
+    why: "it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read",
+  },
+  {
+    ref: { kind: "card", id: kindId("warehouse") },
+    terms: [T.noise],
+    why: "it uses up the hand before its noise lands, the reader of the big noise the probe holds there with it, and the big noise counts only while a card in the hand reads it",
+  },
+  {
+    ref: { kind: "trophy", id: trophyId("chalk") },
+    terms: [T.fright],
+    why: "its Fright lands with the card after a door, and the door already sets that Fright waiting, which parts the replayed fight from the plain one, after which the probe reads no more of it",
+  },
+  ...(
+    [
+      ["bullhorn", [T.fright, T.panic, T.noise], "a card of Loud 3 or more is played"],
+      ["whistle", [T.bars], "a card of Loud 3 or more is played"],
+      ["echo_chamber", [T.noise], "a turn ends with a big noise to carry"],
+      ["feedback_loop", [T.noise], "a turn ends with a big noise to carry"],
+      ["prop_box", [T.fright, T.panic], "a card is aimed at a thing holding a status or a mark"],
+      ["seekers_lamp", [T.fright], "a card is aimed at a Jittery thing"],
+      ["blackout", [T.fright, T.panic], "Creeped Out lands on a Spooked thing"],
+      ["bedtime", [T.creeped], "a card gives a thing Creeped Out"],
+      ["found_footage", [T.creeped, T.push], "Creeped Out lands past a thing's nerve, or a Creeped Out thing is in the cage"],
+      ["poker_chip", [T.bars], "a dare is taken"],
+      ["pleaser", [T.hype], "a dare is taken"],
+      ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
+      ["must_go", [T.used], "a card is used up"],
+      ["gift_bag", [T.block], "a card is used up"],
+      ["tally_wall", [T.block], "a fight starts with a cell A Hundred Days shut"],
+      ["late_checkout", [T.block], "a door is held"],
+    ] as const
+  ).map(([k, terms, moment]) => ({ ref: { kind: "trophy" as const, id: trophyId(k) }, terms, why: `it acts only when ${moment}, which never happens in the fights the probe replays with it before they part from the plain fight` })),
+];
+
+/** Each card's terms made at no tier in its own play, with why the probe misses them; then the moments above. */
+function unseenOf(g: Game): Unseen[] {
+  const out: Unseen[] = [];
+  const order: readonly When[] = ["play", "after a choice", "later"];
+  for (const def of Object.values(g.content.cards)) {
+    const first = new Map<TermId, When>();
+    for (let tier = 0; tier <= topTier(g); tier++)
+      for (const [t, w] of cardSays(def, tier).made) if (!first.has(t) || order.indexOf(w) < order.indexOf(first.get(t)!)) first.set(t, w);
+    for (const [term, when] of first) if (when !== "play") out.push({ ref: { kind: "card", id: def.id }, term, why: WHEN_WHY[when] });
+  }
+  for (const m of MOMENTS) for (const term of m.terms) out.push({ ref: m.ref, term, why: m.why });
   return out;
 }
 
-/** One maker of these terms the probe never reaches, and why. */
-const unseen = (kind: "card" | "trophy", id: string, ts: readonly string[], why: string): Unseen[] => ts.map((term) => ({ ref: { kind, id: `beast_${id}` }, term, why }));
-
-/**
- * Makers the engine's probe never reaches (harness/checks/wiki/makers-probe.ts), each played on the real engine by
- * test/wiki-unseen.test.ts, which fails for an entry it has no play of.
- */
-export const UNSEEN: readonly Unseen[] = [
-  // A card that asks the player for a card first (use one up, put one back): the probe reads it while it still asks.
-  ...unseen("card", "bargain_bin", [...FRIGHT, "used-up"], "it asks which card to use up before it frightens, and the probe reads it while it asks"),
-  ...unseen("card", "triple_dog", [...FRIGHT, "used-up"], "it asks which card to put back before its noise lands, and the probe reads it while it asks"),
-  ...unseen("card", "over_shoulder", ["push"], "it asks which card to put back before its noise lands, and the probe reads it while it asks"),
-  ...unseen("card", "clear_shelves", ["block", "used-up"], "it asks which cards to use up first, and the probe reads it while it asks"),
-  ...unseen("card", "give_away", ["used-up"], "it asks which card to use up, and the probe reads it while it asks"),
-  ...unseen("card", "bury_tape", ["used-up"], "it asks which card to use up, and the probe reads it while it asks"),
-  // A card whose noise lands where the probe's fights stood no thing for it.
-  ...unseen("card", "final_round", [...FRIGHT], "its door shuts first, so its Loud 1 lands only on things loose after it: a thing one short of its nerve runs in, past it when Spooked"),
-  ...unseen("card", "final_round", ["block"], "upgraded it gains Block as it shuts the door, and the probe's fights read the door's going first"),
-  ...unseen("card", "prize", ["panic"], "its Loud 1 lands on what is in the cage, and the probe's states had the cage empty when it was played"),
-  ...unseen("card", "across_hall", ["panic"], "its Loud 1 lands on what is in the cage, and the probe's states had the cage empty when it was played"),
-  ...unseen("card", "warehouse", ["big-noise"], "it uses up the hand the probe gave it a reader in, so the big noise is read with none"),
-  // A card whose making comes on a later turn or at a door.
-  ...unseen("card", "front_row", ["block"], "its Block comes at the next turn's start, after the foes' turn the probe does not read"),
-  ...unseen("card", "nightmare_fuel", ["creeped-out"], "its Creeped Out comes when a later door shuts"),
-  // A trophy whose moment the replayed fights never met.
-  ...unseen("trophy", "bullhorn", [...FRIGHT, "big-noise"], "it acts only on a card of Loud 3 or more as printed"),
-  ...unseen("trophy", "chalk", FRIGHT, "it acts on the card after a door of two or more heads"),
-  ...unseen("trophy", "prop_box", FRIGHT, "it acts only on an aimed card at a thing with a status or mark on it"),
-  ...unseen("trophy", "blackout", FRIGHT, "it acts only on a thing both Creeped Out and Spooked"),
-  ...unseen("trophy", "commentary", FRIGHT, "its price acts only on a card that gives Hype"),
-  ...unseen("trophy", "feedback_loop", [...FRIGHT, "big-noise"], "it acts only on a card of Loud 3 or more"),
-  ...unseen("trophy", "echo_chamber", ["big-noise"], "it acts only on a big noise carried into the next turn"),
-  ...unseen("trophy", "found_footage", ["push"], "its price acts only on a Creeped Out thing in the cage"),
-  ...unseen("trophy", "poker_chip", ["bar"], "it acts only on a dare taken"),
-  ...unseen("trophy", "pleaser", ["hype"], "it acts only on a dare taken"),
-  ...unseen("trophy", "whistle", ["bar"], "it acts only on a card of Loud 3 or more"),
-  ...unseen("trophy", "gift_bag", ["block"], "it acts only on a card used up"),
-  ...unseen("trophy", "late_checkout", ["block"], "it acts only on a held door"),
-  ...unseen("trophy", "tally_wall", ["block"], "it acts only when A Hundred Days shut a cell in an earlier fight"),
-  ...unseen("trophy", "must_go", ["used-up"], "it acts on the draw after a card is used up"),
-  ...unseen("trophy", "bedtime", ["creeped-out"], "it acts only on a card that gives Creeped Out"),
-  ...unseen("trophy", "name_tags", ["special-guest"], "it acts only on a thing Everybody Back In frightens into the cage"),
-];
-
-/** What the cage's own data does to the terms, beside core's ops (packages/wiki/src/roles.ts); core's Block is its Block. */
+/** The game's reading of its own data: its cards' words, its trophies, core's Block op as the term Block, and what the probe never reaches. */
 export const reading: RoleReading = {
-  block: "block",
+  block: T.block,
   card: (def, tier) => cardRoles(def, tier),
   trophy: (def) => trophyRoles(def),
-  foe: (def) => foeRoles(def),
-  unseen: UNSEEN,
+  unseen: unseenOf(game),
 };
 
 const roles = rolesOf(game, reading);
+const of = (id: TermId): { readonly makes: Ref[]; readonly reads: Ref[] } => ({ makes: roles.makes(id), reads: roles.reads(id) });
 
-// ---- the terms --------------------------------------------------------------------------------------------------------
-
-/** A term: its popout, its page (the popout first), its forms and rules, its makers and readers from the reading, and the rules that make it. */
-function term(id: string, name: string, kind: GameTerm["kind"], forms: readonly string[], short: string, more: readonly string[], rules: readonly string[], ruleMakers: readonly string[] = []): GameTerm {
-  const makes: Ref[] = [...roles.makes(id), ...ruleMakers.map((r) => ({ kind: "rule" as const, id: r }))];
-  return { id, name, kind, forms, short, page: [short, ...more], rules, makes, reads: roles.reads(id) };
-}
-
-const nameOf = (r: Ref): string =>
-  (r.kind === "card" ? game.content.cards[r.id as keyof typeof game.content.cards]?.name : r.kind === "trophy" ? game.content.relics[r.id as keyof typeof game.content.relics]?.name : r.kind === "foe" ? game.content.enemies[r.id as keyof typeof game.content.enemies]?.name : r.id) ?? r.id;
-const say = (r: Ref): string => (r.kind === "card" ? `play ${nameOf(r)}` : r.kind === "trophy" ? `hold ${nameOf(r)}` : nameOf(r));
+/** A card or trophy by its name, as a maker line says it: "play Selfie", "hold Ring Light". */
+const say = (r: Ref): string => (r.kind === "card" ? `play ${game.content.cards[r.id as keyof typeof game.content.cards]?.name ?? r.id}` : r.kind === "trophy" ? `hold ${game.content.relics[r.id as keyof typeof game.content.relics]?.name ?? r.id}` : (game.content.enemies[r.id as keyof typeof game.content.enemies]?.name ?? r.id));
 const THING = { one: "thing", many: "things" } as const;
+const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id), say, THING);
 
-/** A status's term: its note as the game says it, with the forms and the rules, and how a player comes by it (roles.ts `makerLines`) unless `own` says it in the page's own words. */
-function status(id: string, forms: readonly string[], more: readonly string[], rules: readonly string[], ruleMakers: readonly string[] = [], own = false): GameTerm {
-  const d = statusTableOf(game).find((x) => x.id === id)!;
-  const row = statusRow(d, statusNote(d, wordsOf(game)));
-  return term(row.id, row.name, "status", forms, row.short, [...more, ...(own ? [] : makerLines(d.name, roles.made(row.id), say, THING))], rules, ruleMakers);
-}
+/**
+ * The cards whose words count how much Starstruck a thing holds (the cage's `scareByStar`: frighten it N for each), read
+ * from their faces, so its page says what more of it does (W1 r2, looker-rules F15: the page said how to add more, and
+ * not that more makes its hits no softer).
+ */
+const starCounters = Object.values(game.content.cards)
+  .filter((def) => def.type !== "junk" && [def.base, def.upgraded].some((f) => f.effect.some((o) => (o as { readonly op: string; readonly ev?: string }).op === "mech" && (o as { readonly ev?: string }).ev === "scareByStar")))
+  .map((def) => def.name);
+const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** A mark the cage keeps on a thing: its page, then how a player gives it (roles.ts `makerLines`, from its makers). */
-function mark(id: string, name: string, forms: readonly string[], short: string, more: readonly string[], rules: readonly string[]): GameTerm {
-  const by = roles.made(id).filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy").map((m) => nameOf(m.ref));
-  const line = by.length === 0 ? [] : [`${and(by)} ${by.length === 1 ? "gives" : "give"} ${name === "prize" ? "a prize" : name}.`];
-  return term(id, name, "keyword", forms, short, [...more, ...line], rules);
-}
+type Row = Omit<GameTerm, "makes" | "reads">;
+const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
 
-/** "a, b and c". */
-const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const doorPrice = cage.doorPrice;
 
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   terms: [
-    // ---- the statuses on a thing (content/statuses.ts) ----
-    status("cornered", ["Cornered"], ["A burst lets everything in the cage out, and each thing it lets out is Cornered once more.", "A Cornered thing stays Cornered until it is shut in."], ["cage.cornered", "cage.short"], ["cage.short"]),
-    status("starstruck", ["Starstruck"], ["Starstruck stacks, but a Starstruck thing's hits are softer by the same share at any number."], []),
-    // Every act's boss counts (content/enemies.ts `counts`), and SCP-3125's name would read as a figure to the figures'
-    // check, so the page says who in its own words.
-    status("grit", ["Counted", "(?<=(?:its|thing's|the) )count"], ["A thing that counts raises its count after each of its moves, a move a prize takes too.", "A Counted thing's hits each land harder by its count.", "The boss of each act gains Counted by its own moves."], ["cage.count"], ["cage.count"], true),
-    // ---- the marks the cage keeps on a thing ----
-    mark("spooked", "Spooked", ["Spooked"], "Every Loud number lands on it once more for each Spooked.", ["A Spooked thing takes each card's Loud once more for each Spooked it holds, in the cage or out.", "A Spooked thing stays Spooked until it is shut in."], ["cage.loud"]),
-    mark("prize", "prize", ["prizes?"], "It loses its next move.", ["A thing holding a prize loses its next move."], ["cage.their-turn"]),
-    term("hiding", "Hiding", "keyword", ["Hiding", "hid(?:es?|ing|er)"], "Its intent stays hidden until you aim a card at it.", ["A hiding thing shows its intent from the moment a card is aimed at it.", "A card's Loud alone does not find a hiding thing.", "Night-Vision Camera shows the intent of every thing that hides."], ["cage.hider"]),
-    mark("jittery", "Jittery", ["Jittery"], "Each card you aim at it frightens it more, by its Jittery.", ["Each card you aim at a Jittery thing frightens it 1 more for each Jittery, as Peekaboo says.", "The Seeker's Lamp counts each Jittery 3 times.", "A Jittery thing keeps its Jittery until it is shut in."], []),
-    mark("on-camera", "On Camera", ["On Camera"], "Each card that frightens it gives you Hype, by its On Camera.", ["Each card whose Fright or Loud reaches an On Camera thing gives you 1 Hype for each On Camera on it, as Thumbnail Face says.", "An On Camera thing pays once a card, however much of the card reaches it.", "An On Camera thing keeps its On Camera until it is shut in."], []),
-    mark("creeped-out", "Creeped Out", ["Creeped Out"], "With your first card each turn, it takes its Creeped Out as Fright.", ["A Creeped Out thing takes Fright equal to its Creeped Out when you play your first card each turn.", "A Creeped Out thing keeps its Creeped Out until it is shut in or a card cashes it in.", "A burst halves the Creeped Out on each thing it lets out, rounded down."], ["cage.short"]),
-    mark("special-guest", "Special Guest", ["Special Guests?"], "In the cage it counts as more heads, by its Special Guest.", ["A Special Guest counts 1 more head in the cage, as Plus One says.", "Collector's Shelf makes each Special Guest count as two more heads, not one.", "A Special Guest's heads count at its door, in its cell's pay and in a dare."], ["cage.win"]),
-    // ---- a thing and the cage ----
-    term("frighten", "Frighten", "keyword", ["[Ff]righten(?:s|ed)?"], "Gives a thing that much Fright.", ["To frighten a thing, play a card that says Frighten, or any Loud card.", "Selfie frightens a thing 4: it gives that thing 4 Fright.", "A thing runs into the cage the moment its Fright reaches its nerve."], ["cage.nerve", "cage.run-in"]),
-    term("fright", "Fright", "keyword", ["Fright"], "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage.", ["A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.", "Fright past a thing's nerve is panic.", "Fright falls only when the cage is calmed or bursts, or when a card lets a thing out."], ["cage.nerve", "cage.panic", "cage.run-in"]),
-    term("nerve", "nerve", "keyword", ["nerve"], "How much Fright a thing takes before it runs into the cage.", ["A thing's nerve is the bar under it, and its Fright fills that bar.", "Nothing is killed: a thing whose Fright reaches its nerve runs into the cage."], ["cage.nerve"]),
-    term("panic", "panic", "keyword", ["panic"], "Fright past a thing's nerve. In the cage, each point of panic pushes the bars 1 harder.", ["To make a thing panic, frighten it past its nerve.", "In the cage, every point of panic adds 1 to the push.", "Calming the cage takes all its panic off."], ["cage.panic"]),
-    // "Calm the cage: ..." opens Duck's sentence, and "Calming the cage ..." the panic rule's (beast-wiki verify r1).
-    term("calm", "calm", "keyword", ["[Cc]alm(?:s|ed|ing)?"], "Everything in the cage falls back to its nerve: its panic is gone.", ["Calming the cage takes off every point of panic in it.", "A calmed thing stays in the cage."], ["cage.panic"]),
-    term("push", "push", "keyword", ["push(?:es)?"], "How hard what is in the cage pushes on the bars.", ["Each thing in the cage pushes with its own push, which is shown on it.", "Each point of a thing's panic adds 1 to its push.", "The push in the cage is the push of everything in it, added up."], ["cage.push", "cage.panic"]),
-    term("bar", "bar", "keyword", ["bars?"], "What the cage holds with. The door shuts when the bars cover the push.", ["As your turn ends with something in the cage, the door shuts on it if the bars are at least the push.", "A shut door takes every bar, unless a card or a trophy says it leaves some.", `If the bars are short, you can hold the door for ${cage.doorPrice} health for each bar short.`, "If the bars are short and you do not hold the door, the cage bursts."], ["cage.door", "cage.short"]),
-    term("cage", "cage", "keyword", ["cages?", "caged"], "The open cage in the room. A thing runs into it when its Fright reaches its nerve.", ["A thing runs into the cage the moment its Fright reaches its nerve.", "No card can aim at a thing in the cage.", "A card's Loud still reaches a thing in the cage, unless you hold Earplugs."], ["cage.run-in", "cage.loud"]),
-    term("door", "door", "keyword", ["doors?"], "The cage's door. When it shuts, everything in the cage goes into one cell.", ["To shut the door, end your turn with the bars at least the push, or play a card that shuts it now, such as Slam the Door.", "The door shuts as your turn ends when the bars are at least the push.", "Everything in the cage goes into one cell when the door shuts, out of the fight.", "A new cage stands open after the door shuts.", "An empty cage keeps its bars as your turn ends."], ["cage.door"]),
-    term("burst", "burst", "keyword", ["bursts?"], "When the bars are short and you do not hold the door, the cage bursts.", ["A burst takes down every bar.", `A burst lets everything in the cage out at ${share(cage.burstBps)} its nerve, rounded down, with no panic.`, "A thing a burst lets out is Cornered.", "The Padded Cage lets things out at three quarters of their nerve instead."], ["cage.short"]),
-    term("cell", "cell", "keyword", ["cells?"], "Where a shut door puts what was in the cage, out of the fight.", ["A shut door puts everything in the cage into one cell.", "When you win the fight, each cell pays prize money by the square of its heads.", "A big cell pays far more than the same heads in small cells."], ["cage.door", "cage.win"]),
-    term("head", "head", "keyword", ["heads?"], "A thing in the cage counts as a head.", ["A Special Guest counts as more heads.", "A cell pays prize money by its heads, and a dare counts the heads its door shuts on."], ["cage.win", "dare.bet"]),
-    term("loose", "loose", "keyword", ["loose"], "In the room: not in the cage and not shut in a cell.", ["A card you aim can go on any loose thing.", "Every loose thing acts on the things' turn."], ["cage.picks", "cage.their-turn"]),
-    term("class", "class", "keyword", ["class(?:es)?"], "How hard a thing pushes: Safe, Euclid or Keter.", ["Each thing has a class, shown by its mark.", "A Keter thing pushes hardest."], ["cage.push"]),
-    term("loud", "Loud", "keyword", ["Loud"], "When the card has done its act, everything not shut in takes this much Fright.", ["A Loud card's number lands as Fright on everything not shut in, in the cage or out, its own target too.", "Earplugs keeps your noise off what is in the cage."], ["cage.loud"]),
-    // Each sentence names its card (the ask-mend lesson: a packed "It" is misread). A line saying Quiet is no thing's
-    // was measured and did not keep the ask's model from reading Peekaboo's "Frighten it 3. Quiet." as making the thing
-    // Quiet (beast-wiki verify r2, 2026-12-20: 8 questions before and after), so the page does not say it.
-    term("quiet", "Quiet", "keyword", ["Quiet", "quiet"], "A Quiet card makes no noise: it frightens only what its words say.", ["A Quiet card has no Loud number, so nothing takes Fright from its noise."], ["cage.loud"]),
-    term("big-noise", "big noise", "keyword", ["big noise"], `The Loud of your cards of Loud ${cage.bigLoud} or more played this turn, added up.`, [`The big noise counts the Loud of each card of Loud ${cage.bigLoud} or more played this turn, as it landed.`, "The big noise is gone when the turn ends."], ["cage.big-noise"]),
-    term("hype", "Hype", "keyword", ["Hype"], "A count you build up in a fight. Cards that name it turn it into Fright, bars, Block or cards drawn.", ["To gain Hype, play a card that gives it, such as Turn It Up, or hold a trophy that does, such as The Biscuit Tin.", "Hype never falls but by a card that spends it.", `A fight starts with no Hype, unless you hold The Biscuit Tin, which starts each fight with ${cage.tin}.`, "Only the cards and trophies that name Hype read it."], ["cage.hype"]),
-    term("block", "Block", "keyword", ["Block"], "Hits take Block before health.", ["Block lasts until the start of your next turn.", "Block does not stop the health that holding the door costs."], ["cage.short"]),
-    // ---- your cards ----
-    term("used-up", "Used up", "keyword", ["[Uu]sed up", "use up"], "Once played, it's out until the fight ends.", ["To use up a card, play a card that says Used up, or a card that lets you use up cards from your hand.", "Some cards count the cards used up this fight."], []),
-    term("dare", "dare", "keyword", ["[Dd]ares?"], "A bet on your next door: it catches that many things, or more.", ["The next door that shuts judges a dare, held or not.", "A burst before that door loses the dare.", `A dare won pays ${dare.paysPerHead} prize money for each thing it bets on.`, `A dare lost costs ${dare.forfeit} health at the start of your next turn, and ${dare.step} more for each other dare still open when you took it.`], ["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step"]),
-    term("forfeit", "forfeit", "keyword", ["forfeits?"], "What a lost dare costs you: health, taken at the start of your next turn.", [`A forfeit is ${dare.forfeit} health, and ${dare.step} more for each dare still open when you took the dare.`, "Nothing forgives a forfeit."], ["dare.lost", "dare.step", "dare.cleared"]),
-    term("prize-money", "prize money", "keyword", ["prize money"], "The run's money. Cells and won dares pay it, and the Shop takes it.", ["Each cell pays prize money when you win the fight.", "A dare won pays prize money."], ["cage.win", "dare.won"]),
-    // ---- the plan's rooms the game's words name (the map's other rooms say themselves on the map) ----
-    term("rest", "Rest", "term", ["Rest"], "A Rest room: sleep and heal, or Read.", ["Sleeping in a Rest room heals a share of your health, and the room says how much before you choose.", "A Rest room lets you sleep or Read, not both."], []),
-    term("read", "Read", "term", ["(?<=\\S )Read\\b"], "The Rest room's other choice: Ruth makes some of your cards better.", [`Choosing Read makes ${economy.studyUpgrades} of your cards better, and Reading Glasses makes it ${economy.studyUpgrades + glasses}.`, "You pick each card that Read makes better."], []),
-    term("shop", "Shop", "term", ["Shop", "shop"], "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.", ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."], []),
+    row({
+      id: T.fright,
+      name: "Fright",
+      kind: "term",
+      forms: ["Fright", "frighten", "frightens", "frightened"],
+      short: "What fills a thing's nerve. The moment its Fright reaches its nerve, it runs into the cage.",
+      page: [
+        "A thing's nerve is how much Fright it takes before it runs.",
+        "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
+        "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
+        "Fright past a thing's nerve is panic.",
+        // W1 r1, looker-rules F6: two things' own moves take Fright off too (The Quiet Thing's, SCP-3125's).
+        "Fright falls when the cage is calmed or bursts, when a card lets a thing out, and when a thing's own move takes it off.",
+      ],
+      rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],
+    }),
+    row({
+      id: T.nerve,
+      name: "nerve",
+      kind: "term",
+      forms: ["nerve"],
+      short: "How much Fright a thing takes before it runs into the cage.",
+      page: ["A thing's nerve is how much Fright it takes before it runs.", "Nothing is killed: a thing whose Fright reaches its nerve runs into the cage."],
+      rules: ["cage.nerve", "cage.run-in"],
+    }),
+    row({
+      id: T.panic,
+      name: "panic",
+      kind: "term",
+      forms: ["panic"],
+      short: "Fright past a thing's nerve. In the cage every point of it pushes the bars one harder.",
+      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off."],
+      rules: ["cage.panic"],
+    }),
+    row({
+      id: T.push,
+      name: "push",
+      kind: "term",
+      forms: ["push", "pushes"],
+      short: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
+      page: [
+        "Once in the cage, a thing pushes the bars with its own push, shown on it.",
+        // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
+        "Its push is its own, whatever its class.",
+        "In the cage every point of panic pushes the bars one harder.",
+        "As your turn ends, the door shuts if the bars cover the push in the cage.",
+      ],
+      rules: ["cage.push", "cage.panic", "cage.door"],
+    }),
+    row({
+      id: T.bars,
+      name: "bars",
+      kind: "term",
+      forms: ["bars?"],
+      short: "What the cage holds with. As your turn ends, the door shuts if the bars cover the push.",
+      page: [
+        "Cards put bars up.",
+        "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it, and the cell takes every bar.",
+        "An empty cage keeps its bars.",
+        `If the bars are short, you hold the door for ${doorPrice} health for each bar short, or the cage bursts and every bar is gone.`,
+      ],
+      rules: ["cage.door", "cage.short"],
+    }),
+    row({
+      id: T.cage,
+      name: "cage",
+      kind: "term",
+      forms: ["cage"],
+      short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
+      page: [
+        "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
+        "No card can aim at a thing in the cage.",
+        "As your turn ends, the door shuts on everything in the cage, or it is held, or the cage bursts.",
+        "Nothing is in the cage during the things' turn.",
+        // W1 r1, looker-rules F17: "until it is caged" means until a door shuts on it.
+        "A thing is caged when a door shuts on it. In the open cage it is not caged yet.",
+      ],
+      rules: ["cage.run-in", "cage.door", "cage.short", "cage.their-turn"],
+    }),
+    row({
+      id: T.door,
+      name: "door",
+      kind: "term",
+      forms: ["doors?"],
+      short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
+      page: [
+        "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
+        "The cell takes every bar, and a new cage stands.",
+        "If the bars are short, you hold the door or the cage bursts.",
+      ],
+      rules: ["cage.door", "cage.short"],
+    }),
+    row({
+      id: T.cell,
+      name: "cell",
+      kind: "term",
+      forms: ["cells?"],
+      short: "Where a shut door puts what was in the cage, out of the fight. Each cell pays prize money when you win the fight.",
+      page: ["A shut door puts everything in the cage into one cell, out of the fight.", "The fight is won when the last thing is shut in.", "As it closes, each cell pays prize money by the square of its head count."],
+      rules: ["cage.door", "cage.win"],
+    }),
+    row({
+      id: T.hold,
+      name: "Hold the door",
+      kind: "term",
+      forms: ["hold the door", "holding the door", "held door"],
+      short: `If the bars are short as your turn ends, you may hold the door: you lose ${doorPrice} health for each bar short, and the door shuts.`,
+      page: [`Holding the door costs ${doorPrice} health for each bar short, which Block does not stop.`, "The door then shuts as if the bars had held.", "It is not offered when it would end the run."],
+      rules: ["cage.short"],
+    }),
+    row({
+      id: T.burst,
+      name: "burst",
+      kind: "term",
+      forms: ["bursts?"],
+      short: "If the bars are short and you let the cage burst, every bar is gone and everything in it gets out, Cornered.",
+      page: ["Every bar is gone.", "Everything in the cage gets out at half its nerve, rounded down, with no panic, and Cornered."],
+      rules: ["cage.short", "cage.cornered"],
+    }),
+    row({
+      id: T.calm,
+      name: "calm",
+      kind: "term",
+      forms: ["calm", "calms", "calmed", "calming"],
+      short: "Calming the cage takes off the panic of everything in it.",
+      page: ["Calming the cage takes the panic off everything in it: each falls back to its nerve."],
+      rules: ["cage.panic"],
+    }),
+    row({
+      id: T.loud,
+      name: "Loud",
+      kind: "keyword",
+      forms: ["Loud"],
+      short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
+      page: ["When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too."],
+      rules: ["cage.loud"],
+    }),
+    row({
+      id: T.quiet,
+      name: "Quiet",
+      kind: "keyword",
+      forms: ["quiet"],
+      short: "A quiet card makes no noise: it frightens nothing but what its words say.",
+      page: ["A quiet card frightens nothing by its noise."],
+      rules: ["cage.loud"],
+    }),
+    row({
+      id: T.loose,
+      name: "loose",
+      kind: "term",
+      forms: ["loose"],
+      short: "In the room: not in the cage and not shut in a cell.",
+      page: ["A card you aim can go on any loose thing."],
+      rules: ["cage.picks"],
+    }),
+    row({
+      id: T.hiding,
+      name: "Hiding",
+      kind: "term",
+      forms: ["hiding", "hides", "hider"],
+      short: "A thing that hides keeps its intent from you until a card is aimed at it.",
+      page: ["A hider's intent shows from the moment a card is aimed at it.", "A card's Loud alone does not find it."],
+      rules: ["cage.hider"],
+    }),
+    row({
+      id: T.intent,
+      name: "intent",
+      kind: "term",
+      forms: ["intents?"],
+      short: "What a thing will do on its next move, shown over it.",
+      page: ["A thing's intent shows what it does on its next move.", "A hider's intent shows from the moment a card is aimed at it."],
+      rules: ["cage.hider"],
+    }),
+    row({
+      id: T.cls,
+      name: "class",
+      kind: "term",
+      forms: ["class", "classes"],
+      // W1 r1, looker-rules F5: class sets no push; only what counts classes reads it.
+      short: "A thing's class: Safe, Euclid or Keter. Only the cards and trophies that count classes read it.",
+      page: ["A thing's class is shown under it.", "Its push is its own, whatever its class.", "Only the cards and trophies that count classes read it."],
+      rules: ["cage.push"],
+    }),
+    row({
+      id: T.head,
+      name: "head",
+      kind: "term",
+      forms: ["heads?"],
+      // W1 r1, looker-rules F19: said plainly.
+      short: "Each thing a door shuts on, a cell holds or a dare bets on is a head. A Special Guest counts as more.",
+      page: ["A cell pays prize money by the square of its head count.", "A dare bets on the heads its door shuts on."],
+      rules: ["cage.win", "dare.bet"],
+    }),
+    row({
+      id: T.hype,
+      name: "Hype",
+      kind: "term",
+      forms: ["Hype"],
+      short: "A count you build up in a fight. It never falls but by a card that spends it, and only the cards and trophies that name it read it.",
+      page: ["Hype is yours.", "It never falls but by a card that spends it.", "Only the cards and trophies that name it read it."],
+      rules: ["cage.hype"],
+    }),
+    row({
+      id: T.noise,
+      name: "big noise",
+      kind: "term",
+      forms: ["big noise"],
+      short: `The Loud of every card of Loud ${cage.bigLoud} or more played this turn, as it landed, added up. It is gone when the turn ends.`,
+      page: [`The big noise is the Loud of every card of Loud ${cage.bigLoud} or more played this turn, as it landed.`, "The cards that name it read it.", "It is gone when the turn ends."],
+      rules: ["cage.big-noise"],
+    }),
+    row({
+      id: T.spooked,
+      name: "Spooked",
+      kind: "term",
+      forms: ["Spooked"],
+      short: "Every Loud number lands on it once more for each Spooked on it, until it is caged.",
+      page: ["Every Loud number lands on a Spooked thing once more for each Spooked on it, in the cage or out.", "It stays until the thing is caged."],
+      rules: [],
+    }),
+    row({
+      id: T.jittery,
+      name: "Jittery",
+      kind: "term",
+      forms: ["Jittery"],
+      short: "Each card you aim at it frightens it more, by the Jittery on it, until it is caged.",
+      page: ["Peekaboo gives a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery.", "It stays until the thing is caged."],
+      rules: [],
+    }),
+    row({
+      id: T.camera,
+      name: "On Camera",
+      kind: "term",
+      forms: ["On Camera"],
+      short: "Each card whose Fright or Loud reaches it gives you Hype, as much as the On Camera on it.",
+      page: ["Thumbnail Face puts a thing On Camera: each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it."],
+      rules: [],
+    }),
+    row({
+      id: T.creeped,
+      name: "Creeped Out",
+      kind: "term",
+      forms: ["Creeped Out"],
+      short: "With your first card each turn, the thing takes as much Fright as its Creeped Out. It stays until it is shut in or a card cashes it in.",
+      // W1 r1, looker-rules F16: a burst halves it, rounded down (mechanics/cage/ops/dread.ts), as the burst's rule halves.
+      page: ["With your first card each turn, a Creeped Out thing takes as much Fright as its Creeped Out.", "It stays until the thing is shut in or a card cashes it in.", "A burst halves it, rounded down."],
+      rules: ["cage.short"],
+    }),
+    row({
+      id: T.guest,
+      name: "Special Guest",
+      kind: "term",
+      forms: ["Special Guests?"],
+      short: "In the cage it counts as more heads, at its door, in its cell and in a dare.",
+      page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
+      rules: [],
+    }),
+    row({
+      id: T.used,
+      name: "Used up",
+      kind: "keyword",
+      forms: ["used up", "use up"],
+      short: "Once played, it is out until the fight ends.",
+      page: ["A card that is used up is out for the rest of the fight.", "A dare card is used up when played."],
+      rules: ["dare.bet"],
+    }),
+    row({
+      id: T.dare,
+      name: "Dare",
+      kind: "keyword",
+      forms: ["dares?"],
+      // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
+      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      page: [
+        "A dare card bets that the next door you shut holds a number of things or more.",
+        "The next door that shuts after you take it judges it, held or not.",
+        "A burst before its door loses it.",
+        `Won, a dare pays ${dare.paysPerHead} prize money for each thing it bets on.`,
+        "Lost, its forfeit of health lands on you at the start of the next turn.",
+        "Lost by the door that clears the room, its forfeit lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
+      ],
+      rules: ["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"],
+    }),
+    row({
+      id: T.forfeit,
+      name: "forfeit",
+      kind: "term",
+      forms: ["forfeits?"],
+      short: `What a lost dare costs: ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
+      page: [
+        `A dare's forfeit is ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
+        "It lands at the start of the next turn, or, when the door that lost the dare cleared the room, at the start of your next fight's first turn; in the run's last fight it lands at once.",
+        "Nothing forgives a forfeit.",
+      ],
+      rules: ["dare.step", "dare.lost", "dare.cleared"],
+    }),
+    row({
+      id: T.prize,
+      name: "prize",
+      kind: "term",
+      forms: ["prizes?"],
+      short: "A thing holding a prize loses its next move.",
+      page: ["A thing holding a prize loses its next move."],
+      rules: ["cage.their-turn"],
+    }),
+    row({
+      id: T.money,
+      name: "prize money",
+      kind: "term",
+      forms: ["prize money"],
+      short: "The run's money. Cells and won dares pay it, and the shop takes it.",
+      page: ["As a fight closes, each cell pays prize money by the square of its head count.", "A won dare pays it too."],
+      rules: ["cage.win", "dare.won"],
+    }),
+    row({
+      id: T.block,
+      name: "Block",
+      kind: "keyword",
+      forms: ["Block"],
+      short: "Hits take Block before health. It lasts until your next turn, and it does not stop what holding the door costs.",
+      page: ["A hit takes Block before it takes health.", "What is left of it is gone as your next turn starts.", "Holding the door costs health that Block does not stop."],
+      rules: ["cage.short"],
+    }),
+    row({
+      id: T.cornered,
+      name: "Cornered",
+      kind: "status",
+      forms: ["Cornered"],
+      short: "It got out when the cage burst. Each of its hits lands half again as hard for each time it got out, until it is caged.",
+      // W1 r1, looker-rules F14: the number beside Cornered on the screen is what it adds to the thing's next hit.
+      page: ["A burst lets everything in the cage out Cornered.", "A Cornered thing hits half again as hard for each time it got out of the cage, until it is caged.", "The number the screen shows beside it is how much more its next hit does.", ...madeLines("Cornered", T.cornered)],
+      rules: ["cage.cornered", "cage.short"],
+    }),
+    row({
+      id: T.starstruck,
+      name: "Starstruck",
+      kind: "status",
+      forms: ["Starstruck"],
+      short: "Its hits are a quarter softer until it is caged.",
+      page: [
+        "A Starstruck thing's hits are a quarter softer until it is caged.",
+        `However much Starstruck a thing holds, its hits are no softer than that.${starCounters.length === 0 ? "" : ` ${listedAnd(starCounters)} ${starCounters.length === 1 ? "counts" : "count"} how much it holds.`}`,
+        ...madeLines("Starstruck", T.starstruck),
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.counted,
+      name: "Counted",
+      kind: "status",
+      // W1 r1, looker-rules F7: the bare word "count" is Hype's and head's too, so only a thing's own count links here.
+      forms: ["Counted", "(?<=thing that )counts", "(?<=It )counts", "(?<=its )count"],
+      short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
+      page: ["A thing that counts raises its count after each of its moves, a move a prize takes too.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
+      rules: ["cage.count"],
+    }),
+    row({
+      id: T.rest,
+      name: "Rest",
+      kind: "term",
+      forms: ["Rest"],
+      short: "A stop on the map where you rest, or Read to make cards better.",
+      page: ["At a Rest stop you rest, or Read to make cards better."],
+      rules: [],
+    }),
+    row({
+      id: T.read,
+      name: "Read",
+      kind: "term",
+      forms: ["Read"],
+      short: "At a Rest stop, Read makes cards better in place of resting.",
+      page: ["At a Rest stop, Read makes cards better in place of resting."],
+      rules: [],
+    }),
+    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
+    row({
+      id: T.shop,
+      name: "Shop",
+      kind: "term",
+      forms: ["Shop", "shop"],
+      short: "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.",
+      page: ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
+      rules: [],
+    }),
   ],
 };

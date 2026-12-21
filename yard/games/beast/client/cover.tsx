@@ -23,6 +23,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { DiscFace } from "./dress.tsx";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
@@ -165,11 +166,7 @@ export function Cover(props: ViewProps<Shape>) {
             )}
           </div>
         </div>
-        {save.kind === "stale" && (
-          <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-            Save not loaded: {save.why}.
-          </p>
-        )}
+        {save.kind === "stale" && <SaveRefused save={save} />}
       </div>
     </div>
   );

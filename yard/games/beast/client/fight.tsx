@@ -20,6 +20,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
+import { goldText } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -54,7 +55,7 @@ import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
+import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
@@ -177,9 +178,9 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
  */
 // G2 r2 p0 (the looker-rules 1, 2026-12-17): "more the more it holds" never named the square that makes a crowd in one
 // cell pay; the line says the rule (cage run close, dare `pays`).
-// A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540); the
-// last floor's boss ends the run and pays none.
-export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${game.content.economy.gold.elite} more, and the boss of each floor but the last ${game.content.economy.gold.boss} more. A dare won pays what it names. Spend it at a shop.`;
+// A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
+// a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
+export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more. A dare won pays what it names. Spend it at a shop.`;
 export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
@@ -413,18 +414,45 @@ export function ChoicePrompt(props: { readonly choice: { readonly choice: "topde
  */
 export const RESTED_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 12px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)" };
 
+/** What a heal off a fight says (`healedWords`): its glyph, the line under it, the control's words, and its chip's. */
+export type HealWords = {
+  readonly glyph: GlyphName;
+  readonly said: string;
+  label(heal: number): string;
+  line(heal: number): string;
+  /** The heal's own words where a page draws it as a chip (the run page, a fight's note). */
+  chip(heal: number): string;
+  readonly note: string;
+  noteLine(heal: number): string;
+};
+
 /**
- * A Rest the step passed on its way to this page (slice.tsx): what it healed. The run page draws its own; a reward, a
- * shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
+ * What a heal off a fight says over the page it came to, by what healed him (slice.tsx `healedOf`), and the way on. Only
+ * the Rest room's sleep says he slept; a bonus says its name. Regression (LN674, the Mac's browser check of the hosted
+ * build, 2026-12-20): after Fetch it a blanket, a bonus taken on its room's reward page, the page said "YOU SLEPT.".
+ */
+export function healedWords(by: Healer): HealWords {
+  if (by === "rest") return { glyph: "rest", said: "You slept.", label: (n) => `You slept and healed ${n}. Go on`, line: (n) => `You slept in the Rest room and healed ${n}. Go on to what comes next.`, chip: (n) => `Slept, and healed ${n}`, note: "You slept", noteLine: (n) => `You passed a bunk room on the way and slept: +${n} health.` };
+  if (by === "acts") return { glyph: "health", said: "You healed between acts.", label: (n) => `You healed ${n} between acts. Go on`, line: (n) => `You healed ${n} between acts. Go on to what comes next.`, chip: (n) => `Healed ${n} between acts`, note: "Between acts", noteLine: (n) => `You healed ${n} between acts.` };
+  if (by === "other") return { glyph: "health", said: "You healed.", label: (n) => `You healed ${n}. Go on`, line: (n) => `You healed ${n}. Go on to what comes next.`, chip: (n) => `Healed ${n}`, note: "Healed", noteLine: (n) => `You healed ${n}.` };
+  const name = by.bonus;
+  return { glyph: "liked", said: `Bonus: ${name}`, label: (n) => `${name}: you healed ${n}. Go on`, line: (n) => `You took the bonus, ${name}, and healed ${n}. Go on to what comes next.`, chip: (n) => `${name}: healed ${n}`, note: `Bonus: ${name}`, noteLine: (n) => `You took the bonus and healed ${n}.` };
+}
+
+/**
+ * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much. The run page draws
+ * its own; a reward, a shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
  * 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on any page.
  */
-export function RestedNote(props: { readonly heal: number | null; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: "You slept", line: `You passed a bunk room on the way and slept: +${props.heal ?? 0} health.` });
+export function RestedNote(props: { readonly heal: Healed | null; readonly style?: CSSProperties }) {
+  const words = healedWords(props.heal?.by ?? "other");
+  const n = props.heal?.heal ?? 0;
+  const tip = useTip({ title: words.note, line: words.noteLine(n) });
   if (props.heal === null) return null;
   return (
-    <span {...tip} data-rested={String(props.heal)} role="img" aria-label={`Slept, and healed ${props.heal}`} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
-      <Glyph name="rest" size={26} />
-      <span>+{props.heal}</span>
+    <span {...tip} data-rested={String(n)} role="img" aria-label={words.chip(n)} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
+      <Glyph name={words.glyph} size={26} />
+      <span>+{n}</span>
     </span>
   );
 }
@@ -1630,7 +1658,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {(m.rest !== null || landed !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
-            <RestedNote heal={m.rest?.heal ?? null} />
+            <RestedNote heal={m.rest} />
             <ForfeitNote landed={landed} />
           </span>
         </div>

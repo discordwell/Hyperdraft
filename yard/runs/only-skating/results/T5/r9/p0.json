@@ -1,0 +1,3147 @@
+{
+  "shape": "play",
+  "game": "only-skating",
+  "stage": "T5",
+  "round": 9,
+  "part": 0,
+  "role": "fix",
+  "agents": [
+    {
+      "role": "fixer",
+      "name": "fix",
+      "model": "session",
+      "report": "yard/runs/only-skating/results/T5/r9/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN257",
+          "status": "not mine",
+          "how": "placed at T0, that stage's work"
+        },
+        {
+          "id": "LN258",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN259",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN260",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN261",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN262",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN263",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN264",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN265",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN266",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN267",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN268",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN269",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN270",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN271",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN272",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN273",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN274",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN281",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN282",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN283",
+          "status": "not mine",
+          "how": "placed at A4, that stage's work"
+        },
+        {
+          "id": "LN314",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN315",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN316",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN317",
+          "status": "taken",
+          "how": "read against the result: unchanged; several offers may be taken at a hub"
+        },
+        {
+          "id": "LN318",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN319",
+          "status": "taken",
+          "how": "read against the result: this round adds no choice"
+        },
+        {
+          "id": "LN320",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN321",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN322",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN323",
+          "status": "taken",
+          "how": "read: G1 and the first-time player take no blessing (ask T5-g1-blind), and the measuring player takes every card offer, 57 of 57 (ask T5-deck-commit)"
+        },
+        {
+          "id": "LN326",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN324",
+          "status": "taken",
+          "how": "read: unchanged; the census offers arm reads take-all at the gate on this build"
+        },
+        {
+          "id": "LN325",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN327",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN329",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN331",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN343",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN344",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN345",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN346",
+          "status": "taken",
+          "how": "unchanged this round: Bell-Metal Bearings rebuilt as LN663; every level reading of this round is on the built part"
+        },
+        {
+          "id": "LN347",
+          "status": "taken",
+          "how": "unchanged this round: read on the levelled build: no run without a 720 won (0 of 5); left open as kind parity"
+        },
+        {
+          "id": "LN348",
+          "status": "taken",
+          "how": "unchanged this round: Act 1's offer is a live choice now (72 of 294 offers took one); the census's offers arm reads take-all at the gate"
+        },
+        {
+          "id": "LN349",
+          "status": "taken",
+          "how": "unchanged this round: no gift-size fork stands; the codex gifts now work (finding 2) and the session's are read at the offer (finding 4, open)"
+        },
+        {
+          "id": "LN350",
+          "status": "taken",
+          "how": "unchanged this round: rides keep the line; closing in shows nothing in play because Block stops it (carried to A6)"
+        },
+        {
+          "id": "LN351",
+          "status": "taken",
+          "how": "unchanged this round: Nerve now works in the codex arm (finding 2); the bargain chunk reads each gift's share on this build"
+        },
+        {
+          "id": "LN352",
+          "status": "taken",
+          "how": "unchanged this round: the level raises every party's hits by act (content/level.ts); the parties' share of turns is the job's reading on this build"
+        },
+        {
+          "id": "LN353",
+          "status": "taken",
+          "how": "unchanged this round: no Breath in the built mechanic: nothing to mend"
+        },
+        {
+          "id": "LN358",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN361",
+          "status": "not mine",
+          "how": "placed at A1, that stage's work"
+        },
+        {
+          "id": "LN369",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN372",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN373",
+          "status": "taken",
+          "how": "unchanged this round: the weighing's fight-cost table read again on the levelled acts; Act 1 now takes at 24% of offers, Acts 2 and 3 none (open)"
+        },
+        {
+          "id": "LN391",
+          "status": "not mine",
+          "how": "placed at A3, that stage's work"
+        },
+        {
+          "id": "LN392",
+          "status": "not mine",
+          "how": "placed at A6, that stage's work"
+        },
+        {
+          "id": "LN393",
+          "status": "not mine",
+          "how": "placed at A1, that stage's work"
+        },
+        {
+          "id": "LN396",
+          "status": "not mine",
+          "how": "placed at A6, that stage's work"
+        },
+        {
+          "id": "LN397",
+          "status": "not mine",
+          "how": "placed at F3, that stage's work"
+        },
+        {
+          "id": "LN398",
+          "status": "not mine",
+          "how": "placed at A6, that stage's work"
+        },
+        {
+          "id": "LN404",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN406",
+          "status": "not mine",
+          "how": "placed at G2, that stage's work"
+        },
+        {
+          "id": "LN407",
+          "status": "not mine",
+          "how": "placed at G1, that stage's work"
+        },
+        {
+          "id": "LN410",
+          "status": "not mine",
+          "how": "placed at J2, that stage's work"
+        },
+        {
+          "id": "LN492",
+          "status": "not mine",
+          "how": "a direction to the session about machines; my sims ran on the Mac under the worker lock"
+        },
+        {
+          "id": "LN493",
+          "status": "not mine",
+          "how": "placed at G1, that stage's work"
+        },
+        {
+          "id": "LN494",
+          "status": "taken",
+          "how": "unchanged this round: the words I wrote are plain sentences with no stacked clauses (debt.feats, line.mix, the Levy, the let-go)"
+        },
+        {
+          "id": "LN505",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN506",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN495",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN496",
+          "status": "taken",
+          "how": "unchanged this round: the new rules (line.mix, debt.feats) are module rules the terms read; ask T5-landing-words for the client's line"
+        },
+        {
+          "id": "LN497",
+          "status": "taken",
+          "how": "unchanged this round: the tricks stand as built"
+        },
+        {
+          "id": "LN498",
+          "status": "taken",
+          "how": "unchanged this round: read: the Ultimate and the feats by act stand as built; debt.feats names them"
+        },
+        {
+          "id": "LN499",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN500",
+          "status": "taken",
+          "how": "unchanged this round: the ride keeps the line; free rides stay open (Block stops the closing-in hit, T3 promise)"
+        },
+        {
+          "id": "LN507",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN501",
+          "status": "taken",
+          "how": "unchanged this round: riding never loses the line; the gate fight shows a ride paid in health to keep the line off Block"
+        },
+        {
+          "id": "LN502",
+          "status": "taken",
+          "how": "unchanged this round: rides Block covers stay unpriced; the change is the mechanic rule (T3)"
+        },
+        {
+          "id": "LN503",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN508",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN504",
+          "status": "not mine",
+          "how": "placed at A3, that stage's work"
+        },
+        {
+          "id": "LN509",
+          "status": "taken",
+          "how": "unchanged this round: read: debt.feats names the Ultimate; the 720 is spin's"
+        },
+        {
+          "id": "LN510",
+          "status": "taken",
+          "how": "read: the measuring player never focuses on one kind (23 of 32 Act 2 and 3 picks off its lead kind); ask T5-deck-commit; fork signature open"
+        },
+        {
+          "id": "LN511",
+          "status": "taken",
+          "how": "read: a focused deck cannot be measured by a player that never commits; ask T5-deck-commit; fork signature open for its chunks"
+        },
+        {
+          "id": "LN512",
+          "status": "taken",
+          "how": "unchanged this round: LN663 built: one 540 with Bell-Metal Bearings is three spins, no 720"
+        },
+        {
+          "id": "LN514",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN513",
+          "status": "taken",
+          "how": "unchanged this round: LN665's additions pay every kind at the landing; spin still leads (open)"
+        },
+        {
+          "id": "LN515",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN516",
+          "status": "not mine",
+          "how": "a direction to the session about the hosted ask's model and key"
+        },
+        {
+          "id": "LN517",
+          "status": "not mine",
+          "how": "a direction to the session about driving a Codex agent for graphics"
+        },
+        {
+          "id": "LN518",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN519",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN520",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN524",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN521",
+          "status": "taken",
+          "how": "unchanged this round: read: each kind's god trick stands under `lead` (fork closed)"
+        },
+        {
+          "id": "LN522",
+          "status": "taken",
+          "how": "unchanged this round: read: god-tricks closed on `lead`, each kind keeps its own god trick"
+        },
+        {
+          "id": "LN523",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN525",
+          "status": "not mine",
+          "how": "placed at T1, that stage's work"
+        },
+        {
+          "id": "LN526",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN527",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN528",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN529",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN531",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN530",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN532",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN533",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN534",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN543",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN535",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN536",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN537",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN538",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN539",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN540",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN541",
+          "status": "taken",
+          "how": "unchanged this round: unchanged economy"
+        },
+        {
+          "id": "LN542",
+          "status": "taken",
+          "how": "unchanged this round: four starter cards added; pool depth is A3's (open)"
+        },
+        {
+          "id": "LN544",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN545",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN546",
+          "status": "taken",
+          "how": "unchanged this round: Varial and Body Varial, Nosebone and Casper now differ as dealt (finding 11)"
+        },
+        {
+          "id": "LN547",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN548",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN549",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN550",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN551",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN552",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN553",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN554",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN555",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN556",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN557",
+          "status": "taken",
+          "how": "unchanged this round: checked: players/forks.ts names a thread's work forkThread, no title in an identifier"
+        },
+        {
+          "id": "LN558",
+          "status": "taken",
+          "how": "unchanged this round: read on the levelled build: spin-led runs won 14 of 47, the rest 4 of 41 (open)"
+        },
+        {
+          "id": "LN581",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN559",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN560",
+          "status": "taken",
+          "how": "unchanged this round: read: Act 1 debts are let go 66 to 70 times in 100 runs; Acts 2 and 3 offers refused (open)"
+        },
+        {
+          "id": "LN582",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN561",
+          "status": "taken",
+          "how": "unchanged this round: a debt's Bailiff comes to every fight until paid (session)"
+        },
+        {
+          "id": "LN583",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN562",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN584",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN563",
+          "status": "taken",
+          "how": "unchanged this round: read against the result: the codex length bonus stall is the owner's fork (bargain); no rule added that pays stalling"
+        },
+        {
+          "id": "LN564",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN565",
+          "status": "taken",
+          "how": "unchanged this round: read: gifts' worth against their debt is finding 4, open"
+        },
+        {
+          "id": "LN585",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN586",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN566",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN587",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN567",
+          "status": "taken",
+          "how": "unchanged this round: read: Act 1's offer is live, Acts 2 and 3 solved as refuse (open)"
+        },
+        {
+          "id": "LN568",
+          "status": "taken",
+          "how": "unchanged this round: read: kinds not level yet (open), LN665 built as the owner's mend"
+        },
+        {
+          "id": "LN569",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN570",
+          "status": "not mine",
+          "how": "the session's reading of the owner's recorded runs, not this fix round"
+        },
+        {
+          "id": "LN571",
+          "status": "taken",
+          "how": "read: the gate soft lock is a careful player lost race (the Pay Wagon, seed 1000185: one ride paid 9 health and the hero fell 9 short); ask T5-lock-race"
+        },
+        {
+          "id": "LN572",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN588",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN573",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN589",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN574",
+          "status": "taken",
+          "how": "unchanged this round: read: the 720 is the strongest landing; feat against best other landing is the job's reading"
+        },
+        {
+          "id": "LN590",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN575",
+          "status": "taken",
+          "how": "read: the first-time player drafts blind (ask T5-g1-blind) and the measuring player takes every card and never commits to a kind (ask T5-deck-commit)"
+        },
+        {
+          "id": "LN591",
+          "status": "taken",
+          "how": "read as LN575: asks T5-g1-blind and T5-deck-commit name the players that miss the 720 deck"
+        },
+        {
+          "id": "LN576",
+          "status": "taken",
+          "how": "unchanged this round: LN665's additions give every kind a multiplier; no-720 runs still lose (open)"
+        },
+        {
+          "id": "LN577",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN578",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work; ask T5-story-seams filed for finding 16's lines"
+        },
+        {
+          "id": "LN592",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN579",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN580",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN593",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN596",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN594",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN595",
+          "status": "not mine",
+          "how": "the session's reading of the owner's play, not this fix round"
+        },
+        {
+          "id": "LN597",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN598",
+          "status": "taken",
+          "how": "unchanged this round: identities unchanged; the starter adds one card of each kind"
+        },
+        {
+          "id": "LN599",
+          "status": "taken",
+          "how": "unchanged this round: decay and a landing empty the bar by rule, and the four kinds state it (T5 r8)"
+        },
+        {
+          "id": "LN600",
+          "status": "taken",
+          "how": "unchanged this round: Grip stays a count of its own, shown beside the bar"
+        },
+        {
+          "id": "LN601",
+          "status": "taken",
+          "how": "unchanged this round: levelled: Act 3's foes at 5.5 times health and 2 times hits"
+        },
+        {
+          "id": "LN602",
+          "status": "taken",
+          "how": "unchanged this round: read: the run-policy player wins 21 of 100, losses falling late (38 in Act 2, 39 in Act 3)"
+        },
+        {
+          "id": "LN603",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN623",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN604",
+          "status": "taken",
+          "how": "unchanged this round: read: spin remains the most damage (720 landings median 92 and 192 in Acts 2 and 3)"
+        },
+        {
+          "id": "LN605",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN606",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN607",
+          "status": "taken",
+          "how": "unchanged this round: every grind card gives Block; Five-O carries Block"
+        },
+        {
+          "id": "LN608",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN609",
+          "status": "taken",
+          "how": "unchanged this round: Grip shows in few fights while Block stops the closing-in hit (carried to A6)"
+        },
+        {
+          "id": "LN610",
+          "status": "taken",
+          "how": "unchanged this round: flips save decay"
+        },
+        {
+          "id": "LN611",
+          "status": "taken",
+          "how": "unchanged this round: debt.feats names each act's feat (finding 6)"
+        },
+        {
+          "id": "LN612",
+          "status": "taken",
+          "how": "unchanged this round: two an act, eight a run"
+        },
+        {
+          "id": "LN613",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN614",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN615",
+          "status": "taken",
+          "how": "unchanged this round: the counter now shows how many more at any distance; the rule of doubles stays unsaid"
+        },
+        {
+          "id": "LN616",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN617",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN618",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN619",
+          "status": "taken",
+          "how": "unchanged this round: the closing-in numbers stand; it shows nothing in play while Block stops it (carried to A6)"
+        },
+        {
+          "id": "LN620",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN621",
+          "status": "taken",
+          "how": "unchanged this round: the Last Park is not dealt until ask T2-fourth-act"
+        },
+        {
+          "id": "LN622",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN624",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN625",
+          "status": "taken",
+          "how": "unchanged this round: read: taking a blessing in Acts 2 and 3 is never chosen; finding 4 open"
+        },
+        {
+          "id": "LN626",
+          "status": "taken",
+          "how": "unchanged this round: the placed kits stay the bargain population"
+        },
+        {
+          "id": "LN627",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN628",
+          "status": "taken",
+          "how": "unchanged this round: LN669 built (trick play), Bell-Metal for every kind (LN663); harder clears unchanged"
+        },
+        {
+          "id": "LN629",
+          "status": "not mine",
+          "how": "placed at T2, that stage's work"
+        },
+        {
+          "id": "LN630",
+          "status": "not mine",
+          "how": "placed at T6, that stage's work"
+        },
+        {
+          "id": "LN631",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN632",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN633",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN634",
+          "status": "taken",
+          "how": "unchanged this round: Act 3's closing is the run's ending until Act 4 is built (finding 16)"
+        },
+        {
+          "id": "LN635",
+          "status": "taken",
+          "how": "unchanged this round: the levelling was read on the built maps, row 0 a fork in Acts 2 and 3"
+        },
+        {
+          "id": "LN636",
+          "status": "taken",
+          "how": "unchanged this round: bargain left open as the owner's; both arms' blessings now work"
+        },
+        {
+          "id": "LN637",
+          "status": "not mine",
+          "how": "placed at T3, that stage's work"
+        },
+        {
+          "id": "LN638",
+          "status": "not mine",
+          "how": "placed at T7, that stage's work"
+        },
+        {
+          "id": "LN639",
+          "status": "not mine",
+          "how": "placed at G1, that stage's work"
+        },
+        {
+          "id": "LN640",
+          "status": "taken",
+          "how": "unchanged this round: levelled: the bare starter dies in Act 1 (17 of 50) or Act 2 (33), the reference player 21 to 36 of 100 and 80"
+        },
+        {
+          "id": "LN641",
+          "status": "taken",
+          "how": "unchanged this round: read on the levelled build: wins by lead kind and among runs with no 720 (open)"
+        },
+        {
+          "id": "LN642",
+          "status": "taken",
+          "how": "unchanged this round: read: offers taken by act 80, 0, 0 in 100 runs (open)"
+        },
+        {
+          "id": "LN643",
+          "status": "taken",
+          "how": "unchanged this round: the secret ending stays unreached in whole runs; LN659 says no fault; ask T2-fourth-act"
+        },
+        {
+          "id": "LN644",
+          "status": "taken",
+          "how": "unchanged this round: the waiters stay in signature's population; under `lead` both paid (triage's job)"
+        },
+        {
+          "id": "LN645",
+          "status": "taken",
+          "how": "unchanged this round: fork signature open until its chunks on the levelled build"
+        },
+        {
+          "id": "LN646",
+          "status": "taken",
+          "how": "unchanged this round: LN663 built; the 540 census stays in signature's population"
+        },
+        {
+          "id": "LN647",
+          "status": "taken",
+          "how": "unchanged this round: 720 landings read by act; the feat against the best other landing is the job's on this build"
+        },
+        {
+          "id": "LN648",
+          "status": "taken",
+          "how": "unchanged this round: Lean On It and the seen rule are read by the census and the job at the gate on this build"
+        },
+        {
+          "id": "LN649",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN650",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN651",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN652",
+          "status": "not mine",
+          "how": "placed at T4, that stage's work"
+        },
+        {
+          "id": "LN653",
+          "status": "taken",
+          "how": "unchanged this round: the codex arm no longer says a blessing wakes (finding 14)"
+        },
+        {
+          "id": "LN654",
+          "status": "taken",
+          "how": "unchanged this round: the starter's Ollie Flip and LN665's additions feed flip decks; flip-led runs won 4 of 32 (open, A3's)"
+        },
+        {
+          "id": "LN655",
+          "status": "taken",
+          "how": "unchanged this round: god-tricks closed on `lead` by the triage's readings"
+        },
+        {
+          "id": "LN656",
+          "status": "not mine",
+          "how": "placed at A3, that stage's work"
+        },
+        {
+          "id": "LN657",
+          "status": "taken",
+          "how": "unchanged this round: the codex Wheels now give their energy (finding 2); the session Wheels unchanged"
+        },
+        {
+          "id": "LN658",
+          "status": "not mine",
+          "how": "placed at A3, that stage's work"
+        },
+        {
+          "id": "LN659",
+          "status": "taken",
+          "how": "unchanged this round: no fault taken for an unreached secret ending"
+        },
+        {
+          "id": "LN660",
+          "status": "taken",
+          "how": "unchanged this round: four starter trick cards added; the rest is A3's pool"
+        },
+        {
+          "id": "LN661",
+          "status": "taken",
+          "how": "unchanged this round: built as given: Ollie 180, Ollie Flip, Five-O, Nose Grab for two Ollies and two Braces"
+        },
+        {
+          "id": "LN662",
+          "status": "taken",
+          "how": "unchanged this round: Bell-Metal Bearings now serves every kind (LN663); the rest is A3's"
+        },
+        {
+          "id": "LN663",
+          "status": "taken",
+          "how": "unchanged this round: built as given: the second trick of a kind in a turn puts a third"
+        },
+        {
+          "id": "LN664",
+          "status": "taken",
+          "how": "unchanged this round: the secret ending needs the 8x4 and eight blessings free and clear"
+        },
+        {
+          "id": "LN665",
+          "status": "taken",
+          "how": "unchanged this round: built as given: 0.25 a symbol, 0.5, 1, 2 for two, three, four kinds"
+        },
+        {
+          "id": "LN666",
+          "status": "taken",
+          "how": "unchanged this round: built as given: on top of spin's own figure"
+        },
+        {
+          "id": "LN669",
+          "status": "taken",
+          "how": "unchanged this round: built, measured from then on, and the page's sections amended"
+        },
+        {
+          "id": "LN749",
+          "status": "not mine",
+          "how": "placed at A6. It stands here: each kind adds to the multiplier by the owner rows LN665 and LN666, each kind keeps its own job, and the reading is ask T5-count-twice-multiplier"
+        },
+        {
+          "id": "LN750",
+          "status": "not mine",
+          "how": "placed at A6. It stands here: Dig In and Last Rail make grind Block as played and into the next turn, and the plain player never takes them (ask T5-g1-blind)"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "fights.every-fight-ends (gate): the first-time player's Pay Wagon (a1_boss, seed 1000185, fight 157) is a lost race, not a soft lock. From turn 2 the strongest player rides once to keep its line off the wagon's 16 Block, paying 9 health. After that it plays the same cards each turn as from the start, and the hero stays 9 health behind. At turn 12 she has 9 health against a 27 cannon. From the start she had 18 there and won at 6. trapOf's third rule reads the start's margin as a soft lock. The first-time player meets the boss with the bare starter because its draft is blind to every trick card.",
+          "worst": 2,
+          "ask": [
+            "T5-lock-race",
+            "T5-g1-blind"
+          ],
+          "band": "",
+          "fault": [
+            "fights.soft-lock a1_boss"
+          ],
+          "of": "gate",
+          "stage": "T5"
+        },
+        {
+          "what": "content.counts-explained (band, carried to A6 as LN750): Grip shows what it does in 23 of 140 fights. Closing in shows nothing and never costs health when taken away. Block stops the closing-in hit in the session arm, which is the mechanic's rule (T3).",
+          "worst": 2,
+          "ask": [],
+          "band": "content.counts-explained",
+          "fault": [
+            "content.count-shows-nothing mechanic line.grip",
+            "content.count-shows-nothing mechanic line.closing",
+            "content.count-says-otherwise mechanic line.closing"
+          ],
+          "of": "tuning",
+          "stage": "T5"
+        },
+        {
+          "what": "content.count-twice (band, carried to A6 as LN749): each kind (spin, grind, Hands, flip) reads as doing the line's job, because each adds to the landing's multiplier by the owner's rows LN665 and LN666.",
+          "worst": 1,
+          "ask": [
+            "T5-count-twice-multiplier"
+          ],
+          "band": "content.count-twice",
+          "fault": [
+            "content.count-twice mechanic line.spin line.line",
+            "content.count-twice mechanic line.grind line.line",
+            "content.count-twice mechanic line.hands line.line",
+            "content.count-twice mechanic line.flip line.line"
+          ],
+          "of": "gate",
+          "stage": "T5"
+        },
+        {
+          "what": "content.counts-explained (band, carried to A6 as LN750): two of grind's claims (Block as a card is played, and Block kept into the next turn) are never seen, and hanging, debts and blessings are never made. The plain player never takes Dig In, never builds Last Rail or Dead Hang, and never takes a blessing, because its run table reads none of the line's card worth.",
+          "worst": 1,
+          "ask": [
+            "T5-g1-blind"
+          ],
+          "band": "content.counts-explained",
+          "fault": [
+            "content.count-says-otherwise mechanic line.grind",
+            "content.count-unmade mechanic line.held",
+            "content.count-unmade mechanic debt.debts",
+            "content.count-unmade mechanic debt.blessings"
+          ],
+          "of": "gate",
+          "stage": "T5"
+        },
+        {
+          "what": "The measuring player prices a card offer by the card alone. It does not weigh the kind its deck leads with or how far the run has gone. It took 57 of 57 card offers in 4 Hard runs, and 23 of its 32 picks in Acts 2 and 3 were of a kind its deck did not lead with. Its decks hold every kind, so it never finds the focused deck that LN510, LN511 and LN575 ask the measures to read.",
+          "worst": 1,
+          "ask": [
+            "T5-deck-commit"
+          ],
+          "band": "",
+          "of": "tuning",
+          "stage": "T5"
+        }
+      ],
+      "left": [
+        "No file of the lane changed this round. The lab readings stand from the r8 gate (content unchanged); the gate remakes any it finds stale after the trunk's C3 search change.",
+        "T7's word asks to gameplay (T7-price-words, T7-pack-words, T7-hit-counted, T7-one-way-seen, T7-cold-words, T7-story-ids, T7-page-adds) were not taken this round; none has to close at T5.",
+        "content.pool-seen-census (advisory): the pools are too small for these offers (LN542). Pool depth is A3's.",
+        "players.growth-use (advisory): untrusted. There is no person's run of this build to read beside the player.",
+        "Fork signature stays open as `three`, and fork bargain stays open for the owner (LN636). Neither was read again.",
+        "The free rides (Block stops the closing-in hit in the session arm; LN502) are the mechanic's: T3 or the owner.",
+        "Only-skating's own run policy (players/run-policy.json) is not fitted yet. That is the pilot stage's work (A2)."
+      ],
+      "tests": [],
+      "asks": [
+        "T5-deck-commit"
+      ],
+      "decisions": [
+        {
+          "kind": "route",
+          "what": "No change to the Pay Wagon or to Act 1's level for the gate's soft lock.",
+          "alternative": "Make the wagon easier or harder, so that a near-starter deck is not at a knife's edge.",
+          "evidence": "Played turn by turn (report table): one turn-2 ride cost 9 health, and the hero fell 9 short at turn 12, with her damage each turn the same from either start. Any long race has a deck that wins by less than one weak turn costs, so a change moves the knife edge to another deck and seed. Built decks end the wagon in a few turns (72 fights, 9 turns past set-up, run/lab/boss.md).",
+          "overrule": "Tune a1_boss in yard/games/only-skating/content/level.ts or its foes."
+        },
+        {
+          "kind": "route",
+          "what": "trapOf's third rule stays the harness's to mend (ask T5-lock-race), although yard/packages/sim/** is in the lane's paths.",
+          "alternative": "Mend trapOf in yard/packages/sim/src/soft-lock.ts in this lane.",
+          "evidence": "The brief sends a wrong tool to the harness. Rule 3 is the gate's own reading for every game, so a game's fix round should not loosen it. The report's table is the evidence for the ask's test on this seed.",
+          "overrule": "Answer T5-lock-race with a change made in the gameplay lane."
+        },
+        {
+          "kind": "route",
+          "what": "The measuring player's commitment to a kind goes to the harness (ask T5-deck-commit, the class of beast's A3-deck-worth).",
+          "alternative": "Add a commitment term to the sim's run policy in this lane.",
+          "evidence": "The run policy belongs to every game, and core's Mechanic.cardWorth takes no deck. Only-skating's own table is the pilot stage's (A2) to fit. The probe: 57 of 57 offers taken, and 23 of 32 Act 2 and 3 picks off the deck's lead kind.",
+          "overrule": "Build the term in yard/packages/sim/src/run-policy.ts in a gameplay round."
+        },
+        {
+          "kind": "scope",
+          "what": "LN749 and LN750 not taken at T5.",
+          "alternative": "Retune the kinds' words or the grind count's claims now.",
+          "evidence": "Both are placed at A6. The owner's rows LN665 and LN666 make each kind add to the multiplier. Grind's claims are true of Dig In and Last Rail, and only a blind draft misses them.",
+          "overrule": "Take them in a T5 round."
+        }
+      ],
+      "shrinks": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN257",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T0, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN258",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN259",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN260",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN261",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN262",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN263",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN264",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN265",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN266",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN267",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN268",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN269",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN270",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN271",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN272",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN273",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN274",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN281",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN282",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN283",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN314",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN315",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN316",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN317",
+      "status": "taken",
+      "by": [
+        "fix: taken (read against the result: unchanged; several offers may be taken at a hub)"
+      ]
+    },
+    {
+      "id": "LN318",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN319",
+      "status": "taken",
+      "by": [
+        "fix: taken (read against the result: this round adds no choice)"
+      ]
+    },
+    {
+      "id": "LN320",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN321",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN322",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN323",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: G1 and the first-time player take no blessing (ask T5-g1-blind), and the measuring player takes every card offer, 57 of 57 (ask T5-deck-commit))"
+      ]
+    },
+    {
+      "id": "LN326",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN324",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: unchanged; the census offers arm reads take-all at the gate on this build)"
+      ]
+    },
+    {
+      "id": "LN325",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN327",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN329",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN331",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN343",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN344",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN345",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN346",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Bell-Metal Bearings rebuilt as LN663; every level reading of this round is on the built part)"
+      ]
+    },
+    {
+      "id": "LN347",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read on the levelled build: no run without a 720 won (0 of 5); left open as kind parity)"
+      ]
+    },
+    {
+      "id": "LN348",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Act 1's offer is a live choice now (72 of 294 offers took one); the census's offers arm reads take-all at the gate)"
+      ]
+    },
+    {
+      "id": "LN349",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: no gift-size fork stands; the codex gifts now work (finding 2) and the session's are read at the offer (finding 4, open))"
+      ]
+    },
+    {
+      "id": "LN350",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: rides keep the line; closing in shows nothing in play because Block stops it (carried to A6))"
+      ]
+    },
+    {
+      "id": "LN351",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Nerve now works in the codex arm (finding 2); the bargain chunk reads each gift's share on this build)"
+      ]
+    },
+    {
+      "id": "LN352",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the level raises every party's hits by act (content/level.ts); the parties' share of turns is the job's reading on this build)"
+      ]
+    },
+    {
+      "id": "LN353",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: no Breath in the built mechanic: nothing to mend)"
+      ]
+    },
+    {
+      "id": "LN358",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN361",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN369",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN372",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN373",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the weighing's fight-cost table read again on the levelled acts; Act 1 now takes at 24% of offers, Acts 2 and 3 none (open))"
+      ]
+    },
+    {
+      "id": "LN391",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN392",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN393",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN396",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN397",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at F3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN398",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN404",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN406",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN407",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN410",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at J2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN492",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (a direction to the session about machines; my sims ran on the Mac under the worker lock)"
+      ]
+    },
+    {
+      "id": "LN493",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN494",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the words I wrote are plain sentences with no stacked clauses (debt.feats, line.mix, the Levy, the let-go))"
+      ]
+    },
+    {
+      "id": "LN505",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN506",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN495",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN496",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the new rules (line.mix, debt.feats) are module rules the terms read; ask T5-landing-words for the client's line)"
+      ]
+    },
+    {
+      "id": "LN497",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the tricks stand as built)"
+      ]
+    },
+    {
+      "id": "LN498",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: the Ultimate and the feats by act stand as built; debt.feats names them)"
+      ]
+    },
+    {
+      "id": "LN499",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN500",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the ride keeps the line; free rides stay open (Block stops the closing-in hit, T3 promise))"
+      ]
+    },
+    {
+      "id": "LN507",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN501",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: riding never loses the line; the gate fight shows a ride paid in health to keep the line off Block)"
+      ]
+    },
+    {
+      "id": "LN502",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: rides Block covers stay unpriced; the change is the mechanic rule (T3))"
+      ]
+    },
+    {
+      "id": "LN503",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN508",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN504",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN509",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: debt.feats names the Ultimate; the 720 is spin's)"
+      ]
+    },
+    {
+      "id": "LN510",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: the measuring player never focuses on one kind (23 of 32 Act 2 and 3 picks off its lead kind); ask T5-deck-commit; fork signature open)"
+      ]
+    },
+    {
+      "id": "LN511",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: a focused deck cannot be measured by a player that never commits; ask T5-deck-commit; fork signature open for its chunks)"
+      ]
+    },
+    {
+      "id": "LN512",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: LN663 built: one 540 with Bell-Metal Bearings is three spins, no 720)"
+      ]
+    },
+    {
+      "id": "LN514",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN513",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: LN665's additions pay every kind at the landing; spin still leads (open))"
+      ]
+    },
+    {
+      "id": "LN515",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN516",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (a direction to the session about the hosted ask's model and key)"
+      ]
+    },
+    {
+      "id": "LN517",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (a direction to the session about driving a Codex agent for graphics)"
+      ]
+    },
+    {
+      "id": "LN518",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN519",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN520",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN524",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN521",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: each kind's god trick stands under `lead` (fork closed))"
+      ]
+    },
+    {
+      "id": "LN522",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: god-tricks closed on `lead`, each kind keeps its own god trick)"
+      ]
+    },
+    {
+      "id": "LN523",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN525",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN526",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN527",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN528",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN529",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN531",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN530",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN532",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN533",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN534",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN543",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN535",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN536",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN537",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN538",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN539",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN540",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN541",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: unchanged economy)"
+      ]
+    },
+    {
+      "id": "LN542",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: four starter cards added; pool depth is A3's (open))"
+      ]
+    },
+    {
+      "id": "LN544",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN545",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN546",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Varial and Body Varial, Nosebone and Casper now differ as dealt (finding 11))"
+      ]
+    },
+    {
+      "id": "LN547",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN548",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN549",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN550",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN551",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN552",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN553",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN554",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN555",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN556",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN557",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: checked: players/forks.ts names a thread's work forkThread, no title in an identifier)"
+      ]
+    },
+    {
+      "id": "LN558",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read on the levelled build: spin-led runs won 14 of 47, the rest 4 of 41 (open))"
+      ]
+    },
+    {
+      "id": "LN581",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN559",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN560",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: Act 1 debts are let go 66 to 70 times in 100 runs; Acts 2 and 3 offers refused (open))"
+      ]
+    },
+    {
+      "id": "LN582",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN561",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: a debt's Bailiff comes to every fight until paid (session))"
+      ]
+    },
+    {
+      "id": "LN583",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN562",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN584",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN563",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read against the result: the codex length bonus stall is the owner's fork (bargain); no rule added that pays stalling)"
+      ]
+    },
+    {
+      "id": "LN564",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN565",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: gifts' worth against their debt is finding 4, open)"
+      ]
+    },
+    {
+      "id": "LN585",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN586",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN566",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN587",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN567",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: Act 1's offer is live, Acts 2 and 3 solved as refuse (open))"
+      ]
+    },
+    {
+      "id": "LN568",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: kinds not level yet (open), LN665 built as the owner's mend)"
+      ]
+    },
+    {
+      "id": "LN569",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN570",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (the session's reading of the owner's recorded runs, not this fix round)"
+      ]
+    },
+    {
+      "id": "LN571",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: the gate soft lock is a careful player lost race (the Pay Wagon, seed 1000185: one ride paid 9 health and the hero fell 9 short); ask T5-lock-race)"
+      ]
+    },
+    {
+      "id": "LN572",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN588",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN573",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN589",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN574",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: the 720 is the strongest landing; feat against best other landing is the job's reading)"
+      ]
+    },
+    {
+      "id": "LN590",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN575",
+      "status": "taken",
+      "by": [
+        "fix: taken (read: the first-time player drafts blind (ask T5-g1-blind) and the measuring player takes every card and never commits to a kind (ask T5-deck-commit))"
+      ]
+    },
+    {
+      "id": "LN591",
+      "status": "taken",
+      "by": [
+        "fix: taken (read as LN575: asks T5-g1-blind and T5-deck-commit name the players that miss the 720 deck)"
+      ]
+    },
+    {
+      "id": "LN576",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: LN665's additions give every kind a multiplier; no-720 runs still lose (open))"
+      ]
+    },
+    {
+      "id": "LN577",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN578",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work; ask T5-story-seams filed for finding 16's lines)"
+      ]
+    },
+    {
+      "id": "LN592",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN579",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN580",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN593",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN596",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN594",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN595",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (the session's reading of the owner's play, not this fix round)"
+      ]
+    },
+    {
+      "id": "LN597",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN598",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: identities unchanged; the starter adds one card of each kind)"
+      ]
+    },
+    {
+      "id": "LN599",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: decay and a landing empty the bar by rule, and the four kinds state it (T5 r8))"
+      ]
+    },
+    {
+      "id": "LN600",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Grip stays a count of its own, shown beside the bar)"
+      ]
+    },
+    {
+      "id": "LN601",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: levelled: Act 3's foes at 5.5 times health and 2 times hits)"
+      ]
+    },
+    {
+      "id": "LN602",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: the run-policy player wins 21 of 100, losses falling late (38 in Act 2, 39 in Act 3))"
+      ]
+    },
+    {
+      "id": "LN603",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN623",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN604",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: spin remains the most damage (720 landings median 92 and 192 in Acts 2 and 3))"
+      ]
+    },
+    {
+      "id": "LN605",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN606",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN607",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: every grind card gives Block; Five-O carries Block)"
+      ]
+    },
+    {
+      "id": "LN608",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN609",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Grip shows in few fights while Block stops the closing-in hit (carried to A6))"
+      ]
+    },
+    {
+      "id": "LN610",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: flips save decay)"
+      ]
+    },
+    {
+      "id": "LN611",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: debt.feats names each act's feat (finding 6))"
+      ]
+    },
+    {
+      "id": "LN612",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: two an act, eight a run)"
+      ]
+    },
+    {
+      "id": "LN613",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN614",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN615",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the counter now shows how many more at any distance; the rule of doubles stays unsaid)"
+      ]
+    },
+    {
+      "id": "LN616",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN617",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN618",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN619",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the closing-in numbers stand; it shows nothing in play while Block stops it (carried to A6))"
+      ]
+    },
+    {
+      "id": "LN620",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN621",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the Last Park is not dealt until ask T2-fourth-act)"
+      ]
+    },
+    {
+      "id": "LN622",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN624",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN625",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: taking a blessing in Acts 2 and 3 is never chosen; finding 4 open)"
+      ]
+    },
+    {
+      "id": "LN626",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the placed kits stay the bargain population)"
+      ]
+    },
+    {
+      "id": "LN627",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN628",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: LN669 built (trick play), Bell-Metal for every kind (LN663); harder clears unchanged)"
+      ]
+    },
+    {
+      "id": "LN629",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T2, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN630",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T6, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN631",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN632",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN633",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN634",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Act 3's closing is the run's ending until Act 4 is built (finding 16))"
+      ]
+    },
+    {
+      "id": "LN635",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the levelling was read on the built maps, row 0 a fork in Acts 2 and 3)"
+      ]
+    },
+    {
+      "id": "LN636",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: bargain left open as the owner's; both arms' blessings now work)"
+      ]
+    },
+    {
+      "id": "LN637",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN638",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T7, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN639",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at G1, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN640",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: levelled: the bare starter dies in Act 1 (17 of 50) or Act 2 (33), the reference player 21 to 36 of 100 and 80)"
+      ]
+    },
+    {
+      "id": "LN641",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read on the levelled build: wins by lead kind and among runs with no 720 (open))"
+      ]
+    },
+    {
+      "id": "LN642",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: read: offers taken by act 80, 0, 0 in 100 runs (open))"
+      ]
+    },
+    {
+      "id": "LN643",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the secret ending stays unreached in whole runs; LN659 says no fault; ask T2-fourth-act)"
+      ]
+    },
+    {
+      "id": "LN644",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the waiters stay in signature's population; under `lead` both paid (triage's job))"
+      ]
+    },
+    {
+      "id": "LN645",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: fork signature open until its chunks on the levelled build)"
+      ]
+    },
+    {
+      "id": "LN646",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: LN663 built; the 540 census stays in signature's population)"
+      ]
+    },
+    {
+      "id": "LN647",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: 720 landings read by act; the feat against the best other landing is the job's on this build)"
+      ]
+    },
+    {
+      "id": "LN648",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Lean On It and the seen rule are read by the census and the job at the gate on this build)"
+      ]
+    },
+    {
+      "id": "LN649",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN650",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN651",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN652",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at T4, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN653",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the codex arm no longer says a blessing wakes (finding 14))"
+      ]
+    },
+    {
+      "id": "LN654",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the starter's Ollie Flip and LN665's additions feed flip decks; flip-led runs won 4 of 32 (open, A3's))"
+      ]
+    },
+    {
+      "id": "LN655",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: god-tricks closed on `lead` by the triage's readings)"
+      ]
+    },
+    {
+      "id": "LN656",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN657",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the codex Wheels now give their energy (finding 2); the session Wheels unchanged)"
+      ]
+    },
+    {
+      "id": "LN658",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A3, that stage's work)"
+      ]
+    },
+    {
+      "id": "LN659",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: no fault taken for an unreached secret ending)"
+      ]
+    },
+    {
+      "id": "LN660",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: four starter trick cards added; the rest is A3's pool)"
+      ]
+    },
+    {
+      "id": "LN661",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: built as given: Ollie 180, Ollie Flip, Five-O, Nose Grab for two Ollies and two Braces)"
+      ]
+    },
+    {
+      "id": "LN662",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: Bell-Metal Bearings now serves every kind (LN663); the rest is A3's)"
+      ]
+    },
+    {
+      "id": "LN663",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: built as given: the second trick of a kind in a turn puts a third)"
+      ]
+    },
+    {
+      "id": "LN664",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: the secret ending needs the 8x4 and eight blessings free and clear)"
+      ]
+    },
+    {
+      "id": "LN665",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: built as given: 0.25 a symbol, 0.5, 1, 2 for two, three, four kinds)"
+      ]
+    },
+    {
+      "id": "LN666",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: built as given: on top of spin's own figure)"
+      ]
+    },
+    {
+      "id": "LN669",
+      "status": "taken",
+      "by": [
+        "fix: taken (unchanged this round: built, measured from then on, and the page's sections amended)"
+      ]
+    },
+    {
+      "id": "LN749",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6. It stands here: each kind adds to the multiplier by the owner rows LN665 and LN666, each kind keeps its own job, and the reading is ask T5-count-twice-multiplier)"
+      ]
+    },
+    {
+      "id": "LN750",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed at A6. It stands here: Dig In and Last Rail make grind Block as played and into the next turn, and the plain player never takes them (ask T5-g1-blind))"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "fights.every-fight-ends (gate): the first-time player's Pay Wagon (a1_boss, seed 1000185, fight 157) is a lost race, not a soft lock. From turn 2 the strongest player rides once to keep its line off the wagon's 16 Block, paying 9 health. After that it plays the same cards each turn as from the start, and the hero stays 9 health behind. At turn 12 she has 9 health against a 27 cannon. From the start she had 18 there and won at 6. trapOf's third rule reads the start's margin as a soft lock. The first-time player meets the boss with the bare starter because its draft is blind to every trick card.",
+      "worst": 2,
+      "ask": [
+        "T5-lock-race",
+        "T5-g1-blind"
+      ],
+      "band": "",
+      "fault": [
+        "fights.soft-lock a1_boss"
+      ],
+      "of": "gate",
+      "stage": "T5"
+    },
+    {
+      "what": "content.counts-explained (band, carried to A6 as LN750): Grip shows what it does in 23 of 140 fights. Closing in shows nothing and never costs health when taken away. Block stops the closing-in hit in the session arm, which is the mechanic's rule (T3).",
+      "worst": 2,
+      "ask": [],
+      "band": "content.counts-explained",
+      "fault": [
+        "content.count-shows-nothing mechanic line.grip",
+        "content.count-shows-nothing mechanic line.closing",
+        "content.count-says-otherwise mechanic line.closing"
+      ],
+      "of": "tuning",
+      "stage": "T5"
+    },
+    {
+      "what": "content.count-twice (band, carried to A6 as LN749): each kind (spin, grind, Hands, flip) reads as doing the line's job, because each adds to the landing's multiplier by the owner's rows LN665 and LN666.",
+      "worst": 1,
+      "ask": [
+        "T5-count-twice-multiplier"
+      ],
+      "band": "content.count-twice",
+      "fault": [
+        "content.count-twice mechanic line.spin line.line",
+        "content.count-twice mechanic line.grind line.line",
+        "content.count-twice mechanic line.hands line.line",
+        "content.count-twice mechanic line.flip line.line"
+      ],
+      "of": "gate",
+      "stage": "T5"
+    },
+    {
+      "what": "content.counts-explained (band, carried to A6 as LN750): two of grind's claims (Block as a card is played, and Block kept into the next turn) are never seen, and hanging, debts and blessings are never made. The plain player never takes Dig In, never builds Last Rail or Dead Hang, and never takes a blessing, because its run table reads none of the line's card worth.",
+      "worst": 1,
+      "ask": [
+        "T5-g1-blind"
+      ],
+      "band": "content.counts-explained",
+      "fault": [
+        "content.count-says-otherwise mechanic line.grind",
+        "content.count-unmade mechanic line.held",
+        "content.count-unmade mechanic debt.debts",
+        "content.count-unmade mechanic debt.blessings"
+      ],
+      "of": "gate",
+      "stage": "T5"
+    },
+    {
+      "what": "The measuring player prices a card offer by the card alone. It does not weigh the kind its deck leads with or how far the run has gone. It took 57 of 57 card offers in 4 Hard runs, and 23 of its 32 picks in Acts 2 and 3 were of a kind its deck did not lead with. Its decks hold every kind, so it never finds the focused deck that LN510, LN511 and LN575 ask the measures to read.",
+      "worst": 1,
+      "ask": [
+        "T5-deck-commit"
+      ],
+      "band": "",
+      "of": "tuning",
+      "stage": "T5"
+    }
+  ],
+  "tests": [],
+  "left": [
+    "No file of the lane changed this round. The lab readings stand from the r8 gate (content unchanged); the gate remakes any it finds stale after the trunk's C3 search change.",
+    "T7's word asks to gameplay (T7-price-words, T7-pack-words, T7-hit-counted, T7-one-way-seen, T7-cold-words, T7-story-ids, T7-page-adds) were not taken this round; none has to close at T5.",
+    "content.pool-seen-census (advisory): the pools are too small for these offers (LN542). Pool depth is A3's.",
+    "players.growth-use (advisory): untrusted. There is no person's run of this build to read beside the player.",
+    "Fork signature stays open as `three`, and fork bargain stays open for the owner (LN636). Neither was read again.",
+    "The free rides (Block stops the closing-in hit in the session arm; LN502) are the mechanic's: T3 or the owner.",
+    "Only-skating's own run policy (players/run-policy.json) is not fitted yet. That is the pilot stage's work (A2)."
+  ],
+  "claims": [],
+  "asks": [
+    "T5-deck-commit"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "route",
+      "what": "No change to the Pay Wagon or to Act 1's level for the gate's soft lock.",
+      "alternative": "Make the wagon easier or harder, so that a near-starter deck is not at a knife's edge.",
+      "evidence": "Played turn by turn (report table): one turn-2 ride cost 9 health, and the hero fell 9 short at turn 12, with her damage each turn the same from either start. Any long race has a deck that wins by less than one weak turn costs, so a change moves the knife edge to another deck and seed. Built decks end the wagon in a few turns (72 fights, 9 turns past set-up, run/lab/boss.md).",
+      "overrule": "Tune a1_boss in yard/games/only-skating/content/level.ts or its foes."
+    },
+    {
+      "kind": "route",
+      "what": "trapOf's third rule stays the harness's to mend (ask T5-lock-race), although yard/packages/sim/** is in the lane's paths.",
+      "alternative": "Mend trapOf in yard/packages/sim/src/soft-lock.ts in this lane.",
+      "evidence": "The brief sends a wrong tool to the harness. Rule 3 is the gate's own reading for every game, so a game's fix round should not loosen it. The report's table is the evidence for the ask's test on this seed.",
+      "overrule": "Answer T5-lock-race with a change made in the gameplay lane."
+    },
+    {
+      "kind": "route",
+      "what": "The measuring player's commitment to a kind goes to the harness (ask T5-deck-commit, the class of beast's A3-deck-worth).",
+      "alternative": "Add a commitment term to the sim's run policy in this lane.",
+      "evidence": "The run policy belongs to every game, and core's Mechanic.cardWorth takes no deck. Only-skating's own table is the pilot stage's (A2) to fit. The probe: 57 of 57 offers taken, and 23 of 32 Act 2 and 3 picks off the deck's lead kind.",
+      "overrule": "Build the term in yard/packages/sim/src/run-policy.ts in a gameplay round."
+    },
+    {
+      "kind": "scope",
+      "what": "LN749 and LN750 not taken at T5.",
+      "alternative": "Retune the kinds' words or the grind count's claims now.",
+      "evidence": "Both are placed at A6. The owner's rows LN665 and LN666 make each kind add to the multiplier. Grind's claims are true of Dig In and Last Rail, and only a blind draft misses them.",
+      "overrule": "Take them in a T5 round."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

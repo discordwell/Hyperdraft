@@ -143,9 +143,10 @@ export const WAITING = {
  * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
  * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
  * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
- * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
+ * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250). A5
+ * (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 125, relics: 62, scalers: 57 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 57 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

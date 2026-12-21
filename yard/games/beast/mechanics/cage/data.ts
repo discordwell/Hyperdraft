@@ -161,10 +161,20 @@ export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<strin
   return new Set(roomOf(game, c).filter((e) => listed.has(e) || thingDataOf(game, e)?.hides === true));
 }
 
+/**
+ * Each trophy's key with its content id, made on the first read and kept: `trophyId` checks the id's spelling every
+ * time it is called, and the rules read the run's trophies on every rule (index.ts `ruleCtx`). A profile of the wiki's
+ * simulated fights (2026-12-20) had about two thirds of a fight's time here, making the same ids again.
+ */
+let trophyIds: readonly (readonly [TrophyKey, string])[] | null = null;
+
 /** The trophies the run holds, by key (types.ts `Trophies`; content/keys.ts `trophyId`). */
 export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
+  trophyIds ??= TROPHY_KEYS.map((k) => [k, trophyId(k)] as const);
   const held = new Set<string>(es.run.relics);
-  return Object.fromEntries(TROPHY_KEYS.map((k) => [k, held.has(trophyId(k))])) as Record<TrophyKey, boolean>;
+  const out = {} as Record<TrophyKey, boolean>;
+  for (const [k, id] of trophyIds) out[k] = held.has(id);
+  return out;
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------

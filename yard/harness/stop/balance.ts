@@ -8,18 +8,21 @@
 //     the end" was one card dealing most of it);
 //   - how much of each fight's foes' moves were hidden when he ended his turn, and whether he lifted one (5.23: hiding
 //     is worth its annoyance only if he has an answer and uses it);
-//   - how his runs sit against the reference player's on the same starts: the reference plays from each run's own start,
-//     taken from the record (its seed, difficulty, variant and profile), so it meets the same draws;
+//   - how his runs sit against the strongest test player's on the same starts, named in words, and how the other test
+//     players did there (`playersOn`): each plays from each run's own start, taken from the record (its seed,
+//     difficulty, variant and profile), so it meets the same draws;
 //   - what in it departs from the targets (harness/targets.ts), each against its line, with what it rests on.
 //
-// It opens on a first screen of at most a dozen short lines (`balanceGlance`): how far, what did the work and its
-// share, what was never taken, what was hidden, where it departs from the targets. The rest (`balanceParts`) is behind
-// it. A list cut short says what the cut left, a tie above all (`cut`, `cutWords`).
+// It opens on a first screen of at most a dozen short lines (`balanceGlance`): how far, how far the strongest test
+// player got from the same starts, what did the work and its share, what was never taken, what was hidden, where it
+// departs from the targets. The rest (`balanceParts`) is behind it. A list cut short says what the cut left, a tie
+// above all (`cut`, `cutWords`).
 //
 // A run whose build this tree cannot replay (its content or schema moved since, as it does between the stop he played
 // and the next) is read on the build that wrote it: a scratch copy of its commit (run/on-build.ts `copyBuild`), whose own
-// engine, pack, core and reference player this reading drives, removed after. A run no build can replay (its commit not
-// in the repository, a build changed and not committed) is said so, with what its record says of itself: never a guess.
+// engine, pack, core and test players this reading drives, removed when the reading ends. A run no build can replay
+// (its commit not in the repository, a build changed and not committed) is said so, with what its record says of
+// itself: never a guess.
 //
 // Where the runs are: the play server's default folder (tools/play-server/serve.ts DEFAULT_LOGS), `playtests/runlogs`,
 // and the folders `yard owner-runs` reads (`humanRunFolders`). A run in two folders counts once, as its longest record.
@@ -72,8 +75,14 @@ export type Choice = { readonly what: string; readonly offered: number; readonly
 /** Where a run ended: its result, its act, the fight it ended in or last fought, and the fights it won. */
 export type Reach = { readonly result: Result; readonly act: number; readonly fight: string | null; readonly won: number };
 
-/** The reference player's line from a run's own start, or why there is none. */
+/** A test player's line from a run's own start, or why there is none. */
 export type RefLine = { readonly reach: Reach } | { readonly why: string };
+
+/**
+ * A test player tried from his runs' starts: which (`id`, the same on every build), in words, its sim flags, and on the
+ * starts it was tried on how many it played to an end, how many it won and how far it went in all (`depth` summed).
+ */
+export type PlayerRead = { readonly id: string; readonly name: string; readonly flags: string; readonly starts: number; readonly won: number; readonly depth: number };
 
 export type RunRead = {
   readonly run: string;
@@ -95,7 +104,10 @@ export type RunRead = {
    * not taken for the answer.
    */
   readonly lifts: Lifts;
+  /** The strongest test player's line from this run's start (`BalanceRead.reference` names it). */
   readonly reference: RefLine;
+  /** Each test player's line from this run's start, in the order tried: all of them, or the strongest alone past the runs they were tried on. */
+  readonly players: readonly { readonly player: string; readonly line: RefLine }[];
   /** The commit whose build it was read on, when not this tree's (its content had moved on). */
   readonly readOn: string | null;
 };
@@ -116,8 +128,14 @@ export type BalanceRead = {
   readonly title: string;
   readonly runs: readonly RunRead[];
   readonly refused: readonly Refused[];
-  /** Who the reference is, in words; null when it did not play. */
+  /** Who the strongest test player is, in words ("the shipped expert"); null when none played. */
   readonly reference: string | null;
+  /** Each test player tried, in the order a tie goes, with how it did on the starts of the runs every one played (`tried`). */
+  readonly players: readonly PlayerRead[];
+  /** The most recent runs every test player played from: all the runs read, or the newest `PLAYER_STARTS`. */
+  readonly tried: number;
+  /** Each test player a build names and could not make, with why. */
+  readonly unmade: readonly string[];
   readonly departures: readonly Departure[];
   /** The folders read, as shown. */
   readonly folders: readonly string[];
@@ -359,7 +377,7 @@ export function runReader(r: Reader, start: GameState) {
       }
       if (caseOf(after) !== null && caseOf(after) !== caseOf(before)) openFight(after);
     },
-    done(final: unknown, result: Result): Omit<RunRead, "run" | "file" | "startedAt" | "build" | "difficulty" | "variant" | "seed" | "reference" | "readOn"> {
+    done(final: unknown, result: Result): Omit<RunRead, "run" | "file" | "startedAt" | "build" | "difficulty" | "variant" | "seed" | "reference" | "players" | "readOn"> {
       const s = r.inner(final);
       const f = open;
       if (f !== null) fights.push({ name: f.name, tier: f.tier, act: f.act, result: "left", turns: Math.max(1, f.turns), maxHp: f.maxHp, hpIn: f.hpIn, hpOut: s.run.hp, firstFoeTurn: f.first, ends: f.ends, blind: f.blind, lifted: f.lifted });
@@ -375,26 +393,76 @@ export function runReader(r: Reader, start: GameState) {
   };
 }
 
-// ---- the reference player ----------------------------------------------------------------------------------------------
+// ---- the test players --------------------------------------------------------------------------------------------------
+//
+// 2026-12-21 (BRIEF 5.78, the owner, 2026-12-21: "oh we should be comparing vs. the strongest test players"): his runs
+// are set beside the strongest test player the build has, chosen by play on his own starts, and the reading names it in
+// words with how the others did there, so no number is read as another player's. Which player is strongest differs by
+// game: from the 11 of his Pelagic starts its build replays, this reading's players won 8 (the shipped expert), 1 (the
+// census's player) and 1 (the search), where the reading had compared him with the search alone.
 
-/** A build's reference player: the ladder's reference rung, else its search, as that build names them. */
-export type Reference = { readonly name: string; readonly make: (game: Game) => Bot; readonly publicModel: (game: Game, s: GameState) => unknown };
+/** A test player as a build names it: which (`id`, the same on every build), in words, and its sim flags. */
+export type PlayerSpec = { readonly id: string; readonly name: string; readonly flags: readonly string[] };
 
-/** The reference player's run from a core state to its end, on one build: where it ended. */
-export function referenceReach(core: Core, ref: Reference, game: Game, start: GameState, cap = 20_000): Reach {
+/** A test player a build makes. */
+export type TestPlayer = PlayerSpec & { readonly make: (game: Game) => Bot; readonly publicModel: (game: Game, s: GameState) => unknown };
+
+/** The most recent runs every test player plays from; past them the strongest plays alone (each player is a run's time again). */
+export const PLAYER_STARTS = 30;
+
+/**
+ * The test players a build names, in the order a tie between them goes: the shipped expert (sim SKILLS.expert), the
+ * census's player (ladder `measuringRung`), and the ladder's reference rung, else its search, which the reading played
+ * alone before 5.78. Never the rollouts rung: one run of it took 298 s on Pelagic, the expert about 30. One a build is
+ * too old to name is left out; one that throws is left out with why (`lacks`).
+ */
+function playersOf(sim: Readonly<Record<string, unknown>>, ladder: Readonly<Record<string, unknown>>, m: Manifest): { readonly players: readonly PlayerSpec[]; readonly lacks: readonly string[] } {
+  const players: PlayerSpec[] = [];
+  const lacks: string[] = [];
+  const add = (id: string, name: string, flags: () => readonly string[] | null): void => {
+    try {
+      const f = flags();
+      if (f !== null) players.push({ id, name, flags: f });
+    } catch (x) {
+      lacks.push(`${name}: ${x instanceof Error ? x.message.split("\n")[0] : String(x)}`);
+    }
+  };
+  const expert = (sim["SKILLS"] as { readonly expert?: { readonly flags: string } } | undefined)?.expert;
+  add("expert", "the shipped expert", () => (expert === undefined ? null : expert.flags.trim().split(/\s+/)));
+  const rungsOf = ladder["rungsOf"] as typeof import("../jobs/ladder.ts").rungsOf | undefined;
+  const measuring = ladder["measuringRung"] as typeof import("../jobs/ladder.ts").measuringRung | undefined;
+  add("measuring", "the census's player", () => (measuring === undefined ? null : (measuring(m)?.flags ?? null)));
+  const rungs = (() => {
+    try {
+      return rungsOf?.(m).rungs ?? [];
+    } catch (x) {
+      lacks.push(`the ladder's rungs: ${x instanceof Error ? x.message.split("\n")[0] : String(x)}`);
+      return [];
+    }
+  })();
+  const rung = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
+  if (rung !== undefined) add("rung", rung.id === "reference" ? "the search with this game's drafter" : "the search", () => rung.flags);
+  return { players, lacks };
+}
+
+/** A bot's spec as a key: two players whose flags make the same spec (in any order) are one player. */
+const specKey = (spec: unknown): string => JSON.stringify(spec, (_, v: unknown) => (v !== null && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v));
+
+/** A test player's run from a core state to its end, on one build: where it ended. */
+export function playerReach(core: Core, p: TestPlayer, game: Game, start: GameState, cap = 20_000): Reach {
   const { gameForRun, observe, legalAction, step } = core;
-  const b = ref.make(game);
+  const b = p.make(game);
   b.reset();
   let s = start;
   let won = 0;
   let last: string | null = s.screen.screen === "encounter" ? (game.content.cases[s.screen.enc.caseId]?.name ?? null) : null;
   for (let i = 0; i < cap && s.screen.screen !== "over"; i++) {
     const g = gameForRun(game, s.run);
-    const d = b.decide(observe(g, s), ref.publicModel(g, s) as never);
+    const d = b.decide(observe(g, s), p.publicModel(g, s) as never);
     const legal = legalAction(g, s, d.key);
-    if (legal === null) throw new Error(`the reference chose ${d.key}, which is not legal`);
+    if (legal === null) throw new Error(`${p.name} chose ${d.key}, which is not legal`);
     const r = step(g, s, legal.action, { events: false });
-    if (!r.ok) throw new Error(`the reference's ${d.key} was refused`);
+    if (!r.ok) throw new Error(`${p.name}'s ${d.key} was refused`);
     const was = s.screen.screen === "encounter" ? s.screen.enc.caseId : null;
     const now = r.state.screen.screen === "encounter" ? r.state.screen.enc.caseId : null;
     if (was !== null && now !== was && !(r.state.screen.screen === "over" && r.state.screen.result === "lost")) won++;
@@ -424,45 +492,65 @@ export type BalanceOptions = {
   readonly shown: (file: string) => string;
   /** Only runs started at or after this time (ISO); null: every run. */
   readonly since?: string | null;
-  /** Play the reference from each run's start (default true). */
+  /** Play the test players from each run's start (default true). */
   readonly reference?: boolean;
   readonly commit?: string | null;
   /** Where a scratch copy of another build is made (default: the system's temp folder). */
   readonly scratch?: string;
+  /** The test players tried, in the order a tie goes, in place of those each build names (`playersOf`); for a test, never the command's. */
+  readonly players?: readonly { readonly name: string; readonly flags: readonly string[] }[];
+  /** The most recent runs every test player plays from (default `PLAYER_STARTS`); for a test, never the command's. */
+  readonly starts?: number;
 };
 
-/** What a run is read with: one build's engine, pack, core and reference player. */
-type Build = { readonly client: ShellClient; readonly game: Game; readonly core: Core; readonly reference: Reference | { readonly why: string } };
+/** What a run is read with: one build's engine, pack, core and the test players it makes (or why none), and those it could not. */
+type Build = { readonly client: ShellClient; readonly game: Game; readonly core: Core; readonly players: readonly TestPlayer[] | { readonly why: string }; readonly lacks: readonly string[] };
 
 /**
  * A build of the game, from a yard folder laid out as this one: this tree's, or a scratch copy of the commit that wrote
- * a run. Every part is that build's own module: its manifest reader, client loader, pack, core, sim and ladder.
+ * a run. Every part is that build's own module: its manifest reader, client loader, pack, core, sim and ladder. Its test
+ * players are those it names (`playersOf`), or those given, each made by its own sim; two that make the same bot are one,
+ * the first listed.
  */
-async function buildAt(yard: string, m: Manifest | null, gameId: string, reference: boolean): Promise<Build> {
+async function buildAt(yard: string, m: Manifest | null, gameId: string, o: { readonly play: boolean; readonly players?: readonly PlayerSpec[] | undefined }): Promise<Build> {
   const from = <T>(rel: string): Promise<T> => import(pathToFileURL(join(yard, rel)).href) as Promise<T>;
   const mf = await from<typeof import("../../packages/core/node/manifest.ts")>("packages/core/node/manifest.ts");
   const man = m ?? mf.readManifest(gameId);
   const client = await (await from<typeof import("../../packages/shell/node/load.ts")>("packages/shell/node/load.ts")).loadShellClient(man);
   const game = ((await import(mf.packUrl(man))) as Readonly<Record<string, Game>>)[man.pack.export]!;
   const core = await from<Core>("packages/core/src/index.ts");
-  if (!reference) return { client, game, core, reference: { why: "not played" } };
+  if (!o.play) return { client, game, core, players: { why: "not played" }, lacks: [] };
+  const none = (why: string): string => `its build makes no test player (${why})`;
   try {
     const sim = await from<typeof import("../../packages/sim/src/index.ts")>("packages/sim/src/index.ts");
     const { publicModel } = await from<typeof import("../../packages/sim/src/model.ts")>("packages/sim/src/model.ts");
-    const { rungsOf } = await from<typeof import("../jobs/ladder.ts")>("harness/jobs/ladder.ts");
-    const rungs = rungsOf(man).rungs;
-    const rung = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search")!;
-    const spec = sim.parseFlags(["--game", man.id, ...rung.flags]).spec;
-    return { client, game, core, reference: { name: rung.id, make: (g) => sim.makeBot(g, spec), publicModel: (g, s) => publicModel(g, s) } };
+    const named = o.players === undefined ? playersOf(sim, await from<Readonly<Record<string, unknown>>>("harness/jobs/ladder.ts"), man) : { players: o.players, lacks: [] };
+    const lacks = [...named.lacks];
+    const made: TestPlayer[] = [];
+    const seen = new Set<string>();
+    for (const p of named.players)
+      try {
+        const spec = sim.parseFlags(["--game", man.id, ...p.flags]).spec;
+        const key = specKey(spec);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        made.push({ ...p, make: (g) => sim.makeBot(g, spec), publicModel: (g, s) => publicModel(g, s) });
+      } catch (x) {
+        lacks.push(`${p.name}: ${x instanceof Error ? x.message.split("\n")[0] : String(x)}`);
+      }
+    return { client, game, core, players: made.length > 0 ? made : { why: none(lacks.join("; ") || "it names none") }, lacks };
   } catch (x) {
-    return { client, game, core, reference: { why: `its build names no reference player (${x instanceof Error ? x.message.split("\n")[0] : String(x)})` } };
+    return { client, game, core, players: { why: none(x instanceof Error ? x.message.split("\n")[0]! : String(x)) }, lacks: [] };
   }
 }
 
 type Found = { readonly file: string; readonly log: RunLog };
 
+/** A run replayed and read on a build, with its start, for the test players to play from. */
+type Replayed = { readonly read: Omit<RunRead, "reference" | "players">; readonly build: Build; readonly start: GameState };
+
 /** One run replayed and read on a build, or the refusal's words. */
-async function readOn(b: Build, f: Found, o: BalanceOptions, readOnCommit: string | null): Promise<RunRead | { readonly why: string }> {
+async function replayOn(b: Build, f: Found, o: BalanceOptions, readOnCommit: string | null): Promise<Replayed | { readonly why: string }> {
   const { replayShellRun } = await import("../../packages/shell/node/replay.ts");
   const { refusalText } = await import("../../packages/protocol/src/index.ts");
   const e = b.client.engine;
@@ -477,20 +565,63 @@ async function readOn(b: Build, f: Found, o: BalanceOptions, readOnCommit: strin
   });
   if (!r.ok) return { why: refusalText(r.refusal) };
   const read = ((reading as ReturnType<typeof runReader> | null) ?? runReader(reader, inner(r.run.start))).done(r.run.final, r.run.result);
-  let reference: RefLine = { why: "not played" };
-  if ("why" in b.reference) reference = { why: b.reference.why };
-  else
+  return { read: { run: h.runId, file: o.shown(f.file), startedAt: h.startedAt, build: h.build.commit, difficulty: String(setup.difficulty ?? "?"), variant: typeof setup.tuning === "string" ? setup.tuning : null, seed: Number(setup.seed ?? 0), ...read, readOn: readOnCommit }, build: b, start: inner(r.run.start) };
+}
+
+/**
+ * The strongest of the test players tried: the one that won most of the starts, then went furthest on them in all
+ * (`depth` summed), then the first listed (BRIEF 5.78); null when none played a start to its end.
+ */
+export function strongestOf(players: readonly PlayerRead[]): PlayerRead | null {
+  let best: PlayerRead | null = null;
+  for (const p of players) if (p.starts > 0 && (best === null || p.won > best.won || (p.won === best.won && p.depth > best.depth))) best = p;
+  return best;
+}
+
+/**
+ * The test players on his runs, newest first: every player from the starts of the newest `starts` runs, the strongest
+ * of them chosen there (`strongestOf`), and the strongest alone from the rest. Each run's line is its own build's
+ * player's; a build that cannot make a player says so in its line.
+ */
+function playersOn(order: readonly Replayed[], builds: readonly Build[], starts: number): { readonly runs: readonly RunRead[]; readonly players: readonly PlayerRead[]; readonly strongest: PlayerRead | null; readonly tried: number } {
+  // The players in the order a tie goes, as the builds name them, this tree's first.
+  const list: PlayerSpec[] = [];
+  for (const b of builds) if (!("why" in b.players)) for (const p of b.players) if (!list.some((x) => x.id === p.id)) list.push(p);
+  const lineOn = (x: Replayed, p: PlayerSpec): RefLine => {
+    if ("why" in x.build.players) return { why: x.build.players.why };
+    const made = x.build.players.find((q) => q.id === p.id);
+    if (made === undefined) return { why: `its build cannot make ${p.name}` };
     try {
-      reference = { reach: referenceReach(b.core, b.reference, b.game, inner(r.run.start)) };
-    } catch (x) {
-      reference = { why: x instanceof Error ? x.message : String(x) };
+      return { reach: playerReach(x.build.core, made, x.build.game, x.start) };
+    } catch (e) {
+      return { why: e instanceof Error ? e.message : String(e) };
     }
-  return { run: h.runId, file: o.shown(f.file), startedAt: h.startedAt, build: h.build.commit, difficulty: String(setup.difficulty ?? "?"), variant: typeof setup.tuning === "string" ? setup.tuning : null, seed: Number(setup.seed ?? 0), ...read, reference, readOn: readOnCommit };
+  };
+  const tried = order.slice(0, starts);
+  const lines = new Map<Replayed, Map<string, RefLine>>(order.map((x) => [x, new Map()]));
+  for (const x of tried) for (const p of list) lines.get(x)!.set(p.id, lineOn(x, p));
+  const players: PlayerRead[] = list.map((p) => {
+    const reached = tried.flatMap((x) => {
+      const l = lines.get(x)!.get(p.id)!;
+      return "reach" in l ? [l.reach] : [];
+    });
+    return { id: p.id, name: p.name, flags: p.flags.join(" "), starts: reached.length, won: reached.filter((r) => r.result === "won").length, depth: reached.reduce((a, r) => a + depth(r), 0) };
+  });
+  const strongest = strongestOf(players);
+  const best = strongest === null ? undefined : list.find((p) => p.id === strongest.id);
+  if (best !== undefined) for (const x of order.slice(starts)) lines.get(x)!.set(best.id, lineOn(x, best));
+  const runs = order.map((x): RunRead => {
+    const own = lines.get(x)!;
+    const shown = best ?? list[0];
+    const reference: RefLine = (shown === undefined ? undefined : own.get(shown.id)) ?? { why: "why" in x.build.players ? x.build.players.why : "no test player played a start to its end" };
+    return { ...x.read, reference, players: list.flatMap((p) => (own.has(p.id) ? [{ player: p.name, line: own.get(p.id)! }] : [])) };
+  });
+  return { runs, players, strongest, tried: tried.length };
 }
 
 /**
  * Every person's run of the game in the folders, read newest first: on this build, else on the build that wrote it;
- * null for a game the shell does not draw.
+ * null for a game the shell does not draw. The test players then play from the runs' starts (`playersOn`).
  */
 export async function readBalance(o: BalanceOptions): Promise<BalanceRead | null> {
   const { clientOf } = await import("../../packages/core/node/manifest.ts");
@@ -509,18 +640,20 @@ export async function readBalance(o: BalanceOptions): Promise<BalanceRead | null
     if (had === undefined || had.log.actions.length < l.log.actions.length) byId.set(l.log.header.runId, l);
   }
   const found = [...byId.values()].sort((a, b) => (b.log.header.startedAt ?? "").localeCompare(a.log.header.startedAt ?? ""));
-  const empty: BalanceRead = { game: m.id, title: m.title, runs: [], refused: [], reference: null, departures: [], folders: dirs.map(o.shown) };
+  const empty: BalanceRead = { game: m.id, title: m.title, runs: [], refused: [], reference: null, players: [], tried: 0, unmade: [], departures: [], folders: dirs.map(o.shown) };
   if (found.length === 0) return empty;
-  const playRef = o.reference !== false;
-  const here = await buildAt(YARD, m, m.id, playRef);
-  const read = new Map<string, RunRead>();
+  const make = { play: o.reference !== false, players: o.players?.map((p) => ({ id: p.name, ...p })) };
+  const here = await buildAt(YARD, m, m.id, make);
+  const builds: Build[] = [here];
+  const read = new Map<string, Replayed>();
   const refusedHere = new Map<string, string>();
   for (const f of found) {
-    const r = await readOn(here, f, o, null);
+    const r = await replayOn(here, f, o, null);
     if ("why" in r) refusedHere.set(f.log.header.runId, r.why);
-    else read.set(r.run, r);
+    else read.set(r.read.run, r);
   }
-  // A run this tree cannot replay is read on the build that wrote it, one scratch copy a commit, removed after.
+  // A run this tree cannot replay is read on the build that wrote it, one scratch copy a commit, kept until the test
+  // players have played from its runs' starts and removed then.
   const refused: Refused[] = [];
   const says = (log: RunLog): string => (log.footer === null ? `its record stops after ${log.actions.length} actions, with no end` : `its record says it was ${log.footer.summary.result} after ${log.actions.length} actions`);
   const byCommit = new Map<string, Found[]>();
@@ -533,28 +666,35 @@ export async function readBalance(o: BalanceOptions): Promise<BalanceRead | null
     byCommit.set(c.commit, [...(byCommit.get(c.commit) ?? []), f]);
   }
   const live = join(m.root, "yard");
-  for (const [commit, fs] of byCommit) {
-    const copy = copyBuild({ repo: topOf(live), commit, yard: live, ...(o.scratch === undefined ? {} : { scratch: o.scratch }) });
-    const refuse = (f: Found, why: string) => refused.push({ run: f.log.header.runId, file: o.shown(f.file), build: f.log.header.build.commit, reason: `${refusedHere.get(f.log.header.runId)!}; on its own build: ${why}`, says: says(f.log) });
-    if ("why" in copy) {
-      for (const f of fs) refuse(f, copy.why);
-      continue;
-    }
-    try {
-      const there = await buildAt(copy.yard, null, m.id, playRef);
-      for (const f of fs) {
-        const r = await readOn(there, f, o, commit);
-        if ("why" in r) refuse(f, r.why);
-        else read.set(r.run, r);
+  const copies: { readonly remove: () => void }[] = [];
+  try {
+    for (const [commit, fs] of byCommit) {
+      const copy = copyBuild({ repo: topOf(live), commit, yard: live, ...(o.scratch === undefined ? {} : { scratch: o.scratch }) });
+      const refuse = (f: Found, why: string) => refused.push({ run: f.log.header.runId, file: o.shown(f.file), build: f.log.header.build.commit, reason: `${refusedHere.get(f.log.header.runId)!}; on its own build: ${why}`, says: says(f.log) });
+      if ("why" in copy) {
+        for (const f of fs) refuse(f, copy.why);
+        continue;
       }
-    } catch (x) {
-      for (const f of fs) refuse(f, `its build did not load (${x instanceof Error ? x.message.split("\n")[0] : String(x)})`);
-    } finally {
-      copy.remove();
+      copies.push(copy);
+      try {
+        const there = await buildAt(copy.yard, null, m.id, make);
+        builds.push(there);
+        for (const f of fs) {
+          const r = await replayOn(there, f, o, commit);
+          if ("why" in r) refuse(f, r.why);
+          else read.set(r.read.run, r);
+        }
+      } catch (x) {
+        for (const f of fs) refuse(f, `its build did not load (${x instanceof Error ? x.message.split("\n")[0] : String(x)})`);
+      }
     }
+    const order = found.flatMap((f) => read.get(f.log.header.runId) ?? []);
+    const p = playersOn(order, builds, o.starts ?? PLAYER_STARTS);
+    const reference = p.strongest?.name ?? null;
+    return { ...empty, runs: p.runs, refused, reference, players: p.players, tried: p.tried, unmade: [...new Set(builds.flatMap((b) => b.lacks))], departures: departuresOf(p.runs, reference) };
+  } finally {
+    for (const c of copies) c.remove();
   }
-  const runs = found.flatMap((f) => read.get(f.log.header.runId) ?? []);
-  return { ...empty, runs, refused, reference: "why" in here.reference ? null : here.reference.name, departures: departuresOf(runs) };
 }
 
 // ---- the targets -------------------------------------------------------------------------------------------------------
@@ -569,8 +709,11 @@ const quantile = (xs: readonly number[], q: number): number => {
   return s.length === 0 ? Number.NaN : s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
 };
 
-/** What in his runs departs from the targets it can be read against, each in a sentence that gives the line. */
-export function departuresOf(runs: readonly RunRead[]): Departure[] {
+/**
+ * What in his runs departs from the targets it can be read against, each in a sentence that gives the line; `player`
+ * names the strongest test player, whose lines the runs hold (BRIEF 5.78).
+ */
+export function departuresOf(runs: readonly RunRead[], player: string | null): Departure[] {
   const out: Departure[] = [];
   const t = TARGETS as unknown as Readonly<Record<string, { readonly line: string; readonly value: number | readonly [number, number] | null }>>;
   // A target's line in the owner's words: the ledger's mark for a number held in a row (†) is the workshop's.
@@ -623,7 +766,7 @@ export function departuresOf(runs: readonly RunRead[]): Departure[] {
   if (hard.length > 0) {
     const won = hard.filter((r) => "reach" in r.reference && r.reference.reach.result === "won").length;
     const few = hard.length < 10 ? `; ${count(hard.length)} ${hard.length === 1 ? "start is" : "starts are"} too few to be sure` : "";
-    if ((100 * won) / hard.length < (t["hard.beatable"]!.value as number)) add("hard.beatable", `The reference player won ${won === 0 ? "none" : count(won)} of the ${count(hard.length)} starts of your runs on Hard`, `The reference player won ${won === 0 ? "none" : count(won)} of your ${count(hard.length)} starts on Hard`, few);
+    if ((100 * won) / hard.length < (t["hard.beatable"]!.value as number)) add("hard.beatable", `${capital(strongestWords(player))} won ${wonWords(won)} of the ${count(hard.length)} starts of your runs on Hard`, `${capital(player ?? "the strongest test player")} won ${wonWords(won)} of your ${count(hard.length)} starts on Hard`, few);
   }
   return out;
 }
@@ -659,6 +802,24 @@ const when = (iso: string | null): string => (iso === null ? "at a time not reco
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const count = (n: number): string => NUMBER[n] ?? String(n);
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+const wonWords = (n: number): string => (n === 0 ? "none" : count(n));
+
+/** The strongest test player in words, named (BRIEF 5.78): "the strongest test player (the shipped expert)". */
+const strongestWords = (name: string | null): string => `the strongest test player${name === null ? "" : ` (${name})`}`;
+
+/**
+ * How the other test players did on the starts every one played from, in a line: on every start ("On the same starts,
+ * the census's player won two; the search won one."), or on the newest of many, with the strongest's own count there.
+ */
+function othersLine(b: BalanceRead, ids: boolean): string | null {
+  const best = b.players.find((p) => p.name === b.reference);
+  const others = b.players.filter((p) => p !== best);
+  if (best === undefined || others.length === 0) return null;
+  const of = (p: PlayerRead): string => `${p.name} won ${wonWords(p.won)}${p.starts === best.starts ? "" : ` of the ${count(p.starts)} it played to an end`}`;
+  const flags = ids ? ` (${others.map((p) => `${p.name}: ${p.flags}`).join("; ")})` : "";
+  if (b.tried >= b.runs.length) return `On the same starts, ${others.map(of).join("; ")}.${flags}`;
+  return `The other test players played only your ${b.tried === 1 ? "most recent start" : `${count(b.tried)} most recent starts`}: there ${[best, ...others].map(of).join("; ")}.${flags}`;
+}
 
 /** Where a run ended, in words. */
 export function reachWords(r: Reach): string {
@@ -723,11 +884,13 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
     const further = refRuns.filter((r) => depth(r.reach) > depth((r.reference as { reach: Reach }).reach)).length;
     const same = refRuns.filter((r) => depth(r.reach) === depth((r.reference as { reach: Reach }).reach)).length;
     const refWon = refRuns.filter((r) => (r.reference as { reach: Reach }).reach.result === "won").length;
+    const others = othersLine(b, o.ids);
     parts.push({
-      title: "Against the reference player, on your own starts",
+      title: "Against the strongest test player, on your own starts",
       lines: [
-        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the reference player won ${refWon === 0 ? "none" : count(refWon)}; ${compared(further, same, refRuns.length - further - same)}.${id(b.reference ?? "")}`,
-        ...refRuns.map((r) => `Run ${n - b.runs.indexOf(r)}: you ${reachWords(r.reach)}; the reference ${reachWords((r.reference as { reach: Reach }).reach)}.`),
+        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, ${strongestWords(b.reference)} won ${wonWords(refWon)}; ${compared(further, same, refRuns.length - further - same)}.${id(b.players.find((p) => p.name === b.reference)?.flags ?? "")}`,
+        ...(others === null ? [] : [others]),
+        ...refRuns.map((r) => `Run ${n - b.runs.indexOf(r)}: you ${reachWords(r.reach)}; ${b.reference ?? "the test player"} ${reachWords((r.reference as { reach: Reach }).reach)}.`),
       ],
     });
   }
@@ -804,8 +967,9 @@ function hiddenOf(b: BalanceRead) {
 export const GLANCE_LINES = 12;
 
 /**
- * The read's first screen, at most `GLANCE_LINES` short lines: how far his runs got, what did the work and its share,
- * what he never took, what was hidden from him, and where it departs from the targets. The rest (`balanceParts`) is
+ * The read's first screen, at most `GLANCE_LINES` short lines: how far his runs got, how far the strongest test player
+ * got from the same starts (named, and the others there), what did the work and its share, what he never took, what
+ * was hidden from him, and where it departs from the targets. The rest (`balanceParts`) is
  * behind it: below it in the command, folded on the stop page. Before, the read opened on every part at once (606 words
  * on the second game, the HP check).
  */
@@ -825,6 +989,14 @@ export function balanceGlance(b: BalanceRead): readonly string[] {
     const inActs = (xs: readonly number[]) => (xs.length === 1 ? `in Act ${xs[0]}` : `in Acts ${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
     const parts = [`${count(won)} won`, ...(lost.length === 0 ? [] : [`${count(lost.length)} lost ${inActs(lost)}`]), ...(stopped.length === 0 ? [] : [`${count(stopped.length)} stopped ${inActs(stopped)}`])];
     out.push(`${capital(count(n))} runs${on}: ${parts.join(", ")}.${older}`);
+  }
+  // Beside how far he got, how far the strongest test player got from the same starts, named, and the others there.
+  const best = b.players.find((p) => p.name === b.reference);
+  if (best !== undefined) {
+    const others = b.players.filter((p) => p !== best && p.starts > 0).map((p, i) => `${p.name} ${i === 0 ? "won " : ""}${wonWords(p.won)}`);
+    const recent = b.tried < n ? " most recent" : "";
+    const of = best.starts === 1 ? `${best.won === 1 ? "won" : "did not win"} your${recent} start` : `won ${wonWords(best.won)} of your ${count(best.starts)}${recent} starts`;
+    out.push(`${capital(strongestWords(best.name))} ${of}${others.length === 0 ? "" : `; ${others.join(", ")}`}.`);
   }
   const work = workOf(b);
   if (work !== null) out.push(`${work.top} did ${pct(work.share)} of your damage${work.peak === null ? "" : ` (${pct(work.peak.share)} in run ${work.peak.run})`}${work.next === null ? "" : `; next, ${work.next.source} with ${pct(work.next.share)}`}.`);
@@ -862,7 +1034,7 @@ function answerOf(runs: readonly RunRead[]): { readonly name: string; readonly l
   return tied === undefined ? null : { name: tied[0], lifts: tied[1].lifts, ends: tied[1].ends, of: ends };
 }
 
-/** How his runs went against the reference's on the same starts, in words: only the parts that hold. */
+/** How his runs went against the strongest test player's on the same starts, in words: only the parts that hold. */
 function compared(further: number, same: number, less: number): string {
   const all = further + same + less;
   if (same === all) return all === 1 ? "you went as far as it" : "you went as far as it on every one";
@@ -879,5 +1051,5 @@ export const THE_REST = "The rest, run by run";
  */
 export function balanceText(b: BalanceRead, o: { readonly ids: boolean } = { ids: true }): string {
   const rest = b.runs.length === 0 && b.refused.length === 0 ? [] : balanceParts(b, o).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
-  return [...balanceGlance(b), ...(rest.length === 0 ? [] : [`\n---- ${THE_REST} ----`, ...rest]), ...(o.ids ? [`\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`] : [])].join("\n");
+  return [...balanceGlance(b), ...(rest.length === 0 ? [] : [`\n---- ${THE_REST} ----`, ...rest]), ...(o.ids ? [...(b.unmade.length === 0 ? [] : [`\nTest players a build names and could not make: ${b.unmade.join("; ")}.`]), `\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`] : [])].join("\n");
 }

@@ -49,18 +49,35 @@
   "every": 1
  },
  "turns": {
-  "read": 7069,
-  "beaten": 0,
-  "share": 0,
-  "meanGain": 0,
-  "chance": 1559,
-  "worst": []
+  "read": 5501,
+  "beaten": 2,
+  "share": 0.00036357025995273584,
+  "meanGain": 41.13,
+  "chance": 1357,
+  "worst": [
+   {
+    "seed": 1000745,
+    "fight": 14,
+    "turn": 1,
+    "gain": 78,
+    "made": "Nosebone, then Smith, then Revert, then Land on foe 2",
+    "wider": "Smith, then Varial, then Revert, then Land on foe 1"
+   },
+   {
+    "seed": 1001081,
+    "fight": 18,
+    "turn": 1,
+    "gain": 4.25,
+    "made": "540, then Carve, then Ride on",
+    "wider": "Japan, then Carve, then Ollie Flip, then Ride on"
+   }
+  ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.98,
-  "wider": 0.98,
+  "base": 0.15,
+  "wider": 0.15,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -89,7 +106,7 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.521,
+  "spent": 0.523,
   "before": 0,
   "passes": 6,
   "ended": "full",
@@ -100,10 +117,10 @@
   ]
  },
  "spent": {
-  "runs": 400,
-  "threadHours": 0.521
+  "runs": 420,
+  "threadHours": 0.523
  },
- "contentHash": "cebf2a28d6cfb1a0",
+ "contentHash": "0bb2c71f3d8862f9",
  "making": {
   "version": 1,
   "mode": "changed",
@@ -122,8 +139,8 @@
   ]
  },
  "code": {
-  "engineHash": "3b7159690b0275e0",
-  "playerHash": "6ebf9a1aba0d379c",
+  "engineHash": "04e613127cf01a91",
+  "playerHash": "457b5aedd2291faf",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

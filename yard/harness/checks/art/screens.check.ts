@@ -30,7 +30,8 @@ const check: Check = {
   // The style stage's three: a fight, the run and the home (LN15).
   least: () => 3,
   // The composed screens are photographs of the client's build: a gate makes them again with the game's own screens
-  // tool when they are not of the build it gates (run/records.ts).
+  // tool when they are not of the build it gates (run/records.ts). A tool that composes them and then fails a rule of
+  // its own fails this check with its words, not the machine (2026-12-21, only-skating T7 r5).
   reads: ["screens"],
   run: (game, ctx) => runParts("art.screens", ["screens", "scenes"], { screens: "L57", scenes: "L57" }, game, ctx, screensSource, ["scenes"]),
 };

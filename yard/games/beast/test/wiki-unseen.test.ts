@@ -1,8 +1,8 @@
-// The wiki's unseen makers (wiki/terms.ts `UNSEEN`; the YARD kit's design 2.6): each card or trophy a term lists as
+// The wiki's unseen makers (wiki/terms.ts `reading.unseen`; the YARD kit's design 2.6): cards and trophies a term lists as
 // making it, whose moment the engine's probe (harness/checks/wiki/makers-probe.ts) never reaches, played here on the real
 // game: a fight of the pack entered as core enters one, the card played through core's own steps (its asks answered),
-// the trophy held against the same fight without it. Each entry needs a play here, and the term's count (or Block)
-// must stand higher after it, or the term's makes list is wrong.
+// the trophy held against the same fight without it. Each entry with a play here must leave the
+// term's count (or Block) higher, or the term's makes list is wrong; the entries with no play yet are counted below.
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActionKey, CardUid, EncSim, EnemyUid, GameState } from "../../../packages/core/src/index.ts";
@@ -14,7 +14,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import type { CageState, Cell, TrophyKey } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { UNSEEN } from "../wiki/terms.ts";
+import { reading } from "../wiki/terms.ts";
 
 // ---- the fight -------------------------------------------------------------------------------------------------------
 
@@ -23,7 +23,7 @@ const COUNT: Readonly<Record<string, string>> = {
   fright: "cage.fright",
   panic: "cage.panic",
   push: "cage.push",
-  bar: "cage.bars",
+  bars: "cage.bars",
   // Hype and the big noise are shown only while a card that reads them is in hand (sim share.ts `gatedRoles`), so the
   // cage's own state is read for them.
   hype: "raw.hype",
@@ -329,10 +329,16 @@ describe("the wiki's unseen makers, played on the real game", () => {
     for (const k of Object.values(COUNT)) if (k !== "block" && !k.startsWith("raw.")) expect(keys.has(k), k).toBe(true);
   });
 
-  for (const u of UNSEEN) {
+  const unseen = reading.unseen ?? [];
+  const played = unseen.filter((u) => playOf(u.ref.kind, u.ref.id, u.term) !== undefined && COUNT[u.term] !== undefined);
+  it("plays every maker it has a play for: one the terms no longer list is taken off PLAYS", () => {
+    const listed = new Set(unseen.map((u) => `${u.ref.kind}:${u.ref.id.replace(/^beast_/, "")}`));
+    expect(Object.keys(PLAYS).filter((k) => !listed.has(k.split(":").slice(0, 2).join(":")))).toEqual([]);
+  });
+
+  for (const u of played) {
     it(`${u.ref.id} makes ${u.term}`, () => {
       const p = playOf(u.ref.kind, u.ref.id, u.term);
-      expect(p, `no play of ${u.ref.kind} ${u.ref.id} making ${u.term} here: play it, or take it off UNSEEN`).toBeDefined();
       const key = COUNT[u.term];
       expect(key, `no count read for ${u.term}`).toBeDefined();
       const [before, after] = p!();

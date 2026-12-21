@@ -4,9 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { type Checkout, checkoutAt, leftOutBySparse, missingFileOf } from "../run/left-out.ts";
 
-const TOP = "/lanes/beast/words";
-const ERROR = `Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in ${TOP}/yard/games/delve/client/table.tsx. Does the file exist?`;
-const PATH = "art-runs/yard-delve/final/voxel/manifest.json";
+const TOP = "/lanes/near/words";
+const ERROR = `Failed to load url ../../../../art-runs/yard-far/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-far/final/voxel/manifest.json) in ${TOP}/yard/games/far/client/table.tsx. Does the file exist?`;
+const PATH = "art-runs/yard-far/final/voxel/manifest.json";
 
 const checkout = (o: Partial<Checkout> = {}): Checkout => ({ top: TOP, sparse: true, exists: () => false, tracked: (p) => p === PATH, ...o });
 

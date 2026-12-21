@@ -745,12 +745,17 @@ export function CageCounts(props: CageCountsProps) {
   const pv = props.preview;
   const powers = c.fight.length + c.turn.length;
   const hype = hypeDrawn(c, props.held);
-  if (hype === null && c.noise === null && props.chalk <= 0 && powers === 0 && c.step === undefined) return null;
+  // A card held or pointed at shows what it makes his Hype, read or not, and from none too (LN675): with none drawn yet,
+  // the count stands with no number of its own while the card's ghost says what it would be.
+  const hypeGhost = ghostOf(hype?.n ?? props.held ?? 0, pv?.hype);
+  const chalkGhost = ghostOf(props.chalk, pv?.chalk);
+  if (hype === null && hypeGhost === null && c.noise === null && props.chalk <= 0 && powers === 0 && c.step === undefined) return null;
   return (
     <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hype.read ? ghostOf(hype.n, pv?.hype) : null} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
+      {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hypeGhost} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
+      {hype === null && hypeGhost !== null && <Count glyph="hype" chip n={null} ghost={hypeGhost} attrs={{ ...CLEAR, "data-hype-after": String(hypeGhost) }} tip={{ title: `Hype after this card: ${hypeGhost}`, line: HYPE_UNREAD }} />}
       {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: says("noise") }} />}
-      {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
+      {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} ghost={chalkGhost} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
       {c.step !== undefined && <StepChip step={c.step} />}
     </div>

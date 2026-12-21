@@ -1760,6 +1760,14 @@ const BUSY: readonly Status[] = ["ready", "running", "gating"];
 export function readyStages(s: RunState): readonly StageId[] {
   if (haltsRun(s)) return [];
   const out: StageId[] = [];
+  // A stage made ready whose launch was never taken stands on needs that were done then. A send-back that reopens one
+  // of them left it ready, and a ready stage holds its lane's turn: the stage sent back could never start (the third
+  // game, 2026-12-21: the acts stage sent back while the tuning stage stood ready in the same lane). It waits again.
+  // Before the loop below, so a stage earlier in the graph does not read it as busy.
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    if (st.status === "ready" && st.run === null && st.started === null && g.needs.some((n) => s.stages[n]!.status !== "done")) st.status = "pending";
+  }
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
     if (st.status !== "pending" && st.status !== "held") continue;

@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:pool-seen",
  "game": "only-skating",
- "at": "2026-12-20T23:20:20.800Z",
+ "at": "2026-12-21T13:49:40.796Z",
  "machine": "box",
  "workers": 3,
- "wallSeconds": 87.064,
+ "wallSeconds": 174.521,
  "chunks": {
   "total": 30,
   "played": 30,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 252.43215294000004,
+ "threadSeconds": 509.597916404,
  "perChunk": {
-  "mean": 8.414405098000001,
-  "q1": 7.748399315750006,
-  "median": 8.109739234499997,
-  "q3": 8.985301594,
-  "max": 11.234115152000001
+  "mean": 16.986597213466666,
+  "q1": 15.492617635499998,
+  "median": 16.616396347500007,
+  "q3": 18.354160603500013,
+  "max": 21.85009846
  }
 }

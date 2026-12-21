@@ -1,0 +1,27 @@
+# A1 r2 p0 verifier notes
+
+- Read worker.md, brief, fix.md (r2), r1 verifier + fixer reports, late-notes (LN209..LN686, 67 rows; A1-placed: LN360).
+- Lane head c82cd2813 (trunk merge onto checkpoint 1b63f0f59), 4 files uncommitted (value.ts, value.test.ts, client chart.tsx, chart.test.tsx).
+- Gate at 1b63f0f59: 12 of 13 pass; only fights.every-fight-ends fails, fights.soft-lock a2_town seed 1000171.
+- My copy: scratch wc/yard (rsync of lane yard/, own git for reverts, art-runs copied in so art.test reads finals).
+- Baseline at head in copy: game fast tests 518/518 pass (18 s). Client suite 257/258: only art.test "every person of the pack a bust" fails (yokemate = Bright). Ask A1-bright-bust (graphics) open.
+- Gate's first-time arm re-run by me (scratch probes/first30.ts, measuringRung flags, dev 30, Hard, cap 100, width 5): 0 soft locks, 10 lost, 20 won-from-there; 1000171 a2_town now "won in 14 turns" by both players. Matches fix.md. 55 s.
+- Read value.ts mend: copy reborns a felled model at once with endless health; real Town builds on its own turn (foes.ts town(), one a turn while < townModels). So in the copy the next car's hit after a fell never reaches the Town; in the real run it does (aimOf: models ahead, Town alongside). Probe it.
+- Late notes re-read at start: 67 rows, LN360 the only A1-placed one beyond my brief's owner rows.
+- Probe (scratch probes/zz-verifier-probe.test.ts, fake port, outputs p12.out / p12-head.out):
+  - P1 four Headbutt cars, Town 75 + model 2: real run fells the model and puts 6 into the Town; the copy prices run 0 at dmg 0, all 12 runs 0; runsWorth 4 (Town alone 45). HEAD: 50.2.
+  - P2 Headbutt+Coal Shovel+Runaway Boiler, Town 9, STARTER hand fells the Town after run 0: no model -> 1 run, worth +1.2; with a model of 2/16/40 the mend plays 12 runs and charges the boiler each, worth -76/-80/-80. HEAD: +5.2/-3.4/-37. The copy never sends models off (dryPort sendOff none) and with the mend they never fall. New defect, made much worse by the mend.
+- Breaks (scratch probes/mutate2.py, mut/results.jsonl), 26 so far 24 read:
+  - caught: v-replaced-none, v-model-dmg, v-model-no-fell, v-model-stays-down, v-hand-at-model, offer-last-attack, plain-end-gone, rules-drift-run/-sitout/-whistle, rules-drop-example, berth-not-on-top, berth-not-coupled, ear-tag-why, read-heal-misread (sim), tried-lines-off (sim), switch-no-fire, fireall-skips-last.
+  - SURVIVED, findings: v-health-models (the mend's Block-share part untested); rules-drift-lay (LN214 sentence) and rules-drift-coupled (LN218 sentence) held by no test.
+  - SURVIVED, unreachable (not findings): v-town-dead-replaced (real engine sends models off at once); c-event-unknown (no event stop in the map); offer-junk (the only run-deck junk, the Ear Tag, never leaves, so removableAt refuses it anyway).
+- Late notes re-read: unchanged, 67 rows.
+- All 26 breaks read: also caught forecast-empty (game+client), multihit-no-carry (LN447).
+- In the lane at head (dirty): mechanic.contract pass (6); engine.promise-examples 24, engine.text-from-data 63, engine.player-text-words 238, content.owner-numbers, content.map-made 1500, content.board-ways 904, page.every-card-renders 9648, page.says-true 19348: all pass. tsc clean on game/, client/, client/test (in copy).
+- run.client-suite at the stage end: stage.ts writes=true for A1 (heldClient), so a red that is green with the trunk's rules refuses the merge (client.red). art.test "every person ... a bust" is that: Bright becomes a person through content/seams.ts (a rules file); words live in art/tables.ts (graphics lane). Ask A1-bright-bust open. To confirm with trunk rules swapped in.
+- game.soak.test.ts (promise 18) running in copy.
+- game.soak.test.ts at head in copy: 11/11 pass (promise 18 holds; capped-fights test 127 s).
+- Client red confirmed: with the trunk's rules files (42, as withTrunkRules swaps them, trunk ecb64853c) art.test is 41/41 green; with the stage's 40/41. stage.ts gives A1 writes=true, so the end refuses with client.red until graphics answers A1-bright-bust and the lane merges it. Open item: ask [A1-bright-bust], band "" (no band checks at A1; run.client-suite is a gate).
+- r1 breaks again at the merged head (mutate-r1.py, mut/r1-again.jsonl): run-order, whistle-order, coupled-to-discard, lay-no-floor, lay-on-taken, pickup-not-acted, drop-no-log, lose-closed-noop, town-models-stay, gold-flat (client) all caught.
+- Late notes re-read: 67 rows, unchanged. Writing report.
+- Report written to run/results/A1/r2/p0/verifier.md. Late notes re-read at finish: 67 rows, unchanged.

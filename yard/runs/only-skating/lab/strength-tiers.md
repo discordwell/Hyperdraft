@@ -1,19 +1,19 @@
 # Each card at the tiers a run reaches: only-skating
 
-hard; the starter's tier 0, the top 1; the one tier above the starter's, which any upgrade reaches. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 90 fights at full health; content cebf2a28d6cfb1a0, engine 3b7159690b0275e0.
+hard; the starter's tier 0, the top 1; the one tier above the starter's, which any upgrade reaches. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 90 fights at full health; content 0bb2c71f3d8862f9, engine 04e613127cf01a91.
 
 ## Tier 1
 
-The median card +1.6 health a fight; no card carries the raised starter.
+The median card +9.3 health a fight; no card carries the raised starter.
 
 | Card | Health a fight over the dead card | 90% interval |
 |---|---|---|
-| Feeble | +0.9 | [+0.5, +1.4] |
-| Scab Over | +0.9 | [+0.4, +1.4] |
-| Heelflip | +0.8 | [+0.5, +1.2] |
-| Long Rail | +0.8 | [+0.4, +1.4] |
-| Boardslide | +0.7 | [+0.4, +1.2] |
-| Mixtape | +0.7 | [+0.3, +1.2] |
-| Kick Turn | +0.7 | [+0.4, +1.1] |
-| Fifty-Fifty | +0.7 | [+0.2, +1.2] |
+| Inverted 540 | +7.0 | [+4.5, +9.3] |
+| Heelflip | +5.0 | [+3.1, +7.2] |
+| 900 | +4.9 | [+3.1, +6.8] |
+| 540 | +4.8 | [+3.2, +6.7] |
+| Hardflip | +4.7 | [+3.2, +6.6] |
+| Laser Flip | +4.4 | [+2.7, +6.4] |
+| Late Flip | +4.0 | [+2.6, +5.7] |
+| 360 | +3.6 | [+1.8, +5.5] |
 

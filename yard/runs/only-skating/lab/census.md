@@ -1,18 +1,18 @@
 # The dud census: only-skating
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed; content cebf2a28d6cfb1a0, engine 3b7159690b0275e0, players 6ebf9a1aba0d379c. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
+hard, 200 runs an arm on dev seeds from 0, paired by seed; content 0bb2c71f3d8862f9, engine 04e613127cf01a91, players 457b5aedd2291faf. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
 
 ## How these readings were made
 
-- census: all 185 arms made on this content: the engine changed (d5212511031b9f81 to 3b7159690b0275e0)
+- census: all 190 arms made on this content: the engine changed (6639604e30146cfc to 04e613127cf01a91)
 
 ## How far it went
 
-3 passes this start, 10 runs an arm first and up to 200; 4.008 of 4 thread-hours spent; it ended at the budget, 119 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.
+3 passes this start, 10 runs an arm first and up to 200; 4.004 of 4 thread-hours spent; it ended at the budget, 101 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.
 
 ## The players and the price of a place
 
-- strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 1 of 30; a place costs +1.21 [+0.09, +2.32] fights a run, +3.3 [-3.5, +10.2] points of runs won; 0 runs of all its arms stalled (scored as they stood)
+- strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 0 of 40; a place costs +1.23 [+0.32, +2.13] fights a run, +0.0 [+0.0, +0.0] points of runs won; 0 runs of all its arms stalled (scored as they stood)
 - expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run, +0.0 [-Infinity, +Infinity] points of runs won; 0 runs of all its arms stalled (scored as they stood)
 
 The starter's engine as the modules state it: none.
@@ -23,61 +23,61 @@ The decks a card is meant for (LN79), each the starter and its route's cards: sp
 
 | Card | Runs | Pay | Runs won | Verdict | Why |
 |---|---|---|---|---|---|
-| Lean On It | 20 | -0.05 [-0.93, +0.83] | +0.0 [-11.6, +11.6] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds -0.2 damage a turn up to turn 6 and +0.3 after, and half the fights are over by turn 6; in the deck of its route block it pays +0.55 [-0.65, +1.75] |
-| Dig In | 20 | +0.35 [-0.55, +1.25] | +0.0 [-11.6, +11.6] | not settled | it is in the first hand in 40% of fights, about what an even deal gives (42%); it adds -0.1 damage a turn up to turn 6 and +0.0 after, and half the fights are over by turn 6; in the deck of its route grind it pays +0.92 [-0.96, +2.80] |
-| Owe It | 20 | +0.45 [-0.66, +1.56] | +0.0 [-11.6, +11.6] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 6 and +0.1 after, and half the fights are over by turn 6; in the deck of its route gods it pays +0.80 [-0.87, +2.47] |
-| Hold Tight | 20 | +0.60 [-0.53, +1.73] | +0.0 [-11.6, +11.6] | partners | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.3 damage a turn up to turn 6 and +1.0 after, and half the fights are over by turn 6; in the deck of its route hands it pays +4.81 [+1.63, +7.99] |
-| Showboat | 20 | +0.60 [-0.52, +1.72] | +0.0 [-11.6, +11.6] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.5 damage a turn up to turn 6 and -0.0 after, and half the fights are over by turn 6; in the deck of its route flip it pays +0.68 [-0.18, +1.54] |
-| Long Way Round | 20 | +0.70 [-0.45, +1.85] | +0.0 [-11.6, +11.6] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.3 damage a turn up to turn 6 and -0.1 after, and half the fights are over by turn 6; in the deck of its route ride it pays -0.09 [-2.23, +2.04] |
-| Hang On | 30 | +0.74 [-0.16, +1.63] | +3.3 [-6.6, +13.3] | partners | it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds +0.6 damage a turn up to turn 6 and +1.2 after, and half the fights are over by turn 6; its extra lost runs fall in act 3 (1 more than with the dead card); in the deck of its route hands it pays +2.83 [+0.54, +5.11]; in the deck of its route ride it pays +0.12 [-2.14, +2.39] |
-| Late Grab | 30 | +0.80 [-0.06, +1.66] | +3.3 [-6.6, +13.3] | partners | it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds +0.6 damage a turn up to turn 6 and +0.9 after, and half the fights are over by turn 6; its extra lost runs fall in act 3 (1 more than with the dead card); in the deck of its route hands it pays +3.85 [+1.04, +6.66] |
-| Handplant | 30 | +0.97 [-0.09, +2.03] | +0.0 [-8.0, +8.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.4 damage a turn up to turn 6 and +0.3 after, and half the fights are over by turn 6; its extra lost runs fall in act 3 (3 more than with the dead card); in the deck of its route hands it pays +0.30 [-0.63, +1.22] |
-| Pay Them Back | 30 | +1.07 [+0.01, +2.12] | +3.3 [-6.6, +13.3] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds +0.6 damage a turn up to turn 6 and +0.9 after, and half the fights are over by turn 6; its extra lost runs fall in act 3 (2 more than with the dead card); in the deck of its route gods it pays +0.01 [-0.87, +0.89] |
-| Stalefish | 30 | +1.10 [+0.16, +2.05] | +3.3 [-6.6, +13.3] | pays |  |
-| Darkslide | 20 | +1.51 [+0.30, +2.72] | +10.0 [-6.4, +26.4] | pays |  |
-| Tail Grab | 20 | +1.80 [+0.32, +3.28] | +0.0 [-11.6, +11.6] | pays |  |
-| Nosebone | 20 | +1.80 [+0.32, +3.28] | +0.0 [-11.6, +11.6] | pays |  |
-| Casper | 20 | +1.85 [+0.35, +3.35] | +0.0 [-11.6, +11.6] | pays |  |
-| Wind Up | 10 | +2.66 [+0.38, +4.93] | +30.0 [-4.5, +64.5] | pays |  |
-| Carve | 10 | +2.66 [+0.38, +4.93] | +30.0 [-4.5, +64.5] | pays |  |
-| Scab Over | 10 | +2.72 [+0.65, +4.80] | +10.0 [-16.8, +36.8] | pays |  |
-| Scout | 10 | +3.30 [+0.27, +6.33] | +0.0 [-21.9, +21.9] | pays |  |
-| One Foot | 10 | +3.30 [+0.40, +6.20] | +0.0 [-21.9, +21.9] | pays |  |
-| Laser Flip | 10 | +3.41 [+0.10, +6.72] | +10.0 [-16.8, +36.8] | pays |  |
-| Triple Flip | 10 | +3.81 [+0.65, +6.97] | +20.0 [-10.1, +50.1] | pays |  |
-| Madonna | 10 | +3.82 [+0.96, +6.68] | +20.0 [-10.1, +50.1] | pays |  |
-| Double Flip | 10 | +3.93 [+0.68, +7.17] | +20.0 [-10.1, +50.1] | pays |  |
-| Bail Out | 10 | +4.20 [+1.06, +7.34] | +0.0 [-21.9, +21.9] | pays |  |
-| Heelflip | 10 | +4.26 [+1.15, +7.36] | +20.0 [-10.1, +50.1] | pays |  |
-| Kickflip | 10 | +4.35 [+1.23, +7.48] | +20.0 [-10.1, +50.1] | pays |  |
-| Pop Shove-It | 10 | +4.45 [+1.42, +7.47] | +20.0 [-10.1, +50.1] | pays |  |
-| Indy | 10 | +4.63 [+1.13, +8.12] | +50.0 [+12.3, +87.7] | pays |  |
-| Lockdown | 10 | +4.65 [+1.57, +7.72] | +20.0 [-10.1, +50.1] | pays |  |
-| Feeble | 10 | +4.87 [+1.63, +8.11] | +30.0 [-4.5, +64.5] | pays |  |
-| Long Rail | 10 | +4.95 [+1.84, +8.06] | +30.0 [-4.5, +64.5] | pays |  |
-| Fifty-Fifty | 10 | +5.00 [+1.96, +8.04] | +40.0 [+3.1, +76.9] | pays |  |
-| Varial | 10 | +5.12 [+0.28, +9.95] | +60.0 [+23.1, +96.9] | pays |  |
-| Boardslide | 10 | +5.21 [+2.00, +8.42] | +50.0 [+12.3, +87.7] | pays |  |
-| Crooked Grind | 10 | +5.24 [+2.17, +8.31] | +40.0 [+3.1, +76.9] | pays |  |
-| Melon | 10 | +5.31 [+2.19, +8.44] | +10.0 [-16.8, +36.8] | pays |  |
-| Mixtape | 10 | +5.72 [+2.87, +8.58] | +40.0 [+3.1, +76.9] | pays |  |
-| Pressure Flip | 10 | +5.78 [+2.76, +8.80] | +40.0 [+3.1, +76.9] | pays |  |
-| Hardflip | 10 | +5.78 [+2.68, +8.88] | +40.0 [+3.1, +76.9] | pays |  |
-| Rail Ride | 10 | +5.79 [+3.04, +8.55] | +40.0 [+3.1, +76.9] | pays |  |
-| Late Flip | 10 | +5.87 [+2.98, +8.77] | +30.0 [-4.5, +64.5] | pays |  |
-| Nosegrind | 10 | +5.91 [+2.85, +8.98] | +50.0 [+12.3, +87.7] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
-| Body Varial | 10 | +6.27 [+2.59, +9.95] | +60.0 [+23.1, +96.9] | pays |  |
-| Japan | 10 | +6.39 [+3.23, +9.55] | +60.0 [+23.1, +96.9] | pays |  |
-| Fakie 360 | 10 | +6.55 [+3.27, +9.82] | +70.0 [+35.5, +104.5] | pays |  |
-| 360 | 10 | +6.61 [+3.32, +9.89] | +70.0 [+35.5, +104.5] | pays |  |
-| Frontside 180 | 10 | +6.66 [+3.54, +9.79] | +70.0 [+35.5, +104.5] | pays |  |
-| Revert | 10 | +6.69 [+3.51, +9.87] | +70.0 [+35.5, +104.5] | pays |  |
-| Pivot | 10 | +6.76 [+3.77, +9.75] | +70.0 [+35.5, +104.5] | pays |  |
-| Smith | 10 | +6.81 [+3.70, +9.93] | +70.0 [+35.5, +104.5] | pays |  |
-| Kick Turn | 10 | +7.22 [+4.22, +10.21] | +90.0 [+63.2, +116.8] | pays |  |
-| 900 | 10 | +7.81 [+4.53, +11.10] | +100.0 [+78.1, +121.9] | pays |  |
-| Inverted 540 | 10 | +7.85 [+4.58, +11.11] | +100.0 [+78.1, +121.9] | pays |  |
-| 540 | 10 | +7.86 [+4.62, +11.11] | +100.0 [+78.1, +121.9] | pays |  |
+| Pay Them Back | 40 | +0.05 [-0.62, +0.72] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +1.5 damage a turn up to turn 4 and -1.1 after, and half the fights are over by turn 4; its extra lost runs fall in act 1 (4 more than with the dead card); in the deck of its route gods it pays -0.59 [-1.61, +0.42] |
+| Lean On It | 30 | +0.17 [-0.36, +0.69] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (43%); it adds +0.1 damage a turn up to turn 4 and +0.3 after, and half the fights are over by turn 4; in the deck of its route block it pays +0.40 [-0.45, +1.25] |
+| Owe It | 30 | +0.23 [-0.49, +0.95] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (44%); it adds +0.4 damage a turn up to turn 4 and +0.3 after, and half the fights are over by turn 4; in the deck of its route gods it pays -0.03 [-0.54, +0.48] |
+| Long Way Round | 30 | +0.23 [-0.53, +0.99] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (43%); it adds +1.2 damage a turn up to turn 4 and +0.0 after, and half the fights are over by turn 4; in the deck of its route ride it pays -0.47 [-1.13, +0.20] |
+| Bail Out | 30 | +0.37 [-0.64, +1.37] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (44%); it adds +0.4 damage a turn up to turn 4 and +0.1 after, and half the fights are over by turn 4 |
+| Dig In | 30 | +0.53 [-0.40, +1.47] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 40% of fights, about what an even deal gives (44%); it adds +1.5 damage a turn up to turn 4 and +5.5 after, and half the fights are over by turn 4; in the deck of its route grind it pays +2.13 [+0.13, +4.13] |
+| Hold Tight | 30 | +0.57 [-0.50, +1.63] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 39% of fights, about what an even deal gives (43%); it adds +5.0 damage a turn up to turn 4 and +5.3 after, and half the fights are over by turn 4; in the deck of its route hands it pays +1.30 [+0.64, +1.96] |
+| Handplant | 30 | +0.77 [-0.37, +1.91] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 42% of fights, about what an even deal gives (43%); it adds +5.2 damage a turn up to turn 4 and +17.6 after, and half the fights are over by turn 4; its extra lost runs fall in act 3 (1 more than with the dead card); in the deck of its route hands it pays +0.90 [+0.28, +1.52] |
+| Late Grab | 30 | +0.83 [-0.04, +1.70] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 39% of fights, about what an even deal gives (43%); it adds +3.1 damage a turn up to turn 4 and +5.9 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.90 [+0.33, +1.47] |
+| Indy | 40 | +0.88 [-0.01, +1.76] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds +8.8 damage a turn up to turn 4 and +14.1 after, and half the fights are over by turn 4; its extra lost runs fall in act 3 (1 more than with the dead card) |
+| Showboat | 40 | +0.88 [-0.12, +1.87] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 41% of fights, about what an even deal gives (44%); it adds +5.7 damage a turn up to turn 4 and +6.5 after, and half the fights are over by turn 4; its extra lost runs fall in act 2 (2 more than with the dead card); in the deck of its route flip it pays +1.86 [+0.88, +2.84] |
+| Scab Over | 30 | +0.97 [-0.05, +1.98] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.9 damage a turn up to turn 4 and +0.8 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.60 [-0.61, +1.82] |
+| Hang On | 30 | +0.97 [-0.06, +1.99] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 38% of fights, about what an even deal gives (43%); it adds +5.3 damage a turn up to turn 4 and +4.1 after, and half the fights are over by turn 4; in the deck of its route hands it pays +1.35 [+0.41, +2.29]; in the deck of its route ride it pays +0.13 [-0.52, +0.79] |
+| Tail Grab | 40 | +1.13 [+0.33, +1.92] | +0.0 [+0.0, +0.0] | pays |  |
+| Kickflip | 20 | +1.15 [+0.24, +2.06] | +0.0 [+0.0, +0.0] | pays |  |
+| Darkslide | 40 | +1.18 [+0.37, +1.98] | +0.0 [+0.0, +0.0] | pays |  |
+| One Foot | 40 | +1.23 [+0.42, +2.03] | +0.0 [+0.0, +0.0] | pays |  |
+| Laser Flip | 40 | +1.27 [+0.47, +2.08] | +0.0 [+0.0, +0.0] | pays |  |
+| Triple Flip | 40 | +1.27 [+0.64, +1.91] | +0.0 [+0.0, +0.0] | pays |  |
+| Stalefish | 40 | +1.32 [+0.64, +2.01] | +0.0 [+0.0, +0.0] | pays |  |
+| Casper | 20 | +1.40 [+0.34, +2.46] | +0.0 [+0.0, +0.0] | pays |  |
+| Scout | 40 | +1.48 [+0.57, +2.38] | +0.0 [+0.0, +0.0] | pays |  |
+| Boardslide | 40 | +1.52 [+0.64, +2.41] | +0.0 [+0.0, +0.0] | pays |  |
+| Fifty-Fifty | 40 | +1.60 [+0.78, +2.42] | +0.0 [+0.0, +0.0] | pays |  |
+| Long Rail | 10 | +1.70 [+0.10, +3.30] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 38% of fights, about what an even deal gives (43%); it adds +4.0 damage a turn up to turn 4 and +7.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +2.93 [+0.19, +5.67]; in the deck of its route block it pays +1.35 [+0.19, +2.51] |
+| Crooked Grind | 40 | +1.77 [+1.02, +2.53] | +0.0 [+0.0, +0.0] | pays |  |
+| Pop Shove-It | 20 | +1.85 [+0.48, +3.22] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.20 [+0.01, +0.39]) |  |
+| Late Flip | 20 | +1.85 [+0.51, +3.19] | +0.0 [+0.0, +0.0] | pays |  |
+| Pressure Flip | 20 | +1.90 [+0.72, +3.08] | +0.0 [+0.0, +0.0] | pays |  |
+| Nosebone | 20 | +1.98 [+0.49, +3.48] | +5.0 [-5.4, +15.4] | pays |  |
+| Nosegrind | 10 | +2.00 [+0.21, +3.79] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
+| 540 | 40 | +2.05 [+1.26, +2.84] | +0.0 [+0.0, +0.0] | pays |  |
+| Mixtape | 10 | +2.10 [+0.18, +4.02] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Frontside 180 | 10 | +2.10 [+0.30, +3.90] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Pivot | 10 | +2.20 [+0.41, +3.99] | +0.0 [+0.0, +0.0] | pays |  |
+| Wind Up | 10 | +2.20 [+0.41, +3.99] | +0.0 [+0.0, +0.0] | pays |  |
+| Carve | 10 | +2.20 [+0.49, +3.91] | +0.0 [+0.0, +0.0] | pays |  |
+| Rail Ride | 10 | +2.20 [+0.49, +3.91] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Double Flip | 10 | +2.20 [+0.35, +4.05] | +0.0 [+0.0, +0.0] | pays |  |
+| Melon | 10 | +2.30 [+0.48, +4.12] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
+| Varial | 20 | +2.35 [+1.03, +3.67] | +0.0 [+0.0, +0.0] | pays |  |
+| Lockdown | 40 | +2.42 [+1.50, +3.35] | +0.0 [+0.0, +0.0] | pays |  |
+| Revert | 10 | +2.60 [+0.69, +4.51] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
+| 360 | 10 | +2.70 [+0.85, +4.55] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Madonna | 10 | +2.70 [+0.79, +4.61] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
+| Feeble | 10 | +2.80 [+1.12, +4.48] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.40 [+0.03, +0.77]) |  |
+| Heelflip | 10 | +2.80 [+0.76, +4.84] | +0.0 [+0.0, +0.0] | pays |  |
+| Smith | 10 | +3.20 [+1.37, +5.03] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Japan | 10 | +3.40 [+1.61, +5.19] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| 900 | 10 | +3.43 [+1.07, +5.79] | +10.0 [-12.6, +32.6] | pays |  |
+| Kick Turn | 10 | +3.70 [+1.79, +5.61] | +0.0 [+0.0, +0.0] | pays |  |
+| Hardflip | 10 | +3.79 [+1.20, +6.38] | +10.0 [-12.6, +32.6] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Body Varial | 10 | +3.80 [+0.77, +6.83] | +0.0 [+0.0, +0.0] | pays |  |
+| Fakie 360 | 10 | +4.20 [+1.95, +6.45] | +0.0 [+0.0, +0.0] | pays |  |
+| Inverted 540 | 10 | +4.33 [+2.27, +6.39] | +10.0 [-12.6, +32.6] | pays |  |
 
 ## expert
 
@@ -141,13 +141,13 @@ The decks a card is meant for (LN79), each the starter and its route's cards: sp
 
 ## Not settled: for tuning, faulted nowhere
 
-- Dig In: +0.35 [-0.55, +1.25] fights a run on 20 runs, across the line of 0.1
-- Handplant: +0.97 [-0.09, +2.03] fights a run on 30 runs, across the line of 0.1
-- Showboat: +0.60 [-0.52, +1.72] fights a run on 20 runs, across the line of 0.1
-- Owe It: +0.45 [-0.66, +1.56] fights a run on 20 runs, across the line of 0.1
-- Pay Them Back: +1.07 [+0.01, +2.12] fights a run on 30 runs, across the line of 0.1
-- Long Way Round: +0.70 [-0.45, +1.85] fights a run on 20 runs, across the line of 0.1
-- Lean On It: -0.05 [-0.93, +0.83] fights a run on 20 runs, across the line of 0.1
+- Bail Out: +0.37 [-0.64, +1.37] fights a run on 30 runs, across the line of 0.1
+- Scab Over: +0.97 [-0.05, +1.98] fights a run on 30 runs, across the line of 0.1
+- Indy: +0.88 [-0.01, +1.76] fights a run on 40 runs, across the line of 0.1
+- Owe It: +0.23 [-0.49, +0.95] fights a run on 30 runs, across the line of 0.1
+- Pay Them Back: +0.05 [-0.62, +0.72] fights a run on 40 runs, across the line of 0.1
+- Long Way Round: +0.23 [-0.53, +0.99] fights a run on 30 runs, across the line of 0.1
+- Lean On It: +0.17 [-0.36, +0.69] fights a run on 30 runs, across the line of 0.1
 
 ## A card whose pay changes sign between the players
 
@@ -155,8 +155,7 @@ None.
 
 ## Cards that play the same in every run
 
-- Wind Up, Carve: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
-- Tail Grab, Nosebone: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
+None.
 
 ## Rules that deal cards first
 

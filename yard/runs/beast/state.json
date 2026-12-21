@@ -1049,19 +1049,19 @@
       ]
     },
     "A4": {
-      "status": "done",
-      "round": 2,
+      "status": "running",
+      "round": 3,
       "part": 0,
-      "role": "band",
-      "why": "bands open: content.core-share 19.53 out, content.counts-explained 4 out",
+      "role": "again",
+      "why": "the owner sent the run back here (LN696, LN697, LN698, LN699, LN701, LN702, LN703, LN704, LN705, LN711, LN717, LN723, LN724, LN727, LN729, LN730, LN731): his new ending for the Beast: three renamed or replaced bosses, the optional last fight and its script, famous elites in three places an act, the cage's breakout rule and what a card's noise will do are the acts stage's files; nothing before it is faulted",
       "work": [
         "author"
       ],
-      "run": null,
-      "started": "2026-12-19T22:03:40.535Z",
-      "progress": "2026-12-20T15:04:53.042Z",
-      "merged": "2fed09d51d70387861ebcadc80741caba1d46bf4",
-      "outcome": "listed",
+      "run": "wf_b8f4296e-67a",
+      "started": "2026-12-21T04:23:23.547Z",
+      "progress": "2026-12-21T04:23:23.547Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1072,23 +1072,19 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 1,
+        "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-19T04:27:43.098Z",
-        "cost": "due",
-        "read": 1
+        "since": null,
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": [
-          "research.names-list (10)",
-          "story.seams (6)",
-          "words.cold-read-list"
-        ]
+        "advisories": []
       },
       "measured": {
         "full": 1,
@@ -1170,7 +1166,7 @@
       ]
     },
     "A5": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1187,7 +1183,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1225,7 +1221,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5",
+      "hold": "needs A5, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1430,7 +1426,7 @@
       ]
     },
     "G3": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1446,7 +1442,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1546,25 +1542,26 @@
       }
     },
     "W1": {
-      "status": "ready",
+      "status": "pending",
       "round": 3,
       "part": 0,
-      "role": "look-fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (23.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (47.6 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (112.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL art check tests (293.4 s): Test Files 1 failed | 6 passed (7); Tests 79 passed | 20 skipped (99) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/W1.pnpm-game.log))",
+      "role": "following",
+      "why": "follows A4, which the owner sent back (LN696, LN697, LN698, LN699, LN701, LN702, LN703, LN704, LN705, LN711, LN717, LN723, LN724, LN727, LN729, LN730, LN731)",
       "work": [
+        "solo",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-20T23:55:49.365Z",
+      "progress": "2026-12-21T04:18:08.018Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
-        "fix": 2,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1573,9 +1570,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-20T18:12:01.102Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -2015,9 +2012,39 @@
   "messages": [
     "halt|machine|T5|r9|2026-12-15T04:15:31.256Z",
     "halt|machine|T5|r9|2026-12-15T04:26:03.351Z",
-    "halt|machine|T5|r9|2026-12-15T05:15:20.839Z"
+    "halt|machine|T5|r9|2026-12-15T05:15:20.839Z",
+    "halt|machine|W1|r2|2026-12-21T01:17:40.021Z"
   ],
-  "outbox": [],
+  "outbox": [
+    {
+      "key": "halt|machine|W1|r2|2026-12-21T01:17:40.021Z",
+      "message": "The run of beast holds W1 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at W1 round 2. Its checks passed and its end was refused for a failing test that is not beast's: harness.test-failing: pnpm game failed at the merged head on 5 tests that are not beast's, outside its folders and its lanes' paths: yard/harness/test/runs.test.ts > bot runs played on this build (harness tests); yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/test/research.test.ts > research.tags, T1's gate > fails each of its plants: an untagged claim, an unresolved citation, 39 references, an edited record, an address in a data file, a bare tag, a list's common word and off-form owner (harness tests); yard/harness/test/research.test.ts > the research tools' own tests > pass (yard/tools/research/test_refs.py) (harness tests); and 1 more. It is mended on the trunk, not in this stage (FAIL story check tests (22.9 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL art tool tests (31.1 s): Test Files 1 failed (1); Tests 2 failed | 16 passed (18); FAIL screen check tests (51.3 s): Test Files 1 failed | 31 passed (32); Tests 298 passed | 2 skipped (300); FAIL intake, stop page, restart job (109.5 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/W1.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game beast --regate W1 --why \"<what mended the test>\"`.",
+      "at": "2026-12-21T01:17:40.021Z"
+    }
+  ],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "A4",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|A4|keep:|LN696,LN697,LN698,LN699,LN701,LN702,LN703,LN704,LN705,LN711,LN717,LN723,LN724,LN727,LN729,LN730,LN731"
+      ]
+    },
+    {
+      "id": "W1",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|A4|keep:|LN696,LN697,LN698,LN699,LN701,LN702,LN703,LN704,LN705,LN711,LN717,LN723,LN724,LN727,LN729,LN730,LN731"
+      ]
+    }
+  ]
 }

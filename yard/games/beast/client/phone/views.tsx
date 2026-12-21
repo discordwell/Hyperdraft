@@ -34,7 +34,7 @@ import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { ENDS_VISIT, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
@@ -484,6 +484,8 @@ export function PhoneShop(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = shopParts(m);
+  // Her first shelf's cards and then her own (LN538: cards only she sells), one row on a phone.
+  const goods = [...parts.cards, ...parts.own];
   const [sheet, setSheet] = useSheet<number>(m.obs);
   const [trophy, setTrophy] = useSheet<string>(m.obs);
   const [taking, setTaking] = useState(false);
@@ -497,9 +499,9 @@ export function PhoneShop(props: Dressed) {
   const f = o.screen;
   const nan = nanSays(o);
   const removal = parts.removal !== null;
-  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.length, removal: removal || f.removalUsed, story: nan !== null });
+  const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: goods.length, trophies: parts.trophies.length, removal: removal || f.removalUsed, story: nan !== null });
   // A card or a trophy bought takes its sheet with it.
-  const shown = parts.cards.find((c) => c.uid === sheet && !c.sold) ?? null;
+  const shown = goods.find((c) => c.uid === sheet && !c.sold) ?? null;
   const t = parts.trophies.find((x) => x.relic === trophy && !x.sold) ?? null;
   const ends = removalEnds(f, o.run.gold, gameAt(o));
   const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
@@ -509,16 +511,16 @@ export function PhoneShop(props: Dressed) {
       <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />
       {nan !== null && rectOf(l, "story") !== null && <PhoneStory line={nan} r={rectOf(l, "story")!} />}
       <div data-zone="shop" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {parts.cards.map((c, i) => {
+        {goods.map((c, i) => {
           const r = rectOf(l, `card ${i + 1}`);
           const pr = rectOf(l, `price ${i + 1}`);
           if (r === null) return null;
           return (
             <span key={c.uid} style={{ pointerEvents: "auto" }}>
-              {c.sold ? <Sold r={r} what={c.card.name} /> : <FaceTap card={c.card} uid={c.uid} o={o} r={r} zone="shop" open={() => setSheet(c.uid)} faded={c.k === null} label={`Read ${faceOf(c.card, c.uid, o).title}`} />}
+              {c.sold ? <Sold r={r} what={c.card.name} /> : <FaceTap card={c.card} uid={c.uid} o={o} r={r} zone="shop" open={() => setSheet(c.uid)} faded={c.k === null} label={`Read ${faceOf(c.card, c.uid, o).title}${i < parts.cards.length ? "" : `, ${OWN_SHELF.title}`}`} />}
               {pr !== null && !c.sold && (
                 <span style={{ ...box(pr), display: "flex", justifyContent: "center", alignItems: "center", fontSize: 12 }}>
-                  <Price n={c.price} />
+                  <Price n={c.price} full={c.full} />
                 </span>
               )}
             </span>
@@ -547,13 +549,13 @@ export function PhoneShop(props: Dressed) {
           o={o}
           close={() => setSheet(null)}
           act={
-            <SheetAct k={shown.k} reason={notNow(shown.sold)} control={`buy-${shown.uid}`} moveOn="card">
-              BUY <Price n={shown.price} />
+            <SheetAct k={shown.k} reason={notNow(shown.sold, shown.price, o.run.gold)} control={`buy-${shown.uid}`} moveOn="card">
+              BUY <Price n={shown.price} full={shown.full} />
             </SheetAct>
           }
         />
       )}
-      {t !== null && <TrophySheet t={t} room={room} close={() => setTrophy(null)} />}
+      {t !== null && <TrophySheet t={t} gold={o.run.gold} room={room} close={() => setTrophy(null)} />}
       {taking && parts.removal !== null && <PhoneTakeOut o={o} n={parts.removal} ends={ends} cards={parts.remove} size={props.box.size} close={() => setTaking(false)} send={props.send} onTaken={(name) => (setGone(name), setTaking(false))} />}
     </PhonePage>
   );
@@ -604,7 +606,7 @@ function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: numb
 const SHEET_MORE_W = 96;
 
 /** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and More to its page. */
-function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly room: Rect; readonly close: () => void }) {
+function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly gold: number; readonly room: Rect; readonly close: () => void }) {
   const t = props.t;
   const more = trophyMore(t.relic);
   const moreTip = useTip({ title: `More about ${t.name}`, line: "Its page in the rules." });
@@ -633,7 +635,7 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
         </div>
       )}
       <div data-sheet-act="" style={{ position: "absolute", left: x - props.room.x + w - 160, top: 12 + 72 + 40, width: 160, height: TAP, display: "flex" }}>
-        <SheetAct k={t.k} reason={notNow(t.sold)} control={`buy-${t.relic}`} moveOn="relic">
+        <SheetAct k={t.k} reason={notNow(t.sold, t.price, props.gold)} control={`buy-${t.relic}`} moveOn="relic">
           BUY <Price n={t.price} />
         </SheetAct>
       </div>

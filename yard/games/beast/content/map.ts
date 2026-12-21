@@ -70,4 +70,10 @@ export const PLAN: MapRules = {
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   counts: { hard: { least: 3, most: 3, ways: 2 } },
+  // LN676 (the Mac's browser check of the hosted build, 2026-12-20): with only one way on, the run walked into the next
+  // room without showing the plan, twice in Act 1 (the middle room and the last guard post, each the one stop of its
+  // row). Every stop that is the one way on waits for his press once he has stood in a room of the act, so the plan is
+  // shown before each room (LN379, the owner: a stretch with one way on is fine, as on Slay the Spire's maps); the act's
+  // first room is still entered as the act opens. Undone by deleting this line.
+  waits: ["rooms"],
 };
