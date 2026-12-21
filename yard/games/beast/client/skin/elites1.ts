@@ -112,10 +112,10 @@ function statue(kit: Kit) {
     const cycle = (time + 1.9) % 9;
     step = Math.floor(cycle / 3);
     grab = attack > .54;
-    const turn = grab ? .72 : [.23, .41, -.1][step]!;
-    body.position.x = grab ? -6 : -step * 3;
+    const turn = grab ? .9 : [.23, .41, -.1][step]!;
+    body.position.x = grab ? 3 : -step * 3;
     body.rotation.set(0, -turn, 0);
-    trunk.rotation.z = grab ? .23 : [.08, -.14, .18][step]!;
+    trunk.rotation.z = grab ? .11 : [.08, -.14, .18][step]!;
     head.rotation.set(0, turn - .09, (grab ? .07 : [-.13, .26, -.31][step]!) - trunk.rotation.z);
   });
   for (const s of sides) {
@@ -153,9 +153,9 @@ function statue(kit: Kit) {
     palm.ball(stone, s * 5, 2, 3, 3, 6, 3, -s * .69);
     move(() => {
       const high = s < 0 ? step === 1 : step === 2;
-      elbow.position.set(s * (grab ? 21 : 24), grab ? 13 : high ? 20 : 10 + s * 3, grab ? 12 : 1);
-      palm.position.set(grab ? s * 8 - 6 : s * 24, grab ? 16 + 9 * s : high ? 25 : 1 - s * 3, grab ? 38 : high ? 21 : 15);
-      if (grab) palm.rotation.set(s * .74, .42, PI / 2 + s * .18);
+      elbow.position.set(s * (grab ? 21 : 24), grab ? 31 - s * 12 : high ? 20 : 10 + s * 3, grab ? 22 : 1);
+      palm.position.set(grab ? s * 3 - 10 : s * 24, grab ? 57 - 11 * s : high ? 25 : 1 - s * 3, grab ? 40 : high ? 21 : 15);
+      if (grab) palm.rotation.set(-s * .47, .46, 1.29 + s * .16);
       else palm.rotation.set(high ? .62 : -.52, s * .24, high ? .28 * s : PI + s * .44);
     });
     const upper = link(kit, shoulder, elbow, 17), lower = link(kit, elbow, palm, 16);
