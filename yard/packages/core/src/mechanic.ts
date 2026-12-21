@@ -256,6 +256,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
+   * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
+   * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
+   * never below 0. Read without changing the state; a risk module's under the L62 comparison. Absent: nothing off.
+   */
+  readonly costLess?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
+  /**
    * The amount a card's number reads now, where it reads one of the module's counts (ask beast T5-card-now: "(15 now)"
    * in the hand and the text game), or null where it reads none. Read without changing the state. Absent: none.
    */
@@ -695,6 +701,18 @@ export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by
     es.log.emit({ e: "mech", by, ev, n, ...(told === null ? {} : { told }), ...(about === undefined ? {} : { about }) });
   }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
+}
+
+/** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */
+export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
+  let n = 0;
+  for (const m of modulesOf(es.game)) {
+    const less = m.costLess;
+    if (less !== undefined) n += Math.max(0, guarded(es, m, "costLess", () => less(es, mechState(es, m), card, face)));
+  }
+  return n;
 }
 
 /** Why a module refuses this play, or null. */

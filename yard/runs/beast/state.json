@@ -1157,7 +1157,7 @@
           "round": 2,
           "what": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 2, found 6\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > case > case\ncontent: read as beast's content",
           "to": "A6",
-          "note": "LN659"
+          "note": "LN667"
         },
         {
           "check": "words.cold-read-list",
@@ -1165,7 +1165,7 @@
           "round": 2,
           "what": "nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loops/.cache/beast/facts/index.json)",
           "to": "A6",
-          "note": "LN660"
+          "note": "LN668"
         }
       ]
     },
@@ -1546,18 +1546,18 @@
       }
     },
     "W1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "solo",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7bbb7252-364",
+      "started": "2026-12-20T18:12:01.102Z",
+      "progress": "2026-12-20T19:32:20.205Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

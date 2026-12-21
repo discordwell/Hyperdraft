@@ -1,14 +1,14 @@
 # beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A4's end built at 2fed09d51d70, of 2026-12-20, 0 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A4's end built at 2fed09d51d70, of 2026-12-20, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 129.8 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
+Bill: 131.1 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 148 rows; 131 taken, 17 placed, 0 open, 0 red.
+Late notes: 153 rows; 132 taken, 21 placed, 0 open, 0 red.
 Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
-| W1 | ready | 1 | first |  |  |  |  |
+| W1 | running | 1 | first | 1.3 h |  |  | - Report: run/results/W1/r1/p0/solo.md. Late notes re-read: 153 rows, none new. |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -70,14 +70,14 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 - A3 carried content.counts-explained (band, round 2) to A6 as late note LN437: big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "
 - A3 carried page.look-alike (advisory, round 2) to A6 as late note LN488: 123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-al
 - A3 carried players.growth-use (advisory, round 2) to A6 as late note LN489: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f
-- A4 carried story.seams (advisory, round 2) to A6 as late note LN659: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
-- A4 carried words.cold-read-list (advisory, round 2) to A6 as late note LN660: nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loop
+- A4 carried story.seams (advisory, round 2) to A6 as late note LN667: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
+- A4 carried words.cold-read-list (advisory, round 2) to A6 as late note LN668: nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loop
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 - G2 carried screen.clipping (gate, round 2) to G4 as late note LN423: the card name "Lean In Hard" is cut by its box at 437,834 to 581,1038
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 78 to the harness, 2 a stage must close, 141 with no stage named, 1 to the owner
+## Open asks: 81 to the harness, 0 a stage must close, 145 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -161,10 +161,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A4-seams-safe (to harness, about yard/harness/checks/story/run.ts): story.seams (advisory) reads a built game's seams with no safe place: harness/checks/story/run.ts contentOf passes no `safe` to the 
 - A4-gate-browser (to harness, about yard/loops/facts.ts): The gate could not make the frame facts at A4 r1 (words.cold-read-list read nothing): loops/facts.ts opens a browser through packages/client/gf
 - A4-client-slow (to harness, about yard/harness/targets.ts): beast's A4 end carried as slow, not a fault of the stage's: the beast client's typecheck and suite ran 261.1 s at the merged head, past thei
-
-A stage must close (each blocks that stage's end):
-- T2-credit-wiki (to words, for W1, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there:
-- S1-notice-write (to words, for W1, about docs/yard/beast/research/licence.md): The owner chose CC BY-SA 4.0 for beast's SCP-derived text and pictures (stop 1, S1-Q1: '4.0 is fine.'; BRIEF 5.48). Write
+- W1-docs-notice (to harness, about docs/yard/beast/): The same licence notice (yard/games/beast/wiki/LICENCE.md, naming its own folder) in docs/yard/beast/, which quotes and sums up SCP Wiki entries (l
+- W1-wiki-pictures (to harness, about yard/packages/shell/bin/build.ts): No build fills beast's wiki pictures: a page names each picture by its key (`<img data-art="card/the_prize">`) and the first game
+- W1-probe-choice (to harness, about yard/harness/checks/wiki/makers-probe.ts): wiki.term-makers' probe (harness/checks/wiki/makers-probe.ts) reads a card's play only up to its first choice (put back, u
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
@@ -308,3 +307,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A4-gate-porter (to graphics, about yard/games/beast/client/fight.tsx): The front gate (content/act3, case beast_a3_gate) has two things the fight screen does not draw. (1) The Porter is the gate's Sce
 - A4-act3-cast (to graphics, about yard/games/beast/art/tables.ts): Act 3's thirteen kinds are content enemies beast_a3_<key> (content/act3/things.ts; the cast list for the art plan, things and people w
 - A4-act1-cast (to graphics, about yard/games/beast/art/tables.ts): Act 1's six new kinds are content enemies beast_<key> (content/act1/things.ts, each one's look in its header; the cast list for the ar
+- W1-drawer-notice (to graphics, about yard/games/beast/client/credits.ts): The Credits drawer gives the licence notice the owner chose (CC BY-SA 4.0 for beast's SCP-derived text and pictures, S1-Q1; as
+- W1-folder-notice (to gameplay, about yard/games/beast/content/): docs/yard/beast/research/licence.md section 4 asks for a licence notice in each of beast's folders that hold SCP-derived text; the owne
+- W1-art-notice (to graphics, about art-runs/yard-beast/): The same licence notice (yard/games/beast/wiki/LICENCE.md, naming its own folder) in art-runs/yard-beast/, whose pictures show the setting's th
+- W1-client-terms (to graphics, about yard/games/beast/client/index.tsx): The client hands the shell no `terms` (packages/shell/src/game.ts GameWords.terms), so the screen marks only `keywords` in card 

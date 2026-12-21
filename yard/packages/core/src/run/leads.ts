@@ -2,6 +2,7 @@
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef } from "../content.ts";
+import { goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -659,8 +660,10 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  const gold = game.content.economy.gold[kase.tier];
-  return { gold: goldMid(gold), ...(typeof gold === "number" ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  // The tier's range however the game states it (content `goldRange`): a `gold` that is a range, or a flat one and its spread.
+  const { lo, hi } = goldRange(game.content.economy, kase.tier);
+  const gold: GoldRange = { min: lo, max: hi };
+  return { gold: goldMid(gold), ...(lo === hi ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -674,7 +677,8 @@ function takeText(slots: readonly OfferSlot[]): string {
 
 /**
  * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
- * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
+ * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
 export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);

@@ -11,22 +11,24 @@ import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { giftGives } from "../../mechanics/debt/hub.ts";
+import { blessingsOf } from "../../mechanics/debt/blessings.ts";
+import { cardLineOf } from "../../mechanics/line/data.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
+import { armOf } from "../../mechanics/state.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
 import { hardLine } from "../hard.ts";
-import { keywordsOf, words } from "../index.tsx";
-import { GIFTS } from "../shape.tsx";
+import { rulesTexts, termsOf, words } from "../index.tsx";
+import { faceKind } from "../table.tsx";
 
 const tc = { game, combat: null };
 const tiers = Array.from({ length: Math.max(1, topTier(game)) + 1 }, (_, t) => t);
 const cards = Object.values(game.content.cards);
 
-/** Every rules text the shell marks keywords in: each card at each tier a run reaches, each part, each gift's line. */
+/** Every rules text the shell marks keywords in: each card at each tier a run reaches, each part, each blessing's words. */
 const texts: readonly string[] = [
   ...cards.flatMap((c) => tiers.map((t) => cardTextAt(tc, c, t))),
   ...Object.values(game.content.relics).map((r) => relicText(tc, r)),
-  ...GIFTS.map((g) => giftGives(game, g)),
+  ...blessingsOf(armOf(game)).map((b) => b.says),
 ];
 
 /** The game's names (every `name` its content holds, and the story's people): a name keeps its period word. */
@@ -53,23 +55,34 @@ describe("the keywords", () => {
         .map((k) => `${k.keyword.name} in "${t}"`),
     );
     expect(wrong).toEqual([]);
-    // The guard catches such a word: a Hold planted as a keyword marks a text that says "holds" in another sense. Since
-    // T5 (ask T7-hold-word) no text of the pack says it so, so the planted text is the old Wind Up's.
+    // The guard catches such a word: a Hold planted as a keyword marks every text that says "hold" in another sense (the
+    // old Wind Up's "the line holds"; since T4 r4 the readers' "you hold a Grip"), and no other.
     const withHold = { ...words.keywords, Hold: "planted" };
     const oldWindUp = "If the line holds a spin trick when it lands, it turns a half turn more.";
     const caught = [...texts, oldWindUp].filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));
-    expect(caught).toEqual([oldWindUp]);
+    expect(caught).toContain(oldWindUp);
+    expect(caught).toEqual([...texts, oldWindUp].filter((t) => /\bholds?\b/.test(t)));
   });
 
+  it("read the pack's own rules text, every term kept being one some text says", () => {
+    expect(rulesTexts(game).length).toBeGreaterThan(cards.length);
+    expect(Object.keys(words.keywords).length).toBeGreaterThan(0);
+  });
+
+  // 2026-12-19, LN605: the owner's spin figures (x1.25, x1.5, x1.75, x4 at the 720) and LN619's closing-in hit, said as
+  // the tuning plays them, so a tuned number never leaves a meaning behind.
   it("take their numbers from the pack's tuning", () => {
     const t = lineTuning(game);
-    expect(words.keywords["ridden"]).toContain(`${t.closing} more for each turn`);
-    expect(words.keywords["flip"]).toContain(`adds ${t.spotBonus} more`);
-    expect(words.keywords["half turn"]).toContain("×1.25, ×1.5 and ×1.75 at one to three, and ×4 at four, which is a 720.");
+    const terms = termsOf(game);
+    expect(terms["spin"]).toContain("×1.25, ×1.5, ×1.75 at one to three, ×4 at 4, which is a 720");
+    expect(terms["ride"]).toContain(`close in for ${t.closing.first} more`);
+    expect(terms["Grip"]).toContain(`${t.wipeOut.hp} more health`);
     const at = (g: Game, path: string, value: unknown): Game => ({ ...g, content: setPath(g.content, path.split("."), value) as Game["content"] });
-    const tuned = at(at(game, "tuning.mech.line.closing", 3), "tuning.mech.line.spotBonus", 5);
-    expect(keywordsOf(tuned)["ridden"]).toContain("3 more for each turn");
-    expect(keywordsOf(tuned)["grind"]).toContain("adds 5 more");
+    const tuned = at(at(game, "tuning.mech.line.closing", { first: 3, times: 2 }), "tuning.mech.line.wipeOut", { hp: 6, energy: 1 });
+    expect(termsOf(tuned)["ride"]).toContain("close in for 3 more");
+    expect(termsOf(tuned)["Grip"]).toContain("6 more health");
+    // The keywords are those of the terms the rules text says, each meaning the term's own.
+    for (const [k, v] of Object.entries(words.keywords)) expect(v, k).toBe(terms[k]);
   });
 });
 
@@ -78,10 +91,15 @@ describe("the kind tags", () => {
     for (const type of new Set(cards.map((c) => c.type))) expect(words.kinds?.[type], type).toBeDefined();
   });
 
-  it("call a card a trick exactly when it joins the line", () => {
-    // The attack's tag says it is a trick: every attack card's words begin "+N to the line", and no other card's do.
-    const joins = (c: (typeof cards)[number]) => /^\+\d+ to the line\b/.test(cardTextAt(tc, c, 0));
-    expect(cards.filter((c) => (c.type === "attack") !== joins(c)).map((c) => c.name)).toEqual([]);
+  it("call a card a trick exactly when it puts a symbol on the bar", () => {
+    // The face's tag (table.tsx `faceKind`): `trick` for a card the pool files under a kind, `plain` for a line card of none.
+    for (const c of cards) {
+      if (c.type === "junk") continue;
+      const line = cardLineOf(game, c);
+      const kind = faceKind({ type: c.type, card: c.id });
+      expect(kind, c.name).toBe(line === null ? c.type : line.kind !== null ? "trick" : "plain");
+      expect(words.kinds?.[kind], `${c.name}: ${kind}`).toBeDefined();
+    }
   });
 });
 

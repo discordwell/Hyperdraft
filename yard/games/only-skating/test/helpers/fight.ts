@@ -1,4 +1,4 @@
-// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-13): a fresh fight of a
+// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-13; round 4, 2026-12-20): a fresh fight of a
 // case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a step by an action's
 // key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
 // lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
@@ -16,10 +16,12 @@ export type FightOpts = {
   readonly fixed?: readonly number[];
   readonly hp?: number;
   readonly gold?: number;
-  /** The debt's run state as the run's stops left it (gifts taken, debts owed). */
+  /** The debt's run state as the run's stops left it (blessings taken, debts owed). */
   readonly debt?: (r: DebtRun, run: RunState) => DebtRun;
   /** Played as the run's act this fight is in (a Bailiff's size, the weighing). */
   readonly act?: 1 | 2 | 3;
+  // The T4 architect, round 4: a fight of the Last Park (act 4) is fought as the third act's run until core has a fourth
+  // (ask T2-fourth-act); its rules read the case, not the run's act.
 };
 
 /** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
@@ -58,7 +60,7 @@ export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: 
 /** The line's and the debt's states in the state's fight, and the debt's run state. */
 export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
 export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
-export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { owed: [], free: [], letOff: 0, nextId: 1, offer: null, offers: [] };
+export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [], receipts: [] };
 
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
@@ -79,8 +81,8 @@ export function act(game: Game, s: GameState, k: string): { readonly state: Game
 /** Plays a card from the hand by its uid, at a foe when given. */
 export const play = (game: Game, s: GameState, uid: number, at: number | null = null) => act(game, s, at === null ? `play:${uid}` : `play:${uid}:e${at}`);
 
-/** Ends the turn on a payload: `land:<foe uid>`, `ride`, or "" with an empty line. */
-export const endTurn = (game: Game, s: GameState, payload = "") => act(game, s, `endTurn:${payload}`);
+/** Ends the turn on a payload: `land:<foe uid>`, `skate:<foe uid>`, or `ride` (an empty line stays on as `ride`, the line's `none`). */
+export const endTurn = (game: Game, s: GameState, payload = "ride") => act(game, s, `endTurn:${payload}`);
 
 /** The uids of the hand's cards of a key, in hand order. */
 export function inHand(game: Game, s: GameState, key: string): number[] {
