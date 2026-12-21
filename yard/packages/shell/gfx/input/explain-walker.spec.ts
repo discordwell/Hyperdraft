@@ -119,16 +119,21 @@ test("the census counts a named picture once, as a picture, and not the glyph in
   ]);
 });
 
-// A glyph beside words in its own row is the icon of those words. Regression (harness-words, 2026-12-21): only-skating's
-// and beast's map keys, each kind's glyph beside its word, were counted glyph by glyph as things that say nothing.
+// A glyph beside words in its own row is the icon of those words; one beside a number in a bar whose other items say
+// words is not. Regression (harness-words, 2026-12-21): only-skating's, beast's and last-train's map keys, each kind's
+// glyph beside its word, were counted glyph by glyph as things that say nothing.
 test("the census reads a glyph beside words in its own row as their icon, and counts one beside a number or in a block", async ({ page }) => {
   await page.setContent(`<!doctype html><body style="margin:0">
     <div data-region="map-key"><span style="display:inline-flex;align-items:center"><svg data-glyph="hit" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg><svg data-glyph="face-nuns" width="20" height="20"><rect width="16" height="16"/></svg><span>Fight</span></span></div>
     <div data-region="plate"><span style="display:inline-flex"><svg data-glyph="poison" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>3</span></div>
     <div data-region="rest" style="height:300px"><svg data-glyph="rest" width="64" height="64"><rect width="64" height="64"/></svg><p>You rest by the fire and heal.</p></div>
+    <div data-region="chart-key" style="display:flex;flex-direction:column;height:200px"><span style="display:flex;align-items:center;height:22px"><span style="display:inline-flex"><svg data-glyph="water" width="18" height="18"><circle cx="9" cy="9" r="7"/></svg></span><span>A water stop</span></span></div>
+    <div data-region="run-bar" style="display:flex;align-items:center;height:40px;gap:8px"><span style="display:inline-flex"><svg data-glyph="watching" width="18" height="18"><circle cx="9" cy="9" r="7"/></svg>214</span><span>Day 3</span><span style="display:inline-flex"><svg data-glyph="gold" width="18" height="18"><rect width="14" height="14"/></svg>99</span></div>
   </body>`);
   expect((await page.evaluate(collectMarks)).unmarked).toEqual([
     { what: "glyph", name: "poison", region: "plate" },
     { what: "glyph", name: "rest", region: "rest" },
+    { what: "glyph", name: "watching", region: "run-bar" },
+    { what: "glyph", name: "gold", region: "run-bar" },
   ]);
 });

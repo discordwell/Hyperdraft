@@ -166,13 +166,21 @@ export function collectMarks(): MarksRead {
   };
   const free = (el: Element): boolean => el.closest(OFF) === null && el.closest(MARK) === null && shown(el);
   // A glyph beside words in its own row (a key's "Fight", a day's "Day 5: The Boss") is the icon of those words, which say
-  // what it means; one beside a number alone (a chip's "3") or nothing says nothing. Regression (harness-words,
-  // 2026-12-21): only-skating's and beast's map keys, each kind's glyph beside its word, were counted glyph by glyph.
+  // what it means; one beside a number alone (a chip's "3") or nothing says nothing. The row is the glyph's nearest
+  // wrapper no taller than three glyphs that holds words, going up only past wrappers that add no other symbol (a bar's
+  // other items' words are not its). Regression (harness-words, 2026-12-21): only-skating's, beast's and last-train's
+  // map keys, each kind's glyph beside its word, were counted glyph by glyph.
   const labelled = (el: Element): boolean => {
-    const row = el.parentElement;
-    if (row === null || row.getBoundingClientRect().height > 3 * el.getBoundingClientRect().height) return false;
-    const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n !== null; n = w.nextNode()) if (n.parentElement?.closest("svg") == null && /\p{L}/u.test(n.nodeValue ?? "")) return true;
+    const h = el.getBoundingClientRect().height;
+    const symbols = (a: Element) => a.querySelectorAll("svg[data-glyph]").length;
+    for (let a: Element | null = el.parentElement, up = 0; a !== null && up < 3; up++) {
+      if (a.getBoundingClientRect().height > 3 * h) return false;
+      const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n !== null; n = w.nextNode()) if (n.parentElement?.closest("svg") == null && /\p{L}/u.test(n.nodeValue ?? "")) return true;
+      const next: Element | null = a.parentElement;
+      if (next === null || symbols(next) !== symbols(a)) return false;
+      a = next;
+    }
     return false;
   };
   // A card offered is marked by its offer (`data-pick`): its held explanation is the way to its page (GRAMMAR rules 6, 7).
