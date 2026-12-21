@@ -32,6 +32,9 @@ import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } fr
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf } from "./said.ts";
+import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
+import { TAP as PHONE_TAP } from "./phone/rect.tsx";
+import { PhoneScenePanel } from "./phone/scene.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -63,7 +66,7 @@ function Page(props: Props & { readonly region: string; readonly children: React
 }
 
 /** A plain control of a page with its words (LEAVE, SKIP, DONE), its tooltip what it does. */
-function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; readonly moveOn: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; readonly moveOn: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} {...(props.style === undefined ? {} : { style: props.style })}>
@@ -73,10 +76,10 @@ function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; r
 }
 
 /** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). */
-function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean }) {
+export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", opacity: props.dim === true ? 0.5 : 1 }}>
+    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", opacity: props.dim === true ? 0.5 : 1, ...props.style }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
@@ -84,7 +87,7 @@ function Price(props: { readonly n: number; readonly on: readonly string[]; read
 }
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
-function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
+export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
   const tip = useTip(props.tip ?? { title: props.face.name, line: "" });
   const why = useTip(props.why ?? { title: props.face.name, line: "" });
   const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
@@ -152,7 +155,7 @@ export function copyOf(c: CardFaceView, berth: number | undefined): string {
 }
 
 /** The flatcar a card of the deck rides as a Berth's card, by its uid, or undefined. */
-function berthOfCard(o: LtObs | null, uid: number): number | undefined {
+export function berthOfCard(o: LtObs | null, uid: number): number | undefined {
   return o?.berths?.find((b) => b.card === uid)?.flatcar;
 }
 
@@ -173,7 +176,7 @@ function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly 
 }
 
 /** A copy of a card in a pile: the card, the action that takes it, and what its tooltip says. */
-type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords };
+export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords };
 
 /**
  * Copies of one card as a pile: each a whole face laid over the one before, `PILE_STEP` to its right, so each copy
@@ -181,12 +184,14 @@ type Copy = { readonly face: CardFaceView; readonly uid: number; readonly action
  * its own action, its box the part of it in sight, so a pointer there takes that copy. One card's five copies at 1024
  * by 768 take a face and four steps, where five faces side by side drew each too small for its words.
  */
-function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number }) {
+export function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number; readonly step?: number }) {
   const k = props.copies.length;
+  // A phone's step is a finger's width (phone/views.tsx): each copy under the top is pressed by its own strip.
+  const step = props.step ?? PILE_STEP;
   return (
-    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * PILE_STEP, height: props.h }}>
+    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * step, height: props.h }}>
       {props.copies.map((c, i) => (
-        <PileCopy key={c.uid} copy={c} zone={props.zone} w={props.w} h={props.h} left={i * PILE_STEP} inSight={i < k - 1 ? PILE_STEP : props.w} />
+        <PileCopy key={c.uid} copy={c} zone={props.zone} w={props.w} h={props.h} left={i * step} inSight={i < k - 1 ? step : props.w} />
       ))}
     </div>
   );
@@ -213,7 +218,7 @@ function PileCopy(props: { readonly copy: Copy; readonly zone: string; readonly 
 }
 
 /** A line said on a page, by who says it: the bible's words, drawn as captions are. */
-function Lines(props: { readonly lines: readonly Said[] }) {
+export function Lines(props: { readonly lines: readonly Said[] }) {
   return <Captions lines={props.lines} words="story" by={{ words: "screen" }} />;
 }
 
@@ -232,7 +237,7 @@ export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
 
 /** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
-function berthOf(m: Model): BerthItem[] {
+export function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
     const b = berthOfPayload(l.action.action.payload);
@@ -263,10 +268,10 @@ export const REWARD_AROUND = 210 + CLOSE_ROW;
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
 /** One thing a fight paid: its glyph and its number, what it is behind a hover. */
-function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords }) {
+export function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
       <Glyph name={props.glyph} size={26} />
       <span>{props.n}</span>
     </span>
@@ -383,13 +388,13 @@ export function Rest(props: Props) {
 }
 
 /** Clinker's picture beside his line over the water tower's chart: as tall as the note lets him stand. */
-const STOKER = { w: 56, h: NOTE_H - 12 } as const;
+export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
 const SHOP_GAP = 14;
 /** The Cash Cow's picture beside her line (T7 r2 first-timer 17: she spoke and was never pictured). */
-const TRADER = { w: 56, h: 44 } as const;
+export const TRADER = { w: 56, h: 44 } as const;
 /** The gap between two piles of her pick of the deck, and between two rows. */
 const DECK_GAP = 10;
 /** The most piles a row of her pick of the deck holds. */
@@ -433,6 +438,9 @@ export function Shop(props: Props) {
   // under the least face, whose words stand whole; rows the page has no room for scroll.
   const piles = pilesOf(removals, (r) => copyOf(r.c, berthOfCard(pageObs(m), r.c.uid as unknown as number)));
   const laid = deckRows(props.box, piles.map((p) => p.copies.length));
+  // LN539: the deck opens only on a press of the removal's one control, and BACK shuts it, removing nothing.
+  const open = removing && m.removing === true;
+  const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
@@ -471,13 +479,20 @@ export function Shop(props: Props) {
           );
         })}
       </div>
-      {/* A card taken off Daisy's hands: her deck, each card's copies a pile, each copy the control that removes it, at
-          the price. */}
-      {removing && (
-        <div className="col" style={{ alignItems: "center", alignSelf: "stretch", gap: 6, flex: "0 1 auto", minHeight: 0 }}>
+      {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
+      {removing && !open && <RemoveCard price={s.removalPrice} on={removeKeys} onOpen={() => setOpen(true)} />}
+      {/* Her deck open: each card's copies a pile, each copy the control that removes it, at the price; BACK shuts it. */}
+      {open && (
+        <div data-region="remove" className="col" style={{ alignItems: "center", alignSelf: "stretch", gap: 6, flex: "0 1 auto", minHeight: 0 }}>
           <span className="row" style={{ alignItems: "center", gap: 10, flex: "none" }}>
             <Glyph name="junk" size={20} title="Take a card off your hands" />
+            <span className="display" style={{ fontSize: "var(--fs-md)" }}>
+              {REMOVE_HEAD}
+            </span>
             <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
+            <TipButton words={REMOVE_BACK} data-control={CONTROL.removeBack} onClick={() => setOpen(false)}>
+              BACK
+            </TipButton>
           </span>
           <PileRows zone={ZONE.remove} laid={laid} gap={DECK_GAP} rowGap={DECK_GAP}>
             {(i) => (
@@ -501,8 +516,29 @@ export function Shop(props: Props) {
   );
 }
 
+/** The shop's deck open: its heading, and BACK's words (LN539: it leaves without removing a card or paying). */
+export const REMOVE_HEAD = "Pick a card to remove";
+export const REMOVE_BACK = { title: "Back", line: "Shut your deck. No card is removed, and nothing is paid." } as const;
+
+/**
+ * The removal's one control (LN539, the owner, 2026-12-19: "The shop's card removal shows as one control with its price;
+ * the deck opens only on a click or tap of it"): its glyph, its words and its price; a press opens Daisy's deck.
+ */
+export function RemoveCard(props: { readonly price: number; readonly on: readonly string[]; readonly onOpen: () => void; readonly style?: CSSProperties }) {
+  return (
+    <TipButton words={{ title: `Remove a card: ${props.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} data-control={CONTROL.removeCard} onClick={props.onOpen} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: "none", ...props.style }}>
+      <Glyph name="junk" size={20} />
+      <span>REMOVE A CARD</span>
+      <span {...saysAttrs({ what: "costs", of: "gold", n: props.price, on: props.on })} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <Glyph name="gold" size={18} />
+        <span>{props.price}</span>
+      </span>
+    </TipButton>
+  );
+}
+
 /** A place on her crate already sold: an empty outline, no control. */
-function SoldSlot(props: { readonly w: number; readonly h: number }) {
+export function SoldSlot(props: { readonly w: number; readonly h: number }) {
   const tip = useTip({ title: "Sold", line: "Bought already." });
   return <span {...tip} role="img" aria-label="Sold" style={{ display: "block", width: props.w, height: props.h, borderRadius: 8, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
@@ -512,7 +548,7 @@ function SoldSlot(props: { readonly w: number; readonly h: number }) {
  * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
  * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
  */
-function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
+export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
     <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, opacity: 0.45, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
@@ -609,7 +645,7 @@ export function Shed(props: Props) {
 // ---- the ending --------------------------------------------------------------------------------------------------------
 
 /** The last scene's lines a won run ends on (bible/story.ts `a3-end`): Clinker's fire going out, and Daisy's answer. */
-function wonLines(): readonly Said[] {
+export function wonLines(): readonly Said[] {
   const end = story.scenes.find((s) => s.key === "a3-end");
   const lines = (end?.lines ?? []).filter((l) => l.by === "player" || l.text.startsWith("The fire"));
   return lines.map((l) => ({ by: castName(l.by), text: l.text }));
@@ -669,9 +705,10 @@ export function Ending(props: Props) {
 /** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
   const o = props.model.obs?.inner;
-  const face = drawerFace(props.box);
+  const phone = props.box.form === "phone" ? phoneDrawerFace(props.box.size) : null;
+  const face = phone ?? drawerFace(props.box);
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${face.w}px)`, gap: DRAWER_GAP, marginTop: 8 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
       {keptDeck(o?.run.deck ?? []).map((c) => (
         <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
       ))}
@@ -721,14 +758,18 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
 }
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
-function SeamOver(props: Props) {
+export function SeamOver(props: Props) {
   const m = props.model;
   const pictures = seamPictures(pageObs(m));
   const n = Math.min(m.seamAt, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
   const { w, h } = props.box.size;
-  return <ScenePanel at={{ rect: { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 }, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+  const onGo = () => props.send({ kind: "local", msg: { t: "seam" } });
+  // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
+  if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
 }
 
 /** The rest's note over a page: its name as the page says it (`data-page-over`). */
@@ -750,14 +791,18 @@ export function straightLine(s: Straight): string {
  * showed only on Daisy's plate. Under Clinker's line, the fight it ran into and why (verifier r4 finding 2: why was said
  * only in the screen reader's region).
  */
-function RestOver(props: Props) {
+export function RestOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
   const straight = props.model.rest?.straight ?? null;
   const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
   const { w } = props.box.size;
+  // On a phone: under the bar, inside the sides, its words scrolling where the box is short (phone/pages.tsx).
+  const note = props.box.form === "phone" ? phoneRestNote(props.box.size) : null;
+  const place: CSSProperties = note === null ? { left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h } : { left: note.x, top: note.y, width: note.w, maxHeight: note.h, overflowY: "auto", boxSizing: "border-box" };
   return (
-    <div data-region="rest-over" className="col" style={{ position: "absolute", left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)" }}>
-      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
+    <div data-region="rest-over" className="col" style={{ position: "absolute", ...place, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)", ...(note === null ? {} : { justifyContent: "flex-start", padding: "10px 14px", gap: 8 }) }}>
+      {/* On a phone a finger's size (regression, last-train-phone verify r1: 40 px tall, a tooltip a finger opens). */}
+      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)", ...(note === null ? {} : { minHeight: PHONE_TAP }) }}>
         <Glyph name="water" size={40} />
         <span>+{heal}</span>
       </span>
