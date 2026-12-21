@@ -3677,7 +3677,7 @@ each marked in the code with a dated comment.
 > "Derealizing" with an icon (they no longer attack and instead vanish
 > end of turn, if you haven't locked them up first)
 
-Said about 03:05 UTC, completing 5.69. The quoted lines are exact
+Said about 02:48 UTC, completing 5.69. The quoted lines are exact
 wording.
 
 - **No spider arrives on T7** and no new portal shows, so four arrive
@@ -3695,7 +3695,7 @@ wording.
 > bars that their attack would do. I want to make the partial contain be
 > *occasionally* strategic.
 
-Said about 03:55 UTC, completing the cage rule of 5.69.
+Said about 02:50 UTC, completing the cage rule of 5.69.
 
 - **A thing breaking out destroys at most as many bars as its attack.**
   Bars beyond that stand. Its attack is cut by the bars it breaks
@@ -3708,7 +3708,7 @@ Said about 03:55 UTC, completing the cage rule of 5.69.
 > a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
 > theme going so we should try to continue that!)
 
-Said about 04:20 UTC. It corrects the reading under 5.70, which counted
+Said about 02:56 UTC. It corrects the reading under 5.70, which counted
 four.
 
 - **Five spiders arrive, one at the start of each of T3 to T7.** What
@@ -3734,7 +3734,7 @@ four.
 > so if you want to do the "big damage and calm" you have to actually
 > find the calming cards
 
-Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
+Said about 02:52 and 02:55 UTC, after winning runs on the hosted build.
 
 - **His runs are read for balance** by a workflow on the Mac; its paper
   goes to the Beast's tuning stage.
@@ -3752,7 +3752,7 @@ Said about 04:05 and 04:15 UTC, after winning runs on the hosted build.
 > maybe each spider has 125 health, does 25 damage (increasing by 5 each
 > tick), and has 55 anomaly cage strength?
 
-Said about 04:35 UTC. An example ("maybe"): the fives are the point,
+Said about 02:57 UTC. An example ("maybe"): the fives are the point,
 the sizes are tuned on Hard.
 
 - **Each spider**: 125 health, an attack of 25 that grows by 5 each
@@ -3762,7 +3762,7 @@ the sizes are tuned on Hard.
 
 > actually let's keep Ruth as Ruth. I don't need her to be Jean
 
-Said about 05:00 UTC. It takes back the rename in 5.69.
+Said about 03:12 UTC. It takes back the rename in 5.69.
 
 - **The girl keeps her name, Ruth.** Where his script of the SCP-3125
   fight says Jean, the game says Ruth; every other word of it stands.
@@ -3772,7 +3772,7 @@ Said about 05:00 UTC. It takes back the rename in 5.69.
 > so in the Beast let's have one elite before the midpoint choke, maybe
 > like 1-2 steps before, then 2 after
 
-Said about 05:55 UTC.
+Said about 04:05 UTC.
 
 - **Each act's map places one elite one or two steps before the
   midpoint**, where every path meets, **and two after it.**
@@ -3793,7 +3793,7 @@ Said about 05:55 UTC.
 > a secondary one, like it deals some damage, and then the upgrade just
 > bumps that a bit isn't very exciting
 
-Said about 06:10 UTC, after playing Pelagic's first-stop build on the
+Said about 04:10 UTC, after playing Pelagic's first-stop build on the
 Mac.
 
 - **Pelagic goes on the site**: his yes to its first hosting.
