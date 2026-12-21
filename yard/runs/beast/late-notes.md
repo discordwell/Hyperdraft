@@ -1364,3 +1364,142 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the new cast his words add, none drawn yet: the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal and each famous SCP (from LN706).
 - placed: G1
+
+## LN709
+
+- at: 2026-12-21T02:50:20.103Z
+- by: maintainer
+- rule: The Mac's calls on the new cast: the Doorman is a figure of our own (a tall formal hotel doorman in livery, with keys and a door of his own) and copies no model, texture or mark of another game; SCP-173 is a figure of our own and not the sculpture of the old photograph; each SCP's name carries its wiki credit in the form the credits already use for SCP-3125, the licence line itself left as it is; the Grey Man and SCP-3125 credit There Is No Antimemetics Division.
+- placed: A4
+
+## LN710
+
+- at: 2026-12-21T02:50:22.527Z
+- by: maintainer
+- rule: Give every new foe and person an id and one line on its shape in the art subjects table (the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal with its logo, each famous SCP), words only and no picture, each drawn by the fallback figure until the Mac builds its figure from that list.
+- placed: A4
+
+## LN711
+
+- at: 2026-12-21T02:50:52.023Z
+- by: owner
+- rule: The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action "Derealizing" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first.
+- quote: The enemies stop spawning at the beginning of T7; you don't see a new portal. Once you survive the end of turn a cutscene plays / "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch) Jean's finger on enter." / T8 you can do whatever; the actions of any remaining spiders change to "Derealizing" with an icon (they no longer attack and instead vanish end of turn, if you haven't locked them up first)
+- mark: instruction, kept
+- placed: T2
+
+## LN712
+
+- at: 2026-12-21T02:51:12.428Z
+- by: maintainer
+- rule: Playable first for the new ending of LN696 to LN705 and LN711: make the three bosses, the optional last fight and its script play end to end at rough numbers before anything is tuned, because the coordinator writes a PLAYABLE line for that build and tuning on Hard comes after it at A6, SCP-3125 last.
+- placed: A4
+
+## LN713
+
+- at: 2026-12-21T02:51:14.119Z
+- by: maintainer
+- rule: What stands and is not rebuilt while LN696 to LN705 and LN711 are done: the shop and the money, the browser fixes, the shared look at the pile, the 3D cast, Nan, Gus, the pool and the cage as it plays today; rename and replace only what those rows name, and where a story or mechanic document of an earlier stage must change for them, name the row in an Amends line as the harness asks.
+- placed: A4
+
+## LN714
+
+- at: 2026-12-21T02:51:15.682Z
+- by: maintainer
+- rule: Each line in quotes in LN696, LN699 and LN711 is exact wording, kept letter for letter where a player reads it and marked in the code beside it with a dated comment (2026-12-21) that names its row, never inside player text; numbers and shapes outside the quotes of those rows are examples, yours to change on evidence, and you say what you changed.
+- placed: A4
+
+## LN715
+
+- at: 2026-12-21T02:51:17.350Z
+- by: maintainer
+- rule: For LN699 and LN711: the command line on Jean's screen is claude --dangerously-skip-permissions followed by what a person would type to start ultracode and fast mode; each of the five fight turns shows a different one of Claude Code's own spinner verbs; four spiders arrive in all, at the starts of T3 to T6, with the portal shown on T2 to T5; T7's terminal line stays at 80% and the count reaching 100 is the closing cutscene of LN711, which is written and is not yours to write; and decide what a spider locked in the cage on T8 is worth (a trophy, a line in the ending) so that locking one is a choice with a point.
+- placed: A4
+
+## LN716
+
+- at: 2026-12-21T02:51:19.029Z
+- by: maintainer
+- rule: For LN704 read the rule against what the cage does today on a breakout and write in your report, in a player's words, what changes for the player; the Grey Man of LN701 takes the Counting Man's place and its size as it stands (LN432), with the weaker field added; and for LN703 each famous SCP keeps what it is known for as its rule in the fight, SCP-173 early and SCP-682 late.
+- placed: A4
+
+## LN717
+
+- at: 2026-12-21T02:51:56.923Z
+- by: owner
+- rule: A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking.
+- quote: also if an enemy breaks out then they only destroy at most the # of bars that their attack would do. / I want to make the partial contain be *occasionally* strategic.
+- mark: instruction, kept
+- placed: T3
+
+## LN718
+
+- at: 2026-12-21T02:51:59.373Z
+- by: maintainer
+- rule: For LN717 read on Hard with the strongest player how often a partial contain (some bars up, the lock not finished) is the best play, and report it: if it is never chosen, or always beats finishing the lock or blocking, the numbers are wrong; and the preview must equal the fight, showing the bars that will break and the damage that will land before the player chooses.
+- placed: A6
+
+## LN719
+
+- at: 2026-12-21T02:52:01.083Z
+- by: maintainer
+- rule: For LN704 and LN717 together: a thing breaking out breaks at most as many bars as its attack, bars beyond that stay up, and only the part of its attack the broken bars did not take reaches the player; the preview shows the bars that will break and the damage that will land, and equals the fight.
+- placed: A4
+
+## LN720
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: Start a workflow that reads his played runs of the game and thinks about its balance.
+- quote: oh and while you're doing all that go ahead and start a workflow to look at my gameplay traces and think about balance.
+- mark: direction, kept
+
+## LN721
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: In a game with no energy, where every drawn card can be played, card draw is worth more than usual and is priced for that.
+- quote: card draw is stronger than usual because there's no energy; when I finally started winning I got a lot more aggressive about drawing
+- mark: guideline, loose
+- placed: A3
+
+## LN722
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: The calm on the starting Defends may be too strong and is to be tried weaker, so that big Fright followed by a calm is a build a player has to find calming cards for, and bringing a thing to the point where it breaks without terrifying it is a state worth steering for, not solved by keeping a Defend for the end of every turn.
+- quote: the "calm creatures in cage" as part of the initial defends may be a bit strong; maybe it should be a weaker calming. Trying to get enemies to the point where they break but aren't terrified seems like an okay mechanic to make players use. As of now, since they can play in order you usually want to save a calming card, probably a defend, until the end of the turn. / so if you want to do the "big damage and calm" you have to actually find the calming cards
+- mark: guideline, loose
+- placed: A5
+
+## LN723
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: A spider entity arrives at the start of T7 too, so five arrive in all, one at the start of each of T3 to T7, and SCP-3125 keeps a theme of five wherever its fight needs a count; this corrects LN711 where it said none arrives at T7, and what stops at T7 is the portal alone.
+- quote: a spider appears on T7, so 5 spiders in total (scp 3125 has a '5' theme going so we should try to continue that!)
+- mark: instruction, kept
+- placed: T2
+
+## LN724
+
+- at: 2026-12-21T02:58:22.115Z
+- by: owner
+- rule: Each spider entity of the SCP-3125 fight starts from his example numbers (125 health, an attack of 25 that grows by 5 each turn, 55 to cage), every number a five where the fight allows, and its sizes are changed on evidence so that five of them over five turns are survivable by a deck built for it and not by any deck.
+- quote: maybe each spider has 125 health, does 25 damage (increasing by 5 each tick), and has 55 anomaly cage strength?
+- mark: example, loose
+- placed: A4
+
+## LN725
+
+- at: 2026-12-21T02:58:25.426Z
+- by: maintainer
+- rule: LN723 corrects LN711 and LN715: five spiders arrive in all, one at the start of each of T3 to T7, and what stops at T7 is the portal alone, since nothing comes on T8; keep SCP-3125's theme of five wherever its fight needs a count, starting from the spider sizes of LN724 and saying what you changed.
+- placed: A4
+
+## LN726
+
+- at: 2026-12-21T02:58:27.396Z
+- by: maintainer
+- rule: LN721 and LN722 are readings from play to be tested, and the Mac is reading the played runs now (LN720) and sends a paper for this stage: do not change the worth of card draw or the starting Defends' calm in this stage before that paper arrives, and when it does, test each reading and report what the numbers say, a weak card being data.
+- placed: A5
