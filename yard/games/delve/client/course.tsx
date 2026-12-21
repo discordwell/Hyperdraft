@@ -41,6 +41,7 @@ import type { MarksSide } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
+import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -139,6 +140,7 @@ function Block(props: {
   // Under a laid card on a phone the block is no anchor of its own: the card covers it whole, so no finger reached it, and
   // the card's words list what the block's would (Course `coveredListed`; delve-merge, 2026-12-20, the phone checks).
   const under = phone && props.covered;
+  const seamQuiet = useQuietNames(phone);
   // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
   // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
   const shows = b.face || s !== null || b.rime || props.noise !== null;
@@ -161,7 +163,7 @@ function Block(props: {
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
         // thing standing on the face it stands in that row's marks (Course `seamOver`).
-        <div data-seam-row={b.at} aria-hidden={phone || undefined} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
         </div>
       )}
@@ -344,11 +346,12 @@ function builtListed(b: BuiltSaid | null): readonly Listed[] {
  */
 function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number; readonly quiet: boolean }) {
   const said = props.said;
+  const quietNames = useQuietNames(props.quiet);
   const after = (w: Counted | null) => w !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={w.n} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={w} />;
   return (
     <>
       <Drawing drawn={look.built(props.look, props.pl)} r={props.r} />
-      <div className="row" aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: 2, top: 2, gap: 3, ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+      <div className="row" aria-hidden={props.quiet || undefined} {...quietNames} style={{ position: "absolute", left: 2, top: 2, gap: 3, ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
         {said.health !== null && <Chip glyph="wall" n={said.health.n} field={VALUE.wall(props.at)} tip={said.health} />}
         {after(said.after)}
         {said.flat !== null && <Chip glyph="wall" tip={said.flat} dashed />}
@@ -626,9 +629,10 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   // first block's row and the last's stand from the course's ends (phone/course.tsx `marksSide`), or the last's on into
   // the room after the course where it has none before it (`phoneMarksScales`).
   const quiet = isPhone(props.l);
+  const quietNames = useQuietNames(quiet);
   const anchor = quiet ? anchorOf(props.side ?? marksSide(props.at, props.len)) : { justifyContent: "center", transformOrigin: "center center" };
   return (
-    <div data-marks-at={props.at} data-marks-scale={props.scale} aria-hidden={quiet || undefined} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-marks-at={props.at} data-marks-scale={props.scale} aria-hidden={quiet || undefined} {...quietNames} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: anchor.justifyContent, alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: anchor.transformOrigin } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );
@@ -860,6 +864,8 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   const wallLine = (wall: { readonly name: string; readonly health: number }): string => `${wall.name} stands with ${wall.health} health.${then}`;
   // On a phone the marks over a block take no press: the block lists them, in the row's order.
   const phone = isPhone(l);
+  // With Names on a phone's marks print no names (phone/names.tsx): their rows are scaled as with Names off.
+  const printed = namesPrinted(named, phone);
   const marksListed = (at: number): readonly Listed[] => {
     if (!phone || !rowAt.includes(at)) return NONE;
     const mark = marks.get(at);
@@ -908,6 +914,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   return (
     <div data-region="course">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
+      {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       <CourseWindow l={l}>
       {course.blocks.map((b) => (
         <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
@@ -919,7 +926,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const sc = scaled.get(at) ?? null;
         const width = widthAt(at);
         return (
-          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={named ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(named || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
+          <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} scale={printed ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(printed || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}

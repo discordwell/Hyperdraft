@@ -47,6 +47,7 @@ import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed } from "./phone/hand.tsx";
 import { columnOf, headFootLeast, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
+import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, headNamed, namesPrinted, useQuietNames } from "./phone/names.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -373,10 +374,12 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
   // marks (T7 r1 p1 fixer, 2026-12-09).
   // With Names on, each name under its glyph is counted in the line's scale, as the plate is taller by a names' line.
-  const names = useSnap().shell.settings.labels;
+  const labels = useSnap().shell.settings.labels;
   // On a phone the line's chips are read in the figure's column (a tap there lists each by name, with its words), so
   // they take no press of their own, and stand no smaller than a phone's text.
   const phone = useForm() === "phone";
+  // On a phone the line prints no names (phone/names.tsx; delve-merge verify-r3 C2): its rows are reckoned without them.
+  const names = namesPrinted(labels, phone);
   const u = Math.max(lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names), phone ? PHONE_CHIP_U : 0);
   // On a phone the plate is one row with no room under its health: the line stands over its top edge, at the left of the
   // forecast's tag (`tag`, drawn over the right; phone/fight.tsx `phoneFoeLine`), its rows growing up.
@@ -384,8 +387,12 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   const printed = names && (props.statuses.length > 0 || props.marks.some((k) => props.named(k.glyph)));
   const rowH = chipHeight(u) + (printed ? chipNamePx(u) + 1 : 0);
   const over = phone ? phoneFoeLine(props.plate, foeLineItems(props.statuses, props.marks, null, names, props.named).map((f) => f(u)), rowH, props.tag == null ? 0 : chipItem(afterDigits(props.tag))(0.8), LINE_GAP) : null;
+  const quietNames = useQuietNames(phone);
   // A phone's foe with nothing on its line keeps its intent over its figure's head.
   if (phone && over === null) return props.head === undefined ? null : <FoeHead {...props.head} />;
+  // With Names on, its intent over the line prints its name where the line's chips, a row each, never reach the stop
+  // under the run bar a named intent keeps (phone/names.tsx `headNamed`; delve-merge verify-r3 C2).
+  const headName = over === null || headNamed(labels, props.statuses.length + props.marks.length, rowH, LINE_GAP, HEAD_OVER_LINE, over.y + over.h - headFootLeast(true));
   const items = (
     <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
       {props.statuses.map((c) => (
@@ -412,11 +419,12 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   // the line, so where the run bar stops it the intent is over the line's top row, not under it.
   return (
     <div data-line-room={props.figure} style={{ ...onFoot(over), zIndex: "var(--z-live)", pointerEvents: "none" }}>
-      <div data-marks-of={props.figure} aria-hidden style={{ ...ON_PLATE, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", background: "var(--plate)", borderRadius: 5, ...arrivedStyle(arrived) }}>
+      {labels && <style>{PHONE_QUIET_CSS + PHONE_HEAD_QUIET_CSS}</style>}
+      <div data-marks-of={props.figure} aria-hidden {...quietNames} style={{ ...ON_PLATE, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", background: "var(--plate)", borderRadius: 5, ...arrivedStyle(arrived) }}>
         {items}
       </div>
       {props.head !== undefined && (
-        <div data-head-room={props.figure} style={headOver(over, props.head.p, headFootLeast(names))}>
+        <div data-head-room={props.figure} {...(labels && !headName ? { [HEAD_QUIET]: "" } : {})} style={headOver(over, props.head.p, headFootLeast(headName))}>
           <FoeHead {...props.head} p={{ x: 0, y: 0 }} />
         </div>
       )}
