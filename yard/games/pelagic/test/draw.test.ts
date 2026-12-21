@@ -9,6 +9,7 @@ import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { consistency, drawsOf } from "../mechanics/fall/button.ts";
 import { fallDraw, openingSize, spread } from "../mechanics/fall/hand.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { DrawForm, FallTuning, PelagicTuning } from "../mechanics/types.ts";
@@ -178,6 +179,9 @@ describe("F15 perTurn: the cards a turn's draw brings", () => {
     expect(fallDraw(read(g, s), fallIn(g, s), g.content.tuning.draw)).toBe(openingSize(g) + 2);
     const t3 = endTurn(g, endTurn(g, s).state).state;
     expect(fallDraw(read(g, t3), fallIn(g, t3), g.content.tuning.draw)).toBe(2);
+    // The button's sums read the same draw: two cards a turn, so a colour's need is met sooner.
+    expect(drawsOf(g).perTurn).toBe(2);
+    expect(consistency(20, 7, 3, 3, 2, drawsOf(g))!.num * consistency(20, 7, 3, 3, 2, drawsOf(fixture))!.den).toBeGreaterThan(consistency(20, 7, 3, 3, 2, drawsOf(fixture))!.num * consistency(20, 7, 3, 3, 2, drawsOf(g))!.den);
   });
 
   it("the ink's bill takes one card of the two, and every line that says the bill says so", () => {
