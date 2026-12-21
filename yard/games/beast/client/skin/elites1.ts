@@ -23,8 +23,8 @@ function sculpt(rows: Section[], count = 20) {
 }
 
 // Fit a sculpted limb modelled along +Y to two sibling joints, after they move.
-function link(kit: Kit, from: Piece, to: Piece, length: number) {
-  const part = kit.joint(from.parent!);
+function link(kit: Kit, parent: Piece, from: Piece, to: Piece, length: number) {
+  const part = kit.joint(parent);
   const axis = new THREE.Vector3(0, 1, 0), delta = new THREE.Vector3();
   kit.move(() => {
     part.position.copy(from.position);
@@ -158,7 +158,7 @@ function statue(kit: Kit) {
       if (grab) palm.rotation.set(-s * .47, .46, 1.29 + s * .16);
       else palm.rotation.set(high ? .62 : -.52, s * .24, high ? .28 * s : PI + s * .44);
     });
-    const upper = link(kit, shoulder, elbow, 17), lower = link(kit, elbow, palm, 16);
+    const upper = link(kit, trunk, shoulder, elbow, 17), lower = link(kit, trunk, elbow, palm, 16);
     lower.ring(0x8b8174, 0, 7, 0, 6.64, .42, PI / 2);
     upper.shape(stone, sculpt([[-5, 0], [-3, 6], [2, 7], [16, 6], [20, 0]], 12), 0, 0, 0);
     lower.shape(stone, sculpt([[-4, 0], [0, 6], [6, 7], [16, 4], [18, 0]], 12), 0, 0, 0);
@@ -230,7 +230,7 @@ function shyGuy(kit: Kit) {
     chin.position.y = -3 - 14 * jaw.scale.y;
     chin.rotation.z = .04 * sin(time * 27) * (1 - scream);
   });
-  const neck = link(kit, nape, skull, 15);
+  const neck = link(kit, back, nape, skull, 15);
   neck.shape(alabaster, sculpt([[0, 7], [7, 5.3], [15, 6]]), 0, 0, 0);
 
   for (const s of sides) {
@@ -294,8 +294,8 @@ function shyGuy(kit: Kit) {
       brow.position.y = 7.3 - scream;
       eye.scale.y = .72 + .48 * scream + .17 * peek;
     });
-    const upper = link(kit, shoulder, elbow, 34);
-    const fore = link(kit, elbow, hand, 29);
+    const upper = link(kit, back, shoulder, elbow, 34);
+    const fore = link(kit, back, elbow, hand, 29);
     upper.shape(alabaster, sculpt([[0, 4.9], [7, 4], [15, 3.6], [26, 2.6], [32, 3], [34, 3]]), 0, 0, 0);
     fore.shape(alabaster, sculpt([[0, 3.1], [6, 3.9], [10, 3.8], [19, 2.85], [26, 2.24], [29, 2.8]]), 0, 0, 0);
   }
@@ -442,7 +442,7 @@ function builderBear(kit: Kit) {
   });
   for (const s of sides) {
     const shoulder = joint(belly, 17 * s, 9);
-    const arm = link(kit, shoulder, s < 0 ? needle : other, 17);
+    const arm = link(kit, belly, shoulder, s < 0 ? needle : other, 17);
     arm.shape(fur, sculpt([[-7, 0], [-4, 6], [4, 8], [17, 8], [20, 0]]), 0, 0, 0);
   }
   const split = joint(belly, 0, -8, 17);
