@@ -605,3 +605,12 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   the trunk already held (its test `test/dryrun/job-launch.test.ts` is on the trunk). Both tests pass here
   (`job-start.test.ts`, `job-launch.test.ts`); the second catch is likely unreachable now, for whoever tidies. Pelagic stands at stop 1 and is handed over; its scry page draws the shell's shared look over its own panel
   (LN2100), which the Mac mends.
+- 2026-12-21, merge 11 of the trunk (31c3fed44, the brief's 5.78 only). Two things Pelagic's measures showed that
+  another game's may hide. (1) A census can name a player "strongest" that is not: Pelagic's census player (p4 on
+  the prior policy) wins fewer runs than the shipped expert from the same starts, and the census gave the expert
+  0 runs on all its arms because its thread-hours ended on the first player's arms; `census.md` then prints "the
+  starter wins 0 of 0; a place costs +0.00" for it as if it were a reading. Read `census.json`'s runs by player
+  before trusting "a place costs". (2) A recorded run that answers the shell's shared look at the draw pile by an
+  arrangement `legal` does not list (every card discarded is `scryPlace:` with nothing after it) is taken live and
+  refused on replay (Pelagic's LN2105); any game with a look at two or more cards has it until the reader or
+  `legal` is mended.
