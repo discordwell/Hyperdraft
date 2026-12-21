@@ -139,10 +139,6 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
   const g = drawing("sure", { perTurn: 2 }, { opening: 4 });
   const t = (g.content.tuning as PelagicTuning).mech.fall;
   const held = (s: GameState, kind: "source" | "spell"): number => hand(g, s).filter((u) => (kindOf(g, s, u) === undefined ? "neither" : isSource(g, s, u) ? "source" : "spell") === kind).length;
-  const below = (s: GameState, kind: "source" | "spell"): number => {
-    const p = read(g, s).enc.piles;
-    return [...p.window, ...p.unseen].filter((u) => kindOf(g, s, u as number) !== undefined && isSource(g, s, u as number) === (kind === "source")).length;
-  };
   const SPELLS = STARTER.filter((k) => !Object.values(BASIC).includes(k));
   /** Decks from the thinnest a run holds to a big one, and two that are all but one kind. */
   const DECKS: Readonly<Record<string, readonly string[]>> = {
@@ -164,23 +160,25 @@ describe("F15 sure: no turn starts without a source to lay, or without a card to
   });
 
   it("no later turn starts without a source, or without a card to play, while the deck holds one: a source laid and the cheapest cards played each turn", () => {
-    for (const [name, deck] of Object.entries(DECKS))
+    const kinds = (on: Game, s: GameState, uids: readonly number[], kind: "source" | "spell"): number => uids.filter((u) => kindOf(on, s, u) !== undefined && isSource(on, s, u) === (kind === "source")).length;
+    // Hard's junk is neither a source nor a card to play: four Silt in the pack's starter, on the pack's own draw.
+    const starts = [...Object.entries(DECKS).map(([name, deck]) => ({ name, on: g, start: (seed: number) => deal(g, HUNT.alone, deck, { seed, hp: 80 }) })), { name: "junk", on: pack, start: (seed: number) => fightOf(pack, idOf(FIGHTS[0]!.key), [...STARTER.map(idOf), "silt", "silt", "silt", "silt"], { seed, hp: 80 }) }];
+    for (const { name, on, start } of starts)
       for (let seed = 1; seed <= 12; seed++) {
-        let s = deal(g, HUNT.alone, deck, { seed, hp: 80 });
+        let s = start(seed);
         for (let turn = 1; turn <= 7 && s.screen.screen === "encounter"; turn++) {
-          if (turn > 1) {
-            expect([name, seed, turn, "source", held(s, "source") > 0 || below(s, "source") === 0]).toEqual([name, seed, turn, "source", true]);
-            expect([name, seed, turn, "spell", held(s, "spell") > 0 || below(s, "spell") === 0]).toEqual([name, seed, turn, "spell", true]);
-          }
+          const p = read(on, s).enc.piles;
+          const deck = [...p.window, ...p.unseen].map(Number);
+          if (turn > 1) for (const kind of ["source", "spell"] as const) expect([name, seed, turn, kind, kinds(on, s, hand(on, s), kind) > 0 || kinds(on, s, deck, kind) === 0]).toEqual([name, seed, turn, kind, true]);
           // She plays every card she can, the first listed first, and ends the turn.
           for (let i = 0; i < 12; i++) {
-            const play = legalActions(g, s).find((l) => (l.key as string).startsWith("play:"));
+            const play = legalActions(on, s).find((l) => (l.key as string).startsWith("play:"));
             if (play === undefined || s.screen.screen !== "encounter") break;
-            s = act(g, s, play.key as string).state;
+            s = act(on, s, play.key as string).state;
             // A look's cards all go to the bottom, so none is left on top to come as she left it.
-            if (s.screen.screen === "encounter" && pending(g, s) !== null) s = act(g, s, "scryPlace:").state;
+            if (s.screen.screen === "encounter" && pending(on, s) !== null) s = act(on, s, "scryPlace:").state;
           }
-          if (s.screen.screen === "encounter") s = endTurn(g, s).state;
+          if (s.screen.screen === "encounter") s = endTurn(on, s).state;
         }
       }
   });
