@@ -1,7 +1,7 @@
 // The cleaners' clean-out (LN2064b, LN539): the deck is shown only when the clean-out is pressed, each card it can take
 // out the button that does; and its way back (`data-control="back"`) shuts the list with nothing removed and nothing
-// paid, as Escape does. With the list shut the removals have no control on the page: LN2089's failure of the frames
-// runner, which stands until the harness's gesture for a control behind a click lands, is held here as it is.
+// paid, as Escape does. With the list shut the removals have no control on the page, so each one's gesture is reached
+// through the clean-out, and with it open everything else through its way back (LN2089; gestures.tsx `via`).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,8 +15,10 @@ import type { Clock, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { clicksOf, firstControl } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
+import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { PgState, Shape } from "../shape.tsx";
 import { CONTROL, VALUE } from "../shape.tsx";
@@ -104,6 +106,48 @@ describe("the cleaners' clean-out", () => {
       expect(markup).toContain(SHOP_WORDS.pick);
     });
   }
+
+  // LN2089, LN539: the frames runner and the lockstep driver read each legal action's gesture, and a control that is
+  // not on the page failed the shop's frames and the phone's whole runs until the removal said its way in (the shell's
+  // `via`). Shut: a removal is the clean-out, then its card. Open: everything else is BACK, then its own control.
+  it("reaches every legal action from the page as it is drawn, the clean-out shut or open", () => {
+    const behind = { shut: 0, open: 0 };
+    for (const open of [false, true]) {
+      const store = storeAt(atShop(300));
+      if (open) store.send(CLEAN_OUT.open);
+      const on = (st: Store<Shape>) => { const m = unescape(draw(st)); return (at: string): boolean => m.includes(` ${at.slice(1, -1)}`); };
+      const drawn = on(store);
+      const obs = store.obs()!;
+      const legal = store.getSnapshot().legal;
+      expect(legal.length).toBeGreaterThan(removals(store).length);
+      for (const l of legal) {
+        const g = gestures(l, obs);
+        const what = `${open ? "open" : "shut"}: ${l.key as string}`;
+        if (g.kind !== "click") throw new Error(`${what} is not a click`);
+        const first = firstControl(g, drawn);
+        expect(first !== null && drawn(first), `${what} starts at ${first}`).toBe(true);
+        const clicks = clicksOf(g, drawn);
+        const removal = removals(store).includes(l.key as string);
+        // A control the page draws is pressed where it stands (the strip and the button stand on both pages); one behind
+        // the other page is one press away, and that press costs nothing. A removal is behind the clean-out and never
+        // behind BACK; the stock is behind BACK and never behind the clean-out.
+        expect(clicks, what).toEqual(drawn(g.at) ? [g.at] : [`[data-control="${open ? CONTROL.back : CONTROL.removal}"]`, g.at]);
+        if (removal) expect(clicks.length, what).toBe(open ? 1 : 2);
+        else behind[open ? "open" : "shut"] += clicks.length - 1;
+        if (clicks.length === 2) {
+          const other = storeAt(atShop(300));
+          if (open) other.send(CLEAN_OUT.open);
+          const before = held(other);
+          expect(other.send(open ? CLEAN_OUT.back : CLEAN_OUT.open)).toBeNull();
+          expect(held(other), what).toBe(before);
+          expect(on(other)(g.at), `${what}: drawn after the way in`).toBe(true);
+        }
+      }
+    }
+    // Shut, nothing but the removals is behind a press; open, the stock and the way out are.
+    expect(behind.shut).toBe(0);
+    expect(behind.open).toBeGreaterThan(0);
+  });
 
   it("left by its way back, removes nothing and costs nothing, and shows the stock again", () => {
     const store = storeAt(atShop(300));

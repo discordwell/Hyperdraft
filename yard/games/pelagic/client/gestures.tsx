@@ -14,8 +14,11 @@
 //   ink:on|off, bite:on|off         press the toggle                               fight.tsx `Toggle`
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
+//   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
 //   every other action              press the control that carries its key         the look's choice, the run page,
 //                                                                                  the stops, a setting, the button
+//                                                                                  (at the cleaners with the clean-out
+//                                                                                  open: BACK first)
 //
 // A follower dragged onto the fall eats, and onto a shown strike guards it: those drags send an order to a follower
 // whose ring is shut (`order:` keys the engine takes and does not list), so no legal action needs them.
@@ -65,5 +68,10 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   const a = packOf(l);
   if (a?.t === "play") return { kind: "drag", from: sel.card(a.card as number), to: sel.drop(a.target === null ? DROP.stage : DROP.foe(a.target as number)) };
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
+  // The cleaners (shop.tsx; LN539, LN2089): the deck is drawn only once the clean-out is pressed, so a removal's click is
+  // reached through the clean-out (the shell's `via`, page.ts `Gesture`, on the trunk since 2026-12-21); and with the
+  // deck open, everything else the cleaners offer is reached through its way back, which costs nothing.
+  if (a?.t === "removeCard") return { kind: "click", at: sel.action(key), via: [sel.control(CONTROL.removal)] };
+  if (obs?.screen.view === "fence") return { kind: "click", at: sel.action(key), via: [sel.control(CONTROL.back)] };
   return { kind: "click", at: sel.action(key) };
 };

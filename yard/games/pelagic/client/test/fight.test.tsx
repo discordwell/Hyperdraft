@@ -269,6 +269,8 @@ describe("the fight page", () => {
             expect(tagsAt(html, g.to).length, `${at} is dropped on ${g.to}`).toBeGreaterThan(0);
             continue;
           }
+          // The shell's gesture of several steps (the shared look's, page.ts `Gesture` steps) is none of the fight's own.
+          if (g.kind !== "click") throw new Error(`${at}: the fight's own gesture is a click, a drag or a key`);
           const tags = tagsAt(html, g.at);
           expect(tags.length, `${at} is pressed at ${g.at}`).toBeGreaterThan(0);
           expect(tags.some((x) => x.includes(`data-action-key="${esc(l.key as string)}"`)), `${at}: the control at ${g.at} sends it`).toBe(true);

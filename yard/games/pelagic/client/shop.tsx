@@ -5,9 +5,8 @@
 // The stock stands in rows that wrap, so the shop has room for its wider stock (LN2064c, LN538). The clean-out shows the
 // deck only when it is pressed (`Local.removal`, LN2064b, LN539): the cards it can take out, each the button that
 // does, and BACK (`data-control="back"`), which removes nothing and costs nothing, as Escape does (slice.tsx `cancel`).
-// The frames runner holds every legal action's control on the page drawn at rest, so with the list shut it finds no
-// control for each `removeCard` key: that failure stands until the harness's gesture for a control behind a click
-// lands (LN2089), and is not worked round here.
+// The frames runner holds every legal action's control on the page drawn at rest: a removal's is reached through the
+// clean-out, and with the deck open everything else through BACK (gestures.tsx, the shell's `via`; LN2089).
 
 import type { CardView, FenceView } from "../../../packages/core/src/index.ts";
 import { onMap } from "../../../packages/core/src/index.ts";

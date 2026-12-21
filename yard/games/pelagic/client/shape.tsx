@@ -359,7 +359,7 @@ export const DROP = { stage: "stage", foe: (uid: number) => `e${uid}`, fall: "fa
 /**
  * `data-control`: the fight's controls. `follower:<id>` is the follower's anchor (a tap opens its ring); `order:<kind>`
  * an order in the open ring; `guard:<strike>` the strike chip that takes the open ring's guard; `ring-off` the floor
- * behind an open ring. `back` is LN2089's way back (the clean-out's), as the trunk's coming gesture names it.
+ * behind an open ring. `removal` is the clean-out and `back` its way back (LN2089): the ways in of the cleaners' gestures (gestures.tsx `via`).
  */
 export const CONTROL = {
   endTurn: "end-turn",
