@@ -4,24 +4,24 @@
 // - every frame at the desk's full size (1440 by 900): the marks read in the page (packages/shell/gfx/marks.ts
 //   `collectMarks`): its words sentence by sentence with the runs a term's mark covers, the things that look like they
 //   mean something and carry no mark, the symbols it draws with the anchor each stands in, the cards it shows to pick
-//   from, and the spots in sight a walk may take; and for a game drawn in the phone form, every frame's words again at
-//   the first phone size on a touch screen (`phone`);
-// - the frames at rest (no moment, no staging, no Names), in order, those that show a spot no frame before showed (a
-//   word, a thing, a card offered, or an anchor of words with no mark, a `tip`): each walked three ways, by the mouse on
-//   the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and the keys, going in, the upgrades;
-//   explain-finger.ts: the way to the wiki and back, the upgrades drawn), and by a finger in Chromium and in WebKit
-//   (explain-finger.ts: by tap and hold, going in, the upgrades, the way to the wiki), at the first phone size for a
-//   game drawn in the phone form and else on a touch desk (1024 by 768); the words inside each explanation a walk
+//   from, and the spots a walk may take, each said in reach or not (`hid`); and for a game drawn in the phone form,
+//   every frame's words again at the first phone size on a touch screen (`phone`);
+// - the frames at rest (no moment, no staging, no Names), in order, those that show in reach a spot no frame before
+//   showed (a word, a thing, a card offered, or an anchor of words with no mark, a `tip`): each walked three ways, by
+//   the mouse on the desk (packages/shell/gfx/explain.ts: the hover, the right click's hold and the keys, going in, the
+//   upgrades; explain-finger.ts: the way to the wiki and back, the upgrades drawn), and by a finger in Chromium and in
+//   WebKit (explain-finger.ts: by tap and hold, going in, the upgrades, the way to the wiki), at the first phone size
+//   for a game drawn in the phone form and else on a touch desk (1024 by 768); the words inside each explanation a walk
 //   opens, at each level, and inside each wiki page it reaches, read as a page's are (marks.ts `collectMarks` "open");
 // - planted faults on a frame of the game's own (PLANTS), each of which the pass must show.
 //
-// The sample (`SAMPLE`, said in the index as `rule`): each meaning once, a word by its term, a thing by its page, a card
-// offered by its page (drawn upgraded, its own), an anchor of words with no mark by its words, on the first frame at
-// rest that draws it. The hover, the finger's tap or hold and the way to the wiki take every meaning, up to `EVERY.most`
-// a way; the anchors with no mark, every one (a finger's tap where nothing is closing the first `TIPS.closes` a way);
-// the right click's hold, going in and the upgrades take at most `SOME.each` meanings of each kind of thing (a word, a
-// card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to `SOME.most` a
-// way; the keys, the first frame of each kind of page.
+// The sample (`SAMPLE`, said in the index as `rule`): each meaning once, a word by its term, a thing by its page, a
+// card offered by its page (drawn upgraded, its own), an anchor of words with no mark by its words, on the first frame
+// at rest that draws it in reach. The hover, the finger's tap or hold and the way to the wiki take every meaning, up to
+// `EVERY.most` a way; the anchors with no mark, every one (a finger's tap where nothing is closing the first
+// `TIPS.closes` a way); the right click's hold, going in and the upgrades take at most `SOME.each` meanings of each
+// kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card
+// offered), up to `SOME.most` a way; the keys, the first frame of each kind of page.
 // What the sample passes over is counted by kind in each way's `sampledOut`.
 //
 // Cached whole: one file by the build, the explanation walker (`EXPLAIN_WALKER`: this pass, the marks reader, the two
@@ -93,7 +93,7 @@ export const PICKS = { each: 24, most: 24 } as const;
  */
 export const TIPS = { each: Number.POSITIVE_INFINITY, most: Number.POSITIVE_INFINITY, closes: 3 } as const;
 
-export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page and whether it is drawn upgraded, an anchor of words with no mark by its words), on the first frame at rest that draws it; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the anchors with no mark by a hover and a finger's tap, every one, a finger's tap where nothing is closing the first ${TIPS.closes} a way; the words inside each explanation a walk opens and each wiki page it reaches; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
+export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page and whether it is drawn upgraded, an anchor of words with no mark by its words), on the first frame at rest that draws it in reach; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the anchors with no mark by a hover and a finger's tap, every one, a finger's tap where nothing is closing the first ${TIPS.closes} a way; the words inside each explanation a walk opens and each wiki page it reaches; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
 
 /** Frames no walk takes: a layer held mid-play or a page drawn with Names on. The intro is walked (its words are the game's). */
 const MID = (t: string): boolean => t === STAGING_TAG || t.startsWith(`${MOMENT_TAG}:`) || t.startsWith(`${NAMES_TAG}:`);
@@ -111,9 +111,10 @@ const sizeName = (s: Size): string => `${s.width}x${s.height}`;
 const errLine = (e: unknown): string => (e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e));
 
 /**
- * The frames the ways walk: at rest, in order, each showing a spot no frame before it showed (by the desk's marks), and
- * the first of each kind of page that draws cards behind a control (`behind`: how many legal actions it draws behind
- * one, a click's `via`), so each way in is pressed and left once.
+ * The frames the ways walk: at rest, in order, each showing in reach a spot no frame before it showed (by the desk's
+ * marks; one drawn out of reach, `hid`, claims no frame: no walk can take it there), and the first of each kind of page
+ * that draws cards behind a control (`behind`: how many legal actions it draws behind one, a click's `via`), so each way
+ * in is pressed and left once.
  */
 export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: J) => MarksRead | null, desk: (j: J) => DeskRead | null, behind: (j: J) => number = () => 0): J[] {
   const seen = new Set<string>();
@@ -125,7 +126,7 @@ export function walkFrames<J extends ExplainJob>(jobs: readonly J[], marks: (j: 
     if (d !== null && d.busy) continue;
     const m = marks(j);
     if (m === null) continue;
-    const fresh = m.spots.filter((s) => !seen.has(s.key));
+    const fresh = m.spots.filter((s) => s.hid !== true && !seen.has(s.key));
     const kind = d?.kind ?? "";
     const way = behind(j) > 0 && !behindKinds.has(kind);
     if (fresh.length === 0 && !way) continue;

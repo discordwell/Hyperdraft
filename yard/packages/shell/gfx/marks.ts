@@ -66,9 +66,11 @@ export type CardsShown = { readonly faces: number; readonly picks: number };
 
 /**
  * A spot the walks may take, by `spotKey` (explain.ts): what is in sight to explain on the page. A `tip` is an anchor of
- * words with no mark (the census's `explained`): it has no page, and a hover or a tap must still show its words.
+ * words with no mark (the census's `explained`): it has no page, and a hover or a tap must still show its words. `hid`:
+ * drawn, and out of reach at rest, as explain.ts `spotsOf` takes a spot (its centre out of the window, or under something
+ * else there: a scene's picture, a layer's button), so no walk takes it on this frame.
  */
-export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string };
+export type SpotSeen = { readonly key: string; readonly kind: ExplainSpot["kind"]; readonly page: string | null; readonly name: string; readonly hid?: true };
 
 export type MarksRead = {
   readonly version: number;
@@ -300,11 +302,14 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
     if (el.hasAttribute("data-pick")) picks++;
   }
 
-  // The spots in sight, as the walks key them (explain.ts `spotKey`, run here as `spotsOf` runs it): a card offered
+  // The spots drawn, as the walks key them (explain.ts `spotKey`, run here as `spotsOf` runs it): a card offered
   // drawn upgraded is its own (its held explanation may say it has no further upgrade), and an anchor of words with no
-  // mark is a `tip`, as the census counts it (`explained`).
+  // mark is a `tip`, as the census counts it (`explained`). One out of reach (`hid`) is said, and gives way to one of its
+  // key in reach. Regression (harness-words verify r2, on beast): the anchors under a scene's picture and the rest's Go on
+  // were spots like any, so the frame drawing them claimed them (loops/explain-facts.ts `walkFrames`), no walk could take
+  // them there, and the frames with them in reach were not walked: "Forfeit owed" and 10 more were never shown.
   const spots: SpotSeen[] = [];
-  const keys = new Set<string>();
+  const keys = new Map<string, number>();
   for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"], ["tip", "[data-tip]"]] as const)
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       if (el.closest(OFF) !== null || !shown(el)) continue;
@@ -314,9 +319,18 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
       const name = el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "";
       const up = kind === "pick" && el.getAttribute("data-upgraded") === "true" ? "+" : "";
       const key = `${kind}:${page ?? name.replace(/\d+/g, "#")}${up}`;
-      if (keys.has(key)) continue;
-      keys.add(key);
-      spots.push({ key, kind, page, name });
+      // In reach as `spotsOf` takes it: its centre in the window, and it the one there (a card offered: any part of it).
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const under = x < 0 || y < 0 || x > innerWidth || y > innerHeight ? null : document.elementFromPoint(x, y);
+      const reached = under !== null && (kind === "pick" ? under.closest("[data-card]") === el.closest("[data-card]") : under.closest(sel) === el);
+      const spot: SpotSeen = { key, kind, page, name, ...(reached ? {} : { hid: true as const }) };
+      const had = keys.get(key);
+      if (had === undefined) {
+        keys.set(key, spots.length);
+        spots.push(spot);
+      } else if (reached && spots[had]!.hid === true) spots[had] = spot;
     }
 
   return { version: 2, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };

@@ -1,7 +1,7 @@
 // Which frames the explanation pass walks (loops/explain-facts.ts `walkFrames`): the frames at rest in order, each that
-// shows a spot no frame before it showed, and the first of each kind of page that draws cards behind a control (a click's
-// via); never a frame held mid-play, drawn with Names on, or busy; the intro walked. And the sample's rule, said in words
-// as the index says it.
+// shows in reach a spot no frame before it showed, and the first of each kind of page that draws cards behind a control
+// (a click's via); never a frame held mid-play, drawn with Names on, or busy; the intro walked. And the sample's rule,
+// said in words as the index says it.
 
 import { describe, expect, it } from "vitest";
 import type { MarksRead } from "../packages/shell/gfx/marks.ts";
@@ -40,6 +40,15 @@ describe("the frames the ways walk", () => {
       (j) => behind[j.f.id]!,
     );
     expect(got.map((j) => j.f.id)).toEqual(["reward", "fence", "forge"]);
+  });
+
+  // Regression (harness-words verify r2, on beast): "Forfeit owed", drawn on the rest under its Go on and on the seam
+  // under the scene's picture, claimed those frames, where no walk could take it, and was never shown.
+  it("takes a spot on the first frame that draws it in reach, not one that draws it out of reach", () => {
+    const tip = (hid: boolean) => ({ key: "tip:Forfeit owed", kind: "tip" as const, page: null, name: "Forfeit owed", ...(hid ? { hid: true as const } : {}) });
+    const jobs = [job("rested"), job("seam"), job("fight"), job("fight-2")];
+    const m: Record<string, MarksRead> = { rested: { ...marks(), spots: [tip(true)] }, seam: { ...marks(), spots: [tip(true)] }, fight: { ...marks(), spots: [tip(false)] }, "fight-2": { ...marks(), spots: [tip(false)] } };
+    expect(walkFrames(jobs, (j) => m[j.f.id]!, () => null).map((j) => j.f.id)).toEqual(["fight"]);
   });
 
   it("says its sample in the numbers it walks by", () => {

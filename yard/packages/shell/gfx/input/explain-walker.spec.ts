@@ -187,6 +187,23 @@ test("a status chip of words with no mark is a tip the census keys and a hover w
   expect(faultLines(faults)).toEqual(['rule 1: tip "Shaken": resting the mouse on it showed no explanation']);
 });
 
+// The census's spots say which are out of reach at rest, as `spotsOf` takes one: its centre out of the window, or under
+// something else there. Regression (harness-words verify r2, on beast): the anchors under a scene's picture and the rest's
+// Go on were spots like any, so the frame drawing them claimed them, and the frames with them in reach were not walked.
+test("a spot under something else or out of the window is said out of reach, and one of its key in reach wins", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <span data-tip="Forfeit owed" style="position:absolute;left:40px;top:40px;width:90px;height:28px">7</span>
+    <span data-tip="Hype 3" style="position:absolute;left:300px;top:40px;width:90px;height:28px">Hype 3</span>
+    <span data-tip="Far" style="position:absolute;left:40px;top:2000px;width:90px;height:28px">Far</span>
+    <span data-tip="Hype 4" style="position:absolute;left:300px;top:200px;width:90px;height:28px">Hype 4</span>
+    <div data-region="scene-picture" style="position:absolute;left:0;top:0;width:400px;height:120px;background:#000"></div>
+  </body>`);
+  const census = await page.evaluate(collectMarks);
+  expect(census.spots.filter((s) => s.kind === "tip").map((s) => `${s.key}${s.hid === true ? " (out of reach)" : ""}`)).toEqual(["tip:Forfeit owed (out of reach)", "tip:Hype #", "tip:Far (out of reach)"]);
+  expect(census.spots.find((s) => s.key === "tip:Hype #")?.name).toBe("Hype 4");
+  expect((await spotsOf(page, "tip", 10)).map((s) => s.name)).toEqual(["Hype 4"]);
+});
+
 // A card offered drawn upgraded is its own spot (explain.ts `spotKey`, run in the page by `spotsOf` and the census): its
 // held explanation may say it has no further upgrade. Regression (harness-words, 2026-12-21): the study's top-tier Strike+
 // and Guard+ were keyed as the reward's Strike and Guard, so the mouse never held them for their upgrades.
