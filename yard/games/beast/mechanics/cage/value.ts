@@ -80,12 +80,18 @@ export function cellPay(cell: Pick<Cell, "heads" | "classes">, mixedBag: boolean
 
 /**
  * The rooms that walked in because a door cleared the one before: each wave that comes only as the room is cleared and
- * has come, at what the leaf charges for its things standing whole, and a thing's standing price more (LN38).
+ * has come, at what the leaf charges for its things standing whole, and a thing's standing price more (LN38). A4 r3:
+ * and what the cage's own `cleared` brought (`CageState.brought`: the front gate's chain), priced the same, with the
+ * bars its door spent on the push it shut in: bars standing for a loose thing are worth up to its push at a leaf, so a
+ * door that spends them read as a loss next to holding him (the greedy player kept the Doorman at 2 nerve behind 80
+ * bars, the leaf 40.8 held against 29.5 shut in).
  */
 export function roomsBrought(es: EncSim): number {
   const { content } = es.game;
   const written = caseDef(content, es.enc.caseId).waves;
   let v = 0;
+  const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+  for (const room of s?.brought ?? []) v += room.came.reduce((n, e) => n + FOE_HP * enemyDef(content, e as never).hp + FOE_STANDS, 0) + FOE_STANDS + BAR * room.bars;
   es.enc.waves.forEach((w, i) => {
     if (w.due !== null || w.came <= 0) return;
     const room = (written[i]?.enemies ?? [])

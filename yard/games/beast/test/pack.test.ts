@@ -89,7 +89,7 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   rats: [19, 7, "euclid", [[3, 3], [5, 1]]],
   eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
-  counting: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
+  grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
 };
 /** The words the things say to the cage beside their hits (12.1): the guard's second move cuts 2 bars. */
 const CAGE_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [["guard", 1, "cut", 2]];
@@ -102,7 +102,7 @@ const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
   drains: ["rats", "moth"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
-  boss: ["counting", "moth", "moth"],
+  boss: ["grey", "moth", "moth"],
 };
 
 const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
@@ -136,7 +136,7 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
   });
 
-  it("each thing at the simulation's nerve, push, class and hits, with the guard's cut and the Counting Man's count", () => {
+  it("each thing at the simulation's nerve, push, class and hits, with the guard's cut and the Grey Man's count", () => {
     for (const k of THING_KEYS) {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
@@ -148,7 +148,7 @@ describe("the probe pack", () => {
     const said = THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a, i) => cageOps(a.effect).map(([ev, n]) => [k, i, ev, n] as const)));
     expect(said).toEqual(CAGE_MOVES);
     // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
-    expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["counting", 1]]);
+    expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
     expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
   });
 
