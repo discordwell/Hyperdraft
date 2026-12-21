@@ -15,7 +15,7 @@
 //   the redeal stays. The game does it to her deck; no ability of hers is used;
 // - `sure`: the cards a turn's draw brings are fixed as the turn starts (`sureDraw`): turn one's hand holds two or three
 //   sources, and no later turn starts without a source to lay or a card to play while her deck holds one. The next such
-//   card below trades places with the last of the cards about to be drawn; what a look left on top is never moved;
+//   card in the deck comes in place of the draw's last, which stays on top; what a look left on top still comes first;
 // - `pick`: each turn's draw (turn one's too) shows the top `shown` cards of her deck and she takes one; the others go
 //   to the bottom, as a look's let-go cards do. It waits as a stored effect of this turn (core's `delayed`), where a
 //   choice can pause, and a turn whose draw the ink's bill takes has none.
@@ -173,45 +173,47 @@ const kindOf = (es: EncSim, uid: CardUid): Kind => {
 };
 
 /**
- * `sure`, as a turn starts, a moment before its draw: orders the unseen cards so the draw leaves her holding what the
- * form promises, the same way for every seed. Turn one's hand holds `sources[0]` to `sources[1]` sources; each later
- * turn holds one source and one card to play (a follower or a trick) at least. For each kind missing, the next card of
- * it in the deck trades places with the last of the cards about to be drawn that can be spared. Nothing is done where
- * the deck holds none, and a card a look left on top (the window) comes as she left it. An empty deck takes back the
- * spent pile first, as the draw itself would.
+ * `sure`, as a turn starts, a moment before its draw: brings cards up from the deck so the draw leaves her holding what
+ * the form promises, the same way for every seed. Turn one's hand holds `sources[0]` to `sources[1]` sources; each
+ * later turn holds one source and one card to play (a follower or a trick) at least. The next card of the kind that is
+ * missing comes in place of the draw's last card, which stays on top of the deck for the next turn. Nothing is done
+ * where the deck holds none, and the cards a look left on top (the window) come first, as she left them. An empty deck
+ * takes back the spent pile first, as the draw itself would.
  */
 export function sureDraw(es: EncSim, s: FallState): void {
   const { draw } = fallTuning(es.game);
   if (draw.form !== "sure") return;
   const { piles } = es.enc;
   const bill = inkOf(es)?.owed?.draw === true ? 1 : 0;
-  const room = es.game.content.economy.handCap - piles.hand.length;
-  const n = Math.min(room, fallDraw(es, s, es.game.content.tuning.draw) - bill);
-  if (n <= 0) return;
+  const n = Math.min(es.game.content.economy.handCap - piles.hand.length, fallDraw(es, s, es.game.content.tuning.draw) - bill);
   if (piles.window.length + piles.unseen.length < n && piles.discard.length > 0) {
     const last = piles.unseen;
     piles.unseen = [];
     shuffleDiscardIntoDraw(es);
     piles.unseen = [...last, ...piles.unseen];
   }
-  const known = [...piles.hand.map((h) => h.uid), ...piles.window.slice(0, n)];
-  const free = Math.min(piles.unseen.length, Math.max(0, n - piles.window.length));
-  const count = (k: Kind): number => [...known, ...piles.unseen.slice(0, free)].filter((u) => kindOf(es, u) === k).length;
-  /** The next `want` below the draw trades places with the last card of the draw that `spare` allows; false where either is lacking. */
-  const trade = (want: Kind, spare: (k: Kind) => boolean): boolean => {
-    const from = piles.unseen.findIndex((u, i) => i >= free && kindOf(es, u) === want);
-    const to = piles.unseen.findLastIndex((u, i) => i < free && spare(kindOf(es, u)));
-    if (from < 0 || to < 0) return false;
-    const next = [...piles.unseen];
-    [next[to], next[from]] = [next[from]!, next[to]!];
-    piles.unseen = next;
+  /** The draw's cards still taken blind off the top of the unseen pile. */
+  const blind = (): number => Math.max(0, n - piles.window.length);
+  /** How many of a kind she would hold after the draw, with `fewer` of its blind cards left on the deck. */
+  const held = (k: Kind, fewer = 0): number =>
+    [...piles.hand.map((h) => h.uid), ...piles.window.slice(0, n), ...piles.unseen.slice(0, Math.max(0, blind() - fewer))].filter((u) => kindOf(es, u) === k).length;
+  /** Puts the next card of a kind below the draw on top, after any already there; false where the deck holds none. */
+  const bring = (k: Kind): boolean => {
+    const at = piles.unseen.findIndex((u, i) => i >= blind() && kindOf(es, u) === k);
+    if (at < 0) return false;
+    const [uid] = piles.unseen.splice(at, 1);
+    piles.window.push(uid!);
+    es.log.emit({ e: "cardMoved", card: uid!, from: "unseen", to: "window", index: piles.window.length - 1 });
     return true;
   };
   const first = es.enc.turn <= 1;
   const least = first ? draw.sources[0] : 1;
-  while (count("source") < least && trade("source", (k) => k !== "source"));
-  if (first) while (count("source") > draw.sources[1] && trade("spell", (k) => k === "source"));
-  if (count("spell") === 0) trade("spell", (k) => k === "neither" || (k === "source" && count("source") > least));
+  while (blind() > 0 && held("source") < least && bring("source"));
+  if (first) while (blind() > 0 && held("source") > draw.sources[1] && bring("spell"));
+  // A card to play, where the draw keeps its source or has room to bring one after it.
+  if (held("spell") === 0 && blind() > 0 && (held("source", 1) >= least || blind() > 1) && bring("spell")) {
+    while (blind() > 0 && held("source") < least && bring("source"));
+  }
 }
 
 // ---- F15 `pick`: the draw shows the top cards and she takes one ----------------------------------------------------

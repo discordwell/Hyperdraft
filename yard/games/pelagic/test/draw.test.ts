@@ -10,10 +10,10 @@ import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { consistency, drawsOf } from "../mechanics/fall/button.ts";
-import { fallDraw, openingSize, spread } from "../mechanics/fall/hand.ts";
+import { fallDraw, openingSize, spread, sureDraw } from "../mechanics/fall/hand.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { DrawForm, FallTuning, PelagicTuning } from "../mechanics/types.ts";
-import { act, edit, endTurn, fallIn, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fallIn, inkIn, read } from "./helpers/fight.ts";
 import { ink } from "../mechanics/ink/index.ts";
 import { inkNarrate } from "../mechanics/ink/observe.ts";
 import { termsOf } from "../content/terms.ts";
@@ -26,9 +26,9 @@ import { fall } from "../mechanics/fall/index.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 
 /** The fixture's game with the draw's form and numbers set. */
-function drawing(form: DrawForm, more: Partial<FallTuning["draw"]> = {}): Game {
+function drawing(form: DrawForm, more: Partial<FallTuning["draw"]> = {}, hand: Partial<FallTuning["hand"]> = {}): Game {
   const t = fixture.content.tuning as PelagicTuning;
-  const fall: FallTuning = { ...t.mech.fall, draw: { ...t.mech.fall.draw, form, ...more } };
+  const fall: FallTuning = { ...t.mech.fall, hand: { ...t.mech.fall.hand, ...hand }, draw: { ...t.mech.fall.draw, form, ...more } };
   const tuning: PelagicTuning = { ...t, mech: { ...t.mech, fall } };
   return { ...fixture, content: { ...fixture.content, tuning } };
 }
@@ -45,9 +45,11 @@ const hand = (g: Game, s: GameState): number[] => read(g, s).enc.piles.hand.map(
 /** A deck of the starter and more spells: 28 cards, six of them sources. */
 const BIG = [...STARTER, ...STARTER.filter((k) => !Object.values(BASIC).includes(k)), ...STARTER.filter((k) => !Object.values(BASIC).includes(k)).slice(0, 6)];
 
-describe("F15's standing arm on the pack (2026-12-21, the owner asked the game to fix the draw): four to open, two a turn, the sources spread", () => {
-  it("opens on four and draws two on turn one and each later turn, the turn after the given ink one, and its rule lines say so", () => {
-    expect(fallTuning(pack).draw).toEqual({ form: "even", perTurn: 2, shown: 3 });
+describe("F15's standing arm on the pack (2026-12-21, the owner asked the game to fix the draw): six on turn one, two a turn, never without a source or a card to play", () => {
+  const t = fallTuning(pack);
+
+  it("opens on six cards, two or three of them sources, and draws two each later turn, the turn after the given ink one; its rule lines and its term say so", () => {
+    expect(t.draw.form).toBe("sure");
     const s = fightOf(pack, idOf(FIGHTS[0]!.key), STARTER.map(idOf), { seed: 11 });
     expect(hand(pack, s)).toHaveLength(6);
     const t2 = endTurn(pack, s).state;
@@ -55,18 +57,22 @@ describe("F15's standing arm on the pack (2026-12-21, the owner asked the game t
     const t3 = endTurn(pack, t2).state;
     expect(hand(pack, t3)).toHaveLength(9);
     const said = (id: string) => fall.rulesAt?.(pack).find((r) => r.id === `fall.${id}`)?.text;
-    expect(said("opening")).toBe("A fight opens on 4 cards, and you draw two more as your first turn starts.");
+    expect(said("opening")).toBe("A fight opens on six cards, two or three of them sources.");
     expect(said("draw")).toBe("You draw two cards as each later turn starts.");
-    expect(said("even")).toBe("Each time your deck is shuffled, its sources are spread evenly through it, so they come at a steady pace.");
+    expect(said("sure")).toBe("The draw never leaves you without a source, or without a follower or a trick, while your deck has one.");
+    expect(said("dealt-again")).toBeUndefined();
+    const terms = termsOf(pack).terms;
+    expect(terms.find((x) => x.id === "the-draw")?.short).toBe("Six cards to open a fight, two or three of them sources, then two each turn that never leave you without a source, or without a follower or a trick, while your deck has one.");
+    expect(terms.some((x) => x.id === "dealt-again")).toBe(false);
   });
 
-  it("spreads the starter's sources: its first six cards hold two or three of its five sources on every seed", () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const deck = STARTER.filter((k, i) => !(k === BASIC.drift && i === STARTER.indexOf(BASIC.drift))).map(idOf);
-      const s = fightOf(pack, idOf(FIGHTS[0]!.key), deck, { seed });
-      const held = hand(pack, s).filter((u) => isSource(pack, s, u)).length;
-      expect([seed, held >= 2 && held <= 3]).toEqual([seed, true]);
-    }
+  it("break: the draw as T4 built it opens some fights of the same starter on one source or none", () => {
+    const own = pack.content.tuning as PelagicTuning;
+    const built: Game = { ...pack, content: { ...pack.content, tuning: { ...own, mech: { ...own.mech, fall: { ...t, hand: { ...t.hand, opening: 6 }, draw: { ...t.draw, form: "redeal", perTurn: 1 } } } } as PelagicTuning } };
+    const few = (g: Game) =>
+      Array.from({ length: 40 }, (_, i) => fightOf(g, idOf(FIGHTS[0]!.key), STARTER.map(idOf), { seed: i + 1 })).filter((s) => hand(g, s).filter((u) => isSource(g, s, u)).length < 2).length;
+    expect(few(pack)).toBe(0);
+    expect(few(built)).toBeGreaterThan(0);
   });
 });
 
@@ -125,6 +131,121 @@ describe("F15 even: every shuffle spreads her sources one to a stretch of her de
       expect(stretch.filter((u) => isSource(g, s, u)), `stretch ${j}`).toHaveLength(1);
     }
     expect(fallIn(g, s).spreadAt).toBe(read(g, s).enc.shuffles);
+  });
+});
+
+describe("F15 sure: no turn starts without a source to lay, or without a card to play, while her deck holds one", () => {
+  const g = drawing("sure", { perTurn: 2 }, { opening: 4 });
+  const t = (g.content.tuning as PelagicTuning).mech.fall;
+  const held = (s: GameState, kind: "source" | "spell"): number => hand(g, s).filter((u) => (kindOf(g, s, u) === undefined ? "neither" : isSource(g, s, u) ? "source" : "spell") === kind).length;
+  const below = (s: GameState, kind: "source" | "spell"): number => {
+    const p = read(g, s).enc.piles;
+    return [...p.window, ...p.unseen].filter((u) => kindOf(g, s, u as number) !== undefined && isSource(g, s, u as number) === (kind === "source")).length;
+  };
+  const SPELLS = STARTER.filter((k) => !Object.values(BASIC).includes(k));
+  /** Decks from the thinnest a run holds to a big one, and two that are all but one kind. */
+  const DECKS: Readonly<Record<string, readonly string[]>> = {
+    starter: STARTER,
+    big: BIG,
+    "few sources": [...SPELLS, ...SPELLS, ...SPELLS, BASIC.glow, BASIC.drift, BASIC.glow],
+    "few spells": [...Array<string>(9).fill(BASIC.glow), "nip", "nip"],
+  };
+
+  it("turn one's hand holds two or three sources on every seed, from any deck that has them", () => {
+    for (const [name, deck] of Object.entries(DECKS))
+      for (let seed = 1; seed <= 25; seed++) {
+        const s = deal(g, HUNT.alone, deck, { seed });
+        expect(hand(g, s), name).toHaveLength(6);
+        const n = held(s, "source");
+        const most = Math.max(t.draw.sources[1], 6 - deck.filter((k) => !Object.values(BASIC).includes(k)).length);
+        expect([name, seed, n >= t.draw.sources[0] && n <= most]).toEqual([name, seed, true]);
+      }
+  });
+
+  it("no later turn starts without a source, or without a card to play, while the deck holds one: a source laid and the cheapest cards played each turn", () => {
+    for (const [name, deck] of Object.entries(DECKS))
+      for (let seed = 1; seed <= 12; seed++) {
+        let s = deal(g, HUNT.alone, deck, { seed, hp: 80 });
+        for (let turn = 1; turn <= 7 && s.screen.screen === "encounter"; turn++) {
+          if (turn > 1) {
+            expect([name, seed, turn, "source", held(s, "source") > 0 || below(s, "source") === 0]).toEqual([name, seed, turn, "source", true]);
+            expect([name, seed, turn, "spell", held(s, "spell") > 0 || below(s, "spell") === 0]).toEqual([name, seed, turn, "spell", true]);
+          }
+          // She plays every card she can, the first listed first, and ends the turn.
+          for (let i = 0; i < 12; i++) {
+            const play = legalActions(g, s).find((l) => (l.key as string).startsWith("play:"));
+            if (play === undefined || s.screen.screen !== "encounter") break;
+            s = act(g, s, play.key as string).state;
+            // A look's cards all go to the bottom, so none is left on top to come as she left it.
+            if (s.screen.screen === "encounter" && pending(g, s) !== null) s = act(g, s, "scryPlace:").state;
+          }
+          if (s.screen.screen === "encounter") s = endTurn(g, s).state;
+        }
+      }
+  });
+
+  /** Her hand as spells `held` of the deck's, and the unseen pile as `order` picks it from its sources and spells, on turn 3 with no bill owed. */
+  const planted = (heldSpells: number, order: (src: CardUid[], spells: CardUid[]) => CardUid[], more: (es: ReturnType<typeof read>, src: CardUid[], spells: CardUid[]) => void = () => {}): GameState =>
+    edit(g, deal(g, HUNT.alone, BIG, { seed: 5 }), (es) => {
+      const p = es.enc.piles;
+      const all = [...p.hand.map((h) => h.uid), ...p.unseen];
+      const src = all.filter((u) => isSource(g, es.state, u));
+      const spells = all.filter((u) => !isSource(g, es.state, u));
+      p.hand = spells.splice(0, heldSpells).map((uid) => ({ uid, paired: false }));
+      p.unseen = order(src, spells);
+      es.enc.turn = 3;
+      inkIn(g, es.state).owed = null;
+      more(es, src, spells);
+    });
+  const fixed = (s: GameState): GameState => edit(g, s, (es) => sureDraw(es, fallIn(g, es.state)));
+  const window = (s: GameState): number[] => read(g, s).enc.piles.window.map(Number);
+  const unseen = (s: GameState): number[] => read(g, s).enc.piles.unseen.map(Number);
+
+  it("the next source of the deck comes in place of the draw's last card, which stays on top; a draw that holds what she needs is left as dealt", () => {
+    const s = planted(3, (src, sp) => [sp[0]!, sp[1]!, sp[2]!, src[0]!, sp[3]!, src[1]!, ...sp.slice(4), ...src.slice(2)]);
+    const was = unseen(s);
+    const after = fixed(s);
+    expect(window(after)).toEqual([was[3]]);
+    expect(unseen(after)).toEqual(was.filter((u) => u !== was[3]));
+    const fine = planted(3, (src, sp) => [sp[0]!, src[0]!, ...sp.slice(1), ...src.slice(1)]);
+    expect([window(fixed(fine)), unseen(fixed(fine))]).toEqual([[], unseen(fine)]);
+  });
+
+  it("with nothing in hand, a draw of two sources, or of two cards to play, becomes one of each", () => {
+    for (const s of [planted(0, (src, sp) => [src[0]!, src[1]!, ...sp, ...src.slice(2)]), planted(0, (src, sp) => [sp[0]!, sp[1]!, ...src, ...sp.slice(2)])]) {
+      const after = fixed(s);
+      const comes = [...window(after), ...unseen(after)].slice(0, 2);
+      expect(comes.map((u) => isSource(g, s, u)).sort()).toEqual([false, true]);
+    }
+  });
+
+  it("cards a look left on top come as she left them, though they leave her without a source", () => {
+    const s = planted(2, (src, sp) => [...src, ...sp.slice(2)], (es, _src, sp) => void (es.enc.piles.window = sp.slice(0, 2)));
+    expect([window(fixed(s)), unseen(fixed(s))]).toEqual([window(s), unseen(s)]);
+    // One left on top: it comes first, and the source after it.
+    const one = planted(2, (src, sp) => [...sp.slice(1), ...src], (es, _src, sp) => void (es.enc.piles.window = sp.slice(0, 1)));
+    const after = window(fixed(one));
+    expect(after).toHaveLength(2);
+    expect(after[0]).toBe(window(one)[0]);
+    expect(isSource(g, one, after[1]!)).toBe(true);
+  });
+
+  it("the last card of the deck is drawn, and the spent pile comes back under it in time for the source it holds", () => {
+    const s = planted(2, (_src, sp) => [sp[0]!], (es, src, sp) => void (es.enc.piles.discard = [...sp.slice(1), ...src]));
+    const after = fixed(s);
+    expect(isSource(g, s, window(after)[0]!)).toBe(true);
+    expect(unseen(after)[0]).toBe(unseen(s)[0]);
+    expect(read(g, after).enc.piles.discard).toHaveLength(0);
+  });
+
+  it("break: a draw left as dealt starts a turn with no source while the deck holds some", () => {
+    const plain = drawing("redeal", { perTurn: 2 }, { opening: 4 });
+    let without = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = deal(plain, HUNT.alone, DECKS["few sources"]!, { seed });
+      if (hand(plain, s).filter((u) => isSource(plain, s, u)).length < t.draw.sources[0]) without += 1;
+    }
+    expect(without).toBeGreaterThan(0);
   });
 });
 

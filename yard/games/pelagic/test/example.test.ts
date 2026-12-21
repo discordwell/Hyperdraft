@@ -221,7 +221,7 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
  */
 function asPage(g: Game): Game {
   const t = g.content.tuning as PelagicTuning;
-  const fall = { ...t.mech[FALL], hand: { ...t.mech[FALL].hand, opening: 6 }, draw: { form: "redeal", perTurn: 1, shown: 3 } } as const;
+  const fall = { ...t.mech[FALL], hand: { ...t.mech[FALL].hand, opening: 6 }, draw: { ...t.mech[FALL].draw, form: "redeal", perTurn: 1 } } as const;
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [FALL]: fall } } as PelagicTuning } };
 }
 

@@ -20,7 +20,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING, fallTuning } from "../mechanics/fall/tuning.ts";
 import { ink } from "../mechanics/ink/index.ts";
 import type { FallTuning, PelagicTuning } from "../mechanics/types.ts";
-import { FALL } from "../mechanics/types.ts";
+import { DRAW_FORMS, FALL } from "../mechanics/types.ts";
 import { KEEPSAKE_RELICS, game, withFallModule } from "./helpers/fixture.ts";
 
 const TITLE = "Pelagic";
@@ -67,11 +67,14 @@ describe("the terms (13)", () => {
 
   it("the module's `terms` is the pack's, worded the same way", () => {
     expect(terms.game).toBe("pelagic");
-    expect(terms.terms.map((x) => x.id)).toEqual(termsOf(inkless).terms.map((x) => x.id));
+    // The fixture deals by T4's draw, whose bad opening is dealt again; the pack's standing draw (F15 `sure`) fixes turn
+    // one's hand, so its terms hold no "dealt again".
+    expect(terms.terms.map((x) => x.id)).toEqual(termsOf(inkless).terms.map((x) => x.id).filter((id) => id !== TERM.dealtAgain));
   });
 
-  it("each page line is one rule with its subject named again", () => {
+  it("each page line is one rule with its subject named again, under each form of the draw (F15)", () => {
     eachLineNamesItsSubject(termsOf(inkless));
+    for (const form of DRAW_FORMS) eachLineNamesItsSubject(termsOf(tuned(inkless, { draw: { ...FALL_TUNING.draw, form } })));
   });
 
   it("every rule a term rests on is a rule of the game, and the fall's terms rest on one", () => {
@@ -82,7 +85,7 @@ describe("the terms (13)", () => {
   });
 
   it("every figure a fall's term gives is one its rules say (wiki.term-figures), under each arm that changes one", async () => {
-    const arms: readonly Partial<FallTuning>[] = [{}, { opening: "seven" }, { bite: { ...FALL_TUNING.bite, form: "byRule" } }, { bite: { ...FALL_TUNING.bite, form: "flat" } }, { hunterFeed: { ...FALL_TUNING.hunterFeed, form: "heals" } }, { bold: "flat" }];
+    const arms: readonly Partial<FallTuning>[] = [{}, { opening: "seven" }, { bite: { ...FALL_TUNING.bite, form: "byRule" } }, { bite: { ...FALL_TUNING.bite, form: "flat" } }, { hunterFeed: { ...FALL_TUNING.hunterFeed, form: "heals" } }, { bold: "flat" }, ...DRAW_FORMS.map((form) => ({ hand: { ...FALL_TUNING.hand }, draw: { ...FALL_TUNING.draw, form } }))];
     for (const arm of arms) {
       const g = tuned(inkless, arm);
       const { misses, unknown } = await figureMisses(g, termsOf(g), TITLE);

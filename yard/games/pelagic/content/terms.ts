@@ -22,7 +22,7 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { numberWord } from "../mechanics/fall/words.ts";
+import { numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
 import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import type { Clause, FallAmount, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
@@ -288,9 +288,10 @@ export const reading: RoleReading = {
 
 // ---- the rows (13) -------------------------------------------------------------------------------------------------------
 
-/** The rows of section 13, worded from the game's tuning, with what makes and reads each read from its data. */
 /** "two cards", "one card". */
 const cardsOf = (n: number): string => `${numberWord(n)} ${n === 1 ? "card" : "cards"}`;
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /** The opening's size as the tuning plays it (F11 `seven` opens on seven). */
 const openingOf = (t: FallTuning): number => (t.opening === "seven" ? 7 : t.hand.opening);
@@ -298,12 +299,25 @@ const openingOf = (t: FallTuning): number => (t.opening === "seven" ? 7 : t.hand
 /** The draw's popout sentence (F15). */
 function drawShort(t: FallTuning): string {
   if (t.draw.form === "pick") return `Each turn you see the top ${numberWord(t.draw.shown)} cards of your deck and take one; the others go to the bottom.`;
-  const deal = `${numberWord(openingOf(t))} cards to open, and ${cardsOf(t.draw.perTurn)} drawn each turn`;
+  if (t.draw.form === "sure") return `${capital(cardsOf(turnOneHand(t)))} to open a fight, ${sourcesDealt(t)} of them sources, then ${numberWord(t.draw.perTurn)} each turn that never leave you without a source, or without a follower or a trick, while your deck has one.`;
+  const deal = `${capital(numberWord(openingOf(t)))} cards to open, and ${cardsOf(t.draw.perTurn)} drawn each turn`;
   return t.draw.form === "even" ? `${deal}; your sources are spread evenly through your deck.` : `${deal}.`;
 }
 
 /** The draw's page, one rule a sentence, each naming the draw (F15). */
 function drawPage(t: FallTuning): readonly string[] {
+  if (t.draw.form === "sure") {
+    return [
+      `The draw opens a fight on ${cardsOf(turnOneHand(t))}, ${sourcesDealt(t)} of them sources.`,
+      `The draw brings ${cardsOf(t.draw.perTurn)} as each later turn starts.`,
+      "If the draw would leave you with no source, the next source in your deck comes in place of its last card.",
+      "If the draw would leave you with no follower or trick, the next one in your deck comes in place of its last card.",
+      "A card the draw passes over stays on top of your deck for the next turn.",
+      "The draw takes the cards you left on top of your deck first, just as you left them.",
+      "The draw cannot find what your deck has run out of.",
+      "The draw is the one your turn starts with: a card that says to draw takes the next cards as they lie.",
+    ];
+  }
   const first = t.opening === "noDraw" ? "brings none as the first turn starts" : t.draw.form === "pick" ? "starts the first turn with a pick" : `brings ${t.draw.perTurn === 1 ? "one more" : `${numberWord(t.draw.perTurn)} more`} as the first turn starts`;
   const opens = `The draw opens a fight on ${cardsOf(openingOf(t))}, and ${first}.`;
   if (t.draw.form === "pick") {
@@ -320,6 +334,7 @@ function drawPage(t: FallTuning): readonly string[] {
   ];
 }
 
+/** The rows of section 13, worded from the game's tuning, with what makes and reads each read from its data. */
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
   const it = inkTuning(g);
@@ -507,8 +522,9 @@ export function termsOf(g: Game): GameTerms {
       "Above the hand's limit, the extra are spent at the end of your turn: the ones you pick, then the newest.",
     ], [f("hand-limit"), f("hand")]),
     // F15, the draw (2026-12-21: the owner asked the game to fix the draw), as the tuning plays it.
-    row(TERM.draw, "The draw", "term", ["the draw"], drawShort(t), drawPage(t), [f("opening"), f("draw"), ...(t.draw.form === "even" ? [f("even")] : [])]),
-    row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")]),
+    row(TERM.draw, "The draw", "term", ["the draw"], drawShort(t), drawPage(t), [f("opening"), f("draw"), ...(t.draw.form === "even" ? [f("even")] : t.draw.form === "sure" ? [f("sure"), f("sure-top")] : [])]),
+    // `sure` fixes turn one's draw, so no opening is dealt again.
+    ...(t.draw.form === "sure" ? [] : [row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")])]),
     row(TERM.practised, "Practised", "term", ["practised", "practise"], "A card practised at a Rest does something more, said on its card.", ["A practised card does something its plain form does not.", "A practised card says what it does on its card."], []),
     // ---- between fights: the run's words (no rule of the fall's) ---------------------------------------------------------------
     row(TERM.catch, "catch", "term", null, "The run's money: fights pay it, and the cleaners take it.", ["Catch is paid by fights.", "Catch is spent at the cleaners."], []),

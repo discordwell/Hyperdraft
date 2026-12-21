@@ -15,7 +15,8 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
 import { modulesOf, rulesOf } from "../../../packages/core/src/index.ts";
-import { numberWord } from "../mechanics/fall/words.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
+import { deckSaid, numberWord } from "../mechanics/fall/words.ts";
 import type { ActionKey, Input, Legal, PlateModel, Point, Rect, StatusChip, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -277,7 +278,7 @@ export const TERM = {
   guard: "guard",
   glowing: "glowing",
   kit: "kit",
-  dealtAgain: "dealt-again",
+  draw: "the-draw",
   spent: "spent-pile",
   handLimit: "hand-limit",
   round: "round",
@@ -1232,7 +1233,7 @@ export function Fight(props: Props) {
   const pileSize = phone ? 16 : 20;
   const piles = (
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(phone ? {} : at({ x: 12, y: l.bandTop + 16, w: z.left - 24, h: z.band - 32 })), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      <Pile kind="unseen" zone={ZONE.draw} n={held.draw} title="Still to draw" line="The cards you have not drawn yet, face down." size={pileSize} />
+      <Pile kind="unseen" zone={ZONE.draw} n={held.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} />
       <Pile kind="spent" zone={ZONE.discard} n={held.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
