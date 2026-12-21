@@ -470,6 +470,10 @@ function toAction(ex: ModuleExample, a: ExampleAction | MechAction): Action {
       return { t: "mech", id: a.id, payload: payloadOfLabels(a.payload, card) };
     case "choose":
       return { t: "chooseCard", card: card(a.card) };
+    default:
+      // A game's module may add an act this page cannot play as one step (core's between-fight acts): the page
+      // keeps the act's sentence and stops playing, as it does for any step the engine refuses.
+      throw new Error(`the page plays no step for ${(a as { readonly do: string }).do}`);
   }
 }
 
