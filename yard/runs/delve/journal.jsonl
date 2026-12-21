@@ -2233,3 +2233,4 @@
 {"at":"2026-12-21T14:47:17.682Z","key":"ready|A6|r1|p0","event":"ready","stage":"A6","round":1,"part":0,"work":"tune-round","role":"first"}
 {"at":"2026-12-21T15:21:33.323Z","key":"note|LN749","event":"note","row":"LN749","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
 {"at":"2026-12-21T15:21:58.503Z","key":"started|A6|r1|p0|wf_d7a475c8-1cd","event":"started","stage":"A6","round":1,"part":0,"work":"tune-round","run":"wf_d7a475c8-1cd"}
+{"at":"2026-12-21T23:34:22.578Z","key":"failed|A6|r1|p0|wf_d7a475c8-1cd","event":"failed","stage":"A6","round":1,"part":0,"run":"wf_d7a475c8-1cd","stopped":[{"label":"the run","why":"its session was restarted under it: it left no record, and nothing of it was written since the session started again"}],"failedRows":0}

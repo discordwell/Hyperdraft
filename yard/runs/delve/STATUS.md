@@ -27,7 +27,7 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
 | A5 | done, degraded | 2 | get-good |  |  |  | - Late notes read again at 14:45: 256 rows, unchanged. |
-| A6 | running | 1 | first | 8.1 h (over 3 h) |  |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
+| A6 | running | 1 | first | 8.2 h (over 3 h) | revive wf_d7a475c8-1cd |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
 | G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
