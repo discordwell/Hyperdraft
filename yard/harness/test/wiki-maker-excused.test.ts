@@ -23,7 +23,7 @@ describe("wiki.maker-excused", () => {
     const v = await makerExcused.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect((v.faults ?? []).map((f) => f.code)).toEqual(["wiki.maker-unproved"]);
-    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's \(one it or test call, or an entry of a table of plays its tests run\) names "scaffold_guard" as a string, not only to pass it over, and Block in its code or its title, and asserts/);
+    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's that runs \(one it or test call, or an entry of a table of plays its tests run\) names "scaffold_guard" as a string, not only to pass it over, and asserts on Block \(names it in an expect or an assert, or in a value one reads\)/);
   });
 
   it("lists an excused maker with the test that names it and its term", async () => {
@@ -46,11 +46,11 @@ describe("wiki.maker-excused", () => {
 
   it("names a test by the maker's id and the term's id or name, and reads a game's own test files", async () => {
     const files: readonly TestFile[] = [
-      { path: "a", text: 'it("gives BLOCK", () => expect(play("scaffold_guard")).toBe(5));' },
+      { path: "a", text: 'it("gives it", () => expect(play("scaffold_guard").BLOCK).toBe(5));' },
       { path: "b", text: 'it("plays", () => expect(play("scaffold_guard")).toBe(1));' },
       { path: "c", text: 'it("Block", () => expect(block()).toBe(1));' },
     ];
-    expect(proofsOf(guard, { name: "Block" }, files, "stub")).toEqual(['a:1 "gives BLOCK"']);
+    expect(proofsOf(guard, { name: "Block" }, files, "stub")).toEqual(['a:1 "gives it"']);
     const tests = await gameTests("bench-wiki");
     expect(tests.every((f) => /\.test\.tsx?$/.test(f.path))).toBe(true);
   });
@@ -121,6 +121,30 @@ describe("wiki.maker-excused", () => {
     const b = await run(bin, [{ path: "games/pound/test/each.test.ts", text: each }], "pound", [panic]);
     expect(b.state).toBe("pass");
     expect(testBlocks(each).map((x) => x.title)).toEqual(["%s makes panic"]);
+  });
+
+  // Regression (harness-words verify r3, its plants M11 to M16): a test that never runs (it.skip, inside describe.skip) or
+  // runs held to fail (it.fails) was a proof; so was one naming the term only in its title, or only as a key of the room
+  // it sets up while it asserts something else (beast's marks.test.ts "Final Round shuts the door now", for Fright).
+  it("proves no maker by a test that does not run, runs held to fail, or names the term only in its title or its setup", async () => {
+    const panic = term("panic", "panic");
+    const bin = [{ ref: { kind: "card" as const, id: "pound_bargain_bin" }, term: "panic", why: "x" }];
+    const body = 'expect(panicOf(play(full(), "bargain_bin"))).toBe(2);';
+    const idle = [`it.skip("bin", () => {\n  ${body}\n});`, `describe.skip("later", () => {\n  it("bin", () => {\n    ${body}\n  });\n});`, `it.fails("bin", () => {\n  ${body}\n});`, 'it.todo("bargain_bin makes panic");', 'it("bargain_bin makes panic", () => {\n  expect(KINDS["bargain_bin"]).toBeDefined();\n});'];
+    for (const text of idle) expect((await run(bin, [{ path: "games/pound/test/a.test.ts", text }], "pound", [panic])).state).toBe("fail");
+    const setup = 'it("Final Round shuts the door now", () => {\n  const r = room([{ nerve: 8, fright: 8 }], { inside: [1] });\n  playOn(r, "final_round", null);\n  expect(r.caged).toEqual([[1]]);\n});';
+    const round = [{ ref: { kind: "card" as const, id: "pound_final_round" }, term: "fright", why: "x" }];
+    expect((await run(round, [{ path: "games/pound/test/b.test.ts", text: setup }], "pound", [term("fright", "Fright")])).state).toBe("fail");
+    // The controls: the same test run, the term in a value an assertion reads, and a title naming the term with an
+    // assertion reading it by a word of it (the game's own name for the count).
+    expect((await run(bin, [{ path: "games/pound/test/c.test.ts", text: `it("bin", () => {\n  ${body}\n});` }], "pound", [panic])).state).toBe("pass");
+    const read = 'it("Final Round frightens", () => {\n  const r = room([{ nerve: 8 }]);\n  playOn(r, "final_round", null);\n  const got = r.fright(1);\n  expect(got).toBe(3);\n});';
+    expect((await run(round, [{ path: "games/pound/test/d.test.ts", text: read }], "pound", [term("fright", "Fright")])).state).toBe("pass");
+    const creep = 'it("Bedtime Story: each give of Creeped Out gives 1 more", () => {\n  const r = room(["bedtime"]);\n  expect(creepOf(r.s, 1)).toBe(2);\n});';
+    const bed = [{ ref: { kind: "trophy" as const, id: "pound_bedtime" }, term: "creeped-out", why: "x" }];
+    expect((await run(bed, [{ path: "games/pound/test/e.test.ts", text: creep }], "pound", [term("creeped-out", "Creeped Out")])).state).toBe("pass");
+    expect((await run(bed, [{ path: "games/pound/test/e.test.ts", text: creep.replace("Creeped Out", "a scare") }], "pound", [term("creeped-out", "Creeped Out")])).state).toBe("fail");
+    expect(testBlocks(idle.join("\n")).map((b) => b.runs)).toEqual([false, false, false, false, true]);
   });
 
   it("reads each test whole and alone: strings, comments and expressions inside it do not end it", () => {
