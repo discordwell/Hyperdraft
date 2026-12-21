@@ -543,6 +543,8 @@ export type Beat =
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
    */
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
+  | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */

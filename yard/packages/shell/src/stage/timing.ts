@@ -78,6 +78,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second; what it does may start as it comes on.
   pose: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 500, gap: 140 }),
+  // It eases over beside whatever comes next.
+  turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms.
   card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),

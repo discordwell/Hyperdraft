@@ -10,6 +10,10 @@
 // go on their block's start (the play, the enemy's act). A follower's strike is told by the fall after its hit
 // (`mech fall strike`, the hit before it) or before it (`mech fall block`, a kin stepping in), so its wind-up is set on
 // the cue just before: each striker of a turn's end winds up in its turn, never all at once.
+//
+// Tapping is seen as it happens, on both sides alike (2026-12-21, the owner: "just do it the Magic way!"): a follower
+// lies over as it strikes, eats or tends and stands up as her next turn starts; the kin stand up as the hunt's turn
+// starts, and each lies over as its own strike or meal ends.
 
 import type { CardUid, GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, Weight } from "../../../packages/shell/src/game.ts";
@@ -17,7 +21,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
-import { FIG, ZONE } from "./shape.tsx";
+import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -49,14 +53,24 @@ function foeWeight(uid: number, at: At): Weight {
   return "medium";
 }
 
-/** Who acts in an `enemyAct` block: the foe its fall events name (a guard, a halving, an eating), else the k-th of the row as the turn stands. */
+/**
+ * Who acts in an `enemyAct` block: the foe its fall events name (a guard, an eating, a wait), else the k-th to act of the
+ * foes that stood as the step began, passing over each that fell before its turn came. Read off the row as it stood
+ * after the falls, a kin that struck past a fallen one gave its strike to a kin just Called.
+ */
 function actorOf(block: Block<GameEvent>, within: readonly Block<GameEvent>[], at: At): number | null {
   const named = flat(block).find((e): e is Mech => e.e === "mech" && e.about?.foe !== undefined);
   if (named !== undefined) return named.about!.foe as number;
   const acts = within.at(-1)?.children.filter((c): c is Block<GameEvent> => isBlock(c) && c.block === "enemyAct") ?? [];
-  const row = at.view.encounter?.enemies ?? [];
-  const e = row[Math.max(0, acts.indexOf(block))] ?? row.at(-1);
-  return e === undefined ? null : (e.uid as number);
+  const k = Math.max(0, acts.indexOf(block));
+  const standing = (at.view.encounter?.enemies ?? []).map((e) => e.uid as number);
+  const first = at.before?.screen.view === "encounter" ? at.before.screen.enemies.filter((e) => !e.justIn).map((e) => e.uid as number) : standing;
+  // Those that fell in the acts up to this one, each by the act it fell in: they stood as the hunt's turn began.
+  const fell = new Map(acts.slice(0, k + 1).flatMap((a, j) => flat(a).flatMap((e) => (e.e === "defeated" ? [[e.enemy as number, j] as const] : []))));
+  const row = first.filter((uid) => standing.includes(uid) || fell.has(uid));
+  let next = 0;
+  for (let j = 0; j <= k; j++, next++) while (next < row.length && (fell.get(row[next]!) ?? Infinity) < j) next++;
+  return row[next - 1] ?? row.at(-1) ?? null;
 }
 
 /** Every event of a block, depth first. */
@@ -189,6 +203,14 @@ function settles(kids: readonly Kid[], from: number, uid: CardUid): Zone | null 
   return null;
 }
 
+const lies = (who: FigureId, over: boolean): Beat => ({ beat: "turned", who, over });
+
+/** The orders that tap a follower, as the fall tells them while her turn ends (a card's gulp, told as an eat in a play, taps none). */
+const TAPS: ReadonlySet<string> = new Set([FALL_EV.eat, FALL_EV.tend, FALL_EV.block, FALL_EV.strike]);
+
+/** A foe's or a follower's place in the observation the step ends on: whether the module holds it tapped there. */
+const tappedAt = (o: At["obs"], uid: number): boolean => mechOf(o)?.fall.kin.find((k) => k.uid === uid)?.tapped === true;
+
 function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "event" }>, at: At): readonly Beat[] {
   const kids = cue.within.at(-1)?.children ?? [];
   const k = kids.indexOf(e);
@@ -200,6 +222,7 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
         if (e.by !== FALL) return [];
         const id = e.about?.block;
         if (e.ev === FALL_EV.guard) return hitsOf(e, kids, k);
+        if (TAPS.has(e.ev) && id !== undefined && cue.within.some((b) => b.block === "endTurn")) return [lies(FIG.follower(id), true)];
         // A follower joins from Maren's side; a follower whose death sinks goes under.
         if (e.ev === FALL_EV.join) return [{ beat: "arrive", who: FIG.follower(e.n), from: "left" }];
         if (e.ev === FALL_EV.sink && id !== undefined) return [{ beat: "defeat", who: FIG.follower(id), how: "fall", weight: FOLLOWER_WEIGHT }];
@@ -224,7 +247,7 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
         return a === null || b === null || a === b ? [] : [{ beat: "card", uid: e.card as number, from: a, to: b }];
       }
       case "turnStarted":
-        return [{ beat: "turn", who: FIG.hero }];
+        return [{ beat: "turn", who: FIG.hero }, ...(mechOf(at.obs)?.fall.followers ?? []).map((f) => lies(FIG.follower(f.id), false))];
       case "encounterStarted":
       case "encounterEnded":
       case "day":
@@ -249,6 +272,7 @@ function blockStart(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at
     const blow = attackAt(who, SWING.hero, "medium", hits.map((h) => h.who));
     return [{ beat: "pose", who, pose: card === null ? "play" : artSlug(card), as: "play" }, ...(blow === null ? [] : [blow]), ...followers];
   }
+  if (b.block === "enemyTurn") return [...(mechOf(at.before ?? at.obs)?.fall.kin ?? []).filter((x) => x.tapped).map((x) => lies(FIG.foe(x.uid), false)), ...followers];
   if (b.block === "enemyAct") {
     const uid = actorOf(b, within, at);
     if (uid === null) return followers;
@@ -266,10 +290,13 @@ export const cues: CueTable<Shape> = {
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
     if (cue.t !== "block") return [];
     if (cue.edge === "start") return blockStart(cue.block, cue.within, at);
-    // A block's end: a strike whose wind-up follows the block (a nested block before the hit).
+    // A block's end: a kin that struck or ate lies over; and a strike whose wind-up follows the block (a nested block
+    // before the hit).
     const kids = cue.within.at(-1)?.children ?? [];
     const k = kids.indexOf(cue.block);
-    return k < 0 ? [] : strikesAfter(kids, k);
+    const uid = cue.block.block === "enemyAct" ? actorOf(cue.block, cue.within, at) : null;
+    const over = uid !== null && tappedAt(at.obs, uid) ? [lies(FIG.foe(uid), true)] : [];
+    return [...over, ...(k < 0 ? [] : strikesAfter(kids, k))];
   },
   panels: () => [],
 };
