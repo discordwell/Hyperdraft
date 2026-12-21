@@ -23,7 +23,7 @@ describe("wiki.maker-excused", () => {
     const v = await makerExcused.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect((v.faults ?? []).map((f) => f.code)).toEqual(["wiki.maker-unproved"]);
-    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's \(one it or test call\) names "scaffold_guard" as a string and Block as words, and asserts/);
+    expect(v.faults![0]!.message).toMatch(/card scaffold_guard makes block is excused .* no test of the game's \(one it or test call, or an entry of a table of plays its tests run\) names "scaffold_guard" as a string, not only to pass it over, and Block in its code or its title, and asserts/);
   });
 
   it("lists an excused maker with the test that names it and its term", async () => {
@@ -91,6 +91,36 @@ describe("wiki.maker-excused", () => {
     expect(v.state).toBe("pass");
     expect(v.evidence).toMatch(/card pound_bargain_bin makes used-up: proved by games\/pound\/test\/pool\/giveaway\.test\.ts:2 "the spike/);
     expect(v.evidence).toMatch(/card pound_bargain_bin makes fright: proved by games\/pound\/test\/pool\/giveaway\.test\.ts:2/);
+  });
+
+  // Regression (harness-words verify r2): beast's marks.test.ts "every word has a worth" names final_round only to skip it,
+  // with Block in a comment, and its giveaway.test.ts "every reader says its count" reads the cards' printed words alone;
+  // both were proofs. A table of plays run by an `it` per key, and `it.each`, were no tests.
+  it("proves no maker by a test that names it only to pass it over, by a comment, or by printed words alone", async () => {
+    const skip = 'it("every card is worth something", () => {\n  for (const k of KINDS) {\n    if (k === "final_round") continue; // core\'s Block alone\n    expect(worth(k)).toBeGreaterThan(0);\n  }\n  expect(KINDS.filter((k) => k !== "final_round").map((k) => blockOf(k))).toEqual([]);\n});';
+    const a = await run([{ ref: { kind: "card", id: "pound_final_round" }, term: "block", why: "x" }], [{ path: "games/pound/test/worth.test.ts", text: skip }], "pound");
+    expect(a.state).toBe("fail");
+    const words = 'it("every reader says its count", () => {\n  for (const k of ["clear_shelves", "bury_tape"]) expect(text(k)).not.toContain("for each card used up");\n});';
+    const b = await run([{ ref: { kind: "card", id: "pound_clear_shelves" }, term: "used-up", why: "x" }], [{ path: "games/pound/test/words.test.ts", text: words }], "pound", [term("used-up", "Used up")]);
+    expect(b.state).toBe("fail");
+    const pushed = 'it("plays it", () => {\n  const out = [];\n  out.push(play("over_shoulder"));\n  expect(out).toHaveLength(1);\n});';
+    const c = await run([{ ref: { kind: "card", id: "pound_over_shoulder" }, term: "push", why: "x" }], [{ path: "games/pound/test/push.test.ts", text: pushed }], "pound", [term("push", "Push")]);
+    expect(c.state).toBe("fail");
+  });
+
+  it("proves a maker by an entry of a table of plays its tests run, and by it.each", async () => {
+    const panic = term("panic", "panic");
+    const bin = [{ ref: { kind: "card" as const, id: "pound_bargain_bin" }, term: "panic", why: "x" }];
+    const table = 'const PLAYS = {\n  bargain_bin: () => expect(panicOf(play("x"))).toBe(2),\n  prize: () => expect(cost("prize")).toBe(1),\n};\nfor (const [k, f] of Object.entries(PLAYS)) it(`${k} does what its words say`, f);';
+    const a = await run(bin, [{ path: "games/pound/test/cards.test.ts", text: table }], "pound", [panic]);
+    expect(a.state).toBe("pass");
+    expect(a.evidence).toMatch(/proved by games\/pound\/test\/cards\.test\.ts:2 "bargain_bin"/);
+    const prize = await run([{ ref: { kind: "card", id: "pound_prize" }, term: "panic", why: "x" }], [{ path: "games/pound/test/cards.test.ts", text: table }], "pound", [panic]);
+    expect(prize.state).toBe("fail");
+    const each = 'it.each([["bargain_bin", 2]])("%s makes panic", (k, n) => {\n  expect(panicOf(play(k))).toBe(n);\n});';
+    const b = await run(bin, [{ path: "games/pound/test/each.test.ts", text: each }], "pound", [panic]);
+    expect(b.state).toBe("pass");
+    expect(testBlocks(each).map((x) => x.title)).toEqual(["%s makes panic"]);
   });
 
   it("reads each test whole and alone: strings, comments and expressions inside it do not end it", () => {
