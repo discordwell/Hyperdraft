@@ -71,12 +71,16 @@ export const INTENT_ROOM = 4 + INTENT_H + 2;
  * 14 px into the run bar, over the deck's button.
  */
 export const INTENT_NAMED_H = TAP;
+/** The unread stamp's height at a head's scale of 1 (the shell's `UnreadStamp`: 28 a scale), the tallest intent drawn. */
+const STAMP_H = 28;
 /**
- * Without Names an intent's chip is drawn 26 px high and pressed in a tap's height round it (the shell's `chipRoom`): its
- * press reaches this far over the row's foot, half the tap past its ink. Regression (delve-merge, 2026-12-20; the phone
- * checks): kept to its ink's room, a tall foe's chip took the foot of the run bar's act and deck from a finger.
+ * Without Names an intent's chip is drawn 26 px high, the unread stamp 28 (the shell's `UnreadStamp`), each pressed in a
+ * tap's height round it (the shell's `chipRoom`): the stamp's press reaches this far over the row's foot, half the tap
+ * past its ink. Regression (delve-merge, 2026-12-20; the phone checks): kept to its ink's room, a tall foe's chip took
+ * the foot of the run bar's act and deck from a finger. Regression (delve-wiki, 2026-12-21): kept to a chip's 26, the
+ * stamp's press stood 1 px into the bar.
  */
-export const INTENT_PRESS_TOP = (26 + TAP) / 2;
+export const INTENT_PRESS_TOP = (STAMP_H + TAP) / 2;
 /** The room over a foe's head its intent takes, by Names: its press under the run bar. */
 export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_H + 2 : INTENT_PRESS_TOP);
 /**

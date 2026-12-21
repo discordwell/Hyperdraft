@@ -971,6 +971,31 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
     expect(stopped).toBeGreaterThan(0);
   });
 
+  // Regression (delve-wiki, 2026-12-21; the delve-merge verdict, not blocking): the unread stamp is drawn 28 px high, 2
+  // more than a chip, so its tap-high press reached 1 px over the room kept for a chip's (pressTop 47 under a bar of 48),
+  // into the foot of the run bar's act and deck.
+  it("stands every press of a foe's intent, the unread stamp's too, under the run bar, at its highest", () => {
+    let stamps = 0;
+    for (const f of script(null).frames)
+      for (const s of PHONES) {
+        if (f.save === null) continue;
+        const { markup } = onPhone(f.save as DelveState, s);
+        for (const t of tagsWith(markup, { "data-head-of": null })) {
+          const fig = figOf(t, "data-head-of");
+          // Highest: a line of as many rows as it likes under it, where the intent stands in its line's room.
+          const foot = headFoot(markup, fig, roomOf(markup, fig), 1e4).foot;
+          const head = innerDiv(markup, markup.indexOf(t));
+          // Each chip's press (the shell's `chipRoom`): a tap high, given back above its ink by its negative top margin.
+          for (const m of head.matchAll(/min-height:([\d.]+)px;justify-content:center;margin-top:(-?[\d.]+)px/g)) {
+            const reach = Number(m[1]) + Number(m[2]);
+            expect(foot - reach, `${f.id} ${at(s)} ${fig}: a press ${reach} px over its foot at ${foot}`).toBeGreaterThanOrEqual(BAR_H - 0.01);
+          }
+          if (head.includes("data-intent-unread")) stamps++;
+        }
+      }
+    expect(stamps).toBeGreaterThan(0);
+  });
+
   // Regression (verify-r1, blocking): her deck's heading kept the phone page's paper ink on the deck's paper, 1 to 1:
   // a player who opened "Take a card out" read no instruction and no price.
   it("writes her deck's words in the ink for paper, on its paper", () => {
