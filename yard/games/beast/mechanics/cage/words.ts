@@ -327,7 +327,7 @@ function coreClause(tc: TextCtx, op: Op): string {
 function chassisClause(tc: TextCtx, op: Op): string {
   switch (op.op) {
     case "topdeck":
-      return `${coreClause(tc, op)}, where ${op.n === 1 ? "it waits" : "they wait"} for your next hand`;
+      return `put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top of your draw pile for your next hand`;
     case "exhaustFromHand":
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {

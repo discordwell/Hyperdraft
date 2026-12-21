@@ -140,7 +140,7 @@ describe("a card's words, read from its operations", () => {
   // Regression (A1 r1, the verifier's finding 2): Read Me the Rules said only core's put-back, so a second one played
   // after the first drew the two cards below the card put back, and nothing the player saw said why (cage.put-back).
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says it waits for the next hand", () => {
-    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile, where it waits for your next hand. Quiet.");
+    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card back on top of your draw pile for your next hand. Quiet.");
     // T5 r9 (looker-rules finding 7): Take Cover 8, its better face 12.
     expect(textAt("take_cover", 1)).toBe("Gain 12 Block. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.

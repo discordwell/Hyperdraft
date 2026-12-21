@@ -159,7 +159,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     expect(r.fright(1) - f0).toBe((4 + 1) * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("frightens it three times over now, and then it has none");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Each loose thing takes three times its Creeped Out as Fright now, then loses it.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -180,7 +180,7 @@ describe("P-dread: each word played", () => {
     applyCardEv(r.s, r.port, "scare", 40, 3, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
     expect([r.s.inCage, r.s.bars]).toEqual([[1, 2, 3], after]);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("What this card runs in puts up bars equal to all its push.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("What this card runs in puts up bars equal to its push.");
   });
 
   // A3 r2 (judge-buildable 3.2; content.fire-census): Nightmare Fuel's stacks land every turn from the door on, so its worth
@@ -481,7 +481,7 @@ describe("P-dread: words and worth", () => {
       look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 3."],
       overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "Give every loose thing Creeped Out 2."],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
-      flicker: ["frightens it three times over now", "frightens it four times over now"],
+      flicker: ["takes three times its Creeped Out as Fright now", "takes four times its Creeped Out as Fright now"],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten a thing 6."],
       ghost_story: ["equal to half its Fright", "equal to three quarters of its Fright"],
       monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
