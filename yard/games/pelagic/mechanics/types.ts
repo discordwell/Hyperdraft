@@ -289,6 +289,8 @@ export type FallState = {
   deaths: number;
   /** The opening six were dealt again (promise 19). */
   dealtAgain: boolean;
+  /** The draw `even` (FallTuning.draw): the deck's shuffle count when its sources were last spread; -1 before any. */
+  spreadAt: number;
   /** Kit pieces waiting for a place on a full floor, in the kit's order (promise 30). */
   kitWaiting: string[];
   /**
@@ -428,6 +430,7 @@ export const FALL_EV = {
   flee: "flee", // the kin flee as the hunter falls; n: how many
   dealt: "dealt", // the opening six dealt again
   look: "look", // a look at the deck; n: cards looked at
+  pick: "pick", // the draw `pick`: she takes one of the top cards; n: cards shown; about.card: the card taken
 } as const;
 export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 
@@ -496,6 +499,15 @@ export type FallTuning = {
   readonly practice: "forms" | "numbers";
   /** F11 `opening`: six cards and a draw on turn one; seven and a limit of seven; or no draw on turn one. */
   readonly opening: "six" | "seven" | "noDraw";
+  /**
+   * F15 `draw` (2026-12-21, the owner: a large opening and a one-card draw favour tiny decks; screw and flood are no
+   * fun; "fixing the player's draw, and 'mulliganing' for them", or "show them the next 3 cards and then let them pick
+   * one"): how her deck deals. `form`: `redeal` (an opening with no source or only sources dealt again once; the draw
+   * as dealt), `even` (every shuffle spreads her sources evenly through the deck, so they come at a steady pace), or
+   * `pick` (each turn's draw shows the top `shown` and she takes one; the others go to the bottom). `perTurn`: the cards
+   * a turn's draw brings under `redeal` and `even`; `hand.opening` is the opening's size.
+   */
+  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly shown: number };
   /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
   readonly keepsPlace: "cost" | "free";
   /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with Bold, never a turn count). */
@@ -507,6 +519,10 @@ export type FallTuning = {
   /** The Unknowns' amounts (story 7.5: "amounts are the tuning's"); the cleaners' price is the shop's common card. */
   readonly unknown: UnknownAmounts;
 };
+
+/** F15's forms (FallTuning.draw). */
+export type DrawForm = "redeal" | "even" | "pick";
+export const DRAW_FORMS: readonly DrawForm[] = ["redeal", "even", "pick"];
 
 /** A little and some health, a little and some catch, and a little healing, as an Unknown's way costs or gives them. */
 export type UnknownAmounts = { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };

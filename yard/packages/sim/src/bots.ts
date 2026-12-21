@@ -13,7 +13,7 @@ import type { RunPolicy } from "./policy.ts";
 import type { RunVariant, Scored } from "./run-policy.ts";
 import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
-import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
+import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn, takeChoice, takesOne } from "./turn-search.ts";
 
 /** What a search decision reports for the per-turn metrics (auto-balance rec 8). */
 export type SearchInfo = {
@@ -204,6 +204,7 @@ export class SearchBot implements Bot {
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
+    if (es.enc.pending !== null && takesOne(es)) return this.take(obs, model, es);
     if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
     const next = followPlan(this.rest, this.game, sample);
     if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
@@ -215,6 +216,19 @@ export class SearchBot implements Bot {
     // G1 looks again after every play; T2 keeps its plan.
     if (!this.greedy) this.rest = planRest(this.game, sample, actions, counter);
     return { key: legalFor(obs, actions[0]!).key, steps: counter.steps, search: searchInfo(result, es.enc.turnState.played === 0) };
+  }
+
+  /** A scry that takes one card (core Choice `take`): the card whose turn searches best, and that turn's plan kept to play. */
+  private take(obs: Observation, model: PublicModel, es: ReturnType<typeof simIn>): Decision {
+    const counter: SearchCounter = decisionCounter(this.params);
+    const t = takeChoice(es, this.params, counter);
+    this.rest = [];
+    if (t.result !== null && !this.greedy) {
+      const chosen = pickNear(t.result.plans, (p) => p.value, this.o.fallible, model.key);
+      const actions = planActions(chosen);
+      this.rest = [{ key: planKey(this.game, t.state), action: actions[0]! }, ...planRest(this.game, t.state, actions, counter)];
+    }
+    return { key: legalFor(obs, t.action).key, steps: counter.steps, search: null };
   }
 }
 

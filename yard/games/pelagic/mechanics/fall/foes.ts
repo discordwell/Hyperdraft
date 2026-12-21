@@ -17,6 +17,7 @@ import type { FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
 import { sinkTheDead, takeOut, theHunter } from "./floor.ts";
+import { PICK, PICKED, pickOp } from "./hand.ts";
 import { rivalIntents } from "./rival.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -91,6 +92,8 @@ const isFoeEv = (ev: string): ev is FoeEv => (FOE_EVS as readonly string[]).incl
 /** The module's `enemyOp`: Eat, Grow and Guard, and their words in an intent ("eats up to 2"). */
 export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
   apply: (es, s, ev, n, by) => {
+    // F15 `pick`: the turn's draw is the fall's own stored operation, which core routes here (hand.ts).
+    if (ev === PICK || ev.startsWith(PICKED)) return pickOp(es, s, ev, n);
     if (!isFoeEv(ev)) throw new Error(`the fall takes no foe's ${ev}: ${FOE_EVS.join(", ")}`);
     sinkTheDead(es, s);
     if (es.enc.outcome !== null) return;
@@ -105,6 +108,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     // A Guard was the kin's block in her turn (3.3, read by `kinBlocks` from the shown intent); its own turn does nothing.
   },
   text: (ev, n) => {
+    if (ev === PICK) return `look at the top ${n} cards of your deck and take one`;
     if (ev === "eat") return `eats up to ${n} from the fall`;
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "guard") return "steps in front of your biggest striker";
