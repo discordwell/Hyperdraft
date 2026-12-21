@@ -6,8 +6,7 @@
 // the first game's pictures run when YARD_ART_RUNS names its art run (art-runs/yard-noir).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Plant, Verdict } from "../../../harness/checks/types.ts";
@@ -29,6 +28,7 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { artRows } from "../../../games/four-dollars/art/rows.ts";
 import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -154,7 +154,7 @@ describe("the rules", () => {
   });
 
   it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-poses-"));
+    const root = testDir("yard-poses-");
     try {
       expect(posePlanOf("toy", root)).toMatchObject({ painted: ["idle", "attack", "hit"], from: expect.stringMatching(/^the default/) });
       mkdirSync(join(root, "yard/games/toy/style"), { recursive: true });
@@ -259,7 +259,7 @@ describe("the rules", () => {
 describe("measure.py on controls it can be checked against by hand", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-controls-"));
+    dir = testDir("yard-art-controls-");
     // Flat swatches and two matted figures, drawn by Pillow: no image model.
     const py = `
 import sys

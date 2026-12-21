@@ -365,7 +365,8 @@ const LODE_ORE: ModuleExample = {
     { act: { do: "endTurn", payload: "{Muffle}@0" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:1@1/Lode", "quiet:1@1/Lode"] },
+        // A6 r1 (2026-12-21; LN749): Muffle lifts the card after it a tier, so the Lode fires at tier 2.
+        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:2@1/Lode", "quiet:1@1/Lode"] },
         { check: "observed", id: "course", at: "loose", is: 2 },
         { check: "observed", id: "course", at: "seam.ore", is: 4 },
         { check: "observed", id: "noise", at: "heard", is: 1 },

@@ -3,8 +3,7 @@
 // carried, and how a stage already past its first full measure when this landed is read (the third game's probes at
 // round 8, the fourth's at round 2).
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
@@ -13,8 +12,9 @@ import { gateJobFolder, gateJobPlanFile, planJob } from "../run/job-start.ts";
 import { asking, fullRound, measuredLines, recordRead, toldOf } from "../run/measured.ts";
 import { type GateInput, Tx, afterGate, firstRead, initState, tuningOwner } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-measured-"));
+const root = testDir("yard-measured-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-14T00:00:00.000Z" };
 

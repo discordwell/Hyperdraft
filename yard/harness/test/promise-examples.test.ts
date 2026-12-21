@@ -3,17 +3,17 @@
 // test names, a plan with no promise and a test naming a promise the plan does not make; passes when every promise is
 // named; and is blind on a game with no plan.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import check, { promisesNamed } from "../checks/engine/promise-examples.check.ts";
 import plant from "../plants/engine/promise-unshown.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
-const root = mkdtempSync(join(tmpdir(), "yard-promises-"));
+const root = testDir("yard-promises-");
 const PROMISES = ["The course fires from left to right.", "A card's width is its only cost.", "Gains a tier stacks, and has no top."];
 const ctx = (promises: readonly string[] | undefined, gameId = "lamp"): Ctx => ({ gameId, plan: { source: `yard/games/${gameId}/bible/plan.ts`, counts: {}, ...(promises ? { promises } : {}) }, root, stamp: STAMP, workers: 0, plant: null });
 let stub: Game;

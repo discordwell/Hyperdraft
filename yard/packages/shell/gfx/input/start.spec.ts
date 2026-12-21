@@ -195,7 +195,7 @@ test("the first turn's cards flow: drawn from the pile to the hand, discarded to
             .map((l) => l.key)
             .find((k) => {
               const g = y.gesture(k);
-              return g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+              return g !== null && g.kind === "click" && (document.querySelector(g.at)?.closest("[data-move-on]") ?? null) !== null;
             }) ?? null
         );
       }),

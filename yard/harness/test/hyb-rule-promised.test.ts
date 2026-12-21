@@ -2,8 +2,7 @@
 // LN214, LN215, LN218 of last-train and LN262, LN263 of only-skating, each waiting on a check of its own that no unit
 // would write for one game). `engine.promise-examples` reads the game's rows bound to it, and fails a row no promise names.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -11,9 +10,10 @@ import check from "../checks/engine/promise-examples.check.ts";
 import { ownerRules } from "../checks/engine/promise-examples.check.ts";
 import plant, { RULE, ruleRoot } from "../plants/engine/rule-unpromised.plant.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-rule-promised-"));
+const root = testDir("yard-rule-promised-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null };

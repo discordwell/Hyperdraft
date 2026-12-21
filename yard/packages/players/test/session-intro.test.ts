@@ -3,16 +3,16 @@
 // still opening on the first screen after the text game learned it.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 
 describe("the seat's new run", () => {
   it("prints the pack's introduction after the run's line and before the first screen", () => {
-    const dir = mkdtempSync(join(tmpdir(), "session-intro-"));
+    const dir = testDir("session-intro-");
     try {
       const r = spawnSync(process.execPath, ["packages/players/bin/session.ts", "new", "--dir", join(dir, "run"), "--seed", "1", "--game", "stub"], { cwd: YARD, encoding: "utf8" });
       const out = r.stdout;

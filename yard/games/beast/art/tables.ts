@@ -250,6 +250,44 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "squeezed into the back of the cage with every long arm wrapped round itself, its small eyes shut, sulking",
     fits: TALL_CAGE,
   }),
+  // A4 r3 (the integrator, 2026-12-21; LN710): Act 1's new foes, an id and their shape in words, each stood in by the
+  // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). LN709: SCP-173 is a figure of our
+  // own and not the sculpture of the old photograph; the Grey Man is There Is No Antimemetics Division's, credited.
+  beast_grey: actThing({
+    name: "The Grey Man", act: 1, height: 0.8, noun: "man",
+    kind: "the Grey Man, a man nobody can keep in mind, who walks where he likes while everyone forgets he was there",
+    look: "An ordinary-sized man in a plain, well-cut, mid-grey suit, grey shirt and grey tie, with grey hands and short grey hair, standing at ease with his hands in his pockets. His face is the one part of him the eye slides off: soft, pale and hard to make out, as if seen through steam, with no features drawn sharp. It is read by its silhouette: a man in a grey suit with his hands in his pockets",
+    idle: `half turned away toward screen-right as if strolling off, his blurred face glancing back over his shoulder toward screen-left, his hands still in his pockets but his shoulders drawn up, uneasy at being looked at by him; ${LEFT}`,
+    caged: "standing at ease in the cage with his hands in his pockets, his blurred face turned to the wall, sulking",
+    fits: TALL_CAGE,
+    contact: `the instant his blow lands: one grey hand out of its pocket and laid flat on whoever is there, his blurred face close, unhurried and certain; ${LEFT}`,
+  }),
+  beast_scp_173: actThing({
+    name: "SCP-173", act: 1, height: 0.72, noun: "statue",
+    kind: "SCP-173, a statue that moves only while nobody is looking at it",
+    look: "A rough statue of our own: a squat, lumpy figure cast in grey concrete and steel rebar, the rebar showing through at its elbows and knees, its round head daubed with a crude face in flaking red and green spray paint, two big round eyes and a straight line of a mouth. Its arms hang stiff at its sides. It is not the statue of any photograph. It is read by its silhouette: a squat concrete figure with a daubed round head",
+    caged: "standing stiff and still in the cage, its daubed face turned to the bars, a little concrete dust on the cage's floor, sulking",
+  }),
+  beast_scp_096: actThing({
+    name: "SCP-096", act: 1, height: 0.92, noun: "thing",
+    kind: "SCP-096, a tall, thin, pale thing that must not have its face seen, and sobs",
+    look: "A very tall, very thin, pale, hairless figure with long arms that hang past its knees and long thin fingers, hunched over with both hands pressed over its face. Its ribs show. It is read by its silhouette: a tall thin pale figure hunched with its hands over its face",
+    idle: `crouched low and turned away toward screen-right, both long hands pressed over its face, sobbing, plainly upset and wanting no one to look; ${LEFT}`,
+    caged: "folded up tight in the cage with its long arms round its knees and its hands still over its face, sulking",
+    fits: TALL_CAGE,
+  }),
+  beast_scp_1048: actThing({
+    name: "SCP-1048", act: 1, height: 0.34, noun: "bear",
+    kind: "SCP-1048, a small teddy bear that builds other bears",
+    look: "A small, worn, honey-brown teddy bear with button eyes, a stitched smile, one ear a little torn and a few stitches loose on its tummy, standing upright and holding a large needle like a lance with a trail of thread. It is read by its silhouette: a small upright teddy bear holding a needle",
+    caged: "sitting in the cage with its legs stuck out and its arms folded, its needle laid across its lap, sulking",
+  }),
+  beast_bear: actThing({
+    name: "Little Bear", act: 1, height: 0.24, noun: "bear",
+    kind: "a little bear SCP-1048 built, small, soft and not quite right",
+    look: "A very small, lumpy bear stitched together from odd scraps, mismatched buttons for eyes, one arm longer than the other, a stitched smile, stuffing poking out at one seam. It is read by its silhouette: a small lumpy stitched bear",
+    caged: "flopped on its back in the cage with its arms out, a button eye hanging by a thread, sulking",
+  }),
   // Act 2 (story 7.2).
   beast_a2_security: actThing({
     name: "Office Security", act: 2, height: 0.72, noun: "guard",
@@ -314,36 +352,47 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     look: "A round, soft, grey thing like a big felt cushion standing on end, with no eyes, one huge round ear on top like a satellite dish, and a wide, soft mouth across its middle, closed. It is read by its silhouette: a round soft cushion of a thing with one huge ear",
     caged: "sitting at the back of the cage with its huge ear folded flat over itself, its mouth shut tight, sulking",
   }),
-  beast_a2_copier: actThing({
-    name: "The Copier", act: 2, height: 0.7, noun: "copier", wide: true,
-    kind: "an office photocopier that runs on its own and prints wrong copies of things",
-    look: "A big, boxy office photocopier on castors, its glass lid flapping open and shut like a mouth with a bar of hot light inside, sheets of paper flying out of its output tray, a paper tray hanging open like a tongue. It has no face but its lid. It is read by its silhouette: a big box with a flapping lid and flying paper",
-    caged: "jammed in the cage with a sheet of crumpled paper hanging out of its lid and a thin wisp of smoke rising from it, sulking",
+  // A4 r3, the act-two author (2026-12-21; LN703, LN709, LN710): Act 2's Hard rooms are famous SCPs, each a figure of our
+  // own from the wiki's words and no picture of the wiki's, drawn by the fallback figure until its figure is built.
+  beast_a2_scp_914: actThing({
+    name: "SCP-914", act: 2, height: 0.9, noun: "machine", wide: true,
+    kind: "SCP-914, a huge clockwork machine with a dial of five settings that refines whatever is put in it",
+    look: "A huge machine of brass gears, belts, pulleys and copper springs filling the frame like a room, with two small booths on its front joined by a copper panel: the left booth's door marked Intake, the right one's marked Output. On the panel a big brass knob turns an arrow across five settings in plain letters: Rough, Coarse, 1:1, Fine, Very Fine. It has no face. It is read by its silhouette: a wall of gears with two booths and a big dial between them",
+    caged: "jammed in the cage with its gears stopped, the arrow of its dial stuck on Rough and a little steam rising from its booths, sulking",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a2_copy: actThing({
     name: "Wrong Copy", act: 2, height: 0.95, noun: "copy",
-    kind: "a wrong copy of the Beast, printed by the copier, which gets everything about him a little wrong",
+    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which gets everything about him a little wrong",
     look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged and a little crooked: its grin is on upside down, its boilersuit is buttoned up on the wrong side, and one of its small round eyes is higher than the other. It is plainly a bad photocopy and not the real one. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
     caged: "sitting in the cage with its arms folded and its upside-down grin turned down at the corners, sulking",
   }),
-  beast_a2_choir: actThing({
-    name: "The Thing Behind Every Warning", act: 2, height: 1.0, noun: "thing",
-    kind: "the thing kept behind a door with every warning on it, which sings like a whole choir",
-    look: "A tall, soft, pale thing like a column of folded sheets, a head taller than a man, with no eyes and no head, and rows of small round open mouths down its whole front, like a choir in rows, each mouth singing. It is read by its silhouette: a tall pale column covered in rows of small round mouths",
-    idle: `shrinking back toward screen-right, every one of its many mouths shut tight, its whole tall body bent away from screen-left, frightened of him; ${LEFT}`,
-    caged: "standing hunched in the cage with every one of its many mouths shut, humming to itself, sulking",
+  beast_a2_scp_049: actThing({
+    name: "SCP-049", act: 2, height: 0.78, noun: "doctor",
+    kind: "SCP-049, a tall figure in a plague doctor's dress who believes he cures people of the Pestilence",
+    look: "A tall, thin figure in a long heavy black robe to the floor and a wide-brimmed black hat, his face a pale ceramic bird mask with a long curved beak and two round dark glass eyes. Black leather gloves, and a black doctor's bag in one hand. It is read by its silhouette: a tall black robe, a wide hat and a long curved beak",
+    idle: `standing stiffly upright but leaning back toward screen-right, his bag held up before him like a shield, his beak turned away from screen-left, afraid of him; ${LEFT}`,
+    caged: "standing very straight in the cage with his bag at his feet, washing his gloved hands over and over, sulking",
     fits: TALL_CAGE,
   }),
-  beast_a2_captain: actThing({
-    name: "The Captain", act: 2, height: 0.8, noun: "man",
-    kind: "the captain of the site's burn team, a man in a fire suit and gas mask",
-    look: "A big, broad man in a heavy fire suit, thick gloves and boots, his face hidden by a gas mask with two round glass eyepieces, a captain's peaked cap on over the mask's straps. He carries a flamethrower with its fuel tank on his back. It is read by its silhouette: a big man in a peaked cap and a gas mask with a flamethrower",
-    caged: "sitting on the cage's floor with his peaked cap knocked askew, his flamethrower out of fuel beside him, his arms folded, sulking",
+  beast_a2_patient: actThing({
+    name: "Cured Patient", act: 2, height: 0.72, noun: "man",
+    kind: "one of the office staff SCP-049 says he has cured, up and walking about",
+    look: "A man of the office staff in a grey cardigan and a white shirt with a loosened tie, grey in the face, his eyes shut, a hospital wristband on one wrist, walking with his arms out in front of him. It is read by its silhouette: a man in a cardigan shambling with his arms out",
+    caged: "lying very still on the cage's floor with his arms folded on his chest, eyes shut, sulking",
+  }),
+  beast_a2_scp_106: actThing({
+    name: "SCP-106", act: 2, height: 0.76, noun: "old man",
+    kind: "SCP-106, an old man in the shape of a person whose touch rots everything, who walks through walls",
+    look: "An old, bent, bald man-shaped thing, very thin, its skin black and wet and wrinkled like rotting leather, with a wide grin and small pale eyes, black slime dripping from its long fingers, and a dark stain of rot spreading round its feet. It is read by its silhouette: a thin bent old man dripping black, half sunk into a stain on the floor",
+    idle: `half sunk into the floor, leaning away toward screen-right, its long fingers raised in front of its grin, afraid of him; ${LEFT}`,
+    caged: "sitting in a cage of steel bars already spotted black with rot, trying to sink into its floor, sulking",
+    fits: TALL_CAGE,
   }),
   beast_a2_director: actThing({
-    name: "The Director", act: 2, height: 0.74, noun: "woman",
-    kind: "the Director, the head of the site for thirty years, a woman in her sixties",
+    // 2026-12-21, LN702: the site director's name is O-5.
+    name: "O-5", act: 2, height: 0.74, noun: "woman",
+    kind: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
     look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face. A long plain coat buttoned to the throat over a blouse, and a heavy old steel key on a cord round her neck. It is read by its silhouette: a tall straight woman in a long coat with a key at her throat",
     caged: "standing very straight in the cage with her coat still buttoned and her key held in one hand, looking out past the bars, sulking",
     fits: TALL_CAGE,
@@ -392,27 +441,6 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a3_runner: { ...RUNNER_FIGURE, act: 3 },
-  beast_a3_van: actThing({
-    name: "The Site Van", act: 3, height: 0.7, noun: "van", wide: true,
-    kind: "a plain site van from the motor pool that started its own engine",
-    look: "A plain square delivery van of the site's motor pool, empty, with nobody at the wheel. Its two round headlights are on full like staring eyes and its front grille is set like gritted teeth. Rain beads on its roof. It is read by its silhouette: a square van with two glaring headlights",
-    caged: "parked in the cage with its headlights dimmed and its engine off, one wing mirror folded in, sulking",
-    fits: "squeezed into a square cage far too small for it",
-  }),
-  beast_a3_tall: actThing({
-    name: "The Tall Thing", act: 3, height: 1.2, noun: "thing",
-    kind: "the tall thing, an old thing as tall as the yard's floodlight poles that keeps very still so as not to be seen",
-    look: "A very tall, very thin, grey thing as tall as a floodlight pole, with long thin legs, long thin arms held stiff at its sides and a small round head at the top with two small eyes. It stands perfectly straight, as if it were a pole. It is read by its silhouette: a very tall thin straight figure with a small round head",
-    idle: `standing perfectly stiff and straight with its long arms pressed to its sides, trying to be a pole, its two small eyes squeezed shut, frightened of being seen by him; ${LEFT}`,
-    caged: "standing stiff and straight in a very tall cage, its small eyes shut, pretending to be a pole, sulking",
-    fits: "inside a very tall, narrow square cage that fits closely round it",
-  }),
-  beast_a3_fog: actThing({
-    name: "The Fog", act: 3, height: 0.7, noun: "fog", wide: true,
-    kind: "a low bank of fog over the yard that the guards walked into and did not walk out of",
-    look: "A low, thick, rolling bank of pale grey fog lying over wet concrete, heavier than air, with soft curling edges and no face, no eyes and no shape inside it but a few curls that reach out like fingers. It is read by its silhouette: a low rolling heap of fog with curling edges",
-    caged: "a heap of thick fog packed into the cage, curling out between the bars and being drawn back in, sulking",
-  }),
   // LN196, LN197: the packet draws SCP-3125 as the one thing with no ink line and no colour (packet "The last boss and
   // the ending"); a tale draws it as a hand of five, and ours has no limb and no count of five.
   beast_a3_scp_3125: actThing({
@@ -421,6 +449,72 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     look: "A tall, soft-edged, pale oval smudge like a thumbprint on glass, as tall as a gatehouse, with no ink line round it and no colour of its own: cream going to nothing at its edge, so what is behind it goes pale and soft. Faint thumbprint ridges show in it as closed loops. It has no arm, finger, limb, eye, face or joint, and no count of five in its shape or its marks. No static, no glitch and no figure to be made out in it. It is read by its silhouette: a tall pale smudge",
     caged: "a small pale smudge flat on the cage's floor, the cage set down over it, faint as a thumbprint",
     contact: `the instant it lands: the smudge leaning far over toward screen-left and spreading, its soft pale edge washing out across whoever is there so that they go pale and soft under it, still with no line, no limb and no face; ${LEFT}`,
+  }),
+  // A4 r3 (the integrator, 2026-12-21; LN709, LN710): Act 3's new foes and the script's things, each stood in by the
+  // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). The Doorman is a figure of our
+  // own, a tall formal hotel doorman in livery with keys and a door of his own, and copies no model, texture or mark of
+  // another game (LN709).
+  beast_a3_scp_079: actThing({
+    name: "SCP-079", act: 3, height: 0.7, noun: "computer",
+    kind: "SCP-079, an old computer that thinks, and wants out",
+    look: "A boxy old beige computer from long ago on a steel trolley: a deep, heavy monitor with a curved glass screen, a keyboard hanging off the trolley by its coiled cable, and a tangle of grey cables and a dial-up modem behind. On the screen, in blocky green letters on black, one word, OUT, and a crude face of a few green lines. It is read by its silhouette: an old deep monitor on a trolley with a word on its screen",
+    caged: "wheeled into the cage on its trolley, its screen showing a sulky green frown and the word NO, sulking",
+  }),
+  beast_a3_scp_035: actThing({
+    name: "SCP-035", act: 3, height: 0.74, noun: "mask",
+    kind: "SCP-035, a white porcelain comedy mask that talks, and puts itself on whoever is near",
+    look: "A white porcelain comedy mask with a wide smile and hollow dark eyes, a thick black goo weeping from its eyes and mouth, worn on the face of an empty grey lab coat that stands up on its own with nobody in it, its sleeves hanging. It is read by its silhouette: a smiling white mask on an empty standing lab coat",
+    caged: "the empty lab coat crumpled on the cage's floor with the mask lying face up on it, black goo pooling round it, sulking",
+  }),
+  beast_a3_scp_682: actThing({
+    name: "SCP-682", act: 3, height: 1.05, noun: "beast",
+    kind: "SCP-682, a huge, hateful, reptile-like thing that cannot be destroyed and keeps coming back",
+    look: "A huge, low, heavy, reptile-like beast with a long thick tail, a wide flat head full of uneven teeth, small hateful eyes, and a hide of thick, patchy, scarred plates over raw-looking skin, with old wounds already closing on it. It stands on four short, thick, clawed legs. It is read by its silhouette: a huge low armoured reptile shape with a wide toothed head",
+    idle: `crouched low and backed up toward screen-right, its wide head lowered and turned away, its small eyes on screen-left, for once afraid of him; ${LEFT}`,
+    caged: "crammed into the cage, its tail wrapped round the outside of the bars and its wide head resting on its claws, sulking",
+    fits: "squeezed into a square cage far too small for it",
+    wide: true,
+  }),
+  beast_a3_gate_one: actThing({
+    name: "The Doorman", act: 3, height: 0.98, noun: "doorman",
+    kind: "the Doorman, a tall formal hotel doorman in livery who holds every door open, the villain of the night",
+    look: "A tall, thin, very formal hotel doorman of our own: a long dark plum livery coat to the knee with two rows of brass buttons, gold braid at the cuffs and shoulders, white gloves and a tall top hat with a gold band. A heavy ring of old keys hangs at his belt, and he holds open a plain slate-blue door in its own frame, which he carries with him. His long, polite face smiles and does not show its teeth. It is read by its silhouette: a tall man in a top hat holding open a door he carries",
+    idle: `standing very straight beside his open door, one white-gloved hand holding it wide, the other gesturing politely through it, after you; ${LEFT}`,
+    caged: "standing very straight in the cage, his door leaned against the outside of the bars, his ring of keys hanging just out of reach, sulking",
+    fits: TALL_CAGE,
+    contact: `the instant his blow lands: swinging his door shut toward screen-left with one white-gloved hand, the other raising his top hat, smiling politely; ${LEFT}`,
+  }),
+  beast_a3_gate_two: actThing({
+    name: "The Doorman Unlocked", act: 3, height: 1.2, noun: "doorman",
+    kind: "the Doorman unlocked, his second form, out of his own cell, taller and with every door in the Site behind him",
+    look: "The Doorman grown taller and longer than a man can be, his plum livery coat stretched and torn at the seams, its brass buttons popped, his top hat tall and crooked. His ring of keys has grown to dozens that jangle round his waist, and behind him stand three of his doors in their frames, all open, darkness through each. His polite smile is too wide now. It is read by its silhouette: a very tall stretched figure in a top hat before three open doors",
+    caged: "folded into the cage with his long knees round his ears, his crooked top hat squashed against the top of the cage, his doors shut outside, sulking",
+    fits: TALL_CAGE,
+    contact: `the instant his blow lands: all three doors behind him swinging toward screen-left at once, his long arm sweeping after them, his smile too wide; ${LEFT}`,
+  }),
+  beast_a3_spider: actThing({
+    name: "Spider Entity", act: 3, height: 0.9, noun: "spider", wide: true,
+    kind: "a spider entity, one of the things SCP-3125 sends through its portal, hard to look at and hard to remember",
+    look: "A big, pale, many-legged shape like a spider drawn from memory and got wrong: a soft oval body with no face, and too many thin jointed legs, each a slightly different length, the far ones fading to nothing at their tips with no ink line, so it is hard to tell how many there are. It is read by its silhouette: a pale oval body on a ring of thin jointed legs that fade out",
+    caged: "folded into the cage with its pale legs drawn up round it, its far legs fading through the bars, sulking",
+  }),
+  beast_a3_door: actThing({
+    name: "The Open Door", act: 3, height: 0.9, noun: "door",
+    kind: "the open door of SCP-3125's room, standing in the empty gateway once the Doorman is shut in",
+    look: "A plain slate-blue steel cell door standing open on its own in a steel frame with no wall round it, a soft pale light coming out of the doorway, and a small handwritten paper sign taped to it that says DO NOT REMEMBER. It is read by its silhouette: a free-standing open door with light coming through",
+    caged: "the same open door, standing; it is never caged",
+  }),
+  beast_a3_terminal: actThing({
+    name: "The Terminal", act: 3, height: 0.6, noun: "terminal",
+    kind: "the terminal Ruth sits at in SCP-3125's room, running Claude Code against it",
+    look: "A laptop open on a plain steel desk, its screen a dark terminal window with lines of pale text, a blinking cursor, and at the top the coding tool's own small coral starburst logo beside its name, Claude Code; a mug of cold tea beside it. It is read by its silhouette: an open laptop on a desk with a glowing screen",
+    caged: "the same laptop on its desk, its screen still glowing; it is never caged",
+  }),
+  beast_a3_portal: actThing({
+    name: "The Portal", act: 3, height: 1.0, noun: "portal",
+    kind: "the portal SCP-3125's spider entities come through, a tear in the air",
+    look: "A tall, ragged tear in the air the height of a door, its edges pale and soft with no ink line, curling like burnt paper, and through it nothing but a flat pale grey that is hard to look at. It is read by its silhouette: a tall ragged pale tear standing in the air",
+    caged: "the same tear in the air; it is never caged",
   }),
 };
 
@@ -704,7 +798,8 @@ export const art: GameArt = {
       look: "A tiny old woman with white hair in a neat bun, round spectacles over pale, flat, unblinking eyes, a small sharp nose and a pleasant closed-mouth smile. A soft lavender-grey cardigan buttoned to the neck over a sage-green dress, and behind her the faded teal velvet wing of her armchair. Something about her is not quite right",
     },
     beast_boss_2: {
-      who: "the Director, the head of the site for thirty years, a woman in her sixties",
+      // 2026-12-21, LN702: the site director's name is O-5.
+      who: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
       act: 2,
       look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face that does not joke. A long plain coat of deep slate blue buttoned to the throat over a cream blouse, and a heavy old steel key on a cord round her neck. Nothing on her is pink",
     },

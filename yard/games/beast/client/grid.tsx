@@ -72,9 +72,10 @@ function markOf(d: StopKindDef): GlyphName {
       return "page";
     case "fence":
       return "shop";
-    // No stop of the Beast's map is an event (core `StopDoes` holds one since block world's benches, 2026-12-19): one
-    // would be drawn as a stop not yet known.
+    // No stop of the Beast's map is an event or a module's act (core `StopDoes` holds one since block world's benches,
+    // 2026-12-19, the other since last-train's Pick-up): one would be drawn as a stop not yet known.
     case "event":
+    case "mech":
       return "unknown";
     // A stop of one thing or another (LN125, core `StopDoes` either): drawn by the first thing it offers.
     case "either":
@@ -172,6 +173,8 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
       return eitherSays(o, d.does.of, g);
     case "event":
       return d.does.says;
+    case "mech":
+      return "";
   }
 }
 
@@ -346,22 +349,14 @@ export function bossOf(g: Game, act: number): { readonly name: string; readonly 
   return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
 }
 
-/** The boss's page of an act, pinned beside `room`: its title (the gate's number in the gate's act) and its drawing. */
+/**
+ * The boss's page of an act, pinned beside `room`: its title and its drawing. A4 r3 (2026-12-21, LN696, LN697): the
+ * gate's page named SCP-3125 by its number; the Doorman is Act 3's boss now, in the Porter's place, and SCP-3125 is
+ * behind the door of its room after him, so the gate's page names him as every act's names its boss.
+ */
 export function bossPage(g: Game, act: number, room: Room): BossPage {
   const boss = bossOf(g, act);
-  return { room, title: act === GATE_ACT ? (gateNumber(g, act) ?? boss?.name ?? null) : (boss?.name ?? null), figure: boss?.figure ?? null };
-}
-
-/**
- * The number the gate's page carries where its name should be (story 6.1, 7.3: "This one's got a number where its name
- * should be. SCP-3125."): the thing the act's last fight brings by no flag whose name is a number, by its fixed cast name
- * or its enemy's, in any of the last fight's cases; null where none is.
- */
-export function gateNumber(g: Game, act: number): string | null {
-  const boss = g.content.acts.find((a) => a.act === act)?.boss;
-  const cases = boss === undefined ? [] : [...boss.variants.map((v) => v.case), boss.fallback].flatMap((id) => (g.content.cases[id] === undefined ? [] : [g.content.cases[id]!]));
-  const names = cases.flatMap((c) => caseSlots(c).filter((slot) => slot.ifFlag === undefined).map((slot) => (slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""))));
-  return names.find((n) => /^SCP-\d+$/.test(n)) ?? null;
+  return { room, title: boss?.name ?? null, figure: boss?.figure ?? null };
 }
 
 /**

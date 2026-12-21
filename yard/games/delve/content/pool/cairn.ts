@@ -48,5 +48,8 @@ export const CAIRN_KINDS = {
   // A card more next turn for each Cairn standing (S34): the road's late draw, read beside the distinct-reward draw.
   counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "cairn", ops: [{ op: "drawPer", count: "cairn", per: 1 }] } },
   // The next card fires a tier higher for each Cairn standing (S11): Capstone's lift for one card, with no block kept.
-  readstones: { name: "Read the Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "cairn", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 1 }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): every card to its right also gains a tier this Work, so it does a
+  // block's work before the road has a Cairn. Taking no card, the reference with it added fought 1.07 more fights a run,
+  // against 0.27 fewer as it was (dev[0..120)).
+  readstones: { name: "Read the Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "cairn", ops: [{ op: "tier", at: "right", n: 1 }, { op: "tierPer", at: "next", count: "cairn", per: 1 }] } },
 } as const satisfies Record<string, Kind>;

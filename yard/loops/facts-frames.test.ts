@@ -3,19 +3,19 @@
 // every frame of it was refused as another content's save. It now asks for them each pass; they are made again only
 // when what decides them changed.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { clientFrames } from "../packages/client/gfx/client-frames.ts";
 import { CLIENT_FRAMES } from "../packages/client/gfx/frames.ts";
 import { framesV1 } from "./facts.ts";
+import { testDir } from "../packages/tmp/src/test.ts";
 
 describe("the facts step's first-game frames", () => {
   it("makes the client's own frames again when the file on disk is another content's", async () => {
     const stamp = `${CLIENT_FRAMES}.hash`;
     const kept = [CLIENT_FRAMES, stamp].map((f) => [f, existsSync(f) ? readFileSync(f) : null] as const);
-    const dir = mkdtempSync(join(tmpdir(), "yard-facts-frames-"));
+    const dir = testDir("yard-facts-frames-");
     try {
       // A real frame of the client's, as the recorded play would hold one.
       await clientFrames();

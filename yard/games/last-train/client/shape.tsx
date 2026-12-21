@@ -161,6 +161,11 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
+  /**
+   * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
+   * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
+   */
+  readonly removing?: true;
 };
 
 /**
@@ -223,7 +228,8 @@ export type Msg =
   | { readonly t: "seam" }
   | { readonly t: "won"; readonly won: Won }
   | { readonly t: "berthed"; readonly berthed: BerthSet }
-  | { readonly t: "picked"; readonly flatcars: number };
+  | { readonly t: "picked"; readonly flatcars: number }
+  | { readonly t: "removing"; readonly open: boolean };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -238,6 +244,7 @@ export type Model = {
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
+  readonly removing?: true;
   readonly shell: ShellState;
 };
 
@@ -309,8 +316,11 @@ export const DROP = {
   flatcar: (flatcar: number): string => `flatcar:${flatcar}`,
 } as const;
 
-/** Named controls (`data-control`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits" } as const;
+/**
+ * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
+ * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
+ */
+export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {

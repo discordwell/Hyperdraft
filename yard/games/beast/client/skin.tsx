@@ -2,7 +2,7 @@
 // docs/yard/beast/style/packet-gloss.md): flat gloss
 // colour under tube light, one even ink line of deep bottle green, and no black (the darkest tone is a deep green). The
 // Site is bright, cold and washable: pool-tile cyan, institutional green, cream, slate blue, night blue; hazard yellow
-// kept small. His hot magenta pink is his alone: his chalk, his tallies, his route, the play triangle, the tag on a cage.
+// kept small. His hot magenta pink is his alone: his chalk, his tallies, his route, the marks on both discs, the tag on a cage.
 //
 // Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts): the shell's tokens, the
 // game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
@@ -46,11 +46,11 @@ export const PALETTE = {
   floorLight: "#9EB4D6",
   concrete: "#546EA0",
   carpet: "#7E96C4",
-  /** Slate-blue steel: the cell doors, the play disc, the guards' uniforms. */
+  /** Slate-blue steel: the cell doors, both discs, the guards' uniforms. */
   door: "#566AB6",
   slate: "#566AB6",
   doorDark: "#3A4C96",
-  /** The slate steel a step lighter: the ring of rivets round the play disc. */
+  /** The slate steel a step lighter: the ring of rivets round both discs. */
   doorLight: "#8795C8",
   ceiling: "#468068",
   sage: "#88BA96",
@@ -93,7 +93,7 @@ export type Ink = (typeof PALETTE)[keyof typeof PALETTE];
 
 /**
  * His chalk (packet section 1): the pink he marks his things with. The cage's nerve bar runs past its end in it for panic,
- * his tallies and his arrow are drawn in it, and the like-and-subscribe joke by the play disc is written in it (LN27).
+ * and he uses it for his tallies and for the joke and arrow pointing at New Run on the cover.
  */
 export const CHALK = PALETTE.chalk;
 

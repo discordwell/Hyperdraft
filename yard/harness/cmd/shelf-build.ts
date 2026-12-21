@@ -17,8 +17,7 @@
 // VITE_YARD_RUNLOG; packages/client/vite.config.ts and main.tsx, packages/shell/vite.config.ts and main.tsx).
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Difficulty } from "../../packages/core/src/index.ts";
@@ -29,6 +28,7 @@ import { formsOf } from "../../packages/shell/node/load.ts";
 import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadGame } from "./check.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const about = "one game's build for the site's shelf: its client, wiki and cover, and entry.json";
 
@@ -118,12 +118,12 @@ function run(cmd: string, args: readonly string[], cwd: string): void {
  * the wiki build writes beside the folder.
  */
 function wikiInto(id: string, yard: string, dir: string): void {
-  const own = mkdtempSync(join(tmpdir(), "yard-shelf-wiki-"));
+  const own = tempDir("yard-shelf-wiki-");
   try {
     run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki")], yard);
     cpSync(join(own, "wiki"), dir, { recursive: true });
   } finally {
-    rmSync(own, { recursive: true, force: true });
+    removeDir(own);
   }
 }
 

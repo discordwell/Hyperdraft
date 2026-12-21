@@ -110,7 +110,7 @@ describe("the run's first choice (LN122, LN123)", () => {
     expect(page).not.toMatch(/data-reward-of="opening"[^>]*>[^<]*:</);
     expect(page).toContain('data-reward-of="opening"');
     expect(page).toContain("his miners");
-    expect(page).toContain("last block to mine ore");
+    expect(page.replace(/<[^>]*>/g, "")).toContain("last block to mine ore");
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
     expect(page).not.toContain("You won the fight.");

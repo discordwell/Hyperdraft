@@ -3,8 +3,7 @@
 // seat of every later game then read the owner's rule twice. A remark already in the ledger, in the same words, with
 // the same rule and for the same game or every game, is not written again, and the run is told which row holds it.
 
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { main as noteMain } from "../../cmd/note.ts";
@@ -12,9 +11,10 @@ import { type LedgerRow, parseRows } from "../../ledger/schema.ts";
 import { readLateNotes } from "../../brief/late-notes.ts";
 import { initRun } from "../../run/state.ts";
 import { main as applyMain } from "../cli.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..", "..");
-const scratch = mkdtempSync(join(tmpdir(), "yard-ho-filed-twice-"));
+const scratch = testDir("yard-ho-filed-twice-");
 const runs = join(scratch, "runs");
 
 beforeAll(() => {
