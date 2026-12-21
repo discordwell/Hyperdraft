@@ -22,6 +22,7 @@ import type { Bot, BotOptions } from "./bots.ts";
 import { hpAfterFight } from "./harness.ts";
 import { LOOKAHEAD_DEFAULTS, foesLeft, rolloutBot } from "./lookahead.ts";
 import type { PublicModel } from "./model.ts";
+import { honestSample } from "./honest-sample.ts";
 import { mix, mixString, publicModel } from "./model.ts";
 import type { T2Params } from "./turn-search.ts";
 
@@ -277,9 +278,11 @@ export function trialStart(t: Trials, state: GameState, option: TrialOption, k: 
 }
 
 /**
- * Sample k of the decision's state with the option taken. A step that carries the run on into its next fight (a stop
- * with one way on goes straight on, core run/days.ts `startDay`) leaves the run as it entered that fight: that fight's
- * own cards are dropped, and the trial's fight takes its place.
+ * Sample k of the decision's state with the option taken. Between fights the map's unnamed cases are then dealt again by
+ * the set's key and k, as its seed is (`prepared`), so the trials of two decisions of the act that leave the same run
+ * start alike: the decision's own samples deal them by its public key, which moves with the screen. A step that carries
+ * the run on into its next fight (a stop with one way on goes straight on, core run/days.ts `startDay`) leaves the run
+ * as it entered that fight: that fight's own cards are dropped, and the trial's fight takes its place.
  */
 function taken(t: Trials, state: GameState, option: TrialOption, k: number): GameState {
   let after = t.sampler(t.game, state).sample(TRIAL_SAMPLES + k);
@@ -289,7 +292,7 @@ function taken(t: Trials, state: GameState, option: TrialOption, k: number): Gam
     if (!r.ok) throw new Error(`trial option ${option.t} was rejected`);
     after = r.state;
   }
-  if (after.screen.screen !== "encounter") return after;
+  if (after.screen.screen !== "encounter") return honestSample(t.game, after, seed(mix(t.set.key, k, 0xdea1)));
   const deck = Object.fromEntries(Object.entries(after.run.deck).filter(([, c]) => c.lifetime !== "encounter"));
   return { ...after, run: { ...after.run, deck } };
 }
