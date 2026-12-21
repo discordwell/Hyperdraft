@@ -24,7 +24,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -126,11 +126,10 @@ describe("beast's dress is never a control", () => {
     const { inCells: _, ...bare } = o;
     expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
   });
-  it("draws the chapter, both discs and the joke with nothing to press, and marks the dress it draws outside the bar's items", () => {
-    const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next), joke: markup(DRESS.byEndTurn) };
+  it("draws the chapter and both discs with nothing to press, and marks the dress it draws outside the bar's items", () => {
+    const parts = { chapter: markup(DRESS.middle!(o)), play: markup(play), next: markup(next) };
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
-    expect(parts.joke).toContain('data-dress="item"');
     // Regression (the lookers, T7 r6, 2026-12-12; LN26): the fight read as a game with counters, "a thin bar and one
     // line". The timeline is a video's, in chapters, one for each thing in the room, and the picture darkens toward its
     // foot. Both are pictures with nothing to press and no words.
@@ -286,13 +285,6 @@ describe("the discs", () => {
       expect(html).toContain(`stroke="${INKS.chalkLight}"`);
     }
   });
-  it("stands the like-and-subscribe joke by the control in his chalk, in two words (LN27)", () => {
-    const joke = markup(DRESS.byEndTurn);
-    expect(joke).not.toMatch(/<style/i);
-    expect(textOf(joke)).toBe(JOKE);
-    expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
-    expect(joke).toContain(`color:${INKS.chalk}`);
-  });
 });
 
 describe("no dress ink is red or orange", () => {
@@ -304,7 +296,7 @@ describe("no dress ink is red or orange", () => {
   });
   it("holds every ink of the dress and every colour its parts draw", () => {
     const o = opening();
-    const drawn = [markup(play), markup(next), markup(DRESS.byEndTurn), markup(DRESS.middle!(o)), markup(DRESS.timeline!(0.5, 600, 0.25, 3)), markup(DRESS.foot!(600))].join("");
+    const drawn = [markup(play), markup(next), markup(<SubscribeJoke beside />), markup(<SubscribeJoke beside={false} />), markup(DRESS.middle!(o)), markup(DRESS.timeline!(0.5, 600, 0.25, 3)), markup(DRESS.foot!(600))].join("");
     const all = [...Object.values(INKS), ...colours(drawn)];
     expect(all.length).toBeGreaterThan(Object.keys(INKS).length);
     expect(all.filter(redOrOrange)).toEqual([]);
@@ -413,6 +405,30 @@ function expectPlay(html: string, control: "new-run" | "continue") {
 }
 
 describe("the cover", () => {
+  it.each([false, true])("anchors one chalk arrow outside NEW RUN with a saved run = %s", async (saved) => {
+    const store = titleStore(await clientWith(CREDITS), saved);
+    const joke = markup(<SubscribeJoke beside={saved} />);
+    expect(textOf(joke)).toBe("Like & subscribe");
+    expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
+    for (const p of PRESSABLE) expect(joke).not.toMatch(p);
+    expect(joke).not.toMatch(/<style/i);
+    expect(joke).toContain('data-dress="item"');
+    expect(joke).toContain('aria-hidden="true"');
+    expect(joke).toContain("position:absolute");
+    expect(joke).toContain("pointer-events:none");
+    expect(joke).toContain(`color:${INKS.chalk}`);
+    // At the button's right edge the arrow points left. Below the disc it points up at the label.
+    expect(joke).toContain(saved ? "left:calc(100% + 6px);top:50%" : "left:10%;top:calc(100% + 6px)");
+    expect(joke).toContain(saved ? "M9 10L2 15L6 23" : "M5 6L15 2L18 12");
+    for (const [w, h] of SIZE_GRID) {
+      const html = cover(store, w, h);
+      expect(textOf(html).split(JOKE)).toHaveLength(2);
+      const button = html.match(/<button\b[^>]*data-control="new-run"[^>]*>[\s\S]*?<\/button>/)![0];
+      expect(textOf(button)).toBe("NEW RUN");
+      if (saved) expect(button).not.toContain("data-disc-face");
+      expect(html).toContain(`<div style="position:relative;display:grid">${button}${joke}</div>`);
+    }
+  });
   it("starts a run from the play disc, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
     const store = titleStore(await clientWith(CREDITS));
     for (const [w, h] of SIZE_GRID) {

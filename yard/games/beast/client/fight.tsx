@@ -1804,19 +1804,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt &&
-        shownTurn !== null && (
-          <>
-            {/* The dress by the next-video disc, outside it (LN27; dress.tsx `byEndTurn`): over the disc's own column, which
-                is the ends' right half while the held door stands beside it (cage.tsx `Ends`). */}
-            {dress?.byEndTurn !== undefined && (
-              <div data-region="by-end-turn" style={{ ...at(endsNow(shownTurn, m.legal).some((x) => x.payload === "hold") ? { ...l.beside, x: l.beside.x + Math.round(l.beside.w * 0.48), w: Math.round(l.beside.w * 0.52) } : l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
-                {dress.byEndTurn}
-              </div>
-            )}
-            <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
-          </>
-        )
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer

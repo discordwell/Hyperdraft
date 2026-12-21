@@ -27,7 +27,7 @@ import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
-import { DRESS, INKS } from "../dress.tsx";
+import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
@@ -37,7 +37,7 @@ import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
 import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
-import { HYPE_UNREAD, endLine, hypeDrawn } from "../cage.tsx";
+import { HYPE_UNREAD, PRESS_KEY, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
@@ -296,6 +296,14 @@ describe("the worked example's first turn (synthesis 11)", () => {
           expect(onPage(markup, g.to), `${l.key} at ${w}x${h}: to ${g.to}`).toBe(true);
         }
       }
+    }
+  });
+
+  it("leaves the cover joke out of the fight with either one or two ends of the turn", () => {
+    for (const state of [example(), bothIn()]) {
+      const { markup } = render(state);
+      expect(markup).not.toContain('data-region="by-end-turn"');
+      expect(markup.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&")).not.toContain(JOKE);
     }
   });
 
@@ -805,6 +813,8 @@ describe("the fight's keys", () => {
 
   it("E presses and H holds, each by the pack's own key", () => {
     expect(sent("e")).toEqual([{ kind: "act", key: "endTurn:press" }]);
+    expect(PRESS_KEY).toBe("E");
+    expect(sent(PRESS_KEY)).toEqual(sent("e"));
     expect(sent("H")).toEqual([{ kind: "act", key: "endTurn:hold" }]);
     expect(sent("x")).toEqual([]);
   });

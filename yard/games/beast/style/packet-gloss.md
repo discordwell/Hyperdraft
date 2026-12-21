@@ -103,8 +103,8 @@ above, flat, bright and cool. Shapes are chunky, silhouettes are big, faces are 
 
 ## 2. The frame: his video, watched (LN18, LN17, LN24, LN25)
 
-Built first as the owner gave it. The dated comments are in `art-runs/yard-beast/style/gloss/compose/frame.py`, on the
-file's head and on `play_disc`. Everything here is drawn in code.
+Built first as the owner gave it. The original dated comments are in `art-runs/yard-beast/style/gloss/compose/frame.py`.
+The cover joke and the next-video mark are dated in `client/dress.tsx`. Everything here is drawn in code.
 
 | Part | What it is | Why |
 |---|---|---|
@@ -119,7 +119,7 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
 | His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
-| The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and the play disc that says *New run* | Story 9, the title's mark |
+| The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and a play disc for *New run* or, with a save, *Continue* | Story 9, the title's mark |
 
 **Nobody's site (LN24, B5.26).** No name. No red anywhere on a fight's frame, and a test holds it. No rounded box with
 a triangle: both controls are round steel discs with marks in chalk. No scrubber and no knob. No row of
@@ -127,17 +127,17 @@ views, like and subscribe under the picture: the dress is in the bar. No subscri
 pressable or fires.
 
 **The joke never costs the fight (LN24).** The frame sits round the picture. Every control says what it does. The
-fight's words at rest are counted at T7 against the fight's own target; the dress's words are five, and the Route bar
-holds one.
+fight's words at rest are counted at T7 against the fight's own target; the bar's counts share one word, *subscribed*,
+and the Route bar holds one.
 
 ## 3. The controls a player touches most (LN17, L61)
 
 - **End turn** is the next-video symbol, a triangle followed by a bar in his grainy pink chalk, on a disc of the
   Site's slate-blue steel riveted round its rim. Its label, on a chip under it, says *End turn*. It is this game's own
-  character twice over, his chalk on the Site's steel. Its tooltip is what the press will do, in the pack's own words: *End turn: shut the
-  door on two*, or, when the cage is short, *End turn: the cage bursts (2 get out)*.
-- **The joke by the button (LN27).** Beside the disc and outside it, *Like & subscribe* in his chalk, tilted, with a
-  chalk arrow curving down toward it. It is dress: it takes no pointer and fires nothing, and the disc keeps its words.
+  character twice over, his chalk on the Site's steel. Its tooltip says what the press will do in the pack's own
+  words, *End turn: shut the door on two*, or, when the cage is short, *End turn: the cage bursts (2 get out)*.
+- **The joke on the cover (LN6001).** *Like & subscribe* appears once in his chalk with an arrow pointing at
+  *New run*, even when *Continue* takes the play disc. The joke sits outside the control and takes no pointer.
 - **Hold the door** stands beside the disc only while the cage is short and holding would not end the run
   (synthesis 2.6). It is a smaller disc of the same riveted steel, with a slate cell door on it and his plum palm
   pressed flat to the door. Its chip says *Hold the door*, and under it are the health glyph and the health it takes,

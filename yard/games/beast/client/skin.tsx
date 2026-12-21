@@ -93,7 +93,7 @@ export type Ink = (typeof PALETTE)[keyof typeof PALETTE];
 
 /**
  * His chalk (packet section 1): the pink he marks his things with. The cage's nerve bar runs past its end in it for panic,
- * his tallies and his arrow are drawn in it, and the like-and-subscribe joke by the next-video disc is written in it (LN27).
+ * and he uses it for his tallies and for the joke and arrow pointing at New Run on the cover.
  */
 export const CHALK = PALETTE.chalk;
 

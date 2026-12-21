@@ -3,7 +3,7 @@
 // pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
 // the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
 // marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the next-video disc in the
-// end-turn control, and a like-and-subscribe joke by it in his chalk. What the screen checks read is the shell's
+// end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
 // Round 1's dress (the tag beast-v0.5, d6710594b), kept on the cage (T7 r10): nothing here read the pen. The disc's face
@@ -58,12 +58,6 @@ export type Dress = {
   mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
   foot?(width: number): ReactNode;
-  /**
-   * Dress that stands by the end-turn control, outside it: drawn by the fight beside the control while it ends the turn
-   * (not by a pending choice's DONE), never inside it (the control's words are its own, LN24). It carries `data-dress`,
-   * so `screen.dress` fails it if it is put in a control, and it takes no pointer, so it never covers the control's.
-   */
-  readonly byEndTurn?: ReactNode;
 };
 
 // ---- the inks the dress draws in (the packet's, art-runs/yard-beast/style/gloss/compose/kit.py and frame.py) ---------
@@ -161,7 +155,7 @@ const inCellsOf = (o: Observation): number | null => {
 /**
  * The dress items, each a glyph, a number, at most one word and its tooltip: an eye and who is watching; his thumbs-up
  * and the likes; a bell and what he has caged, which is subscribed. The eye's and the thumb's numbers read without a
- * word (a view count and a like on any video), so the fight carries only the joke's one word
+ * word (a view count and a like on any video), so the bar carries only the bell's one word
  * (screen.words-at-rest-fight).
  */
 function items(o: Observation): readonly DressItem[] {
@@ -489,23 +483,22 @@ export function PlayerFoot(props: { readonly width: number }) {
 export const TIMELINE_H = 10;
 const FOOT_H = 40;
 
-/** The joke's words: anyone's (LN24), and the button's own reference (LN17). */
+// 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
+// that's pointing to the "new run" button.” Only on the cover, outside the button and anchored to its edge.
 export const JOKE = "Like & subscribe";
 
-/**
- * LN27: a like-and-subscribe joke stands by the end-turn control, in his chalk, with a chalk arrow down at it. Dress
- * that is never a control: no fill, no frame, no pointer, nothing to press or focus. The fight stands it over the
- * control, outside it.
- */
-export function SubscribeJoke() {
+export function SubscribeJoke({ beside }: { readonly beside: boolean }) {
+  const anchor = beside
+    ? { left: "calc(100% + 6px)", top: "50%", transform: "translateY(-50%)" }
+    : { left: "10%", top: "calc(100% + 6px)" };
   return (
-    <span {...{ [ATTR.dress]: "item" }} style={{ display: "inline-flex", alignItems: "flex-end", gap: 4, color: INKS.chalk, whiteSpace: "nowrap", pointerEvents: "none", transform: "rotate(-4deg)" }}>
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
+    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", ...anchor, display: "flex", alignItems: "center", gap: 4, color: INKS.chalk, pointerEvents: "none" }}>
+      <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" style={{ flex: "none" }}>
+        <path d={beside ? "M24 22Q12 25 2 15M9 10L2 15L6 23" : "M24 25Q4 21 15 2M5 6L15 2L18 12"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="display" style={{ width: "min-content", fontSize: "var(--fs-md)", fontWeight: 700, lineHeight: 1, textAlign: "center", transform: "rotate(-5deg)" }}>
         {JOKE}
       </span>
-      <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true" style={{ flex: "none" }}>
-        <path d="M3 2C10 4 13 9 13 18M8.5 14.5L13 19.5L16.5 13.5" fill="none" stroke={INKS.chalk} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
     </span>
   );
 }
@@ -524,5 +517,4 @@ export const DRESS: Dress = {
   timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
   mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
-  byEndTurn: <SubscribeJoke />,
 };
