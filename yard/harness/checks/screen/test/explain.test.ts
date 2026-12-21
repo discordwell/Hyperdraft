@@ -204,6 +204,20 @@ describe("the words inside, and the pages", () => {
     expect(k2.faults![0]!.message).toMatch(/^inside the explanation of "Bell" on the fight page, "Ring it: gain 3 Block\.": "Block" \(the term Block\) is drawn plain/);
   });
 
+  // bench-wiki's first run with the words inside (mender r1, 2026-12-21): the explanation of the tip "Draw pile" is headed
+  // "Draw pile", and the heading was read as a use of the term Draw drawn plain.
+  it("takes the heading of what is open as its name, and a sentence under it as words", async () => {
+    const heading = { text: "Block wall", marks: [], within: null, region: null, open: "explanation" as const, explains: "Block wall" };
+    const v = await keywordMarked.run(
+      NO_GAME,
+      plantExplainRoot(t.ctx, "heading", (x) => {
+        const tip = x.ways[0]!.spots.find((s) => s.walk === "tip")! as { words?: unknown };
+        tip.words = [heading, { ...heading, text: "A Block wall holds." }];
+      }),
+    );
+    expect(v.faults!.map((f) => f.message)).toEqual([expect.stringMatching(/^inside the explanation of "Block wall" on the fight page, "A Block wall holds\.": "Block"/)]);
+  });
+
   it("lists a mark whose page the wiki file lacks and whose name names none of its pages, failing nothing", async () => {
     const frames = [{ frame: "f", kind: "fight", marks: { spots: [{ key: "thing:r:bench_bell", kind: "thing" as const, page: "r:bench_bell", name: "Bench Bell" }, { key: "pick:c:a_x+", kind: "pick" as const, page: "c:a_x", name: "Anvil+" }] } }] as never;
     const got = missingPages(frames, ["c:a"], { "c:a": "Anvil" });

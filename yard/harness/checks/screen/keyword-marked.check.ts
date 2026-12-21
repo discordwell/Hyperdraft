@@ -60,6 +60,8 @@ export function unmarkedTerms(frames: readonly Pick<MarksFrame, "frame" | "kind"
   for (const f of reads)
     for (const s of f.sentences) {
       sentences++;
+      // The heading of what is open names it (a pile's explanation headed "Draw pile"): no use of a term in it.
+      if (s.explains != null && fold(s.text) === fold(s.explains)) continue;
       for (const h of findTerms(terms, s.text)) {
         uses++;
         if (s.within === `t:${h.term.id}`) continue;
