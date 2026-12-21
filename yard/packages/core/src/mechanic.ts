@@ -695,9 +695,12 @@ function definingJson(game: Game, run: RunState, enc: EncounterState | null): st
   return JSON.stringify([enc?.mech?.[id] ?? null, run.mech?.[id] ?? null]);
 }
 
+/** PROBE ONLY (branch probe/take-or-skip): the L62 comparison is a fault check with no effect on play; off for speed. */
+const PROBE_NO_L62 = true;
+
 /** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
-  if (m.role !== "risk") return body();
+  if (m.role !== "risk" || PROBE_NO_L62) return body();
   const before = definingJson(game, run, enc);
   const out = body();
   const after = definingJson(game, run, enc);

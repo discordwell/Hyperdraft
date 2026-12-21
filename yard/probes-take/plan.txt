@@ -1,0 +1,73 @@
+# tool OUT FAMILY SHIFT FROM N [flags]
+tree XC.jsonl C0 0 76 4
+tree A.jsonl A 0 76 4
+tree XC.jsonl C0 0 80 4
+tree A.jsonl A 0 80 4
+tree XC.jsonl C0 0 84 4
+tree A.jsonl A 0 84 4
+tree XC.jsonl C0 0 88 4
+tree A.jsonl A 0 88 4
+tree XC.jsonl C0 0 92 4
+tree A.jsonl A 0 92 4
+tree XC.jsonl C0 0 96 4
+tree A.jsonl A 0 96 4
+tree AC.jsonl AC 0 0 4
+tree D14.jsonl D14 0 0 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 4 4
+tree D14.jsonl D14 0 4 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 8 4
+tree D14.jsonl D14 0 8 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 8 4
+tree Cp2.jsonl C0 2 8 4
+tree C2.jsonl C2 0 8 4
+tree C4.jsonl C4 0 8 4
+tree C6.jsonl C6 0 8 4
+tree AC.jsonl AC 0 12 4
+tree D14.jsonl D14 0 12 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 12 4
+tree Cp2.jsonl C0 2 12 4
+tree C2.jsonl C2 0 12 4
+tree C4.jsonl C4 0 12 4
+tree C6.jsonl C6 0 12 4
+tree AC.jsonl AC 0 16 4
+tree D14.jsonl D14 0 16 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 16 4
+tree Cp2.jsonl C0 2 16 4
+tree C2.jsonl C2 0 16 4
+tree C4.jsonl C4 0 16 4
+tree C6.jsonl C6 0 16 4
+tree AC.jsonl AC 0 20 4
+tree D14.jsonl D14 0 20 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 20 4
+tree Cp2.jsonl C0 2 20 4
+tree C2.jsonl C2 0 20 4
+tree C4.jsonl C4 0 20 4
+tree C6.jsonl C6 0 20 4
+tree AC.jsonl AC 0 24 4
+tree D14.jsonl D14 0 24 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 24 4
+tree Cp2.jsonl C0 2 24 4
+tree C2.jsonl C2 0 24 4
+tree C4.jsonl C4 0 24 4
+tree C6.jsonl C6 0 24 4
+tree AC.jsonl AC 0 28 4
+tree D14.jsonl D14 0 28 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 28 4
+tree Cp2.jsonl C0 2 28 4
+tree C2.jsonl C2 0 28 4
+tree C4.jsonl C4 0 28 4
+tree C6.jsonl C6 0 28 4
+tree AC.jsonl AC 0 32 4
+tree D14.jsonl D14 0 32 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 32 4
+tree Cp2.jsonl C0 2 32 4
+tree C2.jsonl C2 0 32 4
+tree C4.jsonl C4 0 32 4
+tree C6.jsonl C6 0 32 4
+tree AC.jsonl AC 0 36 4
+tree D14.jsonl D14 0 36 4 --draft lift:probes-take/lift-top14.json
+tree Cm2.jsonl C0 -2 36 4
+tree Cp2.jsonl C0 2 36 4
+tree C2.jsonl C2 0 36 4
+tree C4.jsonl C4 0 36 4
+tree C6.jsonl C6 0 36 4

@@ -41,6 +41,13 @@ export const FALL_TUNING: FallTuning = {
 
 /** The fall's tuning in this game: the content's `tuning.mech.fall` over the defaults. */
 export function fallTuning(game: Game): FallTuning {
+  // PROBE ONLY (branch probe/take-or-skip): one read per content.tuning object, for speed; the answer is unchanged.
+  const key = game.content.tuning as object;
+  const known = probeTunings.get(key);
+  if (known !== undefined) return known;
   const own = (game.content.tuning as Partial<PelagicTuning>).mech?.fall as Partial<FallTuning> | undefined;
-  return own === undefined ? FALL_TUNING : { ...FALL_TUNING, ...own };
+  const t = own === undefined ? FALL_TUNING : { ...FALL_TUNING, ...own };
+  probeTunings.set(key, t);
+  return t;
 }
+const probeTunings = new WeakMap<object, FallTuning>();

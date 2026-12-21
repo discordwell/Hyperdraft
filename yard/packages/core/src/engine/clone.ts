@@ -20,9 +20,21 @@ import type {
 /** A deep copy of plain JSON. */
 function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
-  if (Array.isArray(v)) return v.map(copyJson);
+  // PROBE ONLY (branch probe/take-or-skip): the same copy with plain loops, for speed.
+  if (Array.isArray(v)) {
+    const a: Json[] = new Array(v.length);
+    for (let i = 0; i < v.length; i++) {
+      const x = v[i] as Json;
+      a[i] = x === null || typeof x !== "object" ? x : copyJson(x);
+    }
+    return a;
+  }
   const out: Record<string, Json> = {};
-  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
+  const o = v as Record<string, Json>;
+  for (const k in o) {
+    const x = o[k] as Json;
+    out[k] = x === null || typeof x !== "object" ? x : copyJson(x);
+  }
   return out;
 }
 

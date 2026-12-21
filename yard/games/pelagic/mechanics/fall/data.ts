@@ -87,10 +87,16 @@ function raised(c: Clause): Clause | null {
   }
 }
 
+const probeChecked = new WeakMap<object, boolean>();
+const probeKeeps = new WeakMap<object, boolean>();
 /** A foe's `mech.fall`, or null for a foe that carries none. */
 export function foeOf(game: Game, enemy: EnemyId): FallFoe | null {
   const data = game.content.enemies[enemy]?.mech?.[FALL];
-  return data !== undefined && foeFaults(data, "").length === 0 ? (data as unknown as FallFoe) : null;
+  // PROBE ONLY (branch probe/take-or-skip): each foe's data is checked once, for speed.
+  if (data === undefined || data === null || typeof data !== "object") return data !== undefined && foeFaults(data, "").length === 0 ? (data as unknown as FallFoe) : null;
+  let ok = probeChecked.get(data);
+  if (ok === undefined) probeChecked.set(data, (ok = foeFaults(data, "").length === 0));
+  return ok ? (data as unknown as FallFoe) : null;
 }
 
 /** A case's `mech.fall`; `{}` for a case that carries none. */
@@ -102,7 +108,11 @@ export function caseOf(game: Game, c: CaseId): FallCase {
 /** A keepsake's rule, or null for a relic that is no keepsake. */
 export function keepsakeOf(game: Game, relic: RelicId): KeepsakeData | null {
   const data = game.content.relics[relic]?.mech;
-  return data !== undefined && data !== null && keepsakeFaults(data, "").length === 0 && isRecord(data) && (FALL in data || INK in data) ? (data as unknown as KeepsakeData) : null;
+  if (data === undefined || data === null || typeof data !== "object") return null;
+  // PROBE ONLY (branch probe/take-or-skip): each keepsake's data is checked once, for speed.
+  let ok = probeKeeps.get(data);
+  if (ok === undefined) probeKeeps.set(data, (ok = keepsakeFaults(data, "").length === 0 && isRecord(data) && (FALL in data || INK in data)));
+  return ok ? (data as unknown as KeepsakeData) : null;
 }
 
 /** The keepsakes the run holds, in the order it took them. */
@@ -125,7 +135,13 @@ export function fallKeepsakes(game: Game, run: RunState): readonly KeepsakeRule[
  * and underscores only (core ids.ts `isContentId`), and the contract's keys carry hyphens ("source-glow"), so each hyphen
  * is an underscore. Every id the fall makes from a key goes through this; once the keys are ids it changes nothing.
  */
-export const idOf = (key: string): string => key.replaceAll("-", "_");
+export const idOf = (key: string): string => {
+  // PROBE ONLY (branch probe/take-or-skip): each key is turned once, for speed.
+  let id = probeIds.get(key);
+  if (id === undefined) probeIds.set(key, (id = key.replaceAll("-", "_")));
+  return id;
+};
+const probeIds = new Map<string, string>();
 
 /** The one operation on a face: the PLAY of the fall, aimed with core's chosen target when the card is aimed. */
 function playOp(aimed: boolean): CardFace["effect"][number] {
