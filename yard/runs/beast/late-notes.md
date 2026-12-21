@@ -1364,3 +1364,61 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the new cast his words add, none drawn yet: the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal and each famous SCP (from LN706).
 - placed: G1
+
+## LN709
+
+- at: 2026-12-21T02:50:20.103Z
+- by: maintainer
+- rule: The Mac's calls on the new cast: the Doorman is a figure of our own (a tall formal hotel doorman in livery, with keys and a door of his own) and copies no model, texture or mark of another game; SCP-173 is a figure of our own and not the sculpture of the old photograph; each SCP's name carries its wiki credit in the form the credits already use for SCP-3125, the licence line itself left as it is; the Grey Man and SCP-3125 credit There Is No Antimemetics Division.
+- placed: A4
+
+## LN710
+
+- at: 2026-12-21T02:50:22.527Z
+- by: maintainer
+- rule: Give every new foe and person an id and one line on its shape in the art subjects table (the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal with its logo, each famous SCP), words only and no picture, each drawn by the fallback figure until the Mac builds its figure from that list.
+- placed: A4
+
+## LN711
+
+- at: 2026-12-21T02:50:52.023Z
+- by: owner
+- rule: The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action "Derealizing" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first.
+- quote: The enemies stop spawning at the beginning of T7; you don't see a new portal. Once you survive the end of turn a cutscene plays / "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch) Jean's finger on enter." / T8 you can do whatever; the actions of any remaining spiders change to "Derealizing" with an icon (they no longer attack and instead vanish end of turn, if you haven't locked them up first)
+- mark: instruction, kept
+- placed: T2
+
+## LN712
+
+- at: 2026-12-21T02:51:12.428Z
+- by: maintainer
+- rule: Playable first for the new ending of LN696 to LN705 and LN711: make the three bosses, the optional last fight and its script play end to end at rough numbers before anything is tuned, because the coordinator writes a PLAYABLE line for that build and tuning on Hard comes after it at A6, SCP-3125 last.
+- placed: A4
+
+## LN713
+
+- at: 2026-12-21T02:51:14.119Z
+- by: maintainer
+- rule: What stands and is not rebuilt while LN696 to LN705 and LN711 are done: the shop and the money, the browser fixes, the shared look at the pile, the 3D cast, Nan, Gus, the pool and the cage as it plays today; rename and replace only what those rows name, and where a story or mechanic document of an earlier stage must change for them, name the row in an Amends line as the harness asks.
+- placed: A4
+
+## LN714
+
+- at: 2026-12-21T02:51:15.682Z
+- by: maintainer
+- rule: Each line in quotes in LN696, LN699 and LN711 is exact wording, kept letter for letter where a player reads it and marked in the code beside it with a dated comment (2026-12-21) that names its row, never inside player text; numbers and shapes outside the quotes of those rows are examples, yours to change on evidence, and you say what you changed.
+- placed: A4
+
+## LN715
+
+- at: 2026-12-21T02:51:17.350Z
+- by: maintainer
+- rule: For LN699 and LN711: the command line on Jean's screen is claude --dangerously-skip-permissions followed by what a person would type to start ultracode and fast mode; each of the five fight turns shows a different one of Claude Code's own spinner verbs; four spiders arrive in all, at the starts of T3 to T6, with the portal shown on T2 to T5; T7's terminal line stays at 80% and the count reaching 100 is the closing cutscene of LN711, which is written and is not yours to write; and decide what a spider locked in the cage on T8 is worth (a trophy, a line in the ending) so that locking one is a choice with a point.
+- placed: A4
+
+## LN716
+
+- at: 2026-12-21T02:51:19.029Z
+- by: maintainer
+- rule: For LN704 read the rule against what the cage does today on a breakout and write in your report, in a player's words, what changes for the player; the Grey Man of LN701 takes the Counting Man's place and its size as it stands (LN432), with the weaker field added; and for LN703 each famous SCP keeps what it is known for as its rule in the fight, SCP-173 early and SCP-682 late.
+- placed: A4
