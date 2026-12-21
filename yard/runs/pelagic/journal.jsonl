@@ -478,3 +478,9 @@
 {"at":"2026-12-21T03:20:14.863Z","key":"merge|T8|r1","event":"merge","stage":"T8","round":1,"commit":"0793ccfed5eab84cf5431bdaa06fe9f6c7dc8e87","outcome":"passed"}
 {"at":"2026-12-21T03:20:14.863Z","key":"stop|1|1","event":"stop","stop":1,"visit":1,"page":"stops/1/index.html"}
 {"at":"2026-12-21T03:44:12.636Z","key":"note|LN2100","event":"note","row":"LN2100","by":"maintainer","what":"appended to late-notes.md","placed":"G2"}
+{"at":"2026-12-21T08:35:32.126Z","key":"note|LN2101","event":"note","row":"LN2101","by":"owner","what":"appended to late-notes.md"}
+{"at":"2026-12-21T08:35:32.126Z","key":"note|LN2102","event":"note","row":"LN2102","by":"owner","what":"appended to late-notes.md"}
+{"at":"2026-12-21T08:35:32.126Z","key":"note|LN2103","event":"note","row":"LN2103","by":"owner","what":"appended to late-notes.md"}
+{"at":"2026-12-21T08:35:32.126Z","key":"intake|2026-12-21T08:35:32.126Z","event":"note","what":"intake","rows":["LN2101","LN2102","LN2103"],"fixes":[]}
+{"at":"2026-12-21T08:35:51.691Z","key":"note|LN2104","event":"note","row":"LN2104","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-21T08:35:52.127Z","key":"note|LN2105","event":"note","row":"LN2105","by":"maintainer","what":"appended to late-notes.md","placed":"G2"}

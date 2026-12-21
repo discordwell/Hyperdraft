@@ -740,3 +740,41 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The scry page draws two panels since the trunk's merge of 2026-12-21 (a545a8eb7): the shell's shared look at the draw pile (packages/shell/src/ui/Sort.tsx, drawn whenever the engine waits on a look) stands over the client's own look panel (games/pelagic/client/fight.tsx, the look's choice). The frame fight-scry shows it at every size: the shell's dark panel with a plain card face named 'Nip (plain)' and the word 'discard', over the client's pale panel and its line. A scry is still answered, on the shell's panel (its gestures are the shell's, app/gesture.ts). It is the one cause of three checks carried from T7 round 2: page.says-true (card:14 not placed by the facts' where, LN2095), screen.phone-no-hover-only (scryPlace's Top has no point for a finger, LN2097) and screen.phone-press-size (the sort button lies over scryPlace, LN2098); before that merge phone-press-size passed with 10639 press areas. The mend is the client's: draw no look panel of its own and give the shell GameClient.sort (game.ts SortParts: face, so the look's card is the game's own card face, and line, so the look says the game's own words and not 'discard' or '(plain)'), then hold it with a test on the fight-scry frame that one panel is drawn. Not mended at stop 1: the stop was already reached when the gate at the merged head showed it.
 - placed: G2
+
+## LN2101
+
+- at: 2026-12-21T08:35:32.126Z
+- by: owner
+- rule: After his losses in Pelagic's Act 1 he asks what the test player does that he does not.
+- quote: damn... what's the test player doing that I'm not doing?
+- mark: question, loose
+
+## LN2102
+
+- at: 2026-12-21T08:35:32.126Z
+- by: owner
+- rule: He asks whether he loses Pelagic's Act 1 by greed: taking power over safety.
+- quote: am I just greeding too hard again?
+- mark: question, loose
+
+## LN2103
+
+- at: 2026-12-21T08:35:32.126Z
+- by: owner
+- rule: He asks whether he loses Pelagic's Act 1 by bad decisions.
+- quote: or am I making bad decisions
+- mark: question, loose
+
+## LN2104
+
+- at: 2026-12-21T08:35:51.691Z
+- by: maintainer
+- rule: Play data for tuning, not an order: the first person to play the hosted build (0793ccfe, content fa8d5c9928865ee0; 2026-12-21 04:37 to 08:19 UTC) started eleven runs, three on Hard then Regular, played eight and won none; every run that replays ended in Act 1 (LN2101 to LN2103 are the questions asked after). The Mac's probe played the search rung (bot t2, policy prior) from each of the eleven starts: it won 1 and lost in Act 1 on 6. Health is 80 and nothing heals between fights but a Rest (+24) and a boss. (1) The Rest's two sides are not a choice in this build: the person took Practise a card 7 times of 7 (at 64, 54, 46, 30, 26, 23 and 11 health) and the search rung healed at 18 of its 20 Act 1 rests, so healing is nearly always right and the upgrade nearly never; read it with LN530 (an upgrade is worth wanting) and with T5's practice-forms and practice-numbers measures. (2) Health lost a fight in Act 1, the person's against the search rung's: A Mouthful of Fangs 6.7 and 7.1 (13 and 13 fights), Stragglers 14.1 and 14.6 (8, 12), A Curtain of Threads 16.9 and 11.2 (9, 19; the person's worst 39, 31, 25), The Long One 68 and 27 against 17.5 (2, 4). None of the person's 27 ordinary fights cost no health, against a target of 15 to 40 percent that cost none. (3) Hard fights were entered at 68, 43, 38 and 23 health. (4) Cards taken most: Flashlight Fish, Pelican Eel, Basket Star. Never taken: Eelpout (offered 4 times), Feel Around, Firefly Squid, Gobble, Grenadier (3 each). The run logs and the probe's tables are on the Mac (hd-scratch/pelagic-owner: balance.txt, probe.txt, pel-logs), not in this repository.
+- placed: A6
+
+## LN2105
+
+- at: 2026-12-21T08:35:52.127Z
+- by: maintainer
+- rule: Why a recorded run of the hosted build does not replay (the Mac's report: r-a9b2e936 refused at action 243, 'scryPlace: is not legal there'), found by reading and by a probe on the pack: the shell's shared look (packages/shell/src/ui/sort.ts sortKey) sends any arrangement of the cards a look shows, any number of them discarded, and core's step takes any such answer (engine/step.ts scryAnswerLegal, legalAction), but legalActions lists only a few (engine/scry.ts scryMenu: the cards as shown, each one discarded alone, each moved to the front), and the reader that replays a run takes only a key that legal lists (packages/shell/node/replay.ts, 'is not legal there'). So a look at two or three cards answered by discarding them all is the key 'scryPlace:' with nothing after it: taken live, recorded, and refused on replay. Pelagic has such looks (Feather Star looks at 2, Pick Through at 3); a look at one card lists both its answers, so Whisk replays. Seen on the pack: seed 62 on Regular reaches a look at 2 cards whose legal list is scryPlace:8,11 / scryPlace:11 / scryPlace:8 / scryPlace:11,8, and 'scryPlace:' is not listed and steps. The two panels of LN2100 are not the cause, only the way in: the client's own panel sent listed keys alone. The mend is the reader's or the engine's, for every game that draws the shared look: the reader asks the engine whether it takes the key (as the live step does) and not whether legal lists it, or a game's legal lists every answer of a pending look (at most 16 for three cards). Its regression test: a look at two cards answered 'scryPlace:' is recorded and replays.
+- placed: G2

@@ -9515,5 +9515,50 @@
       "told": "A game's look is its own: it is compared with the looks of the other games before it is taken, and it does not come out like them."
     },
     "proposed": []
+  },
+  {
+    "id": "LN2101",
+    "date": "2026-12-21",
+    "quote": "damn... what's the test player doing that I'm not doing?",
+    "rule": "After his losses in Pelagic's Act 1 he asks what the test player does that he does not.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2102",
+    "date": "2026-12-21",
+    "quote": "am I just greeding too hard again?",
+    "rule": "He asks whether he loses Pelagic's Act 1 by greed: taking power over safety.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2103",
+    "date": "2026-12-21",
+    "quote": "or am I making bad decisions",
+    "rule": "He asks whether he loses Pelagic's Act 1 by bad decisions.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
   }
 ]
