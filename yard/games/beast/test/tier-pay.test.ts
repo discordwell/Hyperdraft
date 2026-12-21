@@ -62,7 +62,7 @@ describe("a fight's tier pays prize money on top of its cells", () => {
   });
 
   it("in Act 2 too, a Hard fight pays more than a plain fight, and the boss more again", () => {
-    const [mid, hard, boss] = [won("a2_mid").paid, won("a2_choir").paid, won("a2_boss").paid];
+    const [mid, hard, boss] = [won("a2_mid").paid, won("a2_surgery").paid, won("a2_boss").paid];
     expect(hard).toBeGreaterThan(mid);
     expect(boss).toBeGreaterThan(hard);
     expect([within(hard - mid, ELITE), within(boss - mid, BOSS)]).toEqual([true, true]);
