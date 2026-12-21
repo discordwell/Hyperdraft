@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 17 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | ready | 8 | fix |  |  |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
-| T7 | running | 5 | again | 16.6 h (over 3 h) |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
+| T5 | running | 8 | fix |  |  |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
+| T7 | running | 5 | again | 16.7 h (over 3 h) |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |

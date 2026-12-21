@@ -148,7 +148,64 @@ To the harness: `T7-intent-page`, `T7-blocked-pop`. To gameplay: `T7-hit-counted
 | Skate with her's popout keeps its recipe off the rules list | Spell it out | LN664: the secret ending is rare | `wiki/terms.ts` `skate-with-her` |
 | The pages between fights stand over the act's place, darkened | A picture of each page's own | The ending already does this, and its contrast passed | Drop `PlaceBehind` in `client/views.tsx` |
 
-OPEN_AND_LEFT
+## Open
+
+Worst first. Each item that waits on another lane names its ask.
+
+1. **The Shop shows the deck for removal at rest, with no way back out** (LN539; worst 3, as the first-timer rated it).
+   Core lists every removal as legal on the Shop's page, and the frames runner refuses a legal action with no control.
+   This waits on ask `T7-removal-back`. The row's own cut is fixed.
+2. **`screen.phone-fits` and `screen.phone-press-size` fail on the harness's reading and the shell's parts only**
+   (asks `T7-phone-scrolled-pictures`, `T7-phone-font-scale`, `T7-title-settings-phone`, `T7-scene-phone`,
+   `T7-rarity-phone`, `T7-plate-chip-phone`).
+3. **A foe's intent chips open no page on a click** (LN496; worst 2). The shell's IntentChip carries no page: ask
+   `T7-intent-page`.
+4. **The Carver's Bailiff's hit is said with its bonus twice** (worst 2). Ask `T7-hit-counted`.
+5. **The run page's zine map is still the pale page with a flat skyline** (LN518; worst 1). The Rest, the rewards, the
+   Shop and the fix now stand over the act's darkened place; the map's page is drawn in code (`client/standins.tsx`
+   `mapPage`) and wants the look's grim page.
+6. **The title and new-run pages are the shell's flat slate** (worst 1). Ask `T7-front-pages`.
+7. **Velvet, Wheels and the foes the built wiki lacks open no page** (LN496; worst 1). Asks `T7-people-pages`,
+   `T7-foe-pages`.
+8. **Words a person would not say, all the pack's or core's** (worst 1). Asks `T7-price-words`, `T7-pack-words`.
+9. **A one-way step goes unseen** (worst 1). Ask `T7-one-way-seen`.
+10. **A blocked hit floats "-0"** (worst 1). Ask `T7-blocked-pop`.
+11. **Story captions mark rule words mid-sentence** (worst 1). Ask `T7-story-terms`.
+12. **`pnpm gfx` is red on three scene frames** whose hidden words are counted (ask `T7-covered-words`).
+13. **The last fight on the 750 by 340 phone** (LS 14; worst 1). Velvet is covered by her ring and plate, and Scuff is
+    25 px tall in `last-receiver`. Not changed this round.
+14. **Act 4 itself** (its Rest, and Velvet's fight as an act of its own) waits on ask `T2-fourth-act`. The endings are
+    drawn.
+15. **The look's band (`art.screens`)**: the band round takes it. On my composition, 25 of 35 screens are out (the busy
+    boss screen, the dim home, lost outlines, as in p0) and 48 of 210 scenes. Among those scenes are the new endings' low-hue
+    pages: `scene/a4-page`, the zine's last page, has no final.
+
+## Left
+
+- `pnpm gfx:input`: not run. Under this load it takes over half an hour, and the loops, the sweep, the screens and the
+  cold read held the one browser slot for the time I had.
+- The phone play run by touch on the final build: timed out at its 20 minutes under load. It passed on gfx-2's build.
+  The WebKit half was stopped. A run at an ordinary load is still to do.
+- T5 r7 has not merged into the trunk. These wait for that merge: the four new starter cards' pictures and poses (asks
+  `T5-card-*`), the landing line (`T5-landing-words`), and the client tests and walk on the new starter and levels
+  (`T5-client-starter`, `T5-client-walk`). The first fight's missing tricks (FT 7, LN661) reach this lane with it.
+- Things popping in (FT 14) was not reproduced on the frames. It was seen under software WebGL at load 75.
+- The bare slate bands at 16:9 (LS 9) are the shell's design box. Carried.
+- COLD_LEFT
+
+## Done
+
+- Every finding of the three lookers is taken at its cause in the lane, or asked of the lane that owns it.
+- 30 regression tests in `client/test/fixer-r5p1.test.tsx`, each checked by breaking its fix (my scratch's `mutate.py`:
+  every break caught). One updated test in `client/test/terms.test.tsx`.
+- Codex's five pictures, kept as finals after I opened each.
+- The art handoff and the stage sample, in this folder.
+- Eight asks filed and `T5-story-seams` closed. `docs/yard/only-skating/story/synthesis.md` is amended for the three story
+  lines changed (`--amends` for the checkpoint: `docs/yard/only-skating/story/synthesis.md`="T7 r5 p1: a1-home, a2-home
+  and a3-early lines answered nothing shown").
+- The game's own suite: 697 pass and 1 fails, `test/hub.test.ts` promise 24. It fails the same way on the base's bible,
+  and no gameplay file is changed in the lane: it is the base's.
+
 
 ## Late notes
 

@@ -52,3 +52,11 @@ work uncommitted. Late notes read at start: 239 rows, LN257 to LN669.
   where it fits (table.tsx nameInSight/nameNeeds, desk form with the shell's syllables); phone-fits and phone-press-size
   the asks' faults; resize-sweep needs the sweep on the build.
 - gfx-3 started on the final tree.
+- gfx-3 (final tree but the ending-seen tag): client 400 tests pass, frames 3 failing (T7-covered-words), facts ok; phone
+  play chromium timed out at 20 min under load (passed on gfx-2), WebKit half stopped for the slot.
+- Resize sweep on the build: ok. Gate-3: 28 of 33 pass (clipping and resize-sweep pass now); phone-fits and
+  phone-press-size fail on the asks' faults only; art.screens band reads an earlier build's screens.
+- Screens composed (screens-1.log): art check FAIL (25 of 35 screens out, 48 of 210 scenes out; ending pages tagged scene:n
+  drew nothing over themselves) -> facts.tsx ENDING_SEEN_TAG for the bare won page. gfx-4 started; screens to compose again.
+- Cold read run 1: 120 of 425 changed lines; runs 2+ going.
+- Late notes re-read: 239 rows, unchanged.
