@@ -192,6 +192,22 @@ describe("a screens tool that composed the screens and then failed a rule of its
     expect((await gate(passed)).failed.size).toBe(0);
   });
 
+  // 2026-12-21, on Linux: a file's time is the kernel's last clock tick, so the first files a tool writes may be stamped
+  // some ms before the clock the gate read as it started the tool. They read as older than its run, and the screens as not made.
+  it("reads a picture stamped a clock tick before its run as the run's own", async () => {
+    page("the slice");
+    const tick: Tool = () => {
+      const done = composedFailing();
+      const then = new Date(Date.now() - 9);
+      for (const f of readdirSync(join(art, screens), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), then, then);
+      return done;
+    };
+    const s = steps("the slice", {}, tick);
+    const r = await gate(s);
+    expect(s.ran).toEqual(["build", "screens"]);
+    expect([r.unread.size, r.failed.size]).toEqual([0, 1]);
+  });
+
   it("still cannot make them when the tool failed having written nothing, or only part of them", async () => {
     page("the slice");
     compose();
