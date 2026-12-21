@@ -116,7 +116,6 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
     if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabs.px }));
   });
-  if (l.phone.hint !== null) parts.push(part("hint", "words", l.phone.hint, { in: "course", px: 13 }));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet(l.phone.sheet), 2));
   return { size, parts, handScrolls: tabs.scrolls };
 }

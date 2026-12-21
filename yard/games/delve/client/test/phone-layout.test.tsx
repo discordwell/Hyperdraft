@@ -18,7 +18,7 @@ import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.t
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -171,15 +171,6 @@ describe("the fight on a phone", () => {
         // The desk's eight never scroll: a course no prop has widened stands whole.
         if (len <= 8) expect(l.phone.scrolls, `${at(s)} ${len} blocks`).toBe(false);
       }
-  });
-
-  it("stands the first fight's hint on the course's row at every size (four blocks), and none where it has no room", () => {
-    for (const s of SIZES) {
-      const l = phoneFightLayout({ size: s }, [1], 0, 4, 0);
-      expect(l.phone.hint, at(s)).not.toBeNull();
-      expect(l.phone.hint!.w).toBeGreaterThanOrEqual(HINT_W.least);
-      expect(meets(l.phone.hint!, l.work)).toBe(false);
-    }
   });
 
   it("raises a card over the stage and leaves the course, Work and the hand live under it", () => {

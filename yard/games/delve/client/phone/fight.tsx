@@ -123,8 +123,6 @@ export type PhoneFightParts = {
   readonly columns: readonly Column[];
   /** The room a raised card stands in: everything over the course, the bar too; the course and the hand stay live. */
   readonly sheet: Rect;
-  /** Where the first fight's hint stands: on the course's row between its last block and Work; null with no room. */
-  readonly hint: Rect | null;
   /** The course's window. A course too long for its blocks at a finger's size scrolls inside it (`scrolls`). */
   readonly courseView: Rect;
   readonly scrolls: boolean;
@@ -238,13 +236,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
   ];
 
-  // The raised card's room: over the course, the bar's top to the marks' row. The hint's: the course's row between its
-  // last block and Work, the one room of the page with nothing on it while the course is short (hints.tsx `hintRoom`
-  // stands it right of Work on the desk; here Work keeps the corner, so the room is on Work's left).
+  // The raised card's room: over the course, the bar's top to the marks' row.
   const sheet: Rect = { x: 0, y: 0, w: W, h: course.y - 2 };
-  const end = scrolls ? courseX + room : courseX + n * block + (n - 1) * BLOCK_GAP;
-  const hintW = Math.min(HINT_W.most, workX - GAP - (end + GAP));
-  const hint: Rect | null = hintW >= HINT_W.least ? { x: end + GAP, y: blockTop, w: hintW, h: block } : null;
 
   return {
     size: box.size,
@@ -263,15 +256,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     piles: { draw: piles, discard: piles, exhausted: piles },
     undo,
     form: "phone",
-    phone: { piles, columns, sheet, hint, courseView, scrolls, blocks: n, tabH, plateH },
+    phone: { piles, columns, sheet, courseView, scrolls, blocks: n, tabH, plateH },
   };
 }
-
-/**
- * The first fight's hint on a phone: up to two lines at 13 px beside its arrow and glyph in a block's height, at least
- * as wide as "Tap a card, then a block." needs in two.
- */
-export const HINT_W = { least: 150, most: 300 } as const;
 
 /** The room a forecast's tag takes over its plate's top on a phone (fight.tsx `AfterTag`: 26 tall, `AFTER_OVER` 2 up). */
 export const AFTER_ROOM = 28;

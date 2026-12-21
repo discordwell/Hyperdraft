@@ -154,12 +154,12 @@ export function peekAt(card: Box, size: { readonly w: number; readonly h: number
 
 /**
  * What a peek stands clear of: a control, a card, anything that takes a press, what the course shows to read (a block
- * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), a first-time hint
- * (hints.tsx `HintMark`), which stands clear of them too, and what a fight's turn is read by: each plate, its marks, and
+ * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), the shell's first-fight
+ * guide (its region `guide`), and what a fight's turn is read by: each plate, its marks, and
  * each foe's intent over its head (G2 r2, looker-screen 7: a hand card's peek stood over the front wolf's health and
  * statuses). An empty block is none.
  */
-export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-hint], [data-plate-of], [data-marks-of], [data-head-of]';
+export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-region="guide"], [data-plate-of], [data-marks-of], [data-head-of]';
 
 /**
  * The boxes a peek of the card in `el` stands clear of, in `host`'s design px (`k` its scale): the controls and cards

@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -22,6 +22,7 @@ import { script } from "../facts.tsx";
 import { layerOf } from "../grid.tsx";
 import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
+import { tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, HERO } from "../shape.tsx";
 import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
@@ -432,7 +433,8 @@ describe("the words for the hand that plays", () => {
 
   it("says a finger's gesture on touch and a mouse's for a mouse, on the hand's cards, the blocks and the hint", () => {
     const s = { w: 844, h: 390 };
-    const touch = onPhone(firstFight(), s, "touch").markup;
+    const touched = onPhone(firstFight(), s, "touch");
+    const touch = touched.markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
     // A hand card's raised face is a tap away on a phone (delve-merge mend r1: `HAND_PEEK_TOUCH`).
     expect(touch).toContain(TAP_RAISES);
@@ -443,10 +445,12 @@ describe("the words for the hand that plays", () => {
     expect(mouse).toContain(PEEK_LINE);
     expect(mouse).not.toContain(PEEK_LINE_TOUCH);
     expect(mouse).toContain("Drag a card here to lay it.");
-    // The first fight's hint to lay (hints.tsx), on its first turn, in a finger's words; the desk's for a mouse.
-    expect(touch).toContain('data-hint="lay"');
-    expect(touch).toContain(LAY_HINT_TOUCH);
-    expect(mouse).toContain(HINTS.lay.words);
+    // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
+    // turn, in a finger's words; the desk's for a mouse.
+    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input });
+    expect(tutorial[0]!.when!(seen("touch"))).toBe(true);
+    expect(tutorial[0]!.says(seen("touch"))).toBe(LAY_HINT_TOUCH);
+    expect(tutorial[0]!.says(seen("mouse"))).toBe(HINTS.lay.words);
   });
 });
 
