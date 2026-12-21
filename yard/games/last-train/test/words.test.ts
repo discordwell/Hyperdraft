@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, MechEvent, Mechanic } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardTextAt, observe, setPath, topTier } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardTextAt, observe, runExample, setPath, topTier } from "../../../packages/core/src/index.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import cardWordsCheck, { cardWords as gateCardWords } from "../../../harness/checks/content/card-words.check.ts";
@@ -23,6 +23,8 @@ import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshRun, freshTurn, leave, runTrain } from "../mechanics/train/run.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
+import { layCost } from "../mechanics/train/payload.ts";
+import { examples, game as pack } from "../content/index.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import {
@@ -320,6 +322,36 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
     whistle(ctx, { lays: [{ card: 2, flatcar: 2 }, { card: 1, flatcar: 1 }], highball: false });
     expect(fired(f)).toEqual([1, 2]);
     expect(ruleText("train.whistle")).toMatch(/each fires once, in flatcar order/);
+  });
+
+  // A1 r2 verifier finding 4 (L52): train.lay (LN214) could say a lay costs 1 less, and train.coupled (LN218) that a
+  // coupled card comes round in the draw, in words.ts and rules.json alike, and every test still passed.
+  it("train.lay (LN214) says a lay costs what playing the card costs, never under the lay floor, and couples at the turn's end, as layCost and the whistle play it", () => {
+    const floor = TRAIN_TUNING.layFloor;
+    for (const [k, play] of [["ram", 2], ["headbutt", 1], ["blowdown", 0]] as const) {
+      const f = fakeFight();
+      f.hand = [addCard(f, 1, k)];
+      const ctx = fakeCtx(f);
+      expect([k, layCost(ctx, 1, 0)]).toEqual([k, Math.max(play, floor)]);
+      expect(ctx.s.cars["1"]).toBeUndefined();
+      whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], highball: false });
+      expect([k, ctx.s.cars["1"]]).toEqual([k, 1]);
+    }
+    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but a lay never costs less than ${floor}\\. A laid card couples on when you end your turn\\.`));
+    expect(ruleText("train.lay")).not.toMatch(/\d+ less(?! than)|cheaper|for free/);
+  });
+
+  it("train.coupled (LN218) says a coupled card is out of the draw until the fight ends or its car leaves, then back in the deck, as coupled-out-of-draw plays it and `leave` takes it back", () => {
+    const ex = examples.find((e) => e.id === "coupled-out-of-draw")!;
+    const report = runExample(pack, ex);
+    expect([report.failures, report.ok]).toEqual([[], true]);
+    const f = fakeFight();
+    const ctx = fakeCtx(f);
+    onFlatcar(ctx, f, 1, addCard(f, 1, "brace"));
+    leave(ctx, 1, "discard");
+    expect([f.coupled, f.discard]).toEqual([[], [1]]);
+    expect(ruleText("train.coupled")).toMatch(/stays on the train and out of your draw until the fight ends or its car leaves the train\. It goes back into your deck when the fight ends\./);
+    expect(ruleText("train.coupled")).not.toMatch(/comes round|in your draw|shuffled/);
   });
 
   it("train.aim: a foe aboard that stands on no car is hit after the foes ahead and alongside, as the rule's last place says", () => {

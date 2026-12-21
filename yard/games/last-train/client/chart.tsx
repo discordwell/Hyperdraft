@@ -127,6 +127,8 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
         return [k, "relic"];
       case "mech":
         return [k, does.act === "pick-up" ? "flatcar" : does.act === "offer" ? "gold" : "on"];
+      case "event":
+        return [k, "on"];
     }
   });
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };

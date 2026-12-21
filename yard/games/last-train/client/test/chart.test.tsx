@@ -188,7 +188,9 @@ describe("the act's chart", () => {
       const g = goldOfStop(x.kind)!;
       expect([x.kind, g.lo < g.hi, x.says]).toEqual([x.kind, true, expect.stringContaining(`pays ${g.lo} to ${g.hi}`)]);
     }
-    expect(goldOfStop(LAST_STOP)).toEqual({ lo: eco.gold.boss - eco.goldSpread!.boss, hi: eco.gold.boss + eco.goldSpread!.boss });
+    const boss = eco.gold.boss;
+    if (typeof boss !== "number") throw new Error("the pack states the boss's gold flat, with a spread each way");
+    expect(goldOfStop(LAST_STOP)).toEqual({ lo: boss - eco.goldSpread!.boss, hi: boss + eco.goldSpread!.boss });
   });
 
   it("draws Water's choice under the map: the drink with what it heals, the engine shed, each its control", () => {
