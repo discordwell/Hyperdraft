@@ -3688,3 +3688,17 @@ wording.
 - **T8 is a free turn.** Each spider left shows "Derealizing" with an
   icon as its action, does not attack, and vanishes at the end of the
   turn unless he locks it up first.
+
+### 5.71 A breakout destroys at most its attack in bars; a partial contain is sometimes the right play (2026-12-21)
+
+> also if an enemy breaks out then they only destroy at most the # of
+> bars that their attack would do. I want to make the partial contain be
+> *occasionally* strategic.
+
+Said about 03:55 UTC, completing the cage rule of 5.69.
+
+- **A thing breaking out destroys at most as many bars as its attack.**
+  Bars beyond that stand. Its attack is cut by the bars it breaks
+  (5.69), so only what is left over reaches him.
+- **The aim**: putting up some bars without a full lock is sometimes
+  the right play, not always and not never.
