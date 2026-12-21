@@ -441,14 +441,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a3_runner: { ...RUNNER_FIGURE, act: 3 },
-  // LN196, LN197: the packet draws SCP-3125 as the one thing with no ink line and no colour (packet "The last boss and
-  // the ending"); a tale draws it as a hand of five, and ours has no limb and no count of five.
   beast_a3_scp_3125: actThing({
-    name: "SCP-3125", act: 3, height: 1.2, noun: "smudge",
-    kind: "SCP-3125, a thing that makes whoever sees it forget it, seen as a smudge on a camera's lens",
-    look: "A tall, soft-edged, pale oval smudge like a thumbprint on glass, as tall as a gatehouse, with no ink line round it and no colour of its own: cream going to nothing at its edge, so what is behind it goes pale and soft. Faint thumbprint ridges show in it as closed loops. It has no arm, finger, limb, eye, face or joint, and no count of five in its shape or its marks. No static, no glitch and no figure to be made out in it. It is read by its silhouette: a tall pale smudge",
-    caged: "a small pale smudge flat on the cage's floor, the cage set down over it, faint as a thumbprint",
-    contact: `the instant it lands: the smudge leaning far over toward screen-left and spreading, its soft pale edge washing out across whoever is there so that they go pale and soft under it, still with no line, no limb and no face; ${LEFT}`,
+    name: "SCP-3125", act: 3, height: 1.4, noun: "hand", wide: true,
+    kind: "the part of SCP-3125 that fits into the world, an idea so large that anyone who sees it forgets it",
+    look: "Five enormous bone-white fingers with too many knuckles reach through a five-sided rent in the air. They have the long hooked nails of a spider and a rim of violet light. At their roots a pentagonal mouth holds five fangs and a single crimson eye. Behind the crack a still larger hand shows faintly through the wall",
+    idle: "walking on nothing, one finger at a time, the pupil flicking sideways",
+    caged: "only the five reaching fingers and the eye shut in the cage, the rest of it far beyond the bars",
+    contact: `all five fingers curling toward screen-left at once and closing over the eye like a fist. ${LEFT}`,
   }),
   // A4 r3 (the integrator, 2026-12-21; LN709, LN710): Act 3's new foes and the script's things, each stood in by the
   // fallback figure until the Mac builds its own from this list (LN706, LN708 at G1). The Doorman is a figure of our
