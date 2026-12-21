@@ -102,9 +102,11 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and Nan and Ruth spoke of the
   // Porter and Ruth cold.
-  it("S2: the pack's intro names the Beast, Ruth, the Porter and the Counting Man before the first fight", () => {
+  // A4 r3: the first boss is the Grey Man (LN701).
+  // A4 r3: the villain is the Doorman, in the Porter's place (LN696).
+  it("S2: the pack's intro names the Beast, Ruth, the Doorman and the Grey Man before the first fight", () => {
     const text = renderIntro(pack.content.intro) ?? "";
-    for (const who of ["The Beast", "Ruth", "The Porter", "The Counting Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
+    for (const who of ["The Beast", "Ruth", "The Doorman", "The Grey Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
     expect(text).toContain("After you.");
     expect(pack.content.intro?.screens?.length).toBe(3);
   });

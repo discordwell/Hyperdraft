@@ -59,8 +59,11 @@ export const PLAN: MapRules = {
     through: { 0: "open", 5: "middle", 9: "post", 10: "rest" },
     beforeLast: ["rest"],
     // 2026-12-10, beast LN33, the owner: "settle the hard rooms from row 7 (spacing.from, counted from 0 at row 1: 6)".
+    // 2026-12-21, beast LN729, the owner, in its place: "so in the Beast let's have one elite before the midpoint choke /
+    // then 2 after"; LN730, his example of how near, loose: "maybe like 1-2 steps before". So the hard rooms stand from
+    // row 4 (3 counted from 0), one or two rows before the middle room's, and `counts.hard.before` keeps one there.
     // No Rest, Shop or Stores room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.
-    from: { odd: 1, hard: 6, rest: 3, shop: 3, stores: 3 },
+    from: { odd: 1, hard: 3, rest: 3, shop: 3, stores: 3 },
     notTwice: ["hard", "rest", "shop", "stores"],
   },
   passed: LOOSE,
@@ -69,7 +72,10 @@ export const PLAN: MapRules = {
   follows: FOLLOWS,
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
-  counts: { hard: { least: 3, most: 3, ways: 2 } },
+  // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before
+  // the middle room's row (5, counted from 0), two after it. Each act's Hard room meant to stand before it has its own row
+  // at 3 or 4 and its other two at 5 or more (`caseRows`), so the plan deals it there and the two after.
+  counts: { hard: { least: 3, most: 3, ways: 2, before: { row: 5, least: 1, most: 1 } } },
   // LN676 (the Mac's browser check of the hosted build, 2026-12-20): with only one way on, the run walked into the next
   // room without showing the plan, twice in Act 1 (the middle room and the last guard post, each the one stop of its
   // row). Every stop that is the one way on waits for his press once he has stood in a room of the act, so the plan is

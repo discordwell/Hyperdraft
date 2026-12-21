@@ -8,7 +8,14 @@
 // `ACT_ONE.kinds`. Nothing here imports content/fights.ts or content/map.ts, so either may re-export it.
 //
 // The eight measured fights keep their ids and their things (content/keys.ts `FIGHT_KEYS`; the forks unit and every
-// fixture that plays one still plays it). Every other piece keeps its id, so a save of the probe still finds its case.
+// fixture that plays one still plays it), but for the boss, the Grey Man in the Counting Man's place at his size (LN701,
+// LN716). Every other piece keeps its id, so a save of the probe still finds its case.
+//
+// The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
+// its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
+// the middle room's row 5; SCP-096 and SCP-1048 after it, own row 6. The probe's two Hard fights, A Thousand Eyes and
+// The Hall Monitor, stay cases of kind `probe` for the forks unit and the fixtures that play them, and no map deals
+// them. Side by Side is a plain fight.
 //
 // Staging. A fight has no steps: it is won by caging the last thing (promise 11), so its stages are its waves, in order.
 // The Beast stands at the left of every picture facing right, the open cage before him; the things stand at his right
@@ -57,8 +64,8 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 const TENANT = personId(`${PREFIX}tenant`);
 const RUTH = personOf("keeper");
 
-/** The bible's speakers that are things of the pack: the Counting Man and the old things that answer him. */
-const SPEAKING_THINGS: Readonly<Record<string, Foe>> = { "boss-1": "counting", "dread-1": "gold", "dread-2": "eyes", "dread-3": "old_wing" };
+/** The bible's speakers that are things of the pack: the Grey Man and the old things that answer him. */
+const SPEAKING_THINGS: Readonly<Record<string, Foe>> = { "boss-1": "grey", "dread-1": "gold", "dread-2": "eyes", "dread-3": "old_wing" };
 
 /** The bible's speaker as the content's: the Beast is the hero; a thing of the pack speaks as itself; the rest are people. */
 function speakerOf(by: StoryLine["by"]): Speaker {
@@ -74,9 +81,10 @@ const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 
 /**
  * A piece's kind on the plan (content/map.ts `PLAN.kinds`): a cold open, a Fight, an Unknown room, a Hard fight, the
- * middle room, the last guard post, or the act's boss (the plan's last stop).
+ * middle room, the last guard post, or the act's boss (the plan's last stop). A `probe` piece is one of the probe's
+ * measured Hard fights (content/keys.ts `FIGHT_KEYS`): a case of the pack that no map deals (A4 r3; LN703).
  */
-export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
+export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss" | "probe";
 
 export type Piece = {
   /** The case's key after the pack's prefix; a measured fight's is its keys.ts `FightKey`. */
@@ -90,6 +98,8 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<Foe>; readonly via: Way };
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
+  readonly calls?: readonly Foe[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -143,23 +153,30 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
   // The Third Chair, the guard riding it.
   { key: "third_chair", scene: "a1-third-chair", kind: "fight", things: ["third_chair", "guard"], people: [RUTH_BEHIND] },
-  { key: "eyes", scene: "a1-isolation", kind: "hard", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
-  { key: "monitor", scene: "a1-monitor", kind: "hard", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
-  // The same thing in both doorways: two of it, side by side.
-  { key: "pair", scene: "a1-pair", kind: "hard", things: ["twin", "twin"], people: [RUTH_BEHIND] },
+  // The probe's two Hard fights (content/keys.ts `FIGHT_KEYS`): cases of the pack, never dealt (A4 r3; LN703).
+  { key: "eyes", scene: "a1-isolation", kind: "probe", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
+  { key: "monitor", scene: "a1-monitor", kind: "probe", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
+  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, two moths at the light.
+  { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth"], people: [RUTH_BEHIND] },
+  // After it: SCP-096 in its cell, a night guard who looked.
+  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard"], people: [RUTH_BEHIND] },
+  // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
+  { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
+  // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
+  { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "twin"], people: [RUTH_BEHIND] },
   { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "rats"], people: [RUTH_BEHIND] },
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
-  // The last guard post, by Cell Nine: what moved into the Counting Man's empty cell.
+  // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell.
   { key: "cell_nine", scene: "a1-late", kind: "post", things: ["rats", "hands", "hands"], people: [RUTH_BEHIND] },
-  // The stair: the Counting Man at the wall, the moths hiding from it in the light; Ruth hiding behind him.
-  { key: "boss", scene: "a1-boss", kind: "boss", things: ["counting", "moth", "moth"], people: [RUTH_BEHIND] },
+  // The stair: the Grey Man at the end of the block, the moths hiding in the light; Ruth behind him.
+  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey", "moth", "moth"], people: [RUTH_BEHIND] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
 export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
 
-const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
+const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
 
 /** The bible's Act 1 scene of a key; a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: string): Scene {
@@ -187,7 +204,11 @@ function caseOf(p: Piece): CaseDef {
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
-  const data: CaseData = { ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }), ...(step === undefined ? {} : { step: cageStep(step, foeId) }) };
+  const data: CaseData = {
+    ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
+    ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
+  };
   const hides = Object.keys(data).length === 0 ? null : data;
   const marks = marksOf(p);
   return {
@@ -302,8 +323,8 @@ const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => 
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
 /**
- * The act's closing (core `ActDef.closing`; story 8, `a1-close`), played after the Counting Man's rewards and before the
- * heal between acts: one picture, the Beast chalking the Counting Man's door with his camera on the cage, Ruth with
+ * The act's closing (core `ActDef.closing`; story 8, `a1-close`), played after the Grey Man's rewards and before the
+ * heal between acts: one picture, the Beast chalking the Grey Man's door with his camera on the cage, Ruth with
  * the book, and the Thing from the Bottom jammed in the stairwell beyond; its lines two to a picture. Act 2 opens on its
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */

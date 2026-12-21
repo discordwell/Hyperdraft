@@ -493,26 +493,58 @@ const hiderFound: ModuleExample = {
 
 const countPrize: ModuleExample = {
   id: "count-prize",
-  title: "A prize takes the Counting Man's first move, and he still counts it: next turn he hits 1 harder, and the turn after 2 harder",
+  title: "A prize takes the Grey Man's first move, and he still counts it: next turn he hits 1 harder, and the turn after 2 harder",
   teaches: [],
   setup: room("boss", [card("Prize", "prize"), D(1), B(1), S(1), S(2), D(2), B(2), S(3), S(4), B(3)], { K: 1, M1: 2, M2: 3 }),
   script: [
-    expect({ check: "intent", actor: "K", is: "Here I Come 6" }, { check: "status", unit: "K", status: COUNTED, is: 0 }),
+    expect({ check: "intent", actor: "K", is: "Don't Mind Me 6" }, { check: "status", unit: "K", status: COUNTED, is: 0 }),
     play("Prize", "K"),
     expect(said("prized:0/Prize"), pile("exhausted", "Prize")),
     play("Duck1"),
     // He loses his move; each moth's Batter, 8 into 5 Block.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "status", unit: "K", status: COUNTED, is: 1 }, { check: "intent", actor: "K", is: "Seek 9" }),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "status", unit: "K", status: COUNTED, is: 1 }, { check: "intent", actor: "K", is: "Slip Past 9" }),
     play("Duck2"),
     end(),
-    expect({ check: "turn", is: 3 }, { check: "status", unit: "K", status: COUNTED, is: 2 }, { check: "intent", actor: "K", is: "Peek 6x2" }),
+    expect({ check: "turn", is: 3 }, { check: "status", unit: "K", status: COUNTED, is: 2 }, { check: "intent", actor: "K", is: "Grey Hands 6x2" }),
+  ],
+};
+
+// ---- cage.still and cage.shy (A4 r3, the act-one author; LN703: each famous SCP keeps what it is known for) ----------
+
+const stillWatched: ModuleExample = {
+  id: "still-watched",
+  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it takes its Scrape Closer, the moths' Loud-only fright does not, and next turn it shows its Snap",
+  teaches: [],
+  setup: room("room_173", [S(1), D(1), B(1), S(2), B(2), S(3), D(2), B(3), S(4), HELLO], { S: 1, M1: 2, M2: 3 }),
+  script: [
+    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    play("Surprise1", "S"),
+    expect(said("watched:0/Surprise1"), left("S", 20)),
+    play("Duck1"),
+    end(),
+    // Its move is gone; each moth's Batter, 8 into 5 Block.
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "intent", actor: "S", is: "Snap 14" }),
+  ],
+};
+
+const shyFaced: ModuleExample = {
+  id: "shy-faced",
+  title: "SCP-096 saw you look: Surprise! aimed at it makes every hit it makes 2 harder, and Surprise! aimed at the guard beside it does not",
+  teaches: [],
+  setup: room("room_096", [S(1), S(2), D(1), B(1), B(2), S(3), D(2), B(3), S(4), HELLO], { Y: 1, G: 2 }),
+  script: [
+    expect({ check: "intent", actor: "Y", is: "Sob 4" }, { check: "status", unit: "Y", status: COUNTED, is: 0 }),
+    play("Surprise1", "Y"),
+    expect(said("faced:2/Surprise1"), { check: "status", unit: "Y", status: COUNTED, is: 2 }, { check: "intent", actor: "Y", is: "Sob 6" }),
+    play("Surprise2", "G"),
+    expect({ check: "status", unit: "Y", status: COUNTED, is: 2 }),
   ],
 };
 
 // ---- the worked example (synthesis 11; cage.door) --------------------------------------------------------------------
 
-// The room and the deck of synthesis 11: the Counting Man (nerve 68, push 23, Keter, counts 1) and two hall moths; the
+// The room and the deck of synthesis 11: the boss (nerve 68, push 23, Keter, counts 1) and two hall moths; the
 // starter and four finds, fourteen cards, 70 health. The line is the reference player's (the expert: T2, a boss's fight
 // by C3 4,6,4) on dev seed 1,000,024, the seed section 11 has always used, on Regular; the shuffles are the ones that
 // seed rolled, stated. Synthesis 11 prints this fight (A1 r1, 2026-12-17; ask T7-example-stale).
@@ -520,7 +552,7 @@ const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Steel"
 
 const workedExample: ModuleExample = {
   id: "worked-example",
-  title: "The Counting Man and two Hall Moths, with the starter and four finds: the moths are shut in one cell on turn 2 and the Counting Man in his own on turn 5, at 33 health of 70",
+  title: "The Grey Man and two Hall Moths, with the starter and four finds: the moths are shut in one cell on turn 2 and the Grey Man in his own on turn 5, at 33 health of 70",
   teaches: [],
   setup: room("boss", [...STARTER, ...FINDS], { K: 1, M1: 2, M2: 3 }, {
     shuffles: [
@@ -531,17 +563,17 @@ const workedExample: ModuleExample = {
   }),
   script: [
     // Turn 1. The shuffle dealt no Duck in the top five, so the first one moves up (cage.first-hand).
-    expect(hand("Bars3", "Surprise4", "Bars2", "Steel", "Duck1"), { check: "intent", actor: "K", is: "Here I Come 6" }),
+    expect(hand("Bars3", "Surprise4", "Bars2", "Steel", "Duck1"), { check: "intent", actor: "K", is: "Don't Mind Me 6" }),
     play("Steel"),
     play("Duck1"),
     play("Surprise4", "K"),
     play("Bars3"),
     // Bars in an empty cage: they stay up.
     expect(shown("bars", STEEL + 6), left("K", 62), left("M1", 7), left("M2", 7), shown("door.press", "none")),
-    // Here I Come 6 and two Batters 4, into 5 Block.
+    // Don't Mind Me 6 and two Batters 4, into 5 Block.
     end(),
-    // Turn 2. He counted his move: Seek hits 9.
-    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 61 }, shown("bars", STEEL + 6), { check: "intent", actor: "K", is: "Seek 9" }),
+    // Turn 2. He counted his move: Slip Past hits 9.
+    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 61 }, shown("bars", STEEL + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
     // Found You! 9 and its Loud 2: the moth 4 past its nerve, in the cage.
     play("FoundYou", "M1"),
     expect(shown("things.1.inCage", true), shown("things.1.panic", 4), shown("push", 8)),
@@ -562,7 +594,7 @@ const workedExample: ModuleExample = {
       shown("bars", 0),
       { check: "hp", is: 57 },
       hand("Surprise2", "Hello", "Surprise3", "Surprise1", "Bars3"),
-      { check: "intent", actor: "K", is: "Peek 6x2" },
+      { check: "intent", actor: "K", is: "Grey Hands 6x2" },
     ),
     play("Surprise2", "K"),
     play("Surprise3", "K"),
@@ -570,10 +602,10 @@ const workedExample: ModuleExample = {
     play("Bars3"),
     play("Hello"),
     expect(left("K", 36), shown("bars", 6)),
-    // Peek 6 twice, with no Block.
+    // Grey Hands 6 twice, with no Block.
     end(),
     // Turn 4.
-    expect({ check: "hp", is: 45 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "One, Two 17" }),
+    expect({ check: "hp", is: 45 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "Wipe It Clean 17" }),
     play("FoundYou", "K"),
     play("Duck1"),
     play("Bars2"),
@@ -583,10 +615,10 @@ const workedExample: ModuleExample = {
     expect(shown("hype", 6), hand("Steel"), left("K", 24)),
     play("Steel"),
     expect(shown("bars", 18 + STEEL)),
-    // One, Two 17 into 5 Block.
+    // Wipe It Clean 17 into 5 Block.
     end(),
     // Turn 5. The Unboxing reads Hype 6: 6, and 3 for each, 24, and its Loud 1 takes him 1 past his nerve.
-    expect({ check: "hp", is: 33 }, hand("Surprise4", "Unboxing", "Duck2", "Bars2", "Steel"), { check: "intent", actor: "K", is: "Here I Come 10" }),
+    expect({ check: "hp", is: 33 }, hand("Surprise4", "Unboxing", "Duck2", "Bars2", "Steel"), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
     play("Unboxing", "K"),
     expect(shown("things.0.inCage", true), shown("push", 24), shown("bars", 18 + STEEL), shown("door.press", "shut")),
     end(),
@@ -615,5 +647,7 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   lastOneIn,
   hiderFound,
   countPrize,
+  stillWatched,
+  shyFaced,
   workedExample,
 ];

@@ -6,7 +6,7 @@
 // bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
-// moth's nerve and push are 8 and 4, the Counting Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
+// moth's nerve and push are 8 and 4, the Grey Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
 // for each dare open, and it pays 5 prize money for each thing it bets on (mechanics/dare/tuning.ts). The dare cards:
 // Last to Leave puts up bars and bets on two; I Bet I Can frightens every loose thing, is Loud 4 and bets on three;
 // Double Dare gives Hype, is Loud 2 and bets on two (mechanics/cage/pool/dares.ts; A3 r1: their numbers are P-dares').
@@ -37,7 +37,7 @@ const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 
 const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { M1: 1, M2: 2 } } as const;
 /** One Hall Moth (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
-/** Act 1's boss: the Counting Man and two Hall Moths. */
+/** Act 1's boss: the Grey Man and two Hall Moths. */
 const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 } } as const;
 
 /** The cage's word for a card that did nothing, as its event writes it (`idle:<why>`). */
@@ -192,7 +192,7 @@ const DARE_SLAM: ModuleExample = {
 // Last to Leave is played after it, and the door at the turn's end on one loses it. A3 r1: Last to Leave's bars hold the
 // second moth, so that door shuts as pressed (held where the bars are short, as dare-held shows a hold judges alike).
 // A3 r2 (judge-sameness 1.1): Slam the Door now frightens what is still loose after its door, so it is played at the boss:
-// its Fright and Loud run the second moth in, and the Counting Man stays loose, so the turn's door is on one.
+// its Fright and Loud run the second moth in, and the Grey Man stays loose, so the turn's door is on one.
 const DARE_AFTER_SLAM: ModuleExample = {
   id: "dare-after-slam",
   title: "A dare taken after Slam the Door shut on one is not judged by it: the door on one at the turn's end loses it",
@@ -378,9 +378,9 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 
 // dare.cleared, in the run's last fight: a dare lost as the boss's room clears lands at once, and never takes his last
 // health. The run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with
-// the Counting Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
-// while the pack had one act). Turn 1 shuts the two moths in and frightens the Counting Man to 32 with quiet cards, and his hit, a quarter
-// softer for Selfie's Starstruck, takes him from 8 to 4. Turn 2 runs the Counting Man in, the door shuts on one, and it
+// the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
+// while the pack had one act). Turn 1 shuts the two moths in and frightens the Grey Man to 32 with quiet cards, and his hit, a quarter
+// softer for Selfie's Starstruck, takes him from 8 to 4. Turn 2 runs the Grey Man in, the door shuts on one, and it
 // loses Last to Leave's dare on two. Its forfeit of 7 finds him at 4 and takes 3.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",

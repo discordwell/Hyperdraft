@@ -510,6 +510,13 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.found.push(aim.uid);
         port.emit("found", 0, aim.uid);
       }
+      // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
+      // looked at (SCP-096). Neither is a prize: no bait reads them.
+      if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+      if ((aim.shy ?? 0) > 0) {
+        port.count(aim.uid, aim.shy ?? 0);
+        port.emit("faced", aim.shy ?? 0, aim.uid);
+      }
       // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
       // its copies this turn stack, each his Hype more.
       const hype = hypeRead(s, ctx);
