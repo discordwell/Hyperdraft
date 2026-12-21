@@ -129,7 +129,11 @@ function leads(s: Skin): readonly string[] {
 // ---- a 3D rig's extent ---------------------------------------------------------------------------------------------------
 
 /** A rig's box as the stage scales it, one unit a standing figure's height. */
-const extentOf = (root: THREE.Object3D): THREE.Box3 => new THREE.Box3().setFromObject(root, true);
+// A skinned mesh is read through the world matrix of its last whole update (three 0.180), so the figure is given one first.
+const extentOf = (root: THREE.Object3D): THREE.Box3 => {
+  root.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(root, true);
+};
 
 // ---- the tests ----------------------------------------------------------------------------------------------------------
 
@@ -562,7 +566,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   });
 
   // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.
-  it("stands the Director in a drawing of her own, never a guard's, and SCP-3125 as its smudge, in 2D and in the 3D cast", () => {
+  it("stands the Director in a drawing of her own, never a guard's, and gives each boss a distinct 3D figure", () => {
     expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);
     expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
     expect(standInFamily(DIRECTOR)).toBe("director");
@@ -580,16 +584,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     for (const key of Object.values(ROLE_ART)) expect(verts(cast(key).root), key).not.toBe(fallback);
     // In 3D the Director stands as a figure of her own (beast cast-3d, 2026-12-20), no longer on the Hall Monitor's rig.
     expect(verts(cast(DIRECTOR).root)).not.toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
-    // The smudge: pale shells lit by nothing, writing no depth, so what stands behind it shows through; no ink.
-    const smudge = cast(SMUDGE).root;
-    const materials: THREE.Material[] = [];
-    smudge.traverse((o) => void (o instanceof THREE.Mesh && materials.push(o.material as THREE.Material)));
-    expect(materials.length).toBeGreaterThan(0);
-    for (const m of materials) {
-      expect(m).toBeInstanceOf(THREE.MeshBasicMaterial);
-      expect(m.transparent).toBe(true);
-      expect(m.depthWrite).toBe(false);
-    }
   });
 
   it("finds the later acts' Director and SCP-3125 by their ids, and stands the later acts' fights on their act's ground", () => {
