@@ -9096,5 +9096,21 @@
       "observation": "changes.tsv rows on its paths, which head the change list"
     },
     "proposed": []
+  },
+  {
+    "id": "LN727",
+    "date": "2026-12-21",
+    "quote": "actually let's keep Ruth as Ruth. I don't need her to be Jean",
+    "rule": "Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own cast and its last fight's script",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written."
+    },
+    "proposed": []
   }
 ]
