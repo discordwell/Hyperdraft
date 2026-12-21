@@ -13,8 +13,7 @@
 // on what is broken: an error on the page, a gesture the page refused, or a run that never left the title. Exit 2 on
 // misuse; 3 when the model did not answer.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, still } from "../packages/shell/gfx/drive.ts";
@@ -24,6 +23,7 @@ import { ManifestError } from "../packages/core/node/manifest.ts";
 import { runTool } from "../harness/readers/models.ts";
 import { graphicsOf } from "./client.ts";
 import { loopGame, needClient } from "./steps.ts";
+import { removeDir, tempDir } from "../packages/tmp/src/index.ts";
 
 type Win = { __yard: ShellHooks };
 type Browser = Awaited<ReturnType<typeof launch>>;
@@ -68,7 +68,7 @@ const SCHEMA = (n: number) => JSON.stringify({ type: "object", properties: { pic
 
 /** One model call: the picture and the legal actions; the pick (1-based) and its line, or why there is none. */
 async function ask(model: string, png: Buffer, legal: readonly { readonly name: string }[]): Promise<{ readonly pick: number; readonly note: string } | { readonly fault: string }> {
-  const dir = mkdtempSync(join(tmpdir(), "yard-pilot-"));
+  const dir = tempDir("yard-pilot-");
   try {
     const msg = { type: "user", message: { role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: png.toString("base64") } }, { type: "text", text: promptAt(legal) }] } };
     const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", "You play a video game from its screen alone.", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", SCHEMA(legal.length)];
@@ -86,7 +86,7 @@ async function ask(model: string, png: Buffer, legal: readonly { readonly name: 
     if (out === null || typeof out.pick !== "number" || out.pick < 1 || out.pick > legal.length) return { fault: `no pick: ${(r.err || r.out).trim().split("\n").slice(-2).join(" ").slice(0, 200)}` };
     return { pick: out.pick, note: typeof out.note === "string" ? out.note.slice(0, 200) : "" };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 }
 

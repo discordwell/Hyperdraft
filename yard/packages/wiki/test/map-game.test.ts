@@ -4,8 +4,7 @@
 // player opens. A test of round 2 says so in its name.
 
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { pathIn, readManifest } from "../../core/node/manifest.ts";
@@ -18,6 +17,7 @@ import { checkLinks } from "../src/checks.ts";
 import * as pictures from "../src/pictures.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const { fillPictures, finalsIn } = pictures;
 
@@ -62,7 +62,7 @@ function namesIn(dir: string): string[] {
   return names;
 }
 const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
-const drawn = mkdtempSync(join(tmpdir(), "yard-beast-art-"));
+const drawn = testDir("yard-beast-art-");
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
 // Few seeds: these tests read the pages, not the behaviour sentences' odds.
@@ -393,7 +393,7 @@ describe("the site's frame", () => {
 
 describe("pictures", () => {
   it("fill only the keys with a final, from any depth, and the link check takes the carried files", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       mkdirSync(join(dir, "gloss"));
       writeFileSync(join(dir, "gloss", "card.the_prize.webp"), WEBP);
@@ -417,7 +417,7 @@ describe("pictures", () => {
   });
 
   it("count a final only when its bytes are a picture, and name the pointers (W1 r2, looker-first-timer 1)", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-finals-"));
+    const dir = testDir("yard-finals-");
     try {
       writeFileSync(join(dir, "card.the_prize.webp"), WEBP);
       writeFileSync(join(dir, "bg.cell.night.png"), PNG);

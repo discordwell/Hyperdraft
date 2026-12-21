@@ -3,8 +3,8 @@
 // moved to the start of Act 2 or 3 as the core starts an act (`atAct`) for a page that needs no act before it played.
 // This file stands where G2's three-act fixture stood (fixtures.ts, gone with A4's acts in the pack).
 
-import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, actKeepsKit, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, RelicId } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
 import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
 import { ACT_THREE } from "../content/act3/index.ts";
@@ -43,6 +43,16 @@ export function gameAt(o: { readonly run: { readonly tuning?: string | { readonl
   const t = o.run.tuning;
   // An observation names its run's tuning as an object (core `RunView.tuning`); a state's run by its name.
   return gameUnder(t === undefined || t === null ? undefined : typeof t === "string" ? t : t.name);
+}
+
+/**
+ * How many cards Read makes better in this run: the pack's, with what the trophies held change (Reading Glasses: one
+ * more), as the engine counts it (core `economyValue`, which reads only the run's trophies). Regression (beast-wiki,
+ * 2026-12-20): the Rest room's choice and the plan's tooltip said the pack's number with Reading Glasses held.
+ */
+export function studyCount(o: { readonly run: { readonly tuning?: string | { readonly name: string } | null; readonly relics: readonly { readonly relic: RelicId }[] } }): number {
+  const g = gameAt(o);
+  return adjusted(g, { relics: o.run.relics.map((r) => r.relic) } as unknown as GameState["run"], "studyUpgrades", g.content.economy.studyUpgrades);
 }
 
 /** Whether Ruth is held now (story 6.4): the run is in Act 2 and holds `RUTH_HELD`, set as its middle room closes. */

@@ -23,6 +23,7 @@ import type { PhoneRead } from "../phone.ts";
 import { collectPhone } from "../phone.ts";
 import type { Finger } from "./finger.ts";
 import { ACT_MS, finger } from "./finger.ts";
+import { proveBehind } from "./behind-proof.ts";
 import type { Plan } from "./plan.ts";
 import { derivePlan } from "./plan.ts";
 
@@ -260,6 +261,21 @@ test("a step aside from the map to a page between fights comes back where the ru
   test.skip(offered.size === 0, `the first listed run (seed ${plan.runs[0]!.seed}: ${reached.join(" ")}) meets no step of the map that offers a page between fights`);
   console.log(`phone: ${browserName}: a step aside to ${trips.join("; ")}, and back on the map`);
   expect(trips.length, `the map offered ${[...offered].join(", ")}`).toBe(offered.size);
+  expect({ mouse: inputs.mouse, pen: inputs.pen, keys: inputs.keys }, "a finger alone").toEqual({ mouse: 0, pen: 0, keys: 0 });
+});
+
+// An action whose control stands behind a click (page.ts `Gesture`'s `via`; LN539), by a finger: on the game's frames,
+// once per page kind that has one, opened, backed out of with nothing changed, opened again and taken
+// (input/behind-proof.ts), and no press but a touch's.
+test("an action behind a click, by touch: opened, backed out of with nothing changed, opened again and taken, on each page kind that has one", async ({ page, browserName }) => {
+  test.setTimeout(300_000);
+  const inputs = await counted(page);
+  await open(page, LIVE_PAGE);
+  const f = await finger(page, browserName);
+  const proved = await proveBehind(page, { kind: "touch", finger: f });
+  test.skip(proved.length === 0, `no frame of ${process.env["YARD_GAME"]} has an action whose control stands behind a click`);
+  for (const p of proved) console.log(`phone: ${browserName}: behind a click: ${p}`);
+  test.info().annotations.push({ type: "behind", description: proved.join("; ") });
   expect({ mouse: inputs.mouse, pen: inputs.pen, keys: inputs.keys }, "a finger alone").toEqual({ mouse: 0, pen: 0, keys: 0 });
 });
 

@@ -622,17 +622,17 @@
       ]
     },
     "T7": {
-      "status": "running",
-      "round": 6,
+      "status": "ready",
+      "round": 7,
       "part": 0,
-      "role": "look-fix",
-      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom)",
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_9d73f19e-a1c",
-      "started": "2026-12-21T13:19:08.310Z",
-      "progress": "2026-12-21T13:19:08.310Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-21T20:33:37.125Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -641,7 +641,7 @@
       "hold": null,
       "loop": {
         "fix": 1,
-        "premise": false,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -650,7 +650,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-20T17:25:37.862Z",
-        "cost": "due",
+        "cost": "taken",
         "read": 5
       },
       "listed": {
@@ -929,6 +929,22 @@
           "what": "figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880)",
           "to": "G1",
           "note": "LN407"
+        },
+        {
+          "check": "screen.phone-fits",
+          "cls": "gate",
+          "round": 6,
+          "what": "\"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "to": "G2",
+          "note": "LN751"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 6,
+          "what": "figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 6.6 under their feet (rows 622 to 880)",
+          "to": "G1",
+          "note": "LN752"
         }
       ]
     },

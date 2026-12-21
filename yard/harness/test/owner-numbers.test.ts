@@ -3,15 +3,14 @@
 // the first game marks its drink cap, reads only the numbers no other check holds, and reads the first game's sources
 // through its manifest's gameplay lane.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import ownerNumbers, { commentBlocks, names, ownerNumbers as rowsRead, sourceDirs } from "../checks/content/owner-numbers.check.ts";
 import unmarked, { ownerNumberRoot, PLANTED_ROW } from "../plants/content/owner-number-unmarked.plant.ts";
 import { YARD } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -19,7 +18,7 @@ const ctxOf = (gameId: string, at = root): Ctx => ({ gameId, plan: { source: "a 
 const NO_GAME = {} as Game;
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-hnb-"));
+  root = testDir("yard-hnb-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

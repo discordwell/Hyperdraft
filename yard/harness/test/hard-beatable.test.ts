@@ -2,14 +2,14 @@
 // (the reference at one run in ten), passes the plants' sound ladder (the reference at 40%), is undecided under the line
 // with the line inside the interval, and reads nothing where no ladder was played.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import band, { hardState } from "../checks/balance/hard-beatable.check.ts";
 import atTen from "../plants/balance/reference-at-ten.plant.ts";
 import { SOUND_RUNGS, ladderOf, ladderResult, plantResult } from "../plants/players/job-base.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -17,7 +17,7 @@ const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {}
 const NO_GAME = {} as Game;
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-hnb-"));
+  root = testDir("yard-hnb-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

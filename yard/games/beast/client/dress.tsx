@@ -39,6 +39,7 @@ import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { BAR_H } from "./table.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
 export type { Said };
@@ -103,6 +104,8 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  */
 const frame: Frame = {
   window: (box: DesignBox) => {
+    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
+    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
     const y = DRESSED_BAR + Math.round(INSET * 0.6);
     return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
   },

@@ -18,10 +18,12 @@ import type { Layer } from "../peek.tsx";
 import { KEPT_LIVE, inertBeside } from "../peek.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 
+// The script plays every act to reach its frames, seconds a call: made once here, and each test takes its own copy of a save.
+let staged: ReturnType<typeof script>["frames"] | undefined;
 const frame = (id: string): { readonly save: DelveState; readonly tags: readonly string[] } => {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (staged ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return { save: f.save as DelveState, tags: f.tags };
+  return { save: structuredClone(f.save) as DelveState, tags: f.tags };
 };
 
 /** The markup of frame `id` drawn on a phone of `size`, as the shell's Page draws it, its tags placed as the frames pass places them. */

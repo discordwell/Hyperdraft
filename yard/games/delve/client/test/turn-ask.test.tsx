@@ -47,10 +47,12 @@ function storeAt(save: DelveState | null): Store<Shape> {
   return store;
 }
 
+// The script plays every act to reach its frames, seconds a call: made once here, and each test takes its own copy of a save.
+let staged: ReturnType<typeof script>["frames"] | undefined;
 const fight = (): DelveState => {
-  const f = script(null).frames.find((x) => x.id === "fight");
+  const f = (staged ??= script(null).frames).find((x) => x.id === "fight");
   if (f === undefined || f.save === null) throw new Error("no fight frame");
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 };
 
 /** The opening tags of the window's asks (App.tsx `AskLayer`): `data-ask` on each. */
