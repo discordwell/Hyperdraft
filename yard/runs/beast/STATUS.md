@@ -1,6 +1,6 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy W1's end built at 9ff034a8de61, of 2026-12-21, 2 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy W1's end built at 9ff034a8de61, of 2026-12-21, 22 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 134.9 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, A4 18.4 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 208 rows; 132 taken, 75 placed, 1 open, 0 red.
+Late notes: 216 rows; 132 taken, 83 placed, 1 open, 0 red.
 Lanes: gameplay held by A4, graphics held by G3, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics held by G3, words free, harness not made ye
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | running | 3 | again |  |  |  | - Report written: run/results/A4/r2/p0/integrator.md. Late notes at last read: 146 rows, LN6..LN489, |
+| A4 | running | 3 | again | 19.2 h (over 3 h) | revive wf_b8f4296e-67a |  | - Late notes re-read: 214 rows. late.json regenerated (LN727, LN728 now taken). |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -77,7 +77,7 @@ Lanes: gameplay held by A4, graphics held by G3, words free, harness not made ye
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 90 to the harness, 0 a stage must close, 152 with no stage named, 1 to the owner
+## Open asks: 92 to the harness, 0 a stage must close, 153 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -173,6 +173,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN706-holder (to harness, about yard/harness/ledger/rows.json): Row LN706 ("No enemy a player meets is drawn as the generic stand-in figure: each has a figure of its own, the new cast included.") wait
 - LN731-holder (to harness, about yard/harness/ledger/rows.json): Row LN731 ("A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise
 - LN732-holder (to harness, about yard/harness/ledger/rows.json): Row LN732 ("The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that.") waits on advisory
+- A4-doorman (to harness, about yard/harness/checks/research/names.check.ts): The owner named Act 3's boss and the villain 'the Doorman' (LN696; bible/story.ts cast `villain`, content/act3/things.ts gat
+- A4-trap-race (to harness, about packages/sim/src/soft-lock.ts): fights.every-fight-ends fails beast's A4 r3 gate (lane head 19a44f3e1) on one position it calls a soft lock, the same class as A3-trap-r
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
@@ -327,3 +329,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - W1-tip-words (to gameplay, about yard/games/beast/mechanics/cage/steps.ts): A bonus that pays a tip says "a tip: the plan names the Fight nearest ahead" and then "The plan now names the Fight ahead: T
 - W1-nan-lines (to gameplay, about yard/games/beast/content/index.ts): Day 1's trophy offer opens "Nan has kept these for sixty years. Take one:" (yard/games/beast/content/index.ts line 239, `opening`) 
 - W1-flag-name (to gameplay, about yard/games/beast/content/act2/index.ts): The Held fight's close reads "Gain Ruth, held." on the screen and the wiki's fight page (looker-rules F13, W1 r2), which reads
+- A4-act1-wiki (to words, about yard/games/beast/wiki/terms.ts): Act 1 changed at A4 r3 (LN701, LN703, LN716): its boss is the Grey Man (beast_grey, in the Counting Man's place at his numbers and his co

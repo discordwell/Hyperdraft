@@ -1063,7 +1063,16 @@
       "merged": null,
       "outcome": null,
       "firstRun": true,
-      "revive": null,
+      "revive": {
+        "run": "wf_b8f4296e-67a",
+        "stopped": [
+          {
+            "label": "the run",
+            "why": "its session was restarted under it: it left no record, and nothing of it was written since the session started again"
+          }
+        ],
+        "failed": 0
+      },
       "after": null,
       "hold": null,
       "loop": {
