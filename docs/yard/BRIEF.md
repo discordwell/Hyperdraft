@@ -3766,3 +3766,13 @@ Said about 05:00 UTC. It takes back the rename in 5.69.
 
 - **The girl keeps her name, Ruth.** Where his script of the SCP-3125
   fight says Jean, the game says Ruth; every other word of it stands.
+
+### 5.76 The Beast's elites: one before the midpoint, two after (2026-12-21)
+
+> so in the Beast let's have one elite before the midpoint choke, maybe
+> like 1-2 steps before, then 2 after
+
+Said about 05:55 UTC.
+
+- **Each act's map places one elite one or two steps before the
+  midpoint**, where every path meets, **and two after it.**
