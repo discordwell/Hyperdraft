@@ -124,18 +124,18 @@ describe("whether a game can be played through", () => {
 });
 
 describe("a type error", () => {
-  const read = (out: string, changed: readonly string[] = []) => typeFindings(out, { game: "last-train", project: "games/last-train", runs: runsOf(readManifest("last-train")), changed });
+  const read = (out: string, changed: readonly string[] = []) => typeFindings(out, { game: "stub-frame", project: "games/stub-frame/client", runs: runsOf(readManifest("stub-frame")), changed });
   const line = (file: string) => `${file}(3,7): error TS2322: Type 'string' is not assignable to type 'number'.`;
 
   it("holds in a module the game runs, and in shared code the stage changed", () => {
-    const own = read(line("games/last-train/content/index.ts"));
-    expect(own.findings).toEqual([{ kind: "no-build", where: "yard/games/last-train/content/index.ts", what: "does not compile: line 3: error TS2322: Type 'string' is not assignable to type 'number'.", again: "cd yard && node_modules/.bin/tsc -p games/last-train" }]);
+    const own = read(line("games/stub-frame/client/skin.tsx"));
+    expect(own.findings).toEqual([{ kind: "no-build", where: "yard/games/stub-frame/client/skin.tsx", what: "does not compile: line 3: error TS2322: Type 'string' is not assignable to type 'number'.", again: "cd yard && node_modules/.bin/tsc -p games/stub-frame/client" }]);
     expect(read(line("packages/core/src/rules.ts"), ["yard/packages/core/src/rules.ts"]).findings).toHaveLength(1);
     expect(read("error TS18003: No inputs were found in config file.").findings).toHaveLength(1);
   });
 
   it("is advice in a test, in a file the game does not run, and in shared code another stage changed", () => {
-    for (const f of ["games/last-train/test/story.test.ts", "games/last-train/bible/plan.ts", "packages/core/src/rules.ts", "packages/wiki/src/pages.ts"]) {
+    for (const f of ["games/stub-frame/client/test/skin.test.tsx", "games/stub-frame/bible/plan.ts", "packages/core/src/rules.ts", "packages/wiki/src/pages.ts"]) {
       const r = read(line(f));
       expect([f, r.findings.length, r.advice.map((a) => a.path)]).toEqual([f, 0, [`yard/${f}`]]);
     }

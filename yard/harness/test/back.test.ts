@@ -130,7 +130,7 @@ describe("which stages go round, and how", () => {
   });
 
   // LN384 (2026-12-15): no build is thrown away. A stage his send-back moves only as following keeps its round while it
-  // works: its result is read, its gate is read, and the round it opens next follows. Only his words naming it to be made
+  // works: its result is read, it lands, and the round it opens next follows. Only his words naming it to be made
   // again set its result aside.
   it("a following stage caught running keeps its round, its result read, and follows after; one he names again is set aside", () => {
     const s = readState(dir);
@@ -148,13 +148,13 @@ describe("which stages go round, and how", () => {
 
   // Regression (the sixth game, 2026-12-15): the probes' step back to the mechanic marked the slice's build in progress
   // "its result will not be read". A runner's step back leaves a stage it catches at work to finish and be read.
-  it("a runner's step back leaves a stage it catches at its gate to be read, and it follows after", () => {
+  it("a runner's step back leaves a stage it catches at its end to land, and it follows after", () => {
     const s = readState(dir);
     Object.assign(s.stages["T7"]!, { status: "gating" });
     const t = new Tx(LATER);
     expect(stepBack(s, t, "T5", "T3", "a fork the mechanic must close", "step-back", "verdicts/T5.json")).toBe(true);
     expect(t.rows.filter((r) => r.key.startsWith("orphan|"))).toEqual([]);
-    expect(t.rows.find((r) => r.key.startsWith("follow|T7|r7"))!["what"]).toMatch(/^it was gating: its result is read when it returns and its gate is read/);
+    expect(t.rows.find((r) => r.key.startsWith("follow|T7|r7"))!["what"]).toMatch(/^it was gating: its result is read when it returns and lands/);
     expect(s.stages["T7"]).toMatchObject({ status: "gating", round: 7 });
     expect([s.stages["T5"]!.status, s.stages["T5"]!.role]).toEqual(["pending", "following"]);
   });

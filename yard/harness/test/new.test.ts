@@ -250,7 +250,7 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(existsSync(join(t.repo, "yard", "runs", "lighthouse", "results", "T0"))).toBe(false);
   });
 
-  it("gives the new game's briefs its theme, its folder, the scaffold's mark, and gates the session judges", async () => {
+  it("gives the new game's briefs its theme, its folder, the scaffold's mark, and what the session reads where no check is registered", async () => {
     const t = toyRepo();
     expect(await newGame(options(t))).toBe(0);
     const index = await briefIndex(t.harness);
@@ -263,7 +263,7 @@ describe.skipIf(!LFS)("yard new", () => {
       expect(text, stage).toContain("Its folder is `yard/games/lighthouse/`");
       expect(text, stage).toContain("is still the scaffold's stand-in");
       expect(text, stage).toContain("The game's brief, `yard/games/lighthouse/brief.md`, and its documents in `docs/yard/lighthouse/`.");
-      expect(text, stage).toMatch(/No check is registered for this stage yet, so the session judges its gate by hand/);
+      expect(text, stage).toMatch(/No check is registered for this stage, so the session reads its result, once it has landed, against/);
       expect(text, stage).not.toMatch(/fails until one is/);
       expect(text, stage).not.toMatch(/noir|Four Dollars|four-dollars/i);
       expect(numbersIn(text), stage).toEqual([]);

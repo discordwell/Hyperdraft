@@ -8,7 +8,7 @@
   },
   "restartJob": false,
   "proved": [],
-  "game": "only-skating",
+  "game": "third-game",
   "theme": "In the grim darkness of the far future there is only Skating: the Imperial Guard wants your booty, the Orks want to eat you, Trazyn wants you off his lawn, and you can choose the power of Chaos, which...",
   "stops": [
    1,
@@ -55,7 +55,7 @@
  },
  "state": {
   "version": 1,
-  "game": "only-skating",
+  "game": "third-game",
   "stages": {
    "T0": {
     "status": "done",
@@ -629,7 +629,7 @@
       "check": "content.pool-seen-census",
       "cls": "advisory",
       "round": 4,
-      "what": "# What a run shows of its pool: only-skating\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy;...",
+      "what": "# What a run shows of its pool: third-game\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy;...",
       "to": "F3",
       "note": "LN397"
      },
@@ -637,7 +637,7 @@
       "check": "players.growth-use",
       "cls": "advisory",
       "round": 4,
-      "what": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)",
+      "what": "untrusted: no reading at runs/third-game/lab/growth-use.json: pnpm sim:growth --game third-game --hard --out runs/third-game/lab/growth-use.json (with the measuring player's flags)",
       "to": "A6",
       "note": "LN398"
      },

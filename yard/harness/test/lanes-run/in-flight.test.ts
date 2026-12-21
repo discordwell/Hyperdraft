@@ -55,7 +55,7 @@ const merges = (run: DryRun) => run.journal().filter((r) => r.event === "merge")
 
 describe("the third game, its probes at a gate for their measures and its slice sent to a seventh round", () => {
   it("lands both rounds, stops the old measures' job, reaches the first stop, and does nothing more run twice", async () => {
-    const run = standing("only-skating", [["T5", 9], ["T7", 6]]);
+    const run = standing("third-game", [["T5", 9], ["T7", 6]]);
     const before = run.state();
     expect([before.stages["T5"]!.status, before.stages["T5"]!.round, before.stages["T7"]!.status, before.stages["T7"]!.round, before.stages["T7"]!.role]).toEqual(["gating", 9, "ready", 7, "premise"]);
     // The old gate's job, still measuring in the lane.
@@ -84,7 +84,7 @@ describe("the third game, its probes at a gate for their measures and its slice 
 
 describe("the fourth game, its rules stage sent to a fourth round by a type error in the wiki", () => {
   it("takes the unlaunched round back, lands the third, and goes on to the stages after it", async () => {
-    const run = standing("last-train", [["A1", 3]]);
+    const run = standing("fourth-game", [["A1", 3]]);
     expect(run.state().stages["A1"]).toMatchObject({ status: "ready", round: 4, role: "fix" });
     const out = await run.advance();
     expect(run.state().stages["A1"]).toMatchObject({ status: "done", round: 3 });
@@ -103,7 +103,7 @@ describe("a run from before the rule", () => {
   };
 
   it("keeps a round at work, and one a send-back, a step back or a landing opened", () => {
-    const f = fixture("last-train");
+    const f = fixture("fourth-game");
     const as = (over: Partial<RunState["stages"][string]>): RunState => {
       const s = structuredClone(f.state);
       Object.assign(s.stages["A1"]!, over);
@@ -124,7 +124,7 @@ describe("a run from before the rule", () => {
   });
 
   it("lifts a halt for one stage's gate, and no other; taken once, it is never taken again", () => {
-    const f = fixture("last-train");
+    const f = fixture("fourth-game");
     const halted = (reason: string): RunState => ({ ...structuredClone(f.state), halt: { reason, stage: "A1", round: 3, message: "x", at: AT } }) as unknown as RunState;
     const red = halted("gate-red");
     Object.assign(red.stages["A1"]!, { status: "failed", round: 3, role: "fix" });

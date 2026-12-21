@@ -8,7 +8,7 @@
   },
   "restartJob": false,
   "proved": [],
-  "game": "last-train",
+  "game": "fourth-game",
   "theme": "You are a cow who died in a slaughterhouse and went to Cow Hell, then stole a train, and now you are escaping Cow Hell on it, with a lot of cow puns; your deck is a train: every card can be played nor...",
   "stops": [
    1,
@@ -55,7 +55,7 @@
  },
  "state": {
   "version": 1,
-  "game": "last-train",
+  "game": "fourth-game",
   "stages": {
    "T0": {
     "status": "done",
@@ -478,7 +478,7 @@
       "check": "content.pool-seen-census",
       "cls": "advisory",
       "round": 3,
-      "what": "# What a run shows of its pool: last-train\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; c...",
+      "what": "# What a run shows of its pool: fourth-game\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; c...",
       "to": "F3",
       "note": "LN413"
      },
@@ -486,7 +486,7 @@
       "check": "players.growth-use",
       "cls": "advisory",
       "round": 3,
-      "what": "untrusted: no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags)",
+      "what": "untrusted: no reading at runs/fourth-game/lab/growth-use.json: pnpm sim:growth --game fourth-game --hard --out runs/fourth-game/lab/growth-use.json (with the measuring player's flags)",
       "to": "A6",
       "note": "LN414"
      }
@@ -1924,7 +1924,7 @@
    "stage": "A1",
    "round": 3,
    "role": "fix",
-   "why": "the gate failed: run.client-suite (fail: the last-train client's typecheck and suite are red at the merged head where they are green with the trunk's rules (1 red of the stage's own, beside 42 the tru..."
+   "why": "the gate failed: run.client-suite (fail: the fourth-game client's typecheck and suite are red at the merged head where they are green with the trunk's rules (1 red of the stage's own, beside 42 the tru..."
   },
   {
    "at": "2026-12-21T15:44:30.867Z",
