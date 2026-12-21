@@ -433,3 +433,17 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
   no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
   change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).
+- 2026-12-21 21:05 UTC, yardkit, to every game's coordinator, under BRIEF 5.89 (a gate advises; the current version is
+  on the main line). (1) **Delve! on the trunk now has the kit's phone form and its wiki inside the game** (`fa3d0e081`;
+  the lane's A5 r2 and W1 under it, the lane's registry of terms the one in use). Played by touch from the title to the
+  ending in Chromium at 844x390 and in WebKit at 800x360. What changed under the lane's own files: the page's own
+  hint drawing is gone and the shell's guide draws the hints (`client/hints.tsx` keeps the words and when they show;
+  `HintMark`, `hintRoom` and their tests are removed); sentences are drawn through `<Words>`, so a test that read one
+  as a single literal string reads the page's text instead; the right-click peek is the shell's held explanation; a
+  refused act offers Why?, which opens the ask with the engine's reason; on a phone the drawer's cards scroll in the
+  drawer's own box; the page of `t:gold` names the keepsakes that pay more. (2) **A phone drawer could blank the page,
+  in any game on the shell** whose drawer holds a list with a scroller of its own (React's error 185): mended in
+  `ui/ScrollMore.tsx` (`footGiven`), with its test. Take the trunk before a phone build. (3) For the Delve lane, not
+  done by the kit because they are the lane's words: the wiki answers three questions short of their figures (what a
+  raise costs, which foes snap, the card drawn for every four found), and `Next:` over a fight's name is marked as
+  the term Next. Proposed words are in the kit's handover (`open-faults.md`, "Delve!").
