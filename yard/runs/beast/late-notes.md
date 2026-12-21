@@ -1422,3 +1422,26 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For LN704 read the rule against what the cage does today on a breakout and write in your report, in a player's words, what changes for the player; the Grey Man of LN701 takes the Counting Man's place and its size as it stands (LN432), with the weaker field added; and for LN703 each famous SCP keeps what it is known for as its rule in the fight, SCP-173 early and SCP-682 late.
 - placed: A4
+
+## LN717
+
+- at: 2026-12-21T02:51:56.923Z
+- by: owner
+- rule: A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking.
+- quote: also if an enemy breaks out then they only destroy at most the # of bars that their attack would do. / I want to make the partial contain be *occasionally* strategic.
+- mark: instruction, kept
+- placed: T3
+
+## LN718
+
+- at: 2026-12-21T02:51:59.373Z
+- by: maintainer
+- rule: For LN717 read on Hard with the strongest player how often a partial contain (some bars up, the lock not finished) is the best play, and report it: if it is never chosen, or always beats finishing the lock or blocking, the numbers are wrong; and the preview must equal the fight, showing the bars that will break and the damage that will land before the player chooses.
+- placed: A6
+
+## LN719
+
+- at: 2026-12-21T02:52:01.083Z
+- by: maintainer
+- rule: For LN704 and LN717 together: a thing breaking out breaks at most as many bars as its attack, bars beyond that stay up, and only the part of its attack the broken bars did not take reaches the player; the preview shows the bars that will break and the damage that will land, and equals the fight.
+- placed: A4

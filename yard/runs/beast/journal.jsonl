@@ -2201,3 +2201,7 @@
 {"at":"2026-12-21T02:51:15.682Z","key":"note|LN714","event":"note","row":"LN714","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
 {"at":"2026-12-21T02:51:17.350Z","key":"note|LN715","event":"note","row":"LN715","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
 {"at":"2026-12-21T02:51:19.029Z","key":"note|LN716","event":"note","row":"LN716","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-21T02:51:56.923Z","key":"note|LN717","event":"note","row":"LN717","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-21T02:51:56.923Z","key":"intake|2026-12-21T02:51:56.923Z","event":"note","what":"intake","rows":["LN717"],"fixes":[]}
+{"at":"2026-12-21T02:51:59.373Z","key":"note|LN718","event":"note","row":"LN718","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-21T02:52:01.083Z","key":"note|LN719","event":"note","row":"LN719","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
