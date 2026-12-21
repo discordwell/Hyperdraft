@@ -3,17 +3,16 @@
 // a batch the volume could not hold would have started its agents first. Now `advance` reads the disk at the art plan's
 // own count before it prints the batch's launch line, and halts with the figure when the volume does not hold it.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { artDiskAtLaunch } from "../cmd/advance.ts";
 import { artDiskNow } from "../run/art-disk.ts";
 import { DEFAULT_PLAN } from "../run/bill.ts";
 import { GiB, testVolume } from "../run/disk.ts";
 import { Tx, initState, type RunConfig } from "../run/state.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-art-disk-"));
+const root = testDir("yard-art-disk-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const disk = { total: 4 * GiB, floor: 5 * GiB, items: [] };

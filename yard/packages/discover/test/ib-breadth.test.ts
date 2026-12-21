@@ -8,14 +8,14 @@
 // - a start stopped part way and a new start spend one budget, not two;
 // - a sample in which a card changed no run does not settle it.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { seedsOf } from "@yard/sim";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { MeasureBudget, emptyAgg, judgeCensus, measureCensus, packStamped, settleEst, settledAt, unpackStamped } from "../src/index.ts";
 import type { BudgetRead, CensusChunk, CensusJob, CensusMeasured, CensusRun, Pool, Sampled } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const LINE = 0.1;
 const FULL = 80;
@@ -62,7 +62,7 @@ class PlantPool {
 const players = [{ name: "p", what: "a planted player", spec: { bot: "greedy" as const } }];
 const CARDS = ["dud", "strong", "line"];
 const ref = { module: "test:ib-plants", export: "game" };
-const root = mkdtempSync(join(tmpdir(), "yard-ib-"));
+const root = testDir("yard-ib-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 /** The census of the planted arms on `pool`, with `budget` thread-seconds (null: none); every result each pass wrote. */

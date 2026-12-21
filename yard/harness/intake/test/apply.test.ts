@@ -2,8 +2,7 @@
 // one word changes a reading. And N5's edits to other units' files, run from a mirror of the harness with them
 // applied: a brief carries only its stage's rows, `yard note apply` reaches intake, a game's row may wait on a stage.
 
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { appendLateNote, readLateNotes } from "../../brief/late-notes.ts";
@@ -19,6 +18,7 @@ import { CAREFUL, FIXTURES } from "../fixtures.ts";
 import { EDITS, applyEdits, carriesEdits, mirrorHarness, withoutEdits } from "../integrate.ts";
 import { intake } from "../intake.ts";
 import { recordedJudge } from "../judge.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const HARNESS = join(import.meta.dirname, "..", "..");
 const YARD = join(HARNESS, "..");
@@ -30,7 +30,7 @@ const TOP = Math.max(0, ...REAL.map((r) => Number(/^LN(\d+)$/.exec(r.id)?.[1] ??
 const LN = (k: number): string => `LN${TOP + k}`;
 
 const made: FixtureRun[] = [];
-const scratch = mkdtempSync(join(tmpdir(), "yard-n5-apply-"));
+const scratch = testDir("yard-n5-apply-");
 afterEach(() => made.splice(0).forEach((f) => f.remove()));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 

@@ -2,8 +2,7 @@
 // facts; the example style's miner and prowler built clean and passing; each built plant caught by the registered check;
 // a painted style's finals passed with nothing read.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Plant, Verdict } from "../../../harness/checks/types.ts";
@@ -16,8 +15,9 @@ import { artCheck, defaultParts } from "./check.ts";
 import { REPO } from "./game.ts";
 import type { BuiltFacts } from "./rules.ts";
 import { POSE_LINE, built } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-built-check-"));
+const scratch = testDir("yard-built-check-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const facts = (over: Partial<BuiltFacts> = {}): BuiltFacts => ({

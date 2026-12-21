@@ -4,8 +4,7 @@
 // before the last fight is all rests, so every route meets it whole, fails (its choices do not matter); the plant, two
 // arms the same, fails; a missing, stale or short result fails; a run on the lead board asks nothing.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -17,8 +16,9 @@ import idle from "../plants/content/route-idle.plant.ts";
 import { LIMITS } from "../targets.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { game as stubMap } from "../../games/stub-map/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-route-gain-"));
+const root = testDir("yard-route-gain-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctxIn = (runs: string): Ctx => ({ gameId: "stub-map", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null, runs });

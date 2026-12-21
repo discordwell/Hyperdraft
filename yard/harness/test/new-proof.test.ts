@@ -2,13 +2,13 @@
 // failed on two steps that passed alone. It now runs the loop with `--rerun-failed-alone` (loops/steps.ts
 // rerunFailures), and its evidence says the load it began at and each step that passed only alone. A stand-in loop here.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { proveLoopAlone } from "../cmd/new.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-hw-proof-"));
+const root = testDir("yard-hw-proof-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function loop(name: string, body: string): string[] {

@@ -5,8 +5,7 @@
 // work than a chunk played whole, so it is no fellow of one; and a fence over chunks that short measures the machine's
 // scheduling, so no chunk is named stuck before a minute nor stopped before ten.
 
-import { readFileSync, rmSync, writeFileSync, mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,8 +14,9 @@ import type { Progress } from "@yard/sim";
 import { ProgressFile, STOP_LEAST_S, STUCK_LEAST_S, UNFENCED_S, parseFlags } from "@yard/sim";
 import type { CensusJob, Gauntlet, Pilot } from "../src/index.ts";
 import { DiskCache, Lab, Pool, startOf } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-fence-cache-"));
+const dir = testDir("yard-fence-cache-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A progress file on a clock the test moves. */

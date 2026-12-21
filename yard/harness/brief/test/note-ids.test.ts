@@ -3,16 +3,16 @@
 // copied the live ledger met a real id and refused a stage's end. A new note is one past every game's notes and the
 // ledger; the ids numbered within a game before keep their meaning; `yard ledger check` fails a clash past them.
 
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as ledger } from "../../cmd/ledger.ts";
 import { main as note } from "../../cmd/note.ts";
 import { initRun } from "../../run/state.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 import { PER_GAME_UNTIL, appendLateNote, keptClashes, nextId, noteIdClashes } from "../late-notes.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-note-ids-"));
+const scratch = testDir("yard-note-ids-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const AT = "2026-12-11T01:00:00.000Z";
 const HARNESS = join(import.meta.dirname, "..", "..");
