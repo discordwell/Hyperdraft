@@ -5,7 +5,7 @@ Play now: `pnpm yard play --game delve` serves the copy kept before the owner se
 Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at A4: content.counts-explained: 1 out, carried to A6; content.core-share: 0.02 out, carried to A6; content.boss-threatens: no change may be made from its reading, carried to F3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 137.2 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
+Bill: 139 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 255 rows; 224 taken, 31 placed, 0 open, 0 red.
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | running | 1 | first | 1.7 h |  |  | - Seen in markup so far: the King's moves name his helpers' items ("the King's horn", "the bucket .. |
+| W1 | ready | 2 | look-fix |  |  |  | - Report written to run/results/W1/r1/p1/looker-screen.md (12 findings, one base line). No browser o |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -71,7 +71,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 - A4 carried story.seams (advisory, round 4) to A6 as late note LN688: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
 - A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN689: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
 
-## Open asks: 42 to the harness, 0 a stage must close, 19 with no stage named, 3 to the owner
+## Open asks: 42 to the harness, 0 a stage must close, 32 with no stage named, 3 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
@@ -142,3 +142,16 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A4-king-line-room (to graphics, about yard/games/delve/client/fight.tsx): The King's fight opens on his line with his rank of two Hall Miners standing in front of him (A4, content/act3/foes.ts KING.ra
 - A4-edge-mark (to graphics, about yard/games/delve/style/packet-voxel.md): LN449 drops the word worked from block world: no edge carries a mark any more, and the edge glyph is titled "Edge" (games/delv
 - W1-case-plate (to gameplay, about yard/games/delve/client/art.tsx): Every fight's content names its picture as bg/case/<fight id> (content/act1/index.ts), and the client's art table draws none for tho
+- W1-fold-count (to gameplay, about yard/games/delve/mechanics/course/index.ts): Rules 9 and 10 (the course module's rule text, shown on the wiki's rules page, in the manual and in tooltips) say the Fol
+- W1-rule-words (to gameplay, about yard/games/delve/bible/rules.json): Rule text a newcomer cannot read (WORDS.md rules 3, 4 and 7; LN34; W1 r1 p1 looker-rules F13, F17): rule 9 opens 'Each scaler coun
+- W1-reach-word (to gameplay, about yard/games/delve/bible/rules.json): LN450 (a rule term's root means one thing): Reach is the keyword 'a hit that reaches passes Wren's walls', and rules 5 and 30 use 
+- W1-drive-home-line (to gameplay, about yard/games/delve/mechanics/course/words.ts): Drive Home's words end 'You find Cairns among the rewards.' (words.ts unseenKind). It says where its partner is foun
+- W1-stone-names (to gameplay, about yard/games/delve/content/): A card and a foe are both named Standing Stone, so a sentence that names one links whichever the wiki finds first, and a reader cannot te
+- W1-king-mends (to gameplay, about yard/games/delve/content/act3/foes.ts): Each of the King's five moves carries 'and mends 20, unless you have the bucket the King's menders patch him with', so his pat
+- W1-play-title (to gameplay, about yard/packages/protocol/bin/play.ts): The text game's first line reads 'HYPERDRAFT YARD, delve-probe.': it prints game.content.name, the pack's id, where it should pri
+- W1-play-keepsake (to gameplay, about yard/packages/protocol/): In the text game a keepsake gained prints only its name ('Keepsake: Loud Hammer.') and its effect later prints with no name ('The dark he
+- W1-play-chassis-lines (to gameplay, about yard/packages/protocol/): Two chassis lines of the text game a newcomer cannot place (W1 r1 p1 looker-first-timer F15; WORDS.md rule 3): the trader's screen i
+- W1-hidden-intent (to gameplay, about yard/packages/protocol/): In the text game a foe whose intent is hidden has its next move named: Under the Floor, turn 2, Digger 2 reads 'intent hidden' while its 
+- W1-card-face (to graphics, about yard/games/delve/client/index.tsx): 44 cards have no picture in the game: their face draws their window glyph (table.tsx windowGlyph, look.cardArt null). The wiki drew
+- W1-keepsake-looks (to graphics, about yard/games/delve/client/skin/keepsakes.ts): The 48 keepsakes are drawn with 12 pictures, up to 7 keepsakes to a picture (Felt Boots, Keld's File and Pick Strap sh
+- W1-people-drawn (to graphics, about yard/games/delve/client/art.tsx): The wiki's People page now shows Marl, Tansy and Keld by their busts (bust/surveyor, bust/trader, bust/smith) and the tinker by hi

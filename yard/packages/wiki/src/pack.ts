@@ -14,7 +14,7 @@ import type { GameArt } from "./art.ts";
 import type { WikiGame } from "./build.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
 import { asCited, onMap } from "./cases.ts";
-import type { AnyExample, ExampleWords } from "./examples.ts";
+import type { AnyExample, ExampleStyle, ExampleWords } from "./examples.ts";
 import type { Source } from "./game.ts";
 import { slugOf } from "./glossary.ts";
 import type { ChipPart, MechChips } from "./intents.ts";
@@ -50,6 +50,8 @@ export type PackWikiData = {
   readonly examples?: readonly AnyExample[];
   /** Its sentences for its modules' checks in those examples; a check it leaves unsaid is still checked. */
   readonly exampleWords?: ExampleWords;
+  /** How its examples name what they show: its sentences for its module's acts, things as the screens name them (examples.ts). */
+  readonly exampleStyle?: ExampleStyle;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -202,6 +204,7 @@ export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
     ...(t.forms === undefined ? {} : { forms: t.forms }),
     rules: t.rules.flatMap((id) => (n.has(id) ? [n.get(id)!] : [])),
     ...(t.glyph === undefined ? {} : { glyph: t.glyph }),
+    ...(t.canonical === undefined ? {} : { canonical: t.canonical }),
   }));
 }
 
@@ -235,6 +238,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])) }) },
     examples: data.examples ?? [],
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
+    ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
   };
 }
 
