@@ -9,6 +9,7 @@ import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts"
 import type { CardView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { STARSTRUCK_BPS } from "../content/statuses.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -28,6 +29,7 @@ import { DRESS } from "./dress.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { guardPressRelease } from "./release.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
@@ -36,6 +38,8 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { cardFace, tutorial, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -172,7 +176,12 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
-  words,
+  // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
+  words: { ...words, terms },
+  // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
+  // fight's guide (wiki.tsx).
+  wiki: { cardFace, why },
+  tutorial,
   engine,
   skin: skins,
   art,
@@ -191,6 +200,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
+  // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
+  forms: ["desk", "phone"],
 };
 
 /**
@@ -199,5 +210,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+
+// A finger's press that opens a thing's words presses nothing as it lifts, wherever its click lands (release.ts).
+if (typeof window !== "undefined") guardPressRelease(window, () => tips.get());
 
 export default defineGame<Shape>(clientWith(DRESS));

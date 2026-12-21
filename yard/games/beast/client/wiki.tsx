@@ -1,0 +1,127 @@
+// What the beast gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `TutorialStep`; the YARD kit's
+// design 2.2): its cards' faces as its own pages draw them (`cardFace`, and each card's upgraded faces, `upgradesOf`),
+// the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
+
+import type { CardDef, CardFaceView, CardId, Observation } from "../../../packages/core/src/index.ts";
+import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
+import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import { game } from "../content/index.ts";
+import { terms } from "../wiki/terms.ts";
+import type { Model, Shape } from "./shape.tsx";
+import { TAKES_THING } from "./shape.tsx";
+import { encounterOf, faceOf, presentedHand } from "./table.tsx";
+
+/** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
+function faceAt(def: CardDef, tier: number): CardFaceView {
+  const face = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
+  const text = cardTextAt({ game, combat: null }, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: face?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
+}
+
+const defOf = (id: string): CardDef | undefined => (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[id as CardId];
+
+/** A card's face by its id, as an offer draws it (its Loud in the cost slot, its picture): the wiki's page `c:<id>`. */
+export function cardFace(id: string): CardFace | null {
+  const def = defOf(id);
+  if (def === undefined) return null;
+  return faceOf(faceAt(def, 0), 0, null as Pick<Observation, "run"> | null);
+}
+
+/**
+ * The card each upgrade makes of a card, from the pack (the owner, LN528, 2026-12-19: "right clicking on a card
+ * selection should show upgrades"): the faces of every tier above the one given, up to the game's top. `upgraded` is
+ * the tier the card stands at (true: 1). None for a card already at the top, or Junk.
+ */
+export function upgradesOf(cardId: string, upgraded: boolean | number): CardFace[] {
+  const def = defOf(cardId);
+  if (def === undefined || def.type === "junk") return [];
+  const from = typeof upgraded === "number" ? upgraded : upgraded ? 1 : 0;
+  const out: CardFace[] = [];
+  for (let tier = from + 1; tier <= topTier(game); tier++) out.push(faceOf(faceAt(def, tier), 0, null));
+  return out;
+}
+
+/**
+ * A card's upgrades by the shell's hook as kit/shell-things names it (`GameClient.upgradesOf(face, model)`; its
+ * "Added" contract), for the merge of that unit into this branch: `upgradesOf: (face) => upgradesFor(face)` in
+ * index.tsx. The card is the face's pack id (`id`, on every face the beast draws: table.tsx `faceOf`), else its name
+ * with a trailing "+" dropped; its tier the face's `tier`, else 1 for a face marked upgraded. Null for a face the pack
+ * does not hold: the shell then shows nothing.
+ */
+export function upgradesFor(face: CardFace): readonly CardFace[] | null {
+  const f = face as CardFace & { readonly id?: string; readonly tier?: number };
+  const name = face.title.replace(/\+$/, "");
+  const def = f.id !== undefined ? defOf(f.id) : Object.values(game.content.cards as Readonly<Record<string, CardDef>>).find((d) => d.name === name);
+  return def === undefined ? null : upgradesOf(def.id, f.tier ?? face.upgraded);
+}
+
+/** The fight as a refused action's Why sends it: the hand's cards, and each thing by name, loose or in the cage. */
+export function why(m: Model): WhyState | null {
+  const enc = encounterOf(m.obs);
+  if (enc === null) return null;
+  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? h.name : `${h.name} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
+  const things = enc.enemies.map((e) => ({ name: e.name, fright: e.maxHp - e.hp, nerve: e.maxHp }));
+  return { hand, table: { things } };
+}
+
+/** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
+const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
+
+/**
+ * The first fight's guide (the YARD kit's design 2.2): two steps, each done by the player's own act, never a Next.
+ * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
+ */
+export const tutorial: readonly TutorialStep<Shape>[] = [
+  {
+    id: "frighten",
+    says: (s) => by(s, { touch: "Tap a card, then tap a thing to frighten it.", mouse: "Click a card, then click a thing to frighten it.", keys: "Pick a card, then a thing to frighten it." }),
+    // A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
+    // opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand
+    // with no such card shows no ring, and its first play ends the step.
+    at: `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`,
+    done: (s) => s.step?.action.t === "play",
+  },
+  {
+    id: "door",
+    says: (s) => by(s, { touch: "Frighten one into the cage, then tap the disc to end your turn.", mouse: "Frighten one into the cage, then click the disc to end your turn.", keys: "Frighten one into the cage, then end your turn." }),
+    at: '[data-control="end-turn"]',
+    done: (s) => s.step?.action.t === "endTurn",
+  },
+];
+
+/** The act whose foes the wiki keeps to itself (packages/wiki/src/ask.ts `hiddenAct`): the last of several. */
+const HIDDEN_ACT = game.content.acts.length > 1 ? Math.max(...game.content.acts.map((a) => a.act)) : 0;
+
+/**
+ * A thing's wiki page by its enemy id (`e:<id>`, what wiki/ask.json holds), or null where the wiki holds none: an id the
+ * pack lacks, or a thing first met in the act the wiki keeps to itself (ask.ts `spoilerFoe`), whose page is left out.
+ */
+export function foePage(enemy: string): string | null {
+  const def = (game.content.enemies as Readonly<Record<string, { readonly acts: readonly number[] } | undefined>>)[enemy];
+  if (def === undefined) return null;
+  return def.acts.length > 0 && Math.min(...def.acts) === HIDDEN_ACT ? null : `e:${enemy}`;
+}
+
+/** A trophy's wiki page by its id (`r:<id>`, what wiki/ask.json holds for every trophy of the pack), or null for an id the pack lacks. */
+export function trophyPage(relic: string): string | null {
+  return relic in game.content.relics ? `r:${relic}` : null;
+}
+
+/** The attribute that names a thing's wiki page on its anchor (`data-thing`, kit/shell-things' contract), or none. */
+export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
+
+/** The words that open a thing's wiki page from its popout (the shell's term popouts say the same). */
+export const PAGE_MORE = "More";
+
+const COMPILED = compileTerms(terms);
+
+/**
+ * The wiki page of one of the game's own things by the words its tooltip opens with (LN496, the owner 2026-12-19:
+ * "hovering over something should bring up a tooltip and clicking should bring up the wiki"): the first term its title
+ * says ("Bars 4" is `t:bar`), or null where it says none. Drawn as `data-thing` (shell-things' contract).
+ */
+export function thingPage(title: string): string | null {
+  const hit = findTerms(COMPILED, title)[0];
+  return hit === undefined ? null : `t:${hit.term.id}`;
+}
