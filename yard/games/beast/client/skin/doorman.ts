@@ -5,7 +5,7 @@ import { coat, ink, pool, sides, white } from './kit.ts';
 const { PI, sin, cos } = Math;
 const red = coat(0xbf173b, .09, .13), wine = 0x690f32, jet = 0x17152b;
 const brass = coat(0xffb837, .48, .23), gold = coat(0xffdb60, .37, .42);
-const light = coat(0x77faff, .12, .85), porcelain = 0xffdec1, hair = 0xee4526;
+const light = coat(0x77faff, .12, .85), porcelain = coat(0xffe6d3, .06, .19), hair = 0xee4526;
 
 function turn(profile: [number, number][], count = 20) {
   return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), count);
@@ -37,26 +37,38 @@ function lock(part: Piece, color: number, x: number, y: number, z: number, r: nu
 
 function face(kit: Kit, head: Piece) {
   const copper = 0xaf2630;
-  head.ball(copper, 0, 4, -3, 16.4, 14, 12);
-  head.shape(porcelain, turn([[0, -14.6], [5, -13.7], [10, -10], [14.5, -4], [15.4, 1],
-    [15, 7], [12, 12], [0, 15]], 28).scale(1, 1, .84), 0, 0, 0);
-  const eyes = kit.joint(head, 0, 2, 11.4);
+  head.ball(copper, 0, 5, -3, 15.4, 13, 12);
+  head.shape(porcelain, turn([[0, -15], [4, -14.6], [7.3, -12.6], [12.2, -7.6], [14.2, -.8],
+    [14.5, 5], [13.2, 10], [9, 13], [0, 15]], 32).scale(1, 1, .88), 0, 0, 0);
+  const eyes = kit.joint(head, 0, 2.1, 0);
   for (const side of sides) {
-    head.ball(porcelain, 15 * side, -1, 0, 3.3, 4, 3);
-    head.ball(0xe78770, 16 * side, -1, 2.3, 1.6, 2.2, .8);
-    head.ball(hair, 13.7 * side, 7, 3, 3.6, 7, 5, side * .2);
-    head.tuft(copper, 13 * side, 3, 4, 2.5, 10, PI - side * .23);
-    head.ball(jet, 6 * side, 2, 11, 4.4, 5.1, 2.5, -.15 * side);
-    lock(eyes, light, 6 * side, .6, 1.95, 2.35);
-    taper(head, copper, [1.5 * side, 7, 12, .45], [5 * side, 8.4, 11.9, 1.35], [9 * side, 8, 9.5, .8], [11 * side, 7, 8, .1]);
-    for (const [x, y, z] of [[10, -2, 10], [11.5, -1, 8.8], [12, -3, 8]] as const) head.ball(copper, x * side, y, z, .54);
-    taper(head, white, [0, -4.2, 13, 1.8], [4 * side, -4.8, 13, 2.6], [10 * side, -5, 11.5, 1.6],
-      [14 * side, -2.3, 11, .9], [14 * side, .5, 11, .04]);
+    head.ball(porcelain, 14.2 * side, -.6, 0, 2.9, 3.8, 2.5);
+    head.ball(0xe78770, 15 * side, -.6, 1.9, 1.4, 2.2, .8);
+    taper(head, copper, [8 * side, 12, 4, 4], [12.6 * side, 8.5, 5, 3.5],
+      [13.2 * side, 4, 4, 2.6], [13.4 * side, -.5, 3.7, .06]);
+    taper(head, hair, [7 * side, 12, 5, 3.1], [11.4 * side, 10, 7, 3.2],
+      [14 * side, 6.3, 5, 2.3], [15 * side, 4.4, 1, .75], [14 * side, 4, -2, .07]);
+    for (const outline of [true, false]) {
+      const lens = new THREE.SphereGeometry(1, 20, 10), points = lens.getAttribute('position');
+      for (let i = 0; i < points.count; i++) {
+        const x = points.getX(i), y = points.getY(i);
+        points.setY(i, y * (1 - .36 * x * x) + .14 * x * side);
+      }
+      lens.computeVertexNormals();
+      lens.scale(outline ? 4.55 : 3.77, outline ? 3.12 : 2.25, outline ? 1.17 : 1.04).rotateY(.4 * side);
+      eyes.shape(outline ? jet : light, lens, (outline ? 6 : 6.15) * side, outline ? 0 : -.14, outline ? 11.37 : 11.82);
+    }
+    taper(head, copper, [1.9 * side, 6.65, 12.45, .35], [5.4 * side, 7.55, 11.8, 1.04],
+      [8.9 * side, 7.4, 9.8, .7], [11 * side, 6.5, 8, .06]);
+    for (const [x, y, z] of [[7, -2, 10.6], [9.3, -1.56, 9.2], [8.6, -3.45, 9.1]] as const) head.ball(copper, x * side, y, z, .64);
   }
-  taper(head, jet, [-9, -5.8, 9, .18], [-5, -8.1, 9.35, .65], [0, -9.6, 9.13, .97], [5, -8.4, 9.28, .74], [10, -5.6, 9, .1]);
-  head.ball(0xffa282, 0, -2, 13.5, 2.55, 2.7, 3);
-  taper(head, hair, [8, 12, 1, 4], [3, 13, 8, 3.4], [-6, 14, 9, 3.8], [-10, 11, 10, 2.9],
-    [-7, 9.7, 12, 2], [-5, 12, 12, 1.2], [-7, 12, 12, .05]);
+  taper(head, jet, [-10.45, -4, 7.3, .08], [-10, -5.05, 7.4, .48], [-8, -6.6, 8.66, .5],
+    [-4.5, -7.7, 10.15, .52], [0, -8, 10.64, .55], [4.5, -7.7, 10.15, .52],
+    [8, -6.6, 8.66, .5], [10, -5.05, 7.4, .48], [10.45, -4, 7.3, .08]);
+  head.shape(0xffc6ac, turn([[0, -4.3], [1.3, -4.05], [1.78, -3.4], [1.52, -2.6], [.93, -.8], [.55, 2], [0, 3]], 16)
+    .scale(1, 1, 1.28).rotateX(-.31), 0, 0, 12);
+  taper(head, hair, [8, 12, 1, 4], [3, 13, 8, 3.4], [-5, 14.5, 9, 3.6], [-9.7, 12.4, 11, 2.8],
+    [-9.1, 9.6, 12, 2.12], [-6.2, 9.55, 13, 1.54], [-5.6, 11.85, 13, 1.15], [-7.1, 12.5, 13, .16]);
   const cap = kit.joint(head, 3, 15);
   cap.shape(red, turn([[0, -1], [9.8, -1], [10.8, 5.8], [10.5, 7], [9, 7.6], [0, 8]]), 0, 0, 0);
   cap.shape(wine, new THREE.CylinderGeometry(10.55, 10, 2.7, 20), 0, 1, 0);
@@ -83,36 +95,38 @@ function key(part: Piece, x: number, y: number, z: number, tilt: number, size = 
 function uniform(kit: Kit, suit: Piece) {
   const { body, joint, move } = kit;
   for (const side of sides) {
-    const leg = joint(body, side * 6.85);
-    leg.rotation.y = side * .38 - .21;
-    leg.shape(jet, turn([[0, 5], [5.3, 5], [5.4, 9], [4.2, 21], [4.9, 35], [5.4, 41], [0, 45]]), 0, 0, 0);
-    leg.cord(brass, .72, [3.9 * side, 8, 3.5], [3 * side, 21, 2.8], [3.5 * side, 36, 3.4]);
+    const leg = joint(body, side * 7);
+    leg.rotation.y = side * .47 - .18;
+    leg.shape(jet, turn([[0, 5], [5.3, 5], [5.4, 9], [4.05, 29], [4.4, 34], [5.25, 56], [5.6, 66], [0, 70]]), 0, 0, 0);
+    const seam = side < 0 ? -.38 : .82;
+    leg.cord(brass, .78, [5.35 * sin(seam), 8, 5.35 * cos(seam)], [4.12 * sin(seam), 29, 4.12 * cos(seam)],
+      [4.48 * sin(seam), 35, 4.48 * cos(seam)], [5.47 * sin(seam), 62, 5.47 * cos(seam)]);
     leg.shape(jet, turn([[0, 0], [5.4, 0], [6, 1], [6, 2], [5, 3], [0, 3.2]]).scale(1, 1, 1.83), 0, 0, 4);
-    leg.ball(ink, 0, 4.1, 6, 5.85, 3.9, 9.7);
+    leg.ball(ink, 0, 4.3, 6, 6.25, 4, 10);
     leg.ball(jet, 0, 6, 1, 5.2, 5, 6.5);
-    leg.cord(brass, .6, [-4.2, 6.9, 6], [0, 8.5, 7], [4.2, 6.9, 6]);
-    suit.tuft(wine, side * 9, -6, -5.5, 7, 32, PI + side * .37);
+    leg.cord(brass, .6, [-4.5, 7.1, 7], [0, 8.45, 7], [4.5, 7.1, 7]);
+    suit.tuft(wine, side * 10, -12, -5.5, 7, 49, PI + side * .28);
   }
-  suit.shape(red, turn([[0, -6], [14, -6], [14.8, -5], [11, 4], [11.5, 9],
-    [16.7, 18], [17.2, 21], [14, 24], [0, 26]], 28).scale(1, 1, .74), 0, 0, 0);
-  suit.shape(wine, turn([[0, -1], [13.05, -1], [11.54, 3.5], [0, 3.5]]).scale(1, 1, .79), 0, 0, 0);
-  suit.shape(brass, turn([[0, 23], [9.5, 23], [8, 25], [9.3, 29], [0, 29]]), 0, 0, 0);
-  suit.ring(gold, 0, 28.9, 0, 9, .77, PI / 2);
-  suit.ball(wine, 0, 28, 0, 6.5, 7, 6.5);
+  suit.shape(red, turn([[0, -8], [13.9, -8], [14, -7], [10.6, 3], [10.2, 8],
+    [12.3, 17], [17.5, 28], [17.7, 32], [14, 35], [0, 37]], 28).scale(1, 1, .74), 0, 0, 0);
+  suit.shape(wine, turn([[0, 0], [11.85, 0], [10.7, 5.5], [0, 5.5]]).scale(1, 1, .79), 0, 0, 0);
+  suit.shape(brass, turn([[0, 34], [9.5, 34], [8, 37], [9.3, 41], [0, 41]]), 0, 0, 0);
+  suit.ring(gold, 0, 40.9, 0, 9, .77, PI / 2);
+  suit.ball(wine, 0, 40, 0, 6.5, 7, 6.5);
   for (const side of sides) {
-    suit.ball(wine, side * 14, 20, 0, 6.4, 5.2, 6);
-    suit.ball(brass, side * 15, 22.5, 0, 7.4, 3.5, 7, -side * .21);
+    suit.ball(wine, side * 15, 31, 0, 6.4, 5.2, 6);
+    suit.ball(brass, side * 16, 33.5, 0, 7.6, 3.6, 7, -side * .21);
     for (let i = 0; i < 5; i++) {
-      suit.ball(brass, side * (15 + i * 1.45), 20.2 - i * .37, 6 - i * i * .23, 1.12, 2.5, 1);
+      suit.ball(brass, side * (16 + i * 1.45), 31.2 - i * .37, 6 - i * i * .23, 1.12, 2.5, 1);
     }
-    suit.cord(wine, .85, [side * 4, 3, 8], [side * 5, 11, 8.7], [side * 8, 20, 11], [side * 6, 24, 9]);
-    for (const [x, y, z] of [[4.6, 6.6, 7.9], [6, 13, 8.95], [7.6, 19.7, 11.1]] as const) {
-      suit.ball(brass, x * side, y, z, 2.2, 2.2, 1.6);
-      lock(suit, jet, x * side, y + .38, z + 1.56, .8);
+    suit.cord(wine, .92, [side * 3.5, 4, 7.2], [side * 5.5, 17, 8.35], [side * 8.4, 30, 11.6], [side * 7, 34, 9], [side * 5, 36, 4]);
+    for (const [x, y, z] of [[4, 9, 7.4], [5.8, 19, 9.1], [8.2, 29, 11.65]] as const) {
+      suit.ball(brass, x * side, y, z, 2.65, 2.65, 1.6);
+      lock(suit, jet, x * side, y + .5, z + 1.56, 1.02);
     }
   }
-  const keys = joint(suit, 12, 2, 9);
-  suit.ball(brass, 11.3, 2, 6.6, 1.9, 1.9, 3.1);
+  const keys = joint(suit, 11, 2, 8);
+  suit.ball(brass, 10.5, 2, 5, 2.1, 2.1, 4.2);
   keys.ring(gold, 0, -5, 0, 5.6, 1.1);
   for (let i = -1; i <= 1; i++) key(keys, 4.2 * i, -11 + 2.3 * i * i, 1, i * .38, 1.14 - .18 * i);
   move((t, a, h) => {
@@ -122,7 +136,7 @@ function uniform(kit: Kit, suit: Piece) {
 
 function doorway(kit: Kit) {
   const { body, joint } = kit;
-  const frame = joint(body, -48, 0, -10);
+  const frame = joint(body, -65, 0, -10);
   frame.box(ink, 0, 52, 0, 42, 104, 5);
   frame.box(light, 0, 51.6, 2.5, 35, 101, 1);
   frame.box(0x2678aa, 0, 51.6, 3, 31, 98, .5);
@@ -154,7 +168,7 @@ function doorway(kit: Kit) {
     frame.shape(brass, new THREE.CylinderGeometry(1.71, 1.71, 9, 12), -17.9, y, 7);
     for (const side of sides) frame.ball(gold, -17.9, y + side * 4.4, 7, 1.7);
   }
-  frame.scale.y = .97;
+  frame.scale.y = 1.31;
   frame.box(brass, 0, 1, 1, 44, 2, 9);
   const eye = joint(frame, -2.5, 71, 3.6);
   eye.ball(pool, 0, 0, 0, 12, 12, 1.4);
@@ -169,17 +183,19 @@ function doorway(kit: Kit) {
       leaf.box(0x331c40, 17, y, side * 2.7, 24.5, 36.5, 1);
       leaf.box(0x673451, 17, y, side * 3.1, 20, 32, 1);
     }
-    leaf.ball(brass, 17, 76, 3.6 * side, 10, 10, 1.2);
-    lock(leaf, jet, 17, 78, 5 * side, 4.6);
+    const seal = joint(leaf, 17, 76, 3.6 * side);
+    seal.scale.y = 1 / frame.scale.y;
+    seal.ball(brass, 0, 0, 0, 10, 10, 1.2);
+    lock(seal, jet, 0, 2, 1.4 * side, 4.6);
     leaf.box(brass, 17, 12, 4 * side, 18, 2, 1);
   }
   leaf.box(brass, 33.7, 51.5, 0, 1, 99, 4.2);
   leaf.box(brass, 29, 52, 2.5, 6, 17, 1.5);
   leaf.ball(gold, 29, 54, 6, 3.5);
   kit.move((t, a, h) => {
-    leaf.rotation.y = -.66 - 1.25 * a + .18 * h;
-    frame.position.x = -48 + a * 6;
-    eye.scale.y = .03 + .97 * a;
+    leaf.rotation.y = -.63 - 1.46 * a + .18 * h;
+    frame.position.x = -65 + a * 6;
+    eye.scale.y = (.03 + .97 * a) / frame.scale.y;
     eye.position.x = -2.1 - 1.3 * a;
   });
   return { frame, leaf };
@@ -190,62 +206,71 @@ function glove(part: Piece, side: number) {
   part.ball(white, 0, 1.7, 0, 5.3, 2, 4.8);
   part.ball(white, 0, 5, 0, 5.3, 5.6, 3.8);
   for (let i = -1; i <= 1; i++) {
-    const high = 15.7 - 2 * i * i;
-    part.cord(white, 1.73, [3.2 * i, 7.8, 0], [4.3 * i, 11, .2], [5.5 * i, high, 1.8]);
-    part.ball(white, i * 5.5, high, 1.8, 1.75);
+    const high = 20.6 - 2.5 * i * i;
+    taper(part, white, [3.2 * i, 7.8, 0, 1.92], [4.6 * i, 13, .2, 1.77], [6.5 * i, high, 2, 1.48]);
+    part.ball(white, i * 6.5, high, 2, 1.5);
   }
   part.ball(white, 5 * side, 6.5, 2, 2.25, 4.8, 2.3, -.88 * side);
   part.ball(white, 8 * side, 9, 2, 2.1);
 }
 
-// The Doorman — “The Act 3 boss should be the Doorman” (owner, 2026-12-21). The gate comes with him.
+// The Doorman — “a slim man with limbs too long” and “a thin, polite, closed smile” (owner, 2026-12-21).
 // He checks the crack and bows. His white glove sweeps it wide on an arm that keeps unrolling. Only the cap loses its composure.
 const doorman: Build = kit => {
   const { body, joint, move } = kit;
   kit.turn(.13);
   const { frame, leaf } = doorway(kit);
-  const suit = joint(body, 0, 40);
+  const suit = joint(body, 0, 67);
   uniform(kit, suit);
-  const head = joint(suit, 0, 41, 2);
+  const head = joint(suit, 0, 55, 2);
   face(kit, head);
 
-  const back = joint(suit, 15, 21);
-  back.cord(red, 4.4, [0, 0, 0], [6, -6, 1], [10, -15, 3]);
-  const elbow = joint(back, 10, -15, 3);
-  elbow.ball(red, 0, 0, 0, 4.4);
-  elbow.shape(red, new THREE.CylinderGeometry(3.85, 4.35, 15, 16), 0, 7.5, 0);
-  const palm = joint(elbow, 0, 16);
+  const back = joint(suit, 16, 32);
+  taper(back, red, [0, 0, 0, 5.3], [10, -11, 1, 4.7], [16, -25, 3, 4.5]);
+  const elbow = joint(back, 16, -25, 3);
+  elbow.ball(red, 0, 0, 0, 4.5);
+  elbow.shape(red, new THREE.CylinderGeometry(3.8, 4.5, 24, 16), 0, 12, 0);
+  elbow.ball(red, 0, 23.7, 0, 3.81);
+  const palm = joint(elbow, 0, 25);
   glove(palm, -1);
-  suit.ball(red, -15.5, 18.4, 1.2, 4.5, 4.6, 4.6);
+  elbow.ring(brass, 0, 19.7, 0, 3.91, .58, PI / 2);
   const sleeve = joint(body);
-  sleeve.cord(red, 4, [0, 0, 0], [-14, -5, 6], [-36, 0, 0]);
+  taper(sleeve, red, [0, 0, 0, 5.3], [-7, -13, 2, 4.6], [-12, -28, 6, 4.25]);
+  const forearm = joint(body);
+  forearm.ball(red, 0, 0, 0, 4.3);
+  taper(forearm, red, [0, 0, 0, 4.25], [-12, -2, 1, 4], [-26, 0, 0, 3.8]);
+  forearm.shape(brass, new THREE.TorusGeometry(3.97, .59, 7, 16).rotateY(PI / 2), -20.6, -1.12, .6);
   const grip = joint(body);
-  grip.ball(brass, 6.5, -.8, 1, 3.4, 5.3, 5.3);
+  grip.ball(brass, 6.5, -.8, 1, 3.95, 5.3, 5.3);
   grip.ball(white, 4.8, -.7, 1, 2, 5.55, 5.4);
   grip.ball(white, 1, 0, 1, 5.5, 6.15, 4.3);
   for (let i = -1; i <= 1; i++) {
-    grip.ball(white, -3.1 + .66 * i * i, 3.2 * i, 1.3, 4.6, 1.96, 2.6, -.08 * i);
+    taper(grip, white, [-1, 3.3 * i, 1.7, 2.35], [-7, 3.7 * i, 2.4, 1.9], [-11 + 1.6 * i * i, 4.3 * i, .5, 1.65]);
+    grip.ball(white, -11 + 1.6 * i * i, 4.3 * i, .5, 1.68);
   }
-  grip.ball(white, -.8, 4.3, 3.4, 4.8, 2.3, 2.4, .08);
+  grip.ball(white, -.2, 4, 4.2, 5.7, 2.34, 2.3, -.34);
+  grip.ball(white, -4.4, 5.4, 4.2, 2.28);
   const left = new THREE.Vector3(-1, 0, 0), v = new THREE.Vector3();
   move((t, a, h) => {
     body.rotation.x = body.rotation.z = 0;
     const bow = Math.max(0, sin(1.2 * t)) ** 4 * (1 - a);
-    const check = Math.max(0, sin(t * 1.4 - .44)) ** 6 * (1 - a);
-    suit.rotation.set(.18 * bow + .15 * a, -.15 * bow, .02 + .1 * bow + .246 * a - .19 * h);
-    head.rotation.set(.07 * bow - .19 * h, -.2 - .48 * check - .17 * a, -.04 + .11 * check + .04 * cos(t * 2));
-    back.rotation.z = .08 * bow + .51 * a;
-    elbow.rotation.set(0, .84 + 2.04 * a, 1.32 - .18 * bow, 'YZX');
-    palm.rotation.set(-.28, -.77 + 1.35 * a, -.12 - .13 * bow - .67 * a);
-    sleeve.position.set(-14.5, 19.5, 1).applyQuaternion(suit.quaternion).add(suit.position);
+    const check = Math.max(0, sin(t * 1.53 - .21)) ** 6 * (1 - a);
+    suit.rotation.set(.18 * bow + .15 * a, -.15 * bow, .085 * bow + .26 * a - .19 * h);
+    head.rotation.set(.07 * bow - .19 * h, -.06 - .58 * check - .17 * a, -.04 + .11 * check + .04 * cos(t * 2));
+    back.rotation.z = .08 * bow + .56 * a;
+    elbow.rotation.set(0, .57 + 2.42 * a, 1.18 - .12 * bow, 'YZX');
+    palm.rotation.set(-.17, -.67 + 1.04 * a, -.04 - .13 * bow - .57 * a);
+    sleeve.rotation.z = -.74 * a;
+    sleeve.position.set(-16, 31, 1).applyQuaternion(suit.quaternion).add(suit.position);
     // Fit the sleeve to the free edge in body space. The thumb slides over the edge as the hinge passes ninety degrees.
     grip.position.set(34, 54, 3 - 8 * a).applyQuaternion(leaf.quaternion).add(leaf.position).add(frame.position);
     grip.position.y *= frame.scale.y;
     grip.position.z += 2;
-    grip.rotation.z = -.25 + .24 * a;
-    v.copy(grip.position).sub(sleeve.position);
-    sleeve.scale.x = (v.length() - 4) / 36;
-    sleeve.quaternion.setFromUnitVectors(left, v.normalize());
+    grip.rotation.z = -.13 + .24 * a;
+    forearm.position.set(-12, -28, 6).applyQuaternion(sleeve.quaternion).add(sleeve.position);
+    v.set(6.5, -.8, 1).applyQuaternion(grip.quaternion).add(grip.position).sub(forearm.position);
+    forearm.scale.x = v.length() / 26;
+    forearm.quaternion.setFromUnitVectors(left, v.normalize());
   });
 };
 

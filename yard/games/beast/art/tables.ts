@@ -490,7 +490,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_gate_one: actThing({
     name: "The Doorman", act: 3, height: 1.09, noun: "doorman",
     kind: "the Doorman, a tall formal hotel doorman in livery who holds every door open, the villain of the night",
-    look: "A tall, long-armed bellhop in a deep red tailcoat with gold epaulettes, collar, cuffs and keyhole buttons. Black trousers with a gold stripe, polished black shoes, white gloves and a luminous ring of three keys at his hip. A tilted round red cap over a copper curl. He has a freckled porcelain face, pale blue keyholes shining in black eye sockets and a little smile under a curled white moustache. He carries a narrow plum door in a gold-trimmed frame, cold light spilling through the crack",
+    look: "A tall, slim bellhop in a deep red tailcoat with gold epaulettes, collar, cuffs and keyhole buttons. Impossibly long arms and fingers in white gloves, black trousers with a gold stripe, polished black shoes and a luminous ring of three keys at his hip. A tilted round red cap over a copper curl. His young, clean-shaven porcelain face has pale blue eyes that glow without pupils, three freckles on each cheek and a thin closed smile that stretches a little too far. He carries a narrow plum door in a gold-trimmed frame, cold light spilling through the crack",
     idle: `standing at attention with one hand on the door and the other over his heart, bowing a little to peer inside as the keys turn by themselves, ${LEFT}`,
     caged: "standing very straight in the cage, his door leaned against the outside of the bars, his ring of keys hanging just out of reach, still smiling",
     fits: TALL_CAGE,
