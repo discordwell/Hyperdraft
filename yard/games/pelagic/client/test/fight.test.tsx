@@ -899,7 +899,7 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     const line = outcomeLine(loud, ink, (id) => (id === f.id ? f.name : "?"));
     expect(line).toContain(`${f.name} dies.`);
     expect(line).toContain("The Bite costs you 3 health.");
-    expect(line).toContain("2 health, and you draw no card");
+    expect(line).toContain("2 health, and you draw one card fewer");
     expect(line).toContain("Bold rises by 1");
     expect(line).toContain("eats 2 from the fall");
   });

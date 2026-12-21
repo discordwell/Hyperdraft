@@ -345,7 +345,8 @@
           "sets": {
             "tuning.mech.fall.draw.form": "redeal",
             "tuning.mech.fall.hand.opening": 6,
-            "tuning.mech.fall.draw.perTurn": 1
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
           }
         },
         {
@@ -353,13 +354,15 @@
           "sets": {
             "tuning.mech.fall.draw.form": "even",
             "tuning.mech.fall.hand.opening": 6,
-            "tuning.mech.fall.draw.perTurn": 1
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
           }
         },
         {
           "name": "even-more",
           "sets": {
-            "tuning.mech.fall.draw.form": "even"
+            "tuning.mech.fall.draw.form": "even",
+            "tuning.mech.fall.draw.most": 99
           }
         },
         {
@@ -367,7 +370,8 @@
           "sets": {
             "tuning.mech.fall.draw.form": "pick",
             "tuning.mech.fall.hand.opening": 6,
-            "tuning.mech.fall.draw.perTurn": 1
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
           }
         }
       ]

@@ -166,7 +166,7 @@ const junk = Object.values(base.cards).filter((c) => c.type === "junk");
  * The fixture deals as the draw was first built (F15's `redeal`: six to open, one a turn), so a test of another rule
  * names the seven cards its turn one holds; test/draw.test.ts plays each form of the draw and the pack's own.
  */
-export const FIXTURE_DRAW: Pick<FallTuning, "hand" | "draw"> = { hand: { ...FALL_TUNING.hand, opening: 6 }, draw: { ...FALL_TUNING.draw, form: "redeal", perTurn: 1 } };
+export const FIXTURE_DRAW: Pick<FallTuning, "hand" | "draw"> = { hand: { ...FALL_TUNING.hand, opening: 6 }, draw: { ...FALL_TUNING.draw, form: "redeal", perTurn: 1, most: 99 } };
 
 const tuning: PelagicTuning = { ...base.tuning, spendLimit: 0, draw: 1, exposedBps: 10000, shakenBps: 10000, mech: { [FALL]: { ...FALL_TUNING, ...FIXTURE_DRAW }, [INK]: INK_TUNING } };
 
