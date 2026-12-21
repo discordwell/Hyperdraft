@@ -4307,7 +4307,7 @@ Read as:
 Shown four drawn designs for the fight screen (two by Codex, two by
 Opus) and told that an Isopod's plate read "5/5" because it showed
 health now over full health, while its body is a 1/5, he said about
-22:10 and 22:14 UTC:
+22:07 and 22:11 UTC:
 
 > B is definitely the best! The question about the isopods is, if I'm
 > attacking them with a 2/3, do they kill that creature? If they
@@ -4344,3 +4344,48 @@ Read as:
 - **For every game**: a fight that borrows a known game's form keeps
   that game's rules unless a difference is worth teaching, and then
   the difference is shown.
+
+### 5.92 A mechanic is inferred from how things behave, without text; Pelagic's attack zone and interception lines (2026-12-21)
+
+Said about 22:20 to 22:30 UTC, going on from 5.91:
+
+> anyhow, all the kin should be below the hunter, *unless* they are
+> defending it. Then they stand in front of the above-octpus-to-hunter
+> "unblocked" area; as of now I simply attack and the defender gets to
+> choose what to assign where so depending on how dynamically they're
+> doing that I simply see a single box, I place my guys in the box,
+> and the defenders move to block them. If I try to move them around
+> or in front of each other the game will simply move them to where
+> the defenders have decided they're going to be. I mean this will be
+> all explained in wiki but maybe, like, instead of "lanes" we have an
+> area where you put your attacking fish and the defenders draw lines
+> to show their interception intent! Move the attacker around in the
+> attack zone and the interception line stays.
+
+> like I want to make the mechanic  something that a human will infer,
+> without text, simply from how the visual elements work
+
+> if you're in the bottom area and you have multiple options then
+> maybe like when you drag your fish down you see two green buttons,
+> e.g. one for "eat" and one for the food-creation ability
+
+Read as:
+
+- **A rule for every game**: how a mechanic works is seen from how
+  its pieces behave when they are touched, before any word is read.
+  The test: cover every word on the screen, and a stranger still finds
+  what each thing does. Words and the wiki are for the exact case.
+- **Pelagic, on top of B (5.91)**: her side attacks from one open
+  zone above Maren, no slots; a fish keeps the spot it is dropped on.
+  The hunter stands level with the zone, all its kin below it. A kin
+  that will defend swims up into the open water before the hunter and
+  throws a line to the attacker it will intercept; the line follows
+  that attacker wherever it is dragged in the zone, so the player
+  learns that the choice is the defender's. An attacker nobody holds
+  has a clear run. The hunt's own strikes still come as lanes at
+  Maren.
+- **A place that can mean two things asks with pictures**: a fish with
+  more than one act on the seabed is met by a green button for each as
+  it is dragged down.
+- Behaviour is judged by playing it: he is given a toy to drag before
+  the real screen is built.
