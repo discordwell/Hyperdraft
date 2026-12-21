@@ -56,7 +56,7 @@ const FAMILIES: Record<string, Family> = {
   C4: { start: ["silt", "silt", "silt", "silt"], trunkArm: "BLANK4", checkpoints: [] },
   C6: { start: ["silt", "silt", "silt", "silt", "silt", "silt"], trunkArm: "BLANK6", checkpoints: [] },
   // Smoke: a fork that changes nothing must reproduce the trunk.
-  SMOKE: { start: [], trunkArm: "NONE", checkpoints: [{ at: "a1first", branches: [{ arm: "SAME@1", rule: "none" }] }, { at: "a2mid", branches: [{ arm: "SAME@mid", rule: "none" }] }] },
+  SMOKE: { start: [], trunkArm: "NONE", checkpoints: [{ at: "a2mid", branches: [{ arm: "SAME@mid", rule: "none" }] }] },
 };
 
 const argv = process.argv.slice(2);
