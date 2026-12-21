@@ -451,7 +451,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     ),
     rule("grow", "When the hunter Grows, its Grown rises by that much and every later strike of its is that much bigger."),
     // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?").
-    ...(t.late === null ? [] : [rule("late", `From turn ${t.late.from} of a fight, the hunter Grows ${t.late.grow} as each of your turns starts.`)]),
+    ...(t.late === null ? [] : [rule("long-fight", `From turn ${t.late.from} of a fight, the hunter Grows ${t.late.grow} as each of your turns starts.`)]),
     rule("glow", "Laying a Glow source or playing a Glow card makes the floor glow this round."),
     rule("dark", "A dark hunter's strike shows its number only while the floor glows."),
     // The end (promises 12, 18).

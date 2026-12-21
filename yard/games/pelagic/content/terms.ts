@@ -370,7 +370,7 @@ export function termsOf(g: Game): GameTerms {
       "A Grow adds to the hunter's Grown.",
       "A Grow makes every later strike of the hunter's that much bigger.",
       ...(t.late === null ? [] : [`From turn ${t.late.from} of a fight, every hunter Grows ${t.late.grow} as each of Maren's turns starts.`]),
-    ], [f("grow"), ...(t.late === null ? [] : [f("late")])]),
+    ], [f("grow"), ...(t.late === null ? [] : [f("long-fight")])]),
     row(TERM.beckon, "Beckon", "symbol", null, "If nobody guards this strike, it pulls your smallest free follower in front of it.", ["A Beckon strike nobody guards pulls your smallest free follower in front of it."], [f("beckon")]),
     row(TERM.gape, "Gape", "symbol", null, "A guard this strike can kill is swallowed whole and leaves nothing in the fall.", ["A Gape strike swallows whole a guard it can kill.", "A guard a Gape strike swallows leaves nothing in the fall."], [f("gape")]),
     row(TERM.twice, "Twice", "symbol", null, "It strikes two times.", ["A Twice strike strikes two times."], [f("twice")]),
@@ -381,7 +381,7 @@ export function termsOf(g: Game): GameTerms {
       "Grown on a kin is +1/+1 for each bite it ate.",
       "Grown on the hunter makes each of its strikes that much bigger.",
       "Grown is gone when the fight ends.",
-    ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), ...(t.late === null ? [] : [f("late")]), f("ends")]),
+    ], [f("hunt-eats"), f("hunter-feeds"), f("grow"), ...(t.late === null ? [] : [f("long-fight")]), f("ends")]),
     row(TERM.dazzled, "Dazzled", "status", null, "This kin cannot block this round.", ["A Dazzled kin does not block this round."], [f("no-block")]),
     row(TERM.grabbed, "Grabbed", "status", null, "This kin neither acts nor blocks this round.", ["A Grabbed kin does not block this round.", "A Grabbed kin does not act in the hunt's turn."], [f("no-block"), f("grabbed")]),
     row(TERM.glowing, "Glowing", "status", ["Glowing", "glows"], "The floor glows this round, made so by a Glow source laid, a Glow card played or Hot Light: dark hunters show their strikes, and an At glow strike lands.", [
