@@ -31,3 +31,14 @@
 - Asks filed: W1-glyph-module (graphics), W1-card-explains, W1-tip-words, W1-nan-lines, W1-flag-name (gameplay),
   W1-text-title, W1-slot-numbers (harness).
 - Late notes re-read: still 156 rows; nothing new for W1.
+
+## 2026-12-20 later
+
+- Gate (first run): 8 of 8 pass (6 gate, 2 advisory). Full build: 13 of 13 checks, 357 pages, the pointers note.
+- Chromium check of the tooltips (lock browser slot, closed): unheld box lets the pointer through, right click holds,
+  nested box clear of its parent and in the window, held box stays by its word on scroll, a click outside lets go; at
+  1280x720, 1024x768 and 1920x1080. The same script on the HEAD build fails pass-through, clearance and scroll.
+- Took first-timer 5's link part too: map stops as glossary entries ("Map stops"), linked with tooltips from the front
+  page's basics only (own.ts `stops`, beast parts.ts `mapStops`). Test added; 26 of 43 fail on HEAD sources.
+- Glossary key: a drawn glyph no longer repeats its name for a screen reader beside the shown name (four-dollars).
+- Late notes re-read: 162 rows now (LN690 to LN695 added, placed A5 and G3).
