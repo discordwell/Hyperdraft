@@ -3,7 +3,7 @@
 // under a time limit:
 //
 //   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned
-//   walk    whole runs by weak players, by the rules alone (packages/sim/src/walk.ts)
+//   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
 //   build   the client builds
 //   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
@@ -23,8 +23,8 @@ import type { Unplayable } from "../checks/types.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
 import type { PageRun } from "../../loops/page-run.ts";
-import { parseWalk } from "../../packages/sim/src/walk.ts";
-import type { WalkFinding } from "../../packages/sim/src/walk.ts";
+import { parseWalk } from "../../packages/sim/bin/walk-run.ts";
+import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
 import { LIMITS } from "../targets.ts";
 import type { FirstPages } from "./first-pages.ts";
 import type { Fault } from "./guard.ts";

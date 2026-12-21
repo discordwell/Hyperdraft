@@ -10,19 +10,14 @@
 //
 // A fight still going at STALL_TURNS turns at real health is played on by a searching player and one FIGHT_ENDS_WIDTH
 // times as wide: only a fight neither ends cannot end. Anything else is a weak player dawdling.
+//
+// It is no part of src/: every file there is hashed into the stamp of every measure (packages/discover/src/census.ts
+// `playerHash`), and nothing a measure reads plays by this one.
 
 import type { Difficulty, Game, GameState, LegalAction } from "@yard/core";
 import { cloneState, legalAction, legalActions, newRun, observe, seed as toSeed, step, variantsOf, withNamedTuning } from "@yard/core";
-import type { Bot } from "./bots.ts";
-import { greedyPolicy, rand, randomPolicy } from "./bot.ts";
-import type { Policy } from "./bot.ts";
-import { FIGHT_ENDS_WIDTH } from "./fight-ends.ts";
-import { playFightLog } from "./fight-ends-read.ts";
-import { STALL_TURNS } from "./harness.ts";
-import { SKILLS, parseFlags, splitFlags } from "./cli.ts";
-import { publicModel } from "./model.ts";
-import { widerSpec } from "./player-cause.ts";
-import { makeBot } from "./task.ts";
+import type { Bot, Policy } from "../src/index.ts";
+import { FIGHT_ENDS_WIDTH, SKILLS, STALL_TURNS, greedyPolicy, makeBot, parseFlags, playFightLog, publicModel, rand, randomPolicy, splitFlags, widerSpec } from "../src/index.ts";
 
 export type WalkPlayer = "greedy" | "random" | "first";
 /** One run to walk: `held`, the hero's health put back before every action. */

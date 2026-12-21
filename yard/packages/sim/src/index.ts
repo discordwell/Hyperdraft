@@ -68,4 +68,3 @@ export * from "./makers-first.ts";
 export * from "./progress.ts";
 export * from "./step-watch.ts";
 export * from "./soft-lock.ts";
-export * from "./walk.ts";

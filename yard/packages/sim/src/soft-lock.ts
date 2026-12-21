@@ -12,10 +12,8 @@
 // Judged from there: either one wins, and the state is not a trap (listed); neither wins and the fight goes on to the
 // cap, or both lose with the board repeating (a state a rule keeps, a count that comes back, the player's work undone
 // every turn), or both lose a fight the strongest player wins from its start while the hero still had half his most
-// health, and the state is a soft lock: the game's, which the gate reports with the run named. Both lose and
-// none of that holds: a lost position (a person at 1 health before a boss), listed. The gate reads a soft lock neither
-// player ends as a fight that never ends, which leaves the game unplayable; one they lose does not, for he can lose it
-// and start again.
+// health, and the state is a soft lock: the game's, which fails the gate with the run named. Both lose and
+// none of that holds: a lost position (a person at 1 health before a boss), listed.
 
 import type { Action, Difficulty, Game, GameState } from "@yard/core";
 import { cloneState, newRun, observe, seed as toSeed, step } from "@yard/core";

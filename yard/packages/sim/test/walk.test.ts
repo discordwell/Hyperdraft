@@ -1,11 +1,13 @@
-// The walk that says whether a game can be played to its end (src/walk.ts): one planted game for each thing that stops a
+// The walk that says whether a game can be played to its end (bin/walk-run.ts): one planted game for each thing that stops a
 // person, and what it must not call one.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EndTurnPayloads, EnemyDef, Game } from "@yard/core";
 import { anchor } from "../../content-anchor/src/index.ts";
-import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../src/index.ts";
-import type { WalkRun } from "../src/index.ts";
+import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../bin/walk-run.ts";
+import type { WalkRun } from "../bin/walk-run.ts";
+import { InvariantError, greedyPolicy, playRun, rand } from "../src/index.ts";
+import { cappedKind, problemOf } from "../bin/census-problem.ts";
 import { bothBlock } from "../../../harness/plants/fights/both-block.plant.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
@@ -81,6 +83,31 @@ describe("a walk", () => {
     for (const r of [run(), run({ arm: "held", player: "first", difficulty: "hard", variant: "extra-loose" })]) expect(parseWalk(walkName(r))).toEqual(r);
     expect(parseWalk("held:nobody:hard:1")).toBeNull();
   });
+});
+
+describe("a problem the fire census met", () => {
+  const met = (e: () => unknown): string => {
+    try {
+      e();
+    } catch (x) {
+      return problemOf(x).kind;
+    }
+    throw new Error("nothing was thrown");
+  };
+
+  it("is told apart by what broke: a refused action, a screen with none, another invariant, a throw", () => {
+    const one = (game: Game) => () => playRun(game, 1001, "regular", rand(1001), { cap: 200, deep: false, policy: greedyPolicy });
+    let n = 0;
+    expect(met(one(ending(stub, { menu: () => [`turn-${n++}`], problem: () => "not now", cards: () => [] })))).toBe("refused");
+    expect(met(() => playRun(ending(stub, { menu: () => [] }), 1001, "regular", rand(1001), { cap: 200, deep: false, policy: (r, legal) => legal[r.below(legal.length)]! }))).toBe("stuck");
+    expect(problemOf(new InvariantError("Incoming showed 5, but the enemy turn did otherwise after endTurn:none")).kind).toBe("broken");
+    expect(problemOf(new TypeError("x is undefined")).kind).toBe("crash");
+  });
+
+  it("is a run that cannot end only where the walk of the same run says so", () => {
+    expect(cappedKind(bothBlock(stub), "greedy", 1001, "regular")).toBe("no-end");
+    expect(cappedKind(stub, "greedy", 1001, "regular")).toBe("long");
+  }, 240_000);
 });
 
 describe("the watch over a walk", () => {

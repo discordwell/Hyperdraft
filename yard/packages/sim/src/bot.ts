@@ -202,15 +202,7 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 // ---------------------------------------------------------------------------
 // Invariants (Tier 0), checked on every step the bot takes
 
-/** What a broken invariant is: the game refused an action it offers, a screen offers none, or a rule of the engine's own did not hold. */
-export type Broken = "refused" | "stuck" | "broken";
-export class InvariantError extends Error {
-  readonly kind: Broken;
-  constructor(message: string, kind: Broken = "broken") {
-    super(message);
-    this.kind = kind;
-  }
-}
+export class InvariantError extends Error {}
 
 function census(state: GameState): string | null {
   const deck = Object.values(state.run.deck).map((c) => c.uid);
@@ -334,7 +326,7 @@ function overCap(game: Game, state: GameState): string | null {
 export function tier0Step(game: Game, state: GameState, chosen: LegalAction, deep: boolean): { readonly state: GameState; readonly events: readonly EventBlock[]; readonly forecastChecked: boolean } {
   const shown = chosen.action.t === "endTurn" && state.screen.screen === "encounter" ? observe(game, state).screen : null;
   const result = step(game, state, chosen.action);
-  if (!result.ok) throw new InvariantError(`legal action ${chosen.key} was rejected`, "refused");
+  if (!result.ok) throw new InvariantError(`legal action ${chosen.key} was rejected`);
   const next = result.state;
   if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
   const over = overCap(game, next);
@@ -366,7 +358,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
     if (folded !== projected) throw new InvariantError(`events do not add up after ${chosen.key}`);
     if (JSON.stringify(JSON.parse(JSON.stringify(next))) !== JSON.stringify(next)) throw new InvariantError("state does not survive a JSON round trip");
   }
-  if (legalActions(game, next).length === 0 && next.screen.screen !== "over") throw new InvariantError(`no legal action on the ${next.screen.screen} screen`, "stuck");
+  if (legalActions(game, next).length === 0 && next.screen.screen !== "over") throw new InvariantError(`no legal action on the ${next.screen.screen} screen`);
   return { state: next, events: result.events, forecastChecked };
 }
 
@@ -493,8 +485,6 @@ export type RunResult = {
   readonly act: number;
   readonly day: number;
   readonly cases: readonly CaseId[];
-  /** Whether the run stopped inside a fight: a capped run that did may be a weak player's; one that did not is the run layer's. */
-  readonly inFight: boolean;
 };
 
 /** Plays a whole run from newRun to the `over` screen with the random policy. Encounters are counted by their `encounterStarted` events, so a case and the boss started in one step count as two. */
@@ -511,7 +501,7 @@ export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: 
   }
   for (let i = 0; i < opts.cap; i++) {
     if (state.screen.screen === "over") {
-      return { result: state.screen.result, counters: c, encounters, act: state.run.act, day: state.run.day, cases, inFight: false };
+      return { result: state.screen.result, counters: c, encounters, act: state.run.act, day: state.run.day, cases };
     }
     const legal = legalActions(game, state);
     const next = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
@@ -522,5 +512,5 @@ export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: 
       cases.push(e.case);
     }
   }
-  return { result: "capped", counters: c, encounters, act: state.run.act, day: state.run.day, cases, inFight: state.screen.screen === "encounter" };
+  return { result: "capped", counters: c, encounters, act: state.run.act, day: state.run.day, cases };
 }

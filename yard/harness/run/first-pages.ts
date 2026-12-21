@@ -5,7 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { firstPages } from "../checks/page/pages.ts";
 import type { RenderFault } from "../checks/page/sweep-types.ts";
-import { thrown } from "../../packages/sim/src/index.ts";
+import { thrown } from "../../packages/sim/bin/walk-run.ts";
 
 export type FirstPages = { readonly pages: number; readonly kinds: number; readonly failed: readonly RenderFault[]; readonly threw: string | null };
 

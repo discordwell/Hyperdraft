@@ -17,7 +17,7 @@ import { runsOf } from "../players/job-result.ts";
 
 const ROW = "P6";
 
-/** The census's problems a person cannot get past, by fault code: `content.census-<kind>` (packages/sim/bin/coverage.ts `Problem`). */
+/** The census's problems a person cannot get past, by fault code: `content.census-<kind>` (packages/sim/bin/census-problem.ts). */
 const UNPLAYABLE_CODES: Readonly<Record<string, Unplayable>> = { "content.census-crash": "crash", "content.census-refused": "refused", "content.census-stuck": "stuck", "content.census-no-end": "no-end" };
 
 /** The fire census's file, as far as this check reads it (packages/sim/bin/coverage.ts). */

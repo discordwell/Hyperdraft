@@ -1,4 +1,4 @@
-// Walks a game to its end by its rules alone (src/walk.ts): does a new run start, does every run end, and does nothing on
+// Walks a game to its end by its rules alone (walk-run.ts): does a new run start, does every run end, and does nothing on
 // the way throw, refuse an action it offers or leave a screen with none? The first part of `pnpm yard playable`.
 //
 //   pnpm sim:walk --game last-train [--out FILE]              every run of the plan
@@ -12,8 +12,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { gameArg } from "@yard/core";
-import type { WalkFinding, WalkRun, Walked } from "../src/index.ts";
-import { gameRefOf, hangWatch, loadGame, manifestOf, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../src/index.ts";
+import { gameRefOf, loadGame, manifestOf } from "../src/index.ts";
+import type { WalkFinding, WalkRun, Walked } from "./walk-run.ts";
+import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "./walk-run.ts";
 
 const HANG_CPU_S = 60;
 /** The held arm stops past this much processor time, once it has HELD_LEAST runs. */
