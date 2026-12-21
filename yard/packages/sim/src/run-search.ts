@@ -230,7 +230,7 @@ export class RunSearchBot implements Bot {
 
   /** Each of `trials`' ends over the first `n` samples, with `option` taken. */
   private ends(t: Trials, state: GameState, option: TrialOption, trials: readonly Trial[], n: number): Map<CaseId, FightEnd[]> {
-    const out = new Map<CaseId, FightEnd[]>(trials.map((t) => [t.caseId, []]));
+    const out = new Map<CaseId, FightEnd[]>(trials.map((x) => [x.caseId, []]));
     for (let k = 0; k < n; k++) this.play(t, state, option, k, trials).forEach((r, i) => out.get(trials[i]!.caseId)!.push(endOf(r)));
     return out;
   }
