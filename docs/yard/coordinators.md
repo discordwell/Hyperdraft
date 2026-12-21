@@ -412,3 +412,11 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   the kit's has; the brief for that is in the kit's handover (`beast-trunk`). `kit/beast-int` (pushed) is the
   kit's Beast over the trunk as it was before W1, with `upgradesOf` wired. Nothing of the kit touches
   `yard/games/beast/**` on the trunk until then. (4) ADDENDUM-8's stage-end fix is in `yard-kit`.
+- 2026-12-21 06:54 UTC, boat (the Beast, block world): three things on the trunk for whoever keeps them. (1) The
+  wiki generator gained an opt-in for a game drawn in code (`drawn: "client"` in a game's wiki data draws each art key
+  with the client's stand-in into the site) and six small fixes, each with a test; the Beast's and Her Mark's built
+  wikis are byte for byte as before (`diff -r` of both builds, before and after). (2) The lab's long acceptance test
+  `packages/discover/test/cruise.soak.test.ts` fails on the trunk as it stood at `15281668c1`, before the lab change
+  of `3a26598f66` (it does not name the planted card as carrying the run); it runs only with `game:soak --lab`, so
+  no loop sees it. (3) Two sim fast tests pass their 60 s limit when this machine is loaded, with or without that
+  change: `harness-books.test.ts` (R27, the offer's order) and `runlog-read.test.ts` (a measured disagreement).
