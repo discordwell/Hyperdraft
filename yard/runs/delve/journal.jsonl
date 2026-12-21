@@ -2256,3 +2256,4 @@
 {"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN688","event":"note","row":"LN688","state":"taken","by":["A6 r1 p0"]}
 {"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN689","event":"note","row":"LN689","state":"taken","by":["A6 r1 p0"]}
 {"at":"2026-12-21T23:34:32.603Z","key":"note-taken|LN749","event":"note","row":"LN749","state":"taken","by":["A6 r1 p0"]}
+{"at":"2026-12-21T23:38:00.650Z","key":"measures|A6|r1|2464583c6eb8|2","event":"gate","stage":"A6","round":1,"pid":22713,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}

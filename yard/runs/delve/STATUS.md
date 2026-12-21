@@ -27,7 +27,7 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
 | A5 | done, degraded | 2 | get-good |  |  |  | - Late notes read again at 14:45: 256 rows, unchanged. |
-| A6 | gating | 1 | first | 8.2 h | its gate's measures: a job makes them before its checks read them |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
+| A6 | gating | 1 | first | 8.3 h | its gate's measures: a job makes them before its checks read them |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
 | G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
@@ -48,8 +48,11 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 
 ## Measures running
 
-- A6's gate's measures (round 1) (process 18925, since 2026-12-21T23:34:32.603Z; its log jobs/A6/r1/gate/2464583c6eb8.log)
-  no progress file yet
+- A6's gate's measures (round 1) (process 22713, since 2026-12-21T23:38:00.650Z; its log jobs/A6/r1/gate/2464583c6eb8.log)
+  job:A6: 0 of 7 chunks done; oldest running player-cause (player-cause, seed 0) for 3 min
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    sim:cause: 0 of 4 chunks done; oldest running cause 0 (cause, seeds 1000003 to 1000031) for 3 min
+      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
 
 ## Measured gates
 
