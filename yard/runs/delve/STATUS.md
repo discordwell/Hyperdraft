@@ -27,7 +27,7 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
 | A5 | done, degraded | 2 | get-good |  |  |  | - Late notes read again at 14:45: 256 rows, unchanged. |
-| A6 | running | 1 | first |  |  |  |  |
+| A6 | running | 1 | first | 8.1 h (over 3 h) |  |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
 | G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
@@ -71,7 +71,7 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 - A4 carried story.seams (advisory, round 4) to A6 as late note LN688: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
 - A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN689: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
 
-## Open asks: 44 to the harness, 0 a stage must close, 32 with no stage named, 3 to the owner
+## Open asks: 48 to the harness, 0 a stage must close, 32 with no stage named, 3 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
@@ -123,6 +123,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A5-ladder-again (to harness, about yard/harness/jobs/ladder.ts): The ladder job's A5 r1 result (run/results/A5/r1/p0.json) is stale on two rungs since this round's work: its rollouts rung played C3 in
 - W1-client-slow (to harness, about yard/harness/targets.ts): delve's W1 end carried as slow, not a fault of the stage's: the delve client's typecheck and suite ran 281.8 s at the merged head, past thei
 - A5-client-slow (to harness, about yard/harness/targets.ts): delve's A5 end carried as slow, not a fault of the stage's: the delve client's typecheck and suite ran 291.7 s at the merged head, past thei
+- A6-goes-off-line (to harness, about yard/harness/targets.ts): bold.goes-off has value null and waits on Z2 to read its two lines from the controls; until then a tuning stage cannot read it, and no che
+- A6-band-readers (to harness, about yard/harness/targets.ts): Three bands an Act-1 tuning stage is told to read have no reader at all: fights.spread, elites.by-choice and archetypes.worth-building appe
+- A6-census-partners (to harness, about yard/harness/targets.ts): census.no-dud reads each card alone in a starter that takes nothing. A card that scales a count the deck must arrange (LN297; LN460 keep
+- A6-share-replay (to harness, about yard/packages/sim/src/share.ts): content.core-share misreads a count whose things hold a block of the row (delve's Cairns standing, whose `set` now builds a Cairn). 
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 
