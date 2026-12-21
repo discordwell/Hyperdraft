@@ -198,8 +198,8 @@ describe("the Volume's words, as the cage renders them", () => {
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After what it frightens has run in, calm the cage: everything in it falls back to its nerve. Draw a card for every 8 panic calmed. Loud 6.",
-      "After what it frightens has run in, calm the cage: everything in it falls back to its nerve. Draw a card for every 6 panic calmed. Loud 8.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
     ]);
   });
 

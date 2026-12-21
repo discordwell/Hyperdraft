@@ -150,7 +150,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       // Synthesis 10, the authors' words.
       return `every card you play after this one this turn is Loud ${num} more`;
     case "calmAfter":
-      return "after what it frightens has run in, calm the cage: everything in it falls back to its nerve";
+      // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
+      return "after what it frightens has run in, calm the cage";
     default:
       return ev;
   }
