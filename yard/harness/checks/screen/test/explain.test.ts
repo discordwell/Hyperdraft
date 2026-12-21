@@ -299,6 +299,20 @@ describe("the words inside, and the pages", () => {
     expect(v.state).toBe("pass");
     expect(v.faults![0]!.message).toMatch(/^1 anchors of words carry no page.*; 1 of them walked by a hover and a finger's tap: "Shaken"/);
   });
+
+  // Regression (harness-words mend r2, on beast): the census keeps an anchor's first 60 characters and a walk its whole
+  // words, so "Waiting here too: The Thing with a Thousand Eyes and The Hall Monitor.", walked three ways, was said unwalked.
+  it("counts an anchor whose words run past what the census keeps as walked by its whole words", async () => {
+    const long = "Waiting here too: The Thing with a Thousand Eyes and The Hall Monitor.";
+    const v = await hoverWiki.run(
+      NO_GAME,
+      plantExplainRoot(t.ctx, "no-page-long", (x) => {
+        x.frames[0]!.marks.unmarked.push({ what: "explained", name: long.slice(0, 60), region: "run" });
+        x.ways[0]!.spots.push({ frame: x.frames[0]!.frame, walk: "tip", spot: { kind: "tip", name: long, page: null, alone: true }, faults: [] });
+      }),
+    );
+    expect(v.faults![0]!.message).toMatch(/^1 anchors of words carry no page.*; 1 of them walked by a hover and a finger's tap: "Waiting here too/);
+  });
 });
 
 describe("the parts", () => {

@@ -180,7 +180,8 @@ const check: Check = {
     const walked = walkFaults(index.ways, ["show", "wiki", "tip"], ROW);
     const census = unmarkedThings(index.frames, index.titles ?? {});
     const spots = spotsOf(index.ways, ["show", "wiki", "tip"]);
-    const tipped = new Set(spotsOf(index.ways, ["tip"]).map((s) => s.spot.name.replace(/\d+/g, "#")));
+    // An anchor's words as the census keeps them (marks.ts: its first 60 characters), so a long one walked is counted.
+    const tipped = new Set(spotsOf(index.ways, ["tip"]).map((s) => s.spot.name.slice(0, 60).replace(/\d+/g, "#")));
     const listed = census.alone.slice(0, 12).map((n) => `"${n}"`).join(", ");
     if (census.alone.length > 0)
       notes.push(note("screen.thing-no-page", got.set.dir, `${census.alone.length} anchors of words carry no page, and the wiki file holds none of them, so a click on them opens nothing (LN496 asks it to open the wiki); ${census.alone.filter((n) => tipped.has(n)).length} of them walked by a hover and a finger's tap: ${listed}${census.alone.length > 12 ? ` and ${census.alone.length - 12} more` : ""}`, ROW, "give the wiki a page of each (a rule's page, u:<rule>) and its anchor that page (useTip(words, { page }))"));
