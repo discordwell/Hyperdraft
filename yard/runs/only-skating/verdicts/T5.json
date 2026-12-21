@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-21T10:03:17.454Z",
+  "at": "2026-12-21T15:39:14.223Z",
   "machine": {
     "mechanicsHash": "79036ad0c5292e06",
     "contentHash": "0bb2c71f3d8862f9",
-    "commit": "6f310b00618b",
-    "load": 13.79
+    "commit": "32b6b14f216d",
+    "load": 23.09
   },
   "plan": {
     "source": "yard/games/only-skating/bible/plan.ts",
@@ -172,11 +172,11 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
-      "evidence": "the growth measure runs/only-skating/lab/growth.json (550 runs, 0.447 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json); the measuring player is trusted (runs/only-skating/lab/player-cause.json); read by act 2's boss (growth.act); first against none +2.91 [+1.90, +3.92] on 10 runs, beats it; random against none +2.99 [+1.83, +4.15] on 10 runs, beats it; table against none +2.75 [+1.67, +3.82] on 10 runs, beats it; one dead card added costs +2.00 [+0.15, +3.85] fights a run (+0.0 points of runs won); one live card added costs -0.13 [-0.50, +0.25] fights a run (+0.0 points of runs won); five dead cards cost +4.10 [+2.86, +5.34]"
+      "evidence": "the growth measure runs/only-skating/lab/growth.json (550 runs, 0.528 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json); the measuring player is trusted (runs/only-skating/lab/player-cause.json); read by act 2's boss (growth.act); first against none +2.91 [+1.89, +3.93] on 10 runs, beats it; random against none +2.99 [+1.83, +4.15] on 10 runs, beats it; table against none +2.65 [+1.56, +3.73] on 10 runs, beats it; one dead card added costs +2.00 [+0.15, +3.85] fights a run (+0.0 points of runs won); one live card added costs -0.13 [-0.50, +0.25] fights a run (+0.0 points of runs won); five dead cards cost +4.10 [+2.86, +5.34]"
     },
     {
       "check": "balance.no-cruise",
@@ -189,17 +189,17 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
-      "evidence": "the dud census runs/only-skating/lab/census.json; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 0%, its fights cost 13% of the most in a run's first 3 and 23% after (1.79 times as much); Inverted 540 wins 10%, later fights 2.18 times its first (1.22 of the starter's climb); 900 wins 10%, later fights 2.49 times its first (1.40 of the starter's climb); Hardflip wins 10%, later fights 2.27 times its first (1.27 of the starter's climb); Nosebone wins 5%, later fights 2.00 times its first (1.12 of the starter's climb); Scout wins 0%, later fights 2.23 times its first (1.25 of the starter's climb); every card's arm read"
+      "evidence": "the dud census runs/only-skating/lab/census.json; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 0%, its fights cost 12% of the most in a run's first 3 and 23% after (2.00 times as much); Inverted 540 wins 10%, later fights 2.18 times its first (1.09 of the starter's climb); 900 wins 10%, later fights 2.49 times its first (1.25 of the starter's climb); Hardflip wins 10%, later fights 2.27 times its first (1.14 of the starter's climb); Nosebone wins 5%, later fights 2.00 times its first (1.00 of the starter's climb); Scout wins 0%, later fights 2.23 times its first (1.12 of the starter's climb); every card's arm read"
     },
     {
       "check": "balance.taking-everything-loses",
       "state": "pass",
       "value": 0,
-      "examined": 70,
+      "examined": 40,
       "stamp": {
         "player": "strongest,expert",
         "difficulty": "hard",
@@ -207,8 +207,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "strongest taking every offer against judging: +0.00 [-Infinity, +Infinity] fights a run, +0.00 [-Infinity, +Infinity] points of runs won; leaving every one: +0.00 [-Infinity, +Infinity], +0.00 [-Infinity, +Infinity]"
@@ -225,8 +225,8 @@
         "seeds": "seed 1: 90 fights a card in the starter, 4 drafts",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "entries": [
@@ -234,7 +234,7 @@
           "path": "inverted_540"
         }
       ],
-      "evidence": "for tuning, no fault (LN380): Inverted 540 (a reward card, one copy added to the starter) takes 54% of the health the starter with it takes off foes for 34% of the effort of its cards that take any (+20.1 points, at least +14.7 beyond the noise; the next of the starter's cards that take any, Ollie 180, 25% for 16%): it carries any starter that takes it; the line is 18 points (strength.work, proposed: move it in targets.ts); make what Inverted 540 feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run pnpm discover:strength --game only-skating again; the strength measure runs/only-skating/lab/strength.json (seed 1, 0.919 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 90 fights: Ollie 180 25% of the damage for 16% of the effort, Ollie Flip 23% of the damage for 17% of the effort, Ollie 18% of the damage for 18% of the effort; in the starter: Inverted 540 +6.2 [+4.4, +8.6], Hardflip +4.7 [+3.1, +6.5], Smith +4.5 [+2.9, +6.5], Crooked Grind +3.8 [+2.7, +5.5]; the strongest 1.3 times the next (bound 0.9); the median card +6.3; 90 fights a card; at tier 1: Inverted 540 +7.0, Heelflip +5.0, 900 +4.9; the strongest 1.4 times the next; in random drafts (printed; they decide nothing): Late Flip +3.3 [+1.7, +5.3], Hardflip +2.2 [+1.2, +3.6], Smith +2.0 [+0.6, +3.8], Pop Shove-It +1.7 [+0.6, +2.9]; the strongest 1.5 times the next (bound 0.7); the median card +3.3; 90 fights a card; 1 cards carry a deck with nothing arranged, given to tuning; a card that wins a run by itself is balance.no-cruise's"
+      "evidence": "for tuning, no fault (LN380): Inverted 540 (a reward card, one copy added to the starter) takes 54% of the health the starter with it takes off foes for 34% of the effort of its cards that take any (+20.1 points, at least +14.7 beyond the noise; the next of the starter's cards that take any, Ollie 180, 25% for 16%): it carries any starter that takes it; the line is 18 points (strength.work, proposed: move it in targets.ts); make what Inverted 540 feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run pnpm discover:strength --game only-skating again; the strength measure runs/only-skating/lab/strength.json (seed 1, 0.725 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 90 fights: Ollie 180 25% of the damage for 16% of the effort, Ollie Flip 23% of the damage for 17% of the effort, Ollie 18% of the damage for 18% of the effort; in the starter: Inverted 540 +6.2 [+4.4, +8.6], Hardflip +4.7 [+3.1, +6.5], Smith +4.5 [+2.9, +6.5], Crooked Grind +3.8 [+2.7, +5.5]; the strongest 1.3 times the next (bound 0.9); the median card +6.3; 90 fights a card; at tier 1: Inverted 540 +7.0, Heelflip +5.0, 900 +4.9; the strongest 1.4 times the next; in random drafts (printed; they decide nothing): Late Flip +3.3 [+1.7, +5.3], Hardflip +2.2 [+1.2, +3.6], Smith +2.0 [+0.6, +3.8], Pop Shove-It +1.7 [+0.6, +2.9]; the strongest 1.5 times the next (bound 0.7); the median card +3.3; 90 fights a card; 1 cards carry a deck with nothing arranged, given to tuning; a card that wins a run by itself is balance.no-cruise's"
     },
     {
       "check": "content.act-seams",
@@ -247,8 +247,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "2 seams between acts, 2 with a scene"
@@ -264,8 +264,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 783 boards: 51 offer a harder way beside a plain one (86 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -281,8 +281,8 @@
         "seeds": "confirm from 0, 24 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "entries": [],
@@ -300,8 +300,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "128 card faces read (every card at tiers 0 to 1); the longest 26 words; 0 over 40"
@@ -318,8 +318,8 @@
         "seeds": "dev 0 to 23",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [
         {
@@ -364,8 +364,8 @@
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [
         {
@@ -412,13 +412,6 @@
         },
         {
           "code": "content.count-unmade",
-          "path": "mechanic line.sand",
-          "message": "sand (line.sand): nothing raised it in 24 runs (150 fights), and no card of the pool makes it",
-          "row": "LN172",
-          "fix": "give it a maker a deck meets: a card of the pool, or a rule of the fight"
-        },
-        {
-          "code": "content.count-unmade",
           "path": "mechanic debt.debts",
           "message": "debts (debt.debts): nothing raised it in 24 runs (150 fights), and no card of the pool makes it",
           "row": "LN172",
@@ -432,13 +425,17 @@
           "fix": "give it a maker a deck meets: a card of the pool, or a rule of the fight"
         }
       ],
-      "entries": [],
-      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 150 fights; 12 counts declared; the line (line.line): stood in 150 fights, raised by 150 fights' cards and 0 fights' turns, showed what it does in 150, most takes a foe's health at the turn's end; spin (line.spin): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 141, most takes a foe's health at the turn's end; grind (line.grind): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 120, most takes a foe's health at the turn's end; Hands (line.hands): stood in 139 fights, raised by 139 fights' cards and 0 fights' turns, showed what it does in 118, most takes a foe's health at the turn's end; flip (line.flip): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 136, most takes a foe's health at the turn's end; Grip (line.grip): stood in 140 fights, raised by 139 fights' cards and 0 fights' turns, showed what it does in 23, most saves the hero health or gives Block at the turn's end; closing in (line.closing): stood in 41 fights, raised by 0 fights' cards and 41 fights' turns, showed what it does in 0; hanging (line.held): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0 (followed 3 turns past the next turn's start); sand (line.sand): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0; tricks this turn (line.tricks): stood in 156 fights, raised by 156 fights' cards and 0 fights' turns, showed what it does in 27 (with ollie_180, ollie_flip, five_o in the deck), most costs the hero health in the foes' turn; debts (debt.debts): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0; blessings (debt.blessings): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0 (with owe_it in the deck)"
+      "entries": [
+        {
+          "path": "mechanic line.sand"
+        }
+      ],
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 150 fights; 12 counts declared; the line (line.line): stood in 150 fights, raised by 150 fights' cards and 0 fights' turns, showed what it does in 150, most takes a foe's health at the turn's end; spin (line.spin): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 141, most takes a foe's health at the turn's end; grind (line.grind): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 120, most takes a foe's health at the turn's end; Hands (line.hands): stood in 139 fights, raised by 139 fights' cards and 0 fights' turns, showed what it does in 118, most takes a foe's health at the turn's end; flip (line.flip): stood in 143 fights, raised by 143 fights' cards and 0 fights' turns, showed what it does in 136, most takes a foe's health at the turn's end; Grip (line.grip): stood in 140 fights, raised by 139 fights' cards and 0 fights' turns, showed what it does in 23, most saves the hero health or gives Block at the turn's end; closing in (line.closing): stood in 41 fights, raised by 0 fights' cards and 41 fights' turns, showed what it does in 0; hanging (line.held): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0 (followed 3 turns past the next turn's start); sand (line.sand): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0; tricks this turn (line.tricks): stood in 156 fights, raised by 156 fights' cards and 0 fights' turns, showed what it does in 27 (with ollie_180, ollie_flip, five_o in the deck), most costs the hero health in the foes' turn; debts (debt.debts): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0; blessings (debt.blessings): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0 (with owe_it in the deck); sand (line.sand): stands only in Lord Alabaster's fight, which none of the 24 runs reached: not read here (its stage reads it in that fight)"
     },
     {
       "check": "content.dud-census",
       "state": "pass",
-      "value": 1.41,
+      "value": 1.23,
       "examined": 55,
       "stamp": {
         "player": "strongest,expert",
@@ -447,12 +444,12 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "entries": [],
-      "evidence": "the dud census runs/only-skating/lab/census.json (5120 runs, 4.004 thread-hours); census: all 190 arms made on this content: the engine changed (3b7159690b0275e0 to 6639604e30146cfc); the measuring player wins 0 of 70 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 0 of 70; a place costs +1.41 [+0.78, +2.05] fights a run (+0.0 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); 51 cards pay, 0 fail, 0 feed the run, 0 pay only beside their partners, 0 only in a grown deck, 0 not read in the route deck they are meant for, 4 not settled; not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): Owe It +0.18 [-0.21, +0.58] on 60 runs, Pay Them Back +0.22 [-0.36, +0.79] on 60 runs, Long Way Round +0.27 [-0.22, +0.75] on 60 runs, Lean On It +0.08 [-0.20, +0.37] on 60 runs; 4 passes this start, 10 runs an arm first and up to 200; 4.004 of 4 thread-hours spent; it ended at the budget, 80 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.; route decks: spin, grind, hands, flip, ride, block, gods, mix; no card's pay changes sign between the players; no rule deals cards first"
+      "evidence": "the dud census runs/only-skating/lab/census.json (3550 runs, 4.004 thread-hours); census: all 190 arms made on this content: the engine changed (6639604e30146cfc to 04e613127cf01a91); the measuring player wins 0 of 40 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 0 of 40; a place costs +1.23 [+0.32, +2.13] fights a run (+0.0 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); 41 cards pay, 0 fail, 0 feed the run, 7 pay only beside their partners, 0 only in a grown deck, 0 not read in the route deck they are meant for, 7 not settled; not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): Bail Out +0.37 [-0.64, +1.37] on 30 runs, Scab Over +0.97 [-0.05, +1.98] on 30 runs, Indy +0.88 [-0.01, +1.76] on 40 runs, Owe It +0.23 [-0.49, +0.95] on 30 runs, Pay Them Back +0.05 [-0.62, +0.72] on 40 runs, Long Way Round +0.23 [-0.53, +0.99] on 30 runs, Lean On It +0.17 [-0.36, +0.69] on 30 runs; 3 passes this start, 10 runs an arm first and up to 200; 4.004 of 4 thread-hours spent; it ended at the budget, 101 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.; route decks: spin, grind, hands, flip, ride, block, gods, mix; Dig In pays only beside its partners (LN79): +0.53 [-0.40, +1.47] in the starter, +2.13 [+0.13, +4.13] in the deck of its route grind; Long Rail pays only beside its partners (LN79): +1.70 [+0.10, +3.30] in the starter, +2.93 [+0.19, +5.67] in the deck of its route grind, +1.35 [+0.19, +2.51] in the deck of its route block; Hang On pays only beside its partners (LN79): +0.97 [-0.06, +1.99] in the starter, +1.35 [+0.41, +2.29] in the deck of its route hands, +0.13 [-0.52, +0.79] in the deck of its route ride; Hold Tight pays only beside its partners (LN79): +0.57 [-0.50, +1.63] in the starter, +1.30 [+0.64, +1.96] in the deck of its route hands; Late Grab pays only beside its partners (LN79): +0.83 [-0.04, +1.70] in the starter, +0.90 [+0.33, +1.47] in the deck of its route hands; Handplant pays only beside its partners (LN79): +0.77 [-0.37, +1.91] in the starter, +0.90 [+0.28, +1.52] in the deck of its route hands; Showboat pays only beside its partners (LN79): +0.88 [-0.12, +1.87] in the starter, +1.86 [+0.88, +2.84] in the deck of its route flip; no card's pay changes sign between the players; no rule deals cards first"
     },
     {
       "check": "content.player-cause",
@@ -465,8 +462,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "entries": [],
       "evidence": "the measuring player is trusted on game=only-skating p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/only-skating/lab/player-cause.json); no fight the strongest player stalls in that a wider player ends"
@@ -474,7 +471,7 @@
     {
       "check": "content.players-weigh-an-offer-census",
       "state": "pass",
-      "examined": 70,
+      "examined": 40,
       "stamp": {
         "player": "strongest,expert",
         "difficulty": "hard",
@@ -482,12 +479,12 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "entries": [],
-      "evidence": "the measuring player weighs the offers it may leave; strongest: taking every offer against judging +0.00 [-Infinity, +Infinity] fights a run (+0.00 [-Infinity, +Infinity] points of runs won), leaving every one +0.00 [-Infinity, +Infinity] (+0.00 [-Infinity, +Infinity]); it played 0 of its 70 runs as the player that takes every offer, 0 as the one that leaves every one"
+      "evidence": "the measuring player weighs the offers it may leave; strongest: taking every offer against judging +0.00 [-Infinity, +Infinity] fights a run (+0.00 [-Infinity, +Infinity] points of runs won), leaving every one +0.00 [-Infinity, +Infinity] (+0.00 [-Infinity, +Infinity]); it played 0 of its 40 runs as the player that takes every offer, 0 as the one that leaves every one"
     },
     {
       "check": "content.pool-seen-census",
@@ -500,8 +497,8 @@
         "seeds": "dev from 0, 300 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "entries": [
@@ -531,21 +528,14 @@
         "seeds": "2673 fights",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [
         {
           "code": "fights.soft-lock",
-          "path": "a1_walker",
-          "message": "The Walking Cathedral (act 1, elite) in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns. No play wins it from there: Hands, which the player raised every turn (to 1), was back where it started by the next turn, 3 times: every turn undoes his work. The board where it was left: Act 1, day 8 (hard). Health 24/70, coin 87, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 101/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Bail Out #12 (1): Gain 11 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Brace+ #6\n  3. play Ollie 180 #4\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 14.",
-          "row": "LN154",
-          "fix": "give the player an answer he always holds to the state a foe is driven into (a card every deck holds from the first fight, shown on the screen), or mend the rule so the state does not undo his work every turn"
-        },
-        {
-          "code": "fights.soft-lock",
           "path": "a1_boss",
-          "message": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there: grind, which the player raised every turn (to 1), was back where it started by the next turn, 2 times: every turn undoes his work. The board where it was left: Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.",
+          "message": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.",
           "row": "LN154",
           "fix": "give the player an answer he always holds to the state a foe is driven into (a card every deck holds from the first fight, shown on the screen), or mend the rule so the state does not undo his work every turn"
         }
@@ -570,6 +560,9 @@
           "path": "a1_example"
         },
         {
+          "path": "a1_walker"
+        },
+        {
           "path": "a2_hunt"
         },
         {
@@ -588,7 +581,7 @@
           "path": "a1_orders"
         }
       ],
-      "evidence": "the reading runs/only-skating/lab/fight-ends.json: game=only-skating p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 2673 fights; a long fight is past 6 turns (the far fence over 1813 ordinary fights: median 2, quartiles 2 and 3) or cut off at 100; 0 the game's that cannot end, 1 the game's that end slowly, 0 the player's; 0 runs people and lookers played (0 not read: none), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 172 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 2 soft locks, 11 lost positions, 17 won from there; the game's, and it ends, slowly: Suet the Cook (act 2, boss), run seed 1000220, its fight 10: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000017, its fight 20: from its turn 2 (the hero at 37 of the 38 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Bell Tower in the first-time player's run, seed 1000038, its fight 36: from its turn 1 (the hero at 1 of the 1 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000059, its fight 55: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Provost in the first-time player's run, seed 1000066, its fight 59: from its turn 2 (the hero at 9 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Provost in the first-time player's run, seed 1000094, its fight 78: from its turn 2 (the hero at 16 of the 16 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Huntsman in the first-time player's run, seed 1000122, its fight 101: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Unbending in the first-time player's run, seed 1000157, its fight 130: from its turn 2 (the hero at 19 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000171, its fight 144: from its turn 2 (the hero at 26 of the 26 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000178, its fight 152: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000192, its fight 163: from its turn 2 (the hero at 23 of the 23 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Unbending in the first-time player's run, seed 1000199, its fight 169: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why"
+      "evidence": "the reading runs/only-skating/lab/fight-ends.json: game=only-skating p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 2673 fights; a long fight is past 6 turns (the far fence over 1813 ordinary fights: median 2, quartiles 2 and 3) or cut off at 100; 0 the game's that cannot end, 1 the game's that end slowly, 0 the player's; 0 runs people and lookers played (0 not read: none), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 172 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 1 soft locks, 12 lost positions, 17 won from there; the game's, and it ends, slowly: Suet the Cook (act 2, boss), run seed 1000220, its fight 10: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000017, its fight 20: from its turn 2 (the hero at 37 of the 38 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Bell Tower in the first-time player's run, seed 1000038, its fight 36: from its turn 1 (the hero at 1 of the 1 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000059, its fight 55: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Provost in the first-time player's run, seed 1000066, its fight 59: from its turn 2 (the hero at 9 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Provost in the first-time player's run, seed 1000094, its fight 78: from its turn 2 (the hero at 16 of the 16 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Walking Cathedral in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Huntsman in the first-time player's run, seed 1000122, its fight 101: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Unbending in the first-time player's run, seed 1000157, its fight 130: from its turn 2 (the hero at 19 of the 19 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000171, its fight 144: from its turn 2 (the hero at 26 of the 26 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000178, its fight 152: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player lost in 10 turns, and a player 5 times as wide lost in 10 turns; from the fight's start the strongest player lost in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000192, its fight 163: from its turn 2 (the hero at 23 of the 23 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Unbending in the first-time player's run, seed 1000199, its fight 169: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 5 turns, nothing repeating: a lost position; nothing in its log says why"
     },
     {
       "check": "fights.harder-pays",
@@ -601,8 +594,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "The Provost (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 14 of 14 plain fights\nThe Unbending (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 14 of 14 plain fights\nThe Walking Cathedral (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 14 of 14 plain fights\nThe Huntsman (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 11 of 11 plain fights\nThe Teeming, Grown (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 11 of 11 plain fights\nThe Oathless (act 3): spendable gold 30, relic choices 1, card choices 1; rares expected 0.3; out-pays 10 of 10 plain fights"
@@ -619,8 +612,8 @@
         "seeds": "dev 0 to 19",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (85 the plain player won, 6 it lost left out): the plain player loses 6.8 a fight and wins 85; the waiter loses 75.1 and wins 44; waiting 4 turns costs 61.0 in the middle fight (68.3 ±10.5 on average): waiting costs; elite fights (6 the plain player won, 6 it lost left out): the plain player loses 13.7 a fight and wins 6; the waiter loses 83.2 and wins 2; waiting 4 turns costs 77.0 in the middle fight (69.5 ±38.6 on average): waiting costs; boss fights (9 the plain player won, 8 it lost left out): the plain player loses 25.2 a fight and wins 9; the waiter loses 85.1 and wins 4; waiting 4 turns costs 84.0 in the middle fight (59.9 ±27.9 on average): waiting costs"
@@ -635,8 +628,8 @@
         "seeds": "none",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)"
@@ -645,7 +638,7 @@
       "check": "players.wins-through",
       "state": "pass",
       "value": 0,
-      "examined": 70,
+      "examined": 40,
       "stamp": {
         "player": "strongest,expert",
         "difficulty": "hard",
@@ -653,11 +646,11 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "79036ad0c5292e06",
         "contentHash": "0bb2c71f3d8862f9",
-        "commit": "6f310b00618b",
-        "load": 13.79
+        "commit": "32b6b14f216d",
+        "load": 23.09
       },
       "faults": [],
-      "evidence": "the census runs/only-skating/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 0 of 70 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 0 of 70 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
+      "evidence": "the census runs/only-skating/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 0 of 40 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 0 of 40 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
     }
   ],
   "refused": [],
