@@ -797,7 +797,7 @@ where they changed, and each thing whose Fright (shown as Fright/nerve), panic o
 run-in (Fright reached nerve); panic is Fright past nerve, which pushes the bars one harder each point in the cage.
 The end of a turn says how the door went, the health lost to hits (Block shown as it stood), and the cards left in hand.
 The owner's words are read here as the rules': his "break" as a thing whose Fright reaches its nerve, so it runs in, and
-his "terrified" as panic, Fright past its nerve. Below, only the rules' words are used. Hard puts one Buffering (a card
+his "terrified" as panic, Fright past its nerve. Below, only the rules' words are used. On content d70b9a73 Hard puts one Buffering (a card
 that does nothing and takes a place in the hand) in every deck."""
 
 WHO_TEXT = """Fourteen of the 27 logs are the Beast's (the rest are noir, delve, mothlight and last-train). Two browsers
