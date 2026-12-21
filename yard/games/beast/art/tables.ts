@@ -280,9 +280,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_scp_1048: actThing({
-    name: "SCP-1048", act: 1, height: 0.34, noun: "bear",
+    name: "SCP-1048", act: 1, height: 0.5, noun: "bear",
     kind: "SCP-1048, a small teddy bear that builds other bears",
-    look: "A small, worn, honey-brown teddy bear with button eyes, a stitched smile, one ear a little torn and a few stitches loose on its tummy, standing upright and holding a large needle like a lance with a trail of thread. It is read by its silhouette: a small upright teddy bear holding a needle",
+    look: "A worn honey-brown teddy with a patched forehead, a mended ear and one loose button eye. A strap crosses its stitched tummy to a teal bag spilling scraps and stuffing. A huge silver needle trails a loop of red thread from one paw. The other holds a tiny green bear head.",
+    idle: `sewing the little bear’s ear, smiling and holding it up to admire it, ${LEFT}`,
+    contact: `lunging with the needle levelled like a lance, the sweet stitched smile suddenly a grin full of sharp teeth, ${LEFT}`,
     caged: "sitting in the cage with its legs stuck out and its arms folded, its needle laid across its lap, sulking",
   }),
   beast_bear: actThing({

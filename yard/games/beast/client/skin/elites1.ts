@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
-import { coat, ink, sides, white } from './kit.ts';
+import { coat, cream, ink, sides, steel, white } from './kit.ts';
 
 // Act 1's Hard rooms' famous SCPs (BRIEF 5.69; LN703, LN709). The owner, 2026-12-21:
 // "The elites really should be famous/popular SCPs! Why am I fighting some rando when I could be fighting SCP-173 or 682!"
@@ -301,8 +301,161 @@ function shyGuy(kit: Kit) {
   }
 }
 
+const fur = 0xd7893e, biscuit = 0xffd595, cocoa = 0x532538, raspberry = 0xe63353;
+const wool = 0xfff3d6, rag = 0x43bca1, rose = 0xeb7597, sack = 0x147573;
+
+function button(part: Piece, cloth: number, yarn: number, size: number) {
+  part.ball(cloth, 0, 0, 0, size, size, .37 * size);
+  part.ring(cloth, 0, 0, .24 * size, .87 * size, .16 * size);
+  for (const s of sides) {
+    for (const y of sides) part.ball(ink, s * size * .32, y * size * .32, size * .32, size * .16, size * .16, .44);
+    part.cord(yarn, .094 * size, [-size * .31, s * size * .31, size * .36], [size * .31, -s * size * .31, size * .36]);
+  }
+  part.ball(white, -size * .48, size * .56, size * .36, size * .19);
+}
+
+function stuffing(kit: Kit, parent: Piece, height: number) {
+  for (let i = 0; i < 8; i++) {
+    const puff = kit.joint(parent);
+    puff.ball(wool, 0, 0, 0, 3.7, 3.3, 3.1);
+    puff.ball(wool, -3, 1, 0, 2.4);
+    puff.ball(white, 2, 2, 1, 2.3);
+    kit.move((_time, _attack, hit) => {
+      const flight = 1 - hit;
+      puff.visible = hit > 0;
+      puff.scale.setScalar(hit ? (1 - flight ** 4) * (.68 + .3 * sin(i)) : 0);
+      puff.position.set(hit ? (i % 2 ? 1 : -1) * (20 + flight * (42 + 11 * sin(i))) : 0,
+        height + (i - 4) * 5 + 23 * sin(PI * flight) - flight ** 2 * 25, 8);
+      puff.rotation.z = i + 7 * flight;
+    });
+  }
+}
+
+// SCP-1048, a much-mended honey bear sewing a smaller bear out of scraps. It proudly lifts its work,
+// levels its threaded needle with a wicked grin and sheds little clouds of stuffing when struck.
+function builderBear(kit: Kit) {
+  const { body, joint, move } = kit;
+  kit.turn(.26);
+  const belly = joint(body, 0, -14);
+  belly.shape(fur, sculpt([[-24, 0], [-21, 13, 10], [-15, 20, 15], [-6, 22, 17],
+    [3, 21, 16], [14, 16, 13], [20, 10, 8], [21, 0]]), 0, 0, 0);
+  belly.ball(biscuit, 0, -2, 9, 15, 18, 10);
+  belly.cord(cocoa, .66, [0, 7, 17], [0, -2, 19], [0, -15, 16]);
+  for (let i = 0; i < 4; i++) belly.ball(cocoa, 0, -2 - i * 3.5, 19 - .23 * i * i, 2.3, .57, .59, .46);
+  const head = joint(belly, 0, 34, 3);
+  head.shape(fur, sculpt([[-24, 0], [-22, 14, 12], [-18, 23, 17], [-12, 29, 21], [-4, 31, 23],
+    [5, 29, 22], [14, 24, 19], [21, 16, 14], [25, 7, 6], [26, 0]], 28), 0, 0, 0);
+  head.ball(biscuit, 0, -8, 18, 16, 11, 10);
+  head.ball(cocoa, 0, -4, 27, 5, 3.6, 3);
+  head.ball(0xf6ac86, -2, -2.8, 29.4, 1.4, .67, .41, .23);
+  head.cord(cocoa, .8, [0, -5, 28], [0, -10, 28]);
+  const smile = joint(head, 0, -10, 27), snarl = joint(head, 0, -12, 26);
+  snarl.ball(cocoa, 0, 0, 0, 10, 4.6, 2.7);
+  for (let i = -3; i <= 3; i++) {
+    snarl.shape(white, new THREE.ConeGeometry(1.26, 4.2, 9), 2.45 * i, 1 + i * i * .13, 2.5 - i * i * .12, PI);
+  }
+
+  for (const s of sides) {
+    head.ball(fur, s * 23, 17, 0, 12, 12, 8);
+    head.ball(cocoa, s * 23, 17, 5, 8.5, 8.5, 4.3);
+    head.ball(0xe89a68, s * 23, 17, 6.4, 7.4, 7.4, 3.5);
+    head.ball(0xe36a50, s * 19, -5, 17.4, 4.4, 2.5, 1.9);
+    smile.cord(cocoa, .95, [0, 0, 1], [4 * s, -2.2, .4], [8 * s, 0, -.74]);
+    const loop = joint(head, s * 13, 4, 20);
+    const eye = joint(loop, 0, s > 0 ? -5.1 : 0, 1.67);
+    if (s > 0) loop.cord(cocoa, .81, [-1.8, 3, -1], [0, -2, 2], [1.6, 4, -1]);
+    button(eye, ink, 0xe5b58e, 5.5);
+    const brow = joint(head, s * 13, s > 0 ? 4 : 7.5, 24);
+    brow.ball(cocoa, 0, 0, 0, 7, 2, 2, s * .48);
+    move((time, attack, hit) => {
+      loop.rotation.z = s > 0 ? .29 * sin(time * 4) + 1.4 * hit - .21 * attack : .17;
+      eye.rotation.y = .28 * s;
+      brow.scale.setScalar(Math.max(0, 2 * attack - 1));
+    });
+    const foot = joint(body, s * 13, -27, 3);
+    foot.ball(fur, 0, -10, 0, 12, 13, 13);
+    foot.ball(biscuit, 0, -12, 9, 9, 9, 6);
+    for (let f = -1; f <= 1; f++) foot.ball(cocoa, f * 3.8, -6, 13, .73, 2.3, .64, f * .22);
+    move((time, attack) => {
+      foot.rotation.z = s * (.06 * sin(time * 4) + .68 * attack);
+      foot.rotation.x = s * .52 * attack;
+    });
+  }
+
+  for (const x of [18, 22, 26]) head.cord(cocoa, .74, [x, 25, 3], [x, 26, 5], [x + 1, 28, 3], [x + 2, 28, 0]);
+  const patch = joint(head, -11, 15, 15);
+  patch.rotation.set(-.54, -.32, -.37);
+  patch.box(0xad5d3d, 0, 0, 0, 13, 10, 3.3);
+  for (const s of sides) for (const x of [-4, 0, 4]) patch.box(biscuit, x, 4.6 * s, 1.5, 1, 3, 1, -.14);
+  const bag = joint(belly, 25, -6);
+  bag.shape(sack, sculpt([[-17, 0], [-16, 9], [-12, 14], [-3, 15], [8, 12], [12, 10], [15, 14], [15, 0]]), 0, 0, 0);
+  for (const x of [-8, -3, 2, 7]) bag.ball(rag, x, -6 + x * .2, 14.7 - .041 * x ** 2, .71, 2.4, .75, -.36);
+  bag.ring(rag, 0, 14, 0, 13, 1.8, PI / 2);
+  bag.ring(cocoa, 0, 10, 0, 11, 1.5, PI / 2);
+  bag.box(rose, 4, 16, 1, 13, 12, 7, -.54);
+  bag.ball(wool, 9, 16, 5, 4.1);
+  bag.ball(wool, 5, 19, 5, 3.8);
+  belly.cord(cocoa, 2.1, [-12, 14, 9], [1, 4, 19], [13, -4, 16], [22, -6, 15], [27, -6, 11]);
+
+  belly.ball(0xe6a348, 22, -6, 16.3, 2.2, 2.2, 1.4);
+  const needle = joint(belly), other = joint(belly);
+  needle.shape(steel, new THREE.CylinderGeometry(1.71, 1.76, 44), 0, 10, 0);
+  needle.shape(white, new THREE.ConeGeometry(1.72, 14, 12), 0, 39, 0);
+  needle.shape(steel, new THREE.TorusGeometry(3, 1.4, 8, 20).scale(1, 1.9, 1), 0, -18, 0);
+  const thread = joint(belly);
+  thread.cord(raspberry, 1.17, [-1, 1, -3], [0, 0, 3], [-3, -10, 4], [-14, -13, 4], [-23, -4, 3],
+    [-23, 5, 3], [-18, 7, 4], [-16, -3, 5], [-22, -10, 6], [-32, -7, 6]);
+  thread.ball(raspberry, -32, -7, 6, 1.18);
+  const work = joint(other, -7, 8, 3);
+  work.ball(rag, 0, 0, 0, 10, 8, 7);
+  work.ball(cream, 0, -3, 6, 4.7, 3.4, 2);
+  work.ball(ink, 0, -2, 8, 1.6);
+  for (const y of [3, 5]) work.cord(raspberry, .58, [-8.7, y, 1.8], [-7, y, 4], [-5, y, 2]);
+  for (const s of sides) {
+    work.ball(rag, s * 7, 5, 0, 3.8);
+    work.ball(ink, s * 4.5, 1, 6, 1.65);
+    const paw = s < 0 ? needle : other;
+    paw.ball(fur, 0, 0, 0, 9, 9, 8);
+    paw.ball(biscuit, 4 * s, 1, 5, 4, 5, 4, -.4 * s);
+    for (let f = -1; f <= 1; f++) paw.ball(fur, -3.4 * s, f * 4.2, 5.7, 4, 2.84, 2.94);
+  }
+  move((time, attack, hit) => {
+    const sew = Math.min(1, Math.max(0, sin(time * 1.31)) ** 2 * 2.2) * (1 - attack) ** 3 * (1 - hit);
+    const stitch = cos((time - 1.3) * 14) * sew;
+    const arc = sin(PI * sew);
+    head.rotation.set(.21 * sew + .14 * attack - .36 * hit, .2 * sew - .15 * attack,
+      .14 - .23 * sew + .025 * attack + .052 * cos(time * 4));
+    body.position.y = -2.7 * attack;
+    belly.rotation.z = .045 * sin(time * 3) + .135 * attack - .3 * hit;
+    bag.rotation.z = -.2 + .09 * cos(time * 3) - .33 * attack;
+    // Roll the point forward past the muzzle, sew the little ear and proudly hold up the work.
+    needle.position.set(-27 - 8 * sew + 5 * stitch - 10 * attack, 7 - 6 * sew + 14 * attack - 5 * arc,
+      19 + 10 * sew + 8 * arc + 4 * attack);
+    needle.rotation.set(1.48 * arc, 0, .39 - 1.94 * sew + .77 * attack);
+    thread.position.set(0, -18, 0).applyQuaternion(needle.quaternion).add(needle.position);
+    thread.rotation.z = .08 * sin(time * 5) + .13 * stitch + .82 * attack;
+    thread.scale.x = 1 - .45 * sew - .11 * attack;
+    other.position.set(31 - 4 * sew + 9 * attack, 5 - 16 * sew - 12 * attack + 2 * sin(time * 4) * (1 - sew), 23 + 3 * sew);
+    work.rotation.z = .22 * sin(time * 3) * (1 - sew) + .5 * attack;
+    snarl.visible = attack > .58;
+    smile.visible = !snarl.visible;
+  });
+  for (const s of sides) {
+    const shoulder = joint(belly, 17 * s, 9);
+    const arm = link(kit, shoulder, s < 0 ? needle : other, 17);
+    arm.shape(fur, sculpt([[-7, 0], [-4, 6], [4, 8], [17, 8], [20, 0]]), 0, 0, 0);
+  }
+  const split = joint(belly, 0, -8, 17);
+  split.ball(wool, 0, 0, 2, 4.7, 4, 3);
+  split.ball(wool, -3, 2, 3, 3.7);
+  split.ball(white, 3, 3, 2, 3.4);
+  move((_time, _attack, hit) => { split.scale.setScalar(Math.min(1, hit * 3)); });
+  stuffing(kit, belly, 10);
+}
+
 /** By kind, the key behind `enemy/` and `beast_`. */
 export const ACT_ONE_ELITES: Readonly<Record<string, Build>> = {
   scp_173: statue,
   scp_096: shyGuy,
+  scp_1048: builderBear,
 };
