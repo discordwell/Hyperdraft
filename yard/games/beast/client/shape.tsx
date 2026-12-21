@@ -25,7 +25,7 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import type { DoorPayload, ThingClass } from "../mechanics/types.ts";
+import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
 
@@ -684,8 +684,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 export type Look = {
   /** `StageFigure.art` of a thing by its content id (`beast_moth`): `enemy/<THING_ART id>`. */
   figureArt(enemy: string): string;
-  /** `StageScene.backdrop` of a fight by its case id. */
-  backdrop(caseId: string): string;
+  /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
+  backdrop(caseId: string, stage?: GateStage): string;
   /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it. */
   cardArt(card: string): string | null;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
