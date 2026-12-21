@@ -7,8 +7,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { actionKey, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
+import { actionKey, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, ShellState } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
@@ -19,6 +18,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { route } from "../views.tsx";
+import { walk } from "./walk.ts";
 
 const r = boxOf({ w: 1440, h: 900 }, ["desk", "phone"]);
 if (!r.ok) throw new Error("no desk box");
@@ -36,17 +36,9 @@ function modelOf(s: GameState): Model {
   };
 }
 
-/** The first state of a run, played by the greedy player and healed after each step, where a rest is offered. */
+/** The first state of a run where a rest is offered. */
 function atRest(n: number): GameState {
-  const r0 = rand(1);
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  for (let i = 0; i < 6000 && s.screen.screen !== "over"; i++) {
-    const legal = legalActions(game, s);
-    if (legal.some((l) => actionKey(l.action) === "offDuty:rest")) return s;
-    const next = step(game, s, greedyPolicy(r0, legal, s, game).action, { events: false });
-    if (!next.ok) break;
-    s = { ...next.state, run: { ...next.state.run, hp: next.state.run.maxHp } };
-  }
+  for (const s of walk(n)) if (legalActions(game, s).some((l) => actionKey(l.action) === "offDuty:rest")) return s;
   throw new Error("no rest on this run");
 }
 
