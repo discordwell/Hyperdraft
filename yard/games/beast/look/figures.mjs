@@ -203,7 +203,7 @@ async function shoot(browser, enemy, url, dir, name) {
   }, at.id);
 
   // Its attack: end turns until it strikes, and stop once it has lunged far enough to stand in its whole attack (the
-  // stage's `attack` is 1 from about a third of its height out), or as its lunge falls back.
+  // stage's `attack` is 1 from about a third of its height out), or where a shorter lunge is at its longest.
   const struck = await page.evaluate(async (id) => {
     const y = window.__yard;
     const rest = () => y.stage().figures.find((g) => g.id === id);
@@ -220,7 +220,7 @@ async function shoot(browser, enemy, url, dir, name) {
         const now = rest();
         if (now === undefined) break;
         const out = now.pose === "attack" ? Math.abs(now.x - home) : 0;
-        if (out > now.box.h * 0.36 || (far > 20 && out < far)) return Math.round(out);
+        if (out > now.box.h * 0.36 || (out > 20 && out - far < 3)) return Math.round(out);
         far = Math.max(far, out);
         if (y.idle()) break;
       }
@@ -230,7 +230,8 @@ async function shoot(browser, enemy, url, dir, name) {
   }, at.id);
   if (struck !== null) { await page.screenshot({ path: file("attack") }); shots.push({ pose: "attacking", file: file("attack"), x: await nowAt() }); }
 
-  // A card of his landing on it: once the white flash has gone, while it still flinches.
+  // A card of his landing on it: once the white flash has gone, while it still flinches (short steps: the stage takes no
+  // more than a frame or two of time from one long step).
   await load();
   const hit = await page.evaluate(async (id) => {
     const y = window.__yard;
@@ -241,7 +242,7 @@ async function shoot(browser, enemy, url, dir, name) {
       await y.clock.advance(struck ? 16 : 32);
       const now = y.stage().figures.find((g) => g.id === id);
       struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
-      if (struck && now?.flash !== true) { await y.clock.advance(130); return true; }
+      if (struck && now?.flash !== true) { for (let k = 0; k < 4; k++) await y.clock.advance(32); return true; }
     }
     return struck;
   }, at.id);
