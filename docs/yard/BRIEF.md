@@ -4268,7 +4268,7 @@ game rule that a check enforces is a design default, not a law: do
 not start a fix only to turn a check green. Nothing private is ever
 published; that is not a gate."
 
-Read as (it completes 5.42 and 5.48, said twice before):
+Read as (it completes 5.46 and 5.47, said twice before):
 
 - **No check holds a stage, a merge to the trunk or a hosting**,
   but one that finds the game cannot be played through: it crashes,
