@@ -36,6 +36,9 @@ const GATE = {
   beast_a3_spider: { stage: "script", turn: 4 },
 };
 
+/** Its figures that neither strike nor are struck. */
+const PROPS = new Set(["beast_a3_door", "beast_a3_terminal", "beast_a3_portal"]);
+
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { url: { type: "string" }, out: { type: "string" }, case: { type: "string" }, title: { type: "string" }, row: { type: "string", multiple: true }, saves: { type: "string" }, dark: { type: "boolean" } },
@@ -195,6 +198,7 @@ async function shoot(browser, enemy, url, dir, name) {
   const at = await load();
   await page.screenshot({ path: file("idle") });
   const shots = [{ pose: "at rest", file: file("idle"), x: at.x }];
+  if (PROPS.has(enemy)) { await page.close(); return { at, shots }; }
   /** Where it stands on the page now. */
   const nowAt = () => page.evaluate((id) => {
     const canvas = document.querySelector("canvas[data-cinema]");
