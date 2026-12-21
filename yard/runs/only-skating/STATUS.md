@@ -2,10 +2,12 @@
 
 Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 18 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (held at its gate: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7)
+
+HELD: The run of only-skating holds T7 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7 round 5. A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90. No fix round is opened, since the work was not at fault. Still moving: T5. Once the records can be made for the lane's tree, the session reads the gate again: `pnpm yard advance --game only-skating --regate T7 --why "<what mended the records>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 75.7 of 250 agent-hours planned; 134 model runs (not planned); most: T7 26.4 of 8.9, T6 16.3 of 8.9, T5 10 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
+Bill: 82.3 of 250 agent-hours planned; 134 model runs (not planned); most: T7 33.1 of 8.9, T6 16.3 of 8.9, T5 10 of 8.9, T4 7.4 of 8.9, T2 7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 239 rows; 232 taken, 4 placed, 3 open, 0 red.
@@ -19,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, listed | 5 | amend-packet |  |  |  |   new row. |
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
-| T5 | gating | 8 | fix | 0.6 h | its gate's measures: a job makes them before its checks read them |  | - Report written: `run/results/T5/r8/p0/fix.md`. Late notes at the final read: 239 rows, LN257..LN66 |
-| T7 | running | 5 | again | 17.3 h (over 3 h) |  |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
+| T5 | gating | 8 | fix | 1.2 h | its gate's measures: a job makes them before its checks read them |  | - Report written: `run/results/T5/r8/p0/fix.md`. Late notes at the final read: 239 rows, LN257..LN66 |
+| T7 | gating | 5 | again | 17.9 h | the records: its gates examined nothing, for records the gate could not make for its tree |  | - Done. Report at run/results/T7/r5/p1/looker-screen.md. Late notes re-read before finishing: 239 ro |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,7 +51,12 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 8) (process 27804, since 2026-12-21T10:42:53.546Z; its log jobs/T5/r8/gate/a737c8c36908.log)
-  no progress file yet
+  job:T5: 2 of 8 chunks done; oldest running strength-tiers (strength-tiers, seed 0) for 0 s
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:tiers: 917 of 2835 chunks done; oldest running lab 854 (lab, seed 0) for 0 s
+      a chunk is stuck past 60 s (the fence over 917 finished chunks, Q3 3 s), and stopped past 10 min
+      STUCK: chunk lab 854 (lab, seed 0) running 106 s; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/only-skating/lab/strength-tiers.chunks/mxx7e8ul-7yi7cb.json
+      STUCK: chunk lab 899 (lab, seed 0) running 60 s; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/only-skating/lab/strength-tiers.chunks/mxx7f8d3-wa1i5q.json
 
 ## Measured gates
 
