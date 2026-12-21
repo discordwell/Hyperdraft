@@ -2,10 +2,11 @@
 // kept by core's `pocket` alone (promise 28); the limit is the fall's: at the turn's end the extra over `handLimit` go
 // to the spent pile by core's `toDiscard`, the payload's `;spend:` cards first and then the newest (the rightmost).
 //
-// The opening six are the top of the draw pile as the fight starts (core forms the pile before the modules' `init`):
-// the fall reads them there, and a six with no source or nothing but sources is dealt again by shuffling the pile once
-// more with the fight's own keyed shuffle, before anything is drawn. An `init` may only order the draw pile (core holds
-// it), and that is all a redeal does. The turn-one draw then takes the six and one more.
+// The opening is the top of the draw pile as the fight starts (core forms the pile before the modules' `init`). Under
+// every form of the draw but `sure`, the fall reads it there, and an opening with no source or nothing but sources is
+// dealt again by shuffling the pile once more with the fight's own keyed shuffle, before anything is drawn. An `init`
+// may only order the draw pile (core holds it), and that is all a redeal does. The turn-one draw then takes the opening
+// and the turn's own cards.
 //
 // F15, the draw (2026-12-21: the owner found that a large opening and a one-card draw favour tiny decks, and that screw
 // and flood are no fun; he asked for the draw fixed by the game, or for the next three shown and one picked). Its forms:
