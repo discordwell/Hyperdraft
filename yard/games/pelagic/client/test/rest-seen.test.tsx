@@ -18,7 +18,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { route } from "../views.tsx";
-import { walk } from "./walk.ts";
+import { walk } from "./runs.ts";
 
 const r = boxOf({ w: 1440, h: 900 }, ["desk", "phone"]);
 if (!r.ok) throw new Error("no desk box");

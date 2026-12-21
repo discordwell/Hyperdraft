@@ -28,6 +28,7 @@ import { engine, redraft } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
 import { orderOf, proposalIn, quiet, sameOrder } from "../turn.tsx";
+import { seedTaking } from "./runs.ts";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
 
@@ -62,11 +63,14 @@ function playOf(seed: number, bot: BotKind, cap: number): { readonly state: PgSt
   return out;
 }
 
+/** A random player's run that sets an order, inks and opens the spend step. */
+const SPENDS = seedTaking("random", ["order", "ink", "spendOpen"]);
 const RUNS = [
   { seed: 1, bot: "greedy" as const },
   { seed: 2, bot: "greedy" as const },
   { seed: 1, bot: "random" as const },
   { seed: 3, bot: "random" as const },
+  { seed: SPENDS, bot: "random" as const },
 ];
 const played = RUNS.map((r) => playOf(r.seed, r.bot, 300));
 const states = played.flat().map((x) => x.state);
@@ -235,10 +239,10 @@ describe("a run's record", () => {
     let now = 1_700_000_000_000;
     let ids = 0;
     const box = new RunLogBox({ ns: GAME.ns, storage: memoryStore(), url: "http://play.test/runlog", transport, commit: "test0001", now: () => (now += 700), randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
-    const session = Session.newRun(GAME, { seed: 3, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh, runlog: box });
+    const session = Session.newRun(GAME, { seed: SPENDS, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh, runlog: box });
     const player = enginePlayer(engine, game, makeBot(game, { bot: "random" }));
     // The run as the engine alone plays the same keys: the session keeps its state to itself.
-    let state = start(3);
+    let state = start(SPENDS);
     let undone = 0;
     let orders = 0;
     for (let i = 0; i < 300 && session.obs().screen.view !== "over"; i++) {

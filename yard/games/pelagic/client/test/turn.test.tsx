@@ -22,6 +22,7 @@ import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf } from "../shape.tsx";
 import { BUTTON_KEY, orderOf, outcomeOf, played, quiet, sameOrder, withOrder } from "../turn.tsx";
+import { seedTaking } from "./runs.ts";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -50,7 +51,7 @@ function statesOf(seed: number, bot: BotKind, cap: number): PgState[] {
   return out;
 }
 
-const states = [statesOf(1, "greedy", 300), statesOf(2, "greedy", 300), statesOf(1, "random", 200), statesOf(2, "random", 200), statesOf(3, "random", 200)].flat();
+const states = [statesOf(1, "greedy", 300), statesOf(2, "greedy", 300), statesOf(1, "random", 200), statesOf(2, "random", 200), statesOf(3, "random", 200), statesOf(seedTaking("random", ["spendOpen"]), "random", 200)].flat();
 /** Turn states with no ring open and no spend step: the page as a turn starts or between changes. */
 const turns = states.filter((s) => s.ring === null && !s.spending && engine.observe(s).turn !== null);
 
@@ -119,6 +120,8 @@ describe("the outcome before END TURN", () => {
       const t = engine.observe(s).turn!;
       if (t.end.key === KEY.spendOpen || t.outcome === null || t.outcome.maren.unknown) continue;
       const r = go(s, t.end.key);
+      // The preview counts every strike of the hunt's turn; the fight stops at the one that fells her.
+      if (engine.ended(r.log) === "lost") continue;
       const fall = blocks(r.log, ["endTurn", "enemyTurn"]).flatMap((e) => asMech(e) ?? []).filter((e) => e.by === FALL);
       const of = (ev: string) => fall.filter((e) => e.ev === ev);
       expect([...t.outcome.dies.followers].sort()).toEqual(of(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])).sort());
