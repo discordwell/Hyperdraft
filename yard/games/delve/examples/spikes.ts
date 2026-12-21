@@ -122,12 +122,12 @@ const COUNT_RISES: ModuleExample = {
   ],
 };
 
-// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the walls
+// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the other walls
 // standing from the second, and hits the front foe for all it gains. Built under it, a wall hits at once for what it
 // will gain: 5 with one wall (nothing more), 10 with two (one step), 20 with three (three steps).
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold each wall gains its size once for each step of the walls standing from the second, and hits the front foe for it",
+  title: "Under Raise the Fold each wall gains its size once for each step of the other walls standing from the second, and hits the front foe for it",
   teaches: [],
   setup: {
     ...MASON,
