@@ -319,15 +319,15 @@ describe("writing a round's briefs", () => {
     const a = writeBriefs({ game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several" as const, index, worker });
     const text = (n: string) => readFileSync(join(dir, `briefs/T2/r1/p0/${n}.md`), "utf8");
     // Harness unit HW, gap 3: and of the owner's readings, and the stage a finding of tuning is for.
-    expect(text("referee")).toContain('and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage`');
+    expect(text("referee")).toContain('and `of`: "gate" when it fails the stage\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage`');
     expect(text("referee")).toContain('or "owner" for each reading of an owner row he should see before it is built');
     expect(text("judge-rows")).not.toContain("`of`");
     // The fixer's and the second reader's briefs carry their whole task: no "no stage text" placeholder.
-    expect(text("fixer")).toContain("The referee found faults against the gate's own words");
+    expect(text("fixer")).toContain("The referee found faults against the stage's own words");
     expect(text("fixer")).not.toContain("No stage text exists yet");
     expect(text("confirm")).toContain("You are the second reader.");
     expect(a.files.length).toBeGreaterThan(0);
-    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
+    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("ask: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
   });
 
   it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {

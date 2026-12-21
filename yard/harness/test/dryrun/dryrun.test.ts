@@ -410,7 +410,7 @@ describe("what a landing says besides its checks", () => {
       const launch = await drive(run, check(fails), (o) => o.launches.some((l) => l.stage === "T2"));
       expect(launch.lines).toContain("T2 is asked to close 1 open ask: ask-1 (its briefs list them; `pnpm yard ask --game probe --list`)");
       const brief = readFileSync(join(run.dir, "briefs/T2/r1/p0/synthesis.md"), "utf8");
-      expect(brief).toContain("## Asks this stage must close");
+      expect(brief).toContain("## Asks this stage is named to close");
       expect(brief).toContain("`ask-1` (to gameplay)");
       expect(brief).not.toContain("ask-2");
       await drive(run, check(fails), () => ofKind(run.journal(), "merge").some((r) => r.stage === "T2"));

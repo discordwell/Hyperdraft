@@ -115,7 +115,7 @@ export function settle(check: Check, result: { readonly value: unknown } | { rea
 
 /**
  * The fault of a check that was not run because a record it reads is not the tree's and could not be made for it
- * (run/records.ts). It examined nothing; a gate failed for it alone holds its stage at its gate (state.ts `afterGate`).
+ * (run/records.ts). It examined nothing, so its reading says it was not read, and accuses nobody (reading.ts `seenIn`).
  */
 export const NOTHING_EXAMINED = "verdict.nothing-examined";
 

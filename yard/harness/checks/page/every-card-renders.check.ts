@@ -4,8 +4,7 @@
 // end of the window's sizes (harness/checks/page/sweep.tsx). A page that throws, draws nothing, or leaves the card in
 // hand or on offer out, fails, with the line of the game's own code that threw.
 //
-// The stage's end holds the other half of the ask: a stage whose merge changes a game's rules runs that game's client
-// typecheck and suite (run/client-suite.ts).
+// The other half of the ask: the reading of each landed commit runs the game's client typecheck and suite (`pnpm game`, loops/steps.ts `clientSteps`).
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import { pagesOf, reachLine } from "./pages.ts";

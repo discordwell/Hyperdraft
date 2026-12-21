@@ -50,13 +50,12 @@ describe("the nine shapes", () => {
     expect(parts.common).toBe(commonText());
   });
 
-  // The runner reads an open item's `ask` and `band` and never its words (harness/run/state.ts placeOpen; the HH check's
-  // finding 2, 2026-12-09). A schema that lets a fixer leave them out leaves the item to be read as the lane's own.
-  it("require every open item to say what it waits on, `ask` and `band`", () => {
+  // The runner reads what an open item waits on from its `ask` and never from its words (the HH check's finding 2,
+  // 2026-12-09), so the schema lets no fixer leave it out.
+  it("require every open item to say what it waits on, in `ask`", () => {
     // `worst` names its top value, a defect that blocks play (harness unit HT, 2026-12-11; run/state.ts BLOCKS_PLAY).
-    // `fault`, which an item that waits on the harness fills: the band's faults it covers (harness unit HX, HW-NH3).
-    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, band: STR, fault: STRS, of: \{ type: 'string', enum: \['gate', 'tuning', 'owner'\] \}, stage: STR \}$/m);
-    expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask', 'band'\], properties: ITEM \} \}$/m);
+    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, of: \{ type: 'string', enum: \['gate', 'tuning', 'owner'\] \}, stage: STR \}$/m);
+    expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask'\], properties: ITEM \} \}$/m);
     expect(commonText()).toMatch(/^ {4}open: OPEN,$/m);
   });
 
@@ -129,7 +128,7 @@ describe("each shape with stub agents", () => {
   // nowhere once the registered checks passed. They are mended in the round: a fixer, then a second reader whose open
   // items are the round's; findings of tuning and readings for the owner are the runner's, and run no seat.
   it("several: a referee's findings of the gate's words go to a fixer, then a second reader whose open items are the round's", async () => {
-    const left = { what: "Buck still speaks in one piece", worst: 2, ask: [], band: "" };
+    const left = { what: "Buck still speaks in one piece", worst: 2, ask: [] };
     const answer = stub((c) =>
       roleOf(c) === "referee"
         ? { found: [{ what: "Buck speaks after he is taken", worst: 2, of: "gate" }, { what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns read as names", worst: 1, of: "owner" }] }
@@ -141,7 +140,7 @@ describe("each shape with stub agents", () => {
     expect(ran.labels.map(nameOf).slice(-3)).toEqual(["referee", "fixer", "confirm"]);
     expect(ran.result!["open"]).toEqual([left]);
     expect(ran.result!["gateTaken"]).toBe(true);
-    expect(parseResult(ran.result).open).toEqual([{ what: left.what, worst: 2, asks: [], band: null }]);
+    expect(parseResult(ran.result).open).toEqual([{ what: left.what, worst: 2, asks: [] }]);
     // Only tuning and the owner's readings: no fixer runs, and the round leaves nothing open.
     const quiet = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns", worst: 1, of: "owner" }] } : {})));
     expect(quiet.ran.labels.map(nameOf).at(-1)).toBe("referee");
@@ -154,7 +153,7 @@ describe("each shape with stub agents", () => {
   // The HW check (2026-12-13): a referee that left a finding in its own `open`, not in `found`, lost it; the round's open
   // was empty and the stage closed with the finding nowhere. What a referee leaves open is the round's open as it gave it.
   it("several: a finding the referee left in its own open is the round's open, with or without findings of the gate", async () => {
-    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [], band: "" };
+    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [] };
     const alone = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { open: [kept] } : {})));
     expect(alone.ran.result!["open"]).toEqual([kept]);
     const mended = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Buck speaks after he is taken", worst: 3, of: "gate" }], open: [kept] } : {})));

@@ -1196,7 +1196,7 @@ function seenAtLanding(at: At, id: StageId, e: Landed, results: readonly StageRe
     ...e.met.map((f): Seen => ({ id: `playable.${f.kind}`, kind: "unplayable", what: `${f.where}: ${f.what} (see it: ${f.again})`, file: f.where.startsWith("yard/") ? f.where : null, size: 1 })),
     ...e.advice.map((f) => one(f, "diff")),
     ...(e.playable?.advice ?? []).map((f) => (f.code === "types" ? { ...one(f, "test"), id: `types:${f.path}`, ...(testIsGames({ file: f.path, test: "" }, o.game, e.changed) ? {} : { foreign: true as const }) } : one(f, "defect"))),
-    ...results.flatMap((x) => x.open).map((d): Seen => ({ id: "defect", kind: "defect", what: d.what, file: null, size: d.worst })),
+    ...results.flatMap((x) => x.open).map((d): Seen => ({ id: "defect", kind: "defect", what: `${d.what}${d.asks.length === 0 ? "" : ` (waits on ask ${d.asks.join(", ")})`}`, file: null, size: d.worst })),
     ...(pictures === null ? [] : [...new Set([...pictures.keys, ...pictures.missing])].map((k): Seen => ({ id: "picture", kind: "picture", what: pictures.missing.includes(k) ? `${k}: no picture` : pictures.drawn.includes(k) ? `${k}: drawn in code` : `${k}: its picture still fails its lookers`, file: null, size: 1 }))),
     ...openAsks(dir, id),
   ];

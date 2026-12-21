@@ -49,7 +49,7 @@ function signature(harness: string): string {
 
 const INDEXES = new Map<string, { readonly signature: string; readonly index: BriefIndex }>();
 
-/** The index, opened once a process for an unchanged harness: `advance` opens the registry for its gates too, and a
+/** The index, opened once a process for an unchanged harness: `advance` opens the registry too, and a
  * second full open at every launch doubled the dry run's time. */
 export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   const sig = signature(harness);
@@ -313,26 +313,26 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
   if (part > 0) out.push(`- This round's earlier parts: their results and reports in ${code(`run/results/${id}/r${round}/`)}.`);
   if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}${existsSync(join(input.dir, "results", id, `r${round - 1}`, "playable.json")) ? `, what its end found in the way of playing the game in ${code(`run/results/${id}/r${round - 1}/playable.json`)}` : ""}, and its last verdicts in ${code(`run/verdicts/${id}.json`)}.`);
-  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Only those this stage must close (below) block its end.`);
+  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Those this stage is named to close are below.`);
   return out;
 }
 
 /**
- * The open asks this stage must close, by id (`yard ask --assign` named it): each blocks its end until answered or
- * declined. Their own words hold numbers, so the brief names the ids and the file, never the text.
+ * The open asks this stage is named to close, by id (`yard ask --assign`): one it leaves open goes to the next stage of
+ * its lane. Their own words hold numbers, so the brief names the ids and the file, never the text.
  */
 function asksToClose(input: BriefInput): string[] {
   const mine = asksOf(readAsks(input.dir), input.id);
   if (mine.length === 0) return [];
   return [
-    "## Asks this stage must close",
+    "## Asks this stage is named to close",
     "",
-    `Each of these open asks names this stage as the one to close it, and blocks its end until it is answered or declined: ${mine.map((a) => `${code(a.id)} (to ${a.to})`).join(", ")}. Read each line in ${code("run/asks.jsonl")} by its id. When your work answers one, run, in the ${code("yard/")} folder of the checkout you started in, ${code(`pnpm yard ask --game ${input.game} --answer <id> --by <your name> --how "<what you did, and where>"`)}; when it is not this stage's to do, ${code("--decline")} it the same way and say who takes it.`,
+    `Each of these open asks names this stage as the one to close it; one left open goes on to the next stage of its lane: ${mine.map((a) => `${code(a.id)} (to ${a.to})`).join(", ")}. Read each line in ${code("run/asks.jsonl")} by its id. When your work answers one, run, in the ${code("yard/")} folder of the checkout you started in, ${code(`pnpm yard ask --game ${input.game} --answer <id> --by <your name> --how "<what you did, and where>"`)}; when it is not this stage's to do, ${code("--decline")} it the same way and say who takes it.`,
     "",
   ];
 }
 
-/** The seats that take a several round's referee findings of the gate: their duty is their whole task. */
+/** The seats that take a several round's referee findings of the stage's words: their duty is their whole task. */
 const GATE_SEATS: ReadonlySet<string> = new Set(["gate-fixer", "confirm"]);
 
 function task(input: BriefInput, seat: Seat): string[] {
@@ -371,9 +371,9 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path, as written here (`run/...`).",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
-      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
+      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the stage\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
       : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness, with `fault` naming each of the band's faults the item covers by its code, or its code and path (the stage then waits for the harness with no round spent only when every fault of the band is named; a fault no item names is the band round's).",
+    "- `open`: what you leave open, worst first, one defect an item, each with `ask`: the id of every filed ask it waits on, or an empty list. The runner files each for the next stage that can mend it.",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");
@@ -411,7 +411,7 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
  * probes, the pool, the tuning; LN381, 2026-12-14): a tuned or new card asks the graphics lane for its own picture and
  * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round. Where the
  * pool holds the client's folder (graph.ts `clientDraws`: a client that draws its cards by hand), a card it adds is
- * drawn there too, since its gate reads every card's pages (ask A3-pool-draws, 2026-12-18).
+ * drawn there too, since its landing is read on every card's pages (ask A3-pool-draws, 2026-12-18).
  */
 function screenPart(input: BriefInput): string[] {
   const g = stageOf(input.id);

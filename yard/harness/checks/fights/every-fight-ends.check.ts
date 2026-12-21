@@ -18,7 +18,7 @@
 // game (the owner's, under playtests/runlogs; a looker's or a session's, under the game's run folder) and the walks a
 // looker names under the stage results (`run-hard-<seed>.txt`, walked again by the expert). Each long fight in them is
 // played again from its start by the run's own player and by one five times as wide, and judged the same way; a fight
-// neither can end fails the gate with the run named. A log another build wrote is listed as not read, with why.
+// neither can end fails the check with the run named. A log another build wrote is listed as not read, with why.
 //
 // The earliest stage is T5: T4 writes the module and the probe pack, and T5 is the first with whole runs of the acts'
 // fights a player can play. It gates T5 and every later stage that changes the rules or the content: A1 (rules and
@@ -293,8 +293,8 @@ const check: Check = {
     let blind: string | null = null;
     const { inlineMeasureBarred } = await import("../../run/verdict.ts");
     if (r.ends === null && ctx.plant === null && inlineMeasureBarred()) {
-      // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the gate's measures job made it, or the
-      // check reads nothing and holds its stage.
+      // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the reading's measures job made it, or the
+      // check is not read.
       const { notMadeInLine } = await import("../content/lab-result.ts");
       const f = notMadeInLine("the reading of fights that cannot end", shownPath(ctx));
       return { check: check.id, state: "fail", examined: 0, stamp: { ...ctx.stamp, player: "none", difficulty: "hard", acts: "whole runs", seeds: "none" }, faults: [f], evidence: `${f.message} (${r.why ?? "no reading"})` };

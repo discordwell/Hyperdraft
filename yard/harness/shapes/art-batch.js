@@ -94,20 +94,17 @@ const A = args || {}
 if (!A.stage || !A.briefs || !A.worker || !A.agents) throw new Error('a YARD shape needs the launch line\'s args: stage, briefs, worker and agents (pnpm yard advance prints them)')
 const STR = { type: 'string' }
 const STRS = { type: 'array', items: STR }
-// An item left open says what else it waits on by two fields, never by its words: `ask`, the ids of filed asks only
-// another lane or the harness can answer; `band`, the id of a band check whose own fault it is. Both empty: the lane's
-// own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
-// `fault`: beside a band and asks to the harness, the band's faults the item covers, each by its code or its code and
-// path; the stage waits on the harness only when every fault of the band is named (harness unit HX, HW-NH3).
-// A referee marks each finding `of`: "gate" when it fails the gate's own words (several.js mends it in the round, a
+// An item left open names what else it waits on in `ask`, the ids of filed asks only another lane or the harness can
+// answer, and never in its words. Empty: it waits on nothing.
+// A referee marks each finding `of`: "gate" when it fails the stage's own words (several.js mends it in the round, a
 // fixer then a second reader), "tuning" when it is data for a later stage, named in `stage` (a late note placed there at
 // the stage's end), "owner" when it is a reading of an owner row he should see (the next stop page asks it): run/referee.ts.
 // `worst`: higher is worse; its top value is a defect a player cannot go on past, which holds the
 // stage off the trunk (harness/run/state.ts BLOCKS_PLAY, the same number).
 const WORST = { type: 'number', minimum: 1, maximum: 4, description: '1 to 3, higher is worse; 4 only for a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on)' }
-const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
+const ITEM = { what: STR, worst: WORST, ask: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
-const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
+const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask'], properties: ITEM } }
 const RESULT = {
   type: 'object',
   required: ['report', 'late_notes', 'found', 'open', 'left'],

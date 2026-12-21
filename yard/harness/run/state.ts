@@ -396,15 +396,13 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /**
- * A look-and-fix defect left open, as its fixer filed it, with the asks it waits on and the band whose own fault it is
- * (brief/common.js `OPEN`). It is a finding for the next stage that can mend it; one a player cannot go on past holds its
+ * A defect a round left open, as its fixer filed it, with the asks it waits on (brief/common.js `OPEN`). It is a finding for the next stage that can mend it; one a player cannot go on past holds its
  * stage (`BLOCKS_PLAY`).
  */
 export type OpenItem = {
   readonly what: string;
   readonly worst: number;
   readonly asks: readonly string[];
-  readonly band: string | null;
 };
 
 /**
@@ -422,10 +420,7 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const r = obj(raw);
   const stopped = Array.isArray(r["stopped"]) ? r["stopped"].map(obj).map((x) => ({ label: String(x["label"] ?? ""), why: String(x["why"] ?? "") })) : [];
   const open: OpenItem[] = Array.isArray(r["open"])
-    ? r["open"].map(obj).map((x) => {
-        const band = typeof x["band"] === "string" ? x["band"].trim() : "";
-        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band };
-      })
+    ? r["open"].map(obj).map((x) => ({ what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]) }))
     : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
   const sb = obj(r["stepBack"]);

@@ -191,8 +191,6 @@ beforeAll(async () => {
     lanes: join(lanes.root, "lanes"),
     trunk: "main",
     now: at(0),
-    workers: 1,
-    skipLoop: true,
     volume: testVolume(root, 100 * GiB),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },

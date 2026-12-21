@@ -76,7 +76,7 @@ describe("plain words", () => {
 /** Seven long open items at T7, each with its worst in the round's result, and a round of the slice. */
 function furnishOpen(f: FixtureRun): void {
   const s = readState(f.dir);
-  const items = Array.from({ length: 7 }, (_, i) => ({ what: `The ${["first", "second", "third", "fourth", "fifth", "sixth", "seventh"][i]} thing a player meets is wrong in a way that takes a long sentence of plain words to say, with every word of it a word a person would say aloud to another`, worst: 7 - i > 4 ? 3 : 1, ask: [], band: "" }));
+  const items = Array.from({ length: 7 }, (_, i) => ({ what: `The ${["first", "second", "third", "fourth", "fifth", "sixth", "seventh"][i]} thing a player meets is wrong in a way that takes a long sentence of plain words to say, with every word of it a word a person would say aloud to another`, worst: 7 - i > 4 ? 3 : 1, ask: [] }));
   s.found.push(...items.map((x) => openAt("T7", "defect", "defect", x.what, x.worst)), openAt("T7", "rule", "page.look-alike", "page.look-alike reads 46 pairs (waits on ask T7-width-opening)", 46));
   writeState(f.dir, s);
   mkdirSync(join(f.dir, "results", "T7", "r2"), { recursive: true });

@@ -44,7 +44,7 @@ export type WorkSpec = {
   readonly agentHours?: number;
   readonly modelRuns?: number;
   readonly stopped?: readonly { readonly label: string; readonly why: string }[];
-  readonly open?: readonly { readonly what: string; readonly worst: number; readonly ask?: readonly string[]; readonly band?: string }[];
+  readonly open?: readonly { readonly what: string; readonly worst: number; readonly ask?: readonly string[] }[];
   readonly redo?: { readonly keys: readonly string[]; readonly batch: number; readonly drawn?: readonly string[]; readonly missing?: readonly string[] };
   readonly stepBack?: { readonly to: StageId; readonly why: string };
   /** The workflow has not returned at the first look: the session waits this many hours first. */

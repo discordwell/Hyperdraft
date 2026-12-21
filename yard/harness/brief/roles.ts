@@ -23,7 +23,7 @@ const LOOK =
 /** A file shrunk with no reason is named at the stage's end (run/guard.ts, P11); one line states it (ask T7-shrink-early). */
 const SHRINKS = "A tracked source file you shrink by more than half (tests moved to another file, a rewrite) is named in `shrinks` with why, and the round's checkpoint states it; a shrink with no reason is named as a finding.";
 const FIX =
-  SHRINKS + " Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open keeps the stage off the trunk: mend it first. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault: put the check's id in the item's `band`.";
+  SHRINKS + " Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open keeps the stage off the trunk: mend it first. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
@@ -76,11 +76,11 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
   fixer: { does: FIX, fills: ["tests", "shrinks"] },
   "gate-fixer": {
-    does: `The referee found faults against the gate's own words: its \`found\` items marked \`of: "gate"\` (and any it gave no \`of\`), in its report. Mend each at its cause in the result and the files it names, here in the lane, with a test that fails without the mend wherever one can hold it (a story check, a test of the bible, the screens or the plan). Take nothing else: a finding of tuning is a later stage's and a reading for the owner is his. ${SHRINKS} Say in your report, for each finding, what you changed and where, and the test.`,
+    does: `The referee found faults against the stage's own words: its \`found\` items marked \`of: "gate"\` (and any it gave no \`of\`), in its report. Mend each at its cause in the result and the files it names, here in the lane, with a test that fails without the mend wherever one can hold it (a story check, a test of the bible, the screens or the plan). Take nothing else: a finding of tuning is a later stage's and a reading for the owner is his. ${SHRINKS} Say in your report, for each finding, what you changed and where, and the test.`,
     fills: ["tests", "shrinks"],
   },
   confirm: {
-    does: "You are the second reader. Read each of the referee's findings of the gate's own words (its `found` items marked `of: \"gate\"`, and any it gave no `of`) and the fixer's report, then the result as it now stands. Say of each, in a table: mended (where, and the test that holds it) or not (what remains). Return each one not mended in `open`, its words and its worst as the referee gave them, with no ask and no band: the runner opens a look round for it. Fix nothing, and add no finding of your own.",
+    does: "You are the second reader. Read each of the referee's findings of the stage's own words (its `found` items marked `of: \"gate\"`, and any it gave no `of`) and the fixer's report, then the result as it now stands. Say of each, in a table: mended (where, and the test that holds it) or not (what remains). Return each one not mended in `open`, its words and its worst as the referee gave them, with no ask: the runner files it for the next stage that can mend it. Fix nothing, and add no finding of your own.",
   },
 
   contract: {
