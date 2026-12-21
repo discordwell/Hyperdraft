@@ -103,8 +103,8 @@ const STRS = { type: 'array', items: STR }
 // A referee marks each finding `of`: "gate" when it fails the gate's own words (several.js mends it in the round, a
 // fixer then a second reader), "tuning" when it is data for a later stage, named in `stage` (a late note placed there at
 // the stage's end), "owner" when it is a reading of an owner row he should see (the next stop page asks it): run/referee.ts.
-// `worst`: higher is worse; its top value is a defect a player cannot go on past, which the runner reads as a gate at
-// the look rounds' ceiling (harness/run/state.ts BLOCKS_PLAY, the same number).
+// `worst`: higher is worse; its top value is a defect a player cannot go on past, which holds the
+// stage off the trunk (harness/run/state.ts BLOCKS_PLAY, the same number).
 const WORST = { type: 'number', minimum: 1, maximum: 4, description: '1 to 3, higher is worse; 4 only for a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on)' }
 const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }

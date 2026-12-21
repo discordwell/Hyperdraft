@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { STAGES } from "../../graph.ts";
 import { appendDecisions } from "../../run/decisions.ts";
 import { appendJournal } from "../../run/journal.ts";
-import { type RunState, type StopNo, initRun, readState, writeState } from "../../run/state.ts";
+import type { SeenKind } from "../../run/seen.ts";
+import { type Found, type RunState, type StopNo, initRun, readState, writeState } from "../../run/state.ts";
 
 export const HARNESS = join(import.meta.dirname, "..", "..");
 export const T0 = "2026-12-07T00:00:00.000Z";
@@ -49,11 +50,14 @@ export function runAtStop(n: StopNo, o: { readonly stops?: (1 | 2 | 3)[]; readon
   return { root, runs, dir, game, remove: () => rmSync(root, { recursive: true, force: true }) };
 }
 
+/** An open finding of the run's list (run/found.ts), filed at a stage's landing. */
+export const openAt = (stage: string, kind: SeenKind, id: string, what: string, size = 1): Found => ({ id, kind, what, file: null, size, key: `${id}:${what.slice(0, 40)}`, stage, round: 1, commit: "c0ffee", to: null, note: null, at: T0, closed: null });
+
 /** Everything a page at stop 2 reads: changes, caps, decisions, your words read, questions, pictures, spoilers, play. */
 export function furnishStop2(f: FixtureRun): void {
   const { dir } = f;
   const s = readState(dir);
-  s.stages["A6"]!.listed.bands = ["balance.hard-centre: 6.5 out (2.1 intervals)", "design.spike: 1.2 out (0.4 intervals)"];
+  s.found.push(openAt("A6", "band", "design.spike", "1.2 out", 0.4), openAt("A6", "band", "balance.hard-centre", "6.5 out", 2.1));
   s.stages["A3"]!.firstRun = true;
   writeState(dir, s);
   writeFileSync(

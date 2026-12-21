@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { forgetJob, jobAlive, jobHaltOf, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
-import { processesUnder } from "../run/stage.ts";
+import { processesUnder } from "../run/procs.ts";
 
 const root = mkdtempSync(join(tmpdir(), "yard-ho-job-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

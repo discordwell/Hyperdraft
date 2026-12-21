@@ -21,10 +21,9 @@
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { type StageId, stageOf } from "../graph.ts";
-import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
+import type { StageId } from "../graph.ts";
+import { appendLateNote } from "../brief/late-notes.ts";
 import * as L from "./lanes.ts";
-import type { CarriedBack, CarriedCheck, RunState, Tx } from "./state.ts";
 
 /** The roles of a round a send-back opened (run/state.ts `backRole`, `reopen`). */
 export const SENT_BACK_ROLES: ReadonlySet<string> = new Set(["again", "following", "rerun"]);
@@ -89,78 +88,4 @@ export function carryOlderRound(a: { readonly repo: string; readonly game: strin
     placed: a.id,
   });
   return { patch: join(out, "carried.patch"), listing: join(out, "carried.md"), kept, commits, note: row.id };
-}
-
-// ---- what a stage's end carries instead of a round (LN377, LN384, LN385) -------------------------------------------------
-//
-// A check still failing after its stage's one fix round that does not hold the game (run/state.ts `endCarried`), and a
-// step back the runner would have taken and carried instead (`carryBack`), each go to the stage that owns the work as a
-// maintainer's late note, once: the same words at the same stage are the note already there. One with no stage left is
-// open on the page alone. The note is what reaches the agents; the stage's row and the stop page name it as open.
-
-const flat = (x: string): string => x.replace(/\s+/g, " ").trim();
-
-/** The words of a carried check's late note. */
-export function carriedCheckRule(id: StageId, c: Pick<CarriedCheck, "check" | "cls" | "round" | "what">): string {
-  const what = flat(c.what).slice(0, 400);
-  if (c.cls === "gate") return `${c.check} still failed at ${id}'s gate after its one fix round (round ${c.round}), and its failure leaves the game playable: ${what}. It was carried here (LN385), not sent round again at ${id}: take it with this stage's work, or say why it stands.`;
-  return `${c.check} still failed at ${id}'s gate after its fix round (round ${c.round}, a ${c.cls}): ${what}. It was carried here as open tuning (LN377), not sent round again at ${id}: take it with this stage's tuning, or say why it stands.`;
-}
-
-/** The words of a carried step back's late note. */
-export function carriedBackRule(game: string, c: Pick<CarriedBack, "from" | "round" | "to" | "why" | "cause" | "undoes">): string {
-  const asked = c.cause === "asked" ? `asked to send the game back to ${c.to} (${stageOf(c.to).title})` : `found the game flat, and its return goes to ${c.to} (${stageOf(c.to).title})`;
-  return `${c.from} round ${c.round} ${asked}: ${flat(c.why).slice(0, 400)}. The game was not sent back (LN384), since ${c.undoes.join(", ")} had run and would have gone round: it was carried here instead. Take what of it this stage can change, or say why it stands. The owner sends the game back with \`pnpm yard back --game ${game} --to ${c.to} --note <his row>\`.`;
-}
-
-/**
- * Files each check and step back a stage carried that has no note yet, as a maintainer's late note placed at the stage
- * that owns it; one with no stage left is listed on the page alone. Returns the notes filed. Run twice, it files nothing.
- */
-export function fileCarried(dir: string, game: string, s: RunState, tx: Tx, id: StageId): readonly string[] {
-  const st = s.stages[id]!;
-  const filed: string[] = [];
-  const note = (to: StageId, rule: string): string => {
-    const again = readLateNotes(dir).find((n) => n.by === "maintainer" && n.placed === to && flat(n.rule) === flat(rule));
-    return (again ?? appendLateNote(dir, game, { at: tx.at, by: "maintainer", rule, quote: null, mark: null, binding: null, placed: to })).id;
-  };
-  for (const c of st.carried ?? []) {
-    if (c.note !== null) continue;
-    if (c.to === null) {
-      tx.log("listed", `carried-page|${id}|r${c.round}|${c.check}`, { stage: id, round: c.round, check: c.check, what: "no stage left reads it: open on the page" });
-      continue;
-    }
-    c.note = note(c.to, carriedCheckRule(id, c));
-    filed.push(c.note);
-    tx.log("listed", `carried|${id}|r${c.round}|${c.check}`, { stage: id, round: c.round, check: c.check, cls: c.cls, note: c.note, placed: c.to });
-  }
-  for (const b of st.backs ?? []) {
-    if (b.note !== null || b.closed !== null) continue;
-    if (b.at === null) {
-      tx.log("listed", `carried-back-page|${id}|r${b.round}|${b.to}`, { stage: id, round: b.round, to: b.to, what: "no stage left owns the work: the stop page asks the owner alone" });
-      continue;
-    }
-    b.note = note(b.at, carriedBackRule(game, b));
-    filed.push(b.note);
-    tx.log("carried", `carried-back-note|${id}>${b.to}|r${b.round}`, { stage: id, round: b.round, to: b.to, note: b.note, placed: b.at });
-  }
-  return filed;
-}
-
-/** STATUS.md's and the stop page's lines for what every stage carried and each step back carried still open. */
-export function carriedLines(s: RunState): readonly string[] {
-  const out: string[] = [];
-  for (const [id, st] of Object.entries(s.stages)) {
-    for (const c of st.carried ?? []) out.push(`- ${id} carried ${c.check} (${c.cls}, round ${c.round}) to ${c.to ?? "the page"}${c.note === null ? "" : ` as late note ${c.note}`}: ${flat(c.what).slice(0, 160)}`);
-    for (const b of st.backs ?? []) if (b.closed === null) out.push(`- ${backLine(s.game, b)}`);
-  }
-  return out;
-}
-
-/** One open carried step back, as the owner reads it: who asked, where to, why, and the one command that sends it. */
-export function backLine(game: string, b: CarriedBack): string {
-  const who = `${stageOf(b.from).title} stage (${b.from})`;
-  const where = `its ${stageOf(b.to).title} stage (${b.to})`;
-  const what = b.cause === "asked" ? `The ${who} asked to send the game back to ${where}` : `The ${who} found the game flat and would have sent it back to ${where}`;
-  return `${what}: ${flat(b.why).slice(0, 240)}. It was carried, not taken: ${b.undoes.join(", ")} had run${b.at === null ? "" : `, and ${b.at} takes it as late note ${b.note ?? "(filed at the stage's end)"}`}. \`pnpm yard back --game ${game} --to ${b.to} --note <your row>\` sends it.`;
 }

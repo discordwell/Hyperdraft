@@ -10,6 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ensureLane } from "../../run/game-lanes.ts";
+import type { EndOut, Landed } from "../../run/stage.ts";
+import type { Fault } from "../../run/guard.ts";
 import { LANES, type LaneConfig, commonDir, configPath, makeLanes, writeJson } from "../../run/lanes.ts";
 
 export const CONFIG_DIR = mkdtempSync(join(tmpdir(), "yard-n2-git-"));
@@ -32,18 +34,16 @@ export const write = (root: string, path: string, text: string): void => {
   writeFileSync(join(root, path), text);
 };
 
-/** What the lane's loop does, read from a file the test writes: pass, fail, fail-test|<step>|<config>|<file>|<test> (a
- * failed step naming one test, as \`pnpm game\` prints it), sleep, wait <ms> (its own tests take that
- * long), fail-after <ms> (red after that long), slots <asked> <ms> (a step under the worker lock N2_LOCK_MODULE names), over-once <marker> <ms> (past its budget
- * once), alone <ms> <work> (a step run again alone for <ms>, then <work> ms of its own), machine (only the machine failed it: exit 75), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
- * run of the loop is counted), or litter and litter-fail (it leaves a process of a group of its own working in the lane,
- * changes a tracked file and writes an untracked one, then passes or fails). */
-const LOOP = `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync, spawn } from "node:child_process";
+/** What the lane's loop does when a landed commit is read, read from a file the test writes: pass, fail,
+ * fail-test|<step>|<config>|<file>|<test> (a failed step naming one test, as \`pnpm game\` prints it), sleep, wait <ms>,
+ * or machine (only the machine failed it: exit 75). Each run is a line in \`<file>.runs\`: the folder it ran in and its
+ * head. */
+const LOOP = `import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 const file = process.env.N2_LOOP_FILE;
 const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
+if (file) appendFileSync(file + ".runs", process.cwd() + " " + execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }));
 if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
-if (mode.startsWith("fail-after ")) setTimeout(() => { console.error("the test loop is red"); process.exit(1); }, Number(mode.slice(11)));
 if (mode.startsWith("fail-test|")) {
   // A step that fails on one test, printed as \`pnpm game\` prints a failed step (loops/steps.ts finish): its config, if
   // any, then vitest's FAIL line naming the file and the test.
@@ -55,111 +55,115 @@ if (mode.startsWith("fail-test|")) {
 }
 if (mode === "sleep") setTimeout(() => {}, 60000);
 if (mode.startsWith("wait ")) setTimeout(() => {}, Number(mode.slice(5)));
-if (mode.startsWith("thin ")) {
-  // A step that started on fewer workers than it asked for (the lock's patience), then works: noted as loops/steps.ts does.
-  const { appendFileSync } = await import("node:fs");
-  const [, asked, got, work] = mode.split(" ");
-  const waits = process.env.YARD_LOOP_WAITS;
-  if (waits) appendFileSync(waits, "g " + asked + " " + got + " " + Date.now() + "\\n");
-  await new Promise((r) => setTimeout(r, Number(work)));
-}
-if (mode.startsWith("lockwait ")) {
-  // A step that stands waiting for the machine's worker lock, then works: it notes the wait as loops/steps.ts does.
-  const { appendFileSync } = await import("node:fs");
-  const [, wait, work] = mode.split(" ");
-  const waits = process.env.YARD_LOOP_WAITS;
-  if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
-  await new Promise((r) => setTimeout(r, Number(wait)));
-  if (waits) appendFileSync(waits, "- " + Date.now() + "\\n");
-  await new Promise((r) => setTimeout(r, Number(work)));
-}
-if (mode.startsWith("alone ")) {
-  // A step run again alone to ask whether the machine failed it, then work: it notes the run as loops/steps.ts does.
-  const [, alone, work] = mode.split(" ");
-  const waits = process.env.YARD_LOOP_WAITS;
-  if (waits) appendFileSync(waits, "a+ " + Date.now() + "\\n");
-  await new Promise((r) => setTimeout(r, Number(alone)));
-  if (waits) appendFileSync(waits, "a- " + Date.now() + "\\n");
-  await new Promise((r) => setTimeout(r, Number(work)));
-}
-if (mode.startsWith("slots ")) {
-  // A step that asks the machine's worker lock (N2_LOCK_MODULE) for <asked> slots as loops/steps.ts runStep does, notes
-  // its wait and its grant, and works <work> ms on all of them, that many times longer on fewer.
-  const [, asked, work] = mode.split(" ");
-  const { withSlots } = await import(process.env.N2_LOCK_MODULE);
-  const waits = process.env.YARD_LOOP_WAITS;
-  if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
-  await withSlots(Number(asked), async ({ slots }) => {
-    if (waits) appendFileSync(waits, "- " + Date.now() + "\\ng " + asked + " " + slots + " " + Date.now() + "\\n");
-    console.log("ran on " + slots + " of " + asked + " workers");
-    await new Promise((r) => setTimeout(r, (Number(work) * Number(asked)) / slots));
-  }, { what: "a stage end's tests" });
-}
-if (mode.startsWith("over-once ")) {
-  // Past any budget the first time it runs (it writes <marker>), quick after.
-  const [, marker, ms] = mode.split(" ");
-  if (!existsSync(marker)) {
-    writeFileSync(marker, "");
-    await new Promise((r) => setTimeout(r, Number(ms)));
-  }
-}
 if (mode === "machine") {
   // \`pnpm game\`'s exit when only the machine failed it (loops/steps.ts MACHINE_EXIT).
   console.log("FAIL fast tests (245.0 s): Test Files 61 passed (62); Tests 1875 passed");
   console.log("\\npnpm game: 1 of 30 steps FAILED for the machine alone: fast tests (a test worker killed by SIGILL twice, with no failing test) in 400.0 s");
   process.exit(75);
 }
-if (mode.startsWith("race ")) {
-  const [, remote, other, marker] = mode.split(" ");
+`;
+
+/** Whether the demo game can be played through, in \`yard playable\`'s place. The tree it stands in decides: a file
+ * \`yard/games/<game>/content/broken.json\` lists the findings (\`breaks\` writes one). A mode the test writes makes it
+ * the machine's (machine), wrong of a lane alone (wrong), slow (wait <ms>), or raced: race <remote> <other> <marker> (another session pushes once
+ * meanwhile), race-runs (another game's advance pushes its run folder once); litter leaves a process of a group of its
+ * own in the lane, changes a tracked file and writes an untracked one. Each run is a line in \`<file>.runs\`. */
+const PLAYABLE = `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+const arg = (n) => process.argv[process.argv.indexOf(n) + 1];
+const file = process.env.N2_PLAYABLE_FILE;
+const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
+const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+if (file) appendFileSync(file + ".runs", process.cwd() + " " + head + "\\n");
+if (mode.startsWith("wait ")) await new Promise((r) => setTimeout(r, Number(mode.slice(5))));
+if (mode.startsWith("race")) {
+  const [how, remote, other, marker] = mode.split(" ");
   if (!existsSync(marker)) {
     writeFileSync(marker, "");
     execFileSync("git", ["clone", "-q", remote, other]);
-    writeFileSync(other + "/yard/packages/sim/raced.ts", "export const raced = 1;\\n");
-    execFileSync("git", ["-C", other, "add", "-A"]);
+    const path = how === "race" ? "/yard/packages/sim/raced.ts" : "/yard/runs/other/journal.jsonl";
+    mkdirSync(other + "/yard/runs/other", { recursive: true });
+    writeFileSync(other + path, "export const raced = 1;\\n");
+    execFileSync("git", ["-C", other, "add", "-f", "." + path]);
     execFileSync("git", ["-C", other, "commit", "-qm", "another session's commit"]);
     execFileSync("git", ["-C", other, "push", "-q", "origin", "main"]);
   }
 }
-if (mode.startsWith("race-runs ")) {
-  const [, remote, other, marker, count] = mode.split(" ");
-  appendFileSync(count, "a run of the loop\\n");
-  if (!existsSync(marker)) {
-    writeFileSync(marker, "");
-    execFileSync("git", ["clone", "-q", remote, other]);
-    mkdirSync(other + "/yard/runs/other", { recursive: true });
-    writeFileSync(other + "/yard/runs/other/journal.jsonl", "{}\\n");
-    execFileSync("git", ["-C", other, "add", "-f", "yard/runs/other/journal.jsonl"]);
-    execFileSync("git", ["-C", other, "commit", "-qm", "run(other): the run's record"]);
-    execFileSync("git", ["-C", other, "push", "-q", "origin", "main"]);
-  }
-}
-if (mode === "litter" || mode === "litter-fail") {
+if (mode === "litter") {
   spawn(process.execPath, ["-e", "setTimeout(() => {}, 120000)"], { cwd: process.cwd(), detached: true, stdio: "ignore" }).unref();
-  writeFileSync("packages/sim/src/sim.ts", "export const sim = 2; // rewritten by the loop\\n");
-  writeFileSync("loop-out.txt", "the loop's own output\\n");
-  if (mode === "litter-fail") process.exit(1);
+  writeFileSync("packages/sim/src/sim.ts", "export const sim = 2; // rewritten by the test\\n");
+  writeFileSync("playable-out.txt", "the test's own output\\n");
 }
+const broken = "games/" + arg("--game") + "/content/broken.json";
+const findings = [...(existsSync(broken) ? JSON.parse(readFileSync(broken, "utf8")) : []), ...(mode === "wrong" && !process.cwd().includes("/scratch/") ? [{ kind: "crash", where: "the test itself", what: "a fault of the test's own", again: "pnpm yard playable" }] : [])];
+writeFileSync(arg("--out"), JSON.stringify({ game: arg("--game"), commit: head, seconds: 1, findings, said: "one run played to its end", advice: [], machine: mode === "machine" ? "the browser did not start" : null }));
 `;
 
 export const CHECK_FILES = ["harness/check-files.txt", "harness/checks/**", "packages/content-anchor/**", "packages/client/src/shared/hooks/words.ts", ""].join("\n");
 
 const ENGINE = Array.from({ length: 40 }, (_, i) => `export const rule${i} = ${i};`).join("\n") + "\n";
 
-export type Scratch = {
+/** A scratch repository as plain data, to hand from one thread to another. */
+export type ScratchData = {
   readonly root: string;
   readonly repo: string;
   readonly remote: string;
   /** The lanes of the game `lanesOf` names (the demo game's unless said), by kind. */
   readonly lanes: Readonly<Record<string, string>>;
   readonly loopFile: string;
+  readonly playableFile: string;
   readonly game: string;
   /** The first commit, which the pin names. */
   readonly first: string;
+};
+
+export type Scratch = ScratchData & {
   config(patch: Partial<LaneConfig>): void;
   loop(mode: string): void;
+  playable(mode: string): void;
+  /** Plants what a person cannot get past in a checkout's game; none mends it. Returns the file's path. */
+  breaks(checkout: string, ...findings: readonly { readonly kind: string; readonly where: string }[]): string;
+  /** The runs of the loop, and of the playable test, one line each: the folder and its head. */
+  runsOf(what: "loop" | "playable"): readonly string[];
   procs: ChildProcess[];
   remove(): void;
 };
+
+/** What a game's checkout holds of what a person cannot get past, by the file the playable stub reads. */
+export const brokenFile = (game: string): string => `yard/games/${game}/content/broken.json`;
+export const brokenText = (game: string, findings: readonly { readonly kind: string; readonly where: string }[]): string =>
+  `${JSON.stringify(findings.map((f) => ({ ...f, what: "a player cannot get past it", again: `pnpm yard playable --game ${game}` })))}\n`;
+
+/** A scratch repository's handles over its data: made here, or read back from another thread's. */
+export function rig(d: ScratchData): Scratch {
+  const s: Scratch = {
+    ...d,
+    procs: [],
+    config(patch) {
+      const c = JSON.parse(readFileSync(configPath(d.repo), "utf8")) as LaneConfig;
+      writeJson(configPath(d.repo), { ...c, ...patch });
+    },
+    loop: (mode) => writeFileSync(d.loopFile, mode),
+    playable: (mode) => writeFileSync(d.playableFile, mode),
+    breaks(checkout, ...findings) {
+      write(checkout, brokenFile(d.game), brokenText(d.game, findings));
+      return brokenFile(d.game);
+    },
+    runsOf(what) {
+      const f = `${what === "loop" ? d.loopFile : d.playableFile}.runs`;
+      return existsSync(f) ? readFileSync(f, "utf8").split("\n").filter(Boolean) : [];
+    },
+    remove() {
+      for (const p of s.procs) if (p.pid !== undefined) try {
+        process.kill(-p.pid, "SIGKILL");
+      } catch {
+        // gone
+      }
+      rmSync(d.root, { recursive: true, force: true });
+    },
+  };
+  return s;
+}
 
 /** `lanes`: sets the lanes up in the folder, at the trunk (default: the config, and the demo game's four lanes made).
  * `lanesOf`: the game whose lanes `lanes` lists. */
@@ -178,6 +182,7 @@ export function scratch(o: { readonly lanes?: (repo: string, folder: string) => 
   write(repo, "yard/packages/content-anchor/src/index.ts", "export const anchor = { grit: 3 };\n");
   write(repo, "yard/packages/wiki/src/index.ts", "export const wiki = 1;\n");
   write(repo, "yard/loop.mjs", LOOP);
+  write(repo, "yard/playable.mjs", PLAYABLE);
   write(repo, ".gitignore", "yard/runs/\n");
   run(repo, ["add", "-A"]);
   run(repo, ["commit", "-qm", "the scratch trunk"]);
@@ -199,37 +204,14 @@ export function scratch(o: { readonly lanes?: (repo: string, folder: string) => 
   (o.lanes ?? demoLanes)(repo, join(root, "lanes"));
   const loopFile = join(root, "loop-mode");
   process.env["N2_LOOP_FILE"] = loopFile;
+  const playableFile = join(root, "playable-mode");
+  process.env["N2_PLAYABLE_FILE"] = playableFile;
   const loops = Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget: 20, what: `the ${l} loop` }]));
-  const s: Scratch = {
-    root,
-    repo,
-    remote,
-    lanes: Object.fromEntries(LANES.map((l) => [l, join(root, "lanes", o.lanesOf ?? "demo", l)])),
-    loopFile,
-    game: "demo",
-    first,
-    procs: [],
-    config(patch) {
-      const c = JSON.parse(readFileSync(configPath(repo), "utf8")) as LaneConfig;
-      writeJson(configPath(repo), { ...c, ...patch });
-    },
-    loop(mode) {
-      writeFileSync(loopFile, mode);
-    },
-    remove() {
-      for (const p of s.procs) if (p.pid !== undefined) try {
-        process.kill(-p.pid, "SIGKILL");
-      } catch {
-        // gone
-      }
-      rmSync(root, { recursive: true, force: true });
-    },
-  };
-  // The bench before each loop: a small workload, its best speed kept here, and no load on the machine, so the budget
-  // is the loop's own (a test of the bench gives its own load split).
-  const bench = { threads: 1, units: 200_000, file: join(root, "bench.json"), load: { total: 0, own: 0, outside: 0, ownProcs: 0 } };
-  s.config({ loops, push: { limit: 20, tries: 3 }, standing: [], bench });
+  const game = o.lanesOf ?? "demo";
+  const s = rig({ root, repo, remote, lanes: Object.fromEntries(LANES.map((l) => [l, join(root, "lanes", game, l)])), loopFile, playableFile, game, first });
+  s.config({ loops, playable: ["node", "playable.mjs"], push: { limit: 20, tries: 3 }, standing: [] });
   s.loop("pass");
+  s.playable("pass");
   return s;
 }
 
@@ -263,3 +245,13 @@ export function snapshot(s: Scratch): string {
     records: files(yard),
   });
 }
+
+/** An end that landed, or the test fails on what it said instead. */
+export function landed(r: EndOut): EndOut & Landed {
+  if (r.state !== "landed") throw new Error(`not landed: ${JSON.stringify(r)}`);
+  return r;
+}
+/** What holds an end, as faults. */
+export const faultsOf = (r: EndOut): readonly Fault[] =>
+  r.state === "landed" ? [] : r.state === "conflict" ? [r.fault] : r.state === "unplayable" ? r.playable.findings.map((f) => ({ code: f.kind, path: f.where, message: f.what })) : r.faults;
+export const adviceOf = (r: Landed): readonly (readonly [string, string])[] => r.advice.map((f) => [f.code, f.path] as const).sort((a, b) => `${a}`.localeCompare(`${b}`));

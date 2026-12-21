@@ -358,10 +358,11 @@ function fitFirst(f: FirstScreen, header: string, budget: number): string {
 const fold = (summary: string, body: string, n = 1): string => (body === "" || n === 0 ? "" : `<details class="fold"><summary>${esc(summary)}</summary>${body}</details>`);
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** Every open item with its words as its stage listed them, ids and all. */
+/** Every open item with its ids and all, and what is still being read. */
 function openAll(d: StopData): string {
-  if (d.openAll.length === 0) return "";
-  return section("open", "Everything still open", `<p class="muted">Worst first, each as its stage listed it.</p>${list(d.openAll.map((x) => `<b>${esc(x.stage)}</b> ${esc(x.raw)}`), "")}`);
+  const reading = d.reading.length === 0 ? "" : `<p class="muted">Still being read, and this page is written again when it ends:</p>${list(d.reading.map(esc), "")}`;
+  if (d.openAll.length === 0) return reading === "" ? "" : section("open", "Everything still open", reading);
+  return section("open", "Everything still open", `<p class="muted">Worst first. None of it holds the game back unless it says the game cannot be played.</p>${list(d.openAll.map((x) => `<b>${esc(x.stage)}</b> ${esc(x.raw)}`), "")}${reading}`);
 }
 
 /** The page, whole. */

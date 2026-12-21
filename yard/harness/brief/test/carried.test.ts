@@ -32,7 +32,7 @@ beforeAll(async () => {
   writeFileSync(join(dir, "run.json"), `${JSON.stringify({ game: GAME, theme: "A theme of its own, in one sentence." })}\n`);
   index = await briefIndex();
   for (const g of STAGES)
-    for (const role of new Set(["first", "band", ...g.fix, "again", "following"]))
+    for (const role of ["first", "fix", "again", "following"])
       workOf(g.id, role).forEach((w, part) => {
         if (!AGENT_WORK.has(w)) return;
         const shape = w as Shape;

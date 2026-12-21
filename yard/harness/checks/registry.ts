@@ -116,6 +116,7 @@ function checkShape(v: unknown, id: string): string | null {
   const side = sideShape(v["side"]);
   if (side !== null) return side;
   if (v["measures"] !== undefined && !(isStrings(v["measures"]) && v["measures"].every((m) => (MEASURES as readonly string[]).includes(m)))) return `measures is not a list of measures (${MEASURES.join(", ")})`;
+  if (v["certificate"] !== undefined && v["certificate"] !== true) return "certificate is true or absent";
   if (!isStrings(v["stages"])) return "stages is not a list of stage ids";
   if (!isStrings(v["plants"])) return "plants is not a list of plant ids";
   if (typeof v["run"] !== "function") return "run is not a function";

@@ -1,15 +1,15 @@
-// The guard on a stage's diff (DESIGN 2.3, step 1 of `stage end`). It reads what the stage changed since it last met
-// the trunk and refuses the merge when the diff:
+// The guard on a stage's diff (DESIGN 2.3). It reads what the stage changed since it last met the trunk and sorts what it
+// finds by what follows:
 //
-//   path.outside     leaves the stage's declared paths (its lanes' paths, 2.3)
-//   check-file       touches a file on the check-files list (3.7) and the stage is not a `harness:` stage
-//   pin.*            moves a game's release pin (2.4; pin.ts)
-//   references.*     T1 changes the art check's references of its game to anything but the harness's record of the
-//                    research's measures (references.ts; T1-refs)
-//   diff.shrink      shrinks a tracked source file by more than half with no stated reason (P11)
-//   secret.*         adds a key or a token (the repository is public; addresses and names are not read, 2026-12-08)
+//   outside   waits for the session, with no round: a path the stage's lanes do not hold (path.outside), a file on the
+//             check-files list touched by a stage that is no `harness:` stage (check-file; 3.7), a release pin moved
+//             (pin.*; 2.4, pin.ts), T1's references written by hand (references.*; references.ts)
+//   private   a key or a token (secret.*): the repository is public. A round takes it out
+//   advice    lands, and is named with its file: a source file shrunk by more than half with no stated reason
+//             (diff.shrink; P11), a document of the game's amended with no finding named (docs.amend-unsaid)
 //
-// `stage end` adds the late-note rows a result leaves unlisted (1.4), by the timing rule of brief/late-notes.ts.
+// `stage end` adds to the advice the late-note rows a result leaves unlisted (1.4) and the parts of a kept result it
+// changes with no finding named.
 //
 // Every fault is collected; nothing stops at the first. The check-files list and the pin are read at the base commit, so
 // a stage cannot loosen the rules its own diff is read by. The game's extra lane paths are read at the base and, inside
@@ -191,18 +191,6 @@ export function shrinkReasons(repo: string, base: string, head: string): Readonl
   return out;
 }
 
-/**
- * The faults of a stage's end that the session states without changing a file: a line in a commit's message, which a
- * checkpoint that changes nothing writes (`checkpoint --shrinks <path>=<reason>`). An end refused for these alone opens
- * no round: the gate holds, and its end is read again once the line is written (cmd/advance.ts `STATED_HOLD`).
- *
- * Of the rest of the guard's faults none is: `path.outside`, `check-file`, `pin.*` and `references.*` are undone only
- * by changing the files; `secret.*` only by taking the secret out; and of `stage end`'s own, a dirty lane, a lane off
- * its branch or in a merge, and a process left in it (L83) are the stage's to clear, and a late note a round did not
- * list needs that round's agents to read it.
- */
-export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink", "kept.changed", "docs.amend-unsaid"]);
-
 /** The one command that states a shrink's reason in a stage's lane: a checkpoint that changes no file. */
 export const statesShrink = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --shrinks ${path}="<why it shrank>"`;
 
@@ -234,9 +222,9 @@ function shrinkFaults(repo: string, base: string, head: string, changes: readonl
 //
 // The owner sent the third game back to its research and its mechanic (2026-12-12) and said its story, style and look
 // stand (LN192). `yard back --keep` records which stages' results his words keep; such a stage only follows, and its
-// brief told it to name each change. Now its end holds that as P11 holds a shrink: each file of the kept result it
-// changes or removes names the finding that made it false, in a line its checkpoint writes (`--kept`), or the gate
-// holds with the one line that states it, and no round is opened (STATED_FAULTS).
+// brief told it to name each change. Now its end reads that as P11 reads a shrink: each file of the kept result it
+// changes or removes names the finding that made it false, in a line its checkpoint writes (`--kept`), or is named as
+// changed with none.
 
 /** The rows of the owner's latest words that keep `stage`'s result (a send-back's `--keep`, or `yard back --keep` alone:
  * a `kept` row), from the run folder's journal; null when none keeps it, or a later send-back sent the run back to it. */
@@ -333,11 +321,17 @@ export function secretsIn(line: string): readonly { readonly code: string; reado
 }
 
 function secretFaults(repo: string, base: string, head: string): Fault[] {
-  const r = gitTry(repo, ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "-M", base, head]);
+  return secretsAdded(gitTry(repo, ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "-M", base, head]).out);
+}
+
+/** The keys and tokens in what is staged in a worktree now, read before a commit: a commit of one cannot be taken back once pushed. */
+export const secretsStaged = (worktree: string, paths: readonly string[]): readonly Fault[] => secretsAdded(gitTry(worktree, ["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--", ...paths]).out);
+
+function secretsAdded(diff: string): Fault[] {
   const out: Fault[] = [];
   let file = "";
   let lineNo = 0;
-  for (const l of r.out.split("\n")) {
+  for (const l of diff.split("\n")) {
     if (l.startsWith("+++ ")) {
       file = l.slice(4).replace(/^"?b\//, "").replace(/"$/, "");
       continue;
@@ -367,8 +361,11 @@ export type GuardInput = {
   readonly lanes: readonly Lane[];
 };
 
+/** What a stage's diff holds, by what follows it (the head of this file). */
 export type GuardOut = {
-  readonly faults: readonly Fault[];
+  readonly outside: readonly Fault[];
+  readonly private: readonly Fault[];
+  readonly advice: readonly Fault[];
   readonly changed: readonly string[];
   /** Check files the diff changes. A `harness:` stage may; they go to "Decided in your seat" (2.3). */
   readonly checkFiles: readonly string[];
@@ -378,17 +375,13 @@ export function guard(i: GuardInput): GuardOut {
   const changes = changesOf(i.repo, i.base, i.head);
   const declared = declaredPaths(i.repo, i.base, i.stage, i.game, i.lanes, readGameLanes(i.repo, i.head, i.game));
   const checks = readCheckFiles(i.repo, i.base);
-  const faults: Fault[] = [];
   const touched = [...new Set(changes.flatMap((c) => (c.old !== null && c.old !== c.path ? [c.old, c.path] : [c.path])))];
-  for (const p of touched) if (!matchesAny(p, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${i.stage}'s declared paths (the ${i.lanes.join(" and ")} lane${i.lanes.length > 1 ? "s" : ""})` });
+  const outside: Fault[] = touched.filter((p) => !matchesAny(p, declared)).map((p) => ({ code: "path.outside", path: p, message: `is outside ${i.stage}'s declared paths (the ${i.lanes.join(" and ")} lane${i.lanes.length > 1 ? "s" : ""})` }));
   const checkFiles = touched.filter((p) => matchesAny(p, checks));
   // T1's one check file is the harness's record of its research's measures, held to that by recordFaults.
   const recorded = i.stage === RECORD_STAGE ? recordedPath(i.game) : null;
-  if (!isHarnessStage(i.stage)) for (const p of checkFiles) if (p !== recorded) faults.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
-  if (recorded !== null) faults.push(...recordFaults(i.repo, i.head, i.game, touched));
-  faults.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
-  faults.push(...shrinkFaults(i.repo, i.base, i.head, changes, i.stage, i.game));
-  faults.push(...amendFaults(i.repo, i.base, i.head, i.stage, i.game));
-  faults.push(...secretFaults(i.repo, i.base, i.head));
-  return { faults, changed: touched, checkFiles };
+  if (!isHarnessStage(i.stage)) for (const p of checkFiles) if (p !== recorded) outside.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
+  if (recorded !== null) outside.push(...recordFaults(i.repo, i.head, i.game, touched));
+  outside.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
+  return { outside, private: secretFaults(i.repo, i.base, i.head), advice: [...shrinkFaults(i.repo, i.base, i.head, changes, i.stage, i.game), ...amendFaults(i.repo, i.base, i.head, i.stage, i.game)], changed: touched, checkFiles };
 }

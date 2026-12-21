@@ -78,23 +78,23 @@ describe("the guard on T1's diff", () => {
   const base = (r: ReturnType<typeof repo>) => r.git("rev-parse", "main");
   const head = (r: ReturnType<typeof repo>) => r.git("rev-parse", "HEAD");
 
-  it("lets T1 merge the harness's record of its research's measures, and refuses a file written by hand", () => {
+  it("lets T1 land the harness's record of its research's measures, and holds a file written by hand", () => {
     const r = repo();
     r.write(recordedPath("orbit"), want);
     r.git("add", "-A");
     r.git("commit", "-q", "-m", "recorded");
-    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T1", game: "orbit", lanes: ["words"] }).faults).toEqual([]);
+    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T1", game: "orbit", lanes: ["words"] }).outside).toEqual([]);
     r.write(recordedPath("orbit"), want.replace('"n": 2', '"n": 3'));
     r.git("commit", "-q", "-am", "by hand");
-    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T1", game: "orbit", lanes: ["words"] }).faults.map((f) => f.code)).toEqual(["references.not-recorded"]);
+    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T1", game: "orbit", lanes: ["words"] }).outside.map((f) => f.code)).toEqual(["references.not-recorded"]);
     expect(recordFaults(r.dir, head(r), "orbit", [recordedPath("orbit")])[0]!.message).toMatch(/is not the record record\.ts makes/);
   });
 
-  it("refuses the same file from any other stage, as a check file", () => {
+  it("holds the same file from any other stage, as a check file", () => {
     const r = repo();
     r.write(recordedPath("orbit"), want);
     r.git("add", "-A");
     r.git("commit", "-q", "-m", "recorded");
-    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T2", game: "orbit", lanes: ["gameplay"] }).faults.map((f) => f.code)).toEqual(["path.outside", "check-file"]);
+    expect(guard({ repo: r.dir, base: base(r), head: head(r), stage: "T2", game: "orbit", lanes: ["gameplay"] }).outside.map((f) => f.code)).toEqual(["path.outside", "check-file"]);
   });
 });

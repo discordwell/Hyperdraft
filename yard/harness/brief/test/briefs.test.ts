@@ -33,9 +33,9 @@ beforeAll(async () => {
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 /** Every round a stage can run, with the work run/state.ts gives it: [round role, part, shape]. */
-const ROLES = (g: Stage) => ["first", "premise", "band", ...g.fix, ...(g.work.includes("art-batch") ? ["redo"] : []), "again", "following"];
+const ROLES = ["first", "fix", "premise", "again", "following"];
 function rounds(g: Stage): [string, number, Shape][] {
-  return [...new Set(ROLES(g))].flatMap((role) => workOf(g.id, role).flatMap((w, part) => (AGENT_WORK.has(w) ? [[role, part, w as Shape] as [string, number, Shape]] : [])));
+  return [...new Set(ROLES)].flatMap((role) => workOf(g.id, role).flatMap((w, part) => (AGENT_WORK.has(w) ? [[role, part, w as Shape] as [string, number, Shape]] : [])));
 }
 
 function everyBrief(): { readonly where: string; readonly text: string }[] {
@@ -76,6 +76,14 @@ describe("every brief of every stage", () => {
       expect(flat, b.where).toContain("Its rows outrank this brief where the two differ.");
       expect(flat, b.where).toContain("list every row id in it as `taken` (say how) or `not mine` (say why)");
       expect(flat, b.where).toMatch(/`late_notes`: every row id in `run\/late-notes\.md`, each `taken` \(and how\) or `not mine` \(and why\)/);
+    }
+  });
+
+  // BRIEF 5.89: what holds the stage's work is one question; its checks are what its landing is read for.
+  it("says the one thing that holds its stage's work, and that everything else advises", () => {
+    for (const b of briefs) {
+      expect(b.text, b.where).toContain("One thing holds this stage's work off the trunk: a game that cannot be played through");
+      expect(b.text, b.where).toContain("`pnpm yard playable --game four-dollars`");
     }
   });
 
@@ -160,7 +168,7 @@ describe("the work of a round", () => {
   it("is what run/state.ts gives a round of that role, for every stage (the briefs read state.ts's own workFor)", () => {
     const s = initState({ game: "x", theme: "x", stops: [], harness: "N3", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-07T00:00:00.000Z" }, "2026-12-07T00:00:00.000Z");
     for (const g of STAGES)
-      for (const role of [...new Set([...ROLES(g), "look-fix", "redo", "get-good", "tune", "renew-certificate", "step-back"])]) {
+      for (const role of [...ROLES, "get-good", "tune", "step-back", "bold-lens", "after-halt"]) {
         nextRound(s, new Tx("2026-12-07T00:00:00.000Z"), g.id, role, "a test");
         expect(workOf(g.id, role), `${g.id} ${role}`).toEqual(s.stages[g.id]!.work);
       }
@@ -182,8 +190,9 @@ describe("the seats the graph gives the screens and the pool", () => {
       expect(brief, id).toContain("You wire the round's screens before any looker sees them");
       expect(brief, id).toContain(id === "G4" ? "## Screens on content: the wiring" : "**The wiring**: `yard/harness/stages/G4.wire.md`");
     }
-    // Their look-fix rounds look again at what the last fixer left: no wiring seat.
-    expect(workOf("G4", "look-fix")).toEqual(["look-fix"]);
+    // A fix round runs the fixer alone: no wiring seat, and no lookers.
+    expect(workOf("G4", "fix")).toEqual(["look-fix"]);
+    expect(seatsOf("look-fix", castOf("G4", "look-fix", "fix")).map((x) => `${x.role}:${x.duty}`)).toEqual(["fixer:fix"]);
     // Any other stage's solo seat is still `solo`.
     expect(seatsOf("solo", castOf("G5", "solo", "first")).map((x) => x.name)).toEqual(["solo"]);
   });
@@ -199,7 +208,7 @@ describe("the seats the graph gives the screens and the pool", () => {
     expect(a1).toContain("## The game's client");
     expect(a1).toContain("its lane holds the client's folder, `yard/games/stub-frame/client/`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts");
     expect(a1).toContain("and the game's client in `yard/games/stub-frame/client/`");
-    expect(a1).toContain("The gate runs the client's typecheck and suite (`run.client-suite`)");
+    expect(a1).toContain("The stage's end builds the client and plays it: a page your rules leave with no way on holds the stage off the trunk.");
     // Not for a stage the client does not follow, nor for a client that is an app of its own (the first game's).
     expect(brief("A3", "stub-frame")).not.toContain("## The game's client");
     expect(brief("A1", "four-dollars")).not.toContain("## The game's client");
@@ -227,16 +236,17 @@ describe("the seats the graph gives the screens and the pool", () => {
     }
   });
 
-  it("the pool's fix rounds are its critics, a revision and the referee", () => {
-    expect(workOf("A3", "critics-revision")).toEqual(["several"]);
-    const cast = castOf("A3", "several", "critics-revision");
+  // BRIEF 5.89: a fix round mends what a person cannot get past, so it draws no drafts and no critics.
+  it("a fix round of a panel is a revision and its referee, and of the pool one author, its integrator and a fixer", () => {
+    expect(workOf("A3", "fix")).toEqual(["author"]);
+    expect(seatsOf("author", castOf("A3", "author", "fix")).map((x) => x.duty)).toEqual(["fix", "integrator", "fixer"]);
+    const cast = castOf("A3", "several", "fix");
     const seats = seatsOf("several", cast);
     // The fixer and the second reader take the referee's findings of the gate's words in the round (harness unit HW).
-    expect(seats.map((x) => x.name)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee", "fixer", "confirm"]);
-    const revise = briefText({ game: "four-dollars", dir, id: "A3", round: 2, part: 0, role: "critics-revision", shape: "several", index, worker }, cast, seats.find((x) => x.name === "revise")!);
+    expect(seats.map((x) => x.name)).toEqual(["revise", "referee", "fixer", "confirm"]);
+    const revise = briefText({ game: "four-dollars", dir, id: "A3", round: 2, part: 0, role: "fix", shape: "several", index, worker }, cast, seats.find((x) => x.name === "revise")!);
     expect(revise).toContain("## The pool, revised");
     expect(revise).toContain("No author follows you");
-    // Another stage's fix role still runs its last shape.
     expect(workOf("A4", "fix")).toEqual(["author"]);
   });
 });
@@ -303,9 +313,9 @@ describe("writing a round's briefs", () => {
     expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee", "fixer", "confirm"]);
   });
 
-  it("asks the referee to mark each finding of the gate's words or of tuning, which the judge line prints apart, and no other seat", () => {
-    // Regression (HS check, 2026-12-11): the judge line read `of` on a referee's findings, and neither its brief nor the
-    // shapes' result schema let it write one, so the two lists were never apart.
+  it("asks the referee to mark each finding of the stage's words, of tuning or of the owner's readings, and no other seat", () => {
+    // Regression (HS check, 2026-12-11): the runner read `of` on a referee's findings, and neither its brief nor the
+    // shapes' result schema let it write one, so the lists were never apart.
     const a = writeBriefs({ game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several" as const, index, worker });
     const text = (n: string) => readFileSync(join(dir, `briefs/T2/r1/p0/${n}.md`), "utf8");
     // Harness unit HW, gap 3: and of the owner's readings, and the stage a finding of tuning is for.

@@ -214,20 +214,13 @@ export function logTail(file: string, n: number): readonly string[] {
   }
 }
 
-// ---- a gate's measures (harness unit HW, gap 2) -------------------------------------------------------------------
+// ---- a landed commit's reading (run/reading.ts) -------------------------------------------------------------------
 
-/**
- * Where a stage's gate's measures job for a round keeps its plan, spec, log, result and chunks (harness/jobs/gate.ts):
- * the run folder's `jobs/`, which git ignores, since each names this machine's folders.
- */
-export const gateJobFolder = (dir: string, id: StageId, round: number): string => join(dir, "jobs", id, `r${round}`, "gate");
+/** Where a round's reading keeps what it writes: the run folder's `jobs/`, which git ignores, since its plans, logs and
+ * chunks name this machine's folders. */
+export const roundFolder = (dir: string, id: StageId, round: number): string => join(dir, "jobs", id, `r${round}`);
+export const readingFile = (dir: string, id: StageId, round: number): string => join(roundFolder(dir, id, round), "reading.json");
+export const readingPlanFile = (dir: string, id: StageId, round: number): string => join(roundFolder(dir, id, round), "reading.plan.json");
+/** Its long measures' job (jobs/gate.ts): the plan, spec, log, result and chunks. */
+export const gateJobFolder = (dir: string, id: StageId, round: number): string => join(roundFolder(dir, id, round), "gate");
 export const gateJobPlanFile = (dir: string, id: StageId, round: number): string => join(gateJobFolder(dir, id, round), "plan.json");
-
-/** Each stage held at its gate for its measures, whose job has a started plan. */
-export function gateJobs(dir: string, stages: Readonly<Record<string, { readonly status: string; readonly round: number; readonly hold: string | null }>>, hold: string): readonly LaunchedJob[] {
-  return Object.entries(stages).flatMap(([stage, st]) => {
-    if (st.status !== "gating" || st.hold !== hold) return [];
-    const plan = readJobPlan(gateJobPlanFile(dir, stage, st.round));
-    return plan === null || plan.pid === undefined ? [] : [{ stage, round: st.round, part: -1, plan: { ...plan, pid: plan.pid } }];
-  });
-}

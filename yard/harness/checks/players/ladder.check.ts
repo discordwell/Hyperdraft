@@ -57,6 +57,7 @@ const check: Check = {
   level: "reference",
   cls: "gate",
   side: { is: "advice", why: "the harness's players, not the game" },
+  certificate: true,
   stages: ["A5", "F2"],
   on: { player: "ladder", difficulty: "hard", acts: [1, 3] },
   plants: ["players.ladder-inverted", "players.ladder-refused"],

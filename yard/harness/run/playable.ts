@@ -69,7 +69,8 @@ const machines = (t: Timed): string | null => {
 };
 const lastLines = (t: Timed, n: number): string => `${t.out}\n${t.err}`.split("\n").map((l) => l.trim()).filter(Boolean).slice(-n).join(" / ");
 
-const isTest = (path: string): boolean => /(?:^|\/)(?:test|tests|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
+/** Whether a file is a test or a test's fixture. */
+export const isTest = (path: string): boolean => /(?:^|\/)(?:test|tests|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
 
 /** Every module the game runs: its pack's and its client's own, by relative import, from the repository's root. */
 export function runsOf(m: Manifest): ReadonlySet<string> {

@@ -1,0 +1,2426 @@
+{
+ "run": {
+  "harness": "fdb86d914da6",
+  "plan": {
+   "agentHours": 250,
+   "modelRuns": null,
+   "stages": {}
+  },
+  "restartJob": false,
+  "proved": [],
+  "game": "only-skating",
+  "theme": "In the grim darkness of the far future there is only Skating: the Imperial Guard wants your booty, the Orks want to eat you, Trazyn wants you off his lawn, and you can choose the power of Chaos, which...",
+  "stops": [
+   1,
+   2,
+   3
+  ],
+  "created": "2026-12-13T10:10:40.707Z",
+  "disk": {
+   "total": 17659769750,
+   "floor": 5368709120,
+   "items": [
+    {
+     "what": "the pictures, 458 of them, held twice (the tree and the art store)",
+     "bytes": 8120000000,
+     "how": "Four Dollars' art run: 4.06 GB for 458 finished pictures"
+    },
+    {
+     "what": "the art run in 1 lane that holds it",
+     "bytes": 4060000000,
+     "how": "the same run, checked out"
+    },
+    {
+     "what": "the kept builds, 3 of them",
+     "bytes": 285185850,
+     "how": "measured: packages/client/dist"
+    },
+    {
+     "what": "its four lanes' checkouts at most, sparse, each made when its first stage needs it",
+     "bytes": 783643056,
+     "how": "measured: tracked bytes under yard, docs/yard"
+    },
+    {
+     "what": "its four lanes' modules at most",
+     "bytes": 4360940844,
+     "how": "measured: yard/node_modules, counted whole"
+    },
+    {
+     "what": "sim output, the last two rounds of every job",
+     "bytes": 50000000,
+     "how": "estimate: 50 MB"
+    }
+   ]
+  }
+ },
+ "state": {
+  "version": 1,
+  "game": "only-skating",
+  "stages": {
+   "T0": {
+    "status": "done",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "session"
+    ],
+    "run": "session",
+    "started": "2026-12-13T10:10:40.707Z",
+    "progress": "2026-12-13T10:30:41.485Z",
+    "merged": "4f39e6467ad58d2c70aad31c44e975e2df21db8d",
+    "outcome": "passed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-13T10:10:40.707Z",
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": [
+      "content.iterations-carried-census (63)"
+     ]
+    }
+   },
+   "T1": {
+    "status": "done",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "build"
+    ],
+    "run": "wf_a52f8b60-17f",
+    "started": "2026-12-13T10:31:09.353Z",
+    "progress": "2026-12-13T12:33:04.125Z",
+    "merged": "8623092f173d84d79e758b61d869e071ed4e4903",
+    "outcome": "passed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-13T10:31:09.353Z",
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "T2": {
+    "status": "done",
+    "round": 5,
+    "part": 0,
+    "role": "revise",
+    "why": "open items name what is not there: story.seams (advisory) still fails on the pack alone: Acts 2 and 3 deal a first fight with no page before it. It failed the same way before this round and is T4's by...",
+    "work": [
+     "several"
+    ],
+    "run": "wf_ee39c6bb-fc8",
+    "started": "2026-12-20T03:47:46.140Z",
+    "progress": "2026-12-20T04:28:12.785Z",
+    "merged": "d8a07772f2f3b1785de0b74eadb258cdfac7ce70",
+    "outcome": "listed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 1,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-20T01:38:09.482Z",
+     "cost": null,
+     "read": 4
+    },
+    "listed": {
+     "bands": [],
+     "defects": [
+      "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.te..."
+     ],
+     "pictures": [],
+     "advisories": [
+      "story.seams (6)"
+     ]
+    },
+    "follow": null
+   },
+   "T6": {
+    "status": "done",
+    "round": 5,
+    "part": 0,
+    "role": "amend-packet",
+    "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3)); and it follows what changed before it while round 4 worked: follows T2, whic...",
+    "work": [
+     "several"
+    ],
+    "run": "wf_2ef15284-f47",
+    "started": "2026-12-20T04:34:23.734Z",
+    "progress": "2026-12-20T10:25:37.399Z",
+    "merged": "f3482e2177b56b7552c3a5309b768aad1e173897",
+    "outcome": "listed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 1,
+     "premise": false,
+     "look": 1,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-19T19:13:52.698Z",
+     "cost": null,
+     "read": 3
+    },
+    "listed": {
+     "bands": [],
+     "defects": [
+      "Findings 1 to 3 wait for the fixer: the Last Park's joint lines, her changes in a fight, the Receiver's outline.",
+      "The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint. (waits on ask T6-ke...",
+      "Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens. (waits on ask T6-look-near)"
+     ],
+     "pictures": [],
+     "advisories": []
+    },
+    "follow": null,
+    "carried": []
+   },
+   "T3": {
+    "status": "done",
+    "round": 5,
+    "part": 0,
+    "role": "again",
+    "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. Th...",
+    "work": [
+     "several"
+    ],
+    "run": null,
+    "started": "2026-12-20T10:30:40.497Z",
+    "progress": "2026-12-20T12:51:59.428Z",
+    "merged": "16dda6b27f889bf29fd227a358c353e57c7310e0",
+    "outcome": "listed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-20T10:30:40.497Z",
+     "cost": null,
+     "read": 5
+    },
+    "listed": {
+     "bands": [],
+     "defects": [
+      "Core pays one coin figure a tier and has no card sold only at the shop, so promises 34 and 35 (LN540, LN538) cannot be built; the page's table of what core lacks missed both. (waits on ask T3-coin-sho...",
+      "The codex arm cannot be built, so both attempts cannot play as variants (LN636), until the harness answers the Bailiff's line, the Rest's service, the reward's first card and how a check reads an arm....",
+      "Act 4 and both arms' prices wait on core: a fourth act and a verb that takes from her most health. (waits on ask T2-fourth-act, T3-most-health)",
+      "Cans, two more hard fights and the Lantern Men wait on their asks. (waits on ask T3-cans, T3-page-adds)"
+     ],
+     "pictures": [],
+     "advisories": []
+    },
+    "follow": null
+   },
+   "T4": {
+    "status": "done",
+    "round": 4,
+    "part": 0,
+    "role": "again",
+    "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. Th...",
+    "work": [
+     "build"
+    ],
+    "run": "wf_f9833b93-d77",
+    "started": "2026-12-20T12:55:48.589Z",
+    "progress": "2026-12-20T17:06:51.768Z",
+    "merged": "b970a9691bf5d2819a8bcee82efde3cf6a88420e",
+    "outcome": "passed",
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-20T12:55:48.589Z",
+     "cost": null,
+     "read": 4
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    },
+    "follow": null
+   },
+   "T5": {
+    "status": "gating",
+    "round": 9,
+    "part": 0,
+    "role": "fix",
+    "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it wi...",
+    "work": [
+     "play"
+    ],
+    "run": "wf_d8099f7b-020",
+    "started": "2026-12-21T15:40:12.976Z",
+    "progress": "2026-12-21T16:06:23.889Z",
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "its gate's measures: a job makes them before its checks read them",
+    "loop": {
+     "fix": 2,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-20T17:25:47.076Z",
+     "cost": null,
+     "read": 7
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    },
+    "measured": {
+     "full": null,
+     "reads": [
+      {
+       "round": 3,
+       "asked": "changed",
+       "told": [
+        {
+         "lab": "player-cause",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        },
+        {
+         "lab": "strength",
+         "mode": "changed",
+         "made": 31,
+         "stood": 0,
+         "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+        },
+        {
+         "lab": "strength-tiers",
+         "mode": "changed",
+         "made": 31,
+         "stood": 0,
+         "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+        },
+        {
+         "lab": "census",
+         "mode": "changed",
+         "made": 100,
+         "stood": 0,
+         "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+        },
+        {
+         "lab": "pool-seen",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+        },
+        {
+         "lab": "growth",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+        },
+        {
+         "lab": "boss",
+         "mode": "changed",
+         "made": 9,
+         "stood": 0,
+         "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+        },
+        {
+         "lab": "fight-ends",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        }
+       ]
+      },
+      {
+       "round": 4,
+       "asked": "changed",
+       "told": [
+        {
+         "lab": "player-cause",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        },
+        {
+         "lab": "strength",
+         "mode": "changed",
+         "made": 31,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "strength-tiers",
+         "mode": "changed",
+         "made": 31,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "census",
+         "mode": "changed",
+         "made": 107,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "pool-seen",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "growth",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "boss",
+         "mode": "changed",
+         "made": 9,
+         "stood": 0,
+         "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+        },
+        {
+         "lab": "fight-ends",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        }
+       ]
+      },
+      {
+       "round": 7,
+       "asked": "changed",
+       "told": [
+        {
+         "lab": "player-cause",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        },
+        {
+         "lab": "strength",
+         "mode": "changed",
+         "made": 62,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "strength-tiers",
+         "mode": "changed",
+         "made": 62,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "census",
+         "mode": "changed",
+         "made": 190,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "pool-seen",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "growth",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "boss",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+        },
+        {
+         "lab": "fight-ends",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        }
+       ]
+      },
+      {
+       "round": 8,
+       "asked": "changed",
+       "told": [
+        {
+         "lab": "player-cause",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        },
+        {
+         "lab": "strength",
+         "mode": "changed",
+         "made": 62,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "strength-tiers",
+         "mode": "changed",
+         "made": 62,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "census",
+         "mode": "changed",
+         "made": 190,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "pool-seen",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "growth",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "boss",
+         "mode": "changed",
+         "made": 10,
+         "stood": 0,
+         "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+        },
+        {
+         "lab": "fight-ends",
+         "mode": "changed",
+         "made": 1,
+         "stood": 0,
+         "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+        }
+       ]
+      }
+     ]
+    },
+    "carried": [
+     {
+      "check": "players.wins-through",
+      "cls": "gate",
+      "round": 3,
+      "what": "the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-s...",
+      "to": "A3",
+      "note": "LN391"
+     },
+     {
+      "check": "content.counts-explained",
+      "cls": "band",
+      "round": 3,
+      "what": "ridden (line.ridden): it stood in 53 fights of 24 runs and showed what it does in 14 (taken away on 261 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is f...",
+      "to": "A6",
+      "note": "LN392"
+     },
+     {
+      "check": "content.dud-census",
+      "cls": "band",
+      "round": 4,
+      "what": "Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -3.44 [-3.87, -3.00] fights a run against a card that is never played (runs won +0....",
+      "to": "A6",
+      "note": "LN396"
+     },
+     {
+      "check": "content.pool-seen-census",
+      "cls": "advisory",
+      "round": 4,
+      "what": "# What a run shows of its pool: only-skating\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy;...",
+      "to": "F3",
+      "note": "LN397"
+     },
+     {
+      "check": "players.growth-use",
+      "cls": "advisory",
+      "round": 4,
+      "what": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)",
+      "to": "A6",
+      "note": "LN398"
+     },
+     {
+      "check": "content.count-twice",
+      "cls": "band",
+      "round": 8,
+      "what": "spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a foe at turn-end; guards the hero at tur...",
+      "to": "A6",
+      "note": "LN749"
+     },
+     {
+      "check": "content.counts-explained",
+      "cls": "band",
+      "round": 8,
+      "what": "grind (line.grind): \"Grinds are my Block. Lead with four and it stays up. Each one lands harder too.\" it says it saves the hero health or gives Block as a card is played; play shows it at the turn's e...",
+      "to": "A6",
+      "note": "LN750"
+     }
+    ],
+    "follow": null,
+    "backs": [
+     {
+      "from": "T5",
+      "to": "T3",
+      "why": "Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hi...",
+      "cause": "asked",
+      "undoes": [
+       "T7"
+      ],
+      "round": 3,
+      "at": "A1",
+      "note": "LN393",
+      "since": "2026-12-15T14:33:23.477Z",
+      "closed": "2026-12-19T15:51:56.697Z"
+     }
+    ]
+   },
+   "T7": {
+    "status": "ready",
+    "round": 7,
+    "part": 0,
+    "role": "premise",
+    "why": "a premise attack: T7 is at twice its plan in agent-hours",
+    "work": [
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": "2026-12-21T20:33:37.125Z",
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": null,
+    "loop": {
+     "fix": 1,
+     "premise": true,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": "2026-12-20T17:25:37.862Z",
+     "cost": "taken",
+     "read": 5
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    },
+    "contract": {
+     "stamp": "140ef21cbaae",
+     "parts": {
+      "promises": [
+       "A card deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+       "The end of a turn is one choice: land the line on a foe, or ride on. A landing needs a card in the line; with none she can only stay on.",
+       "What the Land button shows a landing would deal, item by item, is what it deals.",
+       "What the Ride on button shows their turn would take (the closing-in hit, their hits, the Grip spent or the wipe-out, the symbols decay takes, a god trick held or ended) is what happens.",
+       "A landing that fells its foe carries on to the next foe on its right, then round from the left, through its Block.",
+       "Riding never loses the line: every card's points stay, and only decay takes symbols.",
+       "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back.",
+       "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is k...",
+       "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
+       "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
+       "Spin multiplies the points of tricks only; a plain card's points add after.",
+       "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
+       "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
+       "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A land...",
+       "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
+       "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
+       "A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the bar: the signature line.",
+       "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter prints no symbol.",
+       "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symb...",
+       "A debt asks the feat of the act she is in when she pays.",
+       "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
+       "The line under the bar says what the settlement will do: one function makes both.",
+       "When a debt goes by a feat the gods say \"yeah, consequences are for other people.\"",
+       "The gods' offer stands at Act 1's stash, at a Rest and at the pump room: two blessings she does not hold, of any god. She may take any of those shown, two an act and eight a run at most, and each one ...",
+       "A Bailiff never takes a blessing away.",
+       "A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit...",
+       "`debt` writes none of `line`'s state.",
+       "No debt outlives the run: what is owed at the last fight comes in there.",
+       "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate...",
+       "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
+       "Hit at 1, the Receiver comes out at full health in the same fight.",
+       "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Vel...",
+       "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
+       "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
+       "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
+       "A fix changes a card's cost, its symbols or its clause, never a number alone.",
+       "Lingering earns nothing: a fight pays the same however long it ran, and no reward reads a line's size.",
+       "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+       "No fight is left that she can neither win nor lose: on every turn the line holds a card she may land it.",
+       "`progress` never falls.",
+       "No rule forbids a first-turn kill, a boss's included.",
+       "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
+       "A blessing is asleep until its debt is let go, and awake for good after.",
+       "A debt's Bailiff is in her next fight and every fight after until the debt goes. Landing the feat led by his god's kind while he stands lets it go: he leaves and the blessing wakes.",
+       "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
+       "Each fight she wins that he leaves unpaid takes 4 of her most health, never under 30.",
+       "At a Rest she may hand back a blessing still asleep, with its debt.",
+       "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
+       "A blessing works from the moment it is taken. Taking it costs 6 health and 6 of her most health, and at a Rest in Acts 1 to 3 that Rest's heal or fix.",
+       "Each new debt brings a Bailiff's line before her next foe: her cards that print symbols, face up, hands of three, five hands at most, one landing, nothing to hit. Any kind pays any god, new debts firs...",
+       "A new debt missed costs its toll once and stays on the board. It costs nothing more and counts only against the secret ending.",
+       "The longest kind adds damage for its length and for each turn ridden, and spin's figure is half the owner's.",
+       "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands."
+      ],
+      "mechanics": {
+       "defining": "line",
+       "risk": "debt"
+      },
+      "modules": {
+       "defining": {
+        "id": "line",
+        "role": "defining",
+        "secondWay": false,
+        "writes": [
+         "arrivals",
+         "block",
+         "enemies",
+         "energy",
+         "gold",
+         "hand",
+         "hp",
+         "line",
+         "piles",
+         "statuses"
+        ],
+        "members": [
+         "afterHit",
+         "amountNow",
+         "beforeBlock",
+         "canPlay",
+         "cardOp",
+         "cardText",
+         "cardWorth",
+         "cause",
+         "check",
+         "counts",
+         "draw",
+         "endTurn",
+         "enemyOp",
+         "hitWords",
+         "hooks",
+         "id",
+         "init",
+         "intentHidden",
+         "keepsBlock",
+         "narrate",
+         "observe",
+         "progress",
+         "relicText",
+         "relicWorth",
+         "role",
+         "rules",
+         "rulesAt",
+         "scales",
+         "secondWay",
+         "tell",
+         "value",
+         "wonValue",
+         "writes"
+        ],
+        "hooks": [
+         "afterDraw",
+         "turnEnd",
+         "turnStart"
+        ],
+        "rules": [
+         "line.closing",
+         "line.dead-hang",
+         "line.decay",
+         "line.end",
+         "line.end-of-fight",
+         "line.first-turn",
+         "line.four-under",
+         "line.grip",
+         "line.hidden",
+         "line.landing",
+         "line.last-rail",
+         "line.lead",
+         "line.marks",
+         "line.no-countdown",
+         "line.signature",
+         "line.spin",
+         "line.spot",
+         "line.spot-flip",
+         "line.spot-grind",
+         "line.spot-hands",
+         "line.spot-spin",
+         "line.trick",
+         "line.ultimate",
+         "line.ultimate-bonus",
+         "line.velvet",
+         "line.wipe-out"
+        ],
+        "parts": {
+         "cardOp": [
+          "apply",
+          "text"
+         ],
+         "endTurn": [
+          "cards",
+          "menu",
+          "name",
+          "none",
+          "problem",
+          "read",
+          "search"
+         ],
+         "enemyOp": [
+          "apply",
+          "text"
+         ]
+        }
+       },
+       "risk": {
+        "id": "debt",
+        "role": "risk",
+        "secondWay": false,
+        "writes": [
+         "arrivals",
+         "block",
+         "debt",
+         "enemies",
+         "energy",
+         "hand",
+         "hp",
+         "statuses"
+        ],
+        "members": [
+         "beforeBlock",
+         "cardOp",
+         "cardWorth",
+         "cause",
+         "check",
+         "coming",
+         "costLess",
+         "counts",
+         "draw",
+         "enemyOp",
+         "hitWords",
+         "hooks",
+         "hub",
+         "id",
+         "init",
+         "keepsBlock",
+         "narrate",
+         "observe",
+         "relicWorth",
+         "role",
+         "rules",
+         "rulesAt",
+         "run",
+         "scales",
+         "secondWay",
+         "tell",
+         "value",
+         "writes"
+        ],
+        "hooks": [
+         "afterDraw",
+         "turnEnd",
+         "turnStart"
+        ],
+        "rules": [
+         "debt.asleep",
+         "debt.back",
+         "debt.bailiff",
+         "debt.blessings",
+         "debt.cut",
+         "debt.debt",
+         "debt.feat",
+         "debt.manners",
+         "debt.offer",
+         "debt.pay",
+         "debt.seen"
+        ],
+        "parts": {
+         "cardOp": [
+          "apply",
+          "text"
+         ],
+         "enemyOp": [
+          "apply",
+          "text"
+         ],
+         "hub": [
+          "apply",
+          "leave",
+          "menu"
+         ],
+         "run": [
+          "carried",
+          "close",
+          "init"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "follow": null,
+    "carried": [
+     {
+      "check": "screen.glyphs",
+      "cls": "gate",
+      "round": 2,
+      "what": "the status winded of hero shows no count",
+      "to": "G2",
+      "note": "LN406"
+     },
+     {
+      "check": "art.screens",
+      "cls": "band",
+      "round": 2,
+      "what": "figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880)",
+      "to": "G1",
+      "note": "LN407"
+     },
+     {
+      "check": "screen.phone-fits",
+      "cls": "gate",
+      "round": 6,
+      "what": "\"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+      "to": "G2",
+      "note": "LN751"
+     },
+     {
+      "check": "art.screens",
+      "cls": "band",
+      "round": 6,
+      "what": "figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 6.6 under their feet (rows 622 to 880)",
+      "to": "G1",
+      "note": "LN752"
+     }
+    ]
+   },
+   "T8": {
+    "status": "pending",
+    "round": 5,
+    "part": 0,
+    "role": "following",
+    "why": "follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624)",
+    "work": [
+     "page"
+    ],
+    "run": null,
+    "started": null,
+    "progress": "2026-12-20T01:37:31.483Z",
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs T7",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null,
+     "read": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    },
+    "follow": null,
+    "carried": [
+     {
+      "check": "stop.page",
+      "cls": "gate",
+      "round": 2,
+      "what": "the first screen holds 395 words, over the 300 its screen holds",
+      "to": "J2",
+      "note": "LN410"
+     }
+    ]
+   },
+   "A1": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "build"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs T8, T5",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A2": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "job",
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A3": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "several",
+     "author"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A2",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A4": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "author"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A3",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A5": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "job",
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A4",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A6": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "tune-round"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A5, A4",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "A7": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "play"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A6",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "G1": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "art-batch"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs T8",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "G2": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "build",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs G1, A1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "G3": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "art-batch"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs G1, A4",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "G4": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs G2, G3",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "G5": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "W1": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A4",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "J1": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "job",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs A7, G4, G5, W1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "J2": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "page"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs J1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F1": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "author",
+     "art-batch",
+     "solo",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs J2",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F2": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "job",
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F1",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F3": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "tune-round"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F2",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F4": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo",
+     "job"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F3",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F5": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo",
+     "look-fix"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F3",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F6": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "job",
+     "play"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F4, F5",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F7": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "solo"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F6",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   },
+   "F8": {
+    "status": "pending",
+    "round": 1,
+    "part": 0,
+    "role": "first",
+    "why": "its first round",
+    "work": [
+     "page"
+    ],
+    "run": null,
+    "started": null,
+    "progress": null,
+    "merged": null,
+    "outcome": null,
+    "firstRun": true,
+    "revive": null,
+    "after": null,
+    "hold": "needs F7",
+    "loop": {
+     "fix": 0,
+     "premise": false,
+     "look": 0,
+     "redo": 0,
+     "amended": false,
+     "band": 0,
+     "good": 0,
+     "flat": 0,
+     "gap": null,
+     "since": null,
+     "cost": null
+    },
+    "listed": {
+     "bands": [],
+     "defects": [],
+     "pictures": [],
+     "advisories": []
+    }
+   }
+  },
+  "phases": {
+   "theme": {
+    "started": "2026-12-13T10:10:40.707Z"
+   },
+   "act1": {
+    "started": null
+   },
+   "finish": {
+    "started": null
+   }
+  },
+  "stops": {
+   "1": {
+    "reached": null,
+    "left": null,
+    "visits": 1,
+    "page": "stops/1/index.html"
+   },
+   "2": {
+    "reached": null,
+    "left": null,
+    "visits": 0,
+    "page": null
+   },
+   "3": {
+    "reached": null,
+    "left": null,
+    "visits": 0,
+    "page": null
+   }
+  },
+  "trust": {
+   "closed": false
+  },
+  "goLine": null,
+  "steps": {
+   "edge:T5>T3": 0,
+   "class:to-mechanic": 0
+  },
+  "halt": null,
+  "messages": [
+   "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
+   "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
+   "halt|machine|T7|r5|2026-12-21T11:16:57.570Z"
+  ],
+  "outbox": [],
+  "sentBack": [
+   {
+    "id": "T2",
+    "how": "again",
+    "kept": false,
+    "from": 3,
+    "round": 4,
+    "was": "done",
+    "keys": [
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T6",
+    "how": "following",
+    "kept": true,
+    "from": 4,
+    "round": 5,
+    "was": "running",
+    "keys": [
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T3",
+    "how": "again",
+    "kept": false,
+    "from": 2,
+    "round": 5,
+    "was": "pending",
+    "keys": [
+     "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+     "back|T6|keep:|LN518,LN519,LN520",
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T4",
+    "how": "again",
+    "kept": false,
+    "from": 1,
+    "round": 4,
+    "was": "pending",
+    "keys": [
+     "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+     "back|T6|keep:|LN518,LN519,LN520",
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T5",
+    "how": "again",
+    "kept": false,
+    "from": 4,
+    "round": 7,
+    "was": "pending",
+    "keys": [
+     "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+     "back|T6|keep:|LN518,LN519,LN520",
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T7",
+    "how": "again",
+    "kept": false,
+    "from": 2,
+    "round": 5,
+    "was": "pending",
+    "keys": [
+     "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+     "back|T6|keep:|LN518,LN519,LN520",
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   },
+   {
+    "id": "T8",
+    "how": "following",
+    "kept": false,
+    "from": 2,
+    "round": 5,
+    "was": "pending",
+    "keys": [
+     "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+     "back|T6|keep:|LN518,LN519,LN520",
+     "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
+    ]
+   }
+  ],
+  "finished": null
+ },
+ "journal": [
+  {
+   "at": "2026-12-20T01:37:31.483Z",
+   "key": "round|T7|r5",
+   "event": "round",
+   "stage": "T7",
+   "round": 5,
+   "role": "again",
+   "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. Th..."
+  },
+  {
+   "at": "2026-12-20T17:25:37.862Z",
+   "key": "started|T7|r5|p0|wf_9c31b2d9-570",
+   "event": "started",
+   "stage": "T7",
+   "round": 5,
+   "part": 0,
+   "work": "build",
+   "run": "wf_9c31b2d9-570"
+  },
+  {
+   "at": "2026-12-21T04:39:00.472Z",
+   "key": "started|T7|r5|p1|wf_83d37088-af7",
+   "event": "started",
+   "stage": "T7",
+   "round": 5,
+   "part": 1,
+   "work": "look-fix",
+   "run": "wf_83d37088-af7"
+  },
+  {
+   "at": "2026-12-21T10:02:27.328Z",
+   "key": "round|T5|r8",
+   "event": "round",
+   "stage": "T5",
+   "round": 8,
+   "role": "fix",
+   "why": "the gate failed: fights.every-fight-ends (fail: The Walking Cathedral (act 1, elite) in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he beg..."
+  },
+  {
+   "at": "2026-12-21T10:05:28.597Z",
+   "key": "started|T5|r8|p0|wf_4591cbd0-797",
+   "event": "started",
+   "stage": "T5",
+   "round": 8,
+   "part": 0,
+   "work": "play",
+   "run": "wf_4591cbd0-797"
+  },
+  {
+   "at": "2026-12-21T10:42:53.546Z",
+   "key": "measures|T5|r8|a737c8c36908|1",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "pid": 27804,
+   "measures": [
+    "player-cause",
+    "strength",
+    "strength-tiers",
+    "census",
+    "pool-seen",
+    "growth",
+    "boss",
+    "fight-ends"
+   ],
+   "asked": "changed",
+   "then": "its checks run once the job's process is gone"
+  },
+  {
+   "at": "2026-12-21T11:16:57.570Z",
+   "key": "gate|T7|r5",
+   "event": "gate",
+   "stage": "T7",
+   "round": 5,
+   "blocking": [],
+   "soft": [
+    "screen.phone-fits"
+   ],
+   "unexamined": [
+    "art.screens"
+   ],
+   "bands": [],
+   "frozen": [],
+   "verdicts": "verdicts/T7.json"
+  },
+  {
+   "at": "2026-12-21T11:16:57.570Z",
+   "key": "unexamined|T7|r5|2026-12-21T11:16:57.570Z",
+   "event": "gate",
+   "stage": "T7",
+   "round": 5,
+   "unexamined": [
+    "art.screens"
+   ],
+   "evidence": "verdicts/T7.json"
+  },
+  {
+   "at": "2026-12-21T12:56:00.969Z",
+   "key": "by-hand|regate|T7|r5|3",
+   "event": "by hand",
+   "stage": "T7",
+   "round": 5,
+   "what": "read T7's round 5 gate again at the trunk 3a7d6caa18bb, after the machine's halt and with no round spent: the harness now stamps screens a tool composed and then failed on its own rule, and files the ..."
+  },
+  {
+   "at": "2026-12-21T12:56:00.969Z",
+   "key": "gate|T7|r5|regate3",
+   "event": "gate",
+   "stage": "T7",
+   "round": 5,
+   "blocking": [],
+   "soft": [
+    "screen.phone-fits"
+   ],
+   "bands": [
+    "art.screens"
+   ],
+   "frozen": [],
+   "verdicts": "verdicts/T7.json"
+  },
+  {
+   "at": "2026-12-21T12:56:00.969Z",
+   "key": "round|T7|r6|regate3",
+   "event": "round",
+   "stage": "T7",
+   "round": 6,
+   "role": "look-fix",
+   "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page sh..."
+  },
+  {
+   "at": "2026-12-21T13:19:08.310Z",
+   "key": "started|T7|r6|p0|wf_9d73f19e-a1c",
+   "event": "started",
+   "stage": "T7",
+   "round": 6,
+   "part": 0,
+   "work": "look-fix",
+   "run": "wf_9d73f19e-a1c"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|player-cause",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "player-cause",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 1,
+   "stood": 0,
+   "said": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|strength",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "strength",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 62,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|strength-tiers",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "strength-tiers",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 62,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|census",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "census",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 190,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|pool-seen",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "pool-seen",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 1,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|growth",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "growth",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 10,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|boss",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "boss",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 10,
+   "stood": 0,
+   "said": "the engine changed (6639604e30146cfc to 04e613127cf01a91)",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "measured|T5|r8|fight-ends",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "lab": "fight-ends",
+   "asked": "changed",
+   "made": "changed",
+   "remade": 1,
+   "stood": 0,
+   "said": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+   "why": "after its fix round, only what the round changed (LN378)"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "gate|T5|r8",
+   "event": "gate",
+   "stage": "T5",
+   "round": 8,
+   "blocking": [
+    "fights.every-fight-ends"
+   ],
+   "bands": [
+    "content.count-twice",
+    "content.counts-explained"
+   ],
+   "frozen": [],
+   "verdicts": "verdicts/T5.json"
+  },
+  {
+   "at": "2026-12-21T14:19:14.022Z",
+   "key": "round|T5|r9",
+   "event": "round",
+   "stage": "T5",
+   "round": 9,
+   "role": "fix",
+   "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it wi..."
+  },
+  {
+   "at": "2026-12-21T15:40:12.976Z",
+   "key": "started|T5|r9|p0|wf_d8099f7b-020",
+   "event": "started",
+   "stage": "T5",
+   "round": 9,
+   "part": 0,
+   "work": "play",
+   "run": "wf_d8099f7b-020"
+  },
+  {
+   "at": "2026-12-21T16:06:23.889Z",
+   "key": "measures|T5|r9|eb9fbbe03231|1",
+   "event": "gate",
+   "stage": "T5",
+   "round": 9,
+   "pid": 61768,
+   "measures": [
+    "player-cause",
+    "strength",
+    "strength-tiers",
+    "census",
+    "pool-seen",
+    "growth",
+    "boss",
+    "fight-ends"
+   ],
+   "asked": "changed",
+   "then": "its checks run once the job's process is gone"
+  },
+  {
+   "at": "2026-12-21T20:33:37.125Z",
+   "key": "gate|T7|r6",
+   "event": "gate",
+   "stage": "T7",
+   "round": 6,
+   "blocking": [
+    "run.stage-end"
+   ],
+   "soft": [
+    "screen.phone-fits"
+   ],
+   "bands": [
+    "art.screens"
+   ],
+   "frozen": [],
+   "verdicts": "verdicts/T7.json"
+  },
+  {
+   "at": "2026-12-21T20:33:37.125Z",
+   "key": "premise|T7|r7",
+   "event": "premise",
+   "stage": "T7",
+   "round": 7,
+   "cause": "T7 is at twice its plan in agent-hours",
+   "what": "one agent on the strongest model writes down what the failed rounds assumed and tests it with a cheap probe"
+  },
+  {
+   "at": "2026-12-21T20:33:37.125Z",
+   "key": "round|T7|r7",
+   "event": "round",
+   "stage": "T7",
+   "round": 7,
+   "role": "premise",
+   "why": "a premise attack: T7 is at twice its plan in agent-hours"
+  }
+ ]
+}

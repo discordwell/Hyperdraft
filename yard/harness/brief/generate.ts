@@ -19,7 +19,6 @@ import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { amendsGameDocs, gameDocsDir, ownDocsFolder, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { heldClient } from "../run/guard.ts";
-import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
@@ -84,7 +83,7 @@ export type BriefInput = {
   readonly id: StageId;
   readonly round: number;
   readonly part: number;
-  /** The round's role in state.json: "first", "fix", "premise", "look-fix", "redo", ... */
+  /** The round's role in state.json: "first", "fix", "premise", "following", ... */
   readonly role: string;
   readonly shape: Shape;
   readonly index: BriefIndex;
@@ -202,19 +201,21 @@ function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
   return out;
 }
 
-function gate(input: BriefInput): string[] {
+/** What holds the stage's work, and what its landing is read for (DESIGN 2.6). */
+function landing(input: BriefInput): string[] {
   const checks = input.index.checks[input.id] ?? [];
+  const one = `One thing holds this stage's work off the trunk: a game that cannot be played through (it does not build, a run does not start, something throws, an action offered is refused, a page or a state has no way on, a fight or a run cannot end). ${code(`pnpm yard playable --game ${input.game}`)} answers it, and the stage's end runs it. What everything else finds advises: it is written down worst first for the stages after this one, and never sends this one round. So mend what a player would meet, and leave the rest named in your report, with why.`;
   if (!checks.length) {
     const words = stageOf(input.id).gate;
     const said = numbersIn(words).length ? "the words of its `gate` in `yard/harness/graph.ts` (not copied here: they hold a number)" : `the words of its \`gate\` in \`yard/harness/graph.ts\`: "${words}"`;
-    return [
-      `No check is registered for this stage yet, so the session judges its gate by hand, against ${said}. The judgment is a \`by hand\` row, counted on every stop page. Your report is what the session reads: say, for each part of those words, what was done and where it is.`,
-    ];
+    return [one, "", `No check is registered for this stage, so the session reads its result, once it has landed, against ${said}. Your report is what the session reads: say, for each part of those words, what was done and where it is.`];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
   const needs = checks.filter((c) => typeof c.needs === "string");
   return [
-    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
+    one,
+    "",
+    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The landing's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
     ...(needs.length ? ["", "What those checks read that the game's work makes:", ...needs.map((c) => `- ${code(c.id)}: ${c.needs!.replaceAll("<game>", input.game)}`)] : []),
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
@@ -252,7 +253,7 @@ function clientHeld(input: BriefInput): string | null {
 /**
  * Said from a stage's first round when the game's client follows its work (ask A1-client-follows, 2026-12-12: the second
  * game's rules stage learnt at its end that its client could not play the game it had made, and a note widened its
- * lane by hand): one unit brings the client along, its look left to the next screen stage, and the gate runs its suite.
+ * lane by hand): one unit brings the client along, its look left to the next screen stage, and the end plays it.
  */
 function clientPart(input: BriefInput): string[] {
   const folder = stageOf(input.id).clientFollows === true ? clientHeld(input) : null;
@@ -260,7 +261,7 @@ function clientPart(input: BriefInput): string[] {
   return [
     "## The game's client",
     "",
-    `This stage's work changes what the game's client reads, and its lane holds the client's folder, \`${folder}/\`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts (\`yard/packages/shell\`), so that every page works and says true things; how the pages look is the next screen stage's. The gate runs the client's typecheck and suite (\`${CLIENT_CHECK}\`), as the end does: what the stage's rules turn red fails the gate.`,
+    `This stage's work changes what the game's client reads, and its lane holds the client's folder, \`${folder}/\`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts (\`yard/packages/shell\`), so that every page works and says true things; how the pages look is the next screen stage's. The stage's end builds the client and plays it: a page your rules leave with no way on holds the stage off the trunk. Run its typecheck and suite too, and leave them as green as you found them.`,
     "",
   ];
 }
@@ -311,7 +312,7 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   const earlier = before.flatMap((r) => (cast[r] ?? []).map((s) => (s.fanned ? `${code(`run/${here}/${s.role}-*.md`)} (the ${s.role}s)` : `${code(reportOf(input, s))} (${s.name})`)));
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
   if (part > 0) out.push(`- This round's earlier parts: their results and reports in ${code(`run/results/${id}/r${round}/`)}.`);
-  if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}, and the stage's last gate in ${code(`run/verdicts/${id}.json`)}.`);
+  if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}${existsSync(join(input.dir, "results", id, `r${round - 1}`, "playable.json")) ? `, what its end found in the way of playing the game in ${code(`run/results/${id}/r${round - 1}/playable.json`)}` : ""}, and its last verdicts in ${code(`run/verdicts/${id}.json`)}.`);
   if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Only those this stage must close (below) block its end.`);
   return out;
 }
@@ -419,7 +420,7 @@ function screenPart(input: BriefInput): string[] {
   const client =
     drawn === null
       ? "and no change to the client"
-      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the gate reads them (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
+      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the landing is read for (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
   return [
     "## What the screen takes from this stage",
     "",
@@ -468,9 +469,9 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "",
     ...(lines.length ? lines : ["None."]),
     "",
-    "## The gate",
+    "## Landing",
     "",
-    ...gate(input),
+    ...landing(input),
     "",
     "## Late notes at launch",
     "",

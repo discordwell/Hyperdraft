@@ -29,7 +29,6 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import type { BenchOptions } from "./bench.ts";
 
 export const LANES: readonly Lane[] = ["gameplay", "graphics", "words", "harness"];
 
@@ -286,9 +285,6 @@ export type LaneConfig = {
   /** The folder each game's lanes are made in, absolute: `<folder>/<game>/<lane>`, and its seats' scratch beside them. */
   readonly folder: string;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
-  /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
-   * slots. A test gives a small workload, a file for its best speed, and the load split and the memory it means. */
-  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load" | "memory">;
   /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
   readonly push?: { readonly limit?: number; readonly tries?: number };
   /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
@@ -296,17 +292,14 @@ export type LaneConfig = {
   /** Builds a stop's play copy in a lane (2.4, play-copy.ts), run from its `yard/` with `--game <id> --out <folder>`
    * after it. Absent: the lane's own `node harness/bin/yard.ts play --copy`. A test gives a stub build. */
   readonly play?: readonly string[] | null;
+  /** Answers whether the game can be played through (`yard playable`), run from a lane's `yard/` with `--game <id>
+   * --changed <file> --out <file>` after it. Absent: the lane's own `node harness/bin/yard.ts playable`. A test gives a stub. */
+  readonly playable?: readonly string[];
   /** Installs a lane's packages, run in its `yard/` after a merge moved a package file (stage.ts packagesMoved). Null:
    * never. Absent: `pnpm install --frozen-lockfile`. */
   readonly install?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
-  /** The most of a loop's wait for the machine's worker lock its budget forgives, in seconds (stage.ts; an hour when
-   * absent). A test sets it short. */
-  readonly lockWaitCap?: number;
-  /** The game's client suite's budget at a stage's end, in seconds, before the bench's scale (`loop.game`'s when
-   * absent; stage.ts runLoops). A test sets it short. */
-  readonly clientBudget?: number;
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */
@@ -359,8 +352,6 @@ export const isShared = (repo: string): boolean => sharedOf(rawConfig(repo)) !==
 
 export const loopOf = (c: LaneConfig, lane: Lane): LoopSpec => c.loops?.[lane] ?? defaultLoop(lane);
 
-/** A loop's budget under the bench's scale (2.5, L86): at least the budget, at most loop.bench-scale times it. */
-export const scaledBudget = (budget: number, scale: number): number => budget * Math.min(Math.max(scale, 1), LIMITS["loop.bench-scale"].value);
 
 // ---- a lane's installed packages (T1-lane-deps, 2026-12-10) ---------------------------------------------------------
 
@@ -469,8 +460,6 @@ export type Held = Where & {
    * end holds it as foreign, with no round, rather than give the round a fix round for an earlier round's leftover.
    */
   readonly round?: { readonly n: number; readonly since: number };
-  /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
-  readonly looped?: string;
 };
 export type Free = Where & { readonly state: "free"; readonly last: { readonly stage: string; readonly game: string; readonly merged: string; readonly ended: string } | null };
 export type LaneRecord = Held | Free;
@@ -769,6 +758,8 @@ export type Ended = {
   readonly merged: string;
   readonly pushed: boolean;
   readonly ended: string;
+  /** What its end said (stage.ts `Landed`), for an advance that read it after another was stopped before it wrote the state. */
+  readonly said?: unknown;
 };
 export const endedPath = (repo: string, game: string, stage: string): string => join(yardDir(repo), "ended", game, `${stage.replace(":", "-")}.json`);
 export const readEnded = (repo: string, game: string, stage: string): Ended | null => readJson<Ended>(endedPath(repo, game, stage));

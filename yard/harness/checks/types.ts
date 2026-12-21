@@ -140,6 +140,8 @@ export type Check = {
   readonly cls: CheckClass;
   /** Which side of the line its failures fall on. Its class says how a finding is read and ordered, and holds nothing. */
   readonly side: Side;
+  /** The certificate of the players (4.4): what a getting-good stage works for, and what opens the reference level (2.7). */
+  readonly certificate?: true;
   /** The long measures it reads, and makes in line when they are not the tree's (harness/jobs/gate.ts makes them first). */
   readonly measures?: readonly MeasureId[];
   readonly stages: readonly StageId[];

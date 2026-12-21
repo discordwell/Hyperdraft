@@ -40,12 +40,11 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-/** Every seat of every round a stage's shape gives it: its first round, its fix rounds and its band rounds. */
+/** Every seat of every round a stage's shape gives it: its first round and its fix rounds. */
 function seats(id: string): { readonly where: string; readonly text: string }[] {
-  const g = stageOf(id);
   const out: { where: string; text: string }[] = [];
   // A round the owner's send-back opens (`yard back`): again, or following, where a panel's critics read its judges' text.
-  for (const role of new Set(["first", "band", ...g.fix, "again", "following"]))
+  for (const role of ["first", "fix", "again", "following"])
     workOf(id, role).forEach((w, part) => {
       if (!SHAPES.has(w)) return;
       const shape = w as Shape;

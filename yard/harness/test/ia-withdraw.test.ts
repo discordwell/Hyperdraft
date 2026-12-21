@@ -27,7 +27,6 @@ function before(): { readonly dir: string; readonly s: RunState } {
   Object.assign(s.stages["T3"]!, { status: "done", round: 2, role: "revise", why: "the gate failed", started: "2026-12-13T18:40:00.000Z", outcome: "passed", merged: "e6b0911887cd" });
   Object.assign(s.stages["T4"]!, { status: "done", round: 1, started: "2026-12-14T00:00:07.569Z", outcome: "passed", merged: "bab52ee031f8" });
   Object.assign(s.stages["T5"]!, { status: "gating", round: 3, role: "look-fix", why: "7 defects still open", started: "2026-12-15T00:24:00.016Z", run: "wf_ce63b729-e72" });
-  Object.assign(s.stages["T5"]!.loop, { look: 2, read: 1 });
   Object.assign(s.stages["T7"]!, { status: "running", round: 1, started: "2026-12-15T00:24:00.016Z", run: "wf_5064ef57-6f1" });
   writeState(dir, s);
   const rows: JournalRow[] = [
@@ -52,7 +51,7 @@ function takenTheOldWay(dir: string): void {
   Object.assign(s.stages["T3"]!, { status: "pending", round: 3, role: "step-back", why: "stepped back from T5: a ride never risks a bail", started: null, merged: null, outcome: null });
   Object.assign(s.stages["T4"]!, { status: "pending", round: 2, role: "rerun", why: "reopened: T5 stepped back to T3", started: null, merged: null, outcome: null, run: null });
   Object.assign(s.stages["T5"]!, { status: "pending", round: 4, role: "rerun", why: "reopened: T5 stepped back to T3", started: null, run: null });
-  s.stages["T5"]!.loop = { fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null, read: null };
+  s.stages["T5"]!.loop = { fix: 0, premise: false, good: 0, flat: 0, gap: null, since: null, cost: null };
   Object.assign(s.stages["T7"]!, { status: "pending", round: 2, role: "rerun", why: "reopened: T5 stepped back to T3", started: null, run: null });
   s.steps = { "edge:T5>T3": 1, "class:to-mechanic": 1 };
   writeState(dir, s);
@@ -84,7 +83,8 @@ describe("a step back the runner took before LN384, read back from the journal",
     expect(s.stages["T3"]).toMatchObject({ status: "done", round: 2, role: "revise", outcome: "passed", merged: "e6b0911887cd" });
     expect(s.stages["T4"]).toMatchObject({ status: "done", round: 1, role: "first", outcome: "passed", merged: "bab52ee031f8" });
     expect(s.stages["T5"]).toMatchObject({ status: "gating", round: 3, role: "look-fix", run: "wf_ce63b729-e72", hold: null });
-    expect(s.stages["T5"]!.loop).toMatchObject({ look: 2, read: 1, fix: 0 });
+    // Its two rounds were look rounds, of no ladder now.
+    expect(s.stages["T5"]!.loop).toMatchObject({ fix: 0, premise: false });
     expect(s.stages["T7"]).toMatchObject({ status: "running", round: 1, part: 0, role: "first", run: "wf_5064ef57-6f1" });
     expect(s.steps).toEqual({ "edge:T5>T3": 0, "class:to-mechanic": 0 });
     const row = readJournal(dir).at(-1)!;

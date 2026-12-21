@@ -11,9 +11,9 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { carryOlderRound } from "../../run/carry.ts";
 import { commonDir } from "../../run/lanes.ts";
-import { checkpoint, endStage, startStage, trunkIntoHeld } from "../../run/stage.ts";
+import { checkpoint, type EndOut, endStage, startStage, trunkIntoHeld } from "../../run/stage.ts";
 import { initRun } from "../../run/state.ts";
-import { CONFIG_DIR, type Scratch, run, scratch, write } from "./scratch.ts";
+import { CONFIG_DIR, type Scratch, faultsOf, landed, run, scratch, write } from "./scratch.ts";
 
 const made: Scratch[] = [];
 afterAll(() => {
@@ -29,7 +29,7 @@ const fresh = (): Scratch => {
 const at = (s: Scratch, stage: string) => ({ repo: s.repo, game: s.game, stage });
 const end = (s: Scratch, stage: string) => endStage({ ...at(s, stage), runs: null });
 const sha = (cwd: string, rev: string) => run(cwd, ["rev-parse", rev]).trim();
-const faultsOf = (r: { readonly faults: readonly { readonly code: string; readonly path: string }[] }) => r.faults.map((f) => `${f.code} ${f.path}`).sort();
+const held = (r: EndOut) => faultsOf(r).map((f) => `${f.code} ${f.path}`).sort();
 const holds = (cwd: string, rev: string, path: string) => run(cwd, ["cat-file", "-t", `${rev}:${path}`], true).trim() === "blob";
 
 /** The stage's own work, inside the gameplay lane's paths, committed by its checkpoint. */
@@ -80,12 +80,10 @@ describe("the remote's trunk ahead of the local one", () => {
     expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
     expect(holds(wt, "HEAD", THEIRS)).toBe(true);
     expect(holds(s.repo, "main", THEIRS)).toBe(false);
-    const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([]);
-    expect(r.state).toBe("merged");
+    const r = landed(await end(s, "A3"));
     expect(r.pushed).toBe(true);
-    // What the end's loop is told the stage changed (its `--stage-changed` list) is the stage's file alone.
-    expect(readFileSync(join(commonDir(s.repo), "yard", "ending", "demo", "A3.changed"), "utf8")).toBe(`${MINE}\n`);
+    // What the stage changed, as its reading's loops are told it, is the stage's file alone.
+    expect(r.changed).toEqual([MINE]);
     // The trunk moved to the lane's head, which holds the remote's commits, and the push was a fast-forward of the remote.
     expect(sha(s.repo, "main")).toBe(r.merged);
     expect(sha(s.remote, "main")).toBe(r.merged);
@@ -97,15 +95,13 @@ describe("the remote's trunk ahead of the local one", () => {
     started(s);
     elsewhere(s, { [CHECK]: "export const choices = 2;\n" }, "the harness, from another machine");
     expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
-    const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([]);
-    expect(r.state).toBe("merged");
+    landed(await end(s, "A3"));
     expect(holds(s.remote, "main", CHECK)).toBe(true);
   });
 
   // The usual case: `advance` commits each run's record on the local trunk and the next stage end pushes it
   // (run-folder.ts), so the local trunk holds commits the remote lacks while the remote holds another machine's.
-  it("with each trunk holding commits the other lacks, neither is the stage's; an end failed at its loop ends the next time, and a rejected push is merged and pushed again", async () => {
+  it("with each trunk holding commits the other lacks, neither is the stage's; an end the machine stopped ends the next time, and a rejected push is merged and pushed again", async () => {
     const s = fresh();
     started(s);
     write(s.repo, "yard/runs/demo/journal.jsonl", "{}\n");
@@ -113,18 +109,14 @@ describe("the remote's trunk ahead of the local one", () => {
     run(s.repo, ["add", "-A", "-f"]);
     run(s.repo, ["commit", "-qm", "this machine's commit, not pushed yet"]);
     elsewhere(s, { [THEIRS]: "export const theirs = 1;\n", [CHECK]: "export const choices = 2;\n" }, "another machine's work");
-    // The first end merges both trunks into the lane, then its loop fails: the lane holds both when it is read again.
-    s.loop("fail");
-    const failed = await end(s, "A3");
-    expect(failed.state).toBe("failed");
-    expect(failed.faults.map((f) => f.code)).toEqual(["loop.failed"]);
+    // The first end merges both trunks into the lane, then its playable test cannot answer: the lane holds both when it is read again.
+    s.playable("machine");
+    expect((await end(s, "A3")).state).toBe("machine");
     // The lane meets the trunks at two commits, one on each.
     expect(run(s.repo, ["merge-base", "--all", "yard/demo/A3", "main", "refs/remotes/origin/main"]).trim().split("\n")).toHaveLength(2);
-    // While the second end's loop runs, the other machine pushes once more: the push is rejected, fetched and merged.
-    s.loop(`race ${s.remote} ${join(s.root, "racer")} ${join(s.root, "raced")}`);
-    const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([]);
-    expect(r.state).toBe("merged");
+    // While the second end's test runs, the other machine pushes once more: the push is rejected, fetched and merged.
+    s.playable(`race ${s.remote} ${join(s.root, "racer")} ${join(s.root, "raced")}`);
+    const r = landed(await end(s, "A3"));
     expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)/);
     expect(r.pushed).toBe(true);
     expect(sha(s.repo, "main")).toBe(r.merged);
@@ -139,8 +131,8 @@ describe("the remote's trunk ahead of the local one", () => {
     expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
     const own = outsideByHand(wt);
     const r = await end(s, "A3");
-    expect(r.state).toBe("refused");
-    expect(faultsOf(r)).toEqual([`path.outside ${own}`]);
+    expect(r.state).toBe("outside");
+    expect(held(r)).toEqual([`path.outside ${own}`]);
   });
 
   it("a commit on neither trunk is the stage's: another machine's branch the lane merged is refused", async () => {
@@ -152,8 +144,8 @@ describe("the remote's trunk ahead of the local one", () => {
     run(wt, ["fetch", "-q", "origin", "side"]);
     run(wt, ["merge", "-q", "--no-edit", "FETCH_HEAD"]);
     const r = await end(s, "A3");
-    expect(r.state).toBe("refused");
-    expect(faultsOf(r)).toEqual(["path.outside yard/packages/wiki/src/side.ts"]);
+    expect(r.state).toBe("outside");
+    expect(held(r)).toEqual(["path.outside yard/packages/wiki/src/side.ts"]);
   });
 
   it("a send-back's carried patch holds the stage's own work, not the remote's", async () => {
@@ -181,7 +173,7 @@ describe("read as before", () => {
     run(s.repo, ["fetch", "-q", "origin"]);
     const own = outsideByHand(wt);
     const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([`path.outside ${own}`]);
+    expect(held(r)).toEqual([`path.outside ${own}`]);
   });
 
   it("no remote configured: the remote's commits merged by hand are the stage's, as any branch's are", async () => {
@@ -192,7 +184,7 @@ describe("read as before", () => {
     run(s.repo, ["fetch", "-q", "origin"]);
     run(wt, ["merge", "-q", "--no-edit", "origin/main"]);
     const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([`path.outside ${THEIRS}`]);
+    expect(held(r)).toEqual([`path.outside ${THEIRS}`]);
   });
 
   it("the local trunk ahead of the remote: its commits the lane took are not the stage's, and its own are", async () => {
@@ -204,6 +196,6 @@ describe("read as before", () => {
     expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
     const own = outsideByHand(wt);
     const r = await end(s, "A3");
-    expect(faultsOf(r)).toEqual([`path.outside ${own}`]);
+    expect(held(r)).toEqual([`path.outside ${own}`]);
   });
 });
