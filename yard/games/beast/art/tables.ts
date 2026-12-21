@@ -467,9 +467,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "the empty lab coat crumpled on the cage's floor with the mask lying face up on it, black goo pooling round it, sulking",
   }),
   beast_a3_scp_682: actThing({
-    name: "SCP-682", act: 3, height: 1.05, noun: "beast",
+    name: "SCP-682", act: 3, height: 1.2, noun: "beast",
     kind: "SCP-682, a huge, hateful, reptile-like thing that cannot be destroyed and keeps coming back",
-    look: "A huge, low, heavy, reptile-like beast with a long thick tail, a wide flat head full of uneven teeth, small hateful eyes, and a hide of thick, patchy, scarred plates over raw-looking skin, with old wounds already closing on it. It stands on four short, thick, clawed legs. It is read by its silhouette: a huge low armoured reptile shape with a wide toothed head",
+    look: "A huge, low, heavy crocodile of a thing, too big for the room it is in: a hump over its shoulders far higher than its head, a neck as thick as its body, thick forelegs planted wide on long bone claws, and a heavy tail that comes round in front of it and ends in a spike of bone. Its long skull is half bare to the bone, with far too many uneven teeth and one small burning eye under a frown of bone. Two rows of broken spines run down its back. Its rotting green scales are torn open over its ribs, and the wound glows at its edge where new skin is already knitting it shut. Two old harpoons stand in its back, and a broken shackle hangs on one wrist. It is read by its silhouette: a spined hump with a long toothed skull held low in front of it",
     idle: `crouched low and backed up toward screen-right, its wide head lowered and turned away, its small eyes on screen-left, for once afraid of him; ${LEFT}`,
     caged: "crammed into the cage, its tail wrapped round the outside of the bars and its wide head resting on its claws, sulking",
     fits: "squeezed into a square cage far too small for it",
