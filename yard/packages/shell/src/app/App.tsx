@@ -15,6 +15,7 @@ import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
@@ -23,6 +24,8 @@ import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
+import { PageRules } from "../ui/RunBar.tsx";
+import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
@@ -68,9 +71,15 @@ export type Ask = Extract<BoxResult, { readonly ok: false }>["reason"];
  */
 const lastBox = new WeakMap<object, DesignBox>();
 
-/** The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before one ever has. */
-export function framing(fit: BoxResult, last: DesignBox | null): { readonly box: DesignBox | null; readonly ask: Ask | null } {
-  return fit.ok ? { box: fit.box, ask: null } : { box: last, ask: fit.reason };
+/**
+ * The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before
+ * one ever has. Where no finger can touch the page (`finger` false: a desk's window, by mouse or keys), the ask to turn
+ * the phone is the desk's own, in its shipped words. Regression (shell-mend, 2026-12-20): a phone-form game in a narrow
+ * tall desk window (600 by 1000) said "Turn the phone.".
+ */
+export function framing(fit: BoxResult, last: DesignBox | null, finger: boolean): { readonly box: DesignBox | null; readonly ask: Ask | null } {
+  if (fit.ok) return { box: fit.box, ask: null };
+  return { box: last, ask: fit.reason === "turn" && !finger ? "landscape" : fit.reason };
 }
 
 /**
@@ -139,7 +148,13 @@ export function Page(props: { readonly box: DesignBox }) {
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
   if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
-  return <V box={props.box} model={snap.model} send={send} />;
+  // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
+  return (
+    <>
+      <V box={props.box} model={snap.model} send={send} />
+      <SortLayer box={props.box} />
+    </>
+  );
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
@@ -216,6 +231,22 @@ const NONE: ReadonlySet<string> = new Set();
  * press, drag, focus or key (ask T7-intro-keys; ask G2-drawer-inert: under the deck's drawer a card was laid and the
  * turn played, the drawer covering the plates it changed).
  */
+/**
+ * What a press lands on, as a tap during a replay reads it (App.tsx): the action control, the card, or the named control
+ * under it; null on nothing a tap presses. The same thing before and after the replay jumps to its end is the same
+ * control (an action key names what it does).
+ */
+export function replayThing(target: EventTarget | null): string | null {
+  if (!(typeof Element !== "undefined" && target instanceof Element)) return null;
+  const key = target.closest("[data-action-key]")?.getAttribute("data-action-key");
+  if (key !== null && key !== undefined) return `key:${key}`;
+  // A card before the control that holds it: a hand's aim controls share one name.
+  const card = target.closest("[data-card-uid]")?.getAttribute("data-card-uid");
+  if (card !== null && card !== undefined) return `card:${card}`;
+  const control = target.closest("[data-control]")?.getAttribute("data-control");
+  return control === null || control === undefined ? null : `control:${control}`;
+}
+
 export function inertUnder(over: { readonly intro: boolean; readonly panel: boolean; readonly drawer: boolean }): { readonly page: boolean; readonly panel: boolean } {
   return { page: over.intro || over.panel || over.drawer, panel: over.intro || over.drawer };
 }
@@ -227,14 +258,19 @@ export function App() {
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fit = useBox(store.game.forms ?? DESK_ONLY);
   if (fit.ok) lastBox.set(store, fit.box);
-  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null);
+  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
   /** The click of the mouse's press that skipped a replay goes nowhere: armed by that press, dropped by the next press. */
   const swallowClick = useRef(false);
-  /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
-  const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
+  /**
+   * A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. `thing`:
+   * the control or card it landed on (`replayThing`), and `step` the step whose replay plays.
+   */
+  const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly thing: string | null; readonly step: string | null } | null>(null);
+  /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
+  const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
@@ -304,6 +340,7 @@ export function App() {
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
+        {((s.screen === "game" && kind === "ending") || s.screen === "newRun") && <PageRules />}
       </div>
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
       {s.screen === "game" && (
@@ -375,8 +412,17 @@ export function App() {
         // opens nothing now (Tip.tsx `holdOnly`); what it would press is not pressed (its click is swallowed, and a drag
         // is not picked up while the replay plays, drag.ts `blocked`).
         tips.holdOnly();
-        swallowReleaseClick();
-        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
+        replayTap.current = null;
+        swallowReleaseClick(window, (click) => {
+          // The tap that ended the replay presses the control or card it landed on, when that is still there, live, and
+          // not the step the replay played (END TURN tapped during the foe's turn ends no turn not yet begun).
+          const t = replayTap.current;
+          replayTap.current = null;
+          if (t === null || replayThing(click.target) !== t.thing || t.thing === `key:${t.step}`) return false;
+          store.goOn();
+          return true;
+        });
+        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, thing: replayThing(e.target), step: store.lastStep()?.key ?? null };
       }}
       onPointerMoveCapture={(e) => {
         const p = replayPress.current;
@@ -386,7 +432,13 @@ export function App() {
         const p = replayPress.current;
         if (p === null || p.pointerId !== e.pointerId) return;
         replayPress.current = null;
-        if (performance.now() - p.at < TIP_PRESS_MS && store.interceptsInput()) store.skip();
+        if (e.timeStamp - p.at >= TIP_PRESS_MS || !store.interceptsInput()) return;
+        // Regression (three games' touch players, 2026-12-19 and 20): a tap on a control during a replay the player did
+        // not start only skipped it, so LEAVE after a buy, the map's next stop and UNDO after a play each took a second
+        // tap. A tap on a thing ends the replay and goes on to it; a tap on nothing skips as a mouse's press does.
+        if (p.thing === null) return store.skip();
+        store.skipToEnd();
+        replayTap.current = { thing: p.thing, step: p.step };
       }}
       onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {

@@ -15,7 +15,7 @@ import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
 import { SHADE } from "../../client/src/stage/figure-shade.ts";
 import type { EnemyLook, GameArt } from "./art.ts";
-import type { AnyExample } from "./examples.ts";
+import type { AnyExample, ExampleStyle, ExampleWords } from "./examples.ts";
 import type { WikiGame } from "./build.ts";
 import type { WikiOwn } from "./own.ts";
 import { noirOwn } from "./noir/own.ts";
@@ -54,6 +54,10 @@ export type Source = {
   readonly own: WikiOwn;
   /** Content's examples first, then the wiki's own. Ids are unique. */
   readonly examples: readonly AnyExample[];
+  /** The game's sentences for its modules' checks in its examples (examples.ts `ExampleWords`), or none. */
+  readonly exampleWords?: ExampleWords;
+  /** How the game's examples name what they show (examples.ts `ExampleStyle`), or the first game's way. */
+  readonly exampleStyle?: ExampleStyle;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);

@@ -9,6 +9,7 @@ import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
+import MANIFEST from "../game.json" with { type: "json" };
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { numberWord, tierName } from "../mechanics/course/words.ts";
@@ -27,7 +28,7 @@ import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
-/** The game the build is of. A test outside a build has no env, and reads delve's id for both the id and the title. */
+/** The game the build is of. A test outside a build has no env, and reads delve's id, and the title from the manifest. */
 const id = env["VITE_YARD_GAME"] ?? "delve";
 
 /** The tiers by name, low to high, and the first past the top, read off the module (ask T4-tier-names). */
@@ -51,7 +52,11 @@ const MEADOW_DARK: Readonly<Record<typeof COURSE_TUNING.fellDark, string>> = {
 };
 
 export const words: GameWords = {
-  title: env["VITE_YARD_TITLE"] ?? id,
+  // The owner, 2026-12-20 (LN670): "Let's compromise and make the title "Delve!" I will probably change it a couple
+  // more times :-/" (it was The King Below). He expects to change it again, so game.json is its one home (LN12) and no
+  // code or test spells it: the build hands it in, and outside a build it is read from there too.
+  // test/title.test.tsx holds that every place a player reads it reads the manifest.
+  title: env["VITE_YARD_TITLE"] ?? MANIFEST.title,
   hook: env["VITE_YARD_HOOK"] ?? null,
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,

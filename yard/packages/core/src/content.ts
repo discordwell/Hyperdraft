@@ -1035,10 +1035,13 @@ export type MapRules = {
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
    * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
    * A stretch of a map with one way on is fine (LN379, the owner, 2026-12-14: "Look at the Slay the Spire maps"); a
-   * one-way hop between other stops is taken at once either way. Absent: every stop with one way on and nothing else to
-   * do before it is taken at once (WORDS.md rule 8). (delve ADDENDUM 10 item 7, 2026-12-19.)
+   * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
+   * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
+   * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
+   * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

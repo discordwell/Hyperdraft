@@ -317,8 +317,11 @@ function chassisClause(tc: TextCtx, op: Op): string {
     case "exhaustFromHand":
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {
+      // The cards kept wait on top for the next hand, as a card put back does (cage.put-back): a card's draw after the
+      // look takes from below them. Regression (the owner, 2026-12-20, Sneak Peek): the words said only "keep any on
+      // top", and its "Draw a card" read as drawing the card put first, which the draw never takes.
       const n = typeof op.n === "number" ? op.n : 0;
-      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any on top in the order you choose, and discard the rest`;
+      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any on top for your next hand, in the order you choose, and discard the rest`;
     }
     default:
       return coreClause(tc, op);

@@ -3,17 +3,28 @@
 // status changes them (rule 47). Read from the action's operations; which
 // glyph draws each part is the game's (GameArt.partGlyph).
 
-import type { ActionDef, Amount, Content, Effect, HowDone, StatusId } from "@yard/core";
+import type { ActionDef, Amount, Content, Effect, HowDone, MechOp, StatusId } from "@yard/core";
 
-/** What a chip shows: a hit on you, Block, a status and on whom, an arrival, and the rest of an intent's kinds. */
+/**
+ * What a chip shows: a hit on you, Block, a status and on whom, an arrival, the rest of an intent's kinds, and a part of
+ * a game's own mechanic by the glyph its fight screen draws it with (`MechChips`).
+ */
 export type ChipPart =
   | { readonly part: "hit"; readonly how: HowDone | null }
   | { readonly part: "block" }
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
+  | { readonly part: "mech"; readonly glyph: string }
   | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "harm" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
+
+/**
+ * The chips a game's fight screen draws for an enemy's operation of its own mechanic (`{ op: "mech" }`): each a glyph
+ * by name, its number as printed ("" for none) and its family; none for an operation the screen draws no chip for. A
+ * game that gives none shows no chip for such an operation (W1 r2, looker-rules F3: a boss's call showed "hesitate").
+ */
+export type MechChips = (op: MechOp) => readonly { readonly glyph: string; readonly n: string; readonly family: ChipFamily }[];
 
 export type Chip = {
   readonly part: ChipPart;
@@ -28,12 +39,18 @@ function num(a: Amount | number): string {
   return typeof a === "number" ? String(a) : "X";
 }
 
-function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] {
+function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: MechChips | undefined): Chip[] {
   const out: Chip[] = [];
   for (const op of effect) {
     switch (op.op) {
       case "if":
-        out.push(...chipsOf(content, op.then, how));
+        // What it does when its condition holds; where that is nothing, what it does otherwise: the Deep King's moves do
+        // their parts unless a piece of the kit stops them, `{ if: holds(piece), then: [], else: parts }` (W1 r1 p1,
+        // looker-rules F12: Call the Rows showed Rise alone, its two blows and its call left out).
+        out.push(...chipsOf(content, op.then.length === 0 ? op.else : op.then, how, mech));
+        break;
+      case "mech":
+        out.push(...(mech?.(op) ?? []).map((c) => ({ part: { part: "mech" as const, glyph: c.glyph }, family: c.family, n: c.n, note: "" })));
         break;
       case "attack":
       case "damage": {
@@ -111,8 +128,8 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] 
   return out;
 }
 
-/** The chips of one action; an action that does nothing shows Hesitate's (rule 57). */
-export function actionChips(content: Content, action: ActionDef): Chip[] {
-  const chips = chipsOf(content, action.effect, action.how ?? null);
+/** The chips of one action, its own mechanic's parts as the game draws them; an action that does nothing shows Hesitate's (rule 57). */
+export function actionChips(content: Content, action: ActionDef, mech?: MechChips): Chip[] {
+  const chips = chipsOf(content, action.effect, action.how ?? null, mech);
   return chips.length === 0 ? [{ part: { part: "hesitate" }, family: "board", n: "", note: "" }] : chips;
 }

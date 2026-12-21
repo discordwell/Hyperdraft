@@ -359,7 +359,7 @@ function secretFaults(repo: string, base: string, head: string): Fault[] {
 
 export type GuardInput = {
   readonly repo: string;
-  /** Where the stage last met the trunk: the merge base of the trunk and the stage's head. */
+  /** Where the stage last met the trunk, the local one or the remote's (lanes.ts `metTrunk`). */
   readonly base: string;
   readonly head: string;
   readonly stage: string;

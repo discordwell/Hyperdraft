@@ -9,10 +9,11 @@
 // glossary, which are the sections every manual shares (below). It holds nothing met only after Act 1.
 
 import type { Rarity } from "@yard/core";
-import { hasEnergyPool, healthWord, wordsOf } from "@yard/core";
+import { andList, hasEnergyPool, healthWord, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
+import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
 import { RARITY_ORDER } from "./model.ts";
 import type { Rule } from "./rules.ts";
@@ -60,10 +61,12 @@ function sceneRow(c: CaseFacts): string[] | null {
   return /^On every turn it does nothing\.?$|^It does nothing\.?$/.test(said) ? null : [c.scene.name, c.def.name, said];
 }
 
-function enemyRow(e: EnemyFacts): string[] {
+function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
   const hp = hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`;
-  return [e.def.name, cap(e.def.role), hp, e.behaviour.sentences.map(plainSentence).join(" ")];
+  // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
+  const own = (model.own.enemyParts?.(e.def.id) ?? []).flatMap((p) => p.lines);
+  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...e.behaviour.sentences.map(plainSentence), ...own].join(" ")];
 }
 
 /** The manual, from the model: the game's own (`WikiOwn.manual`). */
@@ -86,12 +89,14 @@ export function cardsSection(model: Model, tail: string): ManualSection {
 /** Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). */
 export function relicsSection(model: Model, tail: string): ManualSection {
   const relics = [...model.relics].sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  // The game's word for a relic (W1 r1, looker-screen 9: beast's trophies were "Relics" in the manual).
+  const one = relicWord(wordsOf(model.game));
   return {
     id: "relics",
-    title: "Relics",
+    title: cap(pluralOf(one)),
     blocks: [
-      { kind: "p", text: `${model.relics.length} relics.${tail}` },
-      { kind: "table", head: ["Relic", "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(r.def.rarity), r.text]) },
+      { kind: "p", text: `${model.relics.length} ${pluralOf(one)}.${tail}` },
+      { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(r.def.rarity), r.text]) },
     ],
   };
 }
@@ -104,14 +109,14 @@ export function enemiesSection(model: Model, lede: string): ManualSection {
     title: "Act 1 enemies",
     blocks: [
       { kind: "p", text: lede },
-      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map(enemyRow) },
+      { kind: "table", head: ["Enemy", "Role", healthHead(model), "What it does"], rows: act1.map((e) => enemyRow(model, e)) },
     ],
   };
 }
 
-/** The enemy table's health column: the game's word for health, "HP" where it says none. */
+/** The enemy table's health column: the game's word for a foe's health (cases.ts `healthSaid`), "HP" where it says none. */
 const healthHead = (model: Model): string => {
-  const w = healthWord(wordsOf(model.game));
+  const w = healthSaid(model.game);
   return w === w.toUpperCase() ? w : cap(w);
 };
 
@@ -161,7 +166,9 @@ export function packManual(model: Model): Manual {
   const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
   const counts = new Map<string, number>();
   for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
-  const deckText = [...counts].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ");
+  // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
+  // F10: "2 Duck, Hello, Everybody!." read as two cards).
+  const deckText = andList([...counts].map(([n, k]) => `${k} ${n}`));
   const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name;
   const health = healthWord(words);
   const chapters: ManualSection[] = model.book.sections.map((s) => {
@@ -172,7 +179,7 @@ export function packManual(model: Model): Manual {
   const scenes = acting.blocks.some((b) => b.kind === "table" && b.rows.length > 0) ? [acting] : [];
   return {
     title: `${model.wiki.title}: the manual`,
-    lede: "How to play: every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
+    lede: `How to play: every rule, every card, ${relicWord(words)} and Act 1 enemy. No strategy and no spoilers past Act 1.`,
     sections: [
       {
         id: "start",
@@ -182,10 +189,13 @@ export function packManual(model: Model): Manual {
           { kind: "p", text: `You play ${words.hero.replace(/^The /, "the ")}.` },
           {
             kind: "terms",
-            items: [["You start with", `${eco.maxHp} ${health} (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}.${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
+            // The hero's health and the money by the game's words for them (a thing's health word is not the hero's).
+            items: [["You start with", `${eco.maxHp} ${words.heroHealth ?? health} (also your maximum), ${eco.startGold} ${words.money ?? "gold"} and ${starter.length} cards: ${deckText}.${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
           },
         ],
       },
+      // The run between fights, where the game tells it (own.ts `runParts`; looker-rules F9): a section a part.
+      ...(model.own.runParts ?? []).filter((p) => (p.act ?? 1) <= 1).map((p): ManualSection => ({ id: slugOf(p.title), title: p.title, blocks: p.lines.map((text) => ({ kind: "p", text })) })),
       ...chapters,
       cardsSection(model, ""),
       relicsSection(model, ""),

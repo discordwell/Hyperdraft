@@ -11,6 +11,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { SortCardView, SortChoice } from "./ui/sort.ts";
 
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -108,7 +109,29 @@ export type EnvelopeExpect = {
 export type Opened<G extends GameShape> =
   | { readonly kind: "none" }
   | { readonly kind: "ok"; readonly envelope: Envelope<G> }
-  | { readonly kind: "stale"; readonly why: string; readonly profile: unknown };
+  | { readonly kind: "stale"; readonly why: string; readonly said: string; readonly profile: unknown };
+
+/**
+ * A save this build does not load, as a player reads it (`Opened` stale's `said`): what happened, in plain words, and
+ * that a new run starts fresh. The reason a developer reads (`why`: a format, a schema, a content hash) is never shown
+ * to the player; the title keeps it on the console (ui/SaveRefused.tsx). Regression (the Mac's browser check of the
+ * Beast's hosted build, 2026-12-20): the title said "Save not loaded: the save's schema is 1301, this build's 13."
+ */
+export const SAVE_REFUSED = {
+  /** Not a save at all: not JSON, not an object, or no run in it. */
+  unread: "Your saved run couldn't be read, so it can't be continued. A new run starts fresh.",
+  /** Written by another version of the game: its format, its schema or its content. */
+  version: "Your saved run is from another version of the game, so it can't be continued. A new run starts fresh.",
+  /** Another game's save. */
+  game: "The run saved here is from another game, so it can't be continued. A new run starts fresh.",
+  /** A save of a variant this build has none of. */
+  variant: "Your saved run plays a version of the game this page doesn't have, so it can't be continued. A new run starts fresh.",
+  /** A save of another variant than the page names: kept in the slot, and a new run here replaces it. */
+  plays: (title: string) => `Your saved run plays ${title}, so it isn't offered here. A new run here starts fresh and replaces it.`,
+} as const;
+
+/** A refused save: the developer's reason and the player's sentence. */
+const refused = (why: string, said: string, profile: unknown) => ({ kind: "stale", why, said, profile }) as const;
 
 /** Reads the slot's text. Pure: the page reads the key and hands the text in. */
 export function openEnvelope<G extends GameShape>(raw: string | null, expect: EnvelopeExpect): Opened<G> {
@@ -117,21 +140,21 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { kind: "stale", why: "the save is not JSON", profile: null };
+    return refused("the save is not JSON", SAVE_REFUSED.unread, null);
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return { kind: "stale", why: "the save is not an object", profile: null };
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return refused("the save is not an object", SAVE_REFUSED.unread, null);
   const e = parsed as Partial<Record<keyof Envelope<G>, unknown>>;
   const profile = e.profile ?? null;
-  if (e.v !== ENVELOPE_VERSION) return { kind: "stale", why: `the save's format is ${String(e.v)}, this build reads ${ENVELOPE_VERSION}`, profile };
-  if (e.game !== expect.game) return { kind: "stale", why: `the save is another game's (${String(e.game)})`, profile };
-  if (e.schema !== expect.schema) return { kind: "stale", why: `the save's schema is ${String(e.schema)}, this build's ${expect.schema}`, profile };
+  if (e.v !== ENVELOPE_VERSION) return refused(`the save's format is ${String(e.v)}, this build reads ${ENVELOPE_VERSION}`, SAVE_REFUSED.version, profile);
+  if (e.game !== expect.game) return refused(`the save is another game's (${String(e.game)})`, SAVE_REFUSED.game, profile);
+  if (e.schema !== expect.schema) return refused(`the save's schema is ${String(e.schema)}, this build's ${expect.schema}`, SAVE_REFUSED.version, profile);
   const variant = e.variant ?? null;
-  if (variant !== null && typeof variant !== "string") return { kind: "stale", why: "the save's variant is not a name", profile };
+  if (variant !== null && typeof variant !== "string") return refused("the save's variant is not a name", SAVE_REFUSED.unread, profile);
   const hash = expect.contentHash(variant);
-  if (hash === null) return { kind: "stale", why: `this build has no variant ${String(variant)}`, profile };
+  if (hash === null) return refused(`this build has no variant ${String(variant)}`, SAVE_REFUSED.variant, profile);
   if (e.contentHash !== hash) {
     const previous = e.contentHash;
-    const stale = { kind: "stale", why: "the save is of another build's content", profile } as const;
+    const stale = refused("the save is of another build's content", SAVE_REFUSED.version, profile);
     if (typeof previous !== "string" || !expect.migrateSave) return stale;
     const state = expect.migrateSave(e.state, previous, hash);
     if (state == null) return stale;
@@ -140,7 +163,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
     e.undo = base == null || !undo ? null : { ...undo, base };
     e.state = state;
   }
-  if (e.state === undefined || e.state === null) return { kind: "stale", why: "the save holds no state", profile };
+  if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: this build's schema and content hash say this build wrote it.
   return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}) } };
 }
@@ -190,7 +213,7 @@ export type ShellState = {
   readonly undoDepth: number;
   readonly settings: Settings;
   /** The save slot as the title page reads it. */
-  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null } | { readonly kind: "stale"; readonly why: string };
+  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null } | { readonly kind: "stale"; readonly why: string; readonly said: string };
   readonly saveError: string | null;
   /** The variant a new run starts under: the new-run page's choice. */
   readonly variant: string | null;
@@ -644,6 +667,12 @@ export type StageTable = {
   backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
   readonly pool: "glow" | "rings" | null;
+  /**
+   * The shadow under each figure's feet on the stage drawn without WebGL (stage/fallback.tsx): an oval, as the WebGL
+   * stage draws it (absent: the oval), or square, for figures that stand on a square foot (asked by the trunk's
+   * block-world builder, 2026-12-19: ovals stood under its cubes).
+   */
+  readonly shadow?: "oval" | "square";
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
@@ -892,6 +921,12 @@ export type Intro = {
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
+  /**
+   * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
+   * point of a run, as one game's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
+   * Absent: none, the introduction from the box's top.
+   */
+  readonly phoneBar?: number;
 } & (
   | {
       /** The page's words, a short paragraph each. */
@@ -1156,6 +1191,28 @@ export type GameClient<G extends GameShape> = {
    * card shows upgrades.
    */
   readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
+  /**
+   * How the shared look at the draw pile (ui/Sort.tsx, which the shell draws whenever the chassis's engine waits on one)
+   * reads the game's observation, what it says and how its cards are dressed: absent, the game's observation is the
+   * chassis's, the line is the shell's, and its cards are drawn in the shell's plain faces under the game's card frame.
+   */
+  readonly sort?: SortParts<G>;
+};
+
+/** What a game says of the shared look (`GameClient.sort`). */
+export type SortParts<G extends GameShape = GameShape> = {
+  /**
+   * The chassis's observation inside the game's, for a game whose observation wraps it (one that holds the pack's as a
+   * field): the look is read off it. Absent, the game's observation is the chassis's.
+   */
+  observation?(obs: ObsOf<G>): unknown;
+  /** A card the look shows, as the game draws it in hand. */
+  face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
+  /**
+   * The look's one line, for a game whose draw does not take the kept cards first (one whose card's draw takes from
+   * under them, so they wait for the next hand). Absent, the shell's (ui/sort.ts `sortLine`).
+   */
+  line?(choice: SortChoice, obs: ObsOf<G> | null): string;
 };
 
 /** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */

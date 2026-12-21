@@ -276,6 +276,15 @@ describe("the stops that wait (MapRules.waits)", () => {
     for (const kind of [LAST_STOP, "rest", "fight"]) expect(waitsAt(game, run(50), stop(kind)), kind).toBe(false);
     expect(waitsAt(mapGame({ ...RULES, waits: ["last"] }), run(50), stop("rest"))).toBe(false);
   });
+
+  // beast LN676 (2026-12-20): with only one way on, the run walked into the next room without showing the map. "rooms":
+  // every stop that is the one way on once the player has stood on a stop of the act; the act's first is still taken.
+  it("waits at every stop after the act's first where the game says rooms", () => {
+    const game = mapGame({ ...RULES, waits: ["rooms"] });
+    const on = (at: string | null) => ({ ...run(20), map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
+    for (const kind of [LAST_STOP, "rest", "fight", "shop", "elite"]) expect(waitsAt(game, on("s0"), stop(kind)), kind).toBe(true);
+    for (const kind of [LAST_STOP, "fight"]) expect(waitsAt(game, on(null), stop(kind)), `${kind}, the act's first`).toBe(false);
+  });
 });
 
 // delve ADDENDUM-12 part 1 (2026-12-19; LN541): the last act's boss wins the run and pays nothing (rule 102), so its stop

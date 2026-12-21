@@ -1,6 +1,6 @@
 # Last Train: the art handoff
 
-Written 2026-12-20 at commit `e1312b6a3`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-20 at commit `0354f7853`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-20 at commit `e1312b6a3`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-last-train/raw/night-line/` as `<file>.png` on the canvas below; `pnpm art:finals --game last-train` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/last-train/art/tables.ts (artTables). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-16 (`../../../yard-trunk/yard/runs/last-train/art-handoff.json`, commit `0ffc3a445`)
+## What changed since the handoff of 2026-12-20 (`../../../yard-trunk/yard/runs/last-train/art-handoff.json`, commit `e1312b6a3`)
 
-- Added: `bust.ox`, `bust.stoker`, `bust.yokemate`, `scene.a1-close`, `scene.a2-close`, `scene.a2-open`, `scene.a3-open`
+- Added: none
 - Dropped: none
 - Renamed: none
 - Its words changed: none
