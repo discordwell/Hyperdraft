@@ -135,3 +135,29 @@ describe('gameStore auto-pass while a choice is open', () => {
     expect(useGameStore.getState().checkAutoPassConditions().shouldPass).toBe(false);
   });
 });
+
+describe('gameStore states that arrive out of order', () => {
+  afterEach(() => useGameStore.setState({ gameState: null }));
+  const sent = (match_id: string, state_seq: number | undefined, turn_number: number) =>
+    ({ match_id, state_seq, turn_number, players: {}, battlefield: [], stack: [], legal_actions: [] }) as never;
+  const shownTurn = () => useGameStore.getState().gameState?.turn_number;
+
+  // The answer to a move landed after the push of the prompt that followed it: the person was never asked to block.
+  it('keeps the later state when an earlier one of the match arrives after it', () => {
+    const { setGameState } = useGameStore.getState();
+    setGameState(sent('m1', 8, 14));
+    setGameState(sent('m1', 7, 13));
+    expect(shownTurn()).toBe(14);
+    setGameState(sent('m1', 9, 15));
+    expect(shownTurn()).toBe(15);
+  });
+
+  it('takes another match\'s state, and a state that does not say its order', () => {
+    const { setGameState } = useGameStore.getState();
+    setGameState(sent('m1', 8, 14));
+    setGameState(sent('m2', 1, 1));
+    expect(shownTurn()).toBe(1);
+    setGameState(sent('m2', undefined, 2));
+    expect(shownTurn()).toBe(2);
+  });
+});

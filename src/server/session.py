@@ -169,6 +169,7 @@ class GameSession:
     on_state_change: Optional[Callable[[str, dict], Any]] = None
 
     # Pending human action
+    _state_seq: int = 0
     _pending_action_future: Optional[asyncio.Future] = None
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
@@ -239,6 +240,11 @@ class GameSession:
     def mode_adapter(self):
         """Server-side mode adapter for the current game mode."""
         return get_server_mode_adapter(self.game.state.game_mode)
+
+    def next_state_seq(self) -> int:
+        """The ``state_seq`` of a state built just now and about to be sent."""
+        self._state_seq += 1
+        return self._state_seq
 
     async def _on_action_processed(self, action: Optional[PlayerAction] = None):
         """

@@ -488,6 +488,10 @@ class GameLogEntry(BaseModel):
 class GameStateResponse(BaseModel):
     """Complete game state for a player."""
     match_id: str
+    # The order in which the match's states were built, set as each is sent
+    # (GameSession.next_state_seq). The socket and the answer to a move are two roads:
+    # a client keeps the later state, whichever arrives last.
+    state_seq: Optional[int] = None
     turn_number: int
     phase: str
     step: str

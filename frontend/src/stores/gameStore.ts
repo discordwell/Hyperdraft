@@ -132,6 +132,17 @@ interface GameStore {
   hasActionsOtherThanPass: () => boolean;
 }
 
+/**
+ * Whether `state` was built before the one shown, for the same match. A move's answer and the socket's push travel
+ * apart, so the state the bot's turn begins with can land after the prompt the bot's attack opened.
+ */
+function isOlder(state: GameState, shown: GameState | null): boolean {
+  return (
+    shown !== null && shown.match_id === state.match_id &&
+    shown.state_seq != null && state.state_seq != null && state.state_seq < shown.state_seq
+  );
+}
+
 const initialUIState: UIState = {
   selectedCardId: null,
   selectedAction: null,
@@ -213,7 +224,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setConnected: (connected) => set({ isConnected: connected }),
 
   setGameState: (state) =>
-    set((prev) => ({
+    set((prev) => (isOlder(state, prev.gameState) ? prev : {
       gameState: state,
       // A combat selection answers one choice: a new choice (or none) starts
       // empty. A refused answer keeps the same choice open, and the picks.

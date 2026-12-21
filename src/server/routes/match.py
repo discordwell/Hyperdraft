@@ -1181,7 +1181,9 @@ async def get_match_state(
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
 
-    return session.get_client_state(player_id)
+    state = session.get_client_state(player_id)
+    state.state_seq = session.next_state_seq()
+    return state
 
 
 @router.post("/{match_id}/action", response_model=ActionResultResponse)
@@ -1244,6 +1246,7 @@ async def submit_action(
 
     # Get updated state
     new_state = session.get_client_state(action.player_id)
+    new_state.state_seq = session.next_state_seq()
 
     return ActionResultResponse(
         success=True,
@@ -1328,6 +1331,7 @@ async def submit_choice(
 
     # Get updated state
     new_state = session.get_client_state(request.player_id)
+    new_state.state_seq = session.next_state_seq()
 
     return ChoiceResultResponse(
         success=True,

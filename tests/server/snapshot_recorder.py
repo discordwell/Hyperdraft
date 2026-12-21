@@ -139,6 +139,7 @@ def _blank_clock(dump: dict) -> dict:
             entry["timestamp"] = "<t>"
     if dump.get("mode_state") == {}:
         del dump["mode_state"]
+    dump.pop("state_seq", None)  # when it was sent, not what it holds
     return dump
 
 

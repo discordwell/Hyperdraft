@@ -409,6 +409,8 @@ export interface GameLogEntry {
 // Full Game State
 export interface GameState {
   match_id: string;
+  /** The order the server built the match's states in; absent from a recorded state. */
+  state_seq?: number | null;
   turn_number: number;
   phase: Phase;
   step: Step;

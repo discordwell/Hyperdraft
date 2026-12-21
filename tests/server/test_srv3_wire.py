@@ -52,3 +52,44 @@ def test_a_deleted_request_type_is_refused_by_the_request_model(action_type):
 @pytest.mark.parametrize("field", DELETED_STATE_FIELDS)
 def test_the_state_has_no_dead_field(field):
     assert field not in models.GameStateResponse.model_fields
+
+
+def test_every_state_sent_says_when_it_was_built(monkeypatch):
+    """A push and the answer to a request take two roads to the client, so each state carries its place in the
+    order they were built (``state_seq``); without it a Finance or Depths client showed the answer to a move over
+    the prompt pushed after it, and the match stood still until that prompt timed out."""
+    import asyncio
+
+    from fastapi import BackgroundTasks
+
+    from src.server import main
+    from src.server.models import CreateMatchRequest
+    from src.server.modes.base import broadcast_state
+    from src.server.routes.match import create_match, get_match_state
+    from src.server.session import session_manager
+
+    pushed: list[dict] = []
+
+    async def emit(event, data, **_to):
+        if event == "game_state":
+            pushed.append(data)
+
+    async def enter_room(_sid, _room):
+        return None
+
+    monkeypatch.setattr(main.sio, "emit", emit)
+    monkeypatch.setattr(main.sio, "enter_room", enter_room)
+
+    async def run():
+        made = await create_match(CreateMatchRequest(mode="human_vs_bot", game_mode="finance", player_name="Human"),
+                                  BackgroundTasks())
+        session = session_manager.get_session(made.match_id)
+        try:
+            await main.join_match("sid-1", {"match_id": made.match_id, "player_id": made.player_id})
+            asked = await get_match_state(made.match_id, made.player_id)
+            await broadcast_state(session)
+            assert pushed[0]["state_seq"] < asked.state_seq < pushed[-1]["state_seq"]
+        finally:
+            await session_manager.remove_session(made.match_id)
+
+    asyncio.run(run())

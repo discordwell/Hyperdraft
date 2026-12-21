@@ -109,6 +109,7 @@ async def join_match(sid, data):
         # perspective of a human-vs-bot match would expose the human's hand
         # to anyone in the room).
         async def on_state_change(pid, state):
+            state['state_seq'] = session.next_state_seq()
             socket_id = session.player_sockets.get(pid)
             if socket_id:
                 await sio.emit('game_state', state, to=socket_id)
@@ -119,6 +120,7 @@ async def join_match(sid, data):
 
         # Send current game state
         state = session.get_client_state(player_id)
+        state.state_seq = session.next_state_seq()
         await sio.emit('game_state', state.model_dump(), to=sid)
 
         # Notify room
@@ -192,6 +194,7 @@ async def player_action(sid, data):
             # Broadcast updated state to all players in match
             for pid, socket_id in session.player_sockets.items():
                 state = session.get_client_state(pid)
+                state.state_seq = session.next_state_seq()
                 await sio.emit('game_state', state.model_dump(), to=socket_id)
         else:
             await sio.emit('action_error', {

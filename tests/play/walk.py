@@ -200,6 +200,7 @@ def _zero_clocks(state: dict) -> dict:
     for entry in state.get("game_log") or []:
         if isinstance(entry, dict) and "timestamp" in entry:
             entry["timestamp"] = 0
+    state.pop("state_seq", None)  # when it was sent, not what it holds
     return state
 
 
