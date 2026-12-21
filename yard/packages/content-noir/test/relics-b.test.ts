@@ -430,7 +430,7 @@ describe("doubled pool: 8.4 Fence-only relics", () => {
   it("Pullman Ticket gained in an act gives its day off in that act too, the last act included", () => {
     const left = (relics: RelicId[], taken: number, act: number) => {
       const state = newRun(G, { seed: seed(3), difficulty: "regular" });
-      state.run.act = act;
+      state.run.act = act as typeof state.run.act;
       state.run.offDutyLeft -= taken;
       const sim = { game: G, state, log: createLog(false) };
       for (const r of relics) giveRelic(sim, r);

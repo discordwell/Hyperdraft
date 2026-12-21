@@ -27,31 +27,30 @@ spend Rough Up #5 + Gumshoe #10
 spend Jab #1
 take Theory
 shop
-buy The Long Con for 75
+buy Three-Card Monte for 75
 buy Forty Winks for 37
 leave the shop
 follow The Cigar Box
-play The Long Con #13
-play Duck #3
+play Gumshoe #10 -> Mugger 1
 play Sweet Talk #7 -> Pickpocket 2
-spend Jab #2 + Gumshoe #10
-play Rough Up #5 -> Mugger 1
-play Theory #12 -> Mugger 1
-spend Jab #1 + Shot of Rye #8
-play On the Payroll #11
-play Snoop #6
-scry: keep Rough Up #5; discard Jab #2, Sweet Talk #7
-play Forty Winks #14
-spend Rough Up #5
-spend Jab #1 + Shot of Rye #8
+play Duck #3
+spend Jab #1 + Jab #2
+play Theory #12 -> Pickpocket 2
+play Duck #4
+spend Rough Up #5 + Shot of Rye #8
+play Duck #3
+play Case File #9
+play Three-Card Monte #13 -> Mugger 1
+spend Jab #2 + Rough Up #5
+spend Jab #1
 take Cross-Reference
 study
 upgrade Gumshoe #10
 upgrade Case File #9
 follow Down in the Wine Cellar
-play The Long Con #13
+play Three-Card Monte #13 -> Goon 4
 play Forty Winks #14
-play Jab #1 -> Goon 4
+play Duck #4
 spend Sweet Talk #7
 play Snoop #6
 scry: keep On the Payroll #11, Cross-Reference #15; discard Jab #2
@@ -59,31 +58,34 @@ play Case File+ #9
 spend Theory #12 + Cross-Reference #15
 take Palm a Card
 follow Twelve Dollars and a Watch
-play Jab #2 -> Pickpocket 2
+play Gumshoe+ #10 -> Pickpocket 2
 play Cross-Reference #15
-play Gumshoe+ #10 -> Pickpocket 1
+play Jab #2 -> Pickpocket 1
 spend Duck #3 + Palm a Card #16
-play Case File+ #9
-play Theory #12 -> Pickpocket 2
-play Rough Up #5 -> Pickpocket 1
-play Shot of Rye #8
-play Forty Winks #14
-spend Jab #1 + Sweet Talk #7
-play The Long Con #13
-play Palm a Card #16
-put on top Shot of Rye #8
-put on top Cross-Reference #15
 play Shot of Rye #8
 play Case File+ #9
-play Theory #12 -> The Peacoat 3
-play Gumshoe+ #10 -> The Peacoat 3
-spend Sweet Talk #7 + Cross-Reference #15
-play Duck #3
-play Duck #4
 play On the Payroll #11
-end turn
-play Rough Up #5 -> The Peacoat 3
+play Theory #12 -> Pickpocket 1
+play Forty Winks #14
+play Sweet Talk #7 -> The Peacoat 3
+spend Jab #1 + Rough Up #5
+play Case File+ #9
 play Theory #12 -> The Peacoat 3
+play Three-Card Monte #13 -> The Peacoat 3
+play Gumshoe+ #10 -> The Peacoat 3
+play Shot of Rye #8
+play Sweet Talk #7 -> The Peacoat 3
+spend Jab #2 + Cross-Reference #15
+play Theory #12 -> Pickpocket 2
+play Forty Winks #14
+play Duck #3
+end turn
+play Snoop #6
+scry: keep Palm a Card #16; discard Jab #1, Duck #3
+play Case File+ #9
+play Cross-Reference #15
+play Theory #12 -> The Peacoat 3
+end turn
 take Corkscrew
 take Everybody Freeze
 study
@@ -95,12 +97,12 @@ play Gumshoe+ #10 -> the big one 1
 spend Cross-Reference #15 + Everybody Freeze #17
 play Theory #12 -> the big one 1
 play Case File+ #9
-play The Long Con #13
-play Duck+ #3
-play Sneaky Pete #18
-play Forty Winks #14
 play Snoop #6
 scry: keep Palm a Card #16; discard Jab #2, Jab #1
+play Three-Card Monte #13 -> the big one 1
+play Sneaky Pete #18
+play Duck+ #3
+play Forty Winks #14
 spend Sweet Talk #7 + Shot of Rye #8
 spend Jab #1 + Jab #2
 take Hot Toddy
@@ -109,54 +111,64 @@ buy Connections for 75
 leave the shop
 follow The Jungle Under the Viaduct
 play Shot of Rye #8
-play Jab #1 -> Pickpocket 3
 play Case File+ #9
-play Duck+ #4
+play Jab #1 -> Jungle Buzzard 1
 play Jab #2 -> the road kid 2
+play Three-Card Monte #13 -> Jungle Buzzard 1
 play Snoop #6
-scry: keep Hot Toddy #19; discard Duck+ #3, Cross-Reference #15
+scry: keep nothing; discard Duck+ #4, Duck+ #3, Cross-Reference #15
 play Hot Toddy #19
 spend Palm a Card #16 + Everybody Freeze #17
+play Gumshoe+ #10 -> Mack 4
 play Rough Up #5 -> Mack 4
-play Sweet Talk #7 -> Mack 4
-spend The Long Con #13 + Connections #20, optional step first
-spend Gumshoe+ #10 + Theory #12
+spend Sweet Talk #7 + Connections #20, optional step first
+play Connections #20
+spend Shot of Rye #8 + Hot Toddy #19
+spend Duck+ #3
 take Inside Job
 take By the Book
 play Connections #20
+play Three-Card Monte #13 -> The Ragman 2
+play Hot Toddy #19
 play Palm a Card #16
-put on top Hot Toddy #19
 put on top Everybody Freeze #17
 play Snoop #6
 scry: keep Theory #12; discard Shot of Rye #8, Jab #1
-play Hot Toddy #19
-play Theory #12 -> The Ragman 2
-spend Cross-Reference #15 + Everybody Freeze #17
+spend Theory #12 + Cross-Reference #15
 play Inside Job #21
 play Rough Up #5 -> Debtor 3
 spend Jab #2
-play The Long Con #13
-play Duck+ #4
-play Case File+ #9
 play On the Payroll #11
+play Gumshoe+ #10 -> The Ragman 2
+play Case File+ #9
+play Theory #12 -> The Ragman 2
 spend Duck+ #4 + By the Book #22
 play Sweet Talk #7 -> The Ragman 2
-play Cross-Reference #15
+play Jab #1 -> The Ragman 2
 play Inside Job #21
 play Hot Toddy #19
-play Everybody Freeze #17
-play Shot of Rye #8
+play Gumshoe+ #10 -> The Ragman 2
+spend Rough Up #5
 play Jab #1 -> The Ragman 2
-spend Jab #2
-play Duck+ #3
+play Jab #2 -> The Ragman 2
+play Palm a Card #16
+put on top Duck+ #3
+put on top Forty Winks #14
+play Forty Winks #14
+play Snoop #6
+scry: keep By the Book #22, Everybody Freeze #17, Theory #12
+play Shot of Rye #8
 play Case File+ #9
-play Rough Up #5 -> The Ragman 2
 play Theory #12 -> The Ragman 2
+end turn
+play Sweet Talk #7 -> The Ragman 2
+play Gumshoe+ #10 -> The Ragman 2
+play Three-Card Monte #13 -> The Ragman 2
+play Hot Toddy #19
+play Inside Job #21
+play Shot of Rye #8
+play Theory #12 -> The Ragman 2
+end turn
 play By the Book #22 -> The Ragman 2
-end turn
-play Duck+ #4
-play Cross-Reference #15
-play Theory #12 -> The Ragman 2
-end turn
 take Late Hours
 take Moonshine
