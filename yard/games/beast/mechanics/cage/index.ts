@@ -35,7 +35,8 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
-import { applyCardEv, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
+import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView } from "./gate.ts";
@@ -332,6 +333,9 @@ export const cage: Mechanic = {
       applyCardEv(cageOf(s), cagePort(es, at.card), ev as CageCardEv, n, at.target, ruleCtx(es));
       // A4 r3: a door a card shut in the middle of the turn on the Doorman's second form (gate.ts).
       afterDoors(es, cageOf(s));
+      // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
+      // discards from the hand where it stands (field.ts).
+      if (ev === "loud") fieldAfterCard(es);
     },
     text: cageOpText,
   },
@@ -412,6 +416,13 @@ export const cage: Mechanic = {
     // The plays' order matters past the turn search's beam (core `search.reorder`; A2 r1): Duck's calm after the noise
     // that panics the cage, Hello, Everybody! before a thing is in it, Double Take after the Fright it doubles.
     search: { seeds: (es: EncSim): readonly string[] => menuOf(es), reorder: true },
+  },
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a hit by a thing that broke out of the cage at this turn's
+  // end breaks the bars still up first, and only the rest goes on to his Block and his health (rules.ts `breakBars`).
+  // The forecast plays the things' turn on a copy, so Incoming, the end's preview and the fight read this one step.
+  beforeBlock: (es: EncSim, s: Json, hit) => {
+    if (s === null || hit.source.src !== "enemy") return { pass: hit.amount, block: true };
+    return { pass: breakBars(cageOf(s), cagePort(es, null), hit.source.enemy as unknown as number, hit.amount), block: true };
   },
   // 10, promise 15: a hider's intent is hidden until a card is aimed at it this fight.
   intentHidden: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {

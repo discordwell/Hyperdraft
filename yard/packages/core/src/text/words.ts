@@ -59,6 +59,12 @@ export type Words = {
    */
   readonly takenAfterBlock?: string;
   /**
+   * A defining module's share of a hit when it comes before Block, as the narration names it ("into the bars"): the hit
+   * then reads "M <this>, N into Block". Absent: "M taken before Block". The beast's bars take a hit's first points from
+   * a thing breaking out (A4 r3; beast LN704, LN719). A game states this or `takenAfterBlock`, not both.
+   */
+  readonly takenBeforeBlock?: string;
+  /**
    * The player's Block as the screens name it (rule 72): absent, "Block", the first game's word; delve says "Guard", as
    * its cards do (T5 r3, LN32 (3): "Block" and "Guard" were two words for one number on one screen).
    */

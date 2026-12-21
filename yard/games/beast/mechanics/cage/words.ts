@@ -461,7 +461,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
-    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered.`,
+    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move." },
@@ -475,6 +475,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
   { id: "cage.shy", text: "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look." },
+  // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
+  { id: "cage.field", text: "An antimemetic field shows on the thing that has it. While that thing is on the board, a card you play can discard a random card from your hand once it is done: under SCP-3125's field every card, under the Grey Man's every second card you play in a turn. A field ends when its thing is shut in." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
   { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count." },
@@ -564,9 +566,13 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return "The script plays on.";
     case "derealized":
       return n === 1 ? "The spider entity still loose fades out of this world." : `The ${numberWord(n)} spider entities still loose fade out of this world.`;
-    // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
-    case "broken":
-      return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
+    // A4 r3 (the integrator; cage/field.ts): the line the field's discard tells names the card (`fieldLine`); this is
+    // the line where it cannot.
+    case "field":
+      return "The antimemetic field discards a card from your hand.";
+    // A4 r3 (the integrator; LN704, LN717, LN719): a thing breaking out spends its hit on the bars first.
+    case "breaks":
+      return `${it} ${verb("breaks", "break")} ${n} ${barsNoun(n)} getting out.`;
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
@@ -1056,8 +1062,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
-    // T5 r8, looker-first-timer F1: the burst takes every bar, said before it as the door's line says what a cell takes.
-    const gone = v.bars === 0 ? "" : `, and every bar goes`;
+    // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
+    // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
+    const gone = v.bars === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${v.bars} ${barsNoun(v.bars)} before it reaches you`;
     // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
     const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at ${at}, Cornered${gone}`;
@@ -1187,7 +1194,7 @@ export function scriptSaid(l: ScriptLine): string {
  */
 export function gateEndName(payload: string): string {
   return payload === "enter"
-    ? "End turn: go into SCP-3125's room (each card you play there throws a card from your hand at random, and then five turns of what comes through)"
+    ? "End turn: go into SCP-3125's room (each card you play there discards a random card from your hand until its part is shut in, and then five turns of what comes through)"
     : "End turn: walk away, and leave its door open";
 }
 

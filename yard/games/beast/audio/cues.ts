@@ -153,7 +153,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   megaphone: "show.megaphone",
   louder: "show.louder",
   taken: "bars.taken",
-  broken: "bars.broken",
+  // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
+  breaks: "bars.broken",
+  // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
+  field: "card.discard",
   paid: "cash.register",
   paidMixed: "cash.double",
   // A card word that did nothing: a dud.

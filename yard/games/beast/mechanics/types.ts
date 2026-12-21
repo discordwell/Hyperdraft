@@ -73,6 +73,13 @@ export type ThingData = {
    * the room is not cleared while the script plays, and leaves as the script says (gate.ts).
    */
   readonly aside?: true;
+  /**
+   * A4 r3 (the integrator, 2026-12-21; LN698, LN701, LN741): the antimemetic field, one rule with two strengths. While the
+   * thing is on the board (loose or in the open cage, not yet shut in), every `field`-th card he plays in a turn discards
+   * one card from his hand at random, after the card is done (cage/field.ts). SCP-3125's part: 1, every card. The Grey
+   * Man: 2, every second card.
+   */
+  readonly field?: number;
 };
 
 /**
@@ -473,6 +480,13 @@ export type CageState = {
    * shut still met "without it once getting out of the cage".
    */
   escaped?: number;
+  /**
+   * A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the things that broke out as the cage burst at this turn's
+   * end, by uid. A burst no longer takes the bars: on the things' turn after it, each hit of one of these breaks bars
+   * first, one bar for each point of it, and only what the bars did not take reaches him (index.ts `beforeBlock`); bars
+   * past its hit stay up. Emptied at the turn's start. Absent: none.
+   */
+  breaking?: number[];
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
@@ -635,7 +649,7 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  | "taken" | "broken" | "paid" | "paidMixed" | "idle"
+  | "taken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
@@ -646,6 +660,10 @@ export type CageEvent =
   // A4 r3 (the act-three author, 2026-12-21; cage/gate.ts): the Doorman unlocks his cell and changes (LN696); he goes
   // into SCP-3125's room (LN697); a turn of the script (`n` its turn, LN699, LN711); spiders derealized (`n` of them).
   | "unlocked" | "entered" | "script" | "derealized"
+  // A4 r3 (the integrator, 2026-12-21; cage/field.ts): the antimemetic field discards a card from his hand at random
+  // (LN698, LN701); a thing breaking out of the cage breaks bars with its hit (`n` the bars, LN704, LN717, LN719), where
+  // a burst used to take every bar at once (its `broken`, gone with that rule).
+  | "field" | "breaks"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
@@ -653,10 +671,10 @@ export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
-  "taken", "broken", "paid", "paidMixed", "idle",
+  "taken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
-  "unlocked", "entered", "script", "derealized",
+  "unlocked", "entered", "script", "derealized", "field", "breaks",
 ];
 
 /**

@@ -16,17 +16,18 @@
 // The boss (A4 r3, the act-one author): the Grey Man of There Is No Antimemetics Division (credited in bible/story.ts
 // `strings`) in the Counting Man's place, at his size as it stood (LN716, LN432: 68 and 23, Keter, 6, 8, 4 twice and 14,
 // counting 1), his moves renamed. His field, every second card played discards one from the hand at random (LN701), is
-// the cage's one antimemetic rule at its weaker strength, the integrator's (LN741).
+// the cage's one antimemetic rule at its weaker strength (LN741; mechanics/cage/field.ts), with its words as his trait.
 //
 // Names are the story's (story 7.1, 12; bible/story.ts); keys are keys.ts's, with no word of the title (LN12). Three
 // moves are renamed from round 1: the Hall Monitor's heaviest is Detention (round 1's "Shut the Door" named the cage's
 // own door, which no move of his touches now, beside the card Slam the Door), and the Office Chair's Swivel replaces
 // "Ram", an SCP Wiki entry title (`titles.py check` on docs/yard/beast/research; LN12 (2)).
 
-import type { ActionDef, EnemyDef, HowDone, NonEmpty, Op } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, HowDone, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { FIELD_NAME, fieldSays } from "../mechanics/cage/field-words.ts";
 import type { ThingKey } from "./keys.ts";
 import { PREFIX, THING_KEYS, thingId } from "./keys.ts";
 
@@ -82,8 +83,8 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 
 /**
  * The antimemetic field's strength by kind, as content/act3/things.ts `ACT_THREE_FIELDS` writes SCP-3125's (LN698,
- * LN701; the integrator builds the one rule with two strengths, LN741): the cards played to each card the field throws
- * from the hand at random. The Grey Man's is the weaker: every second card (2).
+ * LN701; the one rule with two strengths, LN741: mechanics/cage/field.ts): the cards played in a turn to each card the
+ * field discards from the hand at random. The Grey Man's is the weaker: every second card (2).
  */
 export const FIELDS: Readonly<Partial<Record<ThingKey, number>>> = { grey: 2 };
 
@@ -94,7 +95,10 @@ export function thingDefOf(key: ThingKey): EnemyDef {
     t.moves.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m), how: m.how })),
     `${key}'s moves`,
   );
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  // A4 r3 (the integrator; LN701, LN741): the field's strength on its data, and its words as a trait on the thing.
+  const field = FIELDS[key];
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }), ...(field === undefined ? {} : { field }) };
+  const traits: TraitDef[] = field === undefined ? [] : [{ id: `${PREFIX}${key}_field`, name: FIELD_NAME, says: fieldSays(field, "he") }];
   return {
     id: thingId(key),
     name: t.name,
@@ -104,6 +108,7 @@ export function thingDefOf(key: ThingKey): EnemyDef {
     pattern: { actions, opener: [], then: { kind: "cycle", order: nonEmpty(actions.map((a) => a.id), `${key}'s order`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
+    ...(traits.length === 0 ? {} : { traits }),
   };
 }
 

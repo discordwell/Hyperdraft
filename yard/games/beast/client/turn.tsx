@@ -73,6 +73,9 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
+  // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
+  // takes of a hit before Block (cage index.ts `beforeBlock`).
+  const bars = p.taken ?? 0;
   return {
     payload,
     key,
@@ -84,8 +87,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     out: does === "burst" ? inside : [],
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total: p.total, afterBlock: p.afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : 0,
+    hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cageStateOf(state)?.bars ?? 0) - bars) : 0,
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },

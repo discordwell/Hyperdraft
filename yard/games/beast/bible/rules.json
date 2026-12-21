@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at half its nerve, rounded down, with no panic, Cornered.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -196,6 +196,15 @@
       "kind": "exact",
       "examples": [
         "shy-faced"
+      ]
+    },
+    {
+      "id": "cage.field",
+      "by": "cage",
+      "text": "An antimemetic field shows on the thing that has it. While that thing is on the board, a card you play can discard a random card from your hand once it is done: under SCP-3125's field every card, under the Grey Man's every second card you play in a turn. A field ends when its thing is shut in.",
+      "kind": "exact",
+      "examples": [
+        "field-grey"
       ]
     },
     {
@@ -376,7 +385,7 @@
     },
     {
       "n": 7,
-      "text": "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+      "text": "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
       "rules": [
         "cage.short",
         "cage.cornered"

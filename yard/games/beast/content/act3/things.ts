@@ -38,9 +38,9 @@
 //   and a walker of the yard; then All Doors Open lets through what the run walked past, mechanics/cage/index.ts `open`).
 //   Shut that one in and it is over for good (mechanics/cage/gate.ts).
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
-//   like thing: shut it in, and the script plays. Its field (LN698: a card thrown from the hand at random for each card
-//   played) is the integrator's one rule with two strengths (LN741); its strength is `ACT_THREE_FIELDS` below. Its numbers
-//   keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
+//   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
+//   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
+//   `ACT_THREE_FIELDS`. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
 //   forms of the Doorman, the part, and five spider entities.
 // - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7. The owner's
 //   example sizes, as given: 125 nerve, a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its
@@ -57,6 +57,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
+import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -108,7 +109,8 @@ export const REPTILE_MENDS = 5;
 
 /**
  * The antimemetic field's strength by kind (LN698, LN701; the integrator builds the one rule with two strengths, LN741):
- * the cards played to each card the field throws from the hand at random. SCP-3125's part: every card (1).
+ * the cards played in a turn to each card the field discards from the hand at random (mechanics/cage/field.ts). SCP-3125's
+ * part: every card (1).
  */
 export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>>> = { scp_3125: 1 };
 
@@ -175,7 +177,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   door: {
     name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Stands Open")],
-    traits: [{ name: "SCP-3125's room", says: "Go in, and each card you play throws a card from your hand at random until its part is shut in; then five turns of what comes through. Walk away, and the night is over." }],
+    // A4 r3 (the integrator; LN698): the field's cost read before going in, in the field's own words.
+    traits: [{ name: "SCP-3125's room", says: `Go in, and its part's antimemetic field is on you: ${fieldSays(ACT_THREE_FIELDS.scp_3125 ?? 1, "it").replace(/^E/, "e")} Then five turns of what comes through. Walk away, and the night is over.` }],
   },
   // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715).
   terminal: {
@@ -213,8 +216,12 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.hides === true ? { hides: true as const } : {}),
     ...(t.counts === undefined ? {} : { counts: t.counts }),
     ...(t.aside === true ? { aside: true as const } : {}),
+    ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };
-  const traits: TraitDef[] = (t.traits ?? []).map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
+  // A4 r3 (the integrator; LN698, LN741): a thing with a field shows it as a trait, in the field's own words.
+  const field = ACT_THREE_FIELDS[key];
+  const own = field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }];
+  const traits: TraitDef[] = [...own, ...(t.traits ?? [])].map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
   return {
     id: actThreeThingId(key),
     name: t.name,

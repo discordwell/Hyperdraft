@@ -83,15 +83,33 @@ const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : b
 const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} ${one ? "its" : "their"} nerve`;
 
 /**
- * What a burst does to the `n` things in the cage, as a clause: "the cage bursts: every bar is gone, and both get out at
- * half their nerve, Cornered: each hits half again as hard until you cage it". `padded`: The Padded Cage is held, so they
- * get out at its share of their nerve, still Cornered (A3 r1, the fixer's F10: every burst, no first).
+ * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half their nerve,
+ * Cornered: each hits half again as hard until you cage it". `padded`: The Padded Cage is held, so they get out at its
+ * share of their nerve, still Cornered (A3 r1, the fixer's F10: every burst, no first). A4 r3 (LN704, LN717): a burst
+ * no longer takes every bar; what the bars take of the hits after it is `breaksLine`'s.
  */
 export function burstClause(n: number, padded: boolean): string {
   const one = n === 1;
   const who = one ? "it gets" : n === 2 ? "both get" : `all ${numberWord(n)} get`;
   const at = padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (${TROPHIES.padded.name})` : burstShare(CAGE_TUNING.burstBps, one);
-  return `the cage bursts: every bar is gone, and ${who} out at ${at}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
+  return `the cage bursts, and ${who} out at ${at}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
+}
+
+const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars stay"} up`;
+
+/**
+ * What a burst's things break getting out, before the things' turn, as the press would play it (A4 r3; LN704, LN717,
+ * LN719: the preview shows the bars that will break and equals the fight): each hit of a thing that got out breaks a
+ * bar for each point first, and the bars past its hits stay up. "Getting out, its hits break 6 bars, and 2 bars stay
+ * up." Empty for an end that is not a burst, or a burst with no bars standing.
+ */
+export function breaksLine(o: Pick<EndOffer, "does" | "out" | "hits" | "barsLeft">): string {
+  if (o.does !== "burst") return "";
+  const n = o.hits.bars;
+  const one = o.out.length === 1;
+  if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
+  const stay = o.barsLeft > 0 ? `, and ${barsStay(o.barsLeft)}` : ", every bar the cage had";
+  return `Getting out, ${one ? "its" : "their"} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${stay}.`;
 }
 
 /** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`). */
@@ -428,6 +446,12 @@ export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = fals
   const hidden = h.unknown ? " One of them hides its move, so it may be more." : "";
   const end = endsRun ? ` ${RUN_ENDS}` : "";
   if (h.total === 0) return `${lead} make their moves.${hidden}${end}`;
+  // A4 r3 (LN704, LN719): the bars take their share first, and Block what is left of it.
+  if (h.bars > 0) {
+    const rest = h.total - h.bars;
+    const then = h.afterBlock === 0 ? (rest === 0 ? "" : ", and your Block stops the rest") : h.afterBlock === rest ? `, and ${h.afterBlock} reaches you` : `, and ${h.afterBlock} gets past your Block`;
+    return `${lead} hit you for ${h.total}: the bars take ${rest === 0 ? "all of it" : h.bars}${then}.${hidden}${end}`;
+  }
   if (h.afterBlock === h.total) return `${lead} hit you for ${h.total}.${hidden}${end}`;
   if (h.afterBlock === 0) return `${lead} hit you for ${h.total}, and your Block stops all of it.${hidden}${end}`;
   return `${lead} hit you for ${h.total}, and ${h.afterBlock} gets past your Block.${hidden}${end}`;
@@ -488,7 +512,11 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
   else if (o.does === "shut") {
     const n = numberWord(o.caught.length);
     out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
-  } else out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
+  } else {
+    out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
+    const breaks = breaksLine(o);
+    if (breaks !== "") out.push(breaks);
+  }
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
@@ -551,7 +579,9 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded)}.` }} />
+        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded)}. ${breaksLine(o)}`.trim() }} />
+        {/* A4 r3 (LN719): the bars that will break, beside who gets out, so the cut is on the screen before the press. */}
+        {o.hits.bars > 0 && <Count glyph="bars" tone="warn" size={15} prefix="−" n={o.hits.bars} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(o.hits.bars) }} tip={{ title: `${o.hits.bars} ${o.hits.bars === 1 ? "bar breaks" : "bars break"}`, line: breaksLine(o) }} />}
       </Claimed>
     );
   return (

@@ -325,6 +325,33 @@ describe("SCP-3125's room", () => {
   }
   const count = (s: GameState, enemy: string) => board(s).filter((e) => e === enemy).length;
 
+  // A4 r3 (the integrator, 2026-12-21; LN698, cage/field.ts): the part's antimemetic field, strength 1: while it stands,
+  // every card played takes a random card from the hand once it is done; shut in, its field goes with it, and the
+  // script's turns play with a whole hand. A regression of the field: before it, no card took another from the hand.
+  it("takes a card from the hand at every card played while SCP-3125's part stands, and none once it is shut in", () => {
+    const hand = (s: GameState): number => sim(s).enc.piles.hand.length;
+    const playFirst = (s: GameState): { readonly state: GameState; readonly field: number } => {
+      const l = legalActions(joined, s).find((x) => x.action.t === "play");
+      if (l === undefined) throw new Error("no play offered");
+      const r = actTold(s, l.key as string);
+      return { state: r.state, field: said(r.events).filter((x) => x.ev === "field").length };
+    };
+    let s = actTold(toTheDoor(), "endTurn:enter").state;
+    expect(board(s)).toEqual([CHAIN.part]);
+    const before = hand(s);
+    const one = playFirst(s);
+    expect(one.field).toBe(1);
+    expect(hand(one.state)).toBe(before - 2);
+    const two = playFirst(one.state);
+    expect(two.field).toBe(1);
+    expect(hand(two.state)).toBe(before - 4);
+    s = toTheScript().state;
+    const full = hand(s);
+    const after = playFirst(s);
+    expect(after.field).toBe(0);
+    expect(hand(after.state)).toBe(full - 1);
+  });
+
   // Regression (LN699, LN711, LN723, LN725): the script's turns, as the owner wrote them.
   it("plays the script: T1 the command line, T2 a reset and the portal, a spider each turn T3 to T7, the portal gone at T7", () => {
     let r = toTheScript();

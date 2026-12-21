@@ -71,10 +71,15 @@ export type EndOffer = {
   readonly out: readonly number[];
   /** The door clears the room: the fight is won at the press. */
   readonly clears: boolean;
-  /** The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known. */
-  readonly hits: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
   /**
-   * The bars that stand once the door has shut (`does: "shut"`): none where the cell takes every bar, more under
+   * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
+   * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
+   * hits, and only the rest reaches his Block), core's plan `taken`.
+   */
+  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
+  /**
+   * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
+   * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up). For a shut door: none where the cell takes every bar, more under
    * Scaffolding, whose cell takes only the bars it needs, or The Old Padlock, whose door leaves half the bars it did not
    * need, and any that go up as the door shuts (Folding Chairs, Scaffolding past the first). The module's own turn end,
    * on a copy.
@@ -422,9 +427,10 @@ export const VALUE = {
   panic: (fig: FigureId) => `panic:${fig}`,
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
-  /** An end of the turn, by its payload: the health it takes, the things it lets out. */
+  /** An end of the turn, by its payload: the health it takes, the things it lets out, the bars what got out breaks. */
   takes: (p: EndPayload) => `takes:${p}`,
   lets: (p: EndPayload) => `lets:${p}`,
+  breaks: (p: EndPayload) => `breaks:${p}`,
   /** An open dare, by its place in the dare's list: its bet, its forfeit and its pay. */
   dareBet: (i: number) => `dare-bet:${i}`,
   dareForfeit: (i: number) => `dare-forfeit:${i}`,
