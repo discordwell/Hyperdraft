@@ -19,6 +19,17 @@ const oi = argv.indexOf("--out");
 if (oi < 0) throw new Error("--out FILE is required");
 const outFile = argv[oi + 1]!;
 argv.splice(oi, 2);
+// --stop-act N: end each run as it enters act N+1 (its first fights only); the run is written as "through" with his health then.
+const si = argv.indexOf("--stop-act");
+const stopAct = si < 0 ? 0 : Number(argv[si + 1]);
+if (si >= 0) argv.splice(si, 2);
+class Through extends Error {
+  readonly hp: number;
+  constructor(hp: number) {
+    super("through");
+    this.hp = hp;
+  }
+}
 const flags = parseFlags(argv);
 const base = await loadGame(flags.game);
 const game = applyOverrides(base, flags.overrides);
@@ -39,7 +50,19 @@ for (const seed of seedsOf(flags.pool, flags.runs, flags.from)) {
   let turnKey = "";
   let plays: Any[] = [];
   let everPanic = new Set<number>();
+  // Each fight: its case, act, his health as it starts and as it ends (before any heal), won or lost.
+  const fights: Any[] = [];
   const onStep = (x: { before: GameState; action: Action; after: GameState }): void => {
+    const b: Any = x.before.screen;
+    const af: Any = x.after.screen;
+    if (fights.length === 0 && b.screen === "encounter") fights.push({ caseId: b.enc.caseId, act: x.before.run.act, hpStart: x.before.run.hp, hpEnd: null, won: null });
+    if (b.screen !== "encounter" && af.screen === "encounter") fights.push({ caseId: af.enc.caseId, act: x.after.run.act, hpStart: x.after.run.hp, hpEnd: null, won: null });
+    if (b.screen === "encounter" && af.screen !== "encounter" && fights.length > 0) {
+      const f = fights[fights.length - 1];
+      f.hpEnd = af.screen === "over" && af.result === "lost" ? 0 : x.after.run.hp;
+      f.won = !(af.screen === "over" && af.result === "lost");
+    }
+    if (stopAct > 0 && x.after.run.act > stopAct) throw new Through(x.after.run.hp);
     const sb: Any = x.before.screen;
     if (sb.screen !== "encounter") return;
     const k = `${sb.enc.caseId}:${sb.enc.turn}`;
@@ -76,9 +99,15 @@ for (const seed of seedsOf(flags.pool, flags.runs, flags.from)) {
       turnEnds.push({ act: x.before.run.act, turn: k, caged: caged.length, exact, calmedBack, terrified, loose, bars: c.bars, push: c.push, action: a.payload, hp: x.before.run.hp });
     }
   };
-  const row = playMeasuredRun(game, seed, bot, stats, { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: flags.overrides.relics ?? [], cards: flags.overrides.cards ?? [], onStep });
-  runs.push({ seed, result: row.result, act: row.act, encounters: row.encounters, bossHp: row.bossHp, hpCurve: row.hpCurve, turnEnds, calmPlays });
-  process.stderr.write(`${seed} ${row.result} act ${row.act}\n`);
+  try {
+    const row = playMeasuredRun(game, seed, bot, stats, { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: flags.overrides.relics ?? [], cards: flags.overrides.cards ?? [], onStep });
+    runs.push({ seed, result: row.result, act: row.act, encounters: row.encounters, bossHp: row.bossHp, hpCurve: row.hpCurve, fights, turnEnds, calmPlays });
+    process.stderr.write(`${seed} ${row.result} act ${row.act}\n`);
+  } catch (e) {
+    if (!(e instanceof Through)) throw e;
+    runs.push({ seed, result: "through", act: stopAct + 1, hpThrough: e.hp, fights, turnEnds, calmPlays });
+    process.stderr.write(`${seed} through act ${stopAct} at ${e.hp}\n`);
+  }
 }
 const cards: Any = {};
 for (const [id, c] of Object.entries(stats.cards as Any)) if (CALMS.has(id) || id.startsWith("beast_")) cards[id] = c;
