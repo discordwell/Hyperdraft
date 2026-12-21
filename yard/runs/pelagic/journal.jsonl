@@ -484,3 +484,5 @@
 {"at":"2026-12-21T08:35:32.126Z","key":"intake|2026-12-21T08:35:32.126Z","event":"note","what":"intake","rows":["LN2101","LN2102","LN2103"],"fixes":[]}
 {"at":"2026-12-21T08:35:51.691Z","key":"note|LN2104","event":"note","row":"LN2104","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
 {"at":"2026-12-21T08:35:52.127Z","key":"note|LN2105","event":"note","row":"LN2105","by":"maintainer","what":"appended to late-notes.md","placed":"G2"}
+{"at":"2026-12-21T08:42:00.446Z","key":"note|LN2106","event":"note","row":"LN2106","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-21T08:42:00.885Z","key":"note|LN2107","event":"note","row":"LN2107","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
