@@ -1,0 +1,21 @@
+# T2 r5 p0, revise: notes
+
+- Start. Read worker rules, the brief, `run/results/T2/r4/p0/` (synthesis, referee, fixer, confirm), `run/verdicts/T2.json`.
+- Late notes read whole: 201 rows, LN257 to LN629.
+- The round's one open item: `story.seams` (advisory) fails on the pack: Acts 2 and 3 deal a first fight with no page before it. The runner says take it (LN547 is no excuse).
+- Lane: gameplay. Round 5 was opened by the runner on round 4's open item alone (the gate passed, blocking none): the item gave LN547 as its reason.
+- What the check reads: `yard/packages/lint/src/story/seams.ts` asks each seam for a `safe` step before its first case. On the bible the seam has one. On the pack the reader (`yard/packages/lint/src/story/content.ts`) takes `safe` from `extras.safe`, and `yard/harness/checks/story/run.ts` `contentOf` passes none. So the pack's seams fail for every game of more than one act (beast's ask `A4-seams-safe`, open, says the same).
+- Two things, then. (A) A real fault a player meets: `content/map.ts` `through: {0: "first"}` makes row 1 one stop, and core goes straight on from a page with one way on, so Acts 2 and 3 start their first fight with no page. (B) The check cannot read a page even once it is there: an ask to the harness.
+- Plan: (A) row 1 as a fork of first fights in the pack's map, with a regression test; story 6.3, 8.2, 8.3, 12 and 16 changed with it. (B) ask `T2-seams-safe` to the harness. Measure what (A) breaks before keeping it.
+- Late notes re-read at this append: 201 rows, unchanged.
+- Built (A). Core: `MapRules.opens: "fork"` (`yard/packages/core/src/content.ts`) and `stopsThrough` (`yard/packages/core/src/run/map.ts`): a first row every path runs through whose kind deals the act's cold opens holds one stop for each, in acts after the first. Off by default, so no other game's maps change. Pack: `opens: "fork"` in `yard/games/only-skating/content/map.ts`.
+- Measured: Act 1's maps are the same on 300 seeds (one digest, trunk against lane). Acts 2 and 3 hold two stops on row 1 on all 300, both first fights, none twice, no map fault.
+- Tests: `yard/packages/core/test/run/map-opens-fork.test.ts` (7), `test/map.test.ts` (one rewritten, one new), `test/pack.test.ts` (one new: both seams played from the boss's last reward to the page). Each new one fails with the fix off (switched `stopsThrough` to 1, and took `opens` out of the pack; both restored).
+- Blast radius: the game's 39 fast files (606 tests) pass, the client's 21 files (207) pass, tsc passes on core, the game and the tests.
+- Story document changed with it: header, 6.3, 7.2 and 7.3's first-fights line, 11's two rows, 12, the asks table, 15, 16. The bible already wrote the page as the safe place; it is unchanged.
+- Gate after the change: 16 of 17, every gate passes. `story.seams` (advisory) lists the same six entries, all on the pack: the harness's reader gives the pack no safe step. Filed ask `T2-seams-safe` (harness).
+- Decided: Act 1 keeps its one first fight after the call. The fault is a forced fight after a boss, and the owner liked Act 1's opening (LN578).
+- Late notes re-read at this append: 201 rows, unchanged.
+- Also: `client/test/looked.test.tsx` holds that the client draws the page before any stop is taken (a state no act showed before). The text game prints the page with two ways on at each seam.
+- Whole fast tier run once (core changed): 517 files, 7,912 tests pass. Client 21 files, 208. Harness tests 109 files, 745. Story check tests 56. tsc passes on every package that reads core.
+- Report written: `run/results/T2/r5/p0/revise.md`. Open: `story.seams` (advisory) until ask `T2-seams-safe` is answered. Late notes re-read before finishing: 201 rows, unchanged.

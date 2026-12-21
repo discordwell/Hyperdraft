@@ -24,4 +24,8 @@ export const words: Partial<Words> = {
   opening: "Choose a starting card",
   // A3 r1 (the integrator, 2026-12-12): the pack holds keepsakes, and the game's word for a relic is keepsake.
   relic: "keepsake",
+  // LN227 (ask A1-foe-hit-words): a hit nothing stopped is said once ("Starving Wolf 1 takes 5.").
+  hitOnce: true,
+  // LN157 (ask T5-unless-held): the King's intent says what lands, then the part a held piece of the kit stops.
+  heldParts: "stopped",
 };

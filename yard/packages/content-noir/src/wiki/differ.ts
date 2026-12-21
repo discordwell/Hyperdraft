@@ -6,7 +6,7 @@
 import type { WikiData } from "@yard/core";
 
 export const differ: WikiData["differ"] = {
-  lede: "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+  lede: "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",

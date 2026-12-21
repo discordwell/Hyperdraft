@@ -28,6 +28,9 @@ const TYPES: Readonly<Record<string, string>> = {
   ".mp3": "audio/mpeg",
   ".md": "text/markdown; charset=utf-8",
   ".map": "application/json",
+  // The page's manifest (vite.config.ts `homeScreen`), as a host must serve it for a phone to add the game to its home
+  // screen: served as bytes before the YARD kit, which both engines read anyway.
+  ".webmanifest": "application/manifest+json",
 };
 
 /** Serves the build in `dir` on `port` under SUBPATH. */

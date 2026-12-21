@@ -1,0 +1,19 @@
+# T3 r5 p0 draft-4 notes
+
+- Started 2026-12-20. Brief: run/briefs/T3/r5/p0/draft-4.md. Lane: gameplay lane of only-skating (from `pnpm yard stage where`).
+- Scratch: the seat's scratch folder from `pnpm yard stage scratch` (outside every checkout).
+- Late notes read at start: 211 rows, LN257 to LN639.
+- Read: worker.md; the brief; late-notes (211 rows, LN257..LN639); attempts/README, SIDE-BY-SIDE, codex/DESIGN, session/DESIGN (rules, 3.5-3.7, Act 4); both rules.json; story synthesis (on one page, gods 3.2-3.5, parties 5.3, stops 6.2-6.9, Act 4 7.4, to T3 12); X4-contract; T3 gate (graph.ts); research 6.2/6.3/7/8.2, engine-costs 1, reference-mechanic-share 8; pack map.ts MapRules, line tuning; r2 revise head; open gameplay asks (none this stage must close).
+- Late notes re-read at this append: 211 rows, unchanged.
+- Shape decided (LN636 outranks the brief's "commit to one design"): one design = the shared core built once + one switch `arm: session | codex` holding each attempt's own rules; the six questions of SIDE-BY-SIDE 5 stay open. My own additions to the shared core, each behind a switch of its own so it is measured on both arms: (a) a god trick for every kind in its own manner, none of them damage (LN521, LN522; Q6 left open): Last Rail keeps Block, Dead Hang means no wipe-out, Four Under stops decay; (b) a splash bonus, a tenth more for a line of two kinds or more (LN510).
+- Sim plan: one Python sim in the scratch folder; codex's card table and rooms (the story's cases) as the one shared pool and foe table so both arms meet the same foes and the same cards; each arm's own rules, blessings and Act 4; random, greedy, searching players; LN315's five readings; scalers alone / with partners / among random cards.
+- Sim written (scratch: sim.py, driver.py, scalers.py, example.py). One pool and foe table for both arms: codex/rules.json's cards (Call cards left out) and rooms. Greedy turn = best play set by trying every affordable subset; search = greedy plus four rollouts of land against ride.
+- Calibration (dev seeds 0-119, greedy, focus, taking nothing; foes' health so Lord falls ~3 in 4, then the Receiver's size so ~half win): session hpmul 0.18 bossmul 1.2; codex hpmul 0.45 bossmul 1.0. On the shared pool the session arm's rules deal far less (no length rule), so its foes need ~2.5 times less health.
+- First reads (40 dev seeds): taking every blessing wins 0 in both arms; a coin toss 0 to 5; judging about level with taking nothing for greedy. Searching player leaves ~0.3-0.6 energy a turn and ~0 playable cards. Scalers: count at landing with partners 2-4 times what it is among random cards (grind least: its scaler cards carry grinds).
+- Late notes re-read at this append: 211 rows, unchanged.
+- Seeds moved to the harness's pools from the start (dev 1,000,003 + 7i, confirm 2,000,003 + 7i), 200 + 200 a cell (search 100 + 100); recalibrated: session 0.18 / Receiver 1.0x Lord, codex 0.45 / 1.2x.
+- Grids run: core (3 players x 4 offer rules x 3 variants x 2 arms), plans (one, focus, even, open), safe, forced blessings, scalers three ways, focus by main kind (400 runs a cell).
+- Main reads: judging offers loses to never on both arms for this judge; every/coin ~0; feats land in Act 1 (session 47/200 runs, codex 152/200), rarely Act 2, never Act 3; godTricks no measurable effect, splash +7 to +11; spin focus best on both arms (session 98 vs 40-57 for other kinds; codex 62/56/38/32); even mix beats non-spin focus on both; safe loses ~10-11 points; scalers 2-5x with partners vs random; no redemption anywhere; Act 1 fights end in ~1 turn at both levels.
+- Draft written: docs/yard/only-skating/mechanic/draft-4.md (lane root), 819 lines, sections 0-15.
+- Late notes re-read at this append: 211 rows, unchanged.
+- Report written: run/results/T3/r5/p0/draft-4.md. Late notes re-read before finishing: 211 rows, unchanged. Nothing committed; no ask filed.

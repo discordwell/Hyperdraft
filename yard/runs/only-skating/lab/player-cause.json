@@ -1,12 +1,13 @@
 {
  "tool": "player-cause",
  "game": "only-skating",
- "arm": "game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=only-skating p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
   "policy": "prior",
   "lookahead": {
@@ -25,6 +26,7 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
@@ -47,18 +49,35 @@
   "every": 1
  },
  "turns": {
-  "read": 10444,
-  "beaten": 0,
-  "share": 0,
-  "meanGain": 0,
-  "chance": 434,
-  "worst": []
+  "read": 5501,
+  "beaten": 2,
+  "share": 0.00036357025995273584,
+  "meanGain": 41.13,
+  "chance": 1357,
+  "worst": [
+   {
+    "seed": 1000745,
+    "fight": 14,
+    "turn": 1,
+    "gain": 78,
+    "made": "Nosebone, then Smith, then Revert, then Land on foe 2",
+    "wider": "Smith, then Varial, then Revert, then Land on foe 1"
+   },
+   {
+    "seed": 1001081,
+    "fight": 18,
+    "turn": 1,
+    "gain": 4.25,
+    "made": "540, then Carve, then Ride on",
+    "wider": "Japan, then Carve, then Ollie Flip, then Ride on"
+   }
+  ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.855,
-  "wider": 0.855,
+  "base": 0.15,
+  "wider": 0.15,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -71,7 +90,37 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "9b23d0db55b5137f",
+ "sample": {
+  "base": {
+   "runs": 200,
+   "of": 200,
+   "full": true,
+   "settled": "below"
+  },
+  "wider": {
+   "runs": 200,
+   "of": 200,
+   "full": true,
+   "settled": "open"
+  }
+ },
+ "budget": {
+  "threadHours": 1,
+  "spent": 0.523,
+  "before": 0,
+  "passes": 6,
+  "ended": "full",
+  "first": 10,
+  "full": 200,
+  "open": [
+   "cause:wider"
+  ]
+ },
+ "spent": {
+  "runs": 420,
+  "threadHours": 0.523
+ },
+ "contentHash": "0bb2c71f3d8862f9",
  "making": {
   "version": 1,
   "mode": "changed",
@@ -90,8 +139,8 @@
   ]
  },
  "code": {
-  "engineHash": "d5212511031b9f81",
-  "playerHash": "0ca980c8b4a826bd",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "04e613127cf01a91",
+  "playerHash": "457b5aedd2291faf",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

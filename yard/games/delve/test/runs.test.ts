@@ -12,10 +12,12 @@ import { game as pack } from "../content/index.ts";
 import { SEEDS } from "../content/seeds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Built, CourseState } from "../mechanics/types.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 import { ROADS } from "../mechanics/types.ts";
 import { seedDeck } from "../players/decks.ts";
+import { fightId } from "../content/fights.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import { courseData, fightStart, widthOn } from "../players/record.ts";
@@ -114,7 +116,10 @@ describe("a plan's run on the run's map (A1)", () => {
     const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(n), difficulty: "hard" })));
     s.screen = { screen: "board" };
     s.run.day = row + 2;
-    s.run.map!.at = s.run.map!.stops.find((x) => x.row === row)!.id;
+    const at = s.run.map!.stops.find((x) => x.row === row)!;
+    s.run.map!.at = at.id;
+    // A4 r3 (2026-12-19; LN469): an event stop stood on waits on its event; this one's is behind the run.
+    if (at.kind === "bench") s.run.mech = { ...(s.run.mech ?? {}), course: { ore: {}, met: [{ act: 1, stop: at.id, event: "bench", on: true }] } };
     return s;
   };
   const kinds = (s: GameState, legal: readonly LegalAction[]): string[] => legal.flatMap((a) => (a.action.t === "travel" ? [s.run.map!.stops.find((x) => x.id === (a.action as { readonly stop: string }).stop)!.kind] : []));
@@ -189,16 +194,17 @@ describe("a Work's record", () => {
     expect(w.walls).toBe(2);
   });
 
-  // A3 r2 (bold R1): under the bar "card" a card works an edge and no metal does, so a Pick raised above the starter's
-  // tier is no worked edge, and Keld's Heirloom is one at any tier.
-  it("worked edges: Keld's Heirloom counts at any tier, a Pick raised above the starter's tier does not", () => {
+  // A4 r2 (2026-12-18; LN456): Temper counts the edges as the shipped bar reads them, and no card marks one: under
+  // "every" a stone Pick and a raised one count alike, and Keld's Heirloom is an edge as they are.
+  it("counted edges: the edges in the row as the shipped bar reads them, by kind and metal and never by a card's mark", () => {
     const s = cloneState(start);
     const picks = Object.values(s.run.deck).filter((c) => c.card === kindId("pick")).map((c) => c.uid as number);
     expect(picks).toHaveLength(count(STARTER, "pick"));
     (s.run.deck[picks[0]! as never] as { tier: number }).tier = 2;
-    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(0);
+    const both = COURSE_TUNING.temperBar === "every" ? 2 : 1;
+    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).counted).toBe(both);
     (s.run.deck[picks[1]! as never] as { card: string }).card = kindId("heirloom");
-    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(1);
+    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).counted).toBe(both);
   });
 });
 
@@ -241,7 +247,7 @@ describe("the forge's choice", () => {
     const action = { t: "mech", id: "course", payload: `raise:${u}` } as const;
     return { key: actionKey(action), action };
   };
-  const plan = (o: Partial<RunPlan> = {}): RunPlan => ({ road: "cairn", grants: [], forge: ["wall", "drive"], workedCap: null, ...o });
+  const plan = (o: Partial<RunPlan> = {}): RunPlan => ({ road: "cairn", grants: [], forge: ["wall", "drive"], raisedCap: null, ...o });
   const pick = (p: RunPlan, offered: readonly LegalAction[], r = run) => forgeChoice(pack, r, p, offered)?.key ?? null;
 
   it("takes the plan's kinds in its order, then any other in the order offered", () => {
@@ -262,10 +268,10 @@ describe("the forge's choice", () => {
     const r = structuredClone(run);
     (r.deck[uid("pick", 0) as never] as { tier: number }).tier = 2;
     const offered = [raise(uid("mattock")), raise(uid("pick", 0)), raise(uid("wall"))];
-    expect(pick(plan({ forge: ["mattock", "pick", "wall"], workedCap: 1 }), offered, r)).toBe(raise(uid("pick", 0)).key);
-    expect(pick(plan({ forge: ["mattock", "wall"], workedCap: 1 }), offered.slice(0, 1), r)).toBeNull();
-    expect(pick(plan({ forge: ["mattock", "wall"], workedCap: 2 }), offered, r)).toBe(raise(uid("mattock")).key);
-    expect(pick(plan({ forge: ["mattock", "wall"], workedCap: 0 }), [raise(uid("mattock")), raise(uid("wall"))], run)).toBe(raise(uid("wall")).key);
+    expect(pick(plan({ forge: ["mattock", "pick", "wall"], raisedCap: 1 }), offered, r)).toBe(raise(uid("pick", 0)).key);
+    expect(pick(plan({ forge: ["mattock", "wall"], raisedCap: 1 }), offered.slice(0, 1), r)).toBeNull();
+    expect(pick(plan({ forge: ["mattock", "wall"], raisedCap: 2 }), offered, r)).toBe(raise(uid("mattock")).key);
+    expect(pick(plan({ forge: ["mattock", "wall"], raisedCap: 0 }), [raise(uid("mattock")), raise(uid("wall"))], run)).toBe(raise(uid("wall")).key);
   });
 });
 
@@ -305,8 +311,9 @@ function firstWork(game: Game, runSeed: number): string[] {
   const s0 = runSeat(game);
   s0.bot.reset();
   const deck = [...LN100_DECK.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), { card: game.content.hardJunk, upgraded: false }];
-  // The first choice is left, so the deck is LN100's as given; the run then goes straight into its first fight.
-  const s: GameState = intoFirstFight(game, newRun(game, { seed: seed(runSeed), difficulty: "hard", deck }));
+  // The first choice is left, so the deck is LN100's as given; the run then goes straight into its first fight. A4
+  // (2026-12-18): the meadow has three cold opens, so the run names LN100's, Wolves at the Door, as a replay names its own.
+  const s: GameState = intoFirstFight(game, newRun(game, { seed: seed(runSeed), difficulty: "hard", deck, coldOpen: fightId(1) }));
   const payload = s0.bot.decide(observe(game, s), publicModel(game, s)).key.replace(/^endTurn:/, "");
   return (rowOf(payload) ?? []).map((l) => `${kindOf(s.run.deck[l.uid as never]!.card)}@${l.at}`);
 }

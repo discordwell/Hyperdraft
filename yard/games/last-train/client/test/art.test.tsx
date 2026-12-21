@@ -3,7 +3,7 @@
 // every figure's measured size; the three logos; a stand-in of every kind in the packet's palette; the glyphs; the
 // skin's colours by role (nothing near black, nothing orange, raspberry the Devil's alone, rarity in no paint) and its
 // contrast; no colour literal outside the skin; the title page; the sizes and screens tools; the packet's mends
-// (LN279). Run from yard/:
+// (LN279); a car's words and the seams' busts as the painter gets them (G1 r3). Run from yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/art.test.tsx --maxWorkers 2
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -12,6 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
@@ -20,12 +21,13 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
+import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
-import { SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
+import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
 import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
@@ -319,6 +321,25 @@ describe("the stand-ins", () => {
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
   });
 
+  // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
+  // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
+  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each held whole in the drawing", () => {
+    expect(art.picture("panel/devil_desk")).toBeNull();
+    const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
+    const held = [...svg.matchAll(/<image href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1]!, "base64"));
+    const files = ["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => readFileSync(join(FINALS_DIR, `${f}.webp`)));
+    // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
+    expect(held.map((b) => files.findIndex((f) => f.equals(b)))).toEqual([0, 1, 2, 3]);
+    // nothing loaded from outside the drawing, every drawn ink the skin's
+    expect(svg).not.toMatch(/href="(?!data:)/);
+    expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
+    // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
+    const xs = [...svg.matchAll(/<image href="data:[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
+    const [, , devil, daisy] = xs;
+    expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
+    expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
+  });
+
   it("puts each act's place's rail on row 0.39 of its stand-in", () => {
     const svg = art.standIn("bg/steerworks/flats")({ w: 1000, h: 1000 });
     expect(svg).toContain("M0 394H1000");
@@ -393,6 +414,28 @@ describe("the skin", () => {
     expect(nightLine.tokens.plate.health["hero"]).not.toBe(INK.raspberry);
   });
 
+  // Regression (G1 r1, art.screens, LN411): the page round the window and the hand's band were the panels' deep plum,
+  // a strong violet beside Act 1's violet sky, and held 54% to 61% of a fight's strong colour, so every fight screen of
+  // Acts 1 and 3 held 3.2 to 3.6 hues. They are the cab's iron: no strong colour (C* under 20), the hue the art check
+  // counts left to the night, the train and the cast.
+  it("draws the page round the window and the hand's band in the cab's iron, with no strong colour", () => {
+    const strong = (hex: string): boolean => lab(hex).C >= 20 && lab(hex).L >= 20;
+    expect(nightLine.tokens.ground).toBe(INK.slateDeep);
+    expect(nightLine.game["band"]).toBe(INK.slateDeep);
+    expect(nightLine.game["cab-wall"]).toBe(nightLine.tokens.ground);
+    for (const k of ["ground", "band"]) expect(strong(k === "ground" ? nightLine.tokens.ground : nightLine.game["band"]!), k).toBe(false);
+    expect(strong(INK.plumDeep), "the panels stay deep plum").toBe(true);
+  });
+
+  // Regression (G1 r1, art.outline): with no keyline 41 figures of the composed fights lost their edge on their ground
+  // (a pale coyote on Act 3's ash grass, the flatcars on its canyon rim); a plum keyline made it 142, since it sits on
+  // the figures' own plum line; a pale steel one, 22.
+  it("edges every figure on the stage in pale steel, lighter than the plum line the pictures carry", () => {
+    const keyline = nightLine.tokens.stage.keyline;
+    expect(keyline).toBe(INK.steel);
+    expect(lab(keyline!).L - lab(INK.plum).L).toBeGreaterThan(40);
+  });
+
   it("gives each act its own night and the chart its inks", () => {
     expect(new Set(Object.values(NIGHT).map((n) => n.sky)).size).toBe(3);
     for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "bracket", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
@@ -447,7 +490,10 @@ describe("the title page", () => {
     expect(fresh).not.toContain('data-control="credits"');
     expect(render({ kind: "ok", variant: null })).toContain('data-control="continue"');
     expect(render({ kind: "none" }, [{ what: "x" }])).toContain('data-control="credits"');
-    expect(render({ kind: "stale", why: "it was made by another build" })).toContain("Save not loaded: it was made by another build.");
+    const stale = render({ kind: "stale", why: "it was made by another build", said: SAVE_REFUSED.version });
+    expect(stale).toContain(`data-why="it was made by another build"`);
+    expect(stale).toContain(SAVE_REFUSED.version.replace("'", "&#x27;"));
+    expect(stale).not.toContain("Save not loaded");
     // the page's words: the pitch's line and the controls' words; the rest is pictures and their tooltips
     const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
     expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS`);
@@ -490,14 +536,32 @@ describe("the screens tool", () => {
     expect(missingScreens(frames.filter((f) => !f.tags.includes("act:2")))).toEqual([expect.stringMatching(/^screen steerworks:/)]);
     expect(Object.keys(SCREENS)).toEqual(["low-country", "steerworks", "over-the-moon", "chart", "home"]);
   });
+
+  // Regression (G1 r1, LN411): each act's first frame opens one foe with no car coupled; Act 1's held 3.72 to 3.79
+  // hues, under the accepted screens' least, and Act 3's coyotes were over the figure band's line at every width.
+  it("composes each fight's screen from the frame FRAMES names, before the first frame with its tags", () => {
+    const frames = [
+      frame("fight", ["page:fight", "case:a1_gate", "act:1"]),
+      frame("fight-aboard", ["page:fight", "case:a1_inspector", "act:1"]),
+      frame(FRAMES["low-country"]!, ["page:fight", "case:a1_inspector", "act:1"]),
+      frame("fight-3", ["page:fight", "case:a2_town", "act:2"]),
+      frame(FRAMES["steerworks"]!, ["page:fight", "case:a2_gang", "act:2"]),
+      frame("encounter-a3_coyotes", ["page:fight", "case:a3_coyotes", "act:3"]),
+      frame(FRAMES["over-the-moon"]!, ["page:fight", "case:a3_ties", "act:3"]),
+    ];
+    const fights = jobsOf(frames, [], [], null).map((j) => `${j.name} ${j.frame.id}`);
+    expect(fights).toEqual([`low-country ${FRAMES["low-country"]}`, `steerworks ${FRAMES["steerworks"]}`, `over-the-moon ${FRAMES["over-the-moon"]}`]);
+    // A build without the named frame falls back to the first frame with the screen's tags.
+    expect(jobsOf(frames.filter((f) => f.id !== FRAMES["low-country"]), [], [], null)[0]).toMatchObject({ name: "low-country", frame: { id: "fight" } });
+  });
 });
 
-describe("the style packet's mends (LN279)", () => {
+describe("the style packet's mends (LN279), in the copy the catalog reads (G1)", () => {
   /** The packet's words, each run of white space one space, so a phrase reads across its lines. */
-  const packet = readFileSync(join(YARD, "../docs/yard/last-train/style/packet-night-line.md"), "utf8").replace(/\s+/g, " ");
+  const packet = readFileSync(join(YARD, "games/last-train/style/packet-night-line.md"), "utf8").replace(/\s+/g, " ");
 
   it("still reads as the art tool reads it", () => {
-    expect(() => readPacket(join(YARD, "../docs/yard/last-train/style/packet-night-line.md"), "night-line")).not.toThrow();
+    expect(() => readPacket(join(YARD, "games/last-train/style/packet-night-line.md"), "night-line")).not.toThrow();
   });
 
   it("runs the chart from the bottom right to the top left, marks rarity in no paint, names ash, ten flatcars, one foe height and the renderer slot", () => {
@@ -526,5 +590,52 @@ describe("a car with no picture of its own (verifier r2 finding 8)", () => {
     }
     // A car of a card the game does not know is no figure at all.
     expect(figureUrl("car_nothing", "idle")).toBeNull();
+  });
+});
+
+describe("the seams' people, as the painter gets them (G1 r3)", () => {
+  // G1 r3 (2026-12-20): the art tables had no words for Buck and Clinker, so `bust.ox` and `bust.stoker` waited for words
+  // in every handoff and the art check's coverage failed on both each round.
+  it("gives every person of the pack a bust to paint, and paints Clinker's from his figure", async () => {
+    const style = MANIFEST.art!.style!;
+    const { cat } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const people = Object.keys(game.content.people);
+    expect(people.length).toBeGreaterThan(0);
+    for (const id of people) expect(cat.jobs.some((j) => j.file === `bust.${id}.png`), id).toBe(true);
+    expect(cat.jobs.find((j) => j.file === "bust.stoker.png")?.refs?.some((r) => r.endsWith("char.stoker.idle.png"))).toBe(true);
+  });
+});
+
+describe("a car's words, as the painter gets them (G1 r3)", () => {
+  // G1 r3 (2026-12-20): the words of every car on the bare flatcar asked for "the rail along the top of the flatcar's
+  // sides", a rail the flatcar does not have, and all 44 of Codex's pictures of them came with a bar floating over the
+  // deck and a slit of background under it (Headbutt's car lost its outline on Over the Moon's pale rim). The cars
+  // painted whole in a strong paint carried the cast's chroma over the references' band.
+  const jobs = async (): Promise<readonly { readonly file: string; readonly prompt: string; readonly refs?: readonly string[] }[]> => {
+    const style = MANIFEST.art!.style!;
+    return catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style)).cat.jobs;
+  };
+  const carOf = (file: string): string | null => /^char\.car_(\w+)\.(?:idle|attack)\.\w+$/.exec(file)?.[1] ?? null;
+
+  it("asks every car painted from the bare flatcar to rest on its deck, and names no rail the flatcar lacks", async () => {
+    const onFlatcar = (await jobs()).filter((j) => carOf(j.file) !== null && (j.refs ?? []).some((r) => r.endsWith("char.car_empty.idle.png")));
+    expect(onFlatcar.length).toBeGreaterThan(20);
+    // A junk card's dead car carries a load and no machine.
+    const junk = (file: string): boolean => (game.content.cards as Readonly<Record<string, { readonly type: string }>>)[carOf(file)!]?.type === "junk";
+    for (const j of onFlatcar) {
+      expect(j.prompt, j.file).not.toMatch(/rail along the top/);
+      if (!junk(j.file)) expect(j.prompt, j.file).toContain("The machine rests on the flatcar's deck, its foot flat on the planks with no gap under it");
+    }
+  });
+
+  it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
+    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
+    const strong = (await jobs()).flatMap((j) => {
+      const card = carOf(j.file);
+      const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
+      return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
+    });
+    expect(strong.length).toBeGreaterThan(40);
+    for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });

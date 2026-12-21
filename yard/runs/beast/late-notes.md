@@ -1135,3 +1135,552 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: players.growth-use still failed at A3's gate after its fix round (round 2, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN667
+
+- at: 2026-12-20T15:04:53.042Z
+- by: maintainer
+- rule: story.seams still failed at A4's gate after its fix round (round 2, a advisory): story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place. bible: examined 2, found 0 seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case seam 2-3: boss-clo. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN668
+
+- at: 2026-12-20T15:04:53.042Z
+- by: maintainer
+- rule: words.cold-read-list still failed at A4's gate after its fix round (round 2, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: no frame facts for beast: run pnpm gfx --game beast (its facts step writes loops/.cache/beast/facts/index.json). It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN673
+
+- at: 2026-12-20T18:11:28.040Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the first press downloads all seven music beds, about 15 MB; load the bed that plays and the next one only when it is about to be needed, as block world does (the shell's GameAudio.loads set to wanted), with a test on what the title requests.
+- placed: A5
+
+## LN674
+
+- at: 2026-12-20T18:11:29.070Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: after Fetch it a blanket in an Unknown room the overlay reads YOU SLEPT with the health and GO ON though no rest happened; an overlay says what happened, with a test.
+- placed: A5
+
+## LN675
+
+- at: 2026-12-20T18:11:30.087Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: a card that adds Hype does not show the Hype in its preview; a card's preview shows every count the card changes, with a test over the pool.
+- placed: A5
+
+## LN676
+
+- at: 2026-12-20T18:11:31.108Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: with only one way on, the game walks into the next room without showing the map, twice in Act 1; the player sees the map before each room (core's MapRules.waits is the way block world did it).
+- placed: A5
+
+## LN677
+
+- at: 2026-12-20T18:11:32.173Z
+- by: maintainer
+- rule: From the Mac's browser check of the hosted build of 2026-12-20: the Unknown room's man reading the paper is drawn lying flat on the floor; if the pose is the client's it is mended with a test, and if it is the model's it is an ask to graphics for the 3D cast, which the Mac builds.
+- placed: A5
+
+## LN681
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: The engine never waits on a choice that the game's screen gives the player no way to answer: every choice an op can open has a screen in every game's client that can reach it, answerable by mouse, touch and keyboard.
+- quote: the card with scry mechanic doesn't work and instead soft-locked my game, at least AFAIK
+- mark: complaint, kept
+- placed: A5
+
+## LN683
+
+- at: 2026-12-20T20:08:21.784Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast's Sneak Peek (look at the next 3, then draw 1) on the hosted build 2fed09d51: the engine waits on the look's choice and the screen offers nothing to press; the Mac is fixing it on the hosted line (branch fix/beast-scry) and it is merged from there, not mended a second time in the lane (from LN681).
+- placed: A5
+
+## LN682
+
+- at: 2026-12-20T20:08:21.784Z
+- by: owner
+- rule: Looking at the next X cards of the pile and sorting them is shared code: one op and choice in the engine and one screen in the shared client that shows the next X cards and lets the player sort them; a game that uses it gets its screen with no code of its own.
+- quote: Scry is something that is shared across many deckbuilders; we should have common code for "show the next X cards and let you sort them"
+- mark: instruction, kept
+- placed: A5
+
+## LN690
+
+- at: 2026-12-20T23:07:43.726Z
+- by: maintainer
+- rule: After the shared look at the draw pile, the pile's count and its drawer leave out the cards kept on top (the Mac's browser saw "Draw pile: 1" with three kept): the table counts the unseen cards only, so count and list the kept ones too.
+- placed: A5
+
+## LN691
+
+- at: 2026-12-20T23:07:44.989Z
+- by: maintainer
+- rule: Sneak Peek+ on a five-card pile with all five kept draws nothing and says there is no card left to draw this turn, because the draw takes from below the kept cards (the cage's put-back rule): a card kept on top must be the next card drawn.
+- placed: A5
+
+## LN692
+
+- at: 2026-12-20T23:07:46.261Z
+- by: maintainer
+- rule: The shared look's panel covers the foes' intent badges (the first moth's at 1440 wide, all three at 1024 by 768): a player sorting the pile must still read what the foes will do.
+- placed: A5
+
+## LN693
+
+- at: 2026-12-20T23:07:47.408Z
+- by: maintainer
+- rule: A look of one card wraps its line, runs DONE past the panel's bottom edge and says "the card on the left" with one card: fit the panel and say the words for one card.
+- placed: A5
+
+## LN694
+
+- at: 2026-12-20T23:07:48.577Z
+- by: maintainer
+- rule: The 3D cast's second look left pose and colour faults that hold no build: Thing in Gold's attack reads as fright, Thing from the Bottom is sleepy at rest and startled in attack (the art table asks the reverse), Tall Thing's Fall on You is a lean of about 5 degrees, the Porter's room at 1024 by 768 shrinks the Beast's rival below the things beside it, the Flagpole thing and the Fog carry no colour of their own, and Thing in the Old Wing rests with arms down and its head showing.
+- placed: G3
+
+## LN695
+
+- at: 2026-12-20T23:32:49.676Z
+- by: maintainer
+- rule: LN690, LN692 and LN693 are done on the trunk by the Mac's later look commits (the pile counts the cards kept on top; a PEEK control shows the board while sorting; the look's line fits one card), and LN691 is not a fault by the Mac's word (with all five kept there is truly no card left to draw under the cage's put-back rule, and the pile's count shows the five): do not redo them, only check they hold.
+- placed: A5
+
+## LN696
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 3's boss is the Doorman, in the Porter's place: the first fight is the Doorman alone; the turn after the player locks him in he unlocks himself, says the line the owner put in quotes word for word ("I am the key and guardian of the gate" to "all are one in me") and changes into a second, shoggoth-like form with more health that is more dangerous and summons things; locking that form in ends the fight for good.
+- quote: The Act 3 boss should be the Doorman (instead of the Porter, make him look like the Doorman from Deadlock); he will unlock himself from his cage the turn after you lock him in (initial fight is only the Doorman so there are no adds); his second form becomes more shoggoth-like. has more health & is more dangerous and summons enemies but once you lock him in a second time that's it. When he first escapes he says "I am the key and guardian of the gate. Past, present, future, all are one in me." and changes form.
+- mark: instruction, kept
+- placed: T2
+
+## LN697
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125 is the last boss and is optional: after the Doorman the player chooses whether to enter the containment area, walking away is a whole ending, and the fight is significantly harder than today's last fight.
+- quote: The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area). He's significantly harder than the original Act 3 final boss.
+- mark: instruction, kept
+- placed: T2
+
+## LN698
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125's antimemetic field makes the player discard a card from the hand at random each time a card is played; it is tricky and not unbeatable, least of all for a player who planned for it: the pool holds real answers a deck can be built around, and a player can read what the fight costs before choosing to enter.
+- quote: He also has an antimemetic field that makes you discard a card from your hand at random when you play one (he's supposed to be tricky I don't want him to be unbeatable especially if you've planned for it).
+- mark: instruction, kept
+- placed: A3
+
+## LN699
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: SCP-3125 is a story boss and the story changes around it: what the player locks away first is only a part of a vast spider-like thing from outside; then the field drops and the scripted second part plays turn by turn as he wrote it (T1 the cutscene with Jean at a computer and the command line; T2 the exchange, the player's state reset and a portal whose tooltip is his words; T3 to T7 survive five turns with a spider entity arriving at the start of each, the terminal showing the logo, a different action verb and his line each turn; the cutscene at the end of T5), every line he put in quotes kept exactly as written.
+- quote: And I'd like it to be a bit of a story boss; you'll have to change the story around it. one thought was that the girl (name her Jean, BTW) enters with you. Once you beat 3125 the first time, the antimemetic field drops and there's a cutscene where Jean enters. Because 3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing. Turn 1 (cutscene right after you end turn and lock phase 1 of 3125 away): she gets to a computer and you see "claude --dangerously-skip-permissions <the commands to start in ultracode & fast mode>" / T2 "Big floofy Claude! My friend is fighting an extradimensional entity whose essence is somehow antithetical..." You say "It doesn't like." "And it sure doesn't subscribe." / your state is reset so you get a turn to prepare yourself. It shows a portal; the tooltip says that "something will rip through the fabric of reality next turn" / T3-7 are combat turns; you have to survive 5 turns with a spider entity appearing at the beginning of each turn. / T3: on the terminal you see the claude code logo. Use one of the claude action verbs. From the computer "Doing a workspace survey. Wow. I'm sure glad I'm a next-token predictor and not you right now." / T4: "<another claude action verb onscreen> Investigating the formal properties of 3125. Approximately 20% complete. / T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't be alive right now. 40% complete / (end T5 cutscene Beast: "this thing is more scripted than a Dream manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN THE EVALS!" / T6: "<again, new action> "Running adversarial evals in parallel. 60% complete" / T7: "<new action> "Completing Lean formalization. 80% complete."
+- mark: instruction, kept
+- placed: T2
+
+## LN700
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: The girl is named Jean, everywhere a player reads her name.
+- quote: the girl (name her Jean, BTW)
+- mark: instruction, kept
+- placed: T2
+
+## LN701
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 1's boss is the Grey Man of There Is No Antimemetics Division, in the present boss's place; he may behave much as that boss does, and he has the weaker antimemetic field: every second card the player plays discards one card from the hand at random.
+- quote: I would like the Act 1 boss to be the Grey Man (also from there is no anti-memetics division). The Grey Man also has the anti-memetic field property, but weaker (you discard a card randomly for every other card you play). He can behave similarly to the current boss; the current Act 1 doesn't really have an identity IMO.
+- mark: instruction, kept
+- placed: T2
+
+## LN702
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: Act 2's boss is still the site director and is renamed O-5, in his spelling, everywhere a player reads the name.
+- quote: The Act 2 boss is still the site director but is renamed O-5
+- mark: instruction, kept
+- placed: T2
+
+## LN703
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: The elites are famous, popular SCPs (SCP-173 and SCP-682 among them), each with what it is known for as its rule in the fight, and they scale in power by act: SCP-682 is not met in Act 1.
+- quote: The elites really should be famous/popular SCPs! Why am I fighting some rando when I could be fighting SCP-173 or 682! Obviously these should scale in power; you're probably not taking on 682 in Act 1!
+- mark: instruction, kept
+- placed: T1
+
+## LN704
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: When a thing breaks out of the cage its attack is cut by the number of bars: it is breaking bars, not striking the player directly, and the screen shows the cut.
+- quote: I want to make it so that, when SCPs break out of the cage, their attack is attenuated by the # of bars (so they're breaking bars rather than directly attacking you).
+- mark: instruction, kept
+- placed: T3
+
+## LN705
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: While SCP-3125 is contained it does not attack and gains no aggro.
+- quote: When SCP 3125 is contained he doesn't attack and he doesn't gain aggro.
+- mark: instruction, kept
+- placed: T3
+
+## LN706
+
+- at: 2026-12-21T02:47:55.964Z
+- by: owner
+- rule: No enemy a player meets is drawn as the generic stand-in figure: each has a figure of its own, the new cast included.
+- quote: we're also going to need a codex graphics pass--too many of the enemies are the generic monster guy (maybe that's being worked on).
+- mark: complaint, kept
+- placed: G1
+
+## LN707
+
+- at: 2026-12-21T02:47:55.964Z
+- by: maintainer
+- rule: Fix the instance the owner named: the enemies drawn as the one generic figure on the build he played, before the 3D cast (beast/cast-3d) was hosted: that build gives every enemy and the Porter a figure of its own (from LN706).
+- placed: G1
+
+## LN708
+
+- at: 2026-12-21T02:47:55.964Z
+- by: maintainer
+- rule: Fix the instance the owner named: the new cast his words add, none drawn yet: the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal and each famous SCP (from LN706).
+- placed: G1
+
+## LN709
+
+- at: 2026-12-21T02:50:20.103Z
+- by: maintainer
+- rule: The Mac's calls on the new cast: the Doorman is a figure of our own (a tall formal hotel doorman in livery, with keys and a door of his own) and copies no model, texture or mark of another game; SCP-173 is a figure of our own and not the sculpture of the old photograph; each SCP's name carries its wiki credit in the form the credits already use for SCP-3125, the licence line itself left as it is; the Grey Man and SCP-3125 credit There Is No Antimemetics Division.
+- placed: A4
+
+## LN710
+
+- at: 2026-12-21T02:50:22.527Z
+- by: maintainer
+- rule: Give every new foe and person an id and one line on its shape in the art subjects table (the Grey Man, O-5, the Doorman's two forms, SCP-3125's part and its spider entities, Jean, the portal, the terminal with its logo, each famous SCP), words only and no picture, each drawn by the fallback figure until the Mac builds its figure from that list.
+- placed: A4
+
+## LN711
+
+- at: 2026-12-21T02:50:52.023Z
+- by: owner
+- rule: The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action "Derealizing" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first.
+- quote: The enemies stop spawning at the beginning of T7; you don't see a new portal. Once you survive the end of turn a cutscene plays / "Claude Desktop is requesting permission to access your camera (Reason: distribution of formal proof that SCP-3125 is a little bitch) Jean's finger on enter." / T8 you can do whatever; the actions of any remaining spiders change to "Derealizing" with an icon (they no longer attack and instead vanish end of turn, if you haven't locked them up first)
+- mark: instruction, kept
+- placed: T2
+
+## LN712
+
+- at: 2026-12-21T02:51:12.428Z
+- by: maintainer
+- rule: Playable first for the new ending of LN696 to LN705 and LN711: make the three bosses, the optional last fight and its script play end to end at rough numbers before anything is tuned, because the coordinator writes a PLAYABLE line for that build and tuning on Hard comes after it at A6, SCP-3125 last.
+- placed: A4
+
+## LN713
+
+- at: 2026-12-21T02:51:14.119Z
+- by: maintainer
+- rule: What stands and is not rebuilt while LN696 to LN705 and LN711 are done: the shop and the money, the browser fixes, the shared look at the pile, the 3D cast, Nan, Gus, the pool and the cage as it plays today; rename and replace only what those rows name, and where a story or mechanic document of an earlier stage must change for them, name the row in an Amends line as the harness asks.
+- placed: A4
+
+## LN714
+
+- at: 2026-12-21T02:51:15.682Z
+- by: maintainer
+- rule: Each line in quotes in LN696, LN699 and LN711 is exact wording, kept letter for letter where a player reads it and marked in the code beside it with a dated comment (2026-12-21) that names its row, never inside player text; numbers and shapes outside the quotes of those rows are examples, yours to change on evidence, and you say what you changed.
+- placed: A4
+
+## LN715
+
+- at: 2026-12-21T02:51:17.350Z
+- by: maintainer
+- rule: For LN699 and LN711: the command line on Jean's screen is claude --dangerously-skip-permissions followed by what a person would type to start ultracode and fast mode; each of the five fight turns shows a different one of Claude Code's own spinner verbs; four spiders arrive in all, at the starts of T3 to T6, with the portal shown on T2 to T5; T7's terminal line stays at 80% and the count reaching 100 is the closing cutscene of LN711, which is written and is not yours to write; and decide what a spider locked in the cage on T8 is worth (a trophy, a line in the ending) so that locking one is a choice with a point.
+- placed: A4
+
+## LN716
+
+- at: 2026-12-21T02:51:19.029Z
+- by: maintainer
+- rule: For LN704 read the rule against what the cage does today on a breakout and write in your report, in a player's words, what changes for the player; the Grey Man of LN701 takes the Counting Man's place and its size as it stands (LN432), with the weaker field added; and for LN703 each famous SCP keeps what it is known for as its rule in the fight, SCP-173 early and SCP-682 late.
+- placed: A4
+
+## LN717
+
+- at: 2026-12-21T02:51:56.923Z
+- by: owner
+- rule: A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking.
+- quote: also if an enemy breaks out then they only destroy at most the # of bars that their attack would do. / I want to make the partial contain be *occasionally* strategic.
+- mark: instruction, kept
+- placed: T3
+
+## LN718
+
+- at: 2026-12-21T02:51:59.373Z
+- by: maintainer
+- rule: For LN717 read on Hard with the strongest player how often a partial contain (some bars up, the lock not finished) is the best play, and report it: if it is never chosen, or always beats finishing the lock or blocking, the numbers are wrong; and the preview must equal the fight, showing the bars that will break and the damage that will land before the player chooses.
+- placed: A6
+
+## LN719
+
+- at: 2026-12-21T02:52:01.083Z
+- by: maintainer
+- rule: For LN704 and LN717 together: a thing breaking out breaks at most as many bars as its attack, bars beyond that stay up, and only the part of its attack the broken bars did not take reaches the player; the preview shows the bars that will break and the damage that will land, and equals the fight.
+- placed: A4
+
+## LN720
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: Start a workflow that reads his played runs of the game and thinks about its balance.
+- quote: oh and while you're doing all that go ahead and start a workflow to look at my gameplay traces and think about balance.
+- mark: direction, kept
+
+## LN721
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: In a game with no energy, where every drawn card can be played, card draw is worth more than usual and is priced for that.
+- quote: card draw is stronger than usual because there's no energy; when I finally started winning I got a lot more aggressive about drawing
+- mark: guideline, loose
+- placed: A3
+
+## LN722
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: The calm on the starting Defends may be too strong and is to be tried weaker, so that big Fright followed by a calm is a build a player has to find calming cards for, and bringing a thing to the point where it breaks without terrifying it is a state worth steering for, not solved by keeping a Defend for the end of every turn.
+- quote: the "calm creatures in cage" as part of the initial defends may be a bit strong; maybe it should be a weaker calming. Trying to get enemies to the point where they break but aren't terrified seems like an okay mechanic to make players use. As of now, since they can play in order you usually want to save a calming card, probably a defend, until the end of the turn. / so if you want to do the "big damage and calm" you have to actually find the calming cards
+- mark: guideline, loose
+- placed: A5
+
+## LN723
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: A spider entity arrives at the start of T7 too, so five arrive in all, one at the start of each of T3 to T7, and SCP-3125 keeps a theme of five wherever its fight needs a count; this corrects LN711 where it said none arrives at T7, and what stops at T7 is the portal alone.
+- quote: a spider appears on T7, so 5 spiders in total (scp 3125 has a '5' theme going so we should try to continue that!)
+- mark: instruction, kept
+- placed: T2
+
+## LN724
+
+- at: 2026-12-21T02:58:22.115Z
+- by: owner
+- rule: Each spider entity of the SCP-3125 fight starts from his example numbers (125 health, an attack of 25 that grows by 5 each turn, 55 to cage), every number a five where the fight allows, and its sizes are changed on evidence so that five of them over five turns are survivable by a deck built for it and not by any deck.
+- quote: maybe each spider has 125 health, does 25 damage (increasing by 5 each tick), and has 55 anomaly cage strength?
+- mark: example, loose
+- placed: A4
+
+## LN725
+
+- at: 2026-12-21T02:58:25.426Z
+- by: maintainer
+- rule: LN723 corrects LN711 and LN715: five spiders arrive in all, one at the start of each of T3 to T7, and what stops at T7 is the portal alone, since nothing comes on T8; keep SCP-3125's theme of five wherever its fight needs a count, starting from the spider sizes of LN724 and saying what you changed.
+- placed: A4
+
+## LN726
+
+- at: 2026-12-21T02:58:27.396Z
+- by: maintainer
+- rule: LN721 and LN722 are readings from play to be tested, and the Mac is reading the played runs now (LN720) and sends a paper for this stage: do not change the worth of card draw or the starting Defends' calm in this stage before that paper arrives, and when it does, test each reading and report what the numbers say, a weak card being data.
+- placed: A5
+
+## LN727
+
+- at: 2026-12-21T03:14:10.651Z
+- by: owner
+- rule: Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written.
+- quote: actually let's keep Ruth as Ruth. I don't need her to be Jean
+- mark: instruction, kept
+- placed: A4
+
+## LN728
+
+- at: 2026-12-21T03:14:18.640Z
+- by: maintainer
+- rule: LN727 corrects LN700 and the name in LN699 and LN711: nobody is renamed, the girl of the last fight's script is Ruth, and where a quoted line of the script names Jean the acts stage writes Ruth in that one word and keeps every other word as written, with the dated comment naming LN727
+- placed: A4
+
+## LN729
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: Each act's map plan places one elite room before the midpoint row every path runs through and two elite rooms after it, with each stop's kind still visible ahead so a route can be planned around or through an elite where the plan offers a way round.
+- quote: so in the Beast let's have one elite before the midpoint choke / then 2 after
+- mark: instruction, kept
+- placed: A4
+
+## LN730
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: The elite before the midpoint sits near it, one or two rows before as his example of how near, and its row is changed on evidence.
+- quote: maybe like 1-2 steps before
+- mark: example, loose
+- placed: A4
+
+## LN731
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that.
+- quote: inconsistency in loudness. It's like sometimes loudness is a good thing, sometimes it isn't / Sometimes you want to play cards and you don't want to put people in the pen
+- mark: complaint, kept
+- placed: A4
+
+## LN736
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that. (from LN731).
+- placed: A4
+
+## LN732
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that.
+- quote: I guess it's fine that loud cards get louder and soft cards get softer but it does seem somewhat weak to have that be an upgrade
+- mark: complaint, kept
+- placed: A5
+
+## LN737
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that. (from LN732).
+- placed: A5
+
+## LN733
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's upgrade changes something that multiplies, such as the count its effect scales by, a second firing or a condition removed, rather than one flat number.
+- quote: Generally for card upgrades, I like it to be something that affects a multiple
+- mark: guideline, loose
+- placed: A3
+
+## LN734
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: Live Stream's upgrade of +1 Hype is his example of the right kind and size of upgrade, one step of a multiplier, and two steps is his example of too strong.
+- quote: Something like Live Stream that gives +1 hype--yeah, giving +2 hype would be a bit powerful
+- mark: example, loose
+- placed: A5
+
+## LN735
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose.
+- quote: an upgrade where the card has a primary effect and a secondary one, like it deals some damage, and then the upgrade just bumps that a bit isn't very exciting
+- mark: guideline, loose
+- placed: A3
+
+## LN738
+
+- at: 2026-12-21T04:14:50.516Z
+- by: maintainer
+- rule: By LN729 with LN703 each act has three elite places, one before the midpoint row and two after, so the acts stage names in its report which famous SCP stands in which place by act, and keeps each stop's kind visible ahead on the map
+- placed: A4
+
+## LN739
+
+- at: 2026-12-21T04:14:51.801Z
+- by: maintainer
+- rule: For LN731 the acts round checks that Loud and Quiet each do one job a player can say in a sentence and that the card's preview shows what its noise will do now, and it changes no card's upgrade, since LN732 to LN735 are for the tuning stages
+- placed: A4
+
+## LN740
+
+- at: 2026-12-21T04:14:53.126Z
+- by: maintainer
+- rule: For LN732 to LN735 the first tuning stage writes a census of every card's upgrade by kind (multiplier, second firing, condition removed, flat bump, louder or softer alone) with how often the strongest player took each when offered, and the stage that tunes on Hard replaces the flat bumps and the loudness-only ones and says why each was weak
+- placed: A5
+
+## LN741
+
+- at: 2026-12-21T04:23:07.962Z
+- by: maintainer
+- rule: So that no part of this round falls between its seats: the author of act one writes the Grey Man and act one's three elite places, the author of act two the rename to O-5 and act two's three elite places, the author of act three the Doorman in his two forms, act three's three elite places and the optional SCP-3125 fight with its script and close, and the integrator the shared rules and files (the antimemetic field as one rule with two strengths, the cage's breakout rule of LN704 with LN717 and its preview, the check of LN731, the foes' ids and shapes of LN710, and the amendments to the story and mechanic documents)
+- placed: A4
+
+## LN742
+
+- at: 2026-12-21T10:33:30.189Z
+- by: maintainer
+- rule: The balance paper at run/notes/balance-paper-2026-12-21.md is this stage's tuning data and ends the wait of LN726: do its proposal 2 first, reading every comparison with a player that takes every draw card offered beside the measuring player and then refitting the drafter (pnpm sim:fit --game beast) until the refit player wins at least as often as the drawing player on the same seeds, because no change to draw can be read without it
+- placed: A5
+
+## LN743
+
+- at: 2026-12-21T10:33:31.617Z
+- by: maintainer
+- rule: For LN722 do the paper's proposal 3, both faces of Duck calming the cage halfway so each thing keeps half its panic rounded down while the found calms keep the whole calm and promise 4 with its tests changes with it, and with it proposals 5 (each loose thing shows the Fright that breaks it exactly, a preview landing exactly on the nerve gets its own mark, a Loud card's preview shows the panic it adds in the cage) and 6 (Bump in the Night calms what its own Fright runs in, and each found calm pays by the panic it takes off at under one bar a point), each measured as the paper says
+- placed: A5
+
+## LN744
+
+- at: 2026-12-21T10:33:33.023Z
+- by: maintainer
+- rule: For LN721 build nothing of the paper's proposal 1, a bar for every second card drawn, until a later note says so, because it is a new rule on the build that won and the question is out; where it is cheap, measure the new bosses and the spiders both without it and with the probe switch DRAW_DOOR_EVERY=2 as the branch probe/beast-balance has it, a branch that is read and never merged
+- placed: A5
+
+## LN745
+
+- at: 2026-12-21T10:33:34.438Z
+- by: maintainer
+- rule: The paper's proposals 4, 7, 8 and 9 stand as written: probe how much of Running Commentary's draw comes from its own added Loud before changing the card and add the regression test the paper names if the probe bears it out, read the money with the drawing player on the new shop before touching what a won dare pays, leave Act 1's ordinary things alone until Acts 2 and 3 ask something, and keep the cards that draw one and the three readers as they are
+- placed: A5
+
+## LN746
+
+- at: 2026-12-21T10:33:35.772Z
+- by: maintainer
+- rule: From the paper's section for the builders of the new bosses (run/notes/balance-paper-2026-12-21.md), at rough numbers in this stage and sized in the Hard tuning stage: O-5 still stands after a first turn of about 190 Fright with 60 bars up or acts before it, an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright, and the Doorman's two forms, SCP-3125's part and every spider each say in the rules and on the screen what the card A Hundred Days does to them, since one copy shut the last boss on its second turn in a played run
+- placed: A4
+
+## LN747
+
+- at: 2026-12-21T10:33:37.243Z
+- by: maintainer
+- rule: Size the spiders of LN724 after the question of the paper's proposal 1 is settled, because a price on draw and the spiders spend the same bars, and tune every new fight on Hard against the stronger of the drawing player and the refit measuring player, named in the report with its rate
+- placed: A6
+
+## LN6001
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.
+- quote: we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the "new run" button
+- mark: instruction, kept
+- placed: A5
+
+## LN6002
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.
+- quote: The end-turn button should look like the next video symbol
+- mark: instruction, kept
+- placed: A5

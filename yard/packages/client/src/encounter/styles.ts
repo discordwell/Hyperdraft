@@ -13,6 +13,8 @@ export const ENCOUNTER_CSS = `
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
 .enc-hand-card { touch-action: none; }
+.enc-phone-controls > span > button { flex: 1; }
+.enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
 /* The pointed card stands whole over its neighbours and the plates, so its keyword tips show. */
 .enc-hand-card:hover { z-index: var(--z-inspect) !important; }
 .enc-hand-card:hover > .enc-lift { transform: translateY(-16px); }

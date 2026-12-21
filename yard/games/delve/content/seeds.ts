@@ -1,8 +1,9 @@
 // The first morning's three offers, as data (docs/yard/delve/mechanic/synthesis.md 4.3 and 16.0 item 9; promise 31; the
 // story's 6.2): Keld offers three things and Wren takes one. Round 6 made each a road's scaler alone, at the starter's
 // tier (it was round 5's a Cairn; the Fold and a wall; Temper and a bluesilver Chisel). Since LN109 (T5 r8) the starter
-// holds no Cairn, no wall but its one and no worked edge, so each seed is its road's scaler with none of its partners:
-// the Cairns, the walls and the worked edges come as the run goes. The run opens on the choice (content `firstChoice`,
+// holds no Cairn and no wall but its one, so the cairn and wall seeds are their roads' scalers with none of their
+// partners: the Cairns and the walls come as the run goes. Since A4 r2 (LN456) Temper counts every edge, the starter's
+// own Picks, Chisel and Mattock among them, and more edges come as the run goes. The run opens on the choice (content `firstChoice`,
 // LN122); `players/` builds each road's deck from the starter and its seed. The T4 architect wrote it (round 4,
 // 2026-12-10).
 

@@ -14,7 +14,7 @@ import type { EndingPanel, EndingSlot, RunState } from "../../../packages/core/s
 import { panelsOf } from "../../../packages/core/src/index.ts";
 import type { Block, Log } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, Seam } from "./shape.tsx";
 
 const capital = (s: string): string => (s === "" ? s : s[0]!.toUpperCase() + s.slice(1));
@@ -61,9 +61,9 @@ export function seamOf(shown: Log<BeastEvent> | readonly (BeastEvent | Block<Bea
 
 /**
  * The seam that began the act `o` is in, as the step that ended the act before it told it: that act's closing and this
- * act's opening, by the run's flags now (the fixture's game, fixtures.ts `gameAt`). Null in the first act and once the
- * act's first row is behind him (the run's day is the plan's row plus one). For a frame opened on the step's state
- * (shape.tsx `SEAM_TAG`, Msg `seamAt`). `g`: the game the run is on, the fixture's where it carries the flag.
+ * act's opening (acts.ts `gameAt`). Null in the first act and once the act's first row is behind him (the run's day is
+ * the plan's row plus one). For a frame opened on the step's state (shape.tsx `SEAM_TAG`, Msg `seamAt`). `g`: the game
+ * the run is on.
  */
 export function seamAt(o: BeastObs | null, g = gameAt(o)): Seam | null {
   if (o === null || o.run.day > 1) return null;

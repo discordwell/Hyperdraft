@@ -67,6 +67,22 @@ describe("the ask file of a game the shell draws", () => {
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
   });
 
+  // The wiki-data verifier of 2026-12-19: a page that named a card holding a term's word linked the term too ("Behind the
+  // Wall" gave wall). A thing's name is read first, whole and as written, in the same pass as the terms (match.ts).
+  it("links a thing a page names, and no term whose word stands inside that name", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const guard = { id: "guard", name: "Guard", kind: "keyword" as const, short: "A word.", page: ["A word."], rules: [], makes: [], reads: [] };
+    const block = { ...terms.terms[0]!, page: ["Scaffold Guard gives it."] };
+    const f = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, guard, ...terms.terms.slice(1)] });
+    const links = f.pages.find((p) => p.id === "t:block")!.links;
+    expect(links).toContain("c:scaffold_guard");
+    expect(links).not.toContain("t:guard");
+    // The word alone is the term's.
+    const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [{ ...block, page: ["A Guard gives it."] }, guard, ...terms.terms.slice(1)] });
+    expect(g.pages.find((p) => p.id === "t:block")!.links).toContain("t:guard");
+  });
+
   it("links only pages of the file", async () => {
     const f = (await askFor(readManifest("stub")))!;
     expect(f.pages.flatMap((p) => p.links).length).toBeGreaterThan(2);

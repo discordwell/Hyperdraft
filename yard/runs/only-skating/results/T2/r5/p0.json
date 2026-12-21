@@ -1,0 +1,4017 @@
+{
+  "shape": "several",
+  "game": "only-skating",
+  "stage": "T2",
+  "round": 5,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "yard/runs/only-skating/results/T2/r5/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN257",
+          "status": "not mine",
+          "how": "Placed at T0; that stage's work, untouched here."
+        },
+        {
+          "id": "LN258",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN259",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN260",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN261",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN262",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN263",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN264",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN265",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN266",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN267",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN268",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN269",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN270",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN271",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN272",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN273",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN274",
+          "status": "taken",
+          "how": "Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes."
+        },
+        {
+          "id": "LN281",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN282",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN283",
+          "status": "not mine",
+          "how": "Placed at A4; that stage's work, untouched here."
+        },
+        {
+          "id": "LN314",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN315",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN316",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN317",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN318",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN319",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN320",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN321",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN322",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN323",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN326",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN324",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN325",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN327",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN329",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN331",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN343",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN344",
+          "status": "not mine",
+          "how": "Placed at T4; that stage's work, untouched here."
+        },
+        {
+          "id": "LN345",
+          "status": "not mine",
+          "how": "Placed at T4; that stage's work, untouched here."
+        },
+        {
+          "id": "LN346",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN347",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN348",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN349",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN350",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN351",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN352",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN353",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN358",
+          "status": "not mine",
+          "how": "Placed at T7; this round added no name to the bible, so nothing was searched."
+        },
+        {
+          "id": "LN361",
+          "status": "not mine",
+          "how": "Placed at A1; a stop's marks are carried as before, on the new first-row stops too."
+        },
+        {
+          "id": "LN369",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN372",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN373",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN391",
+          "status": "not mine",
+          "how": "Placed at A3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN392",
+          "status": "not mine",
+          "how": "Placed at A6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN393",
+          "status": "not mine",
+          "how": "Placed at A1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN396",
+          "status": "not mine",
+          "how": "Placed at A6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN397",
+          "status": "not mine",
+          "how": "Placed at F3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN398",
+          "status": "not mine",
+          "how": "Placed at A6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN404",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN406",
+          "status": "not mine",
+          "how": "Placed at G2; that stage's work, untouched here."
+        },
+        {
+          "id": "LN407",
+          "status": "not mine",
+          "how": "Placed at G1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN410",
+          "status": "not mine",
+          "how": "Placed at J2; that stage's work, untouched here."
+        },
+        {
+          "id": "LN492",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN493",
+          "status": "not mine",
+          "how": "Placed at G1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN494",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN505",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN506",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN495",
+          "status": "not mine",
+          "how": "Placed at T4; that stage's work, untouched here."
+        },
+        {
+          "id": "LN496",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN497",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN498",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN499",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN500",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN507",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN501",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN502",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN503",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN508",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN504",
+          "status": "not mine",
+          "how": "Placed at A3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN509",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN510",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN511",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN512",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN514",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN513",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN515",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN516",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN517",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN518",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN519",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN520",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN524",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN521",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN522",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN523",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN525",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN526",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN527",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN528",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN529",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN531",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN530",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN532",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN533",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN534",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN543",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN535",
+          "status": "taken",
+          "how": "Held as round 4 left it: the description in game.json is unchanged, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN536",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN537",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN538",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN539",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN540",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN541",
+          "status": "not mine",
+          "how": "Placed at T1; that stage's work, untouched here."
+        },
+        {
+          "id": "LN542",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN544",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN545",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN546",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN547",
+          "status": "taken",
+          "how": "Built: the pack opens Acts 2 and 3 on a fork of the act's first fights (content/map.ts opens, core MapRules.opens), with tests in core, the pack and the client; synthesis 6.3, 12 and 16 changed with it."
+        },
+        {
+          "id": "LN548",
+          "status": "not mine",
+          "how": "Placed at T4: each fight's way in and optional trick in the pack. Not built here."
+        },
+        {
+          "id": "LN549",
+          "status": "not mine",
+          "how": "Placed at T4: the tip by reach. Not built here."
+        },
+        {
+          "id": "LN550",
+          "status": "not mine",
+          "how": "Placed at T4. Its two faults in the story's files were already mended in round 4; the pack's old foe key is T4's rename."
+        },
+        {
+          "id": "LN551",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN552",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN553",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN554",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN555",
+          "status": "not mine",
+          "how": "Placed at T7; the two assertions it names in client/test/looked.test.tsx are unchanged."
+        },
+        {
+          "id": "LN556",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN557",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN558",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN581",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN559",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN560",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN582",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN561",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN583",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN562",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN584",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN563",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN564",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN565",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN585",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN586",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN566",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN587",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN567",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN568",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN569",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN570",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN571",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN572",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN588",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN573",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN589",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN574",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN590",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN575",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN591",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN576",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN577",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN578",
+          "status": "taken",
+          "how": "The pack now plays the seams as the story writes them (8.2, 8.3): the page between an act's opening and its first fight. No line changed, and Act 1's opening stands as played."
+        },
+        {
+          "id": "LN592",
+          "status": "taken",
+          "how": "The pack now plays the seams as the story writes them (8.2, 8.3): the page between an act's opening and its first fight. No line changed."
+        },
+        {
+          "id": "LN579",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN580",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN593",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN596",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN594",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN595",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN597",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN598",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN599",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN600",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN601",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN602",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN603",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN623",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN604",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN605",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN606",
+          "status": "not mine",
+          "how": "Placed at T7; that stage's work, untouched here."
+        },
+        {
+          "id": "LN607",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN608",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN609",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN610",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN611",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN612",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN613",
+          "status": "taken",
+          "how": "Held as round 4 left it: Act 4 has no page and opens on its Rest, which this round's rule leaves alone; test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN614",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN615",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN616",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN617",
+          "status": "not mine",
+          "how": "Placed at T6; that stage's work, untouched here."
+        },
+        {
+          "id": "LN618",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN619",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN620",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN621",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN622",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN624",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        },
+        {
+          "id": "LN625",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN626",
+          "status": "not mine",
+          "how": "Placed at T5; that stage's work, untouched here."
+        },
+        {
+          "id": "LN627",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN628",
+          "status": "not mine",
+          "how": "Placed at T3; that stage's work, untouched here."
+        },
+        {
+          "id": "LN629",
+          "status": "taken",
+          "how": "Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "story.seams (advisory) lists six entries on the pack's seams: seam 1-2 and seam 2-3 with no safe place, and the four first fights of Acts 2 and 3 read as forced. The pack now opens both acts on the zine's page with each first fight a stop to set out for, and tests in core, the pack and the client hold it. The check cannot read that: the harness's content reader gives a pack's seam a safe step only from ContentExtras.safe, and yard/harness/checks/story/run.ts passes none. Both files are the harness's. The bible's three seams pass.",
+          "worst": 1,
+          "ask": [
+            "T2-seams-safe"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold reader has read round 4's new lines. This round wrote no line.",
+        "The players' measures of Acts 2 and 3 were made on maps with one first stop; Acts 2 and 3's maps change on every seed (Act 1's are the same on 300 seeds), so they are measured again when T5 goes round.",
+        "The whole-game loop (pnpm game) was not run as one command. I ran its parts that the change touches: the whole fast tier (517 files, 7,912 tests), the client's suite (21 files, 208), the harness's tests (109 files, 745), the story check's tests (56), tsc on every package that reads core, and the T2 gate.",
+        "Beast and delve open their later acts on one stop too and can turn MapRules.opens on with one line; neither was changed.",
+        "The referee's round 4 findings for later stages (T6, T7, T3, T4) and its readings for the owner stand as it left them.",
+        "Scratch files of this seat (map digests, the seam's text screens, test logs) are in the seat's scratch folder."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Act 1 keeps its one first fight straight after the call; only Acts 2 and 3 open on a fork of their first fights.",
+          "alternative": "Fork the first row in every act, as the reference game's map does.",
+          "evidence": "The finding is a forced fight after a boss, which Act 1 cannot have. The owner liked Act 1's opening as played (LN578). Act 1's maps are identical on 300 seeds, trunk against lane.",
+          "overrule": "Drop the first-act test in stopsThrough (yard/packages/core/src/run/map.ts), one line."
+        },
+        {
+          "kind": "scope",
+          "what": "Mended the pack's map in this round instead of leaving the fork for T4.",
+          "alternative": "File it for T4 again and change only the story document.",
+          "evidence": "The runner sent the round back on this finding. The page between an act's opening and its first fight is the story's own seam (8.2, 8.3), the map is in this lane, and the change broke no test of the game, the client or the harness.",
+          "overrule": "Remove opens from yard/games/only-skating/content/map.ts; the three tests that hold it then fail."
+        },
+        {
+          "kind": "design",
+          "what": "Added an optional rule to core (MapRules.opens: \"fork\"), off by default, rather than changing the pack's spacing alone.",
+          "alternative": "Drop the one-stop first row in the pack, with no core change.",
+          "evidence": "A row's width is one range for the whole map (2 to 4), so a plain first row would hold three or four stops on some seeds and repeat one of the act's two first fights. With the rule, 300 seeds an act hold exactly the act's first fights, none twice, and no map fault. No other game's maps change.",
+          "overrule": "Remove the field and stopsThrough; set the pack's first row by spacing.first instead and accept repeated stops."
+        },
+        {
+          "kind": "scope",
+          "what": "Added one test to the client's looked.test.tsx, the client test file the manifest grants this lane.",
+          "alternative": "Leave the client untested for a page drawn before any stop is taken.",
+          "evidence": "No act showed that state before: every act went straight on to its one first fight. The client draws it: both first fights are buttons, and Scuff stands on no stop.",
+          "overrule": "Delete the test; nothing else depends on it."
+        }
+      ],
+      "tests": [
+        "yard/packages/core/test/run/map-opens-fork.test.ts: holds each of a later act's cold opens as a stop of its first row, none twice, and keeps every promise",
+        "yard/packages/core/test/run/map-opens-fork.test.ts: shows the page as the next act starts: the board, with a way to each first fight, and the fight starts when one is taken",
+        "yard/packages/core/test/run/map-opens-fork.test.ts: holds no more stops than the widest row, and one where the act has one cold open",
+        "yard/games/only-skating/test/map.test.ts: opens Acts 2 and 3 on a fork of the act's first fights, each a stop of row 0 and none twice (story 6.3, 8.2, 8.3)",
+        "yard/games/only-skating/test/pack.test.ts: comes out of each seam on the next act's page, healed, with each of the act's first fights a way on, and fights only once one is taken",
+        "yard/games/only-skating/client/test/looked.test.tsx: draw the page of Acts 2 and 3 as the act starts, with both first fights open and Scuff on no stop yet"
+      ],
+      "asks": [
+        "T2-seams-safe"
+      ],
+      "claims": [
+        "Acts 2 and 3 of the pack now come out of the seam on the zine's page with both first fights as stops; Act 1 is unchanged on every seed tried (300).",
+        "Each new test fails with its fix switched off; both switches were put back.",
+        "pnpm yard check --stage T2 --game only-skating: 16 of 17 pass and every gate passes; story.seams (advisory) fails on the pack by the harness's reading alone.",
+        "The lane's diff is eight paths, all in the gameplay lane's grant; no process, browser or server is left running.",
+        "Late notes: 201 rows, LN257 to LN629, unchanged from start to finish."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "yard/runs/only-skating/results/T2/r5/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN257",
+          "status": "not mine",
+          "how": "T0 has it: starting the game."
+        },
+        {
+          "id": "LN258",
+          "status": "taken",
+          "how": "Held the story to it: a grim dark far future at war, and she skates in every picture."
+        },
+        {
+          "id": "LN259",
+          "status": "taken",
+          "how": "Held: the Levy want her loot and say booty in earnest."
+        },
+        {
+          "id": "LN260",
+          "status": "taken",
+          "how": "Held: the Greedyguts want to eat her; the Cook is Act 2 boss."
+        },
+        {
+          "id": "LN261",
+          "status": "taken",
+          "how": "Held: Lord Alabaster wants her off every ground he counts as his; the hidden park is Act 4."
+        },
+        {
+          "id": "LN262",
+          "status": "taken",
+          "how": "Held: a blessing is given first and collected later; every buyer shown is worse for it."
+        },
+        {
+          "id": "LN263",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN264",
+          "status": "taken",
+          "how": "Held: his line to the letter in gods/let-off, dated, said in play only."
+        },
+        {
+          "id": "LN265",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN266",
+          "status": "taken",
+          "how": "Held: no name, colour, number or mark of the theme setting; checked against the research rows chaos-44, chaos-45, chaos-65."
+        },
+        {
+          "id": "LN267",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN268",
+          "status": "taken",
+          "how": "Held: no notice on any screen; a test holds it."
+        },
+        {
+          "id": "LN269",
+          "status": "taken",
+          "how": "Held: the five tropes he names are each here with a glance of the game own."
+        },
+        {
+          "id": "LN270",
+          "status": "taken",
+          "how": "Held: the collector is Lord Alabaster; no line names the theme one."
+        },
+        {
+          "id": "LN271",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN272",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN273",
+          "status": "taken",
+          "how": "Held: fifteen parties and four gods; a sixteenth offered to T3."
+        },
+        {
+          "id": "LN274",
+          "status": "taken",
+          "how": "Held: every party read as a role and a want under a name of the game own."
+        },
+        {
+          "id": "LN281",
+          "status": "taken",
+          "how": "Held: the Unbending stand on three pictures every run sees, with none of the barred cues."
+        },
+        {
+          "id": "LN282",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN283",
+          "status": "taken",
+          "how": "Held: her own board never breaks, and she drops into the pool once."
+        },
+        {
+          "id": "LN314",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN315",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN316",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN317",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN318",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN319",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN320",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN321",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN322",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN323",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN326",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN324",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN325",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN327",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN329",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN331",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN343",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN344",
+          "status": "not mine",
+          "how": "T4 has it: the rules as built."
+        },
+        {
+          "id": "LN345",
+          "status": "not mine",
+          "how": "T4 has it: the rules as built."
+        },
+        {
+          "id": "LN346",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN347",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN348",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN349",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN350",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN351",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN352",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN353",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN358",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN361",
+          "status": "not mine",
+          "how": "A1 has it."
+        },
+        {
+          "id": "LN369",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN372",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN373",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN391",
+          "status": "not mine",
+          "how": "A3 has it: the pool."
+        },
+        {
+          "id": "LN392",
+          "status": "not mine",
+          "how": "A6 has it: tuning."
+        },
+        {
+          "id": "LN393",
+          "status": "not mine",
+          "how": "A1 has it."
+        },
+        {
+          "id": "LN396",
+          "status": "not mine",
+          "how": "A6 has it: tuning."
+        },
+        {
+          "id": "LN397",
+          "status": "not mine",
+          "how": "F3 has it."
+        },
+        {
+          "id": "LN398",
+          "status": "not mine",
+          "how": "A6 has it: tuning."
+        },
+        {
+          "id": "LN404",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN406",
+          "status": "not mine",
+          "how": "G2 has it."
+        },
+        {
+          "id": "LN407",
+          "status": "not mine",
+          "how": "G1 has it: the pictures."
+        },
+        {
+          "id": "LN410",
+          "status": "not mine",
+          "how": "J2 has it."
+        },
+        {
+          "id": "LN492",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN493",
+          "status": "not mine",
+          "how": "G1 has it: the pictures."
+        },
+        {
+          "id": "LN494",
+          "status": "taken",
+          "how": "Held: read every line aloud; no line of the bible stacks clauses on and or ends on a saying. One pack rule sentence that does is filed for T3."
+        },
+        {
+          "id": "LN505",
+          "status": "taken",
+          "how": "Held with LN494: the story and scene lines read aloud."
+        },
+        {
+          "id": "LN506",
+          "status": "taken",
+          "how": "Held with LN494: no line in the manner of his example."
+        },
+        {
+          "id": "LN495",
+          "status": "not mine",
+          "how": "T4 has it: the rules as built."
+        },
+        {
+          "id": "LN496",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN497",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN498",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN499",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN500",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN507",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN501",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN502",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN503",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN508",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN504",
+          "status": "not mine",
+          "how": "A3 has it: the pool."
+        },
+        {
+          "id": "LN509",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN510",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN511",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN512",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN514",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN513",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN515",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN516",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN517",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN518",
+          "status": "not mine",
+          "how": "T6 has it: the style."
+        },
+        {
+          "id": "LN519",
+          "status": "not mine",
+          "how": "T6 has it: the style."
+        },
+        {
+          "id": "LN520",
+          "status": "not mine",
+          "how": "T6 has it: the style."
+        },
+        {
+          "id": "LN524",
+          "status": "not mine",
+          "how": "T6 has it: the style."
+        },
+        {
+          "id": "LN521",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN522",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN523",
+          "status": "taken",
+          "how": "Held: Velvet says like a seven-twenty, an example of a class."
+        },
+        {
+          "id": "LN525",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN526",
+          "status": "not mine",
+          "how": "T6 has it: the style."
+        },
+        {
+          "id": "LN527",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN528",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN529",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN531",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN530",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN532",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN533",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN534",
+          "status": "taken",
+          "how": "Held: the description says one thing."
+        },
+        {
+          "id": "LN543",
+          "status": "taken",
+          "how": "Held: the old hook is in no file of the game but the readers saved answers."
+        },
+        {
+          "id": "LN535",
+          "status": "taken",
+          "how": "Held: hook in game.json is his sentence to the letter, with no full stop."
+        },
+        {
+          "id": "LN536",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN537",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN538",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN539",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN540",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN541",
+          "status": "not mine",
+          "how": "T1 has it: research."
+        },
+        {
+          "id": "LN542",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN544",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN545",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN546",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN547",
+          "status": "taken",
+          "how": "Checked the round 5 build: Acts 2 and 3 open on a fork of first fights in the pack; tests run and pass. The check cannot read it (ask T2-seams-safe)."
+        },
+        {
+          "id": "LN548",
+          "status": "taken",
+          "how": "Checked: every fight in the bible opens on words; placing them in the pack stays with T4."
+        },
+        {
+          "id": "LN549",
+          "status": "taken",
+          "how": "Checked: tips in the bible point by reach, with coin where none is in reach."
+        },
+        {
+          "id": "LN550",
+          "status": "taken",
+          "how": "Checked: the header comment and the quoted line in synthesis 7.2 are mended; the pack renames stay with T4."
+        },
+        {
+          "id": "LN551",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN552",
+          "status": "taken",
+          "how": "Checked: two hard fights and the Lantern Men are offered to T3 with their lines, not placed; listed under L23 and LN273."
+        },
+        {
+          "id": "LN553",
+          "status": "taken",
+          "how": "Checked: the three glances moved in parties (knights broad, Wrights soot grey, Huntsman with a string of wheels)."
+        },
+        {
+          "id": "LN554",
+          "status": "taken",
+          "how": "Checked: bowl and ledge are off the voice page list."
+        },
+        {
+          "id": "LN555",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN556",
+          "status": "taken",
+          "how": "Carried: the lines for the cold read are listed again for T7, with two more."
+        },
+        {
+          "id": "LN557",
+          "status": "taken",
+          "how": "Checked: onlySkatingForks still carries the title; one line in the report, T5 has it."
+        },
+        {
+          "id": "LN558",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN581",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN559",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN560",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN582",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN561",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN583",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN562",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN584",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN563",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN564",
+          "status": "taken",
+          "how": "Held: the blessings stay, theme and all; the mechanic is handed to T3."
+        },
+        {
+          "id": "LN565",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN585",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN586",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN566",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN587",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN567",
+          "status": "taken",
+          "how": "Held on the story side: nobody says a blessing is a good idea; only a deck in order reaches the secret ending."
+        },
+        {
+          "id": "LN568",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN569",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN570",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN571",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN572",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN588",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN573",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN589",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN574",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN590",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN575",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN591",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN576",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN577",
+          "status": "taken",
+          "how": "Held: no offer names a price, the offer is hands out of the dark, a blessing changes her body. How far it changes her is a reading for the owner."
+        },
+        {
+          "id": "LN578",
+          "status": "taken",
+          "how": "Held: checked each of the eleven mends in the bible and read the story through as a player meets it; two small wobbles filed for T7."
+        },
+        {
+          "id": "LN592",
+          "status": "taken",
+          "how": "Held with LN578."
+        },
+        {
+          "id": "LN579",
+          "status": "taken",
+          "how": "Held: Velvet curse stands and ends the story."
+        },
+        {
+          "id": "LN580",
+          "status": "taken",
+          "how": "Held: built first as given, dated; Velvet does tricks and never lands in the secret ending."
+        },
+        {
+          "id": "LN593",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN596",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN594",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN595",
+          "status": "not mine",
+          "how": "A direction to the session, placed at no stage."
+        },
+        {
+          "id": "LN597",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN598",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN599",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN600",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN601",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN602",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN603",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN623",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN604",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN605",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN606",
+          "status": "not mine",
+          "how": "T7 has it: the slice and its screen."
+        },
+        {
+          "id": "LN607",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN608",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN609",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN610",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN611",
+          "status": "taken",
+          "how": "Held: the feats by act under his names in 6.5 and in the bible strings and fact."
+        },
+        {
+          "id": "LN612",
+          "status": "taken",
+          "how": "Held: two an act, eight a run, the last two at the pump room, with a dated comment."
+        },
+        {
+          "id": "LN613",
+          "status": "taken",
+          "how": "Held: a rest then the park the collector hides, Velvet its boss. Two readings listed for the owner."
+        },
+        {
+          "id": "LN614",
+          "status": "taken",
+          "how": "Held: she falls in a turn; the last two blessings are offered at the pump room."
+        },
+        {
+          "id": "LN615",
+          "status": "taken",
+          "how": "Held on the story side: one feat a debt, a double two; the screen says the count. Rules are T3."
+        },
+        {
+          "id": "LN616",
+          "status": "taken",
+          "how": "Held on the story side: the Last Park favours every kind; 6.9 proposes the rest to T3."
+        },
+        {
+          "id": "LN617",
+          "status": "taken",
+          "how": "Held on the story side: a kind, its god and its spot share one sign; drawing is T6."
+        },
+        {
+          "id": "LN618",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN619",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN620",
+          "status": "taken",
+          "how": "Held: at 1 health after the first beating; hit again, the Receiver, the true last boss. What it is and why she fights is a reading for the owner."
+        },
+        {
+          "id": "LN621",
+          "status": "taken",
+          "how": "Held: the condition as he gave it. The Bailiffs in the park on every run is a reading filed for T3."
+        },
+        {
+          "id": "LN622",
+          "status": "taken",
+          "how": "Held: the talk, the kiss, the naval coat, the drop ship and the knights, in place of the last hit."
+        },
+        {
+          "id": "LN624",
+          "status": "taken",
+          "how": "Held: four gods of the game own, one a kind; every run reads each name beside its kind sign in the intro."
+        },
+        {
+          "id": "LN625",
+          "status": "taken",
+          "how": "Held on the story side: taking a blessing is told as a trap, and all eight is the road to the secret ending."
+        },
+        {
+          "id": "LN626",
+          "status": "not mine",
+          "how": "T5 has it: the probes and measures."
+        },
+        {
+          "id": "LN627",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN628",
+          "status": "not mine",
+          "how": "T3 has it: the mechanic."
+        },
+        {
+          "id": "LN629",
+          "status": "taken",
+          "how": "Held: both are women in every line and note of the bible and the voice page. The art table still draws a child: filed for T6."
+        }
+      ],
+      "found": [
+        {
+          "what": "Which park does the collector hide? The story reads it as a new park past the Deep End, under a dust sheet, so the three acts stand as you played them. The cost: she has already skated the Deep End when Act 4 opens, so the last act is about Velvet and no longer about the pool the run began on. The other reading is that the hidden park is the Deep End itself, so the pool is the last fight and Velvet is fought where she fell.",
+          "worst": 2,
+          "of": "owner"
+        },
+        {
+          "what": "Does every run that beats Act 3 go on to Act 4? You said 'There is a secret ending: an Act 4. You normally can get to Act 4.' The story takes that as written: every winning run fights Velvet and the thing in her, and only the ending is secret. The other reading makes Act 4 itself the secret, with the Deep End skated as the plain ending.",
+          "worst": 2,
+          "of": "owner"
+        },
+        {
+          "what": "How far should a blessing change her body, and should it stay? The story gives four small changes, one a god (a cut that never closes, a grey crust, eyes that catch the light, fingers a joint too long), never gory, and none grows with a second blessing. They stay while she holds the blessing, so in the secret ending Scuff herself ends changed in all four ways and shows Velvet her own body as the argument: 'Look what eight of them did to me.' You spoke of 'the usual horrible mutations' as what other people get, and asked for more sinister. Say if she should look plainly worse at eight blessings than at two, or if the changes should go when a debt is let go.",
+          "worst": 2,
+          "of": "owner"
+        },
+        {
+          "what": "The story gives each act a god of its own: the god of slaughter speaks every offer in the city, the god of excess on the front, the god of rot in the dome, the god of schemes at the last rest, whichever god's blessing is held out. It also makes Velvet's curse the schemer's and Wheels's lost legs the god of excess's. None of that is in your words. The other way is for each blessing to be offered in its own god's voice.",
+          "worst": 1,
+          "of": "owner"
+        },
+        {
+          "what": "In the plain ending, after the thing in Velvet is beaten, she lands at last and her years come back, so she ends an old woman. Your words give no plain ending. The story chose a price so the secret ending stays the better gift. The other way frees her at no cost.",
+          "worst": 1,
+          "of": "owner"
+        },
+        {
+          "what": "Why does Velvet fight you, and what comes out of her? You gave the fight and 'a demon comes out'. The story makes the last park a trap: the gods promised to let Velvet come down if she brought them Scuff, who would take her place, and she says so ('I'm sorry, love'). The thing in her is her own shadow stood up, a collector the story names the Receiver, drawn like a great Bailiff. On the secret run the kiss comes in the same fight she sold Scuff in. The other ways: she fights unwillingly or as a test, and the thing in her is a daemon of one god.",
+          "worst": 1,
+          "of": "owner"
+        },
+        {
+          "what": "LN629: yard/games/only-skating/art/tables.ts still draws Scuff as 'a small, thin girl of about fourteen', 'teenage girl' or 'small girl' on 22 lines, and Velvet as 'a tall, thin, elegant man'. client/standins.tsx has 'a small girl' in a comment and client/views.tsx 'Velvet sitting on his rail'. The style those prompts drew is no longer painted (LN527), but game.json still names the table.",
+          "worst": 2,
+          "of": "tuning",
+          "stage": "T6"
+        },
+        {
+          "what": "Five things for the cold read's eye, none faulted at T2. (1) a2-home, Wheels: 'That'll be Velvet. She keeps to the duckboards.' At the pool she says Velvet has not touched the ground since she asked, so she knew and this line covers for it; it reads as Wheels keeping the gods' trick from Scuff, and a cold reader may read it as a slip. (2) a1-home in yard/games/only-skating/bible/story.ts: the first picture's note has Velvet sitting on the rail with her board across her knees, and the fourth line's note has her wheels a finger's width above the iron; whoever draws it needs her on the board. (3) a2-mid, Velvet: 'I sell to everybody in your way, Scuff. You'll come round.' is the nearest any line comes to carrying a fact for the plan. (4) a4-open, Velvet: 'He bought from me. They've come for it.' says 'it' before anything is named. (5) a4-free, Scuff: 'Look what eight of them did to me.': 'them' are blessings, and the game has four gods.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T7"
+        },
+        {
+          "what": "Three things the story leaves in the rules' hands. An act's god speaks its offers, but the story means blessings of every kind to be on offer in every act: tying an act's offers to its god's kind would silence three of the four answers in that act. The 8x4 is itself what lets the last two debts go, so 'owes for none' becomes true on that landing, and Skate with her must be reachable after it while Velvet still stands at 1 health. And one rule sentence of the pack still stacks clauses on 'and' (yard/games/only-skating/mechanics/line/counts.ts: 'Land a 720 and it's four times, and the gods let one go.'), against LN494; it goes when spin's step is rewritten.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T3"
+        },
+        {
+          "what": "A reading of LN621 that is the rules' to settle: the story stands Bailiffs along the Last Park's rails on every run, 'on Velvet's account', whatever Scuff owes, so a line always has a foe to land on that is not Velvet. The owner's words read as Bailiffs who come for her own debts.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T3"
+        },
+        {
+          "what": "Until Act 4 is built, a won run ends on Act 3's closing, One Session, and the bible's two endings and last page are never played. Ask T7-act3-ending still names scenes round 4 removed. When Act 4 is built: the seam into it heals her fully on Regular (the bible's seams, heal regular 1), so the pump room's rest heals nothing there, and the Rest's live choices are fixing the board and the gods' offer.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T4"
+        },
+        {
+          "what": "Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T5"
+        }
+      ],
+      "open": [
+        {
+          "what": "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.test.ts plays both seams), and the check cannot read it: yard/harness/checks/story/run.ts hands the pack's reading no safe step. The bible's three seams pass. The list changes when the harness answers the ask.",
+          "worst": 1,
+          "ask": [
+            "T2-seams-safe"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold reader has read round 4's new lines: I have read the plan, so my reading aloud is a writer's. The cold read is T7's and F6's.",
+        "I ran the stage's gate, the story, map and pack tests, core's new map test and the client's looked test. I did not run the whole-game loop or the fast tier: that is the integrator's.",
+        "I did not switch the round's fix off to watch its tests fail: I change no code. I read each test against the fix instead, and each asserts the forked row.",
+        "The story document's asks table (synthesis section 12) does not list ask T2-names-strings, which round 4's fixer filed; run/asks.jsonl holds it, open, to the harness.",
+        "onlySkatingForks in yard/games/only-skating/players/forks.ts still carries the title; it is placed at T5.",
+        "Act 4 is not playable until core holds a fourth act (ask T2-fourth-act, to the harness) and T4 builds it.",
+        "The two hard fights and the sixteenth party are offered to T3 again, not placed; the opening stash is still told at the pack's count.",
+        "I did not read the five drafts or the three judges again; they are round 4's and unchanged."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "I raised no finding for a fixer this round, so the shape runs no fixer and no second reader.",
+          "alternative": "Send the two small story wobbles (Wheels covering for Velvet at Act 2's home, and the picture notes of Act 1's home) to a fixer now.",
+          "evidence": "No owner row is contradicted and every gate passes. Both wobbles were already in round 3's story, which the owner played and said he liked; a fixer here would rewrite liked lines with no cold reader. T7 puts the lines on a screen and runs the cold read.",
+          "overrule": "Mark the T7 finding as the gate's and run the round's fixer on it."
+        },
+        {
+          "kind": "runner",
+          "what": "story.seams is left open as waiting on ask T2-seams-safe, not as the lane's own defect.",
+          "alternative": "Hold it as the lane's own and go round again.",
+          "evidence": "The pack opens Acts 2 and 3 on the page (content/map.ts, core stopsThrough; test/pack.test.ts and test/map.test.ts pass). yard/harness/checks/story/run.ts passes no safe step to the pack's reading, so no change in the lane can move the list.",
+          "overrule": "Close or decline the ask in run/asks.jsonl, and the item is the lane's again."
+        },
+        {
+          "kind": "design",
+          "what": "Round 4's findings for later stages and its readings for the owner are listed again in this result, each checked again.",
+          "alternative": "List only what is new this round.",
+          "evidence": "yard/harness/run/referee.ts carries only the last refereed round's lists, and journals earlier rounds as superseded; round 4's were never filed as late notes or asked at a stop.",
+          "overrule": "Drop the repeated items from found."
+        },
+        {
+          "kind": "owner-seat",
+          "what": "Why Velvet fights, and what the thing in her is, is put to the owner as a sixth reading.",
+          "alternative": "Leave it among the story's own decisions (synthesis section 15) and ask nothing.",
+          "evidence": "LN613 and LN620 give the fight and 'a demon comes out' and no motive. The trap changes how the secret ending's kiss reads, and it is cheaper to overrule before T3, T4 and T6 build Act 4.",
+          "overrule": "Drop the owner item; the story stands as written."
+        },
+        {
+          "kind": "owner-seat",
+          "what": "'You normally can get to Act 4' is raised as a reading, and the story's reading is not held as a contradiction.",
+          "alternative": "Call it settled by the row's rule and say nothing.",
+          "evidence": "The row's rule and LN612 ('your last blessings come in Act Four') support the story; 'There is a secret ending: an Act 4' and the reference game's secret act support the other reading.",
+          "overrule": "Drop the owner item, or gate the 3 to 4 seam on a fact of the run and make One Session the plain ending."
+        },
+        {
+          "kind": "design",
+          "what": "Four older kept rows that give way in Act 4 are called defensible and not put to the owner: a boss fight after a boss, a Rest that costs no fight, no map page, no pool.",
+          "alternative": "Hold each as contradicted, or ask each at the stop.",
+          "evidence": "LN613, LN614 and LN620 are his newer words and ask for exactly this shape; WORDS rule 8 removes a page with one way on.",
+          "overrule": "Give Act 4 a page of two stops, a fight to give up for its Rest, or a rest between Velvet and the Receiver."
+        },
+        {
+          "kind": "design",
+          "what": "The god's name the Carver stands beside a skateboard maker that trades as Carver, with no question to the owner.",
+          "alternative": "Put it to the owner at the next stop.",
+          "evidence": "It is a common word and skaters carve a bowl; nothing of the company's is taken; the research's lists do not hold it; the owner has said a real name in a game's words is to be decided and not asked.",
+          "overrule": "One string in gods in yard/games/only-skating/bible/story.ts."
+        },
+        {
+          "kind": "design",
+          "what": "The Bailiffs standing in the Last Park on every run is filed for T3, not for the owner.",
+          "alternative": "Ask the owner at the next stop.",
+          "evidence": "It is a rule of the fight, the synthesis already hands it to T3, and LN621 can be met either way.",
+          "overrule": "Put it on the stop page as a seventh question."
+        }
+      ],
+      "tests": [
+        "yard/games/only-skating/test/story.test.ts, test/map.test.ts, test/pack.test.ts and yard/packages/core/test/run/map-opens-fork.test.ts: 130 pass (run by me, no test written)",
+        "yard/games/only-skating/client/test/looked.test.tsx: 21 pass",
+        "pnpm yard check --stage T2 --game only-skating: 16 of 17 pass, every gate passes; story.seams (advisory) lists six entries on the pack's reading"
+      ],
+      "asks": [
+        "T2-seams-safe"
+      ],
+      "claims": [
+        "No owner row the brief names is contradicted by the synthesis or the bible.",
+        "Round 4's nine gate findings are all mended in the lane's tree.",
+        "In the pack, Acts 2 and 3 open on the page with both first fights as stops; Act 1 is unchanged.",
+        "The bible's lines of the intro and the call are word for word as round 3 had them."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN257",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T0; that stage's work, untouched here.)",
+        "referee: not mine (T0 has it: starting the game.)"
+      ]
+    },
+    {
+      "id": "LN258",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held the story to it: a grim dark far future at war, and she skates in every picture.)"
+      ]
+    },
+    {
+      "id": "LN259",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: the Levy want her loot and say booty in earnest.)"
+      ]
+    },
+    {
+      "id": "LN260",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: the Greedyguts want to eat her; the Cook is Act 2 boss.)"
+      ]
+    },
+    {
+      "id": "LN261",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: Lord Alabaster wants her off every ground he counts as his; the hidden park is Act 4.)"
+      ]
+    },
+    {
+      "id": "LN262",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: a blessing is given first and collected later; every buyer shown is worse for it.)"
+      ]
+    },
+    {
+      "id": "LN263",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN264",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: his line to the letter in gods/let-off, dated, said in play only.)"
+      ]
+    },
+    {
+      "id": "LN265",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN266",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: no name, colour, number or mark of the theme setting; checked against the research rows chaos-44, chaos-45, chaos-65.)"
+      ]
+    },
+    {
+      "id": "LN267",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN268",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: no notice on any screen; a test holds it.)"
+      ]
+    },
+    {
+      "id": "LN269",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: the five tropes he names are each here with a glance of the game own.)"
+      ]
+    },
+    {
+      "id": "LN270",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: the collector is Lord Alabaster; no line names the theme one.)"
+      ]
+    },
+    {
+      "id": "LN271",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN272",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN273",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: fifteen parties and four gods; a sixteenth offered to T3.)"
+      ]
+    },
+    {
+      "id": "LN274",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held unchanged: no party, name, want or look word changed this round, and research.names-list still passes.)",
+        "referee: taken (Held: every party read as a role and a want under a name of the game own.)"
+      ]
+    },
+    {
+      "id": "LN281",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: taken (Held: the Unbending stand on three pictures every run sees, with none of the barred cues.)"
+      ]
+    },
+    {
+      "id": "LN282",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN283",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at A4; that stage's work, untouched here.)",
+        "referee: taken (Held: her own board never breaks, and she drops into the pool once.)"
+      ]
+    },
+    {
+      "id": "LN314",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN315",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN316",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN317",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN318",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN319",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN320",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN321",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN322",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN323",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN326",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN324",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN325",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN327",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN329",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN331",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN343",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN344",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T4; that stage's work, untouched here.)",
+        "referee: not mine (T4 has it: the rules as built.)"
+      ]
+    },
+    {
+      "id": "LN345",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T4; that stage's work, untouched here.)",
+        "referee: not mine (T4 has it: the rules as built.)"
+      ]
+    },
+    {
+      "id": "LN346",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN347",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN348",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN349",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN350",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN351",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN352",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN353",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN358",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; this round added no name to the bible, so nothing was searched.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN361",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A1; a stop's marks are carried as before, on the new first-row stops too.)",
+        "referee: not mine (A1 has it.)"
+      ]
+    },
+    {
+      "id": "LN369",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN372",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN373",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN391",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A3; that stage's work, untouched here.)",
+        "referee: not mine (A3 has it: the pool.)"
+      ]
+    },
+    {
+      "id": "LN392",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A6; that stage's work, untouched here.)",
+        "referee: not mine (A6 has it: tuning.)"
+      ]
+    },
+    {
+      "id": "LN393",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A1; that stage's work, untouched here.)",
+        "referee: not mine (A1 has it.)"
+      ]
+    },
+    {
+      "id": "LN396",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A6; that stage's work, untouched here.)",
+        "referee: not mine (A6 has it: tuning.)"
+      ]
+    },
+    {
+      "id": "LN397",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at F3; that stage's work, untouched here.)",
+        "referee: not mine (F3 has it.)"
+      ]
+    },
+    {
+      "id": "LN398",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A6; that stage's work, untouched here.)",
+        "referee: not mine (A6 has it: tuning.)"
+      ]
+    },
+    {
+      "id": "LN404",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN406",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at G2; that stage's work, untouched here.)",
+        "referee: not mine (G2 has it.)"
+      ]
+    },
+    {
+      "id": "LN407",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at G1; that stage's work, untouched here.)",
+        "referee: not mine (G1 has it: the pictures.)"
+      ]
+    },
+    {
+      "id": "LN410",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at J2; that stage's work, untouched here.)",
+        "referee: not mine (J2 has it.)"
+      ]
+    },
+    {
+      "id": "LN492",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A direction to the session, placed at no stage.)",
+        "referee: not mine (A direction to the session, placed at no stage.)"
+      ]
+    },
+    {
+      "id": "LN493",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at G1; that stage's work, untouched here.)",
+        "referee: not mine (G1 has it: the pictures.)"
+      ]
+    },
+    {
+      "id": "LN494",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: read every line aloud; no line of the bible stacks clauses on and or ends on a saying. One pack rule sentence that does is filed for T3.)"
+      ]
+    },
+    {
+      "id": "LN505",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held with LN494: the story and scene lines read aloud.)"
+      ]
+    },
+    {
+      "id": "LN506",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held with LN494: no line in the manner of his example.)"
+      ]
+    },
+    {
+      "id": "LN495",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T4; that stage's work, untouched here.)",
+        "referee: not mine (T4 has it: the rules as built.)"
+      ]
+    },
+    {
+      "id": "LN496",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN497",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN498",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN499",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN500",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN507",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN501",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN502",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN503",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN508",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN504",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at A3; that stage's work, untouched here.)",
+        "referee: not mine (A3 has it: the pool.)"
+      ]
+    },
+    {
+      "id": "LN509",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN510",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN511",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN512",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN514",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN513",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN515",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN516",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A direction to the session, placed at no stage.)",
+        "referee: not mine (A direction to the session, placed at no stage.)"
+      ]
+    },
+    {
+      "id": "LN517",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A direction to the session, placed at no stage.)",
+        "referee: not mine (A direction to the session, placed at no stage.)"
+      ]
+    },
+    {
+      "id": "LN518",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: not mine (T6 has it: the style.)"
+      ]
+    },
+    {
+      "id": "LN519",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: not mine (T6 has it: the style.)"
+      ]
+    },
+    {
+      "id": "LN520",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: not mine (T6 has it: the style.)"
+      ]
+    },
+    {
+      "id": "LN524",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: not mine (T6 has it: the style.)"
+      ]
+    },
+    {
+      "id": "LN521",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN522",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN523",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: taken (Held: Velvet says like a seven-twenty, an example of a class.)"
+      ]
+    },
+    {
+      "id": "LN525",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN526",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: not mine (T6 has it: the style.)"
+      ]
+    },
+    {
+      "id": "LN527",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN528",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN529",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN531",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN530",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN532",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN533",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN534",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the description says one thing.)"
+      ]
+    },
+    {
+      "id": "LN543",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the old hook is in no file of the game but the readers saved answers.)"
+      ]
+    },
+    {
+      "id": "LN535",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: the description in game.json is unchanged, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: hook in game.json is his sentence to the letter, with no full stop.)"
+      ]
+    },
+    {
+      "id": "LN536",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN537",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN538",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN539",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN540",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN541",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T1; that stage's work, untouched here.)",
+        "referee: not mine (T1 has it: research.)"
+      ]
+    },
+    {
+      "id": "LN542",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN544",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN545",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN546",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN547",
+      "status": "taken",
+      "by": [
+        "revise: taken (Built: the pack opens Acts 2 and 3 on a fork of the act's first fights (content/map.ts opens, core MapRules.opens), with tests in core, the pack and the client; synthesis 6.3, 12 and 16 changed with it.)",
+        "referee: taken (Checked the round 5 build: Acts 2 and 3 open on a fork of first fights in the pack; tests run and pass. The check cannot read it (ask T2-seams-safe).)"
+      ]
+    },
+    {
+      "id": "LN548",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T4: each fight's way in and optional trick in the pack. Not built here.)",
+        "referee: taken (Checked: every fight in the bible opens on words; placing them in the pack stays with T4.)"
+      ]
+    },
+    {
+      "id": "LN549",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T4: the tip by reach. Not built here.)",
+        "referee: taken (Checked: tips in the bible point by reach, with coin where none is in reach.)"
+      ]
+    },
+    {
+      "id": "LN550",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T4. Its two faults in the story's files were already mended in round 4; the pack's old foe key is T4's rename.)",
+        "referee: taken (Checked: the header comment and the quoted line in synthesis 7.2 are mended; the pack renames stay with T4.)"
+      ]
+    },
+    {
+      "id": "LN551",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN552",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: taken (Checked: two hard fights and the Lantern Men are offered to T3 with their lines, not placed; listed under L23 and LN273.)"
+      ]
+    },
+    {
+      "id": "LN553",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: taken (Checked: the three glances moved in parties (knights broad, Wrights soot grey, Huntsman with a string of wheels).)"
+      ]
+    },
+    {
+      "id": "LN554",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: taken (Checked: bowl and ledge are off the voice page list.)"
+      ]
+    },
+    {
+      "id": "LN555",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; the two assertions it names in client/test/looked.test.tsx are unchanged.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN556",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: taken (Carried: the lines for the cold read are listed again for T7, with two more.)"
+      ]
+    },
+    {
+      "id": "LN557",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: taken (Checked: onlySkatingForks still carries the title; one line in the report, T5 has it.)"
+      ]
+    },
+    {
+      "id": "LN558",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN581",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN559",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN560",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN582",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN561",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN583",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN562",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN584",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN563",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN564",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the blessings stay, theme and all; the mechanic is handed to T3.)"
+      ]
+    },
+    {
+      "id": "LN565",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN585",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN586",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN566",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN587",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN567",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held on the story side: nobody says a blessing is a good idea; only a deck in order reaches the secret ending.)"
+      ]
+    },
+    {
+      "id": "LN568",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN569",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN570",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A direction to the session, placed at no stage.)",
+        "referee: not mine (A direction to the session, placed at no stage.)"
+      ]
+    },
+    {
+      "id": "LN571",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN572",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN588",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN573",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN589",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN574",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN590",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN575",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN591",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN576",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN577",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: no offer names a price, the offer is hands out of the dark, a blessing changes her body. How far it changes her is a reading for the owner.)"
+      ]
+    },
+    {
+      "id": "LN578",
+      "status": "taken",
+      "by": [
+        "revise: taken (The pack now plays the seams as the story writes them (8.2, 8.3): the page between an act's opening and its first fight. No line changed, and Act 1's opening stands as played.)",
+        "referee: taken (Held: checked each of the eleven mends in the bible and read the story through as a player meets it; two small wobbles filed for T7.)"
+      ]
+    },
+    {
+      "id": "LN592",
+      "status": "taken",
+      "by": [
+        "revise: taken (The pack now plays the seams as the story writes them (8.2, 8.3): the page between an act's opening and its first fight. No line changed.)",
+        "referee: taken (Held with LN578.)"
+      ]
+    },
+    {
+      "id": "LN579",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: Velvet curse stands and ends the story.)"
+      ]
+    },
+    {
+      "id": "LN580",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: built first as given, dated; Velvet does tricks and never lands in the secret ending.)"
+      ]
+    },
+    {
+      "id": "LN593",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN596",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN594",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN595",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A direction to the session, placed at no stage.)",
+        "referee: not mine (A direction to the session, placed at no stage.)"
+      ]
+    },
+    {
+      "id": "LN597",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN598",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN599",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN600",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN601",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN602",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN603",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN623",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN604",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN605",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN606",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T7; that stage's work, untouched here.)",
+        "referee: not mine (T7 has it: the slice and its screen.)"
+      ]
+    },
+    {
+      "id": "LN607",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN608",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN609",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN610",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN611",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the feats by act under his names in 6.5 and in the bible strings and fact.)"
+      ]
+    },
+    {
+      "id": "LN612",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: two an act, eight a run, the last two at the pump room, with a dated comment.)"
+      ]
+    },
+    {
+      "id": "LN613",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: Act 4 has no page and opens on its Rest, which this round's rule leaves alone; test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: a rest then the park the collector hides, Velvet its boss. Two readings listed for the owner.)"
+      ]
+    },
+    {
+      "id": "LN614",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: she falls in a turn; the last two blessings are offered at the pump room.)"
+      ]
+    },
+    {
+      "id": "LN615",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: taken (Held on the story side: one feat a debt, a double two; the screen says the count. Rules are T3.)"
+      ]
+    },
+    {
+      "id": "LN616",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: taken (Held on the story side: the Last Park favours every kind; 6.9 proposes the rest to T3.)"
+      ]
+    },
+    {
+      "id": "LN617",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T6; that stage's work, untouched here.)",
+        "referee: taken (Held on the story side: a kind, its god and its spot share one sign; drawing is T6.)"
+      ]
+    },
+    {
+      "id": "LN618",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN619",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN620",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: at 1 health after the first beating; hit again, the Receiver, the true last boss. What it is and why she fights is a reading for the owner.)"
+      ]
+    },
+    {
+      "id": "LN621",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the condition as he gave it. The Bailiffs in the park on every run is a reading filed for T3.)"
+      ]
+    },
+    {
+      "id": "LN622",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: the talk, the kiss, the naval coat, the drop ship and the knights, in place of the last hit.)"
+      ]
+    },
+    {
+      "id": "LN624",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: four gods of the game own, one a kind; every run reads each name beside its kind sign in the intro.)"
+      ]
+    },
+    {
+      "id": "LN625",
+      "status": "taken",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: taken (Held on the story side: taking a blessing is told as a trap, and all eight is the road to the secret ending.)"
+      ]
+    },
+    {
+      "id": "LN626",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T5; that stage's work, untouched here.)",
+        "referee: not mine (T5 has it: the probes and measures.)"
+      ]
+    },
+    {
+      "id": "LN627",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN628",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Placed at T3; that stage's work, untouched here.)",
+        "referee: not mine (T3 has it: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN629",
+      "status": "taken",
+      "by": [
+        "revise: taken (Held as round 4 left it: this round changed no line, name, scene or string, and test/story.test.ts and the gate still pass.)",
+        "referee: taken (Held: both are women in every line and note of the bible and the voice page. The art table still draws a child: filed for T6.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.test.ts plays both seams), and the check cannot read it: yard/harness/checks/story/run.ts hands the pack's reading no safe step. The bible's three seams pass. The list changes when the harness answers the ask.",
+      "worst": 1,
+      "ask": [
+        "T2-seams-safe"
+      ],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "yard/packages/core/test/run/map-opens-fork.test.ts: holds each of a later act's cold opens as a stop of its first row, none twice, and keeps every promise",
+    "yard/packages/core/test/run/map-opens-fork.test.ts: shows the page as the next act starts: the board, with a way to each first fight, and the fight starts when one is taken",
+    "yard/packages/core/test/run/map-opens-fork.test.ts: holds no more stops than the widest row, and one where the act has one cold open",
+    "yard/games/only-skating/test/map.test.ts: opens Acts 2 and 3 on a fork of the act's first fights, each a stop of row 0 and none twice (story 6.3, 8.2, 8.3)",
+    "yard/games/only-skating/test/pack.test.ts: comes out of each seam on the next act's page, healed, with each of the act's first fights a way on, and fights only once one is taken",
+    "yard/games/only-skating/client/test/looked.test.tsx: draw the page of Acts 2 and 3 as the act starts, with both first fights open and Scuff on no stop yet",
+    "yard/games/only-skating/test/story.test.ts, test/map.test.ts, test/pack.test.ts and yard/packages/core/test/run/map-opens-fork.test.ts: 130 pass (run by me, no test written)",
+    "yard/games/only-skating/client/test/looked.test.tsx: 21 pass",
+    "pnpm yard check --stage T2 --game only-skating: 16 of 17 pass, every gate passes; story.seams (advisory) lists six entries on the pack's reading"
+  ],
+  "left": [
+    "No cold reader has read round 4's new lines. This round wrote no line.",
+    "The players' measures of Acts 2 and 3 were made on maps with one first stop; Acts 2 and 3's maps change on every seed (Act 1's are the same on 300 seeds), so they are measured again when T5 goes round.",
+    "The whole-game loop (pnpm game) was not run as one command. I ran its parts that the change touches: the whole fast tier (517 files, 7,912 tests), the client's suite (21 files, 208), the harness's tests (109 files, 745), the story check's tests (56), tsc on every package that reads core, and the T2 gate.",
+    "Beast and delve open their later acts on one stop too and can turn MapRules.opens on with one line; neither was changed.",
+    "The referee's round 4 findings for later stages (T6, T7, T3, T4) and its readings for the owner stand as it left them.",
+    "Scratch files of this seat (map digests, the seam's text screens, test logs) are in the seat's scratch folder.",
+    "No cold reader has read round 4's new lines: I have read the plan, so my reading aloud is a writer's. The cold read is T7's and F6's.",
+    "I ran the stage's gate, the story, map and pack tests, core's new map test and the client's looked test. I did not run the whole-game loop or the fast tier: that is the integrator's.",
+    "I did not switch the round's fix off to watch its tests fail: I change no code. I read each test against the fix instead, and each asserts the forked row.",
+    "The story document's asks table (synthesis section 12) does not list ask T2-names-strings, which round 4's fixer filed; run/asks.jsonl holds it, open, to the harness.",
+    "onlySkatingForks in yard/games/only-skating/players/forks.ts still carries the title; it is placed at T5.",
+    "Act 4 is not playable until core holds a fourth act (ask T2-fourth-act, to the harness) and T4 builds it.",
+    "The two hard fights and the sixteenth party are offered to T3 again, not placed; the opening stash is still told at the pack's count.",
+    "I did not read the five drafts or the three judges again; they are round 4's and unchanged."
+  ],
+  "claims": [
+    "Acts 2 and 3 of the pack now come out of the seam on the zine's page with both first fights as stops; Act 1 is unchanged on every seed tried (300).",
+    "Each new test fails with its fix switched off; both switches were put back.",
+    "pnpm yard check --stage T2 --game only-skating: 16 of 17 pass and every gate passes; story.seams (advisory) fails on the pack by the harness's reading alone.",
+    "The lane's diff is eight paths, all in the gameplay lane's grant; no process, browser or server is left running.",
+    "Late notes: 201 rows, LN257 to LN629, unchanged from start to finish.",
+    "No owner row the brief names is contradicted by the synthesis or the bible.",
+    "Round 4's nine gate findings are all mended in the lane's tree.",
+    "In the pack, Acts 2 and 3 open on the page with both first fights as stops; Act 1 is unchanged.",
+    "The bible's lines of the intro and the call are word for word as round 3 had them."
+  ],
+  "asks": [
+    "T2-seams-safe",
+    "T2-seams-safe"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "Act 1 keeps its one first fight straight after the call; only Acts 2 and 3 open on a fork of their first fights.",
+      "alternative": "Fork the first row in every act, as the reference game's map does.",
+      "evidence": "The finding is a forced fight after a boss, which Act 1 cannot have. The owner liked Act 1's opening as played (LN578). Act 1's maps are identical on 300 seeds, trunk against lane.",
+      "overrule": "Drop the first-act test in stopsThrough (yard/packages/core/src/run/map.ts), one line."
+    },
+    {
+      "kind": "scope",
+      "what": "Mended the pack's map in this round instead of leaving the fork for T4.",
+      "alternative": "File it for T4 again and change only the story document.",
+      "evidence": "The runner sent the round back on this finding. The page between an act's opening and its first fight is the story's own seam (8.2, 8.3), the map is in this lane, and the change broke no test of the game, the client or the harness.",
+      "overrule": "Remove opens from yard/games/only-skating/content/map.ts; the three tests that hold it then fail."
+    },
+    {
+      "kind": "design",
+      "what": "Added an optional rule to core (MapRules.opens: \"fork\"), off by default, rather than changing the pack's spacing alone.",
+      "alternative": "Drop the one-stop first row in the pack, with no core change.",
+      "evidence": "A row's width is one range for the whole map (2 to 4), so a plain first row would hold three or four stops on some seeds and repeat one of the act's two first fights. With the rule, 300 seeds an act hold exactly the act's first fights, none twice, and no map fault. No other game's maps change.",
+      "overrule": "Remove the field and stopsThrough; set the pack's first row by spacing.first instead and accept repeated stops."
+    },
+    {
+      "kind": "scope",
+      "what": "Added one test to the client's looked.test.tsx, the client test file the manifest grants this lane.",
+      "alternative": "Leave the client untested for a page drawn before any stop is taken.",
+      "evidence": "No act showed that state before: every act went straight on to its one first fight. The client draws it: both first fights are buttons, and Scuff stands on no stop.",
+      "overrule": "Delete the test; nothing else depends on it."
+    },
+    {
+      "kind": "design",
+      "what": "I raised no finding for a fixer this round, so the shape runs no fixer and no second reader.",
+      "alternative": "Send the two small story wobbles (Wheels covering for Velvet at Act 2's home, and the picture notes of Act 1's home) to a fixer now.",
+      "evidence": "No owner row is contradicted and every gate passes. Both wobbles were already in round 3's story, which the owner played and said he liked; a fixer here would rewrite liked lines with no cold reader. T7 puts the lines on a screen and runs the cold read.",
+      "overrule": "Mark the T7 finding as the gate's and run the round's fixer on it."
+    },
+    {
+      "kind": "runner",
+      "what": "story.seams is left open as waiting on ask T2-seams-safe, not as the lane's own defect.",
+      "alternative": "Hold it as the lane's own and go round again.",
+      "evidence": "The pack opens Acts 2 and 3 on the page (content/map.ts, core stopsThrough; test/pack.test.ts and test/map.test.ts pass). yard/harness/checks/story/run.ts passes no safe step to the pack's reading, so no change in the lane can move the list.",
+      "overrule": "Close or decline the ask in run/asks.jsonl, and the item is the lane's again."
+    },
+    {
+      "kind": "design",
+      "what": "Round 4's findings for later stages and its readings for the owner are listed again in this result, each checked again.",
+      "alternative": "List only what is new this round.",
+      "evidence": "yard/harness/run/referee.ts carries only the last refereed round's lists, and journals earlier rounds as superseded; round 4's were never filed as late notes or asked at a stop.",
+      "overrule": "Drop the repeated items from found."
+    },
+    {
+      "kind": "owner-seat",
+      "what": "Why Velvet fights, and what the thing in her is, is put to the owner as a sixth reading.",
+      "alternative": "Leave it among the story's own decisions (synthesis section 15) and ask nothing.",
+      "evidence": "LN613 and LN620 give the fight and 'a demon comes out' and no motive. The trap changes how the secret ending's kiss reads, and it is cheaper to overrule before T3, T4 and T6 build Act 4.",
+      "overrule": "Drop the owner item; the story stands as written."
+    },
+    {
+      "kind": "owner-seat",
+      "what": "'You normally can get to Act 4' is raised as a reading, and the story's reading is not held as a contradiction.",
+      "alternative": "Call it settled by the row's rule and say nothing.",
+      "evidence": "The row's rule and LN612 ('your last blessings come in Act Four') support the story; 'There is a secret ending: an Act 4' and the reference game's secret act support the other reading.",
+      "overrule": "Drop the owner item, or gate the 3 to 4 seam on a fact of the run and make One Session the plain ending."
+    },
+    {
+      "kind": "design",
+      "what": "Four older kept rows that give way in Act 4 are called defensible and not put to the owner: a boss fight after a boss, a Rest that costs no fight, no map page, no pool.",
+      "alternative": "Hold each as contradicted, or ask each at the stop.",
+      "evidence": "LN613, LN614 and LN620 are his newer words and ask for exactly this shape; WORDS rule 8 removes a page with one way on.",
+      "overrule": "Give Act 4 a page of two stops, a fight to give up for its Rest, or a rest between Velvet and the Receiver."
+    },
+    {
+      "kind": "design",
+      "what": "The god's name the Carver stands beside a skateboard maker that trades as Carver, with no question to the owner.",
+      "alternative": "Put it to the owner at the next stop.",
+      "evidence": "It is a common word and skaters carve a bowl; nothing of the company's is taken; the research's lists do not hold it; the owner has said a real name in a game's words is to be decided and not asked.",
+      "overrule": "One string in gods in yard/games/only-skating/bible/story.ts."
+    },
+    {
+      "kind": "design",
+      "what": "The Bailiffs standing in the Last Park on every run is filed for T3, not for the owner.",
+      "alternative": "Ask the owner at the next stop.",
+      "evidence": "It is a rule of the fight, the synthesis already hands it to T3, and LN621 can be met either way.",
+      "overrule": "Put it on the stop page as a seventh question."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "gateTaken": true,
+  "stopped": []
+}

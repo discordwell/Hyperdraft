@@ -104,6 +104,7 @@ function cloneFence(stock: FenceStock): FenceStock {
   return {
     ...stock,
     cards: stock.cards.map((c) => ({ ...c })),
+    ...(stock.secondShelf === undefined ? {} : { secondShelf: stock.secondShelf.map((c) => ({ ...c })) }),
     relics: stock.relics.map((r) => ({ ...r })),
   };
 }

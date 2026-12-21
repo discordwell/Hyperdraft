@@ -28,5 +28,11 @@
     "why": "Round 2's stage end failed on the harness's own stuck-chunk test, whose plant ended by itself on a loaded machine; the test is mended in the trunk. No test of the page failed in any reading.",
     "at": "2026-12-13T23:56:53.621Z",
     "trunk": "022e54a7ccd37d550fa447e59275562bbaad4a2e"
+  },
+  {
+    "round": 5,
+    "why": "Two of the look's tests (vigil.test.tsx, T6 r5's fixer) read renders under art-runs/yard-only-skating/style/vigil, which only the graphics lane checks out, so pnpm game failed at the merged head of every other lane on a file not found; they now run only where that folder is on disk (trunk commit after 75ba15268). The third failure, intake's bind test, timed out under load and passed alone.",
+    "at": "2026-12-20T12:51:59.428Z",
+    "trunk": "c5578a844364c62021833693765fce8132c7c4ff"
   }
 ]

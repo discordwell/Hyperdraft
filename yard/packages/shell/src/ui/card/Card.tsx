@@ -7,8 +7,8 @@
 //
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -18,13 +18,20 @@ import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useTip } from "../Tip.tsx";
+import type { Hover, TipWords } from "../Tip.tsx";
+import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
+import { InWord, TermWord, wordOnPage } from "../Words.tsx";
+import { EXPLANATION, ExplainContext } from "../explain.ts";
+import { cardPage } from "../../wiki/pages.ts";
+import { useTerms } from "../../wiki/terms.ts";
+import { setCardFace } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
-import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
+import type { Marked } from "./rarity.tsx";
+import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import type { NameStep } from "./name.ts";
-import { nameBox, nameSteps, syllables } from "./name.ts";
+import { nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -63,6 +70,12 @@ export type CardProps = {
   /** The press that picks it up or drags it (ui/drag.ts). */
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly onClick?: (() => void) | undefined;
+  /**
+   * Whether it is a card offered or chosen (a reward, a ware, a card to change or take out): marked `data-pick`, where
+   * the kit's GRAMMAR.md rule 7 is checked. Absent: a card in a control or with a click of its own, out of the hand and
+   * not dragged.
+   */
+  readonly pick?: boolean | undefined;
 };
 
 /**
@@ -88,9 +101,32 @@ export function framePath(w: number, h: number, s: number, r: number): string {
 }
 
 function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  // A game's term: drawn as every sentence's are (ui/Words.tsx), marked alone where the face is too small to point at.
+  const term = useTerms()?.byId.get(props.keyword.term ?? "");
+  if (term !== undefined) return <TermWord text={props.text} term={term} way={props.tips ? "tip" : "mark"} />;
+  return <LegacyKeyword {...props} />;
+}
+
+/**
+ * A keyword of a game that gives no terms (`GameWords.keywords`): as it has always been drawn, but that inside a card or
+ * a control it takes no press, as a term does (ui/Words.tsx `wordOnPage`): a finger's tap and hold and a right click are
+ * the card's or the control's (the kit's GRAMMAR.md rule 6; LN528). Regression (the kit's shell-things census,
+ * 2026-12-20): on the stub a tap on "Block" in a hand card opened Block's words and took the tap from the card. Inside a
+ * held explanation it goes on in, as a term does (`InWord`); it has no wiki page.
+ */
+function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  const at = useContext(ExplainContext);
   const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
+  if (at !== null)
+    return at.held ? (
+      <InWord text={props.text} words={{ title: props.keyword.name, line: props.keyword.meaning }} page={null} depth={at.depth} keyword={props.keyword.name} />
+    ) : (
+      <span className="kw" data-keyword={props.keyword.name}>
+        {props.text}
+      </span>
+    );
   return (
-    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? tip : {})}>
+    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? wordOnPage(tip) : {})}>
       {props.text}
     </span>
   );
@@ -171,8 +207,10 @@ export function RulesText(props: { readonly text: string; readonly size: number;
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
-  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
-  const out: ReactNode[] = glyphGroups(textParts(props.text, store.game.words.keywords)).map((p, i) =>
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break). A game's terms mark
+  // its words where it gives them (ui/Words.tsx), else its keywords.
+  const terms = useTerms();
+  const out: ReactNode[] = glyphGroups(textParts(props.text, terms ?? store.game.words.keywords)).map((p, i) =>
     p.t === "group" ? (
       <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
         {p.parts.map((q, j) => part(q, `${i}.${j}`))}
@@ -322,6 +360,109 @@ const GLYPH_LEAST = 16;
 /** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
 export const NARROW_UNDER = 136;
 
+/** A card's sentence as a popout says it: each glyph by its name. */
+const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
+
+/** The rarity a face's hold says, under its sentence: the corner's own words (rarity.tsx). */
+function RaritySaid(props: { readonly m: Marked }) {
+  const w = RARITY_WORDS[props.m];
+  return (
+    <div data-rarity-said={props.m} style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+      {w.title}. {w.line}
+    </div>
+  );
+}
+
+/**
+ * The card as a thing (the kit's GRAMMAR.md): its explanation is its name and its words and, held, its upgrades (rule 7;
+ * ui/Tip.tsx `CardSection`), and its page is its card page (wiki/pages.ts `cardPage`). Resting the mouse on it shows
+ * that, a right click holds it, and a finger's hold (a tap, for a card that does nothing else) opens it held. A card
+ * inside an anchor with words of its own (a game's hand card in its play control, an offered card in its take control)
+ * leaves all of that to the anchor, whose held explanation draws the card's part: one explanation a card. A card drawn
+ * inside an explanation (an upgrade's face) is no thing there: its words go on in, and nothing else answers.
+ * `rarity`: on a phone, the shell's rarity corner takes no press (rarity.tsx), so the card's own explanation says it.
+ * Regression (shell-mend verify, round 1): on a phone a card's rarity could be read nowhere: its corner had lost its
+ * words, and no hold said it.
+ */
+function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
+  const store = useStore();
+  const inside = useContext(ExplainContext) !== null;
+  const id = useRef(0);
+  if (id.current === 0) id.current = tipStore.id();
+  // A press that opened the words is no tap: its click goes nowhere (as Tip.tsx `useTip`'s).
+  const took = useRef(false);
+  const by = useRef("");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => () => tipStore.gone(id.current), []);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    // Its face, for the explanation of the anchor round it and for its page (ui/card/faces.ts).
+    setCardFace(el, inside ? null : f);
+    const pick = props.pick ?? (!inside && props.zone !== "hand" && props.onPointerDown === undefined && (props.onClick !== undefined || el.parentElement?.closest(ACTING) != null));
+    if (pick) el.setAttribute("data-pick", "");
+    else el.removeAttribute("data-pick");
+  });
+  const words = (): TipWords => ({ title: `${f.title}${f.upgraded ? "+" : ""}`, line: saidText(f.text, store.game.glyphs), ...(rarity === null ? {} : { extra: { key: `rarity:${rarity}`, node: <RaritySaid m={rarity} /> } }) });
+  if (inside || props.faceDown === true) return { ref, on: null };
+  const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
+  const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
+  const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
+  const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  return {
+    ref,
+    on: {
+      onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "mouse" && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+      },
+      onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "mouse") tipStore.unhover(id.current);
+      },
+      onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== "mouse") return tipStore.touchMove(at(e));
+        // The innermost thing under the mouse only: a word or a corner inside the card hears the move first.
+        const el = e.currentTarget;
+        if (!outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
+      },
+      onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        by.current = e.pointerType;
+        if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
+          took.current = false;
+          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+        }
+        props.onPointerDown?.(e);
+      },
+      onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== "mouse") tipStore.touchUp(at(e));
+      },
+      onPointerCancel: (e: PointerEvent<HTMLDivElement>) => tipStore.touchCancel(at(e)),
+      onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        if (took.current) {
+          took.current = false;
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        // A mouse's click on a card that does nothing else (a face shown apart) opens its page (rule 6), where the build
+        // holds one; on a part of it with words of its own, that part's.
+        if (by.current !== "mouse" || acts(el) || outer(el) || (e.target as Element).closest("[data-tip], [data-card]") !== el) return;
+        if (tipStore.wiki(cardPage(f))) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      onContextMenu: (e: MouseEvent<HTMLDivElement>) => {
+        // Inside an anchor with words of its own, the anchor holds its explanation, the card's part in it.
+        if (outer(e.currentTarget)) return;
+        const el = e.currentTarget;
+        holdOnRightClick(e, () => ({ id: id.current, words: words(), el, from: el, page: cardPage(f) }));
+      },
+    },
+  };
+}
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
@@ -339,8 +480,8 @@ export function Card(props: CardProps) {
   const sizes = phone ? PHONE_TEXT_SIZES : TEXT_SIZES;
   const startPx = f.text.length > 90 ? 11 : narrow ? 12 : 13;
   const start: Fit = { name: 0, text: phone ? Math.max(0, sizes.indexOf(Math.max(startPx, PHONE.rules))) : TEXT_SIZES.indexOf(startPx), art: 0, names: "under" };
-  const steps = nameSteps(narrow, f.title.trim().includes(" "));
-  const names = phone ? steps.filter((n) => n.px >= PHONE.text) : steps;
+  const words = f.title.trim().includes(" ");
+  const names = phone ? phoneNameSteps(narrow, words, PHONE.text) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const labels = useSnap().shell.settings.labels;
@@ -355,6 +496,7 @@ export function Card(props: CardProps) {
   // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
   const kindLine = store.game.words.kinds?.[f.kind];
   const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
+  const thing = useCardThing(f, props, phone && slots?.rarity === undefined ? marked(f.rarity) : null);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
@@ -381,7 +523,8 @@ export function Card(props: CardProps) {
   const artH = windowHeight(artW, h, pad, now.art);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
+  // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost =
@@ -398,6 +541,9 @@ export function Card(props: CardProps) {
         {f.cost}
       </span>
     );
+  // The title on a row of its own under the cost (name.ts `phoneNameSteps`): the whole width, clear of the rarity mark
+  // above it. With no cost the title has the row to itself already.
+  const ownRow = nameStep.own === true && cost !== null;
   return (
     <div
       className="card"
@@ -409,7 +555,16 @@ export function Card(props: CardProps) {
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
-      onPointerDown={props.onPointerDown}
+      ref={thing.ref}
+      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
+      onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
+      onPointerEnter={thing.on?.onPointerEnter}
+      onPointerLeave={thing.on?.onPointerLeave}
+      onPointerMove={thing.on?.onPointerMove}
+      onPointerUp={thing.on?.onPointerUp}
+      onPointerCancel={thing.on?.onPointerCancel}
+      onClickCapture={thing.on?.onClickCapture}
+      onContextMenu={thing.on?.onContextMenu}
       onClick={props.onClick}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
@@ -419,9 +574,9 @@ export function Card(props: CardProps) {
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, ...(ownRow ? { flexWrap: "wrap", rowGap: 2 } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
           {cost}
-          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
+          <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
               <TitleWords title={f.title} step={nameStep} />
             </span>

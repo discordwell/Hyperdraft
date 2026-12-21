@@ -1,10 +1,11 @@
-// The zine's page (content/map.ts `MAP`; story synthesis 6.1 to 6.3; mechanic synthesis 10), made by the core on dev
+// The zine's page (content/map.ts `MAP`; story synthesis 6.1 to 6.3; mechanic synthesis 8), made by the core on dev
 // seeds for each act as `content.map-made` reads it at the gate: no fault of its own, every stop on a way to the boss, a
 // real choice on every route, and every kind on the maps of most runs. Then the page as the story writes it: the rows,
 // the spacing, the hard fights, the pieces each kind deals and the follow-ups, the scenes by row; and the two breaks
 // the gate's checks catch, a page with a fault (`content.map-made`) and one whose hard fights never stand beside a
 // plain one (`content.board-ways`). Maps only, on the harness's scaffold with this page and the story's fights, so the
-// test reads this unit's data alone: whole runs are pack.test.ts's.
+// test reads this unit's data alone: whole runs are pack.test.ts's. Act 4's Last Park has no page (LN613) and stands on
+// none here.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
@@ -23,7 +24,7 @@ import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STO
 
 /** The three acts on a page: the story's fights as cases (their rooms are the pack's), each act's first fights and boss. */
 function onPage(rules: MapRules): Game {
-  const cases: CaseDef[] = FIGHT_KEYS.map((k) => caseDefOf(k, []));
+  const cases: CaseDef[] = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act !== 4).map((k) => caseDefOf(k, []));
   const acts = ([1, 2, 3] as const).map((a) => ({ ...scaffold.content.acts[0], act: a, coldOpens: firstsOf(a), boss: { variants: [], fallback: fight(`a${a}-boss`) } }));
   return { ...scaffold, content: { ...scaffold.content, cases: indexById(cases), people: indexById(PEOPLE), acts: [acts[0]!, acts[1]!, acts[2]!], map: rules } };
 }
@@ -109,16 +110,33 @@ describe("the page as the story writes it (6.3)", () => {
     }
   });
 
-  it("starts every road on the act's first fight, one stop dealt from the act's two or three, the run's own first", () => {
-    for (const [n, a, map] of MAPS) {
+  it("starts every road of Act 1 on one stop, the run's own first fight, dealt from the act's three", () => {
+    for (const [n, a, map] of MAPS.filter(([, x]) => x === 1)) {
       const first = rowOf(map, 0);
       expect(first.map((s) => s.kind), `seed ${n} act ${a}`).toEqual(["first"]);
       expect(firstsOf(a), `seed ${n} act ${a}`).toContain(first[0]!.case);
     }
     expect(firstsOf(1).length).toBe(3);
-    expect([firstsOf(2).length, firstsOf(3).length]).toEqual([2, 2]);
     const run = initialRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
     expect(rowOf(makeMap(game, run, 1), 0)[0]!.case).toBe(run.coldOpen);
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, B5.14-seams): row 0 was one stop in every act, and core goes straight on
+  // from a page with one way on, so Acts 2 and 3 started their first fight with no page after the boss. The same holds
+  // on a whole run in pack.test.ts.
+  it("opens Acts 2 and 3 on a fork of the act's first fights, each a stop of row 0 and none twice (story 6.3, 8.2, 8.3)", () => {
+    expect(MAP.opens).toBe("fork");
+    // The bible's seams put the page, its safe place, between each of these acts' opening and its first fight.
+    for (const seam of story.seams.filter((x) => x.to === 2 || x.to === 3)) {
+      const kinds = seam.steps.map((x) => x.kind);
+      expect(kinds.slice(kinds.indexOf("opening")), `seam ${seam.from}-${seam.to}`).toEqual(["opening", "safe", "case"]);
+    }
+    expect([firstsOf(2).length, firstsOf(3).length]).toEqual([2, 2]);
+    for (const [n, a, map] of MAPS.filter(([, x]) => x !== 1)) {
+      const first = rowOf(map, 0);
+      expect(first.map((s) => s.kind), `seed ${n} act ${a}`).toEqual(["first", "first"]);
+      expect(first.map((s) => s.case).sort(), `seed ${n} act ${a}`).toEqual([...firstsOf(a)].sort());
+    }
   });
 
   it("puts a row of Rests before the boss, every one reached", () => {
@@ -280,7 +298,9 @@ describe("the scenes by row (story 7)", () => {
     expect(MAP.scenes).toBe(SCENES);
   });
 
-  it("say the story's words in order, two to a picture, each by its speaker; a zine note as narration", () => {
+  // T2 round 2 (LN494): the midpoints' zine notes went, since their pictures show the same thing; a way in that the
+  // picture carries has no words, and the scene's first words are then its first line.
+  it("say the story's words in order, two to a picture, each by its speaker; a way in with no words says nothing", () => {
     const said = (id: string) => SCENES.find((s) => s.id === id)!.panels.flatMap((slot) => {
       const says = slot[0].says;
       return says === null ? [] : "who" in says ? [says] : [...says];
@@ -288,13 +308,17 @@ describe("the scenes by row (story 7)", () => {
     const home = story.scenes.find((s) => s.key === "a1-home")!;
     expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
     const mid = story.scenes.find((s) => s.key === "a2-mid")!;
-    expect(said("a2-mid")[0]).toEqual({ who: { by: "augie" }, says: mid.opening!.text, narrated: true });
+    expect(mid.opening!.text).toBe("");
+    expect(said("a2-mid")[0]).toEqual({ who: { by: "augie" }, says: mid.lines![0]!.text });
+    expect(said("a2-mid").map((l) => l.says)).not.toContain("");
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
   });
 
   it("name every person who speaks in them, by the story's cast", () => {
     const names = PEOPLE.map((p) => p.name);
-    for (const n of ["Velvet", "Wheels", "the dark gods", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
+    // The dark gods speak in none of these scenes since T2 round 2: they make their offer at the stash and at a Rest, in
+    // the bible's strings, and speak once more in the ending.
+    for (const n of ["Velvet", "Wheels", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
   });
 });
 

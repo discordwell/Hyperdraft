@@ -16,8 +16,8 @@ export const SCALES = {
   cairn: "course:Cairns standing on the course",
   /** Raise the Fold (round 5): the drystone walls standing on the course. */
   wall: "course:drystone walls standing on the course",
-  /** Temper (round 5): the worked edges laid this Work (standing.ts `isWorked`). */
-  worked: "course:worked edges laid this Work",
+  /** Temper (round 5; A4 r2, LN456): the edges laid this Work that it counts (standing.ts `counted`). */
+  edges: "course:edges laid this Work",
   /** Burst the Vein: the ore dug this fight, the seam's and the loose (`hitPer` with the count `oreDug`). */
   oreDug: "course:ore dug this fight",
   /** Topple: the health of the drystone walls to its left, which it throws down (LN57: the measure's stand-in missed it). */
@@ -25,8 +25,8 @@ export const SCALES = {
   /** Light the Room and Struck Lode: their own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
   turns: "turns",
   // A3 r1 (the contract seat, 2026-12-12): the pool's counts (types.ts `Count`), each a word a family's `scales` names.
-  /** Light the Room, Lamp in the Eyes, Bright as Day: the lights set this fight, on the course and beside it (S10). */
-  light: "course:lights set this fight",
+  /** Light the Room, Lamp in the Eyes, Bright as Day: the lights lit, on the course and beside it (S10; A4 r2, LN444: the one count of light). */
+  light: "course:lights lit",
   /** Burst the Vein (LN167 R5): the ore dug this fight beyond the seam's own. */
   oreBeyond: "course:ore dug beyond the seam's own this fight",
   /** Deep Echo, Echo Stone: the times the dark has heard you this fight. */
@@ -55,7 +55,7 @@ export function courseScales(game: Game, card: CardDef): readonly ScaleWord[] {
   const out: ScaleWord[] = [];
   for (const op of data.ops) {
     if (op.op === "hitStanding" || op.op === "foldMend") out.push(SCALES[op.count]);
-    else if (op.op === "edgeTier") out.push(SCALES.worked);
+    else if (op.op === "edgeTier") out.push(SCALES.edges);
     else if (op.op === "hitPer" && op.count !== "own") out.push(SCALES[op.count]);
     else if (op.op === "topple") out.push(SCALES.toppled);
     // A3 r1: a pool op's counts are its family's to name (ops/index.ts).

@@ -578,13 +578,13 @@ describe("P-dread: the measuring player fires the Dread", () => {
     return out;
   }
 
-  // Two Rat Swarms of one nerve, the second Creeped Out: the reader and the multiplier go where the stack is. (On a
+  // Two of the Same Thing (Side by Side), of one nerve, the second Creeped Out: the reader and the multiplier go where the stack is. (On a
   // small thing the stack it would double already runs it in, so the leaf rightly prices a fresh big thing over it.)
-  it("Boo! at the Rat Swarm Creeped Out 5, not at its twin with none", () => {
+  it("Boo! at the Same Thing Creeped Out 5, not at its twin with none", () => {
     expect(plays(position("pair", ["boo"], [0, 5]))).toEqual(["boo@2"]);
   }, 60_000);
 
-  it("Night Terrors on the Rat Swarm Creeped Out 3, not on its twin with none", () => {
+  it("Night Terrors on the Same Thing Creeped Out 3, not on its twin with none", () => {
     expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
   }, 60_000);
 

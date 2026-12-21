@@ -5,7 +5,7 @@
 // (`screen.harder-way`). Without them the gate's map check fails every run page. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/ahead.test.tsx
 // (T7 round 10, the pages unit, 2026-12-15: the template's lead-board test, read on the plan.)
-// On each of the three acts (the unit run, G2, 2026-12-17): the same rule on the fixture's Acts 2 and 3 (fixtures.ts),
+// On each of the three acts (the unit run, G2, 2026-12-17): the same rule on Acts 2 and 3 (acts.ts `atAct`),
 // the sheet's place and "n of 3" read from the game the run is on, Act 3's last stop the front gate with its page, and a
 // mark at the gate for each hard room the run walked past, as many as the bar counts (story 6.1, 6.2).
 
@@ -25,7 +25,7 @@ import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { behindCount } from "../behind.ts";
-import { atAct, fixtureRun, gameAt, gameOf } from "../fixtures.ts";
+import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
 import { GATE_ACT, bossOf, gateNumber, layerOf, mapGlyphs, planOf, queueOf, titleLines } from "../grid.tsx";
 import { PastPlan } from "../history.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
@@ -34,7 +34,7 @@ const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("
 
 /**
  * The first board of a run that offers two ways on or more (and meets `also`), played by the greedy player at full health
- * from `from` (a new run of the pack's, by default), against the game the state is on (fixtures.ts `gameOf`): by the
+ * from `from` (a new run of the pack's, by default), against the game the state is on (acts.ts `gameOf`): by the
  * first of the player's seeds whose run comes to one before it ends. A3 (2026-12-18): on the pool's cards and trophies
  * the first seed's walk of Act 3 passed its Hard rooms only where one way went on, and ran on to the run's end.
  */
@@ -141,8 +141,8 @@ const glyphOf = (markup: string, id: string): string | null => {
   return at < 0 ? null : (/data-glyph="([^"]*)"/.exec(markup.slice(at))?.[1] ?? null);
 };
 
-describe("the plan on each of the three acts (the fixture)", () => {
-  const start = fixtureRun({ seed: 70_001, difficulty: "regular", variant: null });
+describe("the plan on each of the three acts", () => {
+  const start = packRun({ seed: 70_001, difficulty: "regular", variant: null });
   const boards = [boardWithWays(start), boardWithWays(atAct(start, 2)), boardWithWays(atAct(start, 3, 2))] as const;
 
   it("draws every stop and path ahead on every act, each stop as its own kind with its kind's word, and each harder way's pay", () => {
@@ -164,7 +164,7 @@ describe("the plan on each of the three acts (the fixture)", () => {
   });
 
   // Regression (the unit run, G2, 2026-12-17): the sheet named its place from a list of its own and counted the pack's
-  // acts, so the fixture's Act 2 read "SHEET 2 OF 1".
+  // acts, so Act 2 read "SHEET 2 OF 1".
   it("titles each act's sheet with its place and its sheet of the run's three, by the art key of its plan", () => {
     for (const board of boards) {
       const act = board.run.act;

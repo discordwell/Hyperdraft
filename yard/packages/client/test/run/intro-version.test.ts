@@ -4,6 +4,8 @@
 // as seen only once the last one shows.
 
 import { createHash } from "node:crypto";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { INTRO_VERSION, noir, noirStory } from "@yard/content-noir";
 import { PROLOGUE_PANELS, Store } from "../../src/shared/app/store.ts";
@@ -11,7 +13,9 @@ import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { PROLOGUE_MS, panelMs } from "../../src/run/hub/Prologue.tsx";
+import { PROLOGUE_MS, Prologue, panelMs } from "../../src/run/hub/Prologue.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { RUN_TARGETS } from "../../src/shared/hooks/words.ts";
 
 /** A page over `storage`, as a reload makes it: the profile comes from the slot. */
 function page(storage: KeyValueStore): Store {
@@ -152,6 +156,43 @@ describe("the intro by version", () => {
     expect(store.getSnapshot().prologue).toBeNull();
     expect(store.getSnapshot().caseName).not.toBeNull();
     expect(store.getSnapshot().screen).toBe("encounter");
+  });
+});
+
+// The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. He skipped the
+// panels, the only place the hook was told, on every run. Black is the beat every run shows: the click or Esc that
+// leaves the freeze lands on it. The place is pinned here; the words are the pack's (noirStory.opening).
+describe("every run's opening tells the hook", () => {
+  /** The prologue as the page draws it now. */
+  const drawn = (store: Store): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: store.getSnapshot().prologue! })));
+  const said = (markup: string): string[] => [...markup.matchAll(/data-words="story">([^<]*)</g)].map((m) => m[1]!.replace(/&#x27;/g, "'"));
+
+  it("says one line on black beside Augie's face, on a profile's first run and on every run after", () => {
+    const storage = memoryStore();
+    for (const run of [1, 2]) {
+      const store = page(storage);
+      store.newRun("regular", { seed: run });
+      expect(store.getSnapshot().profile.introSeen, `run ${run}`).toBe(run === 1 ? 0 : INTRO_VERSION);
+      store.advancePrologue(true);
+      expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
+      const black = drawn(store);
+      expect(said(black), `run ${run}`).toEqual([noirStory.opening.line]);
+      expect(black).toContain('data-region="hook"');
+      expect(black).toContain('data-speech="bust/augie"');
+      expect(clickThrough(store).at(-1)).toBe("act");
+    }
+  });
+
+  it("tells it in one sentence, within the opening's word budget", () => {
+    const line = noirStory.opening.line;
+    expect(line.match(/[.!?](\s|$)/g)).toHaveLength(1);
+    expect(line.split(/\s+/).length).toBeLessThanOrEqual(RUN_TARGETS.prologue);
+  });
+
+  it("says how long ago, who took Dot and why, how old she was, and that Augie signed", () => {
+    const line = noirStory.opening.line;
+    expect(noirStory.opening.by).toBe("bust/augie");
+    for (const fact of [/\bten years\b/i, /\bRagman\b/, /\bDot\b/, /\bdebt\b/, /\bnine\b/, /\bwitness\b/]) expect(line).toMatch(fact);
   });
 });
 

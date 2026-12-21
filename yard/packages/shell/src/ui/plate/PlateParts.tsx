@@ -15,6 +15,7 @@ import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { termNamed, termPage, useTerms } from "../../wiki/terms.ts";
 
 /** The fields a plate's numbers show, as the game's `FactsTable.truth` names them. */
 export const valueField = {
@@ -98,11 +99,14 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
 /** A chip's look: its glyph and what follows it, in the chip's ink, a dashed edge for a chip not yet true. */
 /**
  * On a phone a chip is tapped for its words: its box is a tap's size, the chip drawn in its middle, and it takes no more
- * of its row's height than its ink (the room above and below is given back), so a status row stands as on desk.
+ * of its row's height than its ink (the room above and below is given back), so a status row stands as on desk. The
+ * room given back lies over what stands next to it, so the box is drawn over it (positioned): regression (shell-mend,
+ * 2026-12-20; the bench's `screen.phone-press-size`): a plate's second row of statuses had its top 2 px under the
+ * health bar (positioned, so drawn over the chips' room), each chip 44x42 to a finger.
  */
 export function chipRoom(drawnHigh: number, labels: boolean): CSSProperties {
   const y = labels ? 0 : Math.max(0, (PHONE.tap - drawnHigh) / 2);
-  return { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
+  return { position: "relative", minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
 }
 
 export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; readonly label: string }) {
@@ -138,13 +142,22 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
 /** One status chip under its owner: its glyph and its count, its words a tooltip. */
 export function StatusChip(props: { readonly figure: FigureId; readonly chip: StatusChipModel; readonly u: number }) {
   const c = props.chip;
-  const title = useGlyphTitle(c.glyph);
-  const tip = useTip({ title, line: c.tip });
+  const glyphTitle = useGlyphTitle(c.glyph);
+  const title = c.title ?? glyphTitle;
+  // A status the game's terms name (the YARD kit's design 2.2) is a thing whose page is the term's: a mouse's click opens
+  // it in the game's wiki (the owner, 2026-12-19: "if I click on the keyword it opens up the wiki page"), but where the
+  // chip stands in a control (a plate that takes an aim), whose click is its own; its held explanation has a way there
+  // (ui/Tip.tsx `useTip`, `clickGoesToPage`; the kit's GRAMMAR.md rules 4 and 6).
+  const terms = useTerms();
+  const term = termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null;
+  const page = term === null ? null : termPage(term.id);
+  const tip = useTip({ title, line: c.tip }, page === null ? {} : { page });
+  const toPage = page === null ? {} : { "data-term-of": term!.id };
   // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
+    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, ...toPage, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
       {count !== null && <span>{count}</span>}
     </ChipFace>
   );

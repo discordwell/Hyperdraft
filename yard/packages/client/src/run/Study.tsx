@@ -15,6 +15,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
@@ -47,11 +48,11 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
 }
 
 /** A card Study can upgrade: its upgraded face with the changes marked, pressed to upgrade it. */
-function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number }) {
+function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
   const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "" });
   return (
     <ActionButton actionKey={props.actionKey} className="study-card" tip={tip}>
-      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} />
+      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} textFloor={props.textFloor} />
     </ActionButton>
   );
 }
@@ -66,6 +67,9 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const obs = props.look ?? snap.shown;
   const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
   const grid = useRef<HTMLDivElement>(null);
+  const faceK = faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide);
+  // On a phone a face's rules are never under PHONE.rules (run-phone.ts).
+  const floor = props.frame.form === "phone" ? phoneTextFloor(faceK) : undefined;
   useLayoutEffect(() => {
     const g = grid.current;
     if (g === null) return;
@@ -108,19 +112,19 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {slots.map(({ uid, up }) => {
               const now = deck.get(uid);
               if (now === undefined) return null;
               if (up !== null)
                 return (
                   <div key={uid} className="study-slot" data-card-uid={uid}>
-                    <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} />
+                    <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} textFloor={floor} />
                   </div>
                 );
               return (
                 <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
-                  <ScaledCard face={now} act={act} tips={false} />
+                  <ScaledCard face={now} act={act} tips={false} textFloor={floor} />
                   <span className="plus-stamp">
                     <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: "" }} />
                   </span>

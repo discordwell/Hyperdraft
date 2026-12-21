@@ -2,16 +2,17 @@
 // B5.23-balance-read; harness/stop/balance.ts). His recorded runs of the game, each replayed through its engine: how far
 // each got and where it ended, what he took most and never, the one line of play that did most of his damage and its
 // share, how much of each fight's foes' moves were hidden when he ended his turn and whether he lifted one, the
-// reference player on the same starts, and what departs from the targets. A reading, never a gate; the next stop page
-// draws the same parts under "Your play". It opens on a first screen of at most a dozen short lines, which the session
-// gives him, and prints the rest under a rule below it (harness unit HR-C: he reads by eye and wants few words).
+// strongest test player on the same starts, named, with how the others did there (BRIEF 5.78), and what departs from
+// the targets. A reading, never a gate; the next stop page draws the same parts under "Your play". It opens on a first
+// screen of at most a dozen short lines, which the session gives him, and prints the rest under a rule below it
+// (harness unit HR-C: he reads by eye and wants few words).
 //
 //   pnpm yard balance --game ID [--from DIR]... [--since ISO] [--no-reference] [--ids] [--json]
 //
 // --from DIR       also read this folder (repeatable); by default the play server's folder, playtests/runlogs and the
 //                  folders `yard owner-runs` reads
 // --since ISO      only the runs started at or after this time
-// --no-reference   do not play the reference player from each run's start
+// --no-reference   do not play the test players from each run's start
 // --ids            the maintainer's text too: each run's id and build, the targets by id and the folders read. Without
 //                  it the text is the owner's own, said to him as printed (the yard skill's row "He says he played").
 // --json           the reading as data

@@ -13,6 +13,7 @@
 
 import type { Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
+import { swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -153,6 +154,17 @@ export class DragStore {
 /** The page's one drag. */
 export const drags = new DragStore();
 
+/** The drags under way, each its own way to be taken away (`cancelDrags`). */
+const live = new Set<() => void>();
+
+/**
+ * Takes every drag under way away, as a lost pointer does: a card lifted springs back and nothing is dropped. A layer
+ * opened over the page mid-drag calls it (the in-game wiki, wiki/Panel.tsx), so no drop lands on the page under it.
+ */
+export function cancelDrags(): void {
+  for (const c of [...live]) c();
+}
+
 /** What a drop did: the view took it (it sent an action or changed its local state), or nothing took it. */
 export type DropResult = "taken" | "none";
 
@@ -221,6 +233,7 @@ export function startDrag(opts: {
     });
   };
   const stop = () => {
+    live.delete(lost);
     window.removeEventListener("pointermove", move, { capture: true });
     window.removeEventListener("pointerup", up, { capture: true });
     window.removeEventListener("pointercancel", cancel, { capture: true });
@@ -240,6 +253,10 @@ export function startDrag(opts: {
     if (dragging) measure();
     store.set(null);
     if (!dragging || s === null) return;
+    // A press that lifted the card is a drag, not a tap: the browser's click after a small one (a finger or a mouse let
+    // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
+    // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
+    swallowReleaseClick();
     const target = over(point);
     if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
@@ -259,6 +276,8 @@ export function startDrag(opts: {
   const other = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
   };
+  const lost = () => cancel(new Event("lost"));
+  live.add(lost);
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
     try {

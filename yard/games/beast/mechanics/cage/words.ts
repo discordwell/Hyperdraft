@@ -17,20 +17,21 @@
 // This file reads the fight through the rules (rules.ts), the port (port.ts) and the data (data.ts), and never through
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
-import type { Amount, CardDef, EncSim, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CagePort, CageRun, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
-import { trophiesOf } from "./data.ts";
+import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
+import type { StepView } from "./steps.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
@@ -316,8 +317,11 @@ function chassisClause(tc: TextCtx, op: Op): string {
     case "exhaustFromHand":
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {
+      // The cards kept wait on top for the next hand, as a card put back does (cage.put-back): a card's draw after the
+      // look takes from below them. Regression (the owner, 2026-12-20, Sneak Peek): the words said only "keep any on
+      // top", and its "Draw a card" read as drawing the card put first, which the draw never takes.
       const n = typeof op.n === "number" ? op.n : 0;
-      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any on top in the order you choose, and discard the rest`;
+      return `look at the top ${n === 1 ? "card" : `${n} cards`} of your draw pile: keep any on top for your next hand, in the order you choose, and discard the rest`;
     }
     default:
       return coreClause(tc, op);
@@ -533,6 +537,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return `Your cells pay ${n} prize money: each pays the square of its head count.`;
     case "paidMixed":
       return `Your cells pay ${n} prize money: each pays the square of its head count, and Mixed Bag pays a cell once more for each class past the first.`;
+    // A4 r1 (the fixer): a room's optional step done; the cage's own line names it (steps.ts `pay`).
+    case "step":
+      return "Bonus done.";
     // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
     case "broken":
       return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
@@ -816,6 +823,14 @@ export type CageView = {
   readonly caged: number;
   /** Every thing on the board, in board order. */
   readonly things: readonly CageThing[];
+  /**
+   * The things still waiting at the front gate, by name, first in line first (A4; types.ts `CaseData.queue`): every
+   * thing marked for the gate is shown before it comes through (story 6.2). Absent in a room with no queue, or once the
+   * queue is through.
+   */
+  readonly waiting?: readonly string[];
+  /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
+  readonly step?: StepView;
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
@@ -865,13 +880,18 @@ export function cageView(
   deck: ReadonlySet<string>,
   hand: ReadonlySet<string> = deck,
   family: ReadonlyMap<number, readonly FamilyMark[]> = new Map(),
+  forgets: ReadonlyMap<number, number> = new Map(),
+  waiting: readonly string[] = [],
 ): CageView {
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
     const spooked = spookedOn(s, th.uid);
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked });
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
-    if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : MARKS.hiding);
+    // A4 (12.4): a thing that forgets says so on its plate before the turn ends, while no card has been aimed at it.
+    const forgot = forgets.get(th.uid) ?? 0;
+    const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
+    if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -921,7 +941,19 @@ export function cageView(
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
+    ...(waiting.length > 0 ? { waiting } : {}),
   };
+}
+
+/** What each thing on the board forgets at its move (its moves' `forget`, the most of them), by uid: none for most. */
+function forgetsOf(es: EncSim, things: readonly ThingView[]): ReadonlyMap<number, number> {
+  const out = new Map<number, number>();
+  for (const th of things) {
+    const def = es.game.content.enemies[th.enemy as never] as EnemyDef | undefined;
+    const n = Math.max(0, ...(def?.pattern.actions ?? []).flatMap((a) => cageOps(a.effect).flatMap((o) => (o.ev === "forget" ? [o.n] : []))));
+    if (n > 0) out.set(th.uid, n);
+  }
+  return out;
 }
 
 /**
@@ -934,7 +966,8 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const port = cagePort(es, null);
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
-  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s)) as unknown as Json;
+  const waiting = (s.waiting ?? []).map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
+  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting) as unknown as Json;
 }
 
 /**
@@ -1020,20 +1053,23 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
+  // A4 (story 6.2): the queue at the front gate, first in line first, so none comes through unannounced.
+  if (v.waiting !== undefined && v.waiting.length > 0) lines.push(`  Waiting at the gate, in line: ${nameList(v.waiting)}.`);
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
+  if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   return lines;
 }
 
-// ---- the run line and an enemy's words ---------------------------------------------------------------------------
-
-/** The run line's words for the block (`run.carried`): "cells 9, the biggest of four"; null before the first cell. */
-export function carriedText(game: Game, r: CageRun): string | null {
-  void game;
-  if (r.cells.length === 0) return null;
-  const most = r.cells.reduce((m, c) => Math.max(m, c.heads), 0);
-  // T5 r7, looker-screen S11: "cells 1, of two" read as one of two, and "the biggest of three" named no unit.
-  const things = (k: number): string => `${numberWord(k)} ${k === 1 ? "thing" : "things"}`;
-  return r.cells.length === 1 ? `1 cell, of ${things(most)}` : most === 1 ? `${r.cells.length} cells, each of one thing` : `${r.cells.length} cells, the biggest of ${things(most)}`;
+/** The step's line in the text game and the page's hover: its name, what to do and what it pays, or where it stands now. */
+export function stepLine(v: StepView): string {
+  if (v.now === "lost") return `Bonus, ${v.name}: missed.`;
+  if (v.now === "kept") return `Bonus, ${v.name}: done. It pays ${v.pays} when the fight is won.`;
+  if (v.now === "met") return v.instead ? `Bonus, ${v.name}: yours for this room's prize money, on the next page. It pays ${v.pays}.` : `Bonus, ${v.name}: done. It pays ${v.pays}.`;
+  const does = `${v.does.charAt(0).toLowerCase()}${v.does.slice(1).replace(/\.$/, "")}`;
+  return `Bonus, ${v.name}: ${v.instead ? `after the fight, ${does}` : does}. It pays ${v.pays}.`;
 }
+
+// ---- the run line and an enemy's words ---------------------------------------------------------------------------
 
 /** An enemy word's clause in an intent (`enemyOp.text`): "cuts 2 bars". `open` and `forget` are A4's to build, and are worded so an intent never reads as a code. */
 export function enemyOpText(ev: string, n: number): string {
@@ -1042,10 +1078,12 @@ export function enemyOpText(ev: string, n: number): string {
       return `cuts ${n} ${barsNoun(n)} off the cage`;
     case "call":
       return "calls one more in";
+    // A4: what each does as its rule plays it (index.ts `open`, `forget`), its condition said, so the intent is true
+    // whether or not it lands this turn.
     case "open":
-      return "opens a door: one thing you walked past comes through";
+      return `lets the next thing you walked past through the gate, if fewer than ${n} are here`;
     case "forget":
-      return `forgets you: ${n} of its Fright is gone`;
+      return `forgets you: unless a card was aimed at it this turn, ${n} of its Fright is gone`;
     default:
       return ev;
   }

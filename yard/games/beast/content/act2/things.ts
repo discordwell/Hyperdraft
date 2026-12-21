@@ -1,0 +1,163 @@
+// Act 2's things (A4, the acts rough, the act-two author, 2026-12-19): every kind the Offices' story shows (story 7.2;
+// bible/story.ts `act2`), each a thing of its own for the art plan. Act 1's kinds stay Act 1's: no room of this act
+// deals one (story 6.2: the Deep Cells' things are in cells, or loose ahead at the front gate).
+//
+// Sizes. Act 2 is synthesis 12.5's: nerve and push half again Act 1's, hits about a seventh more, three or four heads a
+// room, the boss as big as the rooms and counting 2 a move. Each kind is sized from the Act 1 kind it stands in for
+// (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10, Cut the Bars 2 ->
+// 3), the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
+// the Thing with a Thousand Eyes, and the Director from the Counting Man (68/23 with two moths -> 96/28 with two guards,
+// her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
+// opening hand can answer: no thing's first move is past 10 alone, and the boss's and the Head of the Table's first
+// moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
+//
+// Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
+// an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
+// "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
+// Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
+//
+// The cage's enemy words: `cut` (bars down: the guards' bolt cutters, the masked men's torches, the burn team's captain),
+// bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table, the Copier, the
+// Director). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the starter
+// frightens a thing by in a turn.
+//
+// Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
+// files can take one.
+
+import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import type { ThingClass, ThingData } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import { PREFIX } from "../keys.ts";
+
+/** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
+export const ACT_TWO_THING_KEYS = [
+  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "copier", "copy", "choir", "captain", "director",
+] as const;
+export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
+export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
+
+/** One move: its name, how it hits (none for a move that only calls), its hit and how many times, and what else it does. */
+type Move = {
+  readonly name: string;
+  readonly how: HowDone | null;
+  readonly hit: number;
+  readonly times: number;
+  /** The cage's word it also says: `cut` n bars, or `call` the case's nth call (mechanics/types.ts `CageEnemyEv`). */
+  readonly cage?: { readonly ev: "cut" | "call"; readonly n: number };
+  /** Nerve it mends on itself. */
+  readonly mend?: number;
+};
+
+type ThingTwo = {
+  readonly name: string;
+  readonly role: "regular" | "elite" | "boss";
+  readonly nerve: number;
+  readonly push: number;
+  readonly cls: ThingClass;
+  /** Run once, in order, before the cycle. */
+  readonly opener?: readonly Move[];
+  readonly moves: NonEmpty<Move>;
+  readonly hides?: true;
+  readonly counts?: number;
+};
+
+const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
+const cuts = (name: string, how: HowDone, n: number, bars: number): Move => ({ name, how, hit: n, times: 1, cage: { ev: "cut", n: bars } });
+/** A call of the case's nth thing (`mech.cage.calls`), with a hit or none. */
+const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Move => ({ name, how, hit: n, times: 1, cage: { ev: "call", n: nth } });
+const mends = (name: string, how: HowDone, n: number, mend: number): Move => ({ name, how, hit: n, times: 1, mend });
+
+/** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
+export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
+  // The guards with nets: a shot of the net gun, then bolt cutters through the bars. 7, 10 a turn alone.
+  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), cuts("Bolt Cutters", "club", 10, 3)] },
+  // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6.
+  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
+  // A typewriter typing by itself: three keys, then the carriage. 6, 8.
+  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 5, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  // Lab Two's rats, the size of cats. 6, 8.
+  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
+  // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
+  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },
+  // The burn team's men in masks: a torch twice, then the torch on the bars.
+  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), cuts("Burn the Bars", "flame", 6, 3)] },
+  // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
+  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
+  // The last one from Lab Four, still growing: each move bigger than the last, then full grown.
+  vents: {
+    name: "The One from the Vents", role: "regular", nerve: 40, push: 14, cls: "euclid",
+    opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
+    moves: [hit("Full Grown", "bite", 14)],
+  },
+  // The thing in the white room, waiting for its hundredth day: a mark on the wall, pacing, a stare at the door.
+  white: { name: "The Thing in the White Room", role: "regular", nerve: 26, push: 9, cls: "safe", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
+  // The thing that eats every sound: it eats the noise made at it, then hushes him.
+  quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [mends("Eat the Noise", "reach", 3, 6), hit("Hush", "reach", 10)] },
+  // The copier prints a wrong copy of him, heats its toner, prints another, then jams and burns.
+  copier: {
+    name: "The Copier", role: "elite", nerve: 40, push: 15, cls: "keter",
+    opener: [calls("Print a Copy", 0, "flame", 4), hit("Toner", "flame", 9), calls("Print Another Copy", 1, "flame", 4)],
+    moves: [hit("Paper Jam", "club", 5, 2), hit("Hot Toner", "flame", 14)],
+  },
+  // A wrong copy of the Beast, off the tray: it has his catchphrase wrong and his prize wrong.
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
+  // The thing behind every warning, singing like a choir. It hides behind its door: what it sings next shows once a card
+  // is aimed at it.
+  choir: {
+    name: "The Thing Behind Every Warning", role: "elite", nerve: 48, push: 18, cls: "keter", hides: true,
+    moves: [hit("Every Voice", "reach", 3, 4), hit("Look on Me", "reach", 15), hit("Hymn", "reach", 8)],
+  },
+  // The burn team's captain: burns the bars, then the flamethrower, then he doesn't do cages.
+  captain: { name: "The Captain", role: "elite", nerve: 32, push: 12, cls: "euclid", moves: [cuts("Burn It All", "flame", 7, 3), hit("Flamethrower", "flame", 5, 3), hit("No Cages", "club", 13)] },
+  // The Director calls her guard to the lift, then holds him, tells him to stand aside, and brings the shutters down.
+  // She counts (12.4): each move she makes or loses, every hit after it is 2 more.
+  director: {
+    name: "The Director", role: "boss", nerve: 72, push: 22, cls: "safe", counts: 2,
+    opener: [calls("Security to the Lift", 0)],
+    moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
+  },
+};
+
+function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
+  const [first, ...rest] = xs;
+  if (first === undefined) throw new Error(`content/act2/things.ts: ${what} is empty`);
+  return [first, ...rest];
+}
+
+/** A move's operations: its hit, its mend, then the cage's word it says. A move that only calls has no hit. */
+function effectOf(m: Move): Op[] {
+  const out: Op[] = [];
+  if (m.hit > 0) out.push({ op: "attack", amount: m.hit, times: m.times });
+  if (m.mend !== undefined) out.push({ op: "mend", amount: m.mend, target: { sel: "self" } } as Op);
+  if (m.cage !== undefined) out.push({ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op);
+  return out;
+}
+
+/** The enemy a kind makes: `beast_a2_<key>`, Act 2's, its opener once and its moves cycling in order. */
+export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
+  const t = ACT_TWO_THINGS[key];
+  const all = [...(t.opener ?? []), ...t.moves];
+  const actions = all.map((m, i): ActionDef => ({
+    id: actionId(`${PREFIX}a2_${key}_${i + 1}`),
+    name: m.name,
+    effect: effectOf(m),
+    ...(m.how === null || m.hit === 0 ? {} : { how: m.how }),
+  }));
+  const opened = t.opener?.length ?? 0;
+  const cycle = actions.slice(opened).map((a) => a.id);
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  return {
+    id: actTwoThingId(key),
+    name: t.name,
+    acts: [2],
+    role: t.role,
+    hp: t.nerve,
+    pattern: { actions: nonEmpty(actions, `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
+    triggers: [],
+    mech: { [CAGE]: data },
+  };
+}
+
+/** Act 2's kinds, in `ACT_TWO_THING_KEYS`' order. */
+export const ACT_TWO_ENEMIES: readonly EnemyDef[] = ACT_TWO_THING_KEYS.map(actTwoThingDef);

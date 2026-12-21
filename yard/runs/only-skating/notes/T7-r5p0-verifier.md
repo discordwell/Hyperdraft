@@ -1,0 +1,21 @@
+# T7 r5 p0 verifier notes
+
+- Started 2026-12-20. Lane: graphics lane of only-skating. Scratch: the seat's scratch folder (pnpm yard stage scratch).
+- late-notes read at start: 239 rows, LN257..LN669 (LN669 added after the brief).
+- Read the architect, integrator and unit reports (what they say they built). Lane head 10c0ea97c.
+- Mutation mirror in my scratch (`mut/`): a copy of games/only-skating, everything else linked to the lane. Baseline client suite running there.
+- Baseline client suite in the mirror: 24 of 25 files green; the one red is the mirror's own path (vigil.test reads a real path).
+- Mutation round 1 (30 breaks of the client): caught 24. Survived: KIND_FOR fallback (unreachable while terms exist), the line's and bar's own wiki click (the shell's click does the same: equivalent), Grip drawn as 0, the counter removed (LN615), a phone tap on a free card playing nothing. Survivors rerun on the whole suite.
+- Read code: the run bar's spot kinds, the line's spot, and the map's kind key and kind tags anchor no term (LN496, LN606): no wiki click; the map's kinds show no tooltip at all.
+- late-notes re-read: 239 rows, no new row.
+- Browser probe on the integrator's build (dist of d75b0d10, the client as at HEAD), 1440x900, frames loaded by the page's hooks:
+  - the bar's kinds: popout says what the kind is for; a click opens its wiki page. Grip and Energy the same.
+  - the run bar's spot and the line's spot: popout, but a click opens nothing; the map key's kind words have no popout at all.
+  - a click on a hand card with one play and no foe plays it (revision 0 to 1, line 0 to 4): LN503 holds.
+  - a right click on a reward card holds its explanation with its upgrade drawn as a card: LN528 holds on the desk.
+  - on the 3D stage the Wrights (a1_first_shrine) and the Teeming (a2_first_swarm) are the same bare plain coat figure, no prop.
+  - the Shop draws the whole deck as the removal row (LN539, open ask).
+  - a won run ends on a bare "You won" (ask T7-act3-ending, open).
+- Mutation round 2 (9 breaks): 8 caught; the phone's pick-up tap for a card with a foe survives.
+- Whole-suite reruns: counter removed, Grip as 0, phone tap on a free card, phone pick-up tap: all pass the suite (findings 7 to 9). tsc clean on client and client/test.
+- Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, none new.

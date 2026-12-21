@@ -583,7 +583,6 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
   };
   const PAGES: readonly { readonly name: string; readonly frame: string; readonly drawer?: string }[] = [
     { name: "a reward, its cards and the forge's tiles", frame: "reward" },
-    { name: "the bench", frame: FRAME.bench },
     { name: "the trader", frame: FRAME.trader },
     { name: "the forge's whole list", frame: FRAME.forgeAll },
     { name: "the deck's drawer", frame: FRAME.deckRun, drawer: DRAWER.deck },
@@ -606,7 +605,8 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
         const at = page.indexOf(`data-peek-of="${uid}"`);
         // A card at the top tier, junk, and a card a tier up changes nothing of have none (G2 r2, looker-first-timer F8):
         // the card as the observation holds it says which.
-        const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1];
+        // The name as the markup escapes it (ADDENDUM-12, 2026-12-19: Keld's Commission at the trader's read as no card's).
+        const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1]?.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
         const own = o.run.deck.find((c) => (c.uid as unknown as number) === uid) ?? facesNamed(o, name ?? "")[0];
         if (own !== undefined && !raisesTo(own)) {
           expect(at, `${p.name}: ${own.name}`).toBe(-1);

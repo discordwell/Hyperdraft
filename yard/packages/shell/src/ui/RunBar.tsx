@@ -12,10 +12,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
+import { openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
+import { TipButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -59,6 +61,58 @@ function SettingsButton(props: { readonly onClick: () => void }) {
     <button type="button" {...tip} data-control="settings" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
       ≡
     </button>
+  );
+}
+
+/** What the rules' button says when pointed at, on the run bar, the title and in the settings. */
+export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
+
+/**
+ * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
+ * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
+ * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
+ * row of controls (`row`) the row's, as tall as the control beside it.
+ */
+export function RulesButton(props: { readonly stop?: boolean; readonly row?: boolean }) {
+  const tip = useTip(RULES_TIP);
+  const phone = useForm() === "phone";
+  return (
+    <button type="button" {...tip} data-control="rules" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
+      ?
+    </button>
+  );
+}
+
+/**
+ * The Rules control in a row of controls where the game gives its terms (a drawer's head, the introduction's foot),
+ * none where it does not. Regression (shell-mend, 2026-12-20; the owner: "I should be able to ask it to explain how a
+ * particular mechanic works"): on 6 of bench-wiki's 28 frames (the new-run page, the introduction's three pages, the
+ * fight's deck drawer, the ending) no Rules control was one press away.
+ * Regression (shell-mend verify, round 1): drawn at the bar's height, a share of a row whose height is its content's,
+ * it stood 18 px tall at the top of the drawer's 44 px head on the desk.
+ */
+export function RulesControl(props: { readonly stop?: boolean }) {
+  const store = useStore();
+  return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
+}
+
+/**
+ * The Rules control of a page with no run bar (the new-run page, the ending: the game's own page or the shell's; the
+ * introduction with no pictures): the shell stands one at its top right, labelled as the title page's. `stop` keeps
+ * its press from the page under it (the introduction goes on at a press anywhere).
+ */
+export function PageRules(props: { readonly stop?: boolean }) {
+  const store = useStore();
+  const phone = useForm() === "phone";
+  if (store.game.words.terms === undefined) return null;
+  const m = phone ? PHONE.edge : 12;
+  return (
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
+      <TipButton words={RULES_TIP} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+        RULES
+      </TipButton>
+    </div>
   );
 }
 
@@ -153,6 +207,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
         <VariantMark name={props.variant ?? null} />
         <span style={{ flex: 1 }} />
         {props.right}
+        {store.game.words.terms !== undefined && <RulesButton />}
         <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
         {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
       </div>
@@ -171,6 +226,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       ))}
       {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
       {props.right}
+      {store.game.words.terms !== undefined && <RulesButton />}
       <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
       {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
     </div>

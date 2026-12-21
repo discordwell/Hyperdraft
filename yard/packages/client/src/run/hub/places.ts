@@ -6,6 +6,7 @@ import type { ActNo, BoardView, CaseId, Content, LeadId, LeadView } from "@yard/
 import type { BuildingId, City, CityDistrict, Pt } from "@yard/content-noir";
 import { dayOffBuilding, noirCity, noirStory } from "@yard/content-noir";
 import type { Rect } from "../../shared/layout/screens.ts";
+import { PHONE } from "../../shared/layout/phone.ts";
 import { leadCases } from "../LeadCard.tsx";
 
 export type Pin = {
@@ -93,6 +94,55 @@ export function separate(points: readonly { readonly x: number; readonly y: numb
   return out;
 }
 
+/**
+ * After `separate`, each pin whose box still meets a fixed box or a pin placed before it, moved to the nearest spot
+ * inside `bounds` where it meets none, searched in rings round where it stood; one with no such spot stays. On a phone's
+ * map, a third of the desk's, `separate` pushes pins back and forth between their neighbours and the signs and ends with
+ * rings on rings (unit hermark-phone, verify r1: a pin under another, 19 of 32 facts out of reach).
+ */
+export function untangle(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], w: number, h: number, top: number, bounds: Box): { x: number; y: number }[] {
+  const boxOf = (p: { x: number; y: number }): Box => ({ x: p.x - w / 2, y: p.y - top, w, h });
+  const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const inside = (p: { x: number; y: number }) => ({
+    x: Math.min(Math.max(p.x, bounds.x + w / 2), bounds.x + bounds.w - w / 2),
+    y: Math.min(Math.max(p.y, bounds.y + top), bounds.y + bounds.h - (h - top)),
+  });
+  const placed: Box[] = [];
+  const clear = (p: { x: number; y: number }, signs: boolean) => {
+    const b = boxOf(p);
+    return !(signs && fixed.some((f) => meet(b, f))) && !placed.some((q) => meet(b, q));
+  };
+  const reach = Math.hypot(bounds.w, bounds.h);
+  const nearest = (p0: { x: number; y: number }, ok: (c: { x: number; y: number }) => boolean): { x: number; y: number } | null => {
+    if (ok(inside(p0))) return inside(p0);
+    for (let r = 6; r <= reach; r += 6) {
+      const steps = Math.max(8, Math.round((2 * Math.PI * r) / 12));
+      for (let k = 0; k < steps; k++) {
+        const a = (2 * Math.PI * k) / steps;
+        const c = inside({ x: p0.x + r * Math.cos(a), y: p0.y + r * Math.sin(a) });
+        if (ok(c)) return c;
+      }
+    }
+    return null;
+  };
+  // Where no spot is clear of every sign and pin (a small phone's crowded map), clear of the pins at least: a pin under
+  // a pin hides its facts (mend r1: at 750 by 340 a lead's pin lay under another's face).
+  return points.map((p0) => {
+    const at = nearest(p0, (c) => clear(c, true)) ?? nearest(p0, (c) => clear(c, false)) ?? inside(p0);
+    placed.push(boxOf(at));
+    return at;
+  });
+}
+
+/** A map pin's box for parting (§3.3): its ring and the tag under it, the ring's middle `top` below the box's top. */
+export const PIN_BOX = { w: 136, h: 76, top: 26 } as const;
+
+/** Where the map's pins stand: parted by `separate`, and on a phone then untangled. */
+export function pinSpots(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], bounds: Box, phone: boolean): { x: number; y: number }[] {
+  const at = separate(points, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, 60, bounds);
+  return phone ? untangle(at, fixed, PIN_BOX.w, PIN_BOX.h, PIN_BOX.top, bounds) : at;
+}
+
 /** The run bar's height over a place's picture. */
 const BAR = 36;
 
@@ -135,3 +185,19 @@ export function italicRuns(line: string): { readonly text: string; readonly ital
 
 /** A line as plain words, its italic marks gone (counting words, the live region). */
 export const plainStory = (line: string): string => line.replace(/\*/g, "");
+
+/**
+ * On a phone, the arrivals' presses as a finger meets them: two that share a place (two leads at the window) split it
+ * side by side, and one that runs past the picture's foot is lifted into it. Regression (unit hermark-phone, mend r1):
+ * a second lead at the window lay over the first, and a prop's arrival at 750 by 340 ran past the window's foot.
+ */
+export function fingerRects(rects: readonly Rect[], pic: Rect): Rect[] {
+  const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  return rects.map((r, i) => {
+    const group = rects.flatMap((o, j) => (same(o, r) ? [j] : []));
+    const w = r.w / group.length;
+    const h = Math.min(r.h, pic.h);
+    // A press is drawn a tap tall at least (theme/css.ts --tap-min): that is what must stand inside the picture.
+    return { x: r.x + group.indexOf(i) * w, y: Math.max(0, Math.min(r.y, pic.h - Math.max(h, PHONE.tap))), w, h };
+  });
+}

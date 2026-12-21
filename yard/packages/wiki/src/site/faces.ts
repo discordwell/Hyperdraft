@@ -3,9 +3,11 @@
 // and the rich-text options every page passes. Each is HTML built from the
 // model; the art itself is filled in by the game's client (html.ts picture).
 
+import { relicWord, wordsOf } from "@yard/core";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
+import { healthSaid, roleSaid } from "../cases.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
 import type { RichOpts } from "./html.ts";
 import { a, esc, glyph, picture, rel, rich } from "./html.ts";
@@ -15,6 +17,11 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function ro(model: Model, from: string, self?: string): RichOpts {
   const glyphOf = (t: Term) => t.glyph ?? null;
   return self === undefined ? { from, terms: model.terms, book: model.book, entities: model.entities, glyphOf } : { from, terms: model.terms, book: model.book, entities: model.entities, glyphOf, self };
+}
+
+/** As `ro`, for a card's or a relic's own text, where a thing named as the game is the thing (model.ts `playEntities`). */
+export function roPlay(model: Model, from: string, self?: string): RichOpts {
+  return { ...ro(model, from, self), entities: model.playEntities };
 }
 
 export const cardPath = (c: CardFacts) => `cards/${c.slug}.html`;
@@ -57,6 +64,15 @@ export function rarityName(rarity: string): string {
 }
 
 /**
+ * Whether a card's upgraded face reads differently from its face: its words or its cost. A face that differs only by its
+ * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
+ * nothing but the metal in the title).
+ */
+export function upgradeShows(c: CardFacts): boolean {
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost);
+}
+
+/**
  * A card's face, as the game's skin draws it: the type's colour on the name bar, the cost on its disc, the art, the
  * type, the text and the symbols, and its rarity's frame and corner. `link`: the face links to the card's page.
  */
@@ -70,7 +86,7 @@ export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boo
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>
 ${picture(c.art, "", "cf-art")}
 <div class="cf-type">${esc(c.typeName)}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
-<p class="cf-text">${rich(text, ro(model, from))}</p>
+<p class="cf-text">${rich(text, roPlay(model, from))}</p>
 <div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
 </article>`;
 }
@@ -93,9 +109,19 @@ export function chipHtml(model: Model, c: Chip, from: string | null): string {
   const g = model.art.partGlyph(c.part);
   const n = c.n === "" ? "" : `<b>${esc(c.n)}</b>`;
   const m = chipMeaning(model, c);
-  const inner = `${glyph(g)}<span class="vh">${esc(m.name)}</span>${n}`;
+  const inner = `${chipGlyph(model, g, m.name)}${n}`;
   const tip = ` data-tip="${esc(m.tip)}"`;
   return from === null ? `<span class="chip chip-${c.family}"${tip}>${inner}</span>` : a(from, m.path, inner, `chip chip-${c.family}`, tip);
+}
+
+/**
+ * A chip's glyph, its name kept for a screen reader unless its name stands beside it (`named`: the glossary's key); a
+ * glyph the game gives no drawing is its name in words, never an empty circle (W1 r2, looker-rules F3, looker-screen 3:
+ * every intent chip was a bare pill and a number).
+ */
+export function chipGlyph(model: Model, g: string, name: string, named = false): string {
+  if ((model.art.glyphs[g] ?? "") === "") return `<span class="chip-word">${esc(name)}</span>`;
+  return named ? glyph(g) : `${glyph(g)}<span class="vh">${esc(name)}</span>`;
 }
 
 export function chipsHtml(model: Model, chips: readonly Chip[], from: string | null): string {
@@ -112,19 +138,28 @@ export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
   return picture(e.look.art, alt, cls, e.look.shade === null ? undefined : `shade-${e.slug}`);
 }
 
+/**
+ * An enemy's health as its tile and tooltip say it: its full figure, and its figure on Hard where that differs ("29 nerve,
+ * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure).
+ */
+export function hpSaid(model: Model, e: EnemyFacts): string {
+  const hard = [...new Set(e.hpHard.map((h) => h.hp))];
+  return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
+}
+
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
 export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
 ${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
-<span class="te-meta">${esc(cap(e.def.role))} · ${e.hpRegular} HP</span>
+<span class="te-meta">${esc(roleSaid(model.game, e.def.role))} · ${esc(hpSaid(model, e))}</span>
 <span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
 </a>`;
 }
 
 export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
   const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
-  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} relic</span><p class="rm-text">${rich(r.text, ro(model, from))}</p></div></article>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {

@@ -28,6 +28,10 @@ export const CAIRN_KINDS = {
   waymark: { name: "Waymark", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "light" }] } },
   // The road's guard: a Cairn that gives Guard M at every Work, the only Cairn that defends.
   standing: { name: "Standing Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "guard", size: s(1) }] } },
+  // A4 r3 (2026-12-19; LN467, LN479: one to three cards made to join two roads): a bridge of the Cairns and the Cracks.
+  // Standing Stone's shape with Cracks in place of Guard: at every Work it stands the front foe gains M Cracks, and it
+  // counts as a Cairn, so a cairn deck starts Cracks for the quarry's readers and a quarry deck feeds Drive Home.
+  wedgecairn: { name: "Wedge Cairn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
   // Two Cairns on one block (S10 `feedsAs`); it lifts only the next card, where the Cairn lifts every card to its right.
   heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: 1 }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.

@@ -81,19 +81,108 @@
       }
     },
     "T2": {
-      "status": "running",
-      "round": 2,
+      "status": "done",
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "role": "revise",
+      "why": "open items name what is not there: story.seams (advisory) still fails on the pack alone: Acts 2 and 3 deal a first fight with no page before it. It failed the same way before this round and is T4's by LN547. The bible's three seams pass. (gives late note LN547 as its reason: a note adds work to a round and never excuses a finding, so take it)",
       "work": [
         "several"
       ],
-      "run": "wf_79fe82a9-848",
-      "started": "2026-12-19T15:52:19.806Z",
-      "progress": "2026-12-19T15:52:19.806Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_ee39c6bb-fc8",
+      "started": "2026-12-20T03:47:46.140Z",
+      "progress": "2026-12-20T04:28:12.785Z",
+      "merged": "d8a07772f2f3b1785de0b74eadb258cdfac7ce70",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-20T01:38:09.482Z",
+        "cost": null,
+        "read": 4
+      },
+      "listed": {
+        "bands": [],
+        "defects": [
+          "story.seams (advisory) lists six entries on the pack's reading: two seams with no safe place and four first fights read as forced. The pack now shows the page before each of those fights (test/pack.test.ts plays both seams), and the check cannot read it: yard/harness/checks/story/run.ts hands the pack's reading no safe step. The bible's three seams pass. The list changes when the harness answers the ask. (waits on ask T2-seams-safe)"
+        ],
+        "pictures": [],
+        "advisories": [
+          "story.seams (6)"
+        ]
+      },
+      "follow": null
+    },
+    "T6": {
+      "status": "done",
+      "round": 5,
+      "part": 0,
+      "role": "amend-packet",
+      "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3)); and it follows what changed before it while round 4 worked: follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); his words keep its result",
+      "work": [
+        "several"
+      ],
+      "run": "wf_2ef15284-f47",
+      "started": "2026-12-20T04:34:23.734Z",
+      "progress": "2026-12-20T10:25:37.399Z",
+      "merged": "f3482e2177b56b7552c3a5309b768aad1e173897",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": false,
+        "look": 1,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T19:13:52.698Z",
+        "cost": null,
+        "read": 3
+      },
+      "listed": {
+        "bands": [],
+        "defects": [
+          "Findings 1 to 3 wait for the fixer: the Last Park's joint lines, her changes in a fight, the Receiver's outline.",
+          "The stage's end asks for the ten Kept: lines of run/results/T6/r5/p0/revise.md until the session runs its one checkpoint command; a seat cannot hand them to the round's checkpoint. (waits on ask T6-kept-result)",
+          "Nearness to the yard's other looks (LN526 (5)) has no harness measure and was not read again with Act 4's screens. (waits on ask T6-look-near)"
+        ],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null,
+      "carried": []
+    },
+    "T3": {
+      "status": "done",
+      "round": 5,
+      "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+      "work": [
+        "several"
+      ],
+      "run": null,
+      "started": "2026-12-20T10:30:40.497Z",
+      "progress": "2026-12-20T12:51:59.428Z",
+      "merged": "16dda6b27f889bf29fd227a358c353e57c7310e0",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -108,117 +197,41 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T10:30:40.497Z",
         "cost": null,
-        "read": null
+        "read": 5
       },
       "listed": {
         "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      },
-      "follow": null
-    },
-    "T6": {
-      "status": "pending",
-      "round": 3,
-      "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
-      "work": [
-        "several",
-        "job"
-      ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs T2",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      },
-      "follow": null
-    },
-    "T3": {
-      "status": "pending",
-      "round": 4,
-      "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
-      "work": [
-        "several"
-      ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs T2, T6",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
+        "defects": [
+          "Core pays one coin figure a tier and has no card sold only at the shop, so promises 34 and 35 (LN540, LN538) cannot be built; the page's table of what core lacks missed both. (waits on ask T3-coin-shop)",
+          "The codex arm cannot be built, so both attempts cannot play as variants (LN636), until the harness answers the Bailiff's line, the Rest's service, the reward's first card and how a check reads an arm. (waits on ask T3-judge-line, T3-rest-service, T3-reward-first, T3-arm-read)",
+          "Act 4 and both arms' prices wait on core: a fourth act and a verb that takes from her most health. (waits on ask T2-fourth-act, T3-most-health)",
+          "Cans, two more hard fights and the Lantern Men wait on their asks. (waits on ask T3-cans, T3-page-adds)"
+        ],
         "pictures": [],
         "advisories": []
       },
       "follow": null
     },
     "T4": {
-      "status": "pending",
-      "round": 3,
+      "status": "done",
+      "round": 4,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "why": "the owner sent the run back here (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624): The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her. The intro and the story are liked and stand, and the story is made to hang together where it does not. There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet. Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it. Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows. With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending. The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle. Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_f9833b93-d77",
+      "started": "2026-12-20T12:55:48.589Z",
+      "progress": "2026-12-20T17:06:51.768Z",
+      "merged": "b970a9691bf5d2819a8bcee82efde3cf6a88420e",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -229,9 +242,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T12:55:48.589Z",
         "cost": null,
-        "read": null
+        "read": 4
       },
       "listed": {
         "bands": [],
@@ -242,26 +255,25 @@
       "follow": null
     },
     "T5": {
-      "status": "pending",
-      "round": 6,
+      "status": "gating",
+      "round": 9,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "role": "fix",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.); carried, not this round's work: content.count-twice, content.counts-explained",
       "work": [
-        "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "run": "wf_d8099f7b-020",
+      "started": "2026-12-21T15:40:12.976Z",
+      "progress": "2026-12-21T16:06:23.889Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
-        "fix": 0,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -270,9 +282,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-20T17:25:47.076Z",
         "cost": null,
-        "read": null
+        "read": 7
       },
       "listed": {
         "bands": [],
@@ -406,6 +418,130 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 7,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 190,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (3b7159690b0275e0 to 6639604e30146cfc)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 8,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 62,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 190,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6639604e30146cfc to 04e613127cf01a91)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
@@ -449,6 +585,22 @@
           "what": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)",
           "to": "A6",
           "note": "LN398"
+        },
+        {
+          "check": "content.count-twice",
+          "cls": "band",
+          "round": 8,
+          "what": "spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a foe at turn-end; guards the hero at turn-end; ends the fight at turn-end; pays the run at turn-end; hand the hero at turn-end; costs the hero at turn-end, and raising the line (line.line) gives back what taking spin (line.spin) away takes on 34 of 38 steps. spin: \"Every spin makes it land harder. Four is a 720.\" the line: \"Everything I've done is in the air until I land it.\"",
+          "to": "A6",
+          "note": "LN749"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 8,
+          "what": "grind (line.grind): \"Grinds are my Block. Lead with four and it stays up. Each one lands harder too.\" it says it saves the hero health or gives Block as a card is played; play shows it at the turn's end",
+          "to": "A6",
+          "note": "LN750"
         }
       ],
       "follow": null,
@@ -470,26 +622,25 @@
       ]
     },
     "T7": {
-      "status": "pending",
-      "round": 4,
+      "status": "running",
+      "round": 6,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: \"ON\" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "run": "wf_9d73f19e-a1c",
+      "started": "2026-12-21T13:19:08.310Z",
+      "progress": "2026-12-21T13:19:08.310Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4, T6",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -498,9 +649,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
+        "since": "2026-12-20T17:25:37.862Z",
+        "cost": "due",
+        "read": 5
       },
       "listed": {
         "bands": [],
@@ -509,39 +660,62 @@
         "advisories": []
       },
       "contract": {
-        "stamp": "31995f1501a3",
+        "stamp": "140ef21cbaae",
         "parts": {
           "promises": [
-            "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
-            "The end of the turn is one choice: land the line on a foe, or ride on. With nothing in the line the turn just ends.",
-            "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
-            "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
-            "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-            "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
-            "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
-            "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
-            "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
-            "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
-            "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
-            "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
-            "A debt lands as a Bailiff: at her next turn after a bail, and at the act's boss, where every one she owes comes in, one a turn, and all still to come when the room would clear. A debt opened in a boss fight brings its Bailiff in as it is opened.",
-            "While a Bailiff stands his gift does not work and she is Winded. Beaten, he takes the gift with him and the debt is paid.",
-            "A Bailiff is half again bigger, in health and in his hit, for each other debt she owes as he comes in.",
-            "No debt outlives the run: the last boss is not beaten while a Bailiff is owed.",
+            "A card deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+            "The end of a turn is one choice: land the line on a foe, or ride on. A landing needs a card in the line; with none she can only stay on.",
+            "What the Land button shows a landing would deal, item by item, is what it deals.",
+            "What the Ride on button shows their turn would take (the closing-in hit, their hits, the Grip spent or the wipe-out, the symbols decay takes, a god trick held or ended) is what happens.",
+            "A landing that fells its foe carries on to the next foe on its right, then round from the left, through its Block.",
+            "Riding never loses the line: every card's points stay, and only decay takes symbols.",
+            "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back.",
+            "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept.",
+            "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
+            "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
+            "Spin multiplies the points of tricks only; a plain card's points add after.",
+            "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
+            "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
+            "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
+            "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
+            "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
+            "A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the bar: the signature line.",
+            "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter prints no symbol.",
+            "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big enough trick lets her skip what the gods' power would cost (LN263).",
+            "A debt asks the feat of the act she is in when she pays.",
+            "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
+            "The line under the bar says what the settlement will do: one function makes both.",
+            "When a debt goes by a feat the gods say \"yeah, consequences are for other people.\"",
+            "The gods' offer stands at Act 1's stash, at a Rest and at the pump room: two blessings she does not hold, of any god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs her later (LN262). Walk on is always listed, and moving on refuses.",
+            "A Bailiff never takes a blessing away.",
+            "A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit of the Catch's that gets through takes 1 Grip. No debt takes a symbol or a point off the line.",
             "`debt` writes none of `line`'s state.",
-            "The starter holds no kind, no spin and no Hold.",
-            "Lingering earns nothing: a line open when the fight is won is gone, and a fight pays the same however long it ran.",
+            "No debt outlives the run: what is owed at the last fight comes in there.",
+            "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
+            "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
+            "Hit at 1, the Receiver comes out at full health in the same fight.",
+            "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Velvet to 1, in the codex arm while Velvet stands at 1. Choosing it wins the fight with the secret ending.",
+            "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
+            "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
+            "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
+            "A fix changes a card's cost, its symbols or its clause, never a number alone.",
+            "Lingering earns nothing: a fight pays the same however long it ran, and no reward reads a line's size.",
             "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
-            "No fight is left that she can neither win nor lose: on every turn the line holds a trick she may land it.",
+            "No fight is left that she can neither win nor lose: on every turn the line holds a card she may land it.",
             "`progress` never falls.",
             "No rule forbids a first-turn kill, a boss's included.",
-            "The gods' offer stands only at Act 1's stash and at a Rest, and says what it gives and that it is a debt.",
-            "A trick of the spot's own kind adds 2 more while the spot is open, and a foe can close it.",
-            "Scouting a second time in a turn takes all three cards.",
-            "While she owes, a turn of theirs that takes her health leaves her Winded on her next turn: one card fewer. Winded is one status and never takes a second card.",
-            "The offer always lists Walk on. Any number of the gifts shown may be taken. The menu lists first what the module's weighing answers, and nothing once the offer is ended.",
-            "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden."
+            "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
+            "A blessing is asleep until its debt is let go, and awake for good after.",
+            "A debt's Bailiff is in her next fight and every fight after until the debt goes. Landing the feat led by his god's kind while he stands lets it go: he leaves and the blessing wakes.",
+            "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
+            "Each fight she wins that he leaves unpaid takes 4 of her most health, never under 30.",
+            "At a Rest she may hand back a blessing still asleep, with its debt.",
+            "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
+            "A blessing works from the moment it is taken. Taking it costs 6 health and 6 of her most health, and at a Rest in Acts 1 to 3 that Rest's heal or fix.",
+            "Each new debt brings a Bailiff's line before her next foe: her cards that print symbols, face up, hands of three, five hands at most, one landing, nothing to hit. Any kind pays any god, new debts first.",
+            "A new debt missed costs its toll once and stays on the board. It costs nothing more and counts only against the secret ending.",
+            "The longest kind adds damage for its length and for each turn ridden, and spin's figure is half the owner's.",
+            "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands."
           ],
           "mechanics": {
             "defining": "line",
@@ -553,11 +727,13 @@
               "role": "defining",
               "secondWay": false,
               "writes": [
+                "arrivals",
                 "block",
                 "enemies",
                 "energy",
                 "gold",
                 "hand",
+                "hp",
                 "line",
                 "piles",
                 "statuses"
@@ -581,9 +757,11 @@
                 "id",
                 "init",
                 "intentHidden",
+                "keepsBlock",
                 "narrate",
                 "observe",
                 "progress",
+                "relicText",
                 "relicWorth",
                 "role",
                 "rules",
@@ -592,6 +770,7 @@
                 "secondWay",
                 "tell",
                 "value",
+                "wonValue",
                 "writes"
               ],
               "hooks": [
@@ -600,23 +779,32 @@
                 "turnStart"
               ],
               "rules": [
-                "line.bail",
                 "line.closing",
+                "line.dead-hang",
+                "line.decay",
                 "line.end",
+                "line.end-of-fight",
                 "line.first-turn",
-                "line.hits",
-                "line.hold",
-                "line.kinds",
+                "line.four-under",
+                "line.grip",
+                "line.hidden",
                 "line.landing",
+                "line.last-rail",
+                "line.lead",
                 "line.marks",
                 "line.no-countdown",
-                "line.readers",
-                "line.ride",
-                "line.scout",
+                "line.signature",
                 "line.spin",
                 "line.spot",
+                "line.spot-flip",
+                "line.spot-grind",
+                "line.spot-hands",
+                "line.spot-spin",
                 "line.trick",
-                "line.turn-end"
+                "line.ultimate",
+                "line.ultimate-bonus",
+                "line.velvet",
+                "line.wipe-out"
               ],
               "parts": {
                 "cardOp": [
@@ -649,22 +837,26 @@
                 "enemies",
                 "energy",
                 "hand",
+                "hp",
                 "statuses"
               ],
               "members": [
+                "beforeBlock",
                 "cardOp",
                 "cardWorth",
                 "cause",
                 "check",
-                "cleared",
                 "coming",
+                "costLess",
                 "counts",
                 "draw",
                 "enemyOp",
+                "hitWords",
                 "hooks",
                 "hub",
                 "id",
                 "init",
+                "keepsBlock",
                 "narrate",
                 "observe",
                 "relicWorth",
@@ -684,22 +876,22 @@
                 "turnStart"
               ],
               "rules": [
-                "debt.720",
-                "debt.bail",
+                "debt.asleep",
+                "debt.back",
                 "debt.bailiff",
-                "debt.boss",
-                "debt.breath",
-                "debt.gift",
-                "debt.gifts"
+                "debt.blessings",
+                "debt.cut",
+                "debt.debt",
+                "debt.feat",
+                "debt.manners",
+                "debt.offer",
+                "debt.pay",
+                "debt.seen"
               ],
               "parts": {
                 "cardOp": [
                   "apply",
                   "text"
-                ],
-                "cleared": [
-                  "most",
-                  "say"
                 ],
                 "enemyOp": [
                   "apply",
@@ -707,6 +899,7 @@
                 ],
                 "hub": [
                   "apply",
+                  "leave",
                   "menu"
                 ],
                 "run": [
@@ -741,16 +934,16 @@
     },
     "T8": {
       "status": "pending",
-      "round": 4,
+      "round": 5,
       "part": 0,
       "role": "following",
-      "why": "follows T6, which the owner sent back (LN518, LN519, LN520)",
+      "why": "follows T2, which the owner sent back (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T16:08:06.988Z",
+      "progress": "2026-12-20T01:37:31.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1720,7 +1913,8 @@
   "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
-    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
+    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
+    "halt|machine|T7|r5|2026-12-21T11:16:57.570Z"
   ],
   "outbox": [],
   "sentBack": [
@@ -1728,23 +1922,22 @@
       "id": "T2",
       "how": "again",
       "kept": false,
-      "from": 1,
-      "round": 2,
+      "from": 3,
+      "round": 4,
       "was": "done",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
       "id": "T6",
-      "how": "again",
-      "kept": false,
-      "from": 1,
-      "round": 3,
-      "was": "pending",
+      "how": "following",
+      "kept": true,
+      "from": 4,
+      "round": 5,
+      "was": "running",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1752,11 +1945,12 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1764,11 +1958,12 @@
       "how": "again",
       "kept": false,
       "from": 1,
-      "round": 3,
+      "round": 4,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1776,11 +1971,12 @@
       "how": "again",
       "kept": false,
       "from": 4,
-      "round": 6,
+      "round": 7,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1788,11 +1984,12 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     },
     {
@@ -1800,11 +1997,12 @@
       "how": "following",
       "kept": false,
       "from": 2,
-      "round": 4,
+      "round": 5,
       "was": "pending",
       "keys": [
         "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
-        "back|T6|keep:|LN518,LN519,LN520"
+        "back|T6|keep:|LN518,LN519,LN520",
+        "back|T2|keep:T6|LN577,LN578,LN613,LN614,LN620,LN621,LN622,LN624"
       ]
     }
   ],

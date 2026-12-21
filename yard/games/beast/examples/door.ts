@@ -78,9 +78,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [{ check: "enemies", are: ["Moth"] }, { check: "enemyHp", enemy: "Moth", is: 0 }, ...thing(0, { fright: 12, panic: 4, inCage: true })] },
       play("BarsA"),
       play("BarsB"),
-      // 12 bars over its push of 8: the door shuts on it, the last thing in the room, and the fight is won.
+      // 12 bars over its push of 8: the door shuts on it, the last thing in the room, and the fight is won. It never got
+      // out, so the Tenant's bonus, Stay for tea, pays as the fight is won (A4 r1: the cage's `step`).
       end(),
-      { expect: [events("shut:1", "taken:12", "paid:1"), { check: "ended", result: "victory" }] },
+      { expect: [events("shut:1", "taken:12", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
     ],
   },
 
@@ -122,8 +123,9 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Duck"),
       { expect: [events("calmed:6/Duck"), ...thing(0, { fright: 8, panic: 0, push: 4, inCage: true }), { check: "block", is: 5 }] },
       play("BarsA"),
+      // Shut with none out: the Tenant's bonus pays (A4 r1).
       end(),
-      { expect: [events("shut:1", "taken:6", "paid:1"), { check: "ended", result: "victory" }] },
+      { expect: [events("shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
     ],
   },
 
@@ -214,7 +216,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "hold-door",
     title: "Held two bars short, the door costs 4 health that your Block does not stop, and shuts",
     teaches: [],
-    setup: fight(TENANT, [card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH }),
+    // At 60 health, so the bonus's heal as the fight is won (below) does not hide the door's price under his 70.
+    setup: fight(TENANT, [card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH, hp: 60 }),
     script: [
       play("Cover"),
       play("SurpriseA", "Moth"),
@@ -222,8 +225,10 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsA"),
       // Push 8 over 6 bars: 2 short, 2 health a bar.
       { expect: [seen("bars", 6), seen("push", 8), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 }), { check: "block", is: 8 }, can({ do: "endTurn", payload: "hold" }, true)] },
+      // The held door takes 4 past his 8 Block: 56. The moth never got out, so the Tenant's bonus, Stay for tea, heals 7
+      // as the fight is won (A4 r1): 63.
       end("hold"),
-      { expect: [events("held:4", "shut:1", "taken:6", "paid:1"), { check: "hp", is: 66 }, { check: "ended", result: "victory" }] },
+      { expect: [events("held:4", "shut:1", "taken:6", "paid:1", "step:1"), { check: "hp", is: 63 }, { check: "ended", result: "victory" }] },
     ],
   },
   {

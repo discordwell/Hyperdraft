@@ -1,0 +1,151 @@
+// A card's preview shows every count the card changes (LN675, the Mac's browser check of the hosted build, 2026-12-20:
+// "a card that adds Hype does not show the Hype in its preview"). The preview read Hype off the cage's view, which holds
+// none until a card in the deck reads it, and the counts by his plate drew Hype's ghost only once one did, so Wait For It
+// ("Gain 2 Hype") showed nothing while held. Held here over the pool: every card of the pack, at either face, played on a
+// fight's first turn and on the turn after its first play, and with the Stick of Chalk's Fright waiting. A count the page
+// draws after the play (facts.tsx `truth`, the numbers the screen checks hold the page to) that the play changes is the
+// preview's; and the counts by his plate draw the preview's Hype and chalk as a ghost. A card that draws shows nothing of
+// what it would draw (turn.tsx `previewsOf`), and every card is free, so the counts are the cage's and his Block. From
+// yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/preview-counts.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cloneState } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { fightId, trophyId } from "../../content/keys.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import { CageCounts } from "../cage.tsx";
+import { engine } from "../engine.tsx";
+import { facts } from "../facts.tsx";
+import { glyphs } from "../glyphs.tsx";
+import type { BeastObs, BeastState, PlayPreview } from "../shape.tsx";
+import { HERO, VALUE, thingFigure } from "../shape.tsx";
+
+/** A fight of the moths' room with ten of one card at one face, his trophies held: its first hand is that card. */
+function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []): BeastState {
+  const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded }));
+  return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: relics.map((r) => trophyId(r as never)), flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
+}
+
+/** The plays offered now, by key. */
+const playsOf = (s: BeastState): readonly ActionKey[] => engine.legal(engine.observe(s)).flatMap((l) => (l.action.t === "play" ? [l.key] : []));
+
+/** The counts a preview stands for, by the fields the page draws them under. */
+function countsOf(pv: PlayPreview): Readonly<Record<string, number | null>> {
+  const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
+  for (const [uid, x] of Object.entries(pv.things)) {
+    const fig = thingFigure(Number(uid));
+    Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push });
+  }
+  return out;
+}
+
+/** Each count the page draws after a play, where the play changed it: its field, before and after. */
+function changed(before: BeastObs, after: BeastObs, fields: readonly string[]): { readonly field: string; readonly was: number | undefined; readonly now: number }[] {
+  const a = facts.truth(after);
+  const b = facts.truth(before);
+  return fields.flatMap((f) => (a[f] !== undefined && a[f] !== b[f] ? [{ field: f, was: b[f], now: a[f]! }] : []));
+}
+
+/** Every play offered at `s` whose step leaves a fight: each count it changes on the page, held to its preview. */
+function holdPreviews(s: BeastState, name: string): number {
+  const o = engine.observe(s);
+  const previews = o.turn?.previews ?? {};
+  let held = 0;
+  for (const key of playsOf(s)) {
+    const r = engine.step(s, key);
+    if (!r.ok) throw new Error(`${name}: ${key} was refused`);
+    const after = engine.observe(r.state);
+    if (after.screen.view !== "encounter") continue;
+    const pv = previews[key as string];
+    expect(pv, `${name}: ${key} has a preview`).toBeDefined();
+    const counts = countsOf(pv!);
+    for (const c of changed(o, after, Object.keys(counts))) {
+      expect([name, key, c.field, counts[c.field]], `${name}: ${key} changes ${c.field} from ${c.was} to ${c.now}`).toEqual([name, key, c.field, c.now]);
+      held++;
+    }
+  }
+  return held;
+}
+
+describe("a card's preview (LN675)", () => {
+  it("shows every count the card changes, for every card of the pool at either face", () => {
+    let held = 0;
+    const hype: string[] = [];
+    for (const k of KIND_KEYS)
+      for (const upgraded of [false, true]) {
+        const name = `${k}${upgraded ? "+" : ""}`;
+        const s0 = fightOf(k, upgraded);
+        const before = engine.observe(s0);
+        held += holdPreviews(s0, name);
+        const first = playsOf(s0)[0];
+        if (first === undefined) continue;
+        const r = engine.step(s0, first);
+        if (!r.ok || r.state.screen.screen !== "encounter") continue;
+        held += holdPreviews(r.state as BeastState, `${name}, its second`);
+        // The cards that raise Hype in a deck that reads none: the bug's own class.
+        if ((engine.observe(r.state).hype ?? 0) > (before.hype ?? 0) && facts.truth(before)[VALUE.hype] === undefined) hype.push(name);
+      }
+    expect(held).toBeGreaterThan(KIND_KEYS.length);
+    expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
+  });
+
+  it("shows the Stick of Chalk's Fright the card takes, and the Fright it gives every loose thing", () => {
+    const s = cloneState(fightOf("put_up_bars", false, ["chalk"]) as GameState) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    (s.screen.enc.mech![CAGE] as unknown as CageState).chalk.ready = 3;
+    expect(facts.truth(engine.observe(s))[VALUE.chalk]).toBe(3);
+    expect(holdPreviews(s, "Put Up Bars with the chalk waiting")).toBeGreaterThan(0);
+    const pv = engine.observe(s).turn!.previews[playsOf(s)[0] as string]!;
+    expect(pv.chalk).toBe(0);
+  });
+});
+
+// ---- drawn -----------------------------------------------------------------------------------------------------------------
+
+function render(el: ReturnType<typeof createElement>): string {
+  const store = new Store({ randomSeed: () => 1, strict: true, game: { ...tiny, glyphs }, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
+}
+
+const BOX = { x: 0, y: 0, w: 220, h: 60 };
+const ghost = (n: number): RegExp => new RegExp(`data-preview=""[^>]*>→${n}<`);
+
+describe("the counts by his plate, with a card held", () => {
+  it("draw the Hype a card would give, in a deck that reads none and from none", () => {
+    const s = fightOf("wait_for_it", false);
+    const o = engine.observe(s);
+    const t = o.turn!;
+    expect(t.cage.hype).toBeNull();
+    const pv = t.previews[playsOf(s)[0] as string]!;
+    expect(pv.hype).toBeGreaterThan(o.hype ?? 0);
+    const markup = render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: pv, held: o.hype }));
+    expect(markup).toMatch(ghost(pv.hype!));
+    expect(markup).toContain(`data-hype-after="${pv.hype}"`);
+    // Nothing held, nothing drawn: Hype stands only once he has some.
+    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).toBe("");
+  });
+
+  it("draw the Stick of Chalk's Fright a card takes", () => {
+    const s = cloneState(fightOf("put_up_bars", false, ["chalk"]) as GameState) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    (s.screen.enc.mech![CAGE] as unknown as CageState).chalk.ready = 3;
+    const t = engine.observe(s).turn!;
+    const pv = t.previews[playsOf(s)[0] as string]!;
+    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: pv }))).toMatch(ghost(0));
+  });
+});

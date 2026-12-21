@@ -41,6 +41,10 @@ export const HUB_CSS = `
 [data-region="calendar-big"] .cal-day .fact { color: var(--on-paper); --cut: var(--paper); }
 [data-region="calendar-big"] .cal-thumb { border-color: var(--ink); width: 64px; height: 40px; }
 [data-region="calendar-big"] .cal-day > .cal-thumb { width: 100%; height: auto; }
+/* On a phone a past day's picture on the calendar opened large is a tap tall and wide (verify r1: 64 by 40; mend r1: 32
+   wide at 750 by 340). */
+[data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
+[data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
@@ -95,6 +99,8 @@ export const HUB_CSS = `
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
 .pin-tag .day-pips { gap: 2px; }
+/* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
+[data-form="phone"] .pin-tag { pointer-events: auto; }
 /* A lead's last day: its one dot red (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
 .pin[data-last-day="true"] .pin-tag { padding-right: 13px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
 .pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
@@ -112,6 +118,8 @@ export const HUB_CSS = `
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
 .day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
+/* A phone's tap pad in the strip (CityMap.tsx DayStrip) is no day. */
+.day-strip > [data-tap-pad] { height: auto; border: 0; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
 .day-strip span[data-today="true"] { background: var(--spot); color: var(--on-spot); }
 /* The first map: today's square glows while the pins lift (W8). */
@@ -144,6 +152,8 @@ export const HUB_CSS = `
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .station .tag .facts { display: flex; gap: 4px; align-items: center; }
+/* On a phone a station's words are cut to two lines: a hold on it reads them whole, a tap opens its card. */
+[data-form="phone"] .station .tag [data-hook] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
 .teaser { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 14px 24px; max-width: 70%; text-align: center; }
 

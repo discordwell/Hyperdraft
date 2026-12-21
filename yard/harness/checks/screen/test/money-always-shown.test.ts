@@ -4,7 +4,7 @@
 // whose run holds none, and fails a game whose economy holds money while no page states it.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import shown from "../money-always-shown.check.ts";
+import shown, { holdsMoney } from "../money-always-shown.check.ts";
 import hidden from "../../../plants/screen/money-hidden.plant.ts";
 import type { Game } from "../../types.ts";
 import type { BaseFrame, Mutable } from "../../../plants/screen/base.ts";
@@ -51,5 +51,16 @@ describe("screen.money-always-shown", () => {
     expect(faultsOf(await shown.run(NO_GAME, plantRoot(t.ctx, "none", [withMoney(0, null)])))).toEqual([]);
     const paid = { content: { economy: { startGold: 99, gold: { normal: 15, elite: 30, boss: 100 } } } } as unknown as Game;
     expect(codes(await shown.run(paid, plantRoot(t.ctx, "unstated", [baseFrameV2("fight")])))).toEqual(["screen.money-unstated"]);
+  });
+
+  // LN540 (BRIEF 5.56): a fight's pay may be a range (core content `Gold`). A game that starts with none and pays a range
+  // holds money; the range object read as a number had held none, and the gate never fired.
+  it("reads a game that starts with no money and pays a range as holding money, and one whose pay is at most 0 as holding none", async () => {
+    const ranged = { content: { economy: { startGold: 0, gold: { normal: { min: 10, max: 20 }, elite: 0, boss: 0 } } } } as unknown as Game;
+    expect(holdsMoney(ranged)).toBe(true);
+    expect(codes(await shown.run(ranged, plantRoot(t.ctx, "ranged", [baseFrameV2("fight")])))).toEqual(["screen.money-unstated"]);
+    expect(holdsMoney({ content: { economy: { startGold: 0, gold: { normal: { min: 0, max: 0 }, elite: 0, boss: 0 } } } } as unknown as Game)).toBe(false);
+    expect(holdsMoney({ content: { economy: { startGold: 0, gold: { normal: { min: 0, max: 1 }, elite: 0, boss: 0 } } } } as unknown as Game)).toBe(true);
+    expect(holdsMoney(null)).toBe(false);
   });
 });

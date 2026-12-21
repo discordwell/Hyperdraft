@@ -24,6 +24,8 @@ import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { Harrow } from "../stage/cinema.ts";
 import { guidedSession } from "./teach/guided.ts";
 import { variantShown } from "./variant.ts";
+import { useFrameNow } from "../shared/layout/phone.ts";
+import { TITLE_PHONE, phoneTitleSize } from "../shared/layout/run-phone.ts";
 
 /** The cover's width: the ink panel at the left that holds the title and the menu. */
 const COVER = "clamp(400px, 36%, 520px)";
@@ -39,6 +41,10 @@ const TITLE_AUGIE_X = 0.68;
  */
 export function TitleBackdrop(props: { readonly region: string; readonly children: ReactNode }) {
   const anim = useAnim();
+  // On a phone the cover's padding is a phone's, and what still runs past its foot (a short phone, a save's extra lines)
+  // scrolls in it rather than past the screen (TITLE_PHONE).
+  const phone = useFrameNow()?.form === "phone";
+  const cover = phone ? ({ padding: `${TITLE_PHONE.pad}px ${TITLE_PHONE.side}px`, overflowY: "auto", overscrollBehavior: "contain" } as const) : { padding: "56px 48px" };
   if (skin.parts.backdrop === "whole") {
     const bg = `bg/district/${ACT_DISTRICT[1] ?? "flats"}`;
     return (
@@ -48,7 +54,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
         </WholePicture>
         {rainsOn(bg) && <Rain width={1440} height={900} />}
         <Harrow still={!anim} />
-        <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" }}>
+        <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, ...cover, gap: 0, background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" }}>
           {props.children}
         </div>
       </div>
@@ -63,7 +69,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
         </div>
         <Rain width={1100} height={900} />
       </div>
-      <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--ink)", borderRight: "var(--stroke) solid var(--paper)" }}>
+      <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, ...cover, gap: 0, background: "var(--ink)", borderRight: "var(--stroke) solid var(--paper)" }}>
         {props.children}
       </div>
     </div>
@@ -79,10 +85,16 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
 const HOME: string | undefined = import.meta.env["VITE_YARD_HOME"] || undefined;
 const HOME_LABEL: string = import.meta.env["VITE_YARD_HOME_LABEL"] || skin.title.brand;
 
-function TitleBlock() {
+/**
+ * The title with its kicker over it; on a phone, `size` is the title's words' size (`phoneTitleSize`). The title keeps
+ * to one line, no larger than the cover's width holds (`nameEm`), so the cover is as tall as TITLE_PHONE counts.
+ */
+function TitleBlock(props: { readonly size?: number | undefined }) {
   const kicker = { letterSpacing: "0.3em", fontSize: "var(--fs-md)" } as const;
+  const phone = props.size !== undefined;
+  const size = phone ? `${props.size}px` : "calc(var(--fs-title) * 1.5)";
   return (
-    <div className="col" style={{ gap: 8 }}>
+    <div className="col" style={{ gap: phone ? TITLE_PHONE.between : 8, flex: "none", containerType: "inline-size" }}>
       {HOME === undefined ? (
         <div className="kicker" style={kicker}>
           {skin.title.brand}
@@ -93,16 +105,15 @@ function TitleBlock() {
           ← {HOME_LABEL}
         </a>
       )}
-      <h1 style={{ fontSize: "calc(var(--fs-title) * 1.5)", lineHeight: 0.9 }}>{skin.title.name}</h1>
-      <div className="serif spot" style={{ fontStyle: "italic", fontSize: "var(--fs-xl)" }}>
-        {skin.title.place}
-      </div>
+      <h1 style={{ fontSize: `min(${size}, ${(100 / skin.title.nameEm).toFixed(2)}cqi)`, lineHeight: 0.9, whiteSpace: "nowrap" }}>{skin.title.name}</h1>
     </div>
   );
 }
 
 function MenuButton(props: { readonly control?: string; readonly onClick: () => void; readonly primary?: boolean; readonly tip?: TipWords; readonly children: ReactNode; readonly after?: ReactNode }) {
   const tip = useTip(props.tip ?? { title: "", line: "" });
+  // On a phone each row is a tap tall (TITLE_PHONE.row), its words on one line.
+  const phone = useFrameNow()?.form === "phone";
   return (
     <button
       type="button"
@@ -110,7 +121,7 @@ function MenuButton(props: { readonly control?: string; readonly onClick: () => 
       data-control={props.control}
       onClick={props.onClick}
       className={props.primary === true ? "spot-fill" : undefined}
-      style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "8px 16px", fontSize: "var(--fs-xl)", borderColor: props.primary === true ? "var(--spot)" : undefined }}
+      style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: phone ? "0 16px" : "8px 16px", fontSize: "var(--fs-xl)", borderColor: props.primary === true ? "var(--spot)" : undefined, ...(phone ? { flex: "none", minHeight: TITLE_PHONE.row } : {}) }}
     >
       {props.children}
       {props.after}
@@ -149,10 +160,15 @@ export function Title() {
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = env !== null && env.state.screen.screen === "over" ? env.state.screen.result : null;
   const run = env?.state.run ?? null;
+  const frame = useFrameNow();
+  // On a phone the title's words take the room the menu leaves: CONTINUE or THE LAST RUN, NEW RUN, TUTORIAL, the row of
+  // WIKI, SETTINGS and CREDITS, and a save's lines (TITLE_PHONE).
+  const rows = (run !== null ? 1 : 0) + 2 + 1 + (save.kind === "stale" ? 1 : 0) + (save.kind === "otherVariant" ? 2 : 0);
+  const size = frame?.form === "phone" ? phoneTitleSize(frame.size.h, rows, skin.fontSize.title * 1.5) : undefined;
   return (
     <TitleBackdrop region="title">
-      <TitleBlock />
-      <nav className="col" aria-label="Title menu" style={{ gap: 10, marginTop: "auto", maxWidth: 400 }}>
+      <TitleBlock size={size} />
+      <nav className="col" aria-label="Title menu" style={{ gap: size === undefined ? 10 : TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, ...(size === undefined ? {} : { paddingTop: TITLE_PHONE.gap, flex: "none" }) }}>
         {run !== null && over === null && (
           <MenuButton
             control="continue"

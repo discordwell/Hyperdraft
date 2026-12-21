@@ -115,7 +115,7 @@ function Offered(props: { readonly cards: readonly { readonly face: CardFaceView
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0 }}>
       {props.cards.map((c) => (
         <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-          <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips />
+          <Card face={{ ...faceOf(c.face, c.uid), id: c.face.card }} w={props.size.w} h={props.size.h} zone={props.zone} tips pick />
         </ActionButton>
       ))}
     </div>

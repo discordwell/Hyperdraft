@@ -6,8 +6,8 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, midSentence, observe, opsIn, withVoice, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -104,6 +104,16 @@ function sceneIntent(game: Game, a: ActionDef): Part {
 }
 
 /**
+ * The turns a move of a repeating cycle comes on, as a sentence lists them: the cycle starts after an opener of `opener`
+ * turns, is `length` long, and holds the move at `at` (0 first). "turns 1, 3, 5 and so on".
+ */
+export function cycleTurns(opener: number, length: number, at: readonly number[]): string {
+  const turns: number[] = [];
+  for (let round = 0; turns.length < Math.max(3, at.length * 2); round++) for (const i of at) turns.push(opener + 1 + round * length + i);
+  return `turns ${turns.join(", ")} and so on`;
+}
+
+/**
  * What a Scene does and when, in plain sentences: the turns of its opening
  * that do something, then what it does after. The claims are the pattern's
  * (describePattern), so the simulator checks them like an enemy's: a Scene's
@@ -127,7 +137,13 @@ export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): 
     if (doing.length < then.order.length) idle = true;
     if (doing.length > 0) {
       if (then.order.length === 1) sentences.push([`${from}: `, sceneIntent(game, act(then.order[0])), "."]);
-      else {
+      else if (doing.length < then.order.length) {
+        // A cycle with turns of nothing in it names the turns each move comes on, exactly (L54; W1 r2, looker-rules F4:
+        // "Every turn, in turn and repeating: After You: ..., then nothing." then "On other turns it does nothing.").
+        for (const id of new Set(then.order.filter((x) => !isNothing(act(x))))) {
+          sentences.push([`On ${cycleTurns(k, then.order.length, then.order.flatMap((x, i) => (x === id ? [i] : [])))}: `, sceneIntent(game, act(id)), "."]);
+        }
+      } else {
         const seq = then.order.flatMap((id, i) => [...(i === 0 ? [] : [", then "]), isNothing(act(id)) ? "nothing" : sceneIntent(game, act(id))]);
         sentences.push([`${from}, in turn and repeating: `, ...seq, "."]);
       }
@@ -211,7 +227,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // Rule 182's growth, where the game has one (Tuning.lastWaveGrows; Her Mark 5): what repeats with no step filled grows.
     const grows = game.content.tuning.lastWaveGrows;
     const stronger = grows === undefined || (grows.grit <= 0 && grows.healthBps <= 10000) ? "" : ", stronger each time no step has filled in between";
-    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is passed (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
+    // A game whose fights have no steps wins one only by clearing the room, in its own word for it (W1 r1, looker-rules
+    // F13: "the fight is passed" on the third game's pages, which say "won").
+    const passed = hasSteps(game) ? "passed" : wordsOf(game).passed;
+    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
@@ -272,8 +291,67 @@ export function kitKinds(game: Game, id: CaseId): PieceKind[] | null {
   return null;
 }
 
+/**
+ * Whether a game's run is on a map of rows (core `Content.map`, run/map.ts): it reads none of the lead board's leads, cold
+ * opens or days, so a page that told them would tell another game's run (W1 r1, looker-rules F2: the third game's fight
+ * pages gave the first game's "street lead: open 6 days on Regular").
+ */
+export const onMap = (game: Game): boolean => game.content.map !== undefined;
+
+/**
+ * Whether a game's fights have steps (core `caseSteps`): a game with none wins a fight only by clearing the room, so its
+ * pages show no steps and say a fight is won in its own word (W1 r1, looker-screen 6: "Fight · 0 steps" on every tile).
+ */
+export const hasSteps = (game: Game): boolean => Object.values(game.content.cases).some((c) => caseSteps(c).length > 0);
+
+/** A map's row as its stops name it: from 1 ("2b" is a stop of row 2), where the core counts from 0. */
+const rowSaid = (row: number): number => row + 1;
+
+/**
+ * Every way to reach a case on a game's map (core MapRules): the kind of stop that deals it, where that kind stands, the
+ * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop.
+ */
+function mapReach(game: Game, c: CaseDef): string[] {
+  const rules = game.content.map!;
+  const out: string[] = [];
+  const act = game.content.acts.find((a) => a.act === c.act);
+  if (act !== undefined && (act.boss.fallback === c.id || act.boss.variants.some((v) => v.case === c.id))) {
+    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
+  }
+  const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
+  const through = rules.spacing?.through ?? {};
+  const from = rules.spacing?.from ?? {};
+  for (const [kind, k] of Object.entries(rules.kinds)) {
+    const d = k.does;
+    if (d.does !== "fight") continue;
+    const deals = d.cases === undefined ? d.tier === c.tier && !pooled.has(c.id) : d.cases.includes(c.id);
+    if (!deals) continue;
+    const spine = Object.entries(through).find(([, x]) => x === kind);
+    const where =
+      spine !== undefined
+        ? `the ${k.word} stop on row ${rowSaid(Number(spine[0]))} of Act ${c.act}'s map, which every path goes through`
+        : `${article(k.word)} stop on Act ${c.act}'s map${from[kind] === undefined ? "" : `, from row ${rowSaid(from[kind]!)} on`}`;
+    const hidden = k.hidden === true ? `; the map shows it as ${rules.unknown ?? "Unknown"} until you reach it` : "";
+    // The fights of this act the kind deals from: one of several is said so.
+    const pool = Object.values(game.content.cases).filter((x) => x.act === c.act && (d.cases === undefined ? x.tier === d.tier && !pooled.has(x.id) : d.cases.includes(x.id)));
+    const among = pool.length > 1 ? `, one of the act's ${pool.length} ${pluralOf(wordsOf(game).fight)} dealt there` : "";
+    const dealt = k.dealt === "entered" ? `; the ${wordsOf(game).fight} behind it is dealt as you enter${among}` : `; the ${wordsOf(game).fight} behind it is dealt as the map is made${among}`;
+    // A case's own row is said only where it is later than the first row its kind stands on.
+    const own = rules.caseRows?.[c.id];
+    const low = own === undefined || spine !== undefined || own <= (from[kind] ?? 0) ? "" : `. It is dealt no earlier than row ${rowSaid(own)}`;
+    const first = rules.follows?.[c.id];
+    const after = first === undefined ? "" : `${low === "" ? ". It is" : ", and"} dealt only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
+    out.push(`${capitalize(where)}${hidden}${dealt}${low}${after}.`);
+  }
+  const flag = rules.passed?.[c.id];
+  const f = flag === undefined ? undefined : game.content.flags[flag];
+  if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  return out;
+}
+
 /** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a late case, a boss slot. */
 function reachedBy(game: Game, c: CaseDef): string[] {
+  if (onMap(game)) return mapReach(game, c);
   const out: string[] = [];
   const content = game.content;
   for (const lead of Object.values(content.leads)) {
@@ -413,6 +491,13 @@ function underText(game: Game, under: readonly Condition[]): string {
   return under.length === 0 ? "" : `, ${under.map((c) => noDot(conditionText(you(game), c))).join(" and ")}`;
 }
 
+/** The game's verb for finishing a fight, as "-ing" ("closing", "winning"): the flags page's "Set by winning Held". */
+function finishing(game: Game): string {
+  const v = wordsOf(game).pass;
+  if (v.endsWith("e")) return `${v.slice(0, -1)}ing`;
+  return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? `${v}${v.at(-1)}ing` : `${v}ing`;
+}
+
 export function flagFacts(game: Game): FlagFacts[] {
   const content = game.content;
   return Object.values(content.flags).map((f): FlagFacts => {
@@ -424,7 +509,10 @@ export function flagFacts(game: Game): FlagFacts[] {
         list.push(s);
         acts.add(c.act);
       };
-      for (const s of setsIn(c.onClose)) if (s.flag === f.id) mark(setBy, `closing ${c.name}${underText(game, s.under)}`);
+      // A map's stop walked past sets its case's flag (core MapRules.passed): the flag is of that case's act (W1 r1,
+      // looker-rules F15: every walked-past flag of Acts 2 and 3 stood under "Act 1", for nothing a case does set it).
+      if (content.map?.passed?.[c.id] === f.id) mark(setBy, `going past ${c.name}'s stop on the map`);
+      for (const s of setsIn(c.onClose)) if (s.flag === f.id) mark(setBy, `${finishing(game)} ${c.name}${underText(game, s.under)}`);
       if (c.optional !== null) for (const s of setsIn(c.optional.reward)) if (s.flag === f.id) mark(setBy, `filling the optional step “${c.optional.name}” in ${c.name}`);
       if (c.rival !== null) for (const s of setsIn(c.rival.result)) if (s.flag === f.id) mark(setBy, `the rival's meter (“${c.rival.name}”) filling in ${c.name}`);
       for (const step of caseSteps(c)) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
@@ -451,6 +539,13 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const effect of [c.optional?.reward ?? [], c.rival?.result ?? []]) if (readsIn(effect).includes(f.id)) mark(changes, `a reward in ${c.name}`);
     }
     for (const e of Object.values(content.enemies)) {
+      // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
+      // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
+      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      if (reads.length > 0) {
+        changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
       for (const sw of e.pattern.swaps) {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;
@@ -491,28 +586,67 @@ export function flagFacts(game: Game): FlagFacts[] {
 export function paysText(game: Game, c: CaseDef): string {
   const eco = game.content.economy;
   const lastAct = Math.max(...game.content.acts.map((a) => a.act));
-  if (c.tier === "boss" && c.act === lastAct) return "Nothing: closing it wins the run (rule 102)";
+  // The run's last fight, in the game's words for winning one (the first game closes a case).
+  if (c.tier === "boss" && c.act === lastAct) return wordsOf(game).pass === "close" ? "Nothing: closing it wins the run (rule 102)" : `Nothing: it is the run's last ${wordsOf(game).fight}, and winning it wins the run (rule 102)`;
   const pct = (bps: number) => `${bps / 100}%`;
-  const hp = healthWord(wordsOf(game));
-  const heal = `heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`;
+  const w = wordsOf(game);
+  // The hero's health and the money by the game's words for them (a foe's health word is not the hero's).
+  const hp = w.heroHealth ?? healthWord(w);
+  const gold = w.money ?? "gold";
+  const relics = pluralOf(relicWord(w));
+  // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
+  // pay it): a game whose fights pay their money another way says so in its own lines.
+  const heal = eco.healAfterCase.regular === 0 && eco.healAfterCase.hard === 0 ? [] : [`heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`];
+  // A tier's money is a number or a range (core `Gold`): "15", or "10 to 20".
+  const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
   const n = eco.offerSize;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
-    return `${eco.gold.boss} gold; ${heal}; 1 of ${n} boss relics; 1 of ${n} rare cards; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+    return `${[...money(eco.gold.boss), ...heal, `1 of ${n} boss ${relics}`, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
-  const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
+  // One relic offered is one relic, not a choice of one.
+  const relicOffer = c.tier !== "elite" ? [] : eco.eliteRelicOffer === 1 ? [`1 ${relicWord(w)}`] : [`a choice of ${eco.eliteRelicOffer} ${relics}`];
   // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
   // it joins the case's own card reward as one choice (the one tuning, 2026-12-08, BRIEF 5.19): the take's first two
   // cards, then the offer at elite odds (core run/economy.ts offerSlots).
   const takes = c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
   const first = (t: "rare" | "power") => (t === "power" ? "a power" : "a rare");
+  const head = [...money(eco.gold[c.tier]), ...heal, ...relicOffer];
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
-    return `${eco.gold[c.tier]} gold; ${heal}${relics}; its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip${more} (rules 96 and 100)`;
+    return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
+  return `${[...head, `1 of ${n} cards, or skip`].join("; ")}${take} (rules 96 and 100)`;
+}
+
+/**
+ * The tier as a page says it: on a map, a harder fight by the word its stop has there ("Hard fight"; W1 r1,
+ * looker-rules F13: "Elite fight" on the third game's pages, whose map and front page say "Hard fight"); else tierText.
+ */
+export function tierSaid(game: Game, tier: CaseTier, street: boolean): string {
+  const harder = tier === "elite" ? Object.values(game.content.map?.kinds ?? {}).find((k) => k.does.does === "fight" && k.does.tier === "elite") : undefined;
+  return harder?.word ?? tierText(tier, street, wordsOf(game).fight);
+}
+
+/**
+ * An enemy's role as the game says it: on a map, an elite is its Hard fight's word whole ("Hard fight"; W1 r1,
+ * looker-rules F13: "Elite" where the game says "Hard fight"; W1 r2, looker-rules F7: "Hard" alone is the game's
+ * setting, and "Hard · 29" read as the figure on Hard). Elsewhere the role itself.
+ */
+export function roleSaid(game: Game, role: string): string {
+  if (role !== "elite" || !onMap(game)) return capitalize(role);
+  return tierSaid(game, "elite", false);
+}
+
+/**
+ * A foe's health as a page states it, before any is lost: the game's word for what a foe loses ("nerve", where its row
+ * on the screen says "nerve left"), else its health word (W1 r2, looker-first-timer 3: "29 nerve left" for a full nerve).
+ */
+export function healthSaid(game: Game): string {
+  const w = wordsOf(game);
+  return w.healthLost ?? healthWord(w);
 }
 
 /** The tier as a word for the case list, a fight by the game's word for it (the first game's "case"). */

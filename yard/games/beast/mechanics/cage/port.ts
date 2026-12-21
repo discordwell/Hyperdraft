@@ -233,7 +233,9 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const map = es.run.map;
       const at = map?.at ?? null;
       const stop = at === null ? undefined : map!.stops.find((x) => x.id === at);
-      return stop === undefined ? 0 : stop.row + 1;
+      // The run's row: every row of the acts before this one, then the plan's row plus one, so a cell shut in Act 1
+      // reads the rows climbed since across the seam (ask G2-cell-act; A4 r1, the integrator).
+      return stop === undefined ? 0 : (es.run.act - 1) * (es.game.content.map?.rows ?? 0) + stop.row + 1;
     },
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };

@@ -25,6 +25,7 @@ import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
 import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
+import type { Form } from "../shared/layout/screens.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, placePlate, shadeTexture } from "./plate.ts";
 import { LookLayer } from "./look-layer.ts";
@@ -47,6 +48,12 @@ export type StageDeps = {
   readonly frozen?: boolean;
   /** How much the stage moves (stage/level.ts), read every frame: light unless named. Off is the scene's reduced motion. */
   readonly level?: () => MotionLevel;
+  /**
+   * The design box's form, read every frame: the 3D street under the fight draws its buffer at that form's cap (stage/resolution.ts), as
+   * the 2D stage does. Regression (unit hermark-phone, 2026-12-19, the frame times at ratio 3): on a phone the street
+   * drew at the desk's 1.6, not the phone's 1.5, so the four readers of the cap disagreed.
+   */
+  readonly form?: () => Form;
 };
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
@@ -517,7 +524,7 @@ export class StageApp {
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
     if (city) {
-      city.size();
+      city.size(1, this.deps.form?.() ?? "desk");
       const setting = settingOf(scene.caseId, scene.act);
       const source = this.plate.texture.source.resource;
       const usePlate = setting.place !== "street" && setting.place !== "district";

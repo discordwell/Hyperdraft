@@ -590,7 +590,7 @@ for (const size of [WIDE, NARROW]) {
       const errors = await open(page, size, null);
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
-      check(id, '"HYPERDRAFT YARD" in capitals over "Her Mark" and "Harrow, 1931"', title.includes("HYPERDRAFT YARD") && /HER MARK/i.test(title) && title.includes("Harrow, 1931"), title.slice(0, 80));
+      check(id, '"HYPERDRAFT YARD" in capitals over "Harrow, 1931", and no "Her Mark"', title.includes("HYPERDRAFT YARD") && /HARROW, 1931/i.test(title) && !/HER MARK/i.test(title), title.slice(0, 80));
       const first = await page.locator("[data-region=title] button").first().innerText();
       // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
       const second = await page.locator("[data-region=title] button").nth(1).innerText();

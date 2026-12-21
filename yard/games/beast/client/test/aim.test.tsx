@@ -1,0 +1,370 @@
+// A card that takes a thing, played by the gesture a person tries (the owner's rule, ledger LN503, 2026-12-19: "A card
+// that takes a foe is played by the gesture a person tries, and the screen shows where it can go while it is held").
+// Regression (ADDENDUM 11, 2026-12-19): the fight page chose how a hand card is clicked by counting its plays, not by
+// whether it needs a target. In Only Skating that left a card with one foe standing dead to a mouse; here a drop on the
+// stage away from the one thing was refused, a click on the thing's plate did nothing, and nothing showed where a card
+// held could go. Run from yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/aim.test.tsx
+//
+// The tests have no browser: the page is drawn to markup as the shell draws it (fight.test.tsx), and a click is
+// dispatched over that markup to the handlers React was given (`press`): the capture handlers from the page's root down
+// to the element clicked, then the bubbling ones back up, as a browser does, with `detail` 1 for a mouse and 0 for a key
+// (Enter or Space on a focused control). A disabled button takes no click.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { ActionKey, DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { PREFIX, thingId } from "../../content/keys.ts";
+import type { ThingKey } from "../../content/keys.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { DRESS } from "../dress.tsx";
+import { engine } from "../engine.tsx";
+import { dropKey } from "../fight.tsx";
+import { handCard } from "../gestures.tsx";
+import client from "../index.tsx";
+import type { BeastState, Model, Shape } from "../shape.tsx";
+import { DROP, thingFigure } from "../shape.tsx";
+import { fightLayout } from "../table.tsx";
+
+// ---- the handlers React is given ---------------------------------------------------------------------------------------------
+
+/** Every element drawn with a handler carries `data-hit`, the key its props are kept under while the page is drawn. */
+const hits = vi.hoisted(() => {
+  const props = new Map<string, Readonly<Record<string, unknown>>>();
+  let next = 0;
+  const handled = (p: unknown): p is Record<string, unknown> => typeof p === "object" && p !== null && Object.entries(p).some(([k, v]) => /^on[A-Z]/.test(k) && typeof v === "function");
+  const wrap =
+    <F extends (...a: never[]) => unknown>(f: F): F =>
+    ((type: unknown, p: unknown, ...rest: unknown[]) => {
+      if (typeof type !== "string" || !handled(p)) return (f as unknown as (...a: unknown[]) => unknown)(type, p, ...rest);
+      const id = String(next++);
+      props.set(id, p);
+      return (f as unknown as (...a: unknown[]) => unknown)(type, { ...p, "data-hit": id }, ...rest);
+    }) as unknown as F;
+  return { props, wrap };
+});
+
+vi.mock("react/jsx-runtime", async (orig) => {
+  const m = await orig<typeof import("react/jsx-runtime")>();
+  return { ...m, jsx: hits.wrap(m.jsx), jsxs: hits.wrap(m.jsxs) };
+});
+vi.mock("react/jsx-dev-runtime", async (orig) => {
+  const m = await orig<typeof import("react/jsx-dev-runtime")>();
+  return { ...m, jsxDEV: hits.wrap(m.jsxDEV) };
+});
+
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+
+/** The opening tags from the page's root to the first element that carries every `[attr="value"]` of `selector`. */
+function pathTo(markup: string, selector: string): string[] | null {
+  const want = [...selector.matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map((x) => `${x[1]}="${x[2]}"`);
+  if (want.length === 0) throw new Error(`no attributes in ${selector}`);
+  const open: string[] = [];
+  for (const t of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    if (t[1] === "/") {
+      open.pop();
+      continue;
+    }
+    const tag = t[0];
+    if (want.every((a) => tag.includes(` ${a}`))) return [...open, tag];
+    if (!tag.endsWith("/>") && !VOID.has(t[2]!.toLowerCase())) open.push(tag);
+  }
+  return null;
+}
+
+/** A click: a mouse's (`detail` 1) or a key's on a focused control (`detail` 0). */
+type Click = { readonly detail: 0 | 1 };
+const MOUSE: Click = { detail: 1 };
+const KEY: Click = { detail: 0 };
+
+/**
+ * Clicks the element `selector` names on the page as drawn: the capture handlers from the root down, then the bubbling
+ * ones back up, until one stops it. Throws when nothing on the page matches; a disabled button takes no click.
+ */
+function press(markup: string, selector: string, how: Click): void {
+  const path = pathTo(markup, selector);
+  if (path === null) throw new Error(`nothing on the page is ${selector}`);
+  if (path.some((t) => t.startsWith("<button") && / disabled=""/.test(t))) return;
+  const handlers = path.flatMap((t) => {
+    const id = / data-hit="(\d+)"/.exec(t)?.[1];
+    const p = id === undefined ? undefined : hits.props.get(id);
+    return p === undefined ? [] : [p];
+  });
+  let stopped = false;
+  const event = {
+    detail: how.detail,
+    button: 0,
+    pointerType: how.detail === 0 ? "" : "mouse",
+    defaultPrevented: false,
+    preventDefault() {
+      event.defaultPrevented = true;
+    },
+    stopPropagation() {
+      stopped = true;
+    },
+    nativeEvent: { detail: how.detail },
+    target: null,
+    currentTarget: null,
+  };
+  for (const p of handlers) {
+    (p["onClickCapture"] as ((e: unknown) => void) | undefined)?.(event);
+    if (stopped) return;
+  }
+  for (const p of [...handlers].reverse()) {
+    (p["onClick"] as ((e: unknown) => void) | undefined)?.(event);
+    if (stopped) return;
+  }
+}
+
+// ---- a fight ---------------------------------------------------------------------------------------------------------------------
+
+const encOf = (s: GameState) => {
+  if (s.screen.screen !== "encounter") throw new Error(`not in a fight: ${s.screen.screen}`);
+  return s.screen.enc;
+};
+
+/** A fight of the pack's room `key`, its first hand made of `hand`. */
+function fightOf(key: string, hand: readonly KindKey[]): BeastState {
+  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4));
+  const p = encOf(s).piles;
+  const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
+  p.hand = [];
+  for (const k of hand) {
+    const uid = unseen.find((u) => s.run.deck[u]!.card === kindId(k))!;
+    unseen.splice(unseen.indexOf(uid), 1);
+    p.hand.push({ uid, paired: false });
+  }
+  p.unseen = unseen;
+  return s;
+}
+
+const thingsOf = (s: BeastState, k: ThingKey): number[] => encOf(s).enemies.filter((e) => e.enemy === thingId(k)).map((e) => e.uid as unknown as number);
+const cardIn = (s: BeastState, k: KindKey): number => encOf(s).piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]!.card === kindId(k))!;
+
+/** The Tenant's room: one Hall Moth, the only thing standing. */
+const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
+/** The guards' room: two Night Guards. */
+const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
+
+function boxAt(w: number, h: number): DesignBox {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return b.box;
+}
+
+/** The fight on a store, every input it is sent written down, and the page as it draws now. */
+function table(s: BeastState) {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  store.settleNow();
+  const sent: unknown[] = [];
+  const send = store.send;
+  store.send = (i) => {
+    sent.push(i);
+    return send(i);
+  };
+  const box = boxAt(1440, 900);
+  const draw = (): string => {
+    hits.props.clear();
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })));
+  };
+  const model = () => store.getSnapshot().model as Model;
+  const acts = () => sent.flatMap((i) => ((i as { kind: string }).kind === "act" ? [(i as { key: ActionKey }).key] : []));
+  return { store, draw, model, acts, box };
+}
+
+const playOn = (card: number, thing: number): ActionKey => `play:${card}:e${thing}` as ActionKey;
+
+/** The element's box from its inline style (left, top, width, height in px). */
+function boxOf(markup: string, selector: string): Rect {
+  const tag = pathTo(markup, selector)?.at(-1);
+  if (tag === undefined) throw new Error(`nothing on the page is ${selector}`);
+  const n = (k: string) => Number(new RegExp(`(?:^|;|")${k}:([\\d.-]+)px`).exec(tag)?.[1] ?? Number.NaN);
+  return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
+}
+
+const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
+
+// ---- the card that takes a thing ---------------------------------------------------------------------------------------------------
+
+describe("a card that takes a thing, with one thing standing (LN503)", () => {
+  it("is picked up by a mouse's click, and a click on the thing's figure plays it there", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    expect(engine.legal(engine.observe(s)).filter((l) => l.action.t === "play" && (l.action.card as unknown as number) === card).map((l) => l.key)).toEqual([playOn(card, moth!)]);
+    press(t.draw(), handCard(card), MOUSE);
+    expect(t.model().aim, "a click picks it up").toBe(card);
+    expect(t.acts(), "and plays nothing yet").toEqual([]);
+    press(t.draw(), `[data-figure-tip="${thingFigure(moth!)}"]`, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, moth!)]);
+  });
+
+  it("picked up, is played by a click on the thing's plate, which takes the click over its whole box", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    const control = `[data-plate-play="${thingFigure(moth!)}"]`;
+    expect(pathTo(t.draw(), control), "nothing held: the plate takes no click").toBeNull();
+    press(t.draw(), handCard(card), MOUSE);
+    const page = t.draw();
+    // The control is the plate's last child, laid over all of it however tall it grows.
+    const path = pathTo(page, control);
+    expect(path, "held: a control over the plate").not.toBeNull();
+    expect(path!.at(-2), "inside the plate").toContain(`data-plate-of="${thingFigure(moth!)}"`);
+    expect(path!.at(-1)).toMatch(/style="position:absolute;inset:0;/);
+    press(page, control, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, moth!)]);
+  });
+
+  it("outlines the thing it can go to while it is held, and while it is dragged, and nothing while it is not", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    const ring = `[data-aim-at="${thingFigure(moth!)}"]`;
+    expect(pathTo(t.draw(), ring), "nothing held").toBeNull();
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    expect(pathTo(held, ring), "held").not.toBeNull();
+    // The ring goes round the thing and its plate.
+    const plate = fightLayout(DRESS, t.model(), t.box)!.lines.get(moth!)!;
+    expect(covers(boxOf(held, ring), plate)).toBe(true);
+    expect(covers(boxOf(held, ring), boxOf(held, `[data-figure-tip="${thingFigure(moth!)}"]`))).toBe(true);
+    t.store.send({ kind: "local", msg: { t: "drop" } });
+    drags.set({ uid: card, from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over: DROP.stage });
+    try {
+      expect(pathTo(t.draw(), ring), "dragged").not.toBeNull();
+    } finally {
+      drags.set(null);
+    }
+    // A card that takes no thing, held, outlines no thing.
+    press(t.draw(), handCard(cardIn(s, "duck")), MOUSE);
+    expect(pathTo(t.draw(), ring), "Duck held").toBeNull();
+  });
+
+  it("dropped anywhere on the stage, away from the thing, is played on it", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    expect(pathTo(t.draw(), `[data-drop="${DROP.stage}"]`), "the stage takes a drop").not.toBeNull();
+    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ key: playOn(card, moth!) });
+    expect(dropKey(t.model().legal, card, DROP.thing(moth!))).toEqual({ key: playOn(card, moth!) });
+    // Off the stage (over the hand, the bar) nothing takes it.
+    expect(dropKey(t.model().legal, card, null)).toBeNull();
+  });
+
+  it("is played at once by Enter on the focused card, and held, by a second click on it", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), KEY);
+    expect(t.acts()).toEqual([playOn(card, moth!)]);
+    const u = table(s);
+    press(u.draw(), handCard(card), MOUSE);
+    press(u.draw(), handCard(card), MOUSE);
+    expect(u.acts()).toEqual([playOn(card, moth!)]);
+  });
+});
+
+describe("a card that takes a thing, with two things standing", () => {
+  it("is picked up by a click, and plays on the thing whose figure is clicked", () => {
+    const s = twoThings();
+    const guards = thingsOf(s, "guard");
+    expect(guards.length).toBe(2);
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    expect(t.model().aim).toBe(card);
+    expect(t.acts()).toEqual([]);
+    press(t.draw(), `[data-figure-tip="${thingFigure(guards[0]!)}"]`, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, guards[0]!)]);
+    // Held, a second click on it puts it down: it cannot say which thing.
+    const u = table(s);
+    press(u.draw(), handCard(card), MOUSE);
+    press(u.draw(), handCard(card), MOUSE);
+    expect(u.model().aim).toBeNull();
+    expect(u.acts()).toEqual([]);
+  });
+
+  it("held, outlines both things, and plays on the thing whose plate is clicked", () => {
+    const s = twoThings();
+    const guards = thingsOf(s, "guard");
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    for (const g of guards) expect(pathTo(held, `[data-aim-at="${thingFigure(g)}"]`), thingFigure(g)).not.toBeNull();
+    press(held, `[data-plate-play="${thingFigure(guards[1]!)}"]`, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, guards[1]!)]);
+  });
+
+  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both says where it goes", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), KEY);
+    expect(t.model().aim).toBe(card);
+    expect(t.acts()).toEqual([]);
+    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ why: expect.any(String) });
+  });
+});
+
+describe("a card that takes no thing", () => {
+  it("is picked up by a click and played by the next, or by Enter at once, and dropped anywhere on the stage", () => {
+    const s = oneThing();
+    const duck = cardIn(s, "duck");
+    const t = table(s);
+    expect(dropKey(t.model().legal, duck, DROP.stage)).toEqual({ key: `play:${duck}` });
+    press(t.draw(), handCard(duck), MOUSE);
+    expect(t.model().aim).toBe(duck);
+    expect(t.acts()).toEqual([]);
+    press(t.draw(), handCard(duck), MOUSE);
+    expect(t.acts()).toEqual([`play:${duck}`]);
+    const u = table(s);
+    press(u.draw(), handCard(duck), KEY);
+    expect(u.acts()).toEqual([`play:${duck}`]);
+  });
+});
+
+describe("the click these tests make", () => {
+  it("is drawn on the fight's page", () => {
+    const t = table(oneThing());
+    expect(fightLayout(DRESS, t.model(), t.box)).not.toBeNull();
+    expect(t.draw()).toContain('data-region="fight"');
+  });
+
+  // The click a person makes, not a stand-in for it: the shell's control that ignores a mouse (`keyboardOnly`, which left
+  // Only Skating's card dead to a click with one foe standing) takes a key's click and not a mouse's.
+  it("tells a mouse's click from a key's, as the shell's controls do", () => {
+    const s = oneThing();
+    const duck = cardIn(s, "duck");
+    const t = table(s);
+    const probe = (): string => {
+      hits.props.clear();
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store as unknown as Store<GameShape> }, createElement(ActionButton, { actionKey: `play:${duck}`, keyboardOnly: true, control: "probe", children: "Duck" })));
+    };
+    press(probe(), '[data-control="probe"]', MOUSE);
+    expect(t.acts()).toEqual([]);
+    press(probe(), '[data-control="probe"]', KEY);
+    expect(t.acts()).toEqual([`play:${duck}`]);
+  });
+});

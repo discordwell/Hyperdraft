@@ -537,6 +537,11 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   // Ten flatcars (Long Siding, LN290), the policy laying all it can on each turn of a long fight until most are coupled.
   const long = fightUntil(variant, "a2_gang", (x) => coupled(x) >= 6, 3, (x) => changed(x, (train) => void (train.flatcars = 10)));
   if (long !== null) push("fight-ten-flatcars", lt(own(long)));
+  // Act 3's burning ties past the first turn, the policy laying a card a turn until every flatcar's car is coupled: the
+  // fight as it stands most of its length, the opening line said and gone (art/screens.ts FRAMES, Over the Moon's
+  // screen; G1 r2, LN221, LN222).
+  const ties = fightUntil(variant, "a3_ties", (x) => coupled(x) >= (trainOf(x)?.flatcars ?? Number.POSITIVE_INFINITY));
+  if (ties !== null) push("fight-a3-coupled", lt(own(ties)));
 
   // Every case of the pack, by act: its first turn, entered in its own act. Its staging (page.ts STAGING_TAG): the
   // turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a frame at rest shows nobody acting.

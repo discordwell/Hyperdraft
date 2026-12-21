@@ -93,7 +93,7 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
   return { leads, cards };
 }
 
-function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = []): Names {
+function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = [], called?: NarrateOpts["foeName"]): Names {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
@@ -117,8 +117,8 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
       for (const e of obs.screen.enemies) {
         kinds.set(e.enemy, e.name);
-        // By the screen's name for it (Words.foeNumbers): numbered where a twin stands on either screen.
-        enemies.set(e.uid, foeName(e, both, w));
+        // By the game's own name for it, else the screen's (Words.foeNumbers): numbered where a twin stands on either screen.
+        enemies.set(e.uid, called?.(e.uid) ?? foeName(e, both, w));
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
@@ -134,14 +134,14 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   for (const [id, title] of told.leads) if (!leads.has(id)) leads.set(id, title);
   // A game that numbers only twins names no foe by its number alone: one no screen shows is "an enemy".
   const twins = w.foeNumbers === "twins";
-  const enemy = (uid: number) => enemies.get(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
+  const enemy = (uid: number) => enemies.get(uid) ?? called?.(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     arrival: (uid, def) => {
       // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
       const kind = kinds.get(def);
-      const name = enemies.get(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
+      const name = enemies.get(uid) ?? called?.(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
     },
@@ -268,7 +268,7 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
  * its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel 1: you take nothing of 12", where Salt-Eel
  * 2 bit).
  */
-function actingNames(entries: readonly LogEntry[], before: Observation, after: Observation, numbered: boolean): Map<EventBlock, string> {
+function actingNames(entries: readonly LogEntry[], before: Observation, after: Observation, numbered: boolean, called?: NarrateOpts["foeName"]): Map<EventBlock, string> {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const row: { readonly uid: number; readonly type: string; readonly shown: string }[] = [];
@@ -279,7 +279,7 @@ function actingNames(entries: readonly LogEntry[], before: Observation, after: O
       if (seen.has(e.uid)) continue;
       seen.add(e.uid);
       // HG (Words.actorLead "name"): led by the name the screen gives it, its number with it, as `namesOf` names it.
-      row.push({ uid: e.uid, type: e.name, shown: numbered ? foeName(e, both, w) : (e.cast ?? e.name) });
+      row.push({ uid: e.uid, type: e.name, shown: numbered ? (called?.(e.uid) ?? foeName(e, both, w)) : (e.cast ?? e.name) });
     }
   }
   const named = new Map<EventBlock, string>();
@@ -386,14 +386,20 @@ export type NarrateOpts = {
   readonly turns?: "number" | "rule";
   /** The name a run gives a case it is in, where it differs from the case's own (a game that names a case by the lead followed into it); null keeps the case's. */
   readonly caseName?: (id: string) => string | null;
+  /**
+   * The name a game gives a foe (by its uid) for the whole of its fight, where it keeps one from the fight's first line to
+   * its last; null, or absent, names it as the screens do (Words.foeNumbers). Delve's (ADDENDUM-16 item 2): numbered by
+   * the steps' pages alone, a wolf whose twin had fallen lost its number in the middle of its fight.
+   */
+  readonly foeName?: (uid: number) => string | null;
 };
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
   const log = playerEvents(events, before, after);
-  const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name"));
-  const n = namesOf(before, after, flat.map((x) => x.e));
+  const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name", opts.foeName));
+  const n = namesOf(before, after, flat.map((x) => x.e), opts.foeName);
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");

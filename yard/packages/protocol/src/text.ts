@@ -1,8 +1,8 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -465,14 +465,17 @@ function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">)
   const p = s.pays;
   if (p === undefined || p.takes.length > 0) return s.says;
   // A stop that pays no money says none, in any money word (ask beast T4-zero-pay): the core words a fight's money in
-  // the game's own word, so "0 gold" was no longer the only zero.
-  if (p.gold === 0) {
+  // the game's own word, so "0 gold" was no longer the only zero. A range (core `LeadPay.goldRange`, LN540) pays none
+  // only when its most is 0: "0 to 1 gold" is money, though its middle is 0.
+  const gold = p.goldRange ?? p.gold;
+  if (goldBounds(gold).max === 0) {
     const said = payWithoutZero(s.says, 0);
     return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
   }
-  const money = [`${p.gold} gold`, `${p.gold} ${moneyWord(w)}`].find((x) => s.says.startsWith(x));
+  const amount = goldText(gold);
+  const money = [`${amount} gold`, `${amount} ${moneyWord(w)}`].find((x) => s.says.startsWith(x));
   if (money === undefined) return s.says;
-  return `${p.gold} ${moneyWord(w)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  return `${amount} ${moneyWord(w)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
 export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds"> = {}): string[] {
@@ -567,9 +570,11 @@ function reward(v: RewardView, w: Words): string[] {
 }
 
 function fence(v: FenceView, w: Words): string[] {
+  // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
+  const card = (c: FenceCardView, only: string) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
   return [
     `${w.dayOffName.fence}:`,
-    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`),
+    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).

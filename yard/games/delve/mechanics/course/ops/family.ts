@@ -21,7 +21,7 @@ import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as an op's builder names them. */
-export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes";
+export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes" | "P-trader";
 
 /** A pool op's name. */
 export type PoolOpName = PoolOp["op"];
@@ -91,10 +91,13 @@ export type WorkScratch = {
   readonly faceAt: boolean[];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /**
+   * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
+   * left), by its uid; null for none. The Work's `build` reads it.
+   */
+  readonly lampAt: (number | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
-  /** Edges laid this Work are worked (`worked`, Keld's Mark): family `edges`' `workedNow` reads it. */
-  markWorked: boolean;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
   again: boolean;
   /** Things built this Work, in the order built. */
@@ -137,7 +140,7 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `worked`. */
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
   readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;

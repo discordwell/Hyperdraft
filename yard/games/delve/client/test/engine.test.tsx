@@ -472,24 +472,25 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(folds.map((x) => x.count)).toEqual([2, 2]);
   });
 
-  // A3 r3 (2026-12-18; LN426): under the shipped bar (tuning.ts `temperBar` "card", A3 r2) a card works an edge and no
-  // metal does, so the worked edges here are Keld's Heirlooms and the bluesilver Pick beside them counts for nothing. The
-  // page read the count by the metal alone (standing.ts `isWorked`) and showed 0 beside a Work that lifted.
-  it("reads Temper's worked edges and tiers: set this Work, it reads the worked edges to its right (ask T4-road-ops)", () => {
+  // A3 r3 (2026-12-18; LN426): the page read the count by the metal alone and showed 0 beside a Work that lifted. A4 r2
+  // (LN456): Temper counts the edges to its right as the shipped bar reads them ("every": the Heirloom and the Pick to
+  // its right; the Heirloom to its left is neither counted nor lifted).
+  it("reads Temper's edges and tiers: set this Work, it reads the edges to its right (ask T4-road-ops)", () => {
     const s = fightWith(1, ["temper", ["heirloom", 2], ["heirloom", 2], ["pick", 2], "brace"]);
     const temper = uidsOf(s, "temper")[0]!;
-    const worked = uidsOf(s, "heirloom");
-    const plain = uidsOf(s, "pick")[0]!;
-    const laid = layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]]);
+    const heirlooms = uidsOf(s, "heirloom");
+    const pick = uidsOf(s, "pick")[0]!;
+    const laid = layRow(s, [[heirlooms[0]!, 0], [temper, 1], [heirlooms[1]!, 2], [pick, 3]]);
     const scales = engine.observe(laid).turn!.scales;
-    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true), counts: true });
     // What the page reads is what the Work does: the Temper's own number after the forecast's Work is its lift.
     expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe((scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>).tiers);
   });
 
-  // A keepsake changes what the Work counts (Keld's Stamp: your Picks are worked, keepsakes.ts), and the page's count is
-  // the Work's own, read off the dry run with the keepsakes held as the turn's end lays it (A3 r3, 2026-12-18).
-  it("reads Temper's count with the keepsakes held, as the Work does: Keld's Stamp works the Picks", () => {
+  // The page's count is the Work's own, read off the dry run with the keepsakes held as the turn's end lays it (A3 r3,
+  // 2026-12-18). A4 r2 (LN449, LN456): Keld's Stamp no longer marks the Picks for Temper; it lifts them a tier, so the
+  // count is the same with it and without, and the Picks fire a tier higher.
+  it("reads Temper's count with the keepsakes held, as the Work does: Keld's Stamp lifts the Picks and changes no count", () => {
     const deck: readonly Card[] = ["temper", "pick", "pick", "brace"];
     const counts = (relics: readonly string[]) => {
       const s = fightWith(1, deck, relics);
@@ -500,13 +501,12 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n, relics.join()).toBe(read.tiers);
       return read.count;
     };
-    expect(counts([])).toBe(0);
-    expect(counts([keepsakeId("stamp")])).toBe(2);
+    expect([counts([]), counts([keepsakeId("stamp")])]).toEqual([2, 2]);
   });
 
-  // An edge a card works only inside a Work (Keld's Mark laid in the same Work: ops/edges.ts `workedNow`) is one no read
-  // of the deck sees, so the page takes the lift the Work gave the Temper as it fired it, and the count that gives it.
-  it("reads the edges a Keld's Mark works in the same Work, as the Work counts them", () => {
+  // The page takes the lift the Work gave the Temper as it fired it, and the count that gives it. A4 r2 (LN456): a Keld's
+  // Mark laid between them changes no count (it lifts the edges to its right a tier for the fight).
+  it("reads the edges to Temper's right with a Keld's Mark among them, as the Work counts them", () => {
     const s = fightWith(1, ["temper", "mark", "pick", "pick", "brace"]);
     const temper = uidsOf(s, "temper")[0]!;
     const picks = uidsOf(s, "pick");
@@ -527,9 +527,9 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
   };
 
   // A3 r1 cap 4 (temperCopies "add"): every Temper counts. Two Tempers on blocks 1 and 2 since an earlier Work (bold B1)
-  // both read the worked edge laid to their right and both count, as the Work adds their lifts (work.ts `edgeTiers`).
+  // both read the edge laid to their right and both count, as the Work adds their lifts (work.ts `edgeTiers`).
   // The ask T7-temper-counts (which Temper the Work counts) is moot under "add".
-  it("with two Tempers standing, both count and each reads the worked edges to its right (A3 r1 cap 4)", () => {
+  it("with two Tempers standing, both count and each reads the edges to its right (A3 r1 cap 4)", () => {
     const first = fightWith(1, ["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"]);
     const tempers = uidsOf(first, "temper");
     const next = besideThenHand(["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"], ["temper", "temper"]);

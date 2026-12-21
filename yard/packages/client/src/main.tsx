@@ -20,6 +20,8 @@ import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
 import { installSkin } from "./shared/theme/css.ts";
 import { trackInput } from "./shared/app/input.ts";
+import { installTouchPage } from "./shared/theme/touch.ts";
+import { keepRun } from "./shared/session/lifecycle.ts";
 import { skin } from "./shared/theme/skin.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
@@ -27,6 +29,8 @@ import { loadFaces } from "./shared/ui/fonts.ts";
 
 installSkin(skin);
 trackInput();
+// Inside the game a pinch zooms nothing (the YARD kit's touch rules, DESIGN 1.1 rule 5; theme/touch.ts).
+installTouchPage();
 const clock = new BrowserClock();
 const params = new URLSearchParams(location.search);
 // A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
@@ -75,12 +79,24 @@ const store = new Store({
   runlog,
 });
 trackWikiLinks(document);
+// The run through the page's life (session/lifecycle.ts): a tab brought back follows a newer save, a discarded tab comes
+// back into its run, and a phone's first run asks the browser to keep the site's storage.
+const life = keepRun(store, {
+  win: window,
+  doc: document,
+  storage,
+  persist: typeof navigator !== "undefined" && navigator.storage !== undefined && typeof navigator.storage.persist === "function" ? navigator.storage : null,
+  coarse: globalThis.matchMedia?.("(pointer: coarse)").matches === true,
+});
 if (runlog !== null) {
-  // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.
+  // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes. A page
+  // the slot moved on from while it was away writes nothing over the newer save (lifecycle.ts `stale`).
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") store.pageHidden();
+    if (document.visibilityState === "hidden" && !life.stale()) store.pageHidden();
   });
-  addEventListener("pagehide", () => store.pageHidden());
+  addEventListener("pagehide", () => {
+    if (!life.stale()) store.pageHidden();
+  });
   addEventListener("online", () => void runlog.flush());
   void runlog.flush();
 }

@@ -19,6 +19,7 @@ import { createLog } from "../engine/log.ts";
 import { actionKey, finishEndedEncounters, legalActions, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
 import { startDay } from "../run/days.ts";
+import { cardsForSale } from "../run/fence.ts";
 import { actDef, playCase } from "../run/leads.ts";
 import { idiv } from "../math.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
@@ -231,7 +232,8 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
       return relic === undefined ? null : { t: "takeRelic", relic };
     }
     case "buyCard": {
-      const slot = screen.screen === "fence" ? screen.stock.cards[a.at] : undefined;
+      // `at` counts both shelves in one row, the second's after the first's (core `cardsForSale`, LN538).
+      const slot = screen.screen === "fence" ? cardsForSale(screen.stock)[a.at]?.slot : undefined;
       return slot === undefined ? null : { t: "buyCard", card: slot.offer.card };
     }
     case "buyRelic": {

@@ -8,9 +8,10 @@ import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
-import { HOST, PIECES, sceneOf } from "../content/fights.ts";
+import type { Foe, Piece } from "../content/act1/index.ts";
+import { ACT_ONE_PIECES as PIECES, sceneOf } from "../content/act1/index.ts";
+import { HOST } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import type { ThingKey } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string };
 
@@ -169,31 +170,40 @@ describe("a way out", () => {
 // T7 r2 to r5, T5 r3): a room's lines named what its fight does not hold. The Tenant was "this man" over one Hall Moth,
 // the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
 // "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
-// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is.
+// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is. Act 1's
+// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "three chairs" is the Third
+// Chair's, not two Office Chairs'.
 describe("a room's lines", () => {
-  const WORD: Readonly<Record<ThingKey, RegExp>> = {
+  const WORD: Readonly<Record<Foe, RegExp>> = {
     moth: /\bmoths?\b/i,
-    chair: /\bchairs?\b/i,
+    chair: /\b(?<!three )chairs?\b/i,
     guard: /\bguards?\b/i,
     hands: /\bhands\b/i,
     rats: /\b(rats?|swarm)\b/i,
     eyes: /\beyes\b/i,
     monitor: /\bmonitor\b/i,
     counting: /\bCounting Man\b(?!'s)/,
+    third_chair: /\b(three chairs|third)\b/i,
+    shoes: /\bshoes?\b/i,
+    tapper: /\b(inside|in) the wall\b|\btapp(ing|ed)\b/i,
+    gold: /\bgold\b/i,
+    twin: /\bsame thing\b/i,
+    old_wing: /\b(old wing|arms)\b/i,
   };
-  const said = (p: (typeof PIECES)[number]): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
-  const named = (p: (typeof PIECES)[number]): ThingKey[] => (Object.keys(WORD) as ThingKey[]).filter((k) => WORD[k].test(said(p)));
+  const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
+  const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
+  const named = (p: Piece): Foe[] => (Object.keys(WORD) as Foe[]).filter((k) => WORD[k].test(said(p)));
 
   it("name no kind of thing their room does not deal", () => {
-    const wrong = PIECES.flatMap((p) => named(p).filter((k) => !p.things.includes(k)).map((k) => `${p.key}: names ${k}`));
+    const wrong = PIECES.flatMap((p) => named(p).filter((k) => !dealt(p).includes(k)).map((k) => `${p.key}: names ${k}`));
     expect(wrong).toEqual([]);
   });
 
-  it("name a thing their room deals, in every room a reader found naming someone else", () => {
-    for (const key of ["tenant", "coat_rack", "gym", "wish", "years", "mirror", "cell_nine"]) {
-      const p = PIECES.find((x) => x.key === key)!;
-      expect([key, named(p).some((k) => p.things.includes(k))]).toEqual([key, true]);
-    }
+  // The rooms a reader found naming someone else, and since A4 every room but the middle one, whose things crowd round
+  // a locker and are named by no kind.
+  it("name a thing their room deals, in every room but the middle one", () => {
+    const bare = PIECES.filter((p) => p.kind !== "middle" && !named(p).some((k) => dealt(p).includes(k)));
+    expect(bare.map((p) => p.key)).toEqual([]);
   });
 });
 

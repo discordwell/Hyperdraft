@@ -7,7 +7,9 @@
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
-//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending)
+//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
+//                                                             the trader takes out, after a click on her removal's
+//                                                             offer, which opens her deck: ADDENDUM-12, LN539)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
@@ -24,8 +26,12 @@ export const gestures: Gestures<Shape> = (l) => {
       return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
-    case "lift":
     case "inner":
+      // ADDENDUM-12 (2026-12-19; LN539): a card the trader takes out is pressed in her deck, which a press on her
+      // removal's offer opens over her page.
+      if (a.action.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.remove)] };
+      return { kind: "click", at: sel.action(l.key) };
+    case "lift":
       return { kind: "click", at: sel.action(l.key) };
   }
 };

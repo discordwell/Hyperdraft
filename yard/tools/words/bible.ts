@@ -144,6 +144,7 @@ const HINTED: readonly { readonly scene: string; readonly says: RegExp; readonly
 
 /** The dates a line states (rule 12), found by the words that state them. */
 const DATED: readonly { readonly scene: string; readonly says: RegExp; readonly dates: NonNullable<Line["dates"]> }[] = [
+  { scene: "a1.intro", says: /^Ten years ago/, dates: [{ since: "dot-went-on-account", years: 10 }, { person: "dot", age: 9, year: 1921 }] },
   { scene: "a1.intro", says: /when she was nine/, dates: [{ person: "dot", age: 9, year: 1921 }] },
   { scene: "a2.plates", says: /at the flood in 1889/, dates: [{ event: "first-flood", year: 1889 }] },
   { scene: "a3.every-death", says: /for eighty-two years/, dates: [{ since: "charter", years: 82 }] },
@@ -176,8 +177,9 @@ const stepLines = (id: string): Line[] => (cases[id]?.beats ?? []).flatMap((b) =
 
 function told(place: Place): Told {
   if ("none" in place) return { lines: [] };
+  // The intro's way in is Augie's line on black, every run (the owner, 2026-12-20); its panels, once a profile.
   if ("intro" in place)
-    return { lines: noirStory.intro.flatMap((p) => [...(p.line === undefined || p.by === undefined ? [] : [{ by: face(p.by), text: p.line }]), ...(p.then === undefined ? [] : [{ by: face(p.then.by), text: p.then.line }])]).map(as) };
+    return { opening: as({ by: face(noirStory.opening.by), text: noirStory.opening.line }), lines: noirStory.intro.flatMap((p) => [...(p.line === undefined || p.by === undefined ? [] : [{ by: face(p.by), text: p.line }]), ...(p.then === undefined ? [] : [{ by: face(p.then.by), text: p.then.line }])]).map(as) };
   if ("day" in place) {
     const d = noirStory.acts.find((a) => a.act === place.day[0])?.days?.[place.day[1]];
     return { lines: d?.words === undefined || d.speaker === undefined ? [] : [as({ by: face(d.speaker), text: d.words.join(" ") })] };

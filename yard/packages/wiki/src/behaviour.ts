@@ -130,15 +130,18 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     told.add(id);
     return intentPart(game, actionOf(pattern, id), actor);
   };
+  // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
+  // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
+  const inOrder = (ids: readonly ActionId[]): Part[] => ids.map((id, i) => (ids.indexOf(id) < i ? `${actionOf(pattern, id).name} again` : part(id)));
   const k = pattern.opener.length;
-  const opener = pattern.opener.map(part);
+  const opener = inOrder(pattern.opener);
   if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
   // ", then " between every opening action: an intent's own text may hold a comma ("1 Mack arrives, up to 1 Mack").
   const lead: Part[] = k > 0 ? ["Always opens with ", ...opener.flatMap((p, i) => (i === 0 ? [p] : [", then ", p])), ". "] : [];
 
   const then = pattern.then;
   if (then.kind === "cycle") {
-    const order = then.order.map(part);
+    const order = inOrder(then.order);
     claims.push({ kind: "cycle", order: then.order, after: k });
     // An action that sends the enemy away happens once: "then Leave: flees", not "every turn".
     const leaves = actionOf(pattern, then.order[0]).effect.some((op) => op.op === "flee" && op.target.sel === "self");

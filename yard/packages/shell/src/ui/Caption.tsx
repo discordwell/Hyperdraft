@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import { ATTR } from "../page.ts";
+import { Words } from "./Words.tsx";
 
 /** A line as a caption draws it: who says it (null: the telling's own), and the line. */
 export type Said = { readonly by: string | null; readonly text: string };
@@ -28,7 +29,7 @@ export function Captions(props: { readonly lines: readonly Said[]; readonly word
           {/* Its lines set from the speaker's side: a wrapped line's box is as wide as the row, so centred lines stood far
               from the speaker's label, and the label and the words no longer read as one line said (ask T7-caption-wrap). */}
           <span data-words={words} style={{ textAlign: "left" }}>
-            {l.text}
+            <Words text={l.text} />
           </span>
         </p>
       ))}

@@ -1,0 +1,264 @@
+// Act three (A4 r1, the act-three author, 2026-12-19): content/act3 holds every encounter of the Yard. This reads the
+// act in the pack, which joins the three acts (content/index.ts, the stage's integrator), so the gate's queue reads
+// every act's Hard rooms walked past: its cases deal only things the pack has and the cage's check
+// holds; its plans meet the map's rules on every dev seed (ask G2-act3-unknown); the front gate shows its queue, holds
+// at most three things on the board at once and loses none of them (asks G2-gate-crowd, G2-gate-row, T5-walked-hard);
+// the Porter is never in the fight; SCP-3125 forgets on a turn no card is aimed at it and not on one a card is (12.4);
+// the act's seams and ending are the bible's; and whole runs of the act end for the random and the greedy player on
+// both difficulties.
+
+import { describe, expect, it } from "vitest";
+import type { CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, legalAction, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/text.ts";
+import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
+import { story } from "../bible/story.ts";
+import { ACT_THREE, ACT_THREE_CAST, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
+import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
+import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, FORGETS } from "../content/act3/things.ts";
+import { game } from "../content/index.ts";
+import { HARD, LOOSE } from "../content/fights.ts";
+import { cageCheck, queueOf } from "../mechanics/cage/data.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import type { CageState } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
+
+/**
+ * Act 3 alone: the pack (content/index.ts, which joins the three acts) with Act 3 as its only act, so a run starts at
+ * the Yard and a whole run here is the Yard's. The pack's tables, the gate's queue among them, are the pack's own.
+ */
+const joined: Game = { ...game, content: { ...game.content, acts: [ACT_THREE.act] } };
+
+const GATE = pieceCaseId(ACT_THREE_PIECES.find((p) => p.kind === "boss")!);
+const allOf = (c: (typeof ACT_THREE.cases)[number]) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)];
+
+describe("act three's encounters", () => {
+  it("deal only things the joined pack has, and the cage's data on them holds", () => {
+    const missing = ACT_THREE.cases.flatMap((c) => allOf(c).filter((e) => joined.content.enemies[e.enemy] === undefined).map((e) => `${c.id}: ${e.enemy}`));
+    expect(missing).toEqual([]);
+    expect(cageCheck(joined)).toEqual([]);
+  });
+
+  it("hold ordinary rooms, Hard rooms and the boss, together and in order, four to six things in the act's own rooms", () => {
+    expect([...new Set(ACT_THREE.cases.map((c) => c.tier))].sort()).toEqual(["boss", "elite", "normal"]);
+    expect(ACT_THREE.cases.some((c) => c.waves.length === 0 && c.enemies.length > 1)).toBe(true);
+    expect(ACT_THREE.cases.filter((c) => c.waves.length > 0).every((c) => c.waves.every((w) => w.turn === null && w.via !== undefined && c.place.ways.some((x) => x.id === w.via)))).toBe(true);
+    // Three on the board at most (ask G2-gate-row); a Fight room of the pool holds four to six (synthesis 12.5).
+    expect(ACT_THREE.cases.filter((c) => c.enemies.length > 3).map((c) => c.id)).toEqual([]);
+    const fights = ACT_THREE_PIECES.filter((p) => p.kind === "fight").map(pieceCaseId);
+    expect(ACT_THREE.cases.filter((c) => fights.includes(c.id)).map((c) => allOf(c).length).filter((n) => n < 4 || n > 6)).toEqual([]);
+  });
+
+  it("use each of the act's own kinds, each named once, and list every thing and person for the art plan", () => {
+    const used = new Set(ACT_THREE.cases.flatMap((c) => allOf(c).map((e) => e.enemy as string)));
+    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
+    expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
+    const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
+    expect([...used].filter((id) => !listed.has(id))).toEqual([]);
+    expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
+  });
+
+  it("give every optional step of the bible's Act 3 a judge its room can meet (ask A1-optional-steps)", () => {
+    const optional = story.scenes.filter((s) => s.act === 3 && s.optional !== undefined).map((s) => [s.key, s.optional!.name, s.optional!.pays[0]?.kind]);
+    const piece = (k: string) => ACT_THREE_PIECES.find((p) => p.key === k)!;
+    expect(ACT_THREE_STEPS.map((x) => [piece(x.piece).scene, x.name, x.pays.kind]).sort()).toEqual([...optional].sort());
+    const unmet = ACT_THREE_STEPS.filter((x) => {
+      const p = piece(x.piece);
+      const dealt = [...p.things, ...(p.then ?? []).flatMap((w) => w.things)];
+      if (x.judge.judge === "one-cell") return (p.then ?? []).length > 0;
+      if (x.judge.judge === "first" || x.judge.judge === "last") return !dealt.includes(x.judge.thing);
+      return false;
+    });
+    expect(unmet.map((x) => x.piece)).toEqual([]);
+  });
+
+  it("never puts the Porter in a fight: he is the gate's Scene, and no thing is named for him", () => {
+    const gate = joined.content.cases[GATE]!;
+    expect(gate.scene.name).toBe("The Porter");
+    expect(gate.scene.pattern?.actions.map((a) => a.name)).toEqual(["After You", "Holds the Gate"]);
+    expect(ACT_THREE.enemies.some((e) => /porter/i.test(e.name))).toBe(false);
+  });
+});
+
+describe("act three on the plan", () => {
+  it("makes a map with no fault on every dev seed, an Unknown room standing from the second row (ask G2-act3-unknown)", () => {
+    const radio = ACT_THREE.caseRows[pieceCaseId(ACT_THREE_PIECES.find((p) => p.key === "a3_radio")!)];
+    expect(radio).toBe(1);
+    const faults: string[] = [];
+    for (const n of seedsOf("dev", 120)) {
+      const s = newRun(joined, { seed: seed(n), difficulty: "regular" });
+      const map = makeMap(joined, s.run, 3);
+      for (const f of mapFaults(joined, map)) faults.push(`seed ${n}: ${f}`);
+    }
+    expect(faults).toEqual([]);
+  });
+
+  it("plays the gate's page on the Rest row after the queue's fight, and One at a Time on the boss's row", () => {
+    const at = (id: string) => ACT_THREE.scenes.find((x) => x.id === id);
+    expect(at("a3-late.after")?.row).toBe(10);
+    const said = (at("a3-late.after")?.panels ?? []).flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
+    expect(said.some((l) => /SCP-3125/.test(l.says))).toBe(true);
+    expect(at("a3-room")?.row).toBe(11);
+    expect(at("a3-home")?.row).toBe(0);
+  });
+
+  it("opens on the bible's opening and ends on its ending, eleven pictures holding every line of Day One", () => {
+    const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
+    const ending = ACT_THREE.act.ending ?? [];
+    expect(ending.length).toBe(11);
+    const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
+    expect(said.map((l) => l.says)).toEqual(lines.map((l) => l.text));
+    expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);
+    expect(ACT_THREE.act.closing).toBeUndefined();
+  });
+});
+
+// ---- the front gate --------------------------------------------------------------------------------------------------
+
+/** The walked-past flags of every Hard room the pack holds, the three acts' in order: nine, three an act. */
+const WALKED = HARD.map((c) => LOOSE[c]!);
+
+function gateFight(flags: readonly string[]): GameState {
+  return encounterState(
+    joined,
+    { caseId: GATE as CaseId, difficulty: "regular", soured: false, deck: ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"].map((k) => ({ card: kindId(k as "surprise"), upgraded: false, tier: 0 })), relics: [], flags: flags as never, hp: 70 },
+    1,
+  );
+}
+
+const sim = (s: GameState) => encSim({ game: joined, state: s, log: createLog(false) });
+const cageOf = (s: GameState): CageState => sim(s).enc.mech![CAGE] as unknown as CageState;
+
+/** Takes one action by its key on the joined game. */
+function act(s: GameState, k: string): GameState {
+  const l = legalAction(joined, s, k);
+  if (l === null) throw new Error(`${k} is not legal`);
+  const r = step(joined, s, l.action, { events: false });
+  if (!r.ok) throw new Error(`${k} was refused`);
+  return r.state;
+}
+
+/** Puts the things at these places on the board into the cage at their nerve, with bars enough, and keeps him standing. */
+function cageThese(s: GameState, places: readonly number[]): GameState {
+  const c = structuredClone(s);
+  const es = sim(c);
+  const st = es.enc.mech![CAGE] as unknown as CageState;
+  for (const i of places) {
+    const e = es.enc.enemies[i]!;
+    e.hp = 0;
+    if (!st.inCage.includes(e.uid)) st.inCage.push(e.uid);
+  }
+  st.bars = 999;
+  c.run.hp = c.run.maxHp;
+  return c;
+}
+
+const board = (s: GameState): string[] => (s.screen.screen === "encounter" ? sim(s).enc.enemies.map((e) => e.enemy as string) : []);
+
+describe("the front gate", () => {
+  it("lines up every Hard room walked past, in the order walked past, each room's first thing", () => {
+    const flags = [WALKED[3]!, WALKED[0]!, WALKED[4]!];
+    const want = queueOf(joined, flags);
+    expect(want).toEqual(flags.map((f) => joined.content.cases[Object.entries(joined.content.map!.passed!).find(([, x]) => x === f)![0] as CaseId]!.enemies[0]!.enemy));
+    const s = gateFight(flags);
+    expect(cageOf(s).waiting).toEqual(want);
+    // Written from the start, so progress never falls as they come (promise 23).
+    expect(cageOf(s).written).toBe(3 + want.length);
+    // Shown before any comes through (story 6.2).
+    expect(renderObservation(observe(joined, s))).toMatch(/Waiting at the gate, in line: /);
+  });
+
+  it("holds no queue where none was walked past, and none in any other room", () => {
+    expect(cageOf(gateFight([])).waiting).toBeUndefined();
+    const other = encounterState(joined, { caseId: pieceCaseId(ACT_THREE_PIECES[0]!), difficulty: "regular", soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: WALKED as never, hp: 70 }, 1);
+    expect(cageOf(other).waiting).toBeUndefined();
+  });
+
+  it("lets one through on After You while fewer than three stand, none on Holds the Gate, and never more than three", () => {
+    let s = gateFight(WALKED.slice(0, 4));
+    const queue = [...cageOf(s).waiting!];
+    expect(board(s).length).toBe(3);
+    // Turn 1 (After You): one yard thing shut in, so two stand as the Porter acts: the first in line comes through.
+    s = act(cageThese(s, [2]), "endTurn:press");
+    expect(board(s).length).toBe(3);
+    expect(board(s)[2]).toBe(queue[0]);
+    // Turn 2 (Holds the Gate): one more shut in, and no one comes.
+    s = act(cageThese(s, [2]), "endTurn:press");
+    expect(board(s).length).toBe(2);
+    // Turn 3 (After You): the next in line.
+    s = act(cageThese(s, []), "endTurn:press");
+    expect(board(s)).toContain(queue[1]);
+    expect(board(s).length).toBeLessThanOrEqual(3);
+  });
+
+  it("brings the rest in as the board clears, three at most at once, until every one is fought and the gate is won", () => {
+    let s = gateFight(WALKED);
+    const queue = [...cageOf(s).waiting!];
+    expect(queue.length).toBe(WALKED.length);
+    const first = new Set(sim(s).enc.enemies.map((e) => e.uid as number));
+    const came = new Map<number, string>();
+    for (let turn = 0; turn < 20 && s.screen.screen === "encounter"; turn++) {
+      s = act(cageThese(s, board(s).map((_, i) => i)), "endTurn:press");
+      expect(board(s).length).toBeLessThanOrEqual(3);
+      if (s.screen.screen === "encounter") for (const e of sim(s).enc.enemies) if (!first.has(e.uid)) came.set(e.uid, e.enemy);
+    }
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.lastEncounter?.result).toBe("victory");
+    // Every one in line came in, and nothing else did.
+    expect([...came.values()].sort()).toEqual([...queue].sort());
+  });
+});
+
+describe("SCP-3125", () => {
+  /** SCP-3125's Fright now: its nerve less its nerve left. */
+  const frightOf = (s: GameState): number => {
+    const e = sim(s).enc.enemies.find((x) => x.enemy === foeId("scp_3125"))!;
+    return e.maxHp - e.hp;
+  };
+  const frighten = (s: GameState, n: number): GameState => {
+    const c = structuredClone(s);
+    const e = sim(c).enc.enemies.find((x) => x.enemy === foeId("scp_3125"))!;
+    e.hp = e.maxHp - n;
+    c.run.hp = c.run.maxHp;
+    return c;
+  };
+
+  it("hides, and on a turn no card is aimed at it, forgets some of the Fright on it at its move", () => {
+    const s = frighten(gateFight([]), 30);
+    const uid = sim(s).enc.enemies[0]!.uid;
+    expect(sim(s).enc.enemies[0]!.enemy).toBe(foeId("scp_3125"));
+    expect(JSON.stringify(observe(joined, s))).toMatch(new RegExp(`it forgets you at its move: ${FORGETS} of its Fright is gone`));
+    const after = act(s, "endTurn:press");
+    expect(frightOf(after)).toBe(30 - FORGETS);
+    expect(cageOf(after).found).not.toContain(uid);
+  });
+
+  it("forgets nothing on a turn a card was aimed at it, and hides again after its move", () => {
+    let s = frighten(gateFight([]), 30);
+    const es = sim(s);
+    const uid = es.enc.enemies[0]!.uid;
+    const card = es.enc.piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId("surprise"));
+    expect(card).toBeDefined();
+    s = act(s, `play:${card}:e${uid}`);
+    expect(cageOf(s).found).toContain(uid);
+    const before = frightOf(s);
+    const after = act(s, "endTurn:press");
+    expect(frightOf(after)).toBe(before);
+    expect(cageOf(after).found).not.toContain(uid);
+  });
+});
+
+describe("whole runs of act three", () => {
+  const SEEDS = seedsOf("dev", 6);
+  for (const difficulty of ["regular", "hard"] as const)
+    for (const [name, policy] of [
+      ["greedy", greedyPolicy],
+      ["random", (r: Parameters<typeof randomPolicy>[0], legal: Parameters<typeof randomPolicy>[1]) => randomPolicy(r, legal)],
+    ] as const)
+      it(`end on ${difficulty} for the ${name} player`, () => {
+        for (const n of SEEDS) {
+          const r = playRun(joined, n, difficulty, rand(n), { cap: 60_000, deep: false, policy });
+          expect([n, r.result]).not.toEqual([n, "capped"]);
+        }
+      }, 300_000);
+});

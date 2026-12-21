@@ -81,7 +81,8 @@ describe("a run's end", () => {
     expect(h.videos).toHaveLength(1);
     const v = h.videos[0]!;
     expect(v).toMatchObject({ n: 1, result: "won", difficulty: "regular", seed: SEED_UNREAD, caged: ["beast_moth", "beast_counting"] });
-    expect(v.plans.map((p) => p.act)).toEqual([1]);
+    // The won run ended at the front gate, in Act 3 (facts.ts `endingWon`): its own plan is Act 3's.
+    expect(v.plans.map((p) => p.act)).toEqual([3]);
     expect(h.book).toEqual(["beast_moth", "beast_counting"]);
     // A step that ends nothing adds no video, and leaves a history with nothing new as it was.
     expect(historyAfter(h, { before: o, after: o, ended: null }, [])).toBe(h);
@@ -225,12 +226,13 @@ describe("the drawers", () => {
     expect(html).toContain('data-tip="The Counting Man"');
   });
 
-  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on the pack's one act,
-  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1".
-  it("number a video's sheets by the acts its run had", () => {
+  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on a game of one act,
+  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1". A4: every run's game has three acts, so a run lost in Act
+  // 1 reads its sheet as the first of three, as its run page did.
+  it("number a video's sheets by the game's three acts", () => {
     const sheet = (html: string) => decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(html)?.[1] ?? "");
     expect(sheet(drawn(Videos, h(), 1))).toContain("SHEET 1 OF 3");
-    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 1");
+    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 3");
   });
 
   it("give a lost video of one act no sheet tabs: a page of one plan offers no choice", () => {

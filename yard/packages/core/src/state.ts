@@ -195,7 +195,10 @@ export type MapState = {
   taken: StopId[];
   /** The stops walked past: each row left behind, its stops but the one taken, in order. */
   passed: StopId[];
-  /** The cases of the stops dealt as they were entered (content `StopKindDef.dealt`), by stop; absent until one is. */
+  /**
+   * The cases of the stops dealt as they were entered (content `StopKindDef.dealt`), by stop; absent until one is. A
+   * module may deal one onto a stop still ahead (beast's tip, A4 r1): the plan names it, and entering it keeps it.
+   */
   dealt?: Readonly<Record<StopId, CaseId>>;
   /**
    * The scenes played as the run came to its row (content `MapRules.scenes`), by id, showing until the player's next
@@ -584,13 +587,25 @@ export type RewardRoll =
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
-  /** A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them: no roll. */
-  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[] }
+  /**
+   * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the
+   * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll
+   * saved before it has none, and its cards arrive at the found tier.
+   */
+  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
+/** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; sold: boolean };
+
 export type FenceStock = {
-  cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];
+  cards: FenceCard[];
+  /**
+   * The second shelf (content `Fence.secondShelf`, LN538): cards only the Fence sells (CardDef `fenceOnly`), so no card
+   * is on both shelves. Absent where the game's Fence has none, and in a save written before there was one.
+   */
+  secondShelf?: FenceCard[];
   relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
   readonly removalPrice: number;
   removalUsed: boolean;

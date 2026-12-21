@@ -1,9 +1,12 @@
-// The run's opening (office-and-city.md §1.2, story v3 7.1): the cold open frozen and graded grey, the shock; then a
-// breath of black, every run; then the four painted panels while the profile has not seen this intro (`INTRO_VERSION`)
-// and Act 1's card after them; then the freeze thaws into turn 1 with the case's name over its first frame (no case
-// card, BUILD-WORDS W3). A click moves to the next beat; Esc takes the freeze to black, and black, a panel or the act
-// card to the fight. The intro counts as seen once its last panel shows. The owner, 2026-12-08 (BRIEF 5.17): black
-// opens every run; the words build (W3, 2026-12-09) took its line, a voice from a man the player never sees.
+// The run's opening (office-and-city.md §1.2, story v3 7.1): the cold open frozen and graded grey, the shock; then
+// black with Augie's one line, the hook, every run; then the four painted panels while the profile has not seen this
+// intro (`INTRO_VERSION`) and Act 1's card after them; then the freeze thaws into turn 1 with the case's name over its
+// first frame (no case card, BUILD-WORDS W3). A click moves to the next beat; Esc takes the freeze to black, and black,
+// a panel or the act card to the fight. The intro counts as seen once its last panel shows. The owner, 2026-12-08
+// (BRIEF 5.17): black opens every run; the words build (W3, 2026-12-09) took its line, a voice from a man the player
+// never sees.
+// The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
+// Augie's line beside his face (`noirStory.opening`), held as long as a panel with as many words.
 
 import { noirStory } from "@yard/content-noir";
 import { useEffect } from "react";
@@ -17,8 +20,8 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { Face, speakerArt, useHold } from "./parts.tsx";
 
-/** How long each beat of the opening holds (§1.4); a panel with words, longer (panelMs). */
-export const PROLOGUE_MS = { freeze: 1600, black: 1400, panel: 3000, act: ACT_CARD_MS } as const;
+/** How long each beat of the opening holds (§1.4); black and a panel with words, longer (panelMs). */
+export const PROLOGUE_MS = { freeze: 1600, panel: 3000, act: ACT_CARD_MS } as const;
 
 /**
  * A panel holds long enough to read its words aloud, at 350 ms a word after a second and a half, never less than a
@@ -34,7 +37,7 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const p = props.p;
-  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
+  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : p.phase === "black" ? panelMs(noirStory.opening) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
   const enc = snap.encounter;
   const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
   // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does
@@ -61,6 +64,11 @@ export function Prologue(props: { readonly p: PrologueState }) {
           {caption.says}
         </div>
       )}
+      {p.phase === "black" && (
+        <div className="panel-lines" data-region="hook">
+          <PanelSaid by={noirStory.opening.by} line={noirStory.opening.line} />
+        </div>
+      )}
       {act1 !== undefined && <ActCard card={{ act: act1.act }} />}
       {panel !== undefined && (
         <>
@@ -81,7 +89,7 @@ export function Prologue(props: { readonly p: PrologueState }) {
   );
 }
 
-/** A panel's line beside its speaker's face (VOICE.md rule 1: Ida's on panels 2 to 4, Augie's in 1931 under hers on 4). */
+/** A line beside its speaker's face (VOICE.md rule 1): Augie's on black; Ida's on panels 2 to 4, Augie's in 1931 under hers on 4. */
 function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string }) {
   return (
     <div className="panel-said" data-speech={props.by}>

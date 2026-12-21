@@ -1,6 +1,6 @@
 # The King Below: the art handoff
 
-Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-20 at commit `5286d0010`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-delve/raw/voxel/` as `<file>.png` on the canvas below; `pnpm art:finals --game delve` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/delve/art/tables.ts (art). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-19 (`yard/runs/delve/art-handoff.json`, commit `a064b6187`)
+## What changed since the handoff of 2026-12-19 (`yard/runs/delve/art-handoff.json`, commit `947c8c3a9`)
 
-- Added: `card.delve_spalling`, `card.delve_wedgecairn`
+- Added: `card.delve_cairnhammer`, `card.delve_claimcairn`, `card.delve_flaws`, `card.delve_mallet`, `card.delve_prospector`, `card.delve_shalewall`, `card.delve_throughstone`, `card.delve_walling`
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -22,14 +22,14 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 
 | What | Keys | Final | Raw | Stand-in | Nothing |
 |---|---|---|---|---|---|
-| card | 112 | 5 | 0 | 0 | 107 |
+| card | 120 | 5 | 0 | 0 | 115 |
 | relic | 48 | 0 | 0 | 0 | 48 |
 | pose | 165 | 100 | 0 | 0 | 65 |
 | face | 7 | 3 | 0 | 0 | 4 |
 | place | 52 | 5 | 0 | 0 | 47 |
 | panel | 6 | 6 | 0 | 0 | 0 |
 
-271 keys the art checks ask a picture of have no final yet.
+279 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
@@ -100,11 +100,13 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_brittle` | a card, checked | Brittle Ground | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_burst` | a card, checked | Burst the Vein | 1536x512 | A vein of bluesilver bursting out of a block of stone in a spray of ore cubes. |
 | `card.delve_buttress` | a card, checked | Buttress | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_cairnhammer` | a card, checked | Cairn Hammer | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_capstone` | a card, checked | Capstone | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_cart` | a card, checked | Ore Cart | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_cast` | a card, checked | Cast the Light | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_cavein` | a card, checked | Cave-In | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_chisel` | a card, checked | Chisel | 1536x512 | A bluesilver chisel set to the joint between two cut blocks of stone, a small hammer raised over it. |
+| `card.delve_claimcairn` | a card, checked | Claim Cairn | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_clear` | a card, checked | Clear the Rubble | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_commission` | a card, checked | Keld's Commission | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_counterweight` | a card, checked | Counterweight | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -126,6 +128,7 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_faultline` | a card, checked | Fault Line | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_featherplug` | a card, checked | Feather and Plug | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_findgrain` | a card, checked | Find the Grain | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_flaws` | a card, checked | Look for Flaws | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_fold` | a card, checked | Raise the Fold | 1536x512 | A low wall of blocks raised round a fold of sheep on the meadow, the wall's top course set with sharp stones. |
 | `card.delve_follow` | a card, checked | Follow the Vein | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_foot` | a card, checked | Set the Foot | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -152,6 +155,7 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_lightroom` | a card, checked | Light the Room | 1536x512 | A pane of lampstone in a frame of four posts standing on its block, its light reaching out past the frame into a dark room. |
 | `card.delve_longshift` | a card, checked | Long Shift | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_luckyfind` | a card, checked | Lucky Find | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_mallet` | a card, checked | Burnished Mallet | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_mark` | a card, checked | Keld's Mark | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_mattock` | a card, checked | Mattock | 1536x512 | A broad mattock of bluesilver, its wide blade buried in a block of violet soil, clods of soil cubes thrown up round it. |
 | `card.delve_mirror` | a card, checked | Mirror Stone | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -165,6 +169,7 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_peg` | a card, checked | Take Down a Peg | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_penin` | a card, checked | Pen Them In | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_prop` | a card, checked | Set a Prop | 1536x512 | A pit-prop of stacked stones under a tunnel's roof, a small cube of lampstone set on its top. |
+| `card.delve_prospector` | a card, checked | Prospector's Lamp | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_raisecourse` | a card, checked | Raise a Course | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_rampart` | a card, checked | Rampart | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_readstones` | a card, checked | Read the Stones | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -175,6 +180,7 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_sap` | a card, checked | Sap | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_scoring` | a card, checked | Scoring Iron | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shake` | a card, checked | Shake Loose | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_shalewall` | a card, checked | Shale Wall | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shatter` | a card, checked | Shatter | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shim` | a card, checked | Shim | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_sledge` | a card, checked | Sledge | 1536x512 | A heavy sledge of dark iron on a long haft coming down on a block of slate, the block split down its middle. |
@@ -186,8 +192,10 @@ Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art ta
 | `card.delve_swing` | a card, checked | Swing Through | 1536x512 | A pick swung right through a row of three blocks, the blocks bursting apart along its path. |
 | `card.delve_tailings` | a card, checked | Tailings Heap | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_temper` | a card, checked | Temper | 1536x512 | A grindstone of cubes on a wooden frame, a bluesilver blade laid to it, a fan of pale sparks off its edge. |
+| `card.delve_throughstone` | a card, checked | Through-Stone | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_topple` | a card, checked | Topple | 1536x512 | A wall of cut blocks toppling forward, its top course already falling. |
 | `card.delve_turf` | a card, checked | Turf Wall | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_walling` | a card, checked | Walling Hammer | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_waymark` | a card, checked | Waymark | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_weakspot` | a card, checked | Every Weak Spot | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_wedge` | a card, checked | Wedge | 1536x512 | none yet: no brief in art/subjects/cards.json |

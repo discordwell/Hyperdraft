@@ -149,7 +149,7 @@ export function Over() {
       <div className="over-grid">
         <section className="col" style={{ gap: 14, minHeight: 0 }}>
           {won && endingArt && (
-            <div style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
+            <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
             </div>
           )}

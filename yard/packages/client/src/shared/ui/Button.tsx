@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
+import { inputKind } from "../app/input.ts";
 import type { TipProps } from "./Tip.tsx";
 
 /**
@@ -25,6 +26,10 @@ export const LookRouteContext = createContext<LookRoute | null>(null);
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
   readonly actionKey: string | null;
+  /**
+   * A mouse's click does not press it (a card is played by a drag that means it, or by its key); a key's does, and a
+   * finger's tap does, since a play needs no drag by touch (DESIGN 1.1 rule 3: a tap-then-tap play).
+   */
   readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
   /** Shown under a disabled control. */
@@ -69,7 +74,7 @@ export function ActionButton(props: {
         props.onFocus?.();
       }}
       onClick={(event) => {
-        if (key === null || (props.keyboardOnly && event.detail !== 0)) return;
+        if (key === null || (props.keyboardOnly === true && event.detail !== 0 && inputKind() !== "touch")) return;
         props.onPressed?.();
         if (look === null) store.press(key);
         else look.press(key);

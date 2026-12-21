@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardTextAt, createLog, encSim, legalActions, observe, step, topTier } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { cardWords } from "../../../harness/checks/content/card-words.check.ts";
@@ -23,7 +23,7 @@ import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { burstFright } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
-import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, carriedText, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
+import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 
@@ -334,13 +334,14 @@ describe("the narration's lines and the end-turn control's names", () => {
     for (const r of [REFUSED.hypeNone(), REFUSED.hypeNone(true), REFUSED.nothing()]) expect(r).toMatch(/^[a-z][^.]*[^.]$/);
   });
 
-  it("the run line says the block: how many cells, and the biggest", () => {
-    const cell = (heads: number) => ({ heads, kinds: [], classes: [], row: 1, hundred: false });
-    expect(carriedText(game, { cells: [] })).toBeNull();
-    // T5 r7, looker-screen S11: "cells 1, of two" read as one of two, and "the biggest of three" named no unit.
-    expect(carriedText(game, { cells: [cell(2)] })).toBe("1 cell, of two things");
-    expect(carriedText(game, { cells: [cell(1), cell(4), cell(2)] })).toBe("3 cells, the biggest of four things");
-    expect(carriedText(game, { cells: [cell(1), cell(1)] })).toBe("2 cells, each of one thing");
+  // Regression (A4, ask T5-block-job): the run line said the block ("3 cells, the biggest of four things"), counts no
+  // card, trophy or page reads, so a player could find no job for them (LN172). The block is still kept for what reads
+  // it (the cells A Hundred Days shut), and the run line says none of it.
+  it("the run line says no count of the block, which nothing reads", () => {
+    const cell = (heads: number, hundred = false) => ({ heads, kinds: [], classes: [], row: 1, hundred });
+    const s = newRun(pack, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
+    const run = { ...s.run!, mech: { ...s.run!.mech, [CAGE]: { cells: [cell(1), cell(4), cell(2, true)] } } };
+    expect(carriedOf(pack, run)).toEqual([]);
   });
 
   it("an enemy's words in its intent: a guard cuts the bars, a boss calls one in; an unknown word is said as its name", () => {

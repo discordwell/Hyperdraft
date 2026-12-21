@@ -1,0 +1,189 @@
+// Act two's foes, the King's Stair (A4, the acts rough, the act-two author, 2026-12-18): the caves under the meadow
+// and the Mason's half-built stair (story 5.2, 7.2 and 12). Every number here is a draft: written at draft-1's size and
+// resized for the caves' course as content/foes.ts resizes the kept kinds (RESIZE.salt: health 1.25, hits 1.2, Guard
+// and Rise as written), so the act's foes sit on one scale. A6 tunes them.
+//
+// The six kinds the probe pack built keep their keys, names, moves and numbers (story 12: "nothing tuned is reopened"),
+// but the Mason, who opens on a set-up now (below). Three kinds are new, one for each new piece of the act that needs
+// its own (story 7.2): the Mason's hod-carrier and foreman, and the things that climb out of the ravine. Each is its own
+// figure for the art plan. Two of the King's own people come up the stair into this act, the Horn-blower and the King's
+// Miner his horn calls: they are the Old Country's kinds, one figure each for both acts, and act three states them
+// (content/act3/foes.ts), as content/foes.ts states the miner today.
+//
+// The data is content/foes.ts's shape (a move is its name, how its hits are done, and its parts) so the integrator can
+// join it to that table; `ACT_TWO_ENEMIES` builds it here the way that file does, so the act stands on its own.
+
+import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import { RISE } from "../statuses.ts";
+
+// ---- the parts of a move -----------------------------------------------------------------------------------------
+
+/** A foe a move calls in, by its key: the Mason's watch. */
+export type Called = "watch";
+
+type Part =
+  | { readonly k: "hit"; readonly n: number; readonly times: number; readonly flags: readonly HitFlag[] }
+  | { readonly k: "guard"; readonly n: number }
+  /** Guard for every foe of one kind in the room (the hod-carrier shoring up the watch beside him). */
+  | { readonly k: "shore"; readonly foe: Called; readonly n: number }
+  | { readonly k: "rise"; readonly n: number }
+  /** One foe called in, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
+  | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null };
+
+const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
+const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
+const reach = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["reach"] });
+const guard = (n: number): Part => ({ k: "guard", n });
+const shore = (foe: Called, n: number): Part => ({ k: "shore", foe, n });
+const rise = (n: number): Part => ({ k: "rise", n });
+const call = (foe: Called, upTo: number | null = null): Part => ({ k: "call", foe, upTo });
+
+type Move = { readonly name: string; readonly parts: readonly Part[]; readonly how?: HowDone };
+const move = (name: string, how: HowDone | null, ...parts: Part[]): Move => (how === null ? { name, parts } : { name, parts, how });
+
+export type ActTwoFoe = {
+  readonly name: string;
+  /** Draft-1's health, before the caves' resize. */
+  readonly hp: number;
+  /** A night thing: the caves' dark makes it Ravenous while it stands unlit (story 5.3). */
+  readonly night: boolean;
+  readonly role: "regular" | "elite" | "boss";
+  readonly moves: readonly Move[];
+  /** Odds for a foe that picks at random, one a move; absent: it cycles. */
+  readonly weights?: readonly number[];
+  /** A move made once, before the cycle starts. */
+  readonly opener?: Move;
+  /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). */
+  readonly order?: readonly number[];
+};
+
+// ---- the act's foes ------------------------------------------------------------------------------------------------
+
+export const FOES_TWO = {
+  // Kept as the probe pack built them (content/foes.ts, T3 round 3; story 12).
+  eel: { name: "Lake Eel", hp: 40, night: true, role: "regular", moves: [move("Bite", "bite", hit(10)), move("Coil", null, guard(10), rise(2)), move("Lash", "water", hit(5, 2))], weights: [2, 1, 1] },
+  shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
+  crawler: { name: "Crawler", hp: 30, night: true, role: "regular", moves: [move("Bite", "bite", hit(8)), move("Skitter", "bite", hit(4, 3))], weights: [3, 2] },
+  watch: { name: "Stair Watch", hp: 52, night: false, role: "regular", moves: [move("Strike", "club", hit(12)), move("Thrust", "reach", reach(7, 2)), move("Hold the Stair", null, guard(12))] },
+  serpent: { name: "Lake Serpent", hp: 180, night: true, role: "elite", moves: [move("Coil", null, guard(12), rise(3)), move("Strike", "bite", hit(24)), move("Thrash", "water", batter(10, 2)), move("Lunge", "reach", reach(13))] },
+  // The Mason (boss): he calls his watch, and a mason knows where a wall gives. Draft, 2026-12-18 (A4, fights.first-turn
+  // and LN74): he opens by setting a stone, Guard and a raise that lands on his next blow, where he opened on two spear
+  // thrusts past every wall (14 twice, reach), the first turn the T5 r9 reading found every opening hand lost to. Then
+  // Break (his walls' answer), Spear (Guard's), the call, and Stand, which raises the Break after it: every turn asks
+  // something, and Rise climbs all fight (3, then 4 at each Stand, where Stand gave 3), so the free first turn is paid
+  // back by a ramp ("he can give you time to get set up and then he just starts ramping up the damage"). His Stand and
+  // his call also jab past the walls: the boss reading (content.boss-threatens on the act joined in a scratch copy)
+  // found walls that hold took his Break whole, so a Stand set up a blow that never landed and a watch called in died
+  // before it struck (29% of 24 turns did nothing against Raise the Fold, 70% of 10 against Feather and Plug and
+  // Tinker's Kit; with Stand's jab alone, 25% of 142 overall). His four moves keep their ids; their order, the opener,
+  // Stand's Rise and the two jabs are new.
+  maren: {
+    name: "The Mason", hp: 300, night: false, role: "boss",
+    opener: move("Set a Stone", null, guard(16), rise(3)),
+    moves: [move("Spear", "reach", reach(12, 2)), move("Call the Watch", "reach", call("watch"), reach(6)), move("Stand and Jab", "reach", guard(24), rise(4), reach(6)), move("Break", "club", batter(26))],
+    order: [3, 0, 1, 2],
+  },
+  // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
+  // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
+  // then tips his load of stone onto Wren's walls.
+  hod: { name: "Hod-carrier", hp: 40, night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter(9))] },
+  // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
+  // light"). A night thing of the caves: long arms that grab past a wall, then claw.
+  climber: { name: "Ravine Climber", hp: 26, night: true, role: "regular", moves: [move("Grab", "reach", reach(6)), move("Claw", "bite", hit(5, 2))] },
+  // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
+  // fight (story 12: its pool fights are A4's to build). He hefts his hammer first (Guard and a raise that lands on the
+  // next blow), drives it into a wall, sweeps it twice, and bellows for the watch.
+  foreman: {
+    // A4 r1 (the integrator): "Foreman", as the act's other harder foe is "Lake Serpent", so his fight's name, The
+    // Foreman, is not his own again on its lead (LN27 (2): a lead's text repeated its title).
+    name: "Foreman", hp: 150, night: false, role: "elite",
+    moves: [move("Heft the Hammer", null, guard(10), rise(3)), move("Drive", "club", batter(18)), move("Sweep", "club", hit(9, 2)), move("Bellow", null, call("watch"))],
+  },
+} as const satisfies Record<string, ActTwoFoe>;
+
+export type ActTwoKey = keyof typeof FOES_TWO;
+export const ACT_TWO_KEYS = Object.keys(FOES_TWO) as ActTwoKey[];
+
+/** The King's people who come up the stair into this act: the Old Country's kinds, stated by act three. */
+export type KingsFolk = "household" | "hornblower";
+
+/** A foe an act-two fight holds: one of the act's, or one of the King's people. */
+export type InActTwo = ActTwoKey | KingsFolk;
+
+/** The King's people's names, as the Old Country states them: test/act2.test.ts holds them equal to the pack's. */
+export const FOLK_NAMES: Readonly<Record<KingsFolk, string>> = { household: "King's Miner", hornblower: "Horn-blower" };
+
+/** A foe's name, as the board and a lead name it. */
+export const nameTwo = (key: InActTwo): string => (key === "household" || key === "hornblower" ? FOLK_NAMES[key] : FOES_TWO[key].name);
+
+/** The kinds this act adds to the probe pack's, for the art plan. */
+export const NEW_IN_ACT_TWO: readonly ActTwoKey[] = ["hod", "climber", "foreman"];
+
+/** A foe's content id: `delve_<key>`, as content/foes.ts names its own. */
+export const foeIdTwo = (key: InActTwo | Called): EnemyId => enemyId(`delve_${key}`);
+
+// ---- built as content/foes.ts builds its foes ----------------------------------------------------------------------
+
+/**
+ * The caves' resize, content/foes.ts `RESIZE.salt` (the caves' course is five blocks, longer than draft-1's four),
+ * written here and not imported so that content/foes.ts can import this file; test/act2.test.ts holds the two equal.
+ */
+export const SIZE_TWO = { hp: 1.25, hit: 1.2 } as const;
+
+/** A foe's size against draft-1's: its health and its hits times these. */
+type Scale = { readonly hp: number; readonly hit: number };
+
+function ops(parts: readonly Part[], size: Scale): Op[] {
+  return parts.map((p): Op => {
+    switch (p.k) {
+      case "hit": {
+        const amount = Math.round(p.n * size.hit);
+        return p.flags.length === 0 ? { op: "attack", amount, times: p.times } : { op: "attack", amount, times: p.times, flags: p.flags };
+      }
+      case "guard":
+        return { op: "gainBlock", amount: p.n, target: { sel: "self" } };
+      case "shore":
+        return { op: "gainBlock", amount: p.n, target: { sel: "named", enemy: foeIdTwo(p.foe) } };
+      case "rise":
+        return { op: "applyStatus", status: RISE, stacks: p.n, target: { sel: "self" } };
+      case "call":
+        return { op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo };
+    }
+  });
+}
+
+function actionOf(key: ActTwoKey, m: Move, i: number, size: Scale): ActionDef {
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, size) };
+  return m.how === undefined ? base : { ...base, how: m.how };
+}
+
+/**
+ * A foe of the act sized by `size`: the caves' resize as decided (`SIZE_TWO`), or draft-1's where a fork's arm shortens
+ * the caves' course (content/foes.ts `sizedFor`).
+ */
+export function sizedTwo(key: ActTwoKey, size: Scale = SIZE_TWO): EnemyDef {
+  const f: ActTwoFoe = FOES_TWO[key];
+  const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, size));
+  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, size)];
+  const ids = (f.order ?? actions.map((_, i) => i)).map((i) => actions[i]!.id) as [ActionId, ...ActionId[]];
+  const then =
+    f.weights === undefined
+      ? { kind: "cycle" as const, order: ids }
+      : { kind: "pick" as const, options: actions.map((a, i): PickOption => ({ action: a.id, weight: f.weights![i]!, notTwice: false })) as [PickOption, ...PickOption[]] };
+  const course: CourseFoeData = { night: f.night };
+  return {
+    id: foeIdTwo(key),
+    name: f.name,
+    acts: [2],
+    role: f.role,
+    hp: Math.round(f.hp * size.hp),
+    pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
+    triggers: [],
+    mech: { course },
+  };
+}
+
+/** Act two's foes, as the content's enemies. */
+export const ACT_TWO_ENEMIES: readonly EnemyDef[] = ACT_TWO_KEYS.map((k) => sizedTwo(k));

@@ -54,6 +54,22 @@ type CardCommon = {
    * thinned only the four cards left). Absent: the shop may take it.
    */
   readonly kept?: true;
+  /**
+   * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
+   * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts
+   * `rewardCards`), and the shop stocks `Economy.fence.shopOnly` of such cards (run/fence.ts), the last slots of its
+   * first shelf. Absent: the card is offered as its rarity says, at the shop and after fights alike. `fenceOnly` is
+   * the same promise for a shop with a second shelf; a card states one of the two.
+   */
+  readonly shopOnly?: true;
+  /**
+   * Sold only at the shop, on its second shelf (`Fence.secondShelf`): the card side of the relic rarity `fence`. A fight's
+   * reward, a prize's card and the shop's first shelf never draw it, and no list of offered cards may name it
+   * (run/economy.ts `economyFaults`). Its rarity still sets its odds and its price there. LN538, 2026-12-19, the owner:
+   * "the card selection is just the same 3 cards you'd get after a fight but you're also paying money". Absent: any
+   * offer may draw it, as before.
+   */
+  readonly fenceOnly?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -648,6 +664,59 @@ export type FlagDef = { readonly id: FlagId; readonly meaning: string; readonly 
 
 export type ByRarity<T> = { readonly common: T; readonly uncommon: T; readonly rare: T };
 
+/**
+ * A whole number of gold from `min` to `max`, both included, each as likely: rolled once where it is paid, on a key of
+ * its own (rng-keys.ts `gold`), so no other roll of the run moves. Content holds min <= max, both whole and 0 or more
+ * (run/economy.ts `economyFaults`). LN540, 2026-12-19, the owner: "Giving a flat 15 gold per fight and 30 for an elite
+ * fight is kinda meh; we should be like spire and be a bit random."
+ */
+export type GoldRange = { readonly min: number; readonly max: number };
+
+/** Gold as content states it: a flat number, paid as it is with no roll, or a range (`GoldRange`). */
+export type Gold = number | GoldRange;
+
+/**
+ * The shop's second shelf (LN538): cards only the shop sells (CardDef `fenceOnly`), beside the first shelf's, drawn on a
+ * key of their own (rng-keys.ts `fenceSecond`) so the first shelf's cards are the same with it or without it. Each card's
+ * rarity is rolled at a normal fight's odds without pity, as the first shelf's, and any card left is taken when none of
+ * that rarity is.
+ */
+export type SecondShelf = {
+  /** How many different cards it holds; fewer when the shop's own cards run out. */
+  readonly cards: number;
+  /**
+   * What each costs by its rarity: `markup`, the first shelf's price (`cardPrice`) and these basis points of it more,
+   * rounded down (2000: a fifth more, as Slay the Spire prices its colourless cards); `byRarity`, a table of its own.
+   * One of the two, never both (economy.ts `economyFaults` says so of content that names both or neither). Absent: the
+   * first shelf's prices.
+   */
+  readonly price?: { readonly markup: Bps; readonly byRarity?: never } | { readonly byRarity: ByRarity<number>; readonly markup?: never };
+};
+
+/**
+ * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
+ * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
+ * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
+ */
+export type FenceDef = {
+  readonly cards: number;
+  readonly relics: number;
+  readonly halfPrice: number;
+  readonly secondShelf?: SecondShelf;
+  readonly stays?: "open";
+  /**
+   * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
+   * slots (ask only-skating T3-coin-shop, LN538); absent, none.
+   */
+  readonly shopOnly?: number;
+  /**
+   * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
+   * sells at a hard fight's odds, its mechanic synthesis 2.11).
+   */
+  readonly odds?: "normal" | "elite";
+};
+
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
@@ -658,14 +727,32 @@ export type Economy = {
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
-  readonly gold: { readonly normal: number; readonly elite: number; readonly boss: number }; // 15, 30, 100 (rule 100)
+  /** A won fight's gold by its tier, each a flat number or a range (`Gold`); the last act's boss pays none (rule 102). */
+  readonly gold: { readonly normal: Gold; readonly elite: Gold; readonly boss: Gold }; // 15, 30, 100 (rule 100)
+  /**
+   * How far a fight's gold strays from a flat `gold`, each way, by tier (ask only-skating T3-coin-shop; LN540, "we should
+   * be like spire and be a bit random"): a won fight pays a whole number from `gold - spread` to `gold + spread`, each as
+   * likely, drawn on the fight's own stream (rngKeys.gold); `goldRange` is the range a screen says.
+   * Absent: every fight pays `gold` exactly. `gold` stays the middle, so a reader of one number (the wiki, the sims'
+   * pay) reads the range's mean. The other way to state the same range is a `gold` that is itself a range (`Gold`); a
+   * tier states its range one way (`goldRange` throws for both).
+   */
+  readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
-  readonly fence: { readonly cards: number; readonly relics: number; readonly halfPrice: number }; // 6, 3, 1 (rule 126)
+  readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  /**
+   * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
+   * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them
+   * that arrive one tier below it instead, rares among them, never below the found tier (rewards.ts `offerTier`).
+   * Absent: rule 125 as it was, the found tier and one tier more at `upgradedOfferByAct`'s chance, rares never, and the
+   * fence's cards at the found tier.
+   */
+  readonly offerTierByAct?: { readonly tier: readonly [number, number, number]; readonly below: readonly [Bps, Bps, Bps] };
   readonly offerSize: number; // 3
   /**
    * The decks' power cards (each deck's Demon Form): what a `power` card grant offers first (ops.ts RewardGrant; the
@@ -696,6 +783,24 @@ export type Economy = {
     readonly waveEarlier: number; // 1 (rule 134)
   };
 };
+
+/**
+ * Rule 100: what a won fight of this tier pays, as a range: the tier's `gold` where it is itself a range (`Gold`; LN540),
+ * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
+ * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
+ * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
+ * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
+ */
+export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+  const gold = eco.gold[tier];
+  const spread = eco.goldSpread?.[tier] ?? 0;
+  if (typeof gold !== "number") {
+    if (spread !== 0) throw new Error(`gold.${tier} is a range and goldSpread.${tier} is ${spread}: a tier states its range one way`);
+    return { lo: gold.min, hi: gold.max };
+  }
+  if (!Number.isSafeInteger(spread) || spread < 0 || spread > gold) throw new Error(`goldSpread.${tier} is ${spread}: a whole number from 0 to ${gold}, the tier's gold`);
+  return { lo: gold - spread, hi: gold + spread };
+}
 
 /**
  * The numbers bible part 1 section 9's forks vary, which the playtest bots
@@ -819,6 +924,10 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
  *   then its card (`PrizeCard`). At least one of them.
+ * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
+ *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
+ *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
+ *   is what the map's tooltip says of it.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
@@ -826,6 +935,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
+  | { readonly does: "event"; readonly says: string }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -889,7 +999,7 @@ export type MapRules = {
   readonly unknown?: string;
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** How many stops a row holds, fewest and most (a `through` row holds one). */
+  /** How many stops a row holds, fewest and most (a `through` row holds one, but for a later act's forked first row: `opens`). */
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
@@ -920,6 +1030,26 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
+   * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
+   * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
+   * A stretch of a map with one way on is fine (LN379, the owner, 2026-12-14: "Look at the Slay the Spire maps"); a
+   * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
+   * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
+   * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
+   * ADDENDUM 10 item 7, 2026-12-19.)
+   */
+  readonly waits?: readonly ("last" | "idle" | "rooms")[];
+  /**
+   * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
+   * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
+   * the act's cold opens holds one stop for each of them, up to `width[1]`: the act's page is shown after its opening
+   * cutscene, and its first fight starts when the player sets out for one. The first act's first row stays one stop,
+   * the run's own cold open (rule 150). Absent: one stop in every act, which the run goes straight on to.
+   */
+  readonly opens?: "fork";
 };
 
 /**
@@ -975,6 +1105,12 @@ export type Content = {
    * though its intent is unread. Absent: an unread foe's next move is never marked.
    */
   readonly firstMoveShown?: true;
+  /**
+   * A boss's fight ends with him (delve A4, 2026-12-18; ask A3-arrivals-long, LN30: "the two boss fights ran on after
+   * the boss fell"): in a case of tier "boss", once a boss has fallen and none stands, every foe left flees, so the room
+   * is cleared (engine/encounter.ts `settle`). Absent: the room is cleared as in any fight.
+   */
+  readonly bossFallEnds?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

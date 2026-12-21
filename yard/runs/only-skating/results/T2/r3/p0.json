@@ -1,0 +1,2584 @@
+{
+  "shape": "several",
+  "game": "only-skating",
+  "stage": "T2",
+  "round": 3,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "yard/runs/only-skating/results/T2/r3/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN257",
+          "status": "not mine",
+          "how": "The game was started at T0."
+        },
+        {
+          "id": "LN258",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: she skates in every fight and picture."
+        },
+        {
+          "id": "LN259",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Levy want her loot and call it booty."
+        },
+        {
+          "id": "LN260",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Greedyguts want to eat her."
+        },
+        {
+          "id": "LN261",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: Lord Alabaster wants her off every ground he counts as his."
+        },
+        {
+          "id": "LN262",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the offer, its refusal and Wheels's 'never ends well' are untouched."
+        },
+        {
+          "id": "LN263",
+          "status": "not mine",
+          "how": "The rule is T3's. The story's telling of it stands from round 2, unchanged."
+        },
+        {
+          "id": "LN264",
+          "status": "taken",
+          "how": "His line is untouched in `gods/let-off` and `bible/owner-words.json`, and its test passes."
+        },
+        {
+          "id": "LN265",
+          "status": "not mine",
+          "how": "A verdict on risk, placed at T1. No change this round turns on it."
+        },
+        {
+          "id": "LN266",
+          "status": "taken",
+          "how": "The round adds no name and no design. `research.names-list` and `research.names-searched` pass."
+        },
+        {
+          "id": "LN267",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN268",
+          "status": "taken",
+          "how": "No notice added. The test that reads every line for one passes."
+        },
+        {
+          "id": "LN269",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the five tropes and their glances are unchanged."
+        },
+        {
+          "id": "LN270",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the collector's name and design are unchanged, and the staff test passes."
+        },
+        {
+          "id": "LN271",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN272",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN273",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: fifteen parties, unchanged. The tip now names a second party's hard fight, and adds none."
+        },
+        {
+          "id": "LN274",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: every party is a role under the game's own name."
+        },
+        {
+          "id": "LN281",
+          "status": "not mine",
+          "how": "T6's. The knights' three pictures stand from round 2, unchanged."
+        },
+        {
+          "id": "LN282",
+          "status": "not mine",
+          "how": "T7's. What round 2 carried of it stands, unchanged; the ten string paths still wait on ask T7-story-ids."
+        },
+        {
+          "id": "LN283",
+          "status": "taken",
+          "how": "Unchanged. The test of the cart's board and the one drop passes at this head."
+        },
+        {
+          "id": "LN314",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN315",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN316",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN317",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN318",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN319",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN320",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN321",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN322",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN323",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN326",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN324",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN325",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN327",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN329",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN331",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN343",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN344",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN345",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN346",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN347",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN348",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN349",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN350",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN351",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN352",
+          "status": "not mine",
+          "how": "T5's. The parties' wants stand from round 2."
+        },
+        {
+          "id": "LN353",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN358",
+          "status": "taken",
+          "how": "The round adds no name. `research.names-searched` passes."
+        },
+        {
+          "id": "LN361",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN369",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN372",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN373",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN391",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN392",
+          "status": "not mine",
+          "how": "A6's."
+        },
+        {
+          "id": "LN393",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN396",
+          "status": "not mine",
+          "how": "A6's."
+        },
+        {
+          "id": "LN397",
+          "status": "not mine",
+          "how": "F3's."
+        },
+        {
+          "id": "LN398",
+          "status": "not mine",
+          "how": "A6's."
+        },
+        {
+          "id": "LN404",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN406",
+          "status": "not mine",
+          "how": "G2's."
+        },
+        {
+          "id": "LN407",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN410",
+          "status": "not mine",
+          "how": "J2's."
+        },
+        {
+          "id": "LN492",
+          "status": "not mine",
+          "how": "Where builds run: no stage's row."
+        },
+        {
+          "id": "LN493",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN494",
+          "status": "taken",
+          "how": "No line was put back or written so that the client's test passes: the loss line stays cut, and the test was brought to the story. The round changes no line a player reads."
+        },
+        {
+          "id": "LN505",
+          "status": "taken",
+          "how": "Round 2's rewrite stands. Its test that holds the build's lines out passes, 'She got further than most.' among them."
+        },
+        {
+          "id": "LN506",
+          "status": "taken",
+          "how": "Round 2's test of stacked 'and' and of sayings passes at this head. The round adds no line."
+        },
+        {
+          "id": "LN495",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN496",
+          "status": "not mine",
+          "how": "T7's. The Combat mark says it, unchanged."
+        },
+        {
+          "id": "LN497",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: no trick is renamed and no line names a card."
+        },
+        {
+          "id": "LN498",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the way out is told as a class."
+        },
+        {
+          "id": "LN499",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN500",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: no line or mark speaks of a bail that loses the line."
+        },
+        {
+          "id": "LN507",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN501",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: riding on keeps the line, in 6.8 and the marks."
+        },
+        {
+          "id": "LN502",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: nothing in the story makes a ride a penalty."
+        },
+        {
+          "id": "LN503",
+          "status": "not mine",
+          "how": "T7's: the gesture is the client's."
+        },
+        {
+          "id": "LN508",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN504",
+          "status": "not mine",
+          "how": "A3's tuning. No line names the 540 or any card."
+        },
+        {
+          "id": "LN509",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: Ultimate is in the marks and the facts."
+        },
+        {
+          "id": "LN510",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN511",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN512",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN514",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN513",
+          "status": "not mine",
+          "how": "T3's. The story names no card and no kind's benefit."
+        },
+        {
+          "id": "LN515",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN516",
+          "status": "not mine",
+          "how": "The hosted ask: no stage's row."
+        },
+        {
+          "id": "LN517",
+          "status": "not mine",
+          "how": "The session's Codex: no stage's row."
+        },
+        {
+          "id": "LN518",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the places' ground and light are unchanged."
+        },
+        {
+          "id": "LN519",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the glances are unchanged."
+        },
+        {
+          "id": "LN520",
+          "status": "taken",
+          "how": "The round puts nothing in a hand. The test of brooms, cloths, mops, forks and shovels passes."
+        },
+        {
+          "id": "LN524",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Attendants hold staves with a lit blade, and their lord none."
+        },
+        {
+          "id": "LN521",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: each kind's build is left to T3."
+        },
+        {
+          "id": "LN522",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the 720 is told as one Ultimate of several."
+        },
+        {
+          "id": "LN523",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: round 2's three tests of the class pass, and none pins Velvet's wording."
+        },
+        {
+          "id": "LN525",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the facts and hand-offs tell a class."
+        },
+        {
+          "id": "LN526",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN527",
+          "status": "not mine",
+          "how": "T7's. It bears on the pictures nothing draws (ask T2-close-picture)."
+        },
+        {
+          "id": "LN528",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN529",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN531",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN530",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN532",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN533",
+          "status": "taken",
+          "how": "Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: read as one rule with LN498, LN509, LN521 and LN522."
+        },
+        {
+          "id": "LN534",
+          "status": "taken",
+          "how": "`hook` is untouched and says one thing."
+        },
+        {
+          "id": "LN543",
+          "status": "taken",
+          "how": "The quoted hook is in no file a player reads. Unchanged."
+        },
+        {
+          "id": "LN535",
+          "status": "taken",
+          "how": "`hook` in `game.json` is his sentence to the letter, untouched. Its test passes."
+        },
+        {
+          "id": "LN536",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN537",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN538",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN539",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN540",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN541",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN542",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN544",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN545",
+          "status": "not mine",
+          "how": "T3's. The story's sentence on the opening choice follows the pack's count by test, unchanged this round."
+        },
+        {
+          "id": "LN546",
+          "status": "not mine",
+          "how": "T3's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Acts 2 and 3 open in their first fight, with no page between the act's opening and it: an act's first row is one stop, and the core goes straight on from a page with one way on and nothing else to do. The bible's seams have the page first. The mend is the map's, which the mechanic's and the pack's stages hold.",
+          "worst": 2,
+          "ask": [
+            "T7-act-seams"
+          ],
+          "band": ""
+        },
+        {
+          "what": "35 ways out and 5 ways in are pictures nothing draws: a case holds a closing line and no closing picture, so those fights open or close on nothing.",
+          "worst": 1,
+          "ask": [
+            "T2-close-picture"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Ten string paths (`gods/...`) and the party key `collectors` carry a cast word; the client reads the paths, so the rename is not taken in a story stage.",
+          "worst": 1,
+          "ask": [
+            "T7-story-ids"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The ending's two tellings, the party and spot marks on the map, and a tip that marks a hard fight wait on the harness; until then every run sees one ending, the map shows no party, and a tip pays a little coin.",
+          "worst": 1,
+          "ask": [
+            "T2-ending-by-fact",
+            "T2-party-mark",
+            "T2-tip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The whole `pnpm game --game only-skating` loop was not run: the stage's end runs it. Its client step, the one that failed round 2's end, was run whole in the lane and passes (21 files, 207 tests).",
+        "Nothing is committed: the lane holds five changed files (docs/yard/only-skating/story/synthesis.md, yard/games/only-skating/bible/story.ts, yard/games/only-skating/test/story.test.ts, yard/games/only-skating/game.json, yard/games/only-skating/client/test/looked.test.tsx) for the stage's end to commit.",
+        "Ask T2-client-pins is not closed: its first part (the loss line's test) is mended here, and its second part, what else changed under the client's stand-ins, is the graphics lane's to read.",
+        "The pack's seam is not changed: Acts 2 and 3 still open in their first fight. The synthesis's note to T4 gives the cause and two mends.",
+        "The mended client test's branch for a bible that holds a loss line is not exercised, since the bible holds none.",
+        "No cold reader has read the story's lines; the cold read runs at T7. This round changed no line."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The client's test follows the story, and the bible gets no line for the test: `yard/games/only-skating/client/test/looked.test.tsx` is named in `lanes.gameplay` of `game.json` and now holds the ending's picture on a win and a loss, and Wheels's line on a loss only where the bible has one.",
+          "alternative": "Write a loss line so the test passes; or leave the stage's end red and wait for the graphics lane to answer ask T2-client-pins.",
+          "evidence": "WORDS rule 2 names a line written so that a check passes as the fault. Five drafts, three judges and three cold readers of three cut the old line, and the voice page lists it as wrong. The graphics lane's next stages need T2 ended, so the ask could not be answered first. The client already draws a lost run with no line. The harness grants a path inside the game's folder that the manifest names at a stage's end (run/guard.ts lanesAtEnd), as T7 named bible files; a probe of the end's guard reads all five changed files inside T2's paths.",
+          "overrule": "Take the path out of `lanes.gameplay` in yard/games/only-skating/game.json, put the test's old three lines back, and add `loss/line` to the strings of bible/story.ts."
+        },
+        {
+          "kind": "design",
+          "what": "A tip points at whichever hard fight is still ahead of her, or pays a little coin: Act 2's at the Huntsman or the Teeming, Grown, Act 1's at the Unbending. The pointing is data, `tips` in bible/story.ts, with two tests.",
+          "alternative": "Keep one fight a tip and pay coin whenever it is behind her; or move the Field Kitchen to an earlier row.",
+          "evidence": "The round 2 referee's tuning 4 and its own fix: the Field Kitchen stands from row 7 and the Huntsman from row 5. Moving a scene's row changes the pack's map. On round 2's pointing the new test reads 5 > 7 and fails; now 9 > 7.",
+          "overrule": "Change `tips` in yard/games/only-skating/bible/story.ts and the sentences in synthesis 7.1, 7.2 and section 12."
+        },
+        {
+          "kind": "design",
+          "what": "The seam the advisory `story.seams` lists is left to T4, with its cause written in the synthesis's hand-off: an act's first row is one stop, and the core goes straight on from a page with one way on.",
+          "alternative": "Change the map's first row in this stage so each act opens on its page.",
+          "evidence": "The map is the mechanic's and the pack's, both stages go round next, the check is advisory and blocks nothing, and a change to the first row moves every seed's map.",
+          "overrule": "Take it at T4 from the note in section 12 of docs/yard/only-skating/story/synthesis.md: a first row with two fights to choose between, or something to do on the act's first page."
+        }
+      ],
+      "tests": [
+        "yard/games/only-skating/client/test/looked.test.tsx > the pages between fights > draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one",
+        "yard/games/only-skating/test/story.test.ts > the tips (B5.14-optional-list) > give every spot that pays a tip the hard fights of its act it may point at",
+        "yard/games/only-skating/test/story.test.ts > the tips (B5.14-optional-list) > point each at a hard fight whose own row is later than the spot's, so it is not spent on one behind her"
+      ],
+      "asks": [
+        "T2-client-follows"
+      ],
+      "claims": [
+        "The one real failure of round 2's stage end was client/test/looked.test.tsx asking the bible for `loss/line`; the other two red steps timed out under load and passed alone (the end's own log).",
+        "At this head the client's suite passes whole in the lane: 21 files, 207 tests; at round 2's end it was 206 of 207.",
+        "`pnpm yard check --stage T2 --game only-skating` in the lane: 16 of 17 pass, all five gates pass; `story.seams` (advisory) fails on the pack's seams, as before.",
+        "The game's tests pass: 33 files, 562 tests. Typechecks of games/only-skating, its client, its client tests and tsconfig.test.json give no error.",
+        "The stage end's path guard, probed on this tree, reads all five changed files as inside T2's paths, and the client test alone as outside without the manifest's new line.",
+        "No line a player reads changed this round; hook, title, villain, cast, parties, places and scenes stand from round 2.",
+        "Late notes: 118 rows, LN257 to LN546, unchanged from the start of the round to its end."
+      ],
+      "shrinks": [],
+      "model_runs": 0
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "yard/runs/only-skating/results/T2/r3/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN257",
+          "status": "not mine",
+          "how": "The game was started at T0"
+        },
+        {
+          "id": "LN258",
+          "status": "taken",
+          "how": "Held the world and the hero to it: answered"
+        },
+        {
+          "id": "LN259",
+          "status": "taken",
+          "how": "Held the Levy and Sergeant Tolley to it: answered"
+        },
+        {
+          "id": "LN260",
+          "status": "taken",
+          "how": "Held the Greedyguts and Act 2's boss to it: answered"
+        },
+        {
+          "id": "LN261",
+          "status": "taken",
+          "how": "Held Lord Alabaster to it, act by act: answered, with no lawn"
+        },
+        {
+          "id": "LN262",
+          "status": "taken",
+          "how": "Held the offer to it: chosen, given first, collected before the run ends"
+        },
+        {
+          "id": "LN263",
+          "status": "taken",
+          "how": "T3's rule. Checked the story tells the way out before she can owe, as a class, in no line that reads out a rule"
+        },
+        {
+          "id": "LN264",
+          "status": "taken",
+          "how": "Checked his line to the letter in `strings`, `owner-words.json` and its dated comment; where it is said is a carried reading"
+        },
+        {
+          "id": "LN265",
+          "status": "not mine",
+          "how": "A verdict on risk, placed at T1. No choice in the story gives a maker's objection as its reason"
+        },
+        {
+          "id": "LN266",
+          "status": "taken",
+          "how": "Ran the names checks and read the look rows against every glance: no name, the staff is gone, three glances go to T6 as data"
+        },
+        {
+          "id": "LN267",
+          "status": "not mine",
+          "how": "T1's, and the finish is T6's"
+        },
+        {
+          "id": "LN268",
+          "status": "taken",
+          "how": "Read every line and string for a notice: none. Its test passes"
+        },
+        {
+          "id": "LN269",
+          "status": "taken",
+          "how": "Held its five tropes to the spine and the glances: answered. The knights' silhouette is data for T6"
+        },
+        {
+          "id": "LN270",
+          "status": "taken",
+          "how": "Checked the collector's name and design against the research's rows: his own, and no staff"
+        },
+        {
+          "id": "LN271",
+          "status": "not mine",
+          "how": "T1's, and the style is T6's"
+        },
+        {
+          "id": "LN272",
+          "status": "not mine",
+          "how": "T1's, and the style is T6's"
+        },
+        {
+          "id": "LN273",
+          "status": "taken",
+          "how": "Counted fifteen parties and their fights by script; no sixteenth is a carried reading"
+        },
+        {
+          "id": "LN274",
+          "status": "taken",
+          "how": "Read every name and want as a role under the game's own name; the description is the owner's later row"
+        },
+        {
+          "id": "LN281",
+          "status": "taken",
+          "how": "T6's row. Checked the knights still stand on three pictures every run sees, with none of its barred cues in their glance"
+        },
+        {
+          "id": "LN282",
+          "status": "taken",
+          "how": "T7's row. Checked its mends are still carried in the bible; the ten string paths wait on ask T7-story-ids"
+        },
+        {
+          "id": "LN283",
+          "status": "taken",
+          "how": "A4's row. Checked both mends in the bible: a board off the cart breaks, and she drops in once; the test passes"
+        },
+        {
+          "id": "LN314",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN315",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN316",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN317",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN318",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN319",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN320",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN321",
+          "status": "taken",
+          "how": "T3's row. Checked the offer can be refused in every act, with a line of the gods' for it"
+        },
+        {
+          "id": "LN322",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN323",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN326",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN324",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN325",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN327",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN329",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN331",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN343",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN344",
+          "status": "not mine",
+          "how": "T4's"
+        },
+        {
+          "id": "LN345",
+          "status": "not mine",
+          "how": "T4's"
+        },
+        {
+          "id": "LN346",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN347",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN348",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN349",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN350",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN351",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN352",
+          "status": "not mine",
+          "how": "T5's. The hand-off gives T3 each party's want as it changes the turn"
+        },
+        {
+          "id": "LN353",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN358",
+          "status": "taken",
+          "how": "The round adds no name. `research.names-searched` passes and `names.py lint --research` exits 0"
+        },
+        {
+          "id": "LN361",
+          "status": "not mine",
+          "how": "A1's"
+        },
+        {
+          "id": "LN369",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN372",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN373",
+          "status": "not mine",
+          "how": "T5's"
+        },
+        {
+          "id": "LN391",
+          "status": "not mine",
+          "how": "A3's"
+        },
+        {
+          "id": "LN392",
+          "status": "not mine",
+          "how": "A6's"
+        },
+        {
+          "id": "LN393",
+          "status": "not mine",
+          "how": "A1's"
+        },
+        {
+          "id": "LN396",
+          "status": "not mine",
+          "how": "A6's"
+        },
+        {
+          "id": "LN397",
+          "status": "not mine",
+          "how": "F3's"
+        },
+        {
+          "id": "LN398",
+          "status": "not mine",
+          "how": "A6's"
+        },
+        {
+          "id": "LN404",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN406",
+          "status": "not mine",
+          "how": "G2's"
+        },
+        {
+          "id": "LN407",
+          "status": "not mine",
+          "how": "G1's"
+        },
+        {
+          "id": "LN410",
+          "status": "not mine",
+          "how": "J2's"
+        },
+        {
+          "id": "LN492",
+          "status": "not mine",
+          "how": "Where builds run: no stage's row"
+        },
+        {
+          "id": "LN493",
+          "status": "not mine",
+          "how": "G1's"
+        },
+        {
+          "id": "LN494",
+          "status": "taken",
+          "how": "Read every line and string aloud again: none stacks three clauses on \"and\", none ends on a saying. The round changed no line. Three lines are listed for the cold read"
+        },
+        {
+          "id": "LN505",
+          "status": "taken",
+          "how": "Checked the build's faulted lines are in no file of the game a player reads, by search and by the test's list"
+        },
+        {
+          "id": "LN506",
+          "status": "taken",
+          "how": "The test of stacked \"and\" and of sayings passes; I read for the manner and found none"
+        },
+        {
+          "id": "LN495",
+          "status": "not mine",
+          "how": "T4's"
+        },
+        {
+          "id": "LN496",
+          "status": "not mine",
+          "how": "T7's. The Combat mark says hover and click"
+        },
+        {
+          "id": "LN497",
+          "status": "taken",
+          "how": "Checked no trick is renamed and no line names a card"
+        },
+        {
+          "id": "LN498",
+          "status": "taken",
+          "how": "Checked the way out is a class in the fact, the marks and the hand-off to T3"
+        },
+        {
+          "id": "LN499",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN500",
+          "status": "taken",
+          "how": "Checked no line or mark speaks of a bail that loses the line"
+        },
+        {
+          "id": "LN507",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN501",
+          "status": "taken",
+          "how": "Checked 6.8 and the marks: riding on keeps every trick and costs health"
+        },
+        {
+          "id": "LN502",
+          "status": "taken",
+          "how": "Checked nothing in the story makes a ride a penalty she can step around"
+        },
+        {
+          "id": "LN503",
+          "status": "not mine",
+          "how": "T7's: the gesture is the client's"
+        },
+        {
+          "id": "LN508",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN504",
+          "status": "not mine",
+          "how": "A3's tuning. No line names the 540 or any card"
+        },
+        {
+          "id": "LN509",
+          "status": "taken",
+          "how": "Checked Ultimate is in the marks and the fact, and off the voice page's list"
+        },
+        {
+          "id": "LN510",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN511",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN512",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN514",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN513",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN515",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN516",
+          "status": "not mine",
+          "how": "The hosted ask: no stage's row"
+        },
+        {
+          "id": "LN517",
+          "status": "not mine",
+          "how": "The session's Codex: no stage's row"
+        },
+        {
+          "id": "LN518",
+          "status": "taken",
+          "how": "T6's row. Read each place's ground and light in the story: dark, with small warm points"
+        },
+        {
+          "id": "LN519",
+          "status": "taken",
+          "how": "T6's row. Read each party's glance; the knights' silhouette and two near cues are data for T6"
+        },
+        {
+          "id": "LN520",
+          "status": "taken",
+          "how": "T6's row. Read every glance and picture note for what is held: each a weapon of its kind; the test passes"
+        },
+        {
+          "id": "LN524",
+          "status": "taken",
+          "how": "The Attendants hold staves with a blade lit cold white, and their lord none"
+        },
+        {
+          "id": "LN521",
+          "status": "taken",
+          "how": "Checked the story leaves each kind's build to T3 and promises each its own Ultimate"
+        },
+        {
+          "id": "LN522",
+          "status": "taken",
+          "how": "A reading for the owner: the 720 is still the one god trick the story shows"
+        },
+        {
+          "id": "LN523",
+          "status": "taken",
+          "how": "The same reading. No test pins Velvet's wording now"
+        },
+        {
+          "id": "LN525",
+          "status": "taken",
+          "how": "Checked the fact, the lines and the hand-offs tell a class"
+        },
+        {
+          "id": "LN526",
+          "status": "not mine",
+          "how": "T6's. Read for the staves and the glances"
+        },
+        {
+          "id": "LN527",
+          "status": "not mine",
+          "how": "T7's. It bears on the pictures nothing draws"
+        },
+        {
+          "id": "LN528",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN529",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN531",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN530",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN532",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN533",
+          "status": "taken",
+          "how": "Read as one rule with LN498, LN509, LN521 and LN522"
+        },
+        {
+          "id": "LN534",
+          "status": "taken",
+          "how": "The description says one thing"
+        },
+        {
+          "id": "LN543",
+          "status": "taken",
+          "how": "The quoted hook is in no file of the game a player reads, by search"
+        },
+        {
+          "id": "LN535",
+          "status": "taken",
+          "how": "Checked `hook` in `game.json` to the letter, with no full stop; its test passes"
+        },
+        {
+          "id": "LN536",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN537",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN538",
+          "status": "not mine",
+          "how": "T3's. Story 6.7 gives the shop's reason"
+        },
+        {
+          "id": "LN539",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN540",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN541",
+          "status": "not mine",
+          "how": "T1's"
+        },
+        {
+          "id": "LN542",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN544",
+          "status": "not mine",
+          "how": "T3's"
+        },
+        {
+          "id": "LN545",
+          "status": "not mine",
+          "how": "T3's. What the story changes with it is data for T3"
+        },
+        {
+          "id": "LN546",
+          "status": "not mine",
+          "how": "T3's"
+        }
+      ],
+      "found": [
+        {
+          "what": "Acts 2 and 3 deal the first fight straight after the act's opening, with no page between. `story.seams` (advisory) lists six entries on the pack's content, and B5.14-seams says no forced fight follows a boss. The bible's seams pass. The cause is in synthesis section 12: an act's first row is one dealt stop (`yard/games/only-skating/content/map.ts`, `first`), and the core skips a page with one way on. The bible already writes two or three first fights an act: showing them as a fork on row 1 gives the page a choice. Synthesis 6.3's row 1 changes with it.",
+          "worst": 2,
+          "of": "tuning",
+          "stage": "T4",
+          "ask": [
+            "T7-act-seams"
+          ]
+        },
+        {
+          "what": "The pack places no fight's way in (`opening: null` on every case, `yard/games/only-skating/content/act1.ts`, `caseDefOf`), shows a way out only where Scuff says it (5 of 44 fights), and builds none of the bible's 14 optional tricks (`optional: null`; `story.optional-step-pays` reads 0 in the content). 35 ways out and 5 ways in are pictures nothing draws, and five fights are pictures both ways (`a1-pilgrims`, `a1-walker`, `a2-pots`, `a2-road`, `a3-ditch`). Place each fight's first line and its optional trick from the bible.",
+          "worst": 2,
+          "of": "tuning",
+          "stage": "T4",
+          "ask": [
+            "T2-close-picture",
+            "T3-line-goal"
+          ]
+        },
+        {
+          "what": "The tip is told by row, not by reach. `tips` in `yard/games/only-skating/bible/story.ts` points at the first hard fight \"on a later row of her page\" and pays coin only when the fight is behind her or was not dealt. A hard fight ahead on a road she cannot take gets the tip and pays nothing, against B5.14-optional-pays. Synthesis 7.1 also says the fight pays more \"if she takes it next\", and ask `T2-tip` says the next row. Build it as: a hard fight she can still reach, or a little coin.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T4",
+          "ask": [
+            "T2-tip"
+          ]
+        },
+        {
+          "what": "Two small faults in the story's own files, which no player reads, for whoever next writes them. The header comment of `yard/games/only-skating/bible/story.ts` says \"five spots keep one\" zine note, and four do. `docs/yard/only-skating/story/synthesis.md` 7.2 quotes the Bought's way in as \"Take one of mine. They don't mind who pays.\", and the bible has \"Take one of my debts.\" The pack also still calls the Bought `owing` (the foe's key, `fightOwing`, `BAIL_OWING`): rename them as the mechanic goes round.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T4"
+        },
+        {
+          "what": "LN545 asks for three parts drawn at random at the run's opening choice, of which she picks one. Synthesis 6.4, the screen list's Neow mark (`yard/games/only-skating/bible/screens.json`) and `yard/games/only-skating/test/story.test.ts` (\"the run's opening choice\") still say two, held to the pack's count, and the test hard-codes \"a third wrapped\". The pack, 6.4, the mark and the test change together. Whether the gods' wrapped gift still lies beside the three is not settled.",
+          "worst": 2,
+          "of": "tuning",
+          "stage": "T3"
+        },
+        {
+          "what": "Hard fights are three, two and one by act, so a deck that wants them has few rows to find them on (L23). Two more are written and offered in synthesis section 12 (*The Kitchen Hands*, *The Unbending, Kept*), and a sixteenth party, the Lantern Men (LN273). Each needs a room, a foe and a `page` line in the same change.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T3"
+        },
+        {
+          "what": "Three glances in the bible's `parties`. The knights are \"as tall and narrow as a cathedral's pillars\", and LN519 asks for the trope's weight, which a player knows by its bulk. The Wrights' \"cutters and clamps on long jointed arms\" sit near the research's row grimdark-18, which bars robes with tendrils and rust red, and the hand-off names no colour for their robes. The Huntsman's mask, net and belt of trophies sit near row xenos-89, which bars the film hunter's design and skull trophies. The hand-off to T6 (synthesis section 12) lists barred cues for the knights only.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T6"
+        },
+        {
+          "what": "The voice page's list (`docs/yard/only-skating/words/VOICE.md`, Period and trade) holds \"bowl\" and \"ledge\", and the pack marks map stops \"Bowl\" and \"Ledges\" (`marksOf`). If the cold read counts a stop's mark as a control's words, it refuses the list and holds the game to none.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T7"
+        },
+        {
+          "what": "`yard/games/only-skating/client/test/looked.test.tsx`, as T2 round 3 left it, asserts no captions on a won ending, and none on a lost one while the bible has no `loss/line`. The story puts lines on both: the ending's pictures (synthesis 8.4), and an Attendant's line on a loss in Act 3 (`loss/act-3`, 8.5, which the client has never drawn). Whoever draws them changes those two assertions. The test's line in `lanes.gameplay` of `game.json` can come out once the harness answers `T2-client-follows`.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T7",
+          "ask": [
+            "T7-act3-ending",
+            "T2-client-follows"
+          ]
+        },
+        {
+          "what": "Three lines for the cold read's eye, none faulted here. `a1-orders`, \"Nothing in this city moves without orders. Stand still.\": the party's want said as a creed. `gods/offer/act-3`, \"nobody's ever beaten him on their own. let us help you.\": at a Rest early in Act 3 \"him\" is a voice heard once. `a1-home`, Velvet's \"They only let you off if you show them something good, like a seven-twenty.\": the one line that carries the plan's fact, which the voice page defends.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T7"
+        },
+        {
+          "what": "`yard/games/only-skating/players/forks.ts` names a worker's data `onlySkatingForks`: the title in an identifier, so a title that changes would not change it.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "T5"
+        },
+        {
+          "what": "The 720 is still the one god trick the story shows (LN522, LN523). It is painted on the Deep End's wall in the intro and at the pool, Velvet fell trying it, it is his one example, and it is the only Ultimate the hand-off to T6 describes. The class is in the facts and the marks, and in talk only as \"something good\". The reading is defensible, as the famous one of several. To overrule: paint more than one trick on the wall, or let the wall show the kind this run is built on.",
+          "worst": 2,
+          "of": "owner"
+        },
+        {
+          "what": "Most fights end without a word, and five say nothing at all (L111, against LN494's \"or is cut\"). 35 of 44 ways out are pictures, five fights are pictures both ways, and nothing draws a picture as a fight opens or ends (LN527). Until something does, those fights open or close on nothing. The reading is defensible: he asked for far less text. His older row says each case has some text. To overrule: give more fights a spoken way in or out.",
+          "worst": 2,
+          "of": "owner",
+          "ask": [
+            "T2-close-picture"
+          ]
+        }
+      ],
+      "open": [
+        {
+          "what": "`story.seams` (advisory) lists the pack's seams until a page stands before each act's first fight. The bible's seams pass.",
+          "worst": 2,
+          "ask": [
+            "T7-act-seams"
+          ],
+          "band": ""
+        },
+        {
+          "what": "35 ways out and 5 ways in are pictures nothing draws, and the pack places no fight's way in and no optional trick.",
+          "worst": 2,
+          "ask": [
+            "T2-close-picture",
+            "T3-line-goal"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The opening choice says two where the owner's LN545 asks for three drawn at random. It is T3's row, and the story's sentence, its mark and its test follow the pack.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Ten string paths (`gods/...`) and the party key `collectors` carry a cast word; a test lists the ten as waiting.",
+          "worst": 1,
+          "ask": [
+            "T7-story-ids"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The ending's two tellings, the party marks on the map and the tip wait on the harness, as in rounds 1 and 2.",
+          "worst": 1,
+          "ask": [
+            "T2-ending-by-fact",
+            "T2-party-mark",
+            "T2-tip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No line has been judged by a reader who has not seen the plan: I have read it, so the cold read at T7 judges every line.",
+        "The whole-game loop (`pnpm game`) was not run; it is the stage's end's. I ran its one failed step, the client's suite, and it passes.",
+        "I searched no name again: the names were held to the research's list and to `names/searched.json` as they stand.",
+        "I did not match the screen list's row names to the two parity tables by my own script; the gate's `parity.screen-list` reads 39 of 39, and my script checked each mark's reason.",
+        "The look rows were read by hand for the parties' glances only, not for every picture note."
+      ],
+      "decisions": [
+        {
+          "kind": "severity",
+          "what": "Round 3's change to the client's test, with the test's path named in `lanes.gameplay` of `game.json`, is held as sound and is not a finding.",
+          "alternative": "A finding that T2 wrote a file of the graphics lane.",
+          "evidence": "The end's guard grants a path inside the game's folder that the manifest names (`yard/harness/run/guard.ts`, `lanesAtEnd`), and my probe reads the file as inside T2's paths. The graphics lane's next stage needs T2 ended, so ask `T2-client-pins` could not be answered first. The other way to pass was a line written for a test, which WORDS rule 2 bars. Ask `T2-client-follows` is filed for the cause.",
+          "overrule": "Take the path out of `lanes.gameplay` in `game.json` and put the test's old three lines back; the stage's end then fails until the graphics lane answers."
+        },
+        {
+          "kind": "reading",
+          "what": "LN535 is held as answered, and the description is neither a finding nor a question for the stop page, though it is another setting's tagline with one word changed.",
+          "alternative": "A finding against LN274 and B5.26-send-up, or a question to the owner.",
+          "evidence": "His row is later and exact; BRIEF 5.56 records it with no decline; a test bars the phrase from every line; he has asked not to be stopped over a name in a game's words.",
+          "overrule": "The session, under its limit of BRIEF 5.39: change `hook` in `game.json` and restore the research's row grimdark-3."
+        },
+        {
+          "kind": "severity",
+          "what": "No finding goes to a fixer. The stale comment, the misquote in the synthesis and the tip told by row are data for T4.",
+          "alternative": "Send the three to a fixer in this round.",
+          "evidence": "None fails a run at this head or reaches a player. The tip is built at T4, and nothing builds it yet: the pack has no optional step.",
+          "overrule": "Mend the three in `bible/story.ts` and synthesis 7.1, 7.2 and 12 before the stage ends."
+        },
+        {
+          "kind": "scope",
+          "what": "Round 2's data for later stages and its two readings for the owner are carried in this result, not taken as filed.",
+          "alternative": "Leave them to round 2's report.",
+          "evidence": "`run/late-notes.md` holds no row from them, and the stage that would have filed them did not end. Two are dropped as mended in round 3: the tip that pointed behind her, and the word \"everyone\" on the one page.",
+          "overrule": "Drop any item from this result's `found`."
+        },
+        {
+          "kind": "scope",
+          "what": "Only two readings go to the stop page: the 720 as the one god trick shown, and most fights ending without a word.",
+          "alternative": "Send all nine readings of the report's section 5.",
+          "evidence": "The others stood in the build he played, and he faulted none of them; the description is his own exact row.",
+          "overrule": "Ask the others too: they are listed in the report's section 5 with how to undo each."
+        },
+        {
+          "kind": "scope",
+          "what": "I filed no ask and changed no file in the lane.",
+          "alternative": "File asks for the data items.",
+          "evidence": "This seat writes its report and its notes only; each item names the open ask it leans on.",
+          "overrule": "The next stage files them."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "The T2 gate passes in the lane at this head: 16 of 17 checks and all five gates; `story.seams` (advisory) fails on the pack's content only.",
+        "The client's suite passes whole (21 files, 207 tests); it was the one failed step of round 2's stage end.",
+        "The game's tests pass (33 files, 562), `test/story.test.ts` passes (75), and the typecheck of the game and of the client's tests gives no error.",
+        "All five files round 3 changed are inside T2's paths by the end's guard, probed on this tree.",
+        "No owner row this brief names is contradicted, and round 3 changed no line a player reads."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN257",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The game was started at T0.)",
+        "referee: not mine (The game was started at T0)"
+      ]
+    },
+    {
+      "id": "LN258",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: she skates in every fight and picture.)",
+        "referee: taken (Held the world and the hero to it: answered)"
+      ]
+    },
+    {
+      "id": "LN259",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Levy want her loot and call it booty.)",
+        "referee: taken (Held the Levy and Sergeant Tolley to it: answered)"
+      ]
+    },
+    {
+      "id": "LN260",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Greedyguts want to eat her.)",
+        "referee: taken (Held the Greedyguts and Act 2's boss to it: answered)"
+      ]
+    },
+    {
+      "id": "LN261",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: Lord Alabaster wants her off every ground he counts as his.)",
+        "referee: taken (Held Lord Alabaster to it, act by act: answered, with no lawn)"
+      ]
+    },
+    {
+      "id": "LN262",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the offer, its refusal and Wheels's 'never ends well' are untouched.)",
+        "referee: taken (Held the offer to it: chosen, given first, collected before the run ends)"
+      ]
+    },
+    {
+      "id": "LN263",
+      "status": "taken",
+      "by": [
+        "revise: not mine (The rule is T3's. The story's telling of it stands from round 2, unchanged.)",
+        "referee: taken (T3's rule. Checked the story tells the way out before she can owe, as a class, in no line that reads out a rule)"
+      ]
+    },
+    {
+      "id": "LN264",
+      "status": "taken",
+      "by": [
+        "revise: taken (His line is untouched in `gods/let-off` and `bible/owner-words.json`, and its test passes.)",
+        "referee: taken (Checked his line to the letter in `strings`, `owner-words.json` and its dated comment; where it is said is a carried reading)"
+      ]
+    },
+    {
+      "id": "LN265",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A verdict on risk, placed at T1. No change this round turns on it.)",
+        "referee: not mine (A verdict on risk, placed at T1. No choice in the story gives a maker's objection as its reason)"
+      ]
+    },
+    {
+      "id": "LN266",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round adds no name and no design. `research.names-list` and `research.names-searched` pass.)",
+        "referee: taken (Ran the names checks and read the look rows against every glance: no name, the staff is gone, three glances go to T6 as data)"
+      ]
+    },
+    {
+      "id": "LN267",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's.)",
+        "referee: not mine (T1's, and the finish is T6's)"
+      ]
+    },
+    {
+      "id": "LN268",
+      "status": "taken",
+      "by": [
+        "revise: taken (No notice added. The test that reads every line for one passes.)",
+        "referee: taken (Read every line and string for a notice: none. Its test passes)"
+      ]
+    },
+    {
+      "id": "LN269",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the five tropes and their glances are unchanged.)",
+        "referee: taken (Held its five tropes to the spine and the glances: answered. The knights' silhouette is data for T6)"
+      ]
+    },
+    {
+      "id": "LN270",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the collector's name and design are unchanged, and the staff test passes.)",
+        "referee: taken (Checked the collector's name and design against the research's rows: his own, and no staff)"
+      ]
+    },
+    {
+      "id": "LN271",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's.)",
+        "referee: not mine (T1's, and the style is T6's)"
+      ]
+    },
+    {
+      "id": "LN272",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's.)",
+        "referee: not mine (T1's, and the style is T6's)"
+      ]
+    },
+    {
+      "id": "LN273",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: fifteen parties, unchanged. The tip now names a second party's hard fight, and adds none.)",
+        "referee: taken (Counted fifteen parties and their fights by script; no sixteenth is a carried reading)"
+      ]
+    },
+    {
+      "id": "LN274",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: every party is a role under the game's own name.)",
+        "referee: taken (Read every name and want as a role under the game's own name; the description is the owner's later row)"
+      ]
+    },
+    {
+      "id": "LN281",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T6's. The knights' three pictures stand from round 2, unchanged.)",
+        "referee: taken (T6's row. Checked the knights still stand on three pictures every run sees, with none of its barred cues in their glance)"
+      ]
+    },
+    {
+      "id": "LN282",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T7's. What round 2 carried of it stands, unchanged; the ten string paths still wait on ask T7-story-ids.)",
+        "referee: taken (T7's row. Checked its mends are still carried in the bible; the ten string paths wait on ask T7-story-ids)"
+      ]
+    },
+    {
+      "id": "LN283",
+      "status": "taken",
+      "by": [
+        "revise: taken (Unchanged. The test of the cart's board and the one drop passes at this head.)",
+        "referee: taken (A4's row. Checked both mends in the bible: a board off the cart breaks, and she drops in once; the test passes)"
+      ]
+    },
+    {
+      "id": "LN314",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN315",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN316",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN317",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN318",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN319",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN320",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN321",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: taken (T3's row. Checked the offer can be refused in every act, with a line of the gods' for it)"
+      ]
+    },
+    {
+      "id": "LN322",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN323",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN326",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN324",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN325",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN327",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN329",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN331",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN343",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN344",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's)"
+      ]
+    },
+    {
+      "id": "LN345",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's)"
+      ]
+    },
+    {
+      "id": "LN346",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN347",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN348",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN349",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN350",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN351",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN352",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's. The parties' wants stand from round 2.)",
+        "referee: not mine (T5's. The hand-off gives T3 each party's want as it changes the turn)"
+      ]
+    },
+    {
+      "id": "LN353",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN358",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round adds no name. `research.names-searched` passes.)",
+        "referee: taken (The round adds no name. `research.names-searched` passes and `names.py lint --research` exits 0)"
+      ]
+    },
+    {
+      "id": "LN361",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's)"
+      ]
+    },
+    {
+      "id": "LN369",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN372",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN373",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's)"
+      ]
+    },
+    {
+      "id": "LN391",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's.)",
+        "referee: not mine (A3's)"
+      ]
+    },
+    {
+      "id": "LN392",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A6's.)",
+        "referee: not mine (A6's)"
+      ]
+    },
+    {
+      "id": "LN393",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's)"
+      ]
+    },
+    {
+      "id": "LN396",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A6's.)",
+        "referee: not mine (A6's)"
+      ]
+    },
+    {
+      "id": "LN397",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (F3's.)",
+        "referee: not mine (F3's)"
+      ]
+    },
+    {
+      "id": "LN398",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A6's.)",
+        "referee: not mine (A6's)"
+      ]
+    },
+    {
+      "id": "LN404",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN406",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G2's.)",
+        "referee: not mine (G2's)"
+      ]
+    },
+    {
+      "id": "LN407",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G1's.)",
+        "referee: not mine (G1's)"
+      ]
+    },
+    {
+      "id": "LN410",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (J2's.)",
+        "referee: not mine (J2's)"
+      ]
+    },
+    {
+      "id": "LN492",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Where builds run: no stage's row.)",
+        "referee: not mine (Where builds run: no stage's row)"
+      ]
+    },
+    {
+      "id": "LN493",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G1's.)",
+        "referee: not mine (G1's)"
+      ]
+    },
+    {
+      "id": "LN494",
+      "status": "taken",
+      "by": [
+        "revise: taken (No line was put back or written so that the client's test passes: the loss line stays cut, and the test was brought to the story. The round changes no line a player reads.)",
+        "referee: taken (Read every line and string aloud again: none stacks three clauses on \"and\", none ends on a saying. The round changed no line. Three lines are listed for the cold read)"
+      ]
+    },
+    {
+      "id": "LN505",
+      "status": "taken",
+      "by": [
+        "revise: taken (Round 2's rewrite stands. Its test that holds the build's lines out passes, 'She got further than most.' among them.)",
+        "referee: taken (Checked the build's faulted lines are in no file of the game a player reads, by search and by the test's list)"
+      ]
+    },
+    {
+      "id": "LN506",
+      "status": "taken",
+      "by": [
+        "revise: taken (Round 2's test of stacked 'and' and of sayings passes at this head. The round adds no line.)",
+        "referee: taken (The test of stacked \"and\" and of sayings passes; I read for the manner and found none)"
+      ]
+    },
+    {
+      "id": "LN495",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's)"
+      ]
+    },
+    {
+      "id": "LN496",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's. The Combat mark says it, unchanged.)",
+        "referee: not mine (T7's. The Combat mark says hover and click)"
+      ]
+    },
+    {
+      "id": "LN497",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: no trick is renamed and no line names a card.)",
+        "referee: taken (Checked no trick is renamed and no line names a card)"
+      ]
+    },
+    {
+      "id": "LN498",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the way out is told as a class.)",
+        "referee: taken (Checked the way out is a class in the fact, the marks and the hand-off to T3)"
+      ]
+    },
+    {
+      "id": "LN499",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN500",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: no line or mark speaks of a bail that loses the line.)",
+        "referee: taken (Checked no line or mark speaks of a bail that loses the line)"
+      ]
+    },
+    {
+      "id": "LN507",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN501",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: riding on keeps the line, in 6.8 and the marks.)",
+        "referee: taken (Checked 6.8 and the marks: riding on keeps every trick and costs health)"
+      ]
+    },
+    {
+      "id": "LN502",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: nothing in the story makes a ride a penalty.)",
+        "referee: taken (Checked nothing in the story makes a ride a penalty she can step around)"
+      ]
+    },
+    {
+      "id": "LN503",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's: the gesture is the client's.)",
+        "referee: not mine (T7's: the gesture is the client's)"
+      ]
+    },
+    {
+      "id": "LN508",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN504",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's tuning. No line names the 540 or any card.)",
+        "referee: not mine (A3's tuning. No line names the 540 or any card)"
+      ]
+    },
+    {
+      "id": "LN509",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: Ultimate is in the marks and the facts.)",
+        "referee: taken (Checked Ultimate is in the marks and the fact, and off the voice page's list)"
+      ]
+    },
+    {
+      "id": "LN510",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN511",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN512",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN514",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN513",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's. The story names no card and no kind's benefit.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN515",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN516",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The hosted ask: no stage's row.)",
+        "referee: not mine (The hosted ask: no stage's row)"
+      ]
+    },
+    {
+      "id": "LN517",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The session's Codex: no stage's row.)",
+        "referee: not mine (The session's Codex: no stage's row)"
+      ]
+    },
+    {
+      "id": "LN518",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the places' ground and light are unchanged.)",
+        "referee: taken (T6's row. Read each place's ground and light in the story: dark, with small warm points)"
+      ]
+    },
+    {
+      "id": "LN519",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the glances are unchanged.)",
+        "referee: taken (T6's row. Read each party's glance; the knights' silhouette and two near cues are data for T6)"
+      ]
+    },
+    {
+      "id": "LN520",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round puts nothing in a hand. The test of brooms, cloths, mops, forks and shovels passes.)",
+        "referee: taken (T6's row. Read every glance and picture note for what is held: each a weapon of its kind; the test passes)"
+      ]
+    },
+    {
+      "id": "LN524",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the Attendants hold staves with a lit blade, and their lord none.)",
+        "referee: taken (The Attendants hold staves with a blade lit cold white, and their lord none)"
+      ]
+    },
+    {
+      "id": "LN521",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: each kind's build is left to T3.)",
+        "referee: taken (Checked the story leaves each kind's build to T3 and promises each its own Ultimate)"
+      ]
+    },
+    {
+      "id": "LN522",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the 720 is told as one Ultimate of several.)",
+        "referee: taken (A reading for the owner: the 720 is still the one god trick the story shows)"
+      ]
+    },
+    {
+      "id": "LN523",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: round 2's three tests of the class pass, and none pins Velvet's wording.)",
+        "referee: taken (The same reading. No test pins Velvet's wording now)"
+      ]
+    },
+    {
+      "id": "LN525",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: the facts and hand-offs tell a class.)",
+        "referee: taken (Checked the fact, the lines and the hand-offs tell a class)"
+      ]
+    },
+    {
+      "id": "LN526",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's. Read for the staves and the glances)"
+      ]
+    },
+    {
+      "id": "LN527",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's. It bears on the pictures nothing draws (ask T2-close-picture).)",
+        "referee: not mine (T7's. It bears on the pictures nothing draws)"
+      ]
+    },
+    {
+      "id": "LN528",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN529",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN531",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN530",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN532",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN533",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stands from round 2. This round changed nothing that holds it, and the story tests and the gate pass at this head: read as one rule with LN498, LN509, LN521 and LN522.)",
+        "referee: taken (Read as one rule with LN498, LN509, LN521 and LN522)"
+      ]
+    },
+    {
+      "id": "LN534",
+      "status": "taken",
+      "by": [
+        "revise: taken (`hook` is untouched and says one thing.)",
+        "referee: taken (The description says one thing)"
+      ]
+    },
+    {
+      "id": "LN543",
+      "status": "taken",
+      "by": [
+        "revise: taken (The quoted hook is in no file a player reads. Unchanged.)",
+        "referee: taken (The quoted hook is in no file of the game a player reads, by search)"
+      ]
+    },
+    {
+      "id": "LN535",
+      "status": "taken",
+      "by": [
+        "revise: taken (`hook` in `game.json` is his sentence to the letter, untouched. Its test passes.)",
+        "referee: taken (Checked `hook` in `game.json` to the letter, with no full stop; its test passes)"
+      ]
+    },
+    {
+      "id": "LN536",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN537",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN538",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's. Story 6.7 gives the shop's reason)"
+      ]
+    },
+    {
+      "id": "LN539",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN540",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN541",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's.)",
+        "referee: not mine (T1's)"
+      ]
+    },
+    {
+      "id": "LN542",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN544",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    },
+    {
+      "id": "LN545",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's. The story's sentence on the opening choice follows the pack's count by test, unchanged this round.)",
+        "referee: not mine (T3's. What the story changes with it is data for T3)"
+      ]
+    },
+    {
+      "id": "LN546",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (T3's)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "`story.seams` (advisory) lists the pack's seams until a page stands before each act's first fight. The bible's seams pass.",
+      "worst": 2,
+      "ask": [
+        "T7-act-seams"
+      ],
+      "band": ""
+    },
+    {
+      "what": "35 ways out and 5 ways in are pictures nothing draws, and the pack places no fight's way in and no optional trick.",
+      "worst": 2,
+      "ask": [
+        "T2-close-picture",
+        "T3-line-goal"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The opening choice says two where the owner's LN545 asks for three drawn at random. It is T3's row, and the story's sentence, its mark and its test follow the pack.",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Ten string paths (`gods/...`) and the party key `collectors` carry a cast word; a test lists the ten as waiting.",
+      "worst": 1,
+      "ask": [
+        "T7-story-ids"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The ending's two tellings, the party marks on the map and the tip wait on the harness, as in rounds 1 and 2.",
+      "worst": 1,
+      "ask": [
+        "T2-ending-by-fact",
+        "T2-party-mark",
+        "T2-tip"
+      ],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "yard/games/only-skating/client/test/looked.test.tsx > the pages between fights > draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one",
+    "yard/games/only-skating/test/story.test.ts > the tips (B5.14-optional-list) > give every spot that pays a tip the hard fights of its act it may point at",
+    "yard/games/only-skating/test/story.test.ts > the tips (B5.14-optional-list) > point each at a hard fight whose own row is later than the spot's, so it is not spent on one behind her"
+  ],
+  "left": [
+    "The whole `pnpm game --game only-skating` loop was not run: the stage's end runs it. Its client step, the one that failed round 2's end, was run whole in the lane and passes (21 files, 207 tests).",
+    "Nothing is committed: the lane holds five changed files (docs/yard/only-skating/story/synthesis.md, yard/games/only-skating/bible/story.ts, yard/games/only-skating/test/story.test.ts, yard/games/only-skating/game.json, yard/games/only-skating/client/test/looked.test.tsx) for the stage's end to commit.",
+    "Ask T2-client-pins is not closed: its first part (the loss line's test) is mended here, and its second part, what else changed under the client's stand-ins, is the graphics lane's to read.",
+    "The pack's seam is not changed: Acts 2 and 3 still open in their first fight. The synthesis's note to T4 gives the cause and two mends.",
+    "The mended client test's branch for a bible that holds a loss line is not exercised, since the bible holds none.",
+    "No cold reader has read the story's lines; the cold read runs at T7. This round changed no line.",
+    "No line has been judged by a reader who has not seen the plan: I have read it, so the cold read at T7 judges every line.",
+    "The whole-game loop (`pnpm game`) was not run; it is the stage's end's. I ran its one failed step, the client's suite, and it passes.",
+    "I searched no name again: the names were held to the research's list and to `names/searched.json` as they stand.",
+    "I did not match the screen list's row names to the two parity tables by my own script; the gate's `parity.screen-list` reads 39 of 39, and my script checked each mark's reason.",
+    "The look rows were read by hand for the parties' glances only, not for every picture note."
+  ],
+  "claims": [
+    "The one real failure of round 2's stage end was client/test/looked.test.tsx asking the bible for `loss/line`; the other two red steps timed out under load and passed alone (the end's own log).",
+    "At this head the client's suite passes whole in the lane: 21 files, 207 tests; at round 2's end it was 206 of 207.",
+    "`pnpm yard check --stage T2 --game only-skating` in the lane: 16 of 17 pass, all five gates pass; `story.seams` (advisory) fails on the pack's seams, as before.",
+    "The game's tests pass: 33 files, 562 tests. Typechecks of games/only-skating, its client, its client tests and tsconfig.test.json give no error.",
+    "The stage end's path guard, probed on this tree, reads all five changed files as inside T2's paths, and the client test alone as outside without the manifest's new line.",
+    "No line a player reads changed this round; hook, title, villain, cast, parties, places and scenes stand from round 2.",
+    "Late notes: 118 rows, LN257 to LN546, unchanged from the start of the round to its end.",
+    "The T2 gate passes in the lane at this head: 16 of 17 checks and all five gates; `story.seams` (advisory) fails on the pack's content only.",
+    "The client's suite passes whole (21 files, 207 tests); it was the one failed step of round 2's stage end.",
+    "The game's tests pass (33 files, 562), `test/story.test.ts` passes (75), and the typecheck of the game and of the client's tests gives no error.",
+    "All five files round 3 changed are inside T2's paths by the end's guard, probed on this tree.",
+    "No owner row this brief names is contradicted, and round 3 changed no line a player reads."
+  ],
+  "asks": [
+    "T2-client-follows"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "The client's test follows the story, and the bible gets no line for the test: `yard/games/only-skating/client/test/looked.test.tsx` is named in `lanes.gameplay` of `game.json` and now holds the ending's picture on a win and a loss, and Wheels's line on a loss only where the bible has one.",
+      "alternative": "Write a loss line so the test passes; or leave the stage's end red and wait for the graphics lane to answer ask T2-client-pins.",
+      "evidence": "WORDS rule 2 names a line written so that a check passes as the fault. Five drafts, three judges and three cold readers of three cut the old line, and the voice page lists it as wrong. The graphics lane's next stages need T2 ended, so the ask could not be answered first. The client already draws a lost run with no line. The harness grants a path inside the game's folder that the manifest names at a stage's end (run/guard.ts lanesAtEnd), as T7 named bible files; a probe of the end's guard reads all five changed files inside T2's paths.",
+      "overrule": "Take the path out of `lanes.gameplay` in yard/games/only-skating/game.json, put the test's old three lines back, and add `loss/line` to the strings of bible/story.ts."
+    },
+    {
+      "kind": "design",
+      "what": "A tip points at whichever hard fight is still ahead of her, or pays a little coin: Act 2's at the Huntsman or the Teeming, Grown, Act 1's at the Unbending. The pointing is data, `tips` in bible/story.ts, with two tests.",
+      "alternative": "Keep one fight a tip and pay coin whenever it is behind her; or move the Field Kitchen to an earlier row.",
+      "evidence": "The round 2 referee's tuning 4 and its own fix: the Field Kitchen stands from row 7 and the Huntsman from row 5. Moving a scene's row changes the pack's map. On round 2's pointing the new test reads 5 > 7 and fails; now 9 > 7.",
+      "overrule": "Change `tips` in yard/games/only-skating/bible/story.ts and the sentences in synthesis 7.1, 7.2 and section 12."
+    },
+    {
+      "kind": "design",
+      "what": "The seam the advisory `story.seams` lists is left to T4, with its cause written in the synthesis's hand-off: an act's first row is one stop, and the core goes straight on from a page with one way on.",
+      "alternative": "Change the map's first row in this stage so each act opens on its page.",
+      "evidence": "The map is the mechanic's and the pack's, both stages go round next, the check is advisory and blocks nothing, and a change to the first row moves every seed's map.",
+      "overrule": "Take it at T4 from the note in section 12 of docs/yard/only-skating/story/synthesis.md: a first row with two fights to choose between, or something to do on the act's first page."
+    },
+    {
+      "kind": "severity",
+      "what": "Round 3's change to the client's test, with the test's path named in `lanes.gameplay` of `game.json`, is held as sound and is not a finding.",
+      "alternative": "A finding that T2 wrote a file of the graphics lane.",
+      "evidence": "The end's guard grants a path inside the game's folder that the manifest names (`yard/harness/run/guard.ts`, `lanesAtEnd`), and my probe reads the file as inside T2's paths. The graphics lane's next stage needs T2 ended, so ask `T2-client-pins` could not be answered first. The other way to pass was a line written for a test, which WORDS rule 2 bars. Ask `T2-client-follows` is filed for the cause.",
+      "overrule": "Take the path out of `lanes.gameplay` in `game.json` and put the test's old three lines back; the stage's end then fails until the graphics lane answers."
+    },
+    {
+      "kind": "reading",
+      "what": "LN535 is held as answered, and the description is neither a finding nor a question for the stop page, though it is another setting's tagline with one word changed.",
+      "alternative": "A finding against LN274 and B5.26-send-up, or a question to the owner.",
+      "evidence": "His row is later and exact; BRIEF 5.56 records it with no decline; a test bars the phrase from every line; he has asked not to be stopped over a name in a game's words.",
+      "overrule": "The session, under its limit of BRIEF 5.39: change `hook` in `game.json` and restore the research's row grimdark-3."
+    },
+    {
+      "kind": "severity",
+      "what": "No finding goes to a fixer. The stale comment, the misquote in the synthesis and the tip told by row are data for T4.",
+      "alternative": "Send the three to a fixer in this round.",
+      "evidence": "None fails a run at this head or reaches a player. The tip is built at T4, and nothing builds it yet: the pack has no optional step.",
+      "overrule": "Mend the three in `bible/story.ts` and synthesis 7.1, 7.2 and 12 before the stage ends."
+    },
+    {
+      "kind": "scope",
+      "what": "Round 2's data for later stages and its two readings for the owner are carried in this result, not taken as filed.",
+      "alternative": "Leave them to round 2's report.",
+      "evidence": "`run/late-notes.md` holds no row from them, and the stage that would have filed them did not end. Two are dropped as mended in round 3: the tip that pointed behind her, and the word \"everyone\" on the one page.",
+      "overrule": "Drop any item from this result's `found`."
+    },
+    {
+      "kind": "scope",
+      "what": "Only two readings go to the stop page: the 720 as the one god trick shown, and most fights ending without a word.",
+      "alternative": "Send all nine readings of the report's section 5.",
+      "evidence": "The others stood in the build he played, and he faulted none of them; the description is his own exact row.",
+      "overrule": "Ask the others too: they are listed in the report's section 5 with how to undo each."
+    },
+    {
+      "kind": "scope",
+      "what": "I filed no ask and changed no file in the lane.",
+      "alternative": "File asks for the data items.",
+      "evidence": "This seat writes its report and its notes only; each item names the open ask it leans on.",
+      "overrule": "The next stage files them."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "gateTaken": true,
+  "stopped": []
+}

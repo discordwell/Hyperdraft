@@ -12,6 +12,7 @@ import { useSnap } from "../app/context.tsx";
 import { INPUT_ATTR } from "../app/input.ts";
 import { looked, peekLook } from "../app/looks.ts";
 import { skin } from "../theme/skin.ts";
+import { PHONE, useForm } from "../layout/phone.ts";
 import { Card } from "./card/Card.tsx";
 import { swallowReleaseClick } from "./click.ts";
 import { keywordList, wikiSlug } from "./card/keywords.ts";
@@ -223,6 +224,7 @@ export function PeekLayer(props: { readonly height: number }) {
   const open = useSyncExternalStore(peeks.subscribe, peeks.get, peeks.get);
   const snap = useSnap();
   const panel = useRef<HTMLDivElement>(null);
+  const phone = useForm() === "phone";
 
   // U held opens the peek of the focused or hovered card; its release closes it.
   useEffect(() => {
@@ -285,10 +287,26 @@ export function PeekLayer(props: { readonly height: number }) {
   const { w, h } = skin.card.wide;
   // Larger than any card it covers (a reward's is drawn at 1.6), with the card as it is now beside its upgrade, so the
   // two read side by side. Regression (peek look, defect 9): the peek's face was smaller than the reward it hid.
-  const k = Math.max(1.2, Math.min(PEEK_SCALE, (props.height - 230) / h));
+  // On a phone the faces take the height under the head (a tap tall) and the words stand beside them, so the whole peek
+  // is on the screen at once; never larger than 1.2.
+  const k = phone ? Math.min(1.2, (props.height - 2 * 8 - 2 * 12 - PHONE.tap - 8) / h) : Math.max(1.2, Math.min(PEEK_SCALE, (props.height - 230) / h));
   const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${up.text}`);
   const title = `${f.name}${state === "none" ? "" : "+"}`;
   const pair = was === undefined ? [up] : [was, up];
+  const faces = pair.map((face, i) => (
+    <Fragment key={i}>
+      {i === 1 && (
+        <span aria-hidden="true" className="display" style={{ fontSize: 28, lineHeight: 1 }}>
+          ▸
+        </span>
+      )}
+      <div data-peek-face={i === 0 && was !== undefined ? "now" : state} style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
+        <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
+          <Card face={face} was={i === 1 || was === undefined ? was : undefined} act={act} w={w} h={h} tips peek={false} />
+        </div>
+      </div>
+    </Fragment>
+  ));
   return (
     <div
       ref={panel}
@@ -307,27 +325,23 @@ export function PeekLayer(props: { readonly height: number }) {
         <span className="small" data-peek-says={state}>
           {state === "upgrade" ? "UPGRADED" : state === "upgraded" ? "ALREADY UPGRADED" : "NO UPGRADE"}
         </span>
-        <button type="button" aria-label="Close" onClick={() => peeks.hide()} style={{ minHeight: 0, padding: "0 6px" }}>
+        <button type="button" aria-label="Close" onClick={() => peeks.hide()} style={phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, padding: 0 } : { minHeight: 0, padding: "0 6px" }}>
           ✕
         </button>
       </div>
-      <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center" }}>
-        {pair.map((face, i) => (
-          <Fragment key={i}>
-            {i === 1 && (
-              <span aria-hidden="true" className="display" style={{ fontSize: 28, lineHeight: 1 }}>
-                ▸
-              </span>
-            )}
-            <div data-peek-face={i === 0 && was !== undefined ? "now" : state} style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
-              <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
-                <Card face={face} was={i === 1 || was === undefined ? was : undefined} act={act} w={w} h={h} tips peek={false} />
-              </div>
-            </div>
-          </Fragment>
-        ))}
-      </div>
-      {words.length > 0 && (
+      {phone ? (
+        <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "flex-start" }}>
+          <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center", flex: "none" }}>
+            {faces}
+          </div>
+          <PeekWords words={words} wikiCard={wiki(`cards/${wikiSlug(f.card)}.html`)} />
+        </div>
+      ) : (
+        <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center" }}>
+          {faces}
+        </div>
+      )}
+      {!phone && words.length > 0 && (
         <div className="col" style={{ gap: 4, width: "100%" }} data-definitions="true">
           {words.map((kw) => (
             <div key={kw.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
@@ -339,7 +353,33 @@ export function PeekLayer(props: { readonly height: number }) {
           ))}
         </div>
       )}
-      <a href={wiki(`cards/${wikiSlug(f.card)}.html`)} target="_blank" rel="noreferrer" className="display small" style={{ alignSelf: "flex-end" }}>
+      {!phone && (
+        <a href={wiki(`cards/${wikiSlug(f.card)}.html`)} target="_blank" rel="noreferrer" className="display small" style={{ alignSelf: "flex-end" }}>
+          WIKI
+        </a>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The peek's words on a phone, beside the faces: each keyword's line (its name a link to its page, words in a sentence)
+ * and WIKI, the card's page, a tap's size.
+ */
+function PeekWords(props: { readonly words: ReturnType<typeof keywordList>; readonly wikiCard: string }) {
+  return (
+    <div className="col" style={{ gap: 4, width: 240, alignSelf: "stretch", justifyContent: "space-between" }} data-definitions="true">
+      <div className="col" style={{ gap: 4 }}>
+        {props.words.map((kw) => (
+          <div key={kw.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+            <a className="display" href={wiki(kw.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
+              {kw.name}
+            </a>{" "}
+            {kw.short}
+          </div>
+        ))}
+      </div>
+      <a href={props.wikiCard} target="_blank" rel="noreferrer" className="display" style={{ alignSelf: "flex-end", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, minWidth: PHONE.tap, padding: "0 10px" }}>
         WIKI
       </a>
     </div>

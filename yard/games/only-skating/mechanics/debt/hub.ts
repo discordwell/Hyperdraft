@@ -1,85 +1,85 @@
-// The gods' offer, the debt's act between fights (unit debt-hub; 2.5, 11.2 `hub`; promises 13, 25, 29; LN317 to LN327).
-// Listed only while the run stands at Act 1's stash (its first fight won, with the opening's pick) or at a Rest (core
-// `run.map.at`), and only until that offer is ended. The gifts shown are drawn by the run's seed, one at the stash and
-// two at a Rest (2.5): the five in an order the act's map, the act and the stop give, less those she holds, so every arm
-// of fork offer is shown the same gifts. The draw reads the map, which the run's seed laid and every player sees, and
-// not the seed itself: a searching player's public sample draws the seed again (core engine/public-sample.ts), and an
-// offer drawn from it showed other gifts there, so the lookahead's rollouts were refused the gift the menu listed.
+// The gods' offer between fights (synthesis 2.7; promises 24, 33, 47, 49): two blessings she does not hold at Act 1's
+// stash, each Rest and the pump room; take any, two an act and eight a run; Walk on; moving on refuses; the session arm's
+// handing back at a Rest. Unit `debt-hub`.
 //
-// `menu`: each gift shown and not taken, `{ name: "Speed", price: "a debt to the dark gods", gives: "1 more energy on a turn your line
-// came through." }`, and Walk on (price "nothing owed"), in the order `debt.offer` gives: `weighed`, the gifts the
-// weighing takes (weigh.ts, best first), then Walk on, then the rest; `always`, every gift before Walk on; `never`,
-// Walk on first. `unasked` (LN318's example) lists the first gift shown alone, with no Walk on, as an act the game gives
-// (core `HubOffer.forced`): the board offers nothing else until she has it, so a person cannot walk past it as a harness
-// player never does (the T4 verifier's finding 19). The gods give it, and what she decides is how to meet its debt.
-//
-// `apply`: a gift adds itself and its debt and leaves the menu; Walk on ends the offer, and so does the last gift
-// shown. Nothing else of the run changes: no health, coin or card (promise 13). An offer ended or left is kept in
-// `offers` for the measures (LN322: the share refused, by act).
+// - **Where** (`offerPlace`): Act 1's stash, the first fight's stop once it is won (its reward is the run's first
+//   selection, and the offer stands beside the three parts: promise 33); every Rest; the pump room, Act 4's Rest. Never
+//   at another stop, and never at the boss.
+// - **What is shown** (`shownAt`): `shown` of the arm's twelve she does not hold, any god's in any act (LN632), drawn by
+//   the act's map, the act and the stop. The draw reads the map the run's seed laid, never the seed itself, so a
+//   searching player's public samples (which draw the seed again) are shown what the truth shows.
+// - **Places** (`placesLeft`): two an act and eight a run (2026-12-19, LN612, the owner's number, built as given),
+//   counted on the blessings she holds, by the act each was taken in, as the gods' screen draws them. A place emptied by
+//   handing a blessing back can be filled again while its act lasts.
+// - **The menu**: each blessing shown, not taken and with a place for it; Walk on (LN597); then, in the session arm at a
+//   Rest or the pump room, each blessing still asleep that she brought there, to hand back with its debt (promise 47).
+//   Walk on ends every act of the gods at that place, so a player that takes every offer it is shown walks on before it
+//   would hand one back. Under `offer: "weighed"` the blessings and the hand-backs are listed best first by the weighing.
+//   Moving on refuses what is left (LN594): the offer stands only at its place.
+// - **`apply`**: a blessing taken opens its debt (LN262: every one costs her later). In the session arm it sleeps until
+//   the debt goes; in the codex arm it works at once and costs its price at taking (core `lowerMostHealth`, the codex
+//   arm's half of promise 49; the Rest's own service waits on ask T3-rest-service). Walk on ends the offer. A hand-back
+//   takes the blessing and its debt away. An offer left open at another place is answered as it stood (`answerLeft`),
+//   and the one she passed on the way to a fight as that fight closes (`answerPassed`, which `run.close` calls).
+// - **`leave`**: the gods' offers are ones a player may leave (ask T3-hub-refuse): the run policy takes an act only where
+//   `worth` is above 0 and the lookahead weighs each against leaving it. `worth(game, payload)` is given no run, so it
+//   reads the worth the last menu listed for that payload, in this game (`WORTH`): the sim lists a board's acts and then
+//   prices them, one board at a time. Ask T4-leave-worth-run asks core for the run.
 
-import type { Game, HubActs, HubAt, HubOffer, MapState, RngKey, RunState, Seed } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, caseAt, emitMech, mapRulesOf, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
-import { giftSizes } from "../state.ts";
-import type { DebtFrom, DebtRun, Gift, Offer, OfferPlace } from "../types.ts";
-import { DEBT, DEBT_EV, GIFTS } from "../types.ts";
-import { bailiffSize } from "./fight.ts";
-import { growsWords } from "./observe.ts";
+import type { Game, HubActs, HubAt, HubOffer, MapState, MapStop, RngKey, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseAt, emitMech, lowerMostHealth, mapRulesOf, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
+import { gods } from "../../bible/story.ts";
+import type { Blessing, BlessingId, Debt, DebtRun, DebtTuning, Offer, OfferPlace } from "../types.ts";
+import { DEBT, DEBT_EV } from "../types.ts";
+import { blessingDef, blessingsOf } from "./blessings.ts";
+import { said } from "./observe.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
-import { weighedTakes } from "./weigh.ts";
+import { weighBlessing, weighKeeping } from "./weigh.ts";
 
-/** Walk on's payload; a gift's is `take:<gift>`. */
+/** Walk on's payload; a blessing's is `take:<id>`, a hand-back's `back:<debt id>`. */
 export const WALK_ON = "walk";
 const TAKE = "take:";
+const BACK = "back:";
 
-/** A gift's name, the story's word (2.5). */
-export const GIFT_NAME: Readonly<Record<Gift, string>> = { speed: "Speed", air: "Air", grip: "Grip", nerve: "Nerve", luck: "Luck" };
+/** The act whose one Rest is the pump room (2.10, LN614). */
+export const PUMP_ACT = 4;
 
-/** What a gift gives, in a sentence, at the sizes this game plays (fork gift-size). */
-export function giftGives(game: Game, gift: Gift): string {
-  const z = giftSizes(game);
-  switch (gift) {
-    case "speed":
-      return `${z.speed.energy} more energy ${z.speed.everyTurn ? "every turn" : "on a turn after your line rode through their turn"}.`;
-    case "air":
-      return z.air.lands > 0 ? `A riding line's spin does not unwind, and a line that has ridden lands for ${share(z.air.lands)} more.` : "A riding line's spin does not unwind.";
-    case "grip":
-      return z.grip.pass < 1 ? `Every new line starts with ${z.grip.hold} Hold, and a hit that spends a Hold is ${share(1 - z.grip.pass)} less.` : `Every new line starts with ${z.grip.hold} Hold.`;
-    case "nerve":
-      return `${z.nerve.block} Block at the start of each turn.`;
-    case "luck":
-      return `${z.luck.cards} more ${z.luck.cards === 1 ? "card" : "cards"} each turn.`;
-  }
-}
+/** A run's debt state before anything is owed. */
+const own = (game: Game, run: RunState, r: DebtRun | null): DebtRun => r ?? debtRunInit(game, run);
 
-/** A share in words: "a quarter", "a third", "a half", else a per cent. */
-function share(x: number): string {
-  const named: readonly [number, string][] = [
-    [1 / 4, "a quarter"],
-    [1 / 3, "a third"],
-    [1 / 2, "a half"],
-  ];
-  return named.find(([v]) => Math.abs(v - x) < 1e-9)?.[1] ?? `${Math.round(x * 100)} per cent`;
-}
+// ---- where -----------------------------------------------------------------------------------------------------------
 
-/** Where the offer stands now, or null: Act 1's stash after the first fight, or the Rest the run stands at. */
-export function offerPlace(game: Game, run: RunState): OfferPlace | null {
-  const map = run.map;
+/** The offer place a stop of this act's map is, or null: Act 1's stash once its fight is won, a Rest, or the pump room. */
+function placeOf(game: Game, run: RunState, map: MapState, stop: MapStop): OfferPlace | null {
   const rules = mapRulesOf(game);
-  if (map === undefined || rules === null || map.act !== run.act) return null;
-  const here = stopAt(map);
-  if (here === null || here.kind === LAST_STOP) return null;
-  const d = rules.kinds[here.kind]?.does;
-  if (d?.does === "rest" || (d?.does === "either" && d.of.includes("rest"))) return { at: "rest", stop: here.id };
-  const kase = caseAt(map, here);
-  if (run.act === game.content.acts[0].act && here.row === 0 && kase !== null && run.closed.includes(kase)) return { at: "stash", stop: here.id };
+  if (rules === null || stop.kind === LAST_STOP) return null;
+  const d = rules.kinds[stop.kind]?.does;
+  if (d?.does === "rest" || (d?.does === "either" && d.of.includes("rest"))) return { at: Number(run.act) >= PUMP_ACT ? "pump" : "rest", stop: stop.id };
+  const kase = caseAt(map, stop);
+  if (run.act === game.content.acts[0].act && stop.row === 0 && kase !== null && run.closed.includes(kase)) return { at: "stash", stop: stop.id };
   return null;
 }
 
-/** The gifts she holds: owed with their debts, and let off. */
-const held = (r: DebtRun): Set<Gift> => new Set([...r.owed.flatMap((d) => (d.gift === null ? [] : [d.gift])), ...r.free]);
+/** Where the offer stands now, or null: Act 1's stash once its fight is won, a Rest, or the pump room. */
+export function offerPlace(game: Game, run: RunState): OfferPlace | null {
+  const map = run.map;
+  if (map === undefined || map.act !== run.act) return null;
+  const here = stopAt(map);
+  return here === null ? null : placeOf(game, run, map, here);
+}
 
-/** The gods' order of the five at a place, by the act and the stop (rule 129: a stream of its own). */
+/**
+ * Whether the offer at a place stands on this screen: a Rest's and the pump room's on the board; the stash's beside the
+ * run's first selection (its reward screen, `opening`) and on the board after it, never on another reward screen.
+ */
+export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
+  return place.at !== "stash" || at === undefined || at.screen === "board" || at.opening;
+}
+
+// ---- what is shown ---------------------------------------------------------------------------------------------------------
+
+/** The gods' stream at a place, by the act and the stop (rule 129: a stream of its own). It stays `gods/...` (ask T7-story-ids: renaming it moves every seed). */
 const godsKey = (run: RunState, place: OfferPlace): RngKey => `gods/a${run.act}/${place.stop}` as RngKey;
 
 /** The seed the gods draw by in an act: a hash of its map, every stop's place, kind and fight, as the run's seed laid them. */
@@ -92,119 +92,210 @@ function godsSeed(map: MapState): Seed {
   return seed(h);
 }
 
-/** The gifts shown at a place: drawn by the act's map from those she does not hold, `DebtTuning.shown` of them. */
-export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): readonly Gift[] {
-  if (run.map === undefined) throw new Error("the gods offer nothing off the map");
-  const mine = held(r);
-  return shuffled(godsSeed(run.map), godsKey(run, place), GIFTS)
-    .filter((g) => !mine.has(g))
-    .slice(0, debtTuning(game).shown[place.at]);
+/** The blessings shown at a place: drawn by the act's map from the arm's twelve she does not hold, `shown` of them. */
+export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): readonly BlessingId[] {
+  if (run.map === undefined) throw new Error("debt/hub.ts: the gods offer nothing off the map");
+  const t = debtTuning(game);
+  const held = new Set(r.blessings.map((b) => b.id));
+  const ids = blessingsOf(t.bargain, t).map((b) => b.id);
+  return shuffled(godsSeed(run.map), godsKey(run, place), ids)
+    .filter((id) => !held.has(id))
+    .slice(0, t.shown);
+}
+
+/** The places she has left now: two an act less the blessings she holds from this act, and eight a run less all she holds. */
+export function placesLeft(game: Game, run: RunState, r: DebtRun): number {
+  const t = debtTuning(game);
+  const thisAct = r.blessings.filter((b) => b.act === Number(run.act)).length;
+  return Math.max(0, Math.min(t.perAct - thisAct, t.perRun - r.blessings.length));
 }
 
 const samePlace = (a: OfferPlace, b: OfferPlace): boolean => a.at === b.at && a.stop === b.stop;
 
-/** The offer under way at a place: the one the run holds there, or a fresh one (under `unasked`, the first gift shown alone). */
+/** The offer under way at a place: the one the run holds there, or a fresh one. */
 function offerAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): Offer {
   if (r.offer !== null && samePlace(r.offer.place, place)) return r.offer;
-  const shown = shownAt(game, run, r, place);
-  return { place, shown: debtTuning(game).offer === "unasked" ? shown.slice(0, 1) : shown, taken: [], ended: false };
+  return { place, shown: shownAt(game, run, r, place), taken: [], ended: false };
 }
-
-/** The offer's answer as the measures keep it (LN322): the act, the gifts shown, and those taken. */
-export const answered = (act: number, o: Offer): DebtRun["offers"][number] => ({ act, shown: o.shown.length, taken: o.taken.length });
 
 /**
- * What a debt costs, said on the offer beside what the gift gives (promise 25; T5 finding 10: "Luck (a debt): 1 more
- * card each turn" named no cost, and a first-timer met Winded and the Bailiff as their first word of it).
+ * An offer's answer as the measures keep it (LN322, LN323: refusals by act and place), with the stop it stood at, so each
+ * place is answered once. `stop` is not in the contract's record yet (asked of the integrator); it is carried as data.
  */
-export function debtCost(game: Game, run: RunState, owed: number): string {
-  // T5 r2 (looker-screen S4, looker-first-timer 1): the price named the Bailiff and never his size, said the same for
-  // the first gift and the fifth, and left out the 720 that lets a debt go (LN263). His size is the one he comes in at
-  // this act with the debts she owes now (fight.ts `bailiffSize`), and every debt more grows every Bailiff.
-  const b = bailiffSize(game, run, owed);
-  const per = debtTuning(game).bailiff.perOwed;
-  const grows = growsWords(per);
-  const who = `a Bailiff (${b.hp} health, hits ${b.hit})`;
-  const when = debtTuning(game).breath === "winded" ? "at the boss, or after a bail" : "at the boss, at a hard fight, or after a bail";
-  const breath = debtTuning(game).breath === "winded" ? "while you owe, a turn they hurt you leaves you Winded, a card short" : "while he stands you are Winded, a card short";
-  return `The debt: ${who} comes for it ${when}, and each other debt you owe makes every Bailiff ${grows}; ${breath}. A 720 lets a debt go.`;
+export type Answer = DebtRun["offers"][number];
+
+function record(r: DebtRun, a: Answer): DebtRun {
+  return { ...r, offers: [...r.offers, a] };
 }
 
-function giftOffer(game: Game, run: RunState, r: DebtRun, g: Gift, forced = false): HubOffer {
-  // T5 r2 (looker-first-timer 7): the gift had no giver on the screen it is chosen on; its price names the dark gods.
-  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: GIFT_PRICE, gives: `${giftGives(game, g)} ${debtCost(game, run, r.owed.length)}`, ...(forced ? { forced: true as const } : {}) };
+const answered = (act: number, o: Offer): Answer => ({ act, at: o.place.at, stop: o.place.stop, shown: o.shown.length, taken: o.taken.length });
+
+/** Whether the place has been answered in this act. */
+const isAnswered = (r: DebtRun, act: number, place: OfferPlace): boolean => r.offers.some((o) => o.act === act && o.at === place.at && (o as Partial<Answer>).stop === place.stop);
+
+/** The run's debt state with an offer left open answered as it stood: moving on refuses what was not taken (LN594). */
+export function answerLeft(r: DebtRun, act: number): DebtRun {
+  if (r.offer === null) return r;
+  const o = r.offer;
+  const rest: DebtRun = { ...r, offer: null };
+  return o.ended || isAnswered(r, act, o.place) ? rest : record(rest, answered(act, o));
 }
 
-/** A gift's price as the offer says it. */
-export const GIFT_PRICE = "a debt to the dark gods";
-
-/** Walk on: "nothing owed" until a gift of this offer is taken, then it leaves the rest (T5 r2 looker-screen S3). */
-const walkOf = (o: Offer): HubOffer => ({ payload: WALK_ON, name: "Walk on", price: o.taken.length === 0 ? "nothing owed" : "take no more" });
-
-/** The listed acts, in the order `debt.offer` gives. */
-function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): HubOffer[] {
-  if (o.ended) return [];
-  const left = o.shown.filter((g) => !o.taken.includes(g));
-  if (left.length === 0) return [];
-  const gifts = (gs: readonly Gift[]) => gs.map((g) => giftOffer(game, run, r, g));
-  const walk = walkOf(o);
-  switch (debtTuning(game).offer) {
-    case "unasked":
-      return left.map((g) => giftOffer(game, run, r, g, true));
-    case "always":
-      return [...gifts(left), walk];
-    case "never":
-      return [walk, ...gifts(left)];
-    case "weighed": {
-      const takes = weighedTakes(game, run, r, left);
-      return [...gifts(takes), walk, ...gifts(left.filter((g) => !takes.includes(g)))];
-    }
+/**
+ * The run's debt state as a fight closes, with every offer she passed since her last fight answered once (LN322,
+ * LN594): as it stood where she took an act there, or with nothing taken where she moved on without one (Act 1's stash
+ * and a Rest after it both lie between its first fight and the next). `run.close` calls it, so a refusal by moving on
+ * is counted as Walk on is.
+ */
+export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
+  const map = run.map;
+  const act = Number(run.act);
+  const rules = mapRulesOf(game);
+  if (map === undefined || map.act !== run.act || rules === null) return answerLeft(r, act);
+  const byId = new Map(map.stops.map((s) => [s.id, s]));
+  const passed: OfferPlace[] = [];
+  for (let i = map.taken.length - 2; i >= 0; i--) {
+    const stop = byId.get(map.taken[i]!);
+    if (stop === undefined) break;
+    const place = placeOf(game, run, map, stop);
+    if (place !== null) passed.unshift(place);
+    if (rules.kinds[stop.kind]?.does.does === "fight") break;
   }
+  let out = r;
+  for (const place of passed) {
+    if (isAnswered(out, act, place)) continue;
+    if (out.offer !== null && samePlace(out.offer.place, place)) {
+      out = answerLeft(out, act);
+      continue;
+    }
+    const shown = placesLeft(game, run, out) > 0 ? shownAt(game, run, out, place).length : 0;
+    if (shown > 0) out = record(out, { act, at: place.at, stop: place.stop, shown, taken: 0 });
+  }
+  return answerLeft(out, act);
 }
 
-/**
- * Whether the offer at a place stands on this screen: a Rest's on its board; the stash's beside the stash's parts (the
- * run's opening choice) and on the board after it, never on the first fight's card screen before it (T5 finding 15).
- */
-export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
-  return place.at !== "stash" || at === undefined || at.screen === "board" || at.opening;
+// ---- the menu --------------------------------------------------------------------------------------------------------------
+
+/** What a blessing costs as the offer says it: a debt to its god, and in the codex arm its price at taking. */
+function priceOf(t: DebtTuning, id: BlessingId): string {
+  const god = gods[blessingDef(t.bargain, id, t).god].name;
+  return t.bargain === "codex" ? `a debt to ${god}, ${t.codex.priceHp} health and ${t.codex.priceMaxHp} most health` : `a debt to ${god}`;
+}
+
+/** What it gives, in its words; in the session arm, once its debt is paid (promise 43). */
+function givesOf(t: DebtTuning, id: BlessingId): string {
+  const says = blessingDef(t.bargain, id, t).says;
+  return t.bargain === "codex" ? says : `${says} It wakes when the debt is paid.`;
+}
+
+/** One listed act with what the run policy reads of it (`leave.worth`), in health a fight. */
+type Listed = { readonly offer: HubOffer; readonly worth: number };
+
+/** The hand-backs a place lists (session arm, at a Rest or the pump room): each blessing still asleep she brought there. */
+function backsAt(t: DebtTuning, r: DebtRun, o: Offer): Blessing[] {
+  if (t.bargain !== "session" || o.place.at === "stash") return [];
+  return r.blessings.filter((b) => !b.awake && !o.taken.includes(b.id) && r.owed.some((d) => d.id === b.debt));
+}
+
+function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): Listed[] {
+  if (o.ended) return [];
+  const t = debtTuning(game);
+  const held = new Set(r.blessings.map((b) => b.id));
+  const left = placesLeft(game, run, r) > 0 ? o.shown.filter((id) => !o.taken.includes(id) && !held.has(id)) : [];
+  const backs = backsAt(t, r, o);
+  if (left.length === 0 && backs.length === 0) return [];
+  const margin = t.weigh.margin;
+  const takeWorth = (id: BlessingId): number => (t.offer === "always" ? 1 : t.offer === "never" ? -1 : weighBlessing(game, run, r, id) - margin);
+  const backWorth = (b: Blessing): number => (t.offer === "weighed" ? -weighKeeping(game, run, r, b.debt) - margin : -1);
+  const best = <T,>(xs: readonly T[], worth: (x: T) => number): { x: T; w: number }[] => {
+    const ws = xs.map((x, i) => ({ x, w: worth(x), i }));
+    return t.offer === "weighed" ? ws.sort((a, b) => b.w - a.w || a.i - b.i) : ws;
+  };
+  const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(t, x), gives: givesOf(t, x) }, worth: w }));
+  const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length === 0 ? "nothing owed" : "take no more" }, worth: 0 };
+  const handBacks: Listed[] = best(backs, backWorth).map(({ x, w }) => {
+    const def = blessingDef(t.bargain, x.id, t);
+    return { offer: { payload: `${BACK}${x.debt}`, name: `Hand back ${def.name}`, price: `you lose ${def.name}`, gives: `The debt to ${gods[def.god].name} goes with it.` }, worth: w };
+  });
+  return [...takes, walk, ...handBacks];
+}
+
+/** The worth each payload of the last menu listed, by game (`leave.worth`; ask T4-leave-worth-run). */
+const WORTH = new WeakMap<Game, ReadonlyMap<string, number>>();
+
+/** The acts listed now, best first. */
+function listed(game: Game, run: RunState, r: DebtRun | null, at?: HubAt): Listed[] {
+  const place = offerPlace(game, run);
+  if (place === null || !standsOn(place, at)) return [];
+  const mine = own(game, run, r);
+  return menuOf(game, run, mine, offerAt(game, run, mine, place));
+}
+
+// ---- apply ------------------------------------------------------------------------------------------------------------------
+
+/** Takes a blessing: its debt opened, and in the codex arm its price paid. */
+function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
+  const t = debtTuning(sim.game);
+  const run = sim.state.run;
+  const def = blessingDef(t.bargain, id, t);
+  const debtId = r.nextId;
+  const codex = t.bargain === "codex";
+  const blessing: Blessing = { id, god: def.god, act: Number(run.act), debt: debtId, awake: codex };
+  const debt: Debt = { id: debtId, god: def.god, blessing: id, act: Number(run.act), from: o.place.at };
+  const receipts = [...r.receipts];
+  if (codex) {
+    // Promise 49's built half: 6 health and 6 most health at taking, leaving her at least 1 health.
+    const hp = Math.max(0, Math.min(t.codex.priceHp, run.hp - 1));
+    if (hp > 0) {
+      run.hp -= hp;
+      sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -hp, after: run.hp, cause: "bleeding" });
+    }
+    const most = lowerMostHealth(sim, t.codex.priceMaxHp);
+    receipts.push({ id: `price-${debtId}`, what: "price", debt: debtId, n: hp + most });
+    emitMech(sim, DEBT, DEBT_EV.cut, most, () => `${def.name} costs you ${hp} health and ${most} most health.`);
+  }
+  const owed = r.owed.length + 1;
+  emitMech(sim, DEBT, DEBT_EV.taken, owed, () => said(`taken/${def.god}`));
+  return { ...r, blessings: [...r.blessings, blessing], owed: [...r.owed, debt], nextId: debtId + 1, offer: { ...o, taken: [...o.taken, id] }, receipts };
+}
+
+/** Hands a blessing still asleep back with its debt (session; promise 47). */
+function handBack(sim: Sim, r: DebtRun, o: Offer, debtId: number): DebtRun {
+  emitMech(sim, DEBT, DEBT_EV.handedBack, debtId);
+  return {
+    ...r,
+    blessings: r.blessings.filter((b) => b.debt !== debtId),
+    owed: r.owed.filter((d) => d.id !== debtId),
+    offer: o,
+    receipts: [...r.receipts, { id: `back-${debtId}`, what: "handedBack", debt: debtId, n: 0 }],
+  };
 }
 
 export const debtHub: HubActs<DebtRun> = {
   menu: (game, run, r, at) => {
-    const place = offerPlace(game, run);
-    if (place === null || !standsOn(place, at)) return [];
-    const own = r ?? debtRunInit(game, run);
-    return menuOf(game, run, own, offerAt(game, run, own, place));
+    const xs = listed(game, run, r, at);
+    if (xs.length > 0) WORTH.set(game, new Map(xs.map((x) => [x.offer.payload, x.worth])));
+    return xs.map((x) => x.offer);
   },
   apply: (sim, r, payload) => {
     const { game } = sim;
     const run = sim.state.run;
     const place = offerPlace(game, run);
     if (place === null) throw new Error(`the gods offer nothing here (${payload})`);
-    const own = r ?? debtRunInit(game, run);
-    const o = offerAt(game, run, own, place);
-    if (!menuOf(game, run, own, o).some((x) => x.payload === payload)) throw new Error(`the gods' offer lists no ${payload}`);
-    // An offer left open at another place is answered as it stood.
-    const offers = own.offer !== null && own.offer !== o && !own.offer.ended ? [...own.offers, answered(run.act, own.offer)] : [...own.offers];
+    if (!listed(game, run, r).some((x) => x.offer.payload === payload)) throw new Error(`the gods' offer lists no ${payload}`);
+    // An offer left open at another place was refused by moving on.
+    const before = own(game, run, r);
+    const mine = before.offer !== null && !samePlace(before.offer.place, place) ? answerLeft(before, Number(run.act)) : before;
+    const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      return { ...own, offer: ended, offers: [...offers, answered(run.act, ended)] };
+      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => said(`refused/act-${run.act}`));
+      return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
-    const gift = payload.slice(TAKE.length) as Gift;
-    const from: DebtFrom = debtTuning(game).offer === "unasked" ? "unasked" : place.at;
-    // T5 r2 (looker-screen S3, looker-first-timer 7): taking a gift said nothing; the narration names it and the debt.
-    const owing = own.owed.length + 1;
-    emitMech(sim, DEBT, DEBT_EV.taken, owing, () => `You take ${GIFT_NAME[gift]} from the dark gods. You owe them ${owing === 1 ? "1 debt" : `${owing} debts`} now.`);
-    const taken = [...o.taken, gift];
-    const done = o.shown.every((g) => taken.includes(g));
-    const next: Offer = { ...o, taken, ended: done };
-    return {
-      ...own,
-      owed: [...own.owed, { id: own.nextId, gift, from }],
-      nextId: own.nextId + 1,
-      offer: next,
-      offers: done ? [...offers, answered(run.act, next)] : offers,
-    };
+    if (payload.startsWith(TAKE)) return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);
+    return handBack(sim, mine, o, Number(payload.slice(BACK.length)));
+  },
+  leave: {
+    worth: (game, payload) => WORTH.get(game)?.get(payload) ?? 0,
   },
 };

@@ -14,6 +14,7 @@ import type { PartAttrs } from "../shared/ui/Sym.tsx";
 import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { blockTip, statusKind } from "./chips.ts";
 
 /** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
@@ -59,12 +60,15 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
 export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean }) {
   const tip = useTip(blockTip(props.n), { reduced: props.reduced });
+  // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
+  const pad = useTapPad(true);
   return (
     <span {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
       <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
         {props.n}
       </span>
+      {pad.node}
     </span>
   );
 }

@@ -11,6 +11,7 @@
 import { useRef } from "react";
 import type { CardUid, HandCardView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
@@ -94,6 +95,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const peek = usePeek(raw);
   // Where on the card, in its own pixels from its top, the last press that could select it landed; null for a key.
   const pressY = useRef<number | null>(null);
+  // The P a play's control names is a key: by touch a tap plays it, and it names no key.
+  const keyWord = useInputKind() === "touch" ? "" : "P: ";
   if (raw === null) return null;
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
@@ -149,12 +152,12 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controlsAt(pressY.current, r.h)} style={{ position: "absolute", ...(controlsAt(pressY.current, r.h) === "top" ? { top: 3 } : { bottom: 3 }), left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 }}>
           {control.kind === "play" && (
             <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
-              P: PLAY ▲
+              {keyWord}PLAY ▲
             </ActionButton>
           )}
           {control.kind === "playOn" && (
             <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-              P: PLAY ON {m.enemyName(control.target).toUpperCase()}
+              {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
             </ActionButton>
           )}
           {control.kind === "aim" && (

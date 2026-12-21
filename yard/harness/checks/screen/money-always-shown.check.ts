@@ -12,7 +12,8 @@
 //
 // The first game's own client (facts version 1) draws its money in its own bar and states no truth here: not read.
 
-import type { Game } from "../../../packages/core/src/index.ts";
+import type { Economy, Game } from "../../../packages/core/src/index.ts";
+import { goldBounds } from "../../../packages/core/src/index.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
@@ -25,10 +26,13 @@ export const MONEY_FIELD = "gold";
 const RUN_PAGES: ReadonlySet<string> = new Set(["run", "fight", "reward", "service", "rest"]);
 const FIX = 'draw the run\'s money on every page of a run, marked data-value-of="gold" (the shell\'s BarItem with valueOf "gold", as the client template\'s run bar and fight bar do), inside the window';
 
-/** Whether a game's economy holds any money: a start, or a fight's pay. */
+/**
+ * Whether a game's economy holds any money: a start, or a fight's pay, a range's by its most (core `goldBounds`; LN540).
+ * A test's game may give only part of its economy.
+ */
 export function holdsMoney(game: Game | null): boolean {
-  const e = (game as Partial<Game> | null)?.content?.economy as { readonly startGold?: number; readonly gold?: Readonly<Record<string, number>> } | undefined;
-  return e !== undefined && ((e.startGold ?? 0) > 0 || Object.values(e.gold ?? {}).some((g) => g > 0));
+  const e: Partial<Economy> | undefined = (game as { readonly content?: { readonly economy?: Partial<Economy> } } | null)?.content?.economy;
+  return e !== undefined && ((e.startGold ?? 0) > 0 || Object.values(e.gold ?? {}).some((g) => goldBounds(g).max > 0));
 }
 
 /** What one page fails: money its state holds that it does not draw inside the window. Empty for a page it need not draw on. */

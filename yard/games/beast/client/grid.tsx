@@ -28,15 +28,15 @@
 // only place a day is drawn.
 //
 // On the three acts (the unit run, G2, 2026-12-17; story 6.1, 6.2): every content read goes through the game the run is
-// on (fixtures.ts `gameAt`), so the sheet reads "SHEET n OF 3" and the act's place on the fixture; Act 3's last stop is
+// on (acts.ts `gameAt`), so the sheet reads "SHEET n OF 3" and the act's place; Act 3's last stop is
 // the front gate, drawn with the gate's mark and the page pinned beside it with a number where its name should be; and
 // what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out. Every act
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
-import type { Game, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, caseSlots, mulBps } from "../../../packages/core/src/index.ts";
+import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -47,12 +47,14 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
-import { gameAt, ruthHeld } from "./fixtures.ts";
+import { gameAt, ruthHeld } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
-type Pays = NonNullable<MapStopFacts["pays"]>;
+/** A stop of the run's plan with its pay as the core gives it (`LeadPay`: with the tier's range, where its gold is one). */
+type PlanStop = Omit<MapStopFacts, "pays"> & { readonly pays?: LeadPay };
+type Pays = LeadPay;
 
 /** The glyphs of what a route left behind (packet section 4): his chalk arrow up the sheet, and the count where it waits. */
 export const MARKS = { left: "left", waits: "waits" } as const satisfies Readonly<Record<"left" | "waits", GlyphName>>;
@@ -70,6 +72,10 @@ function markOf(d: StopKindDef): GlyphName {
       return "page";
     case "fence":
       return "shop";
+    // No stop of the Beast's map is an event (core `StopDoes` holds one since block world's benches, 2026-12-19): one
+    // would be drawn as a stop not yet known.
+    case "event":
+      return "unknown";
     // A stop of one thing or another (LN125, core `StopDoes` either): drawn by the first thing it offers.
     case "either":
       return d.does.of[0] === "study" ? "page" : d.does.of[0] === "fence" ? "shop" : "rest";
@@ -103,10 +109,15 @@ export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
 const word = numberWord;
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
-/** What a stop pays, in the game's words: prize money, a trophy, a card (the core says "gold" and "a relic": asks T4-money-words, T4-relic-words). */
+/**
+ * What a stop pays, in the game's words: prize money, a trophy, a card (the core says "gold" and "a relic": asks
+ * T4-money-words, T4-relic-words). Prize money a range rolls is said as the range, "5 to 7 prize money" (core
+ * `goldText`; LN540): the fight draws its number as it closes. Regression (A5): the plan said the range's middle as if
+ * it were the pay.
+ */
 function payWords(p: Pays | undefined): string[] {
   if (p === undefined) return [];
-  return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${p.gold} prize money`] : [])];
+  return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
 /** How many things stand in a fight of a kind's rooms, fewest and most, by its cases' slots (a slot read only by a flag left out). */
@@ -137,7 +148,7 @@ export function unknownSays(g: Game = game): string {
  * What a stop ahead holds and pays, in the game's words, for its tooltip after its kind's word ("Hard fight: win a
  * trophy and a card"). A stop taken or walked past says only its kind; its name, where the map gives one, says the rest.
  */
-export function stopSays(o: Observation, s: MapStopFacts, g: Game = gameAt(o)): string {
+export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
   if (s.kind === LAST_STOP) {
@@ -159,6 +170,8 @@ export function stopSays(o: Observation, s: MapStopFacts, g: Game = gameAt(o)): 
       return doesSays(o, d.does.does, g);
     case "either":
       return eitherSays(o, d.does.of, g);
+    case "event":
+      return d.does.says;
   }
 }
 
@@ -185,7 +198,7 @@ export function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fen
 
 /**
  * The game each plan was read against (`planOf`), so the sheet a page draws from the plan (`SitePlan`) names the acts,
- * and pins the boss's page, from the same game as its stops (fixtures.ts `gameAt`). A plan made otherwise reads the pack.
+ * and pins the boss's page, from the same game as its stops (acts.ts `gameAt`). A plan made otherwise reads the pack.
  */
 const PLAN_GAME = new WeakMap<MapFacts, Game>();
 

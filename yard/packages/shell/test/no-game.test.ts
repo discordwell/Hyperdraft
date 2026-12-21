@@ -125,5 +125,10 @@ describe("the shell names no game", () => {
     expect(namesIn("x.ts", "yard.noir.save", names)).toHaveLength(1);
     // A title is matched as words: "other mark" holds no game's title (the first game's is Her Mark since 2026-12-08).
     expect(namesIn("x.ts", "for any other mark.", names)).toEqual([]);
+    // A title that ends or starts in a mark is still found, at a line's end, before a space and in quotes, and still
+    // not inside another word (the second game became "Delve!" on 2026-12-20 and the word-boundary matcher never saw it).
+    const marked = namesOf({ id: "zz-marked", title: "Delve!" });
+    for (const line of ["// Delve!", "the title Delve! is said", 'const t = "Delve!";', "delve! in small letters"]) expect(namesIn("x.ts", line, marked), line).toHaveLength(1);
+    for (const line of ["Undelve! is another word", "Delve!s", "to delve into it"]) expect(namesIn("x.ts", line, marked), line).toEqual([]);
   });
 });

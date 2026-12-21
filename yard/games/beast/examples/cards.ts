@@ -15,6 +15,7 @@
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ACT_TWO_THINGS } from "../content/act2/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { COUNTED } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
@@ -147,32 +148,28 @@ const playedStaysOut: ModuleExample = {
 
 const keptAlone: ModuleExample = {
   id: "kept-alone",
-  title: "A deck of only the three kept cards, one of each, cages a Drain Hands: Hello, Everybody! frightens it, Put Up Bars holds it, and Duck calms it",
+  title: "A deck of only the three kept cards, one of each, cages a Hall Moth: Hello, Everybody! frightens it, Put Up Bars holds it, and Duck guards him while it comes",
   teaches: [],
-  setup: room("padded", [HELLO, B(1), D(1)], { H: 1 }, {
-    shuffles: [order("Hello", "Bars1", "Duck1"), order("Hello", "Bars1", "Duck1"), order("Hello", "Bars1", "Duck1")],
+  // The Tenant's one Hall Moth (nerve 8, push 4; content/act1). A4 r1 (the integrator, 2026-12-19): the probe's Padded
+  // Cell held one Drain Hands, and the act's Padded Cell now holds the thing in the wall its story names.
+  setup: room("tenant", [HELLO, B(1), D(1)], { M: 1 }, {
+    shuffles: [order("Hello", "Bars1", "Duck1"), order("Hello", "Bars1", "Duck1")],
   }),
   script: [
     expect(hand("Hello", "Bars1", "Duck1")),
     play("Hello"),
     play("Bars1"),
     play("Duck1"),
-    expect(left("H", 6), shown("bars", 6)),
-    // Grab hits 3 twice into 5 Block; the empty cage keeps its bars.
+    expect(left("M", 4), shown("bars", 6)),
+    // Batter hits 4 into 5 Block; the empty cage keeps its bars.
     end(),
+    expect({ check: "hp", is: 70 }),
+    // Hello takes it to its nerve: it runs in, pushing 4, under 12 bars.
     play("Hello"),
-    play("Bars1"),
+    expect(shown("things.0.inCage", true), shown("push", 4)),
     play("Duck1"),
-    expect(left("H", 2), shown("bars", 12)),
-    // Pull Under hits 7 into 5 Block.
-    end(),
-    expect({ check: "hp", is: 67 }),
-    // Hello takes it to its nerve and 2 past it: it runs in, pushing 4 and 2.
-    play("Hello"),
-    expect(shown("things.0.inCage", true), shown("push", 6)),
-    play("Duck1"),
-    expect(shown("push", 4)),
     play("Bars1"),
+    expect(shown("bars", 12)),
     end(),
     expect({ check: "ended", result: "victory" }),
   ],
@@ -385,19 +382,24 @@ const bigNoise: ModuleExample = {
   ],
 };
 
+/** An Office Security's nerve (content/act2/things.ts): the two at the Offices' cold open, The Nets. */
+const SECURITY = ACT_TWO_THINGS.security.nerve;
+
 const bigNoiseTwice: ModuleExample = {
   id: "big-noise-twice",
   title: `A second big card beside the first: Jump Scare makes the big noise ${loudOf("jump_scare")}, and Wall of Sound reads it for ${n("wall_of_sound", "barsByNoise") * loudOf("jump_scare")} more bars; Hype Man makes it ${loudOf("jump_scare") + loudOf("hype_man")}, and the next Wall of Sound reads it for ${n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man"))}`,
   teaches: [],
-  // A3 r1: on a pair of rat swarms (nerve 19), whom two big cards and Jump Scare's splash do not run in.
-  setup: room("pair", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { R1: 1, R2: 2 }),
+  // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
+  // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
+  // would run in, so the two Office Security of the Offices' cold open (nerve 21) stand in it.
+  setup: room("a2_nets", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Sec1: 1, Sec2: 2 }, { act: 2 }),
   script: [
-    play("Jump", "R1"),
-    expect(shown("noise", loudOf("jump_scare")), left("R1", 19 - n("jump_scare", "scare") - JUMP_BESIDE), left("R2", 19 - JUMP_BESIDE)),
+    play("Jump", "Sec1"),
+    expect(shown("noise", loudOf("jump_scare")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE), left("Sec2", SECURITY - JUMP_BESIDE)),
     play("Wall1"),
     expect(shown("bars", WALL)),
     play("HypeMan"),
-    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("R1", 19 - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("R2", 19 - JUMP_BESIDE - loudOf("hype_man"))),
+    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Sec2", SECURITY - JUMP_BESIDE - loudOf("hype_man"))),
     play("Wall2"),
     expect(shown("bars", WALL + n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man")))),
   ],
@@ -472,7 +474,8 @@ const hiderFound: ModuleExample = {
   id: "hider-found",
   title: "The coat rack hides among the coats: the Loud of Surprise! on it does not find it, Selfie aimed at it shows its intent, and it stays shown",
   teaches: [],
-  setup: room("coat_rack", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { C: 1, M1: 2, M2: 3 }),
+  // The rack's chair stands behind the coats' two moths (content/act1), so it comes onto the board third.
+  setup: room("coat_rack", [S(1), card("Selfie", "selfie"), B(1), D(1), S(2), S(3), B(2), D(2), S(4), B(3)], { M1: 1, M2: 2, C: 3 }),
   script: [
     expect({ check: "intent", actor: "C", is: "none" }, { check: "intent", actor: "M1", is: "Batter 4" }),
     play("Surprise1", "M1"),
@@ -587,8 +590,9 @@ const workedExample: ModuleExample = {
     play("Unboxing", "K"),
     expect(shown("things.0.inCage", true), shown("push", 24), shown("bars", 18 + STEEL), shown("door.press", "shut")),
     end(),
-    // A cell of two and a cell of one: 4 and 1 prize money.
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 33 }, { check: "gold", is: 5 }),
+    // A cell of two and a cell of one: 4 and 1 prize money, and 20 for an act's boss: the number of its 19 to 21 this
+    // fight draws (content/index.ts economy.gold; LN540).
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 33 }, { check: "gold", is: 5 + 20 }),
   ],
 };
 

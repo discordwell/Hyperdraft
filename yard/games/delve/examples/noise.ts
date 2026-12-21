@@ -154,25 +154,26 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
-    // noise.one-a-work; promise 9. In the caves a bluesilver Mattock on the face digs 6 lake-iron ore in one Work.
+    // noise.one-a-work; promise 9. In the caves a bluesilver Mattock on the face digs 6 lake-iron ore in one Work. A4
+    // (2026-12-18): Watch on the Shelf is one Stair Watch, then another, and the noise on the stair wakes a Crawler.
     id: "one-a-work",
     title: "One Work that passes two marks wakes one thing, at the level both marks reach",
     teaches: [],
     setup: fight(11, [card("Mattock", "mattock", 2), ...cards("Brace", "brace", 20)], {
       act: 2,
-      enemies: { WatchA: 1, WatchB: 2, Eel: 3 },
+      enemies: { Watch: 1, Crawler: 2 },
       rolls: [{ key: "noise/{enc}/2", index: 0 }],
     }),
     script: [
       // Before any Work the rim shows what the next mark would wake.
-      expect(heard("next.name", "Lake Eel"), heard("next.level", 1), heard("next.hp", 50)),
+      expect(heard("next.name", "Crawler"), heard("next.level", 1), heard("next.hp", 38)),
       work(`${braces(1, 3)},{Mattock}@3`),
-      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 65), heard("told.1", null)),
+      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 49), heard("told.1", null)),
       work(braces(7, 5)),
-      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["WatchA", "WatchB", "Eel"] }, heard("told", []), heard("owed", null)),
+      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Watch", "Crawler"] }, heard("told", []), heard("owed", null)),
       work(braces(14, 5)),
       // No second one comes.
-      expect(noiseSaid(), { check: "enemies", are: ["WatchA", "WatchB", "Eel"] }),
+      expect(noiseSaid(), { check: "enemies", are: ["Watch", "Crawler"] }),
     ],
   },
   {
@@ -185,25 +186,25 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     setup: fight(11, [card("Pick", "pick", 2), ...cards("Brace", "brace", 20)], {
       act: 2,
       mech: { [NOISE]: { act: 2, count: 120 } },
-      enemies: { WatchA: 1, WatchB: 2, EelA: 3, EelB: 4 },
+      enemies: { Watch: 1, CrawlerA: 2, CrawlerB: 3 },
       rolls: [
         { key: "noise/{enc}/1", index: 0 },
         { key: "noise/{enc}/2", index: 0 },
       ],
       picks: [
-        { actor: "EelA", turn: 3, action: move("eel", 1) },
-        { actor: "EelB", turn: 3, action: move("eel", 1) },
+        { actor: "CrawlerA", turn: 3, action: move("crawler", 1) },
+        { actor: "CrawlerB", turn: 3, action: move("crawler", 1) },
       ],
     }),
     script: [
       expect(heard("carried", 1), heard("level", 1), heard("told.0.level", 1)),
       work(`${braces(1, 4)},{Pick}@4`),
-      // The first eel comes in at level 1, as its tell was owed; the mark's tell is owed at level 2.
-      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "EelA", is: 50 }, heard("told.0.level", 2)),
+      // The first crawler comes in at level 1, as its tell was owed; the mark's tell is owed at level 2.
+      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 38 }, heard("told.0.level", 2)),
       work(braces(7, 5)),
-      // The second: 30% more health, and each of its hits 2 harder. An eel at the first level, unlit in the caves, bites
-      // 15 (its Bite, and 3 for the dark's Ravenous).
-      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "EelB", is: 65 }, { check: "intent", actor: "EelA", is: "Bite 15" }, { check: "intent", actor: "EelB", is: "Bite 17" }),
+      // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level, unlit in the caves,
+      // bites 13 (its Bite, and 3 for the dark's Ravenous).
+      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 49 }, { check: "intent", actor: "CrawlerA", is: "Bite 13" }, { check: "intent", actor: "CrawlerB", is: "Bite 15" }),
     ],
   },
   {
@@ -250,8 +251,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.act-count; promise 15. The second act, after 15 noise in the first: the count starts again. Light the Room
-    // rings as it is built and again from its block (A3 r1, B3: it keeps its block); a bluesilver Pick digs 3 lake-iron
-    // ore; a roots-metal Sledge fells the three Crawlers.
+    // rings as it is built and again from beside the course (A3 r1, B3); a bluesilver Pick digs 3 lake-iron ore; a
+    // roots-metal Sledge fells the two Crawlers, and again the third, which the cleared room brings in (A4, 2026-12-18:
+    // Crawlers is two, then one).
     id: "act-count",
     title: "Everything heard goes on to the act's count, the ore dug and the rings, and the count starts again in a new act",
     teaches: [],
@@ -259,6 +261,10 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       act: 2,
       mech: { [NOISE]: { act: 1, count: 150 } },
       enemies: { CrawlerA: 1, CrawlerB: 2, CrawlerC: 3 },
+      shuffles: [
+        ["Room", "Pick", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Sledge", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Brace11"],
+        ["Sledge", "Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Pick", "Brace6", "Brace7", "Brace8", "Brace9", "Brace10", "Brace11"],
+      ],
     }),
     script: [
       // The first act's noise does not carry into the second.
@@ -267,8 +273,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // 1 ring and 3 ore.
       expect(heard("heard", 1), heard("level", 1)),
       work(`{Sledge}@1,${braces(6, 1, 4)}`),
-      // 1 more ring from its block, then the fight is won: 5 noise heard, and 1 more for a fight won.
-      expect({ check: "ended", result: "victory" }, { check: "carried", id: NOISE, at: "act", is: 2 }, { check: "carried", id: NOISE, at: "count", is: 60 }),
+      // The two fall, and the third comes in.
+      expect({ check: "enemies", are: ["CrawlerC"] }),
+      work(`{Sledge}@1,${braces(1, 1, 4)}`),
+      // 1 more ring at each Work, then the fight is won: 6 noise heard, and 1 more for a fight won.
+      expect({ check: "ended", result: "victory" }, { check: "carried", id: NOISE, at: "act", is: 2 }, { check: "carried", id: NOISE, at: "count", is: 70 }),
     ],
   },
 ];

@@ -7,6 +7,7 @@ import type { ActionKey } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { byPointer, useTip } from "./Tip.tsx";
+import { openWhy } from "../wiki/store.ts";
 
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
@@ -43,7 +44,11 @@ export function ActionButton(props: {
   // A disabled control's reason, read by a finger (touch rule 4): its native `title` and a hover never reach one. A tap
   // on it opens the control's words with the reason under them (a disabled control acts on no tap, Tip.tsx `actsOf`).
   const whyTitle = own?.["data-tip"] || (props.reason ?? "");
-  const why = useTip({ title: whyTitle, line: whyTitle === props.reason ? "" : (props.reason ?? "") });
+  // For a game that gives its terms, the reason's popout offers Why?: the game's wiki, the reason at once and on the
+  // hosted page its model's answer (wiki/Panel.tsx; the YARD kit's design 2.5).
+  const terms = store.game.words.terms !== undefined;
+  const reason = props.reason;
+  const why = useTip({ title: whyTitle, line: whyTitle === reason ? "" : (reason ?? ""), ...(terms && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
   const tip = !legal && props.reason !== undefined && own !== undefined ? byPointer(own, why) : own;
   return (
     <button

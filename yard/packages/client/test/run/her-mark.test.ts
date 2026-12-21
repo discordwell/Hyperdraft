@@ -20,6 +20,7 @@ import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
 import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
+import { Credits } from "../../src/run/Credits.tsx";
 import { assets, render, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -33,15 +34,19 @@ import { noirCity } from "@yard/content-noir";
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 describe("Her Mark on the client", () => {
-  it("names the game Her Mark on the page, the title screen and both skins", async () => {
+  // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark"). It is said once on the title screen, with no
+  // line of place under it, and the old title is gone from every screen.
+  it("names the game Harrow, 1931 on the page, the title screen, the credits and both skins", async () => {
     await assets();
-    expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Her Mark</title>");
-    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Her Mark", place: "Harrow, 1931" });
+    expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Harrow, 1931</title>");
+    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1 });
     const { store } = testStore();
     const title = plain(render(store));
     expect(title).toContain("HYPERDRAFT YARD");
-    expect(title).toContain("Her Mark");
-    expect(title).toContain("Harrow, 1931");
+    expect(title.split("Harrow, 1931")).toHaveLength(2);
+    expect(title).not.toMatch(/Her Mark/i);
+    const credits = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Credits)));
+    expect(plain(credits)).toContain("HYPERDRAFT YARD: Harrow, 1931.");
   });
 
   // The words build (BUILD-WORDS W10, 2026-12-09): the new-run screen has no heading and no quotation, and none of the

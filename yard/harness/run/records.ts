@@ -16,15 +16,15 @@
 // failed both makes on a port another worker's graphics loop held).
 
 import { pathIn, readManifest } from "../../packages/core/node/manifest.ts";
-import { type LoopPlan, graphicsOf, recordPlans, runPlan } from "../../loops/client.ts";
+import { type LoopPlan, type StepSaid, graphicsOf, recordPlans, runPlan } from "../../loops/client.ts";
 import { clientOfGame, gameCache, openFacts, underYard } from "../checks/screen/facts.ts";
 import { openWhole } from "../checks/screen/recording-replays.check.ts";
 import { openSweep } from "../checks/screen/resize-sweep.check.ts";
-import type { RecordKind } from "../checks/types.ts";
+import type { Fault, RecordKind, Verdict } from "../checks/types.ts";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { madeWhy } from "../../loops/made.ts";
 import { withBrowser } from "../../packages/lock/src/index.ts";
 import { graphHash } from "./modules.ts";
@@ -43,6 +43,15 @@ const NAME: Readonly<Record<RecordKind, string>> = { facts: "the frame facts", r
 // gates. The tool writes the screens; the gate files beside the other records which build they are of and what they
 // hold (`loops/.cache/<game>/screens.json`), so a later gate of the same build reads them as they stand, and screens
 // composed again by hand since are made again. A game that states no tool has its screens read as they stand.
+//
+// A tool that composes the screens and then fails a rule of its own made them (2026-12-21, only-skating T7 r5: its tool
+// composed every screen of the build the gate gated and exited 1 on fifteen screens it found wrong). Until then the
+// gate filed no stamp for a step that failed, so the screens read as another build's, `art.screens` examined nothing,
+// and the stage was held as the machine's with no fix round, the tool's words left in the gate's log. A failed step
+// composed them when every file the folder holds was written since it started: a tool that crashed before writing,
+// wrote nothing or stopped part way leaves a file older than its run, and the screens stay not made, the machine's.
+// Composed, they are stamped with what the tool found (`failed`), and each check that reads them fails with it
+// (`MakerFailed`, read again at every later gate of the same build): the stage's own band round takes it.
 
 /** The game's own screens tool and the folder it writes, as its manifest states them; null when it states no tool. */
 export function screensOf(gameId: string): { readonly tool: string; readonly dir: string } | null {
@@ -53,8 +62,25 @@ export function screensOf(gameId: string): { readonly tool: string; readonly dir
   return { tool: art.screens, dir: join(process.env["YARD_ART_RUNS"] ?? pathIn(m, art.run), "final", art.style, "screens") };
 }
 
-/** The stamp the gate files after the tool made the screens: the build they are of, and a hash of the folder. */
-type ScreensStamp = { readonly build: string; readonly held: string; readonly tool: string; readonly maker?: string; readonly at: string };
+/**
+ * The stamp the gate files after the tool made the screens: the build they are of, and a hash of the folder; `failed`,
+ * what the tool found when it composed them and then exited failing.
+ */
+type ScreensStamp = { readonly build: string; readonly held: string; readonly tool: string; readonly maker?: string; readonly at: string; readonly failed?: ToolFailed };
+
+/** What a screens tool that composed the screens and then exited failing found. */
+type ToolFailed = {
+  /** Each problem the tool's own record files against a picture it composed, with the pictures (`filedProblems`). */
+  readonly problems: readonly { readonly what: string; readonly files: readonly string[] }[];
+  /** The last lines it printed. */
+  readonly last: readonly string[];
+};
+
+/** A record made for this tree by a step that then failed a rule of its own on it: a failure of each check that reads it. */
+export type MakerFailed = { readonly faults: readonly Fault[]; readonly said: string };
+
+/** The fault of a picture a game's screens tool composed and found wrong. */
+export const SCREENS_TOOL = "art.screens-tool";
 
 /** The hash of the screens tool and what it imports, as the tree under `root` holds them (modules.ts `graphHash`). */
 const toolMaker = (root: string, tool: string): string => graphHash(join(root, ".."), [tool]);
@@ -71,15 +97,19 @@ export function heldIn(dir: string): string {
   return h.digest("hex").slice(0, 16);
 }
 
+const readStamp = (root: string, gameId: string): ScreensStamp | null => {
+  const file = stampFile(root, gameId);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as ScreensStamp) : null;
+};
+
 /** Why the composed screens are not known to be of the build under `root`, or null when they are or no tool makes them. */
 async function screensWhy(root: string, gameId: string, dist: string): Promise<string | null> {
   const s = screensOf(gameId);
   if (s === null) return null;
   const { buildId } = await import("../../loops/facts.ts");
   if (!existsSync(join(dist, "index.html"))) return `no client build under the root to compose them from`;
-  const file = stampFile(root, gameId);
-  if (!existsSync(file)) return `no gate has filed which build they are of (${relative(root, file)})`;
-  const stamp = JSON.parse(readFileSync(file, "utf8")) as ScreensStamp;
+  const stamp = readStamp(root, gameId);
+  if (stamp === null) return `no gate has filed which build they are of (${relative(root, stampFile(root, gameId))})`;
   const now = buildId(dist);
   if (stamp.build !== now) return `they were composed from client build ${stamp.build}, the client under the root is ${now}`;
   if (stamp.held !== heldIn(s.dir)) return `the folder changed since the gate filed them (${s.dir})`;
@@ -87,16 +117,87 @@ async function screensWhy(root: string, gameId: string, dist: string): Promise<s
   return null;
 }
 
-/** After the game's tool ran: files the build its screens are of, and what the folder holds. */
-async function stampScreens(root: string, gameId: string, dist: string): Promise<void> {
+/** After the game's tool made them: files the build its screens are of, what the folder holds, and what it found. */
+async function stampScreens(root: string, gameId: string, dist: string, failed?: ToolFailed): Promise<void> {
   const s = screensOf(gameId);
   if (s === null) return;
   const { buildId } = await import("../../loops/facts.ts");
   const file = stampFile(root, gameId);
   mkdirSync(dirname(file), { recursive: true });
-  const stamp: ScreensStamp = { build: buildId(dist), held: heldIn(s.dir), tool: s.tool, maker: toolMaker(root, s.tool), at: new Date().toISOString() };
+  const stamp: ScreensStamp = { build: buildId(dist), held: heldIn(s.dir), tool: s.tool, maker: toolMaker(root, s.tool), at: new Date().toISOString(), ...(failed === undefined ? {} : { failed }) };
   writeFileSync(file, `${JSON.stringify(stamp, null, 1)}\n`);
 }
+
+/** How many files `dir` holds, and those written before `since` (ms). A dotfile (a Finder's .DS_Store) is no tool's. */
+function writtenSince(dir: string, since: number): { readonly files: number; readonly older: readonly string[] } {
+  const files = existsSync(dir) ? filesUnder(dir).filter((f) => !basename(f).startsWith(".")) : [];
+  return { files: files.length, older: files.filter((f) => statSync(join(dir, f)).mtimeMs < since).sort() };
+}
+
+/**
+ * The problems a screens tool filed against the pictures it composed since `since`, in its own record beside them, by
+ * problem: the games' tools (delve's, and those made from it) write `screens.json` in the screens folder and
+ * `scenes.json` in the scenes beside it (tools/art/check/batch.ts SCENES_FOLDER), each picture's `file` and `problems`.
+ * Empty for a tool that files none.
+ */
+function filedProblems(dir: string, since: number): ToolFailed["problems"] {
+  const by = new Map<string, string[]>();
+  for (const [folder, name] of [[dir, "screens.json"], [join(dirname(dir), "scenes"), "scenes.json"]] as const) {
+    const file = join(folder, name);
+    if (!existsSync(file) || statSync(file).mtimeMs < since) continue;
+    let shots: unknown;
+    try {
+      shots = (JSON.parse(readFileSync(file, "utf8")) as { readonly screens?: unknown }).screens;
+    } catch {
+      continue;
+    }
+    for (const shot of Array.isArray(shots) ? (shots as { readonly file?: unknown; readonly problems?: unknown }[]) : [])
+      for (const p of typeof shot.file === "string" && Array.isArray(shot.problems) ? shot.problems : [])
+        if (typeof p === "string") by.set(p, [...(by.get(p) ?? []), `${basename(folder)}/${shot.file}`]);
+  }
+  return [...by].map(([what, files]) => ({ what, files }));
+}
+
+/**
+ * After the game's screens tool ran at a gate that started it at `since`: files the build its screens are of when it
+ * passed, or when it failed having composed them, with what it found. What to add to the gate's line: null when it
+ * passed.
+ */
+async function screensRan(root: string, gameId: string, dist: string, ran: { readonly ok: boolean; readonly since: number; readonly out: string }): Promise<string | null> {
+  const s = screensOf(gameId);
+  if (s === null) return null;
+  if (ran.ok) {
+    await stampScreens(root, gameId, dist);
+    return null;
+  }
+  const w = writtenSince(s.dir, ran.since);
+  if (w.files === 0) return "its tool failed and composed nothing";
+  if (w.older.length === w.files) return "its tool failed and wrote nothing there";
+  if (w.older.length > 0) return `its tool failed, and ${w.older.length} of the folder's ${w.files} files are older than its run (${w.older.slice(0, 3).join(", ")}${w.older.length > 3 ? ", ..." : ""}), so it did not compose them whole`;
+  const failed: ToolFailed = { problems: filedProblems(s.dir, ran.since), last: ran.out.split("\n").map((l) => l.trimEnd()).filter((l) => l !== "").slice(-8) };
+  await stampScreens(root, gameId, dist, failed);
+  const n = new Set(failed.problems.flatMap((p) => p.files)).size;
+  return `its tool composed them and failed rules of its own on them${n === 0 ? "" : ` (${n} of the pictures: ${failed.problems[0]!.what}${failed.problems.length > 1 ? ", ..." : ""})`}, which fail the checks that read them`;
+}
+
+/** What a screens tool found in the screens it composed, as the faults of each check that reads them. */
+function toolFaults(s: { readonly tool: string }, f: ToolFailed): MakerFailed {
+  const fix = `make the game's screens tool pass on this build: from yard/, \`node ${s.tool.replace(/^yard\//, "")}\` composes the screens again and prints each problem under its picture`;
+  const fault = (message: string): Fault => ({ code: SCREENS_TOOL, path: s.tool, message, row: null, fix });
+  const named = (files: readonly string[]) => `${files.slice(0, 5).join(", ")}${files.length > 5 ? ` and ${files.length - 5} more` : ""}`;
+  const faults = f.problems.length > 0 ? f.problems.map((p) => fault(`the screens tool on ${named(p.files)}: ${p.what}`)) : [fault(`the screens tool composed them from this build and exited failing, its record naming no problem; its last lines: ${f.last.join(" | ")}`)];
+  return { faults, said: [`the screens tool (${s.tool}) composed them from this build and failed rules of its own; its last lines:`, ...f.last.map((l) => `  ${l}`)].join("\n") };
+}
+
+/** The records read for this tree whose maker failed rules of its own on them: the composed screens their tool found wrong. */
+function makersFailed(root: string, gameId: string, kinds: readonly RecordKind[], unread: ReadonlyMap<RecordKind, string>): ReadonlyMap<RecordKind, MakerFailed> {
+  const s = screensOf(gameId);
+  const failed = s !== null && kinds.includes("screens") && !unread.has("screens") ? readStamp(root, gameId)?.failed : undefined;
+  return new Map(failed === undefined ? [] : [["screens", toolFaults(s!, failed)]]);
+}
+
+/** A check's verdict on a record whose maker then failed rules of its own on it: failed, the maker's faults after its own. */
+export const failedByMaker = (v: Verdict, f: MakerFailed): Verdict => ({ ...v, state: "fail", faults: [...(v.faults ?? []), ...f.faults], evidence: `${v.evidence}\n${f.said}` });
 
 /** The game's screens tool as a gate's plan: `node <tool>` from yard/, serving its own build. */
 function screensPlan(gameId: string): LoopPlan {
@@ -112,6 +213,8 @@ export type GateRecords = {
   readonly unbuilt: string | null;
   /** Why a record the checks name still cannot be read for this tree. A record that can is absent. */
   readonly unread: ReadonlyMap<RecordKind, string>;
+  /** A record read for this tree whose maker failed rules of its own on it, and what it found. */
+  readonly failed: ReadonlyMap<RecordKind, MakerFailed>;
 };
 
 /**
@@ -139,13 +242,13 @@ export async function readRecords(root: string, gameId: string, kinds: readonly 
     const why = await unreadWhy(k, root, gameId);
     if (why !== null) unread.set(k, why);
   }
-  return { lines: [], unbuilt: null, unread };
+  return { lines: [], unbuilt: null, unread, failed: makersFailed(root, gameId, kinds, unread) };
 }
 
-/** Runs one of a gate's plans: whether every step passed. */
-export type PlanRunner = (what: string, plan: LoopPlan) => Promise<boolean>;
+/** Runs one of a gate's plans: whether every step passed. `said` is given each quiet step's output. */
+export type PlanRunner = (what: string, plan: LoopPlan, said?: StepSaid) => Promise<boolean>;
 
-const runAtGate: PlanRunner = (what, plan) => runPlan(`the gate's ${what}`, plan);
+const runAtGate: PlanRunner = (what, plan, said) => runPlan(`the gate's ${what}`, plan, said);
 
 /** A port no process listens on now. */
 async function freePort(): Promise<number> {
@@ -184,7 +287,7 @@ async function recordsMade(o: { readonly root: string; readonly gameId: string; 
   const c = clientOfGame(o.gameId);
   // The composed screens are a record a gate makes only for a game that states its screens tool; else read as they stand.
   const kinds = RECORDS.filter((x) => o.kinds.includes(x) && (x !== "screens" || ("client" in c && screensOf(o.gameId) !== null)));
-  if (kinds.length === 0 || !("client" in c)) return { lines: [], unbuilt: null, unread: new Map() };
+  if (kinds.length === 0 || !("client" in c)) return { lines: [], unbuilt: null, unread: new Map(), failed: new Map() };
   const run = o.run ?? runAtGate;
   const port = process.env["YARD_GFX_PORT"] ?? String(await freePort());
   const made = recordPlans(graphicsOf(readManifest(o.gameId), c.client), existsSync, o.stage);
@@ -199,7 +302,7 @@ async function recordsMade(o: { readonly root: string; readonly gameId: string; 
   if (!(await run("build", plans.build)) || !existsSync(join(dist, "index.html"))) {
     const unbuilt = `${o.gameId}'s client did not build at the gate, the trunk merged (its build's output is in the gate's log); no record was read`;
     say(unbuilt);
-    return { lines, unbuilt, unread: new Map(kinds.map((k) => [k, unbuilt])) };
+    return { lines, unbuilt, unread: new Map(kinds.map((k) => [k, unbuilt])), failed: new Map() };
   }
   const { buildId } = await import("../../loops/facts.ts");
   say(`built ${o.gameId}'s client from the tree it gates: build ${buildId(dist)}`);
@@ -215,14 +318,18 @@ async function recordsMade(o: { readonly root: string; readonly gameId: string; 
     let left: string | null = why;
     for (let tries = 1; tries <= 2 && left !== null; tries++) {
       const t0 = performance.now();
-      const ok = await run(k, plans[k]);
-      if (k === "screens" && ok) await stampScreens(o.root, o.gameId, dist);
+      const since = Date.now();
+      let out = "";
+      const ok = await run(k, plans[k], (said) => void (out += said));
+      // The screens are stamped when their tool passed, or failed having composed them (above).
+      const ran = k === "screens" ? await screensRan(o.root, o.gameId, dist, { ok, since, out }) : null;
       left = await unreadWhy(k, o.root, o.gameId);
+      if (left !== null && ran !== null) left = `${left}; ${ran}`;
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      if (left === null) say(`${NAME[k]}: made again in ${secs} s${ok ? "" : " (its step failed; what it wrote is read, and its checks say what is missing)"}`);
+      if (left === null) say(`${NAME[k]}: made again in ${secs} s${ok ? "" : ran !== null ? `; ${ran}` : " (its step failed; what it wrote is read, and its checks say what is missing)"}`);
       else say(`${NAME[k]}: ${tries === 1 ? "not made, run once more" : "not made again twice"} (${left})`);
     }
     if (left !== null) unread.set(k, `the gate could not make ${NAME[k]} for the tree it gates: ${left}`);
   }
-  return { lines, unbuilt: null, unread };
+  return { lines, unbuilt: null, unread, failed: makersFailed(o.root, o.gameId, kinds, unread) };
 }

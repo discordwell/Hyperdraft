@@ -72,12 +72,13 @@ export const INDEX_WAIT = { total: 90_000, step: 250 };
 const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** A git command in `cwd`. Never throws for a git failure; read `code`. A command refused because another git process
- *  holds the index is tried again until `INDEX_WAIT.total` has passed; git changes nothing when it is refused so. */
-export function gitTry(cwd: string, args: readonly string[]): GitRun {
+ *  holds the index is tried again until `INDEX_WAIT.total` has passed; git changes nothing when it is refused so.
+ *  `env`: variables set for this command beside `GIT_ENV`'s. */
+export function gitTry(cwd: string, args: readonly string[], env: Readonly<Record<string, string>> = {}): GitRun {
   refuseNever(args);
   const until = Date.now() + INDEX_WAIT.total;
   for (;;) {
-    const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
+    const r = spawnSync("git", args, { cwd, encoding: "utf8", env: { ...GIT_ENV(), ...env }, maxBuffer: 1 << 28 });
     const run = { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
     if (run.code === 0 || !indexBusy(run.err) || Date.now() >= until) return run;
     pause(INDEX_WAIT.step);
@@ -85,8 +86,8 @@ export function gitTry(cwd: string, args: readonly string[]): GitRun {
 }
 
 /** A git command in `cwd`; its output, or an error that names the command. */
-export function git(cwd: string, args: readonly string[]): string {
-  const r = gitTry(cwd, args);
+export function git(cwd: string, args: readonly string[], env: Readonly<Record<string, string>> = {}): string {
+  const r = gitTry(cwd, args, env);
   if (r.code !== 0) throw new Error(`git ${args.join(" ")}: ${(r.err || r.out).trim()}`);
   return r.out;
 }
@@ -105,6 +106,45 @@ export const sha = (cwd: string, rev: string): string | null => {
 };
 
 export const isAncestor = (cwd: string, a: string, b: string): boolean => gitTry(cwd, ["merge-base", "--is-ancestor", a, b]).code === 0;
+
+/**
+ * The trunk as this machine knows it: the local trunk, and the remote's as it was last fetched, when there is a remote.
+ * A stage's end merges both into its lane (stage.ts `mergeTrunkInto`): the remote's holds what another machine pushed,
+ * which the local trunk lacks until a stage end here takes it.
+ */
+export function trunkRefs(repo: string, c: Pick<LaneConfig, "trunk" | "remote">): readonly string[] {
+  const remote = c.remote === null ? null : `refs/remotes/${c.remote}/${c.trunk}`;
+  return [c.trunk, ...(remote !== null && sha(repo, remote) !== null ? [remote] : [])];
+}
+
+/** The author, committer and time of the base `metTrunk` writes, fixed: the same trunks and head give the same commit. */
+const MET_ENV = { GIT_AUTHOR_NAME: "yard", GIT_AUTHOR_EMAIL: "yard@localhost", GIT_AUTHOR_DATE: "2026-12-20T00:00:00Z", GIT_COMMITTER_NAME: "yard", GIT_COMMITTER_EMAIL: "yard@localhost", GIT_COMMITTER_DATE: "2026-12-20T00:00:00Z" };
+
+/**
+ * Where `head` last met the trunk: the commit every reading of what a stage changed starts from (guard.ts `base`: its
+ * paths, check files, shrinks, kept parts and amendments; the changed files its end's loop is given; a carried patch).
+ * It is git's merge base of the head and both of `trunkRefs` taken together, so nothing the head holds of either trunk
+ * is read as the stage's, and a commit on neither is. Read from the local trunk alone, a lane that had taken the
+ * remote's trunk read another machine's commits as its own (last-train's G1, 2026-12-20: 93 files of other games and 2
+ * check files refused its end twice).
+ *
+ * When the head holds commits of each trunk that the other lacks (this machine's run records, which the next stage end
+ * pushes, beside another machine's work), git finds one such point on each, and the base is their merge: a commit no
+ * branch names, with them as its parents, so `<base>..<head>` lists only the stage's commits and the base's files are
+ * the trunks' merged. Where that merge conflicts, its files hold the conflict, and the lane's resolution of it reads as
+ * the stage's own.
+ */
+export function metTrunk(repo: string, c: Pick<LaneConfig, "trunk" | "remote">, head: string): string {
+  const met = git(repo, ["merge-base", "--all", head, ...trunkRefs(repo, c)]).split("\n").filter(Boolean);
+  let base = met[0]!;
+  for (const other of met.slice(1)) {
+    // Exit 1 is a merge with conflicts: its tree is still written, the first line of the output.
+    const m = gitTry(repo, ["merge-tree", "--write-tree", base, other]);
+    if (m.code !== 0 && m.code !== 1) throw new Error(`git merge-tree --write-tree ${base} ${other}: ${(m.err || m.out).trim()}`);
+    base = git(repo, ["commit-tree", "--no-gpg-sign", m.out.split("\n")[0]!.trim(), "-p", base, "-p", other, "-m", "where the stage met the trunk"], MET_ENV).trim();
+  }
+  return base;
+}
 
 /** Files a worktree holds that are not committed: changed, staged, untracked (ignored files are not counted). */
 export function dirtyFiles(worktree: string): readonly string[] {

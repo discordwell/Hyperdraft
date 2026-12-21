@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
+import { isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
@@ -167,8 +168,10 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const buildings = hazed ? [] : buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
   const n = pins.length + buildings.length;
   const xs = stationXs(n);
-  // The doorways stand on one line a little above the plate's floor line, their tags hung under them.
-  const feet = H * noirCity.stations.feet - 40;
+  // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
+  // enough that a tag (its words cut to two lines, hub/style.ts) ends over THE MAP (verify r1: a tag's facts ran past
+  // the foot of a 390 window).
+  const feet = isPhone(props.frame) ? Math.min(H * noirCity.stations.feet - 40, H - 132) : H * noirCity.stations.feet - 40;
   // Each station's doorway and figure fit their slot's spacing with a gap.
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
   const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);

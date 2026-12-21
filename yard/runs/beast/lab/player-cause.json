@@ -49,19 +49,19 @@
   "every": 1
  },
  "turns": {
-  "read": 240,
+  "read": 235,
   "beaten": 2,
-  "share": 0.008333333333333333,
-  "meanGain": 83.95,
-  "chance": 164,
+  "share": 0.00851063829787234,
+  "meanGain": 83.45,
+  "chance": 165,
   "worst": [
    {
     "seed": 1000024,
     "fight": 12,
     "turn": 1,
-    "gain": 166.1,
-    "made": "Boo!, then Put Up Bars, then The Unboxing, then Hello, Everybody!, then Duck, then End turn",
-    "wider": "Put Up Bars, then Empty the Warehouse, then Duck, then End turn: hold the door"
+    "gain": 165.1,
+    "made": "The Unboxing, then Boo!, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Empty the Warehouse, then Put Up Bars, then Duck, then End turn: hold the door"
    },
    {
     "seed": 1000024,
@@ -76,8 +76,8 @@
  "headline": {
   "name": "runs won",
   "n": 10,
-  "base": 0.1,
-  "wider": 0.1,
+  "base": 0,
+  "wider": 0,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -88,9 +88,58 @@
    "wider": 0
   }
  },
+ "drafts": {
+  "spec": {
+   "bot": "p4",
+   "t2": {
+    "probes": true,
+    "distinct": true,
+    "maxSteps": 50000
+   },
+   "policy": "games/beast/players/run-policy.json",
+   "lookahead": {
+    "kinds": [
+     "hub"
+    ],
+    "rollout": {
+     "beam": 4
+    },
+    "samples": 2,
+    "horizon": 0
+   },
+   "draft": {
+    "kind": "first"
+   }
+  },
+  "headline": {
+   "name": "runs won",
+   "n": 0,
+   "base": 0,
+   "wider": 0,
+   "diff": 0,
+   "lo": 0,
+   "hi": 0,
+   "gained": 0,
+   "lost": 0,
+   "stalled": {
+    "base": 0,
+    "wider": 0
+   }
+  },
+  "took": {
+   "player": {
+    "taken": 125,
+    "offered": 174
+   },
+   "drafts": {
+    "taken": 0,
+    "offered": 0
+   }
+  }
+ },
  "verdict": "open",
  "reasons": [
-  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs"
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs; the run policy's runs won on 0 of 200 runs"
  ],
  "sample": {
   "base": {
@@ -104,11 +153,17 @@
    "of": 200,
    "full": false,
    "settled": "open"
+  },
+  "drafts": {
+   "runs": 0,
+   "of": 200,
+   "full": false,
+   "settled": "open"
   }
  },
  "budget": {
   "threadHours": 1,
-  "spent": 1.115,
+  "spent": 1.186,
   "before": 0,
   "passes": 1,
   "ended": "budget",
@@ -116,17 +171,18 @@
   "full": 200,
   "open": [
    "cause:base",
-   "cause:wider"
+   "cause:wider",
+   "cause:drafts"
   ]
  },
  "spent": {
   "runs": 20,
-  "threadHours": 1.115
+  "threadHours": 1.186
  },
- "contentHash": "bdbcd09a654523ca",
+ "contentHash": "d70b9a739a223127",
  "making": {
   "version": 1,
-  "mode": "full",
+  "mode": "changed",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -142,8 +198,8 @@
   ]
  },
  "code": {
-  "engineHash": "b0d23f5e9d918f87",
-  "playerHash": "d1d44bfbc53882da",
+  "engineHash": "ec31718c2d0a331b",
+  "playerHash": "cc4bfa9938edd336",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

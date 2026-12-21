@@ -18,6 +18,7 @@
 // stays the pack's own. The section "G2" at the end of this file holds the new shapes and names; the units own the
 // files the architect's report names and change this file only by asking for it in their report.
 
+import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -95,8 +96,11 @@ export type PlayPreview = {
   readonly push: number;
   readonly door: DoorForecast;
   readonly block: number;
+  /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
   readonly hype: number | null;
   readonly noise: number | null;
+  /** The Stick of Chalk's Fright still waiting for his next card after the play (`CageTurn.chalk`). */
+  readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
   readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean }>>;
@@ -178,23 +182,37 @@ export type BeastObs = Observation & {
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
- * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all.
+ * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
+ * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
+ * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
+ * fight.
  */
-export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean };
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number } };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
 /**
- * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a rest just taken,
- * shown on its own page until the next step; how many pictures of the scenes the run plays now the player has gone on
- * from (an act's seam's first, then the row's).
+ * What healed him in a step off a fight (slice.tsx `healedOf`), so the page says what happened: the Rest room's sleep, a
+ * room's bonus taken on its reward page (by the bonus's name), the heal between acts, or a heal of nothing the page can
+ * name. Regression (LN674, the Mac's browser check of the hosted build, 2026-12-20): after Fetch it a blanket the page
+ * said "YOU SLEPT." with the health, for every heal off a fight was read as the Rest room's.
+ */
+export type Healer = "rest" | "acts" | { readonly bonus: string } | "other";
+
+/** A heal the page says over the page it came to (`Local.rest`): how much, and what healed him. */
+export type Healed = { readonly heal: number; readonly by: Healer };
+
+/**
+ * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
+ * (the Rest room's sleep or another, `Healed`), shown on its own page until the next step; how many pictures of the
+ * scenes the run plays now the player has gone on from (an act's seam's first, then the row's).
  *
  * G2: the fields marked optional are new; absent reads as none, so a literal of the slice's four fields stays a `Local`.
  * `plans` rides the save (`Slice.kept`), `history` the device (`Slice.device`); the rest is the page's own.
  */
 export type Local = {
   readonly aim: number | null;
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
   /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
@@ -207,6 +225,8 @@ export type Local = {
   readonly history?: History;
   /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
   readonly video?: number | null;
+  /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
+  readonly removing?: boolean;
 };
 
 /**
@@ -252,7 +272,12 @@ export type Msg =
    * G2, the frames' own (facts.tsx `frames.place`): a device's history put on the page, as a device that played those
    * runs holds it (history.tsx `historyOf`). No control sends it; a real device's history is `Slice.device`'s.
    */
-  | { readonly t: "history"; readonly history: History };
+  | { readonly t: "history"; readonly history: History }
+  /**
+   * A5 (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to
+   * back out)"): his deck opened over Nan's hatch for her take-out, or shut with nothing taken out (Back, or Escape).
+   */
+  | { readonly t: "removing"; readonly open: boolean };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -263,7 +288,7 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Healed | null;
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
   readonly told?: CageTold | null;
@@ -273,6 +298,8 @@ export type Model = {
   readonly raised?: boolean;
   readonly history?: History;
   readonly video?: number | null;
+  /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
+  readonly removing?: boolean;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
@@ -297,6 +324,8 @@ export type Shape = {
 export const HERO: FigureId = "hero";
 export const thingFigure = (uid: number): FigureId => `e${uid}`;
 export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
+/** The case's Scene that acts, standing in the picture: the front gate's Porter (table.tsx `sceneFigureOf`). */
+export const SCENE_FIGURE: FigureId = "scene";
 
 /** Card zones (`data-zone`): a card drawn flies from its pile, a card played to `played`, the rest to the discard. */
 export const ZONE = {
@@ -340,6 +369,9 @@ export const CONTROL = {
   videos: "videos",
   book: "book",
   video: "video",
+  /** A5 (LN539): Nan's take-out offer, which opens his deck over her hatch, and the Back that shuts it. */
+  takeOutOpen: "take-out-open",
+  takeOutBack: "take-out-back",
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */
@@ -389,8 +421,9 @@ export const VALUE = {
   hitsPast: "hits-past",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
-  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it. */
+  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it, and for its tier. */
   paid: "paid",
+  paidTier: "paid-tier",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,
@@ -592,6 +625,11 @@ export type ThingLineProps = {
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
   readonly pick: "runNow" | "lockOne" | null;
+  /**
+   * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
+   * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
+   */
+  readonly play?: ReactNode;
 };
 
 /**
@@ -633,8 +671,8 @@ export type Look = {
 //
 // What each new file exports (the stubs the architect wrote; each unit fills its own, the signatures stay):
 //
-// fixtures.ts   `ACTS_FIXTURE`, `RUTH_HELD`, `FIXTURE`, `onFixture`, `putOnFixture`, `gameOf`, `gameAt`, `ruthHeld`,
-//               `fixtureRun`, `atAct`: the three acts, carried in a state by a run flag (unit fixtures)
+// acts.ts       `RUTH_HELD`, `BOSSES_LATER`, `gameOf`, `gameAt`, `ruthHeld`, `packRun`, `atAct`: the game a page reads,
+//               and a state moved to a later act's start (G2's fixtures.ts, gone with A4's acts in the pack)
 // raised.tsx    `raisedOf`, `RaisedFace`: a card's raised face, shown anywhere a card is (unit fight)
 // seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
 // history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,

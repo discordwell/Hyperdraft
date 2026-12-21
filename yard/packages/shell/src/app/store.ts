@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
+import type { Clock, Committed, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
@@ -85,6 +85,8 @@ export class Store<G extends GameShape> {
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
   private readonly deps: StoreDeps<G>;
+  /** The last step the player took in this session (`lastStep`). */
+  private lastCommitted: Committed<G> | null = null;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
   private readonly listeners = new Set<() => void>();
@@ -317,6 +319,11 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.undo() ? null : "nothing to undo";
       case "cancel":
         this.cancel();
@@ -366,6 +373,7 @@ export class Store<G extends GameShape> {
 
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
+    this.lastCommitted = c;
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     const depth = this.session?.undoDepth() ?? 0;
     if (depth === 0) this.keptOn = this.pageNow();
@@ -424,6 +432,21 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    this.inertUntil = 0;
+    this.emit();
+  }
+
+  /**
+   * A finger's tap on a control during a replay the player did not start (App.tsx): the replay jumps to its end, and
+   * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
+   */
+  skipToEnd(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.emit();
+  }
+
+  /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
+  goOn(): void {
     this.inertUntil = 0;
     this.emit();
   }
@@ -544,11 +567,11 @@ export class Store<G extends GameShape> {
     if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
     const o = readSlot<G>(this.deps.storage, expectOf(this.game));
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
-    if (o.kind === "stale") return { view: { kind: "stale", why: o.why }, profile: o.profile, env: null };
+    if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
     if (this.pageVariant !== null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
       const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
-      return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
+      return { view: { kind: "stale", why: `the save plays ${title}`, said: SAVE_REFUSED.plays(title) }, profile: env.profile, env: null };
     }
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
@@ -657,6 +680,7 @@ export class Store<G extends GameShape> {
     if (this.replayer.busy()) this.replayer.finish();
     this.session = session;
     this.sessions++;
+    this.lastCommitted = null;
     this.keptOn = null;
     this.undoLocals = [];
     this.screen = "game";
@@ -680,6 +704,21 @@ export class Store<G extends GameShape> {
     this.slot = this.readSave();
     this.clearUi();
     this.emit();
+  }
+
+  /** The last step the player took in this session, or null before one (the first fight's guide reads it: wiki/Tutorial.tsx). */
+  lastStep(): Committed<G> | null {
+    return this.lastCommitted;
+  }
+
+  /** This device's store, or null for none (a fixture's, a test's): the first fight's guide keeps its flag in it. */
+  deviceStore(): KeyValueStore | null {
+    return this.deps.storage;
+  }
+
+  /** The session's mode ("run" or "fixture"), or null on the title. */
+  sessionMode(): "run" | "fixture" | null {
+    return this.session?.mode ?? null;
   }
 
   /** The variant the page plays (`?variant=`), or null for the default: the variant its scripted frames are of. */

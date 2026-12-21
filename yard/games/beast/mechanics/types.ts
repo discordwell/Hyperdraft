@@ -66,8 +66,49 @@ export type ThingData = {
  * says so or where its case lists it: the coat rack's chair among the coats; content/fights.ts); `calls`, the things
  * its boss can call in (`CageEnemyEv` `call`, n the index of this list), each at most once a fight, so the things a
  * fight writes are counted from its start and `progress` never falls at a call (promise 23).
+ *
+ * `queue` (A4, the act-three author, 2026-12-19; story 6.2, synthesis 12.4): the room is the front gate, where every Hard
+ * room the run walked past sends its thing. As the fight starts the cage reads the run's walked-past flags (content
+ * `MapRules.passed`), in the order they were set, and each flag's room's first thing waits its turn at the gate, at its
+ * own act's size (`CageState.waiting`). The Porter's After you (`open`) lets the next one through, and a cleared room
+ * brings the rest (`cleared`), so every one is fought and none is lost. Each is `written` from the start.
  */
-export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[] };
+export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly step?: CageStep };
+
+/**
+ * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
+ * `optional`): its name and what to do, as the fight's page says them, what the fight must show for it, and what it pays.
+ * The acts write it from their steps (content/act{1,2,3}/steps.ts), each thing named by its enemy id. None is handed
+ * over for nothing (LN325): each is a harder way to win its fight, or one of two, taken in place of the room's prize money.
+ *
+ * `first`: the fight's first cell holds this kind and no thing of another kind, so it is shut in before any other ("Shut
+ * the chair in before either moth": a moth in the chair's cell is not after it). `last`: the fight's last cell holds this
+ * kind, so nothing is shut in after it. `clean`: no thing got out of the cage all fight. `one-cell`: every thing of the
+ * fight behind one door. `or-prize`: as the fight is won, the step's pay is offered in place of the prize money its cells
+ * paid, on the reward page.
+ */
+export type StepJudge =
+  | { readonly judge: "first"; readonly thing: string }
+  | { readonly judge: "last"; readonly thing: string }
+  | { readonly judge: "clean" }
+  | { readonly judge: "one-cell" }
+  | { readonly judge: "or-prize" };
+export const STEP_JUDGES: readonly StepJudge["judge"][] = ["first", "last", "clean", "one-cell", "or-prize"];
+
+/**
+ * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, one more card to pick, or a
+ * tip, which names one Fight on the plan ahead before it is entered, and pays one more card where no such room is left.
+ */
+export type StepPay = "heal" | "gold" | "card" | "tip";
+export const STEP_PAYS: readonly StepPay[] = ["heal", "gold", "card", "tip"];
+
+export type CageStep = { readonly name: string; readonly does: string; readonly judge: StepJudge; readonly pays: StepPay };
+
+/**
+ * A step taken in place of the prize money, on offer while the reward page of the fight that paid it stands (`or-prize`):
+ * the case, the plan's stop it was fought on, and the prize money the fight paid, which taking the step gives back.
+ */
+export type StepOwed = { readonly case: string; readonly stop: string | null; readonly prize: number };
 
 // ---- a card: its faces' operations, and `mech.cage` on its definition (section 4) ----------------------------------
 
@@ -271,13 +312,14 @@ export const POWER_EVS: readonly CageCardEv[] = [
 /**
  * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (a guard's Cut the Bars: n bars down), `call`
  * (a boss calls a thing in: core `addEnemy`, just in, n the index of the case's `mech.cage` call list; built at T4 for
- * the arrival path, 13.4), `open` (the Porter's After you) and `forget` (SCP-3125) are A4's: until A4 builds them,
- * `cage.check` refuses a move that uses them.
+ * the arrival path, 13.4), `open` (the Porter's After you: the next thing waiting at the gate comes through while
+ * fewer than n things are on the board; `CaseData.queue`) and `forget` (SCP-3125: on a turn no card was aimed at it, n
+ * of the Fright on it is gone at its move, and it hides again either way), both built at A4 (2026-12-19).
  */
 export type CageEnemyEv = "cut" | "call" | "open" | "forget";
 export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget"];
-/** The enemy words T4 builds; the rest are refused by `cage.check` until A4 builds them. */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call"];
+/** The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other). */
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget"];
 
 /** A card's word to the dare (6, 13.2): `bet`, n the head count the next door must shut on. */
 export type DareCardEv = "bet";
@@ -322,8 +364,8 @@ export type TurnMark =
   | { readonly kind: "burst"; readonly out: number };
 
 /**
- * One cell shut this fight (12.2): its head count, the kinds in it (enemy ids), their classes, the plan's row the fight
- * was on (a chalk mark a row climbed since, section 5), and whether A Hundred Days shut it (its door starts at the
+ * One cell shut this fight (12.2): its head count, the kinds in it (enemy ids), their classes, the run's row the fight
+ * was on (`CagePort.row`: a chalk mark a row climbed since, section 5, across the acts' seams), and whether A Hundred Days shut it (its door starts at the
  * hundred). Days are a record: nothing in a fight reads them, and they pay nothing (L76).
  */
 export type Cell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly row: number; readonly hundred: boolean };
@@ -377,6 +419,13 @@ export type CageState = {
   prized: number[];
   /** How many times each thing got out of the cage, by uid (2.6): its Cornered stacks are sized from it. */
   cornered: Record<string, number>;
+  /**
+   * How many got out of the cage in this fight's bursts, all told: a room's clean step reads it (cage/steps.ts). Nothing
+   * lowers it, as `cornered` is lowered by Uncorner and cleared for a thing shut. Absent: none yet. Regression (A4 r1,
+   * the fixer, 2026-12-19): the clean step read `cornered`, which a door clears, so a moth that burst out and was then
+   * shut still met "without it once getting out of the cage".
+   */
+  escaped?: number;
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
@@ -409,12 +458,20 @@ export type CageState = {
   arrived: Record<string, number>;
   /** The places on the case's call list that have come in this fight (13.1 `call`): each comes at most once. */
   called: number[];
+  /**
+   * The things still waiting at the front gate, by enemy id, first in line first (`CaseData.queue`): set as the fight
+   * starts, and each leaves the line as it comes through. Absent in a room with no queue.
+   */
+  waiting?: string[];
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
 
-/** The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. */
-export type CageRun = { cells: Cell[] };
+/**
+ * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
+ * step on offer in place of its prize money (`StepOwed`), absent when there is none.
+ */
+export type CageRun = { cells: Cell[]; owed?: StepOwed };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -477,7 +534,7 @@ export type CagePort = {
   readonly hurt: (n: number) => void;
   /** His health now. */
   readonly health: () => number;
-  /** The plan's row the fight is on (a cell's chalk), 0 off the map. */
+  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, then the plan's row plus one; 0 off the map. */
   readonly row: () => number;
   /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
@@ -520,6 +577,8 @@ export type CageEvent =
   | "taken" | "broken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
+  // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
+  | "step"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
@@ -529,7 +588,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "broken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
-  "earplugs", "wildHype", "megaphoneHit", "spareKey",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step",
 ];
 
 /**

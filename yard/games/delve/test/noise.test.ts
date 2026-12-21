@@ -402,15 +402,16 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     expect(two.mechLines?.[0]).toBe("Noise: 2 of 3. At 3 the dark hears you, and a Stirrer (26 health, each hit 2 harder) wakes.");
   });
 
-  // Regression (T4 round 3): the Old Country's noise sends the King's miners, and the rim read "a King's Miner".
-  it("the rim names one of a kind as a person would: a King's Miner, a Starving Wolf, a Lake Eel", () => {
+  // Regression (T4 round 3): the Old Country's noise sent the King's miners, and the rim read "a King's Miner". A4
+  // (2026-12-18): it wakes Stone Hounds now; the miner's article is held by `oneOf`.
+  it("the rim names one of a kind as a person would: a Stone Hound, a Starving Wolf, a Lake Eel", () => {
     const stone = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
     const rim = (n: number) => {
       const v = observe(pack, encounterState(pack, { caseId: fightId(n), difficulty: "regular", soured: false, deck: stone, relics: [], flags: [], hp: 70 }, 7)).screen;
       if (v.view !== "encounter") throw new Error("not a fight");
       return (v.mechLines ?? []).find((l) => l.startsWith("Noise:"));
     };
-    expect(rim(15)).toMatch(/^Noise: 0 of 3\. At 3 the dark hears you, and a King's Miner \(\d+ health\) wakes\.$/);
+    expect(rim(15)).toMatch(/^Noise: 0 of 3\. At 3 the dark hears you, and a Stone Hound \(\d+ health\) wakes\.$/);
     expect(rim(1)).toMatch(/, and a Starving Wolf \(\d+ health\) wakes\.$/);
     expect(rim(8)).toMatch(/, and a Lake Eel \(\d+ health\) wakes\.$/);
     expect([oneOf("Eel"), oneOf("King's Miner")]).toEqual(["an Eel", "a King's Miner"]);
@@ -978,5 +979,19 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     // No Muffle laid, or no Rings of Felt: the rings are heard.
     expect(workNoise(es, NOISE_TUNING, work1.slice(1))).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
     expect(workNoise(read(holding([]), kept), NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
+  });
+
+  // A4 r2 integrator (2026-12-19; LN443, LN448): Rings of Felt and Sacking Cloth said "cards", and each reads every ring
+  // the Work makes, a keepsake's among them: Double Hook's ring is the course's `rang` with no card (keepsakes.ts `ring`).
+  it("Rings of Felt and Sacking Cloth say that a keepsake's ring is one they read, as the noise reads it", () => {
+    const s = holding(["felt"]);
+    const es = read(s, kept);
+    const muffle = Object.values(es.run.deck).find((c) => c.card === MUFFLE)!.uid;
+    const hook = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 1 }] satisfies MechEvent[];
+    expect(workNoise(es, NOISE_TUNING, hook)).toEqual({ units: 0, rings: 0 });
+    const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
+    expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
+    const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
+    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell });
   });
 });

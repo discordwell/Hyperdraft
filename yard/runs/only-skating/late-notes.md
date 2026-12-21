@@ -957,3 +957,992 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I'd like you to try doubling the number of cards! There is going to be some tension re: number of mechanics & card variety. One approach is to look for things that are synergystic in similar ways without being the same, or things that enable multi-strat (e.g. an artifact that makes it so that every time you drink you scry 2).
 - mark: guideline, loose
 - placed: T3
+
+## LN547
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Acts 2 and 3 deal the first fight straight after the act's opening, with no page between. `story.seams` (advisory) lists six entries on the pack's content, and B5.14-seams says no forced fight follows a boss. The bible's seams pass. The cause is in synthesis section 12: an act's first row is one dealt stop (`yard/games/only-skating/content/map.ts`, `first`), and the core skips a page with one way on. The bible already writes two or three first fights an act: showing them as a fork on row 1 gives the page a choice. Synthesis 6.3's row 1 changes with it.
+- placed: T4
+
+## LN548
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The pack places no fight's way in (`opening: null` on every case, `yard/games/only-skating/content/act1.ts`, `caseDefOf`), shows a way out only where Scuff says it (5 of 44 fights), and builds none of the bible's 14 optional tricks (`optional: null`; `story.optional-step-pays` reads 0 in the content). 35 ways out and 5 ways in are pictures nothing draws, and five fights are pictures both ways (`a1-pilgrims`, `a1-walker`, `a2-pots`, `a2-road`, `a3-ditch`). Place each fight's first line and its optional trick from the bible.
+- placed: T4
+
+## LN549
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The tip is told by row, not by reach. `tips` in `yard/games/only-skating/bible/story.ts` points at the first hard fight "on a later row of her page" and pays coin only when the fight is behind her or was not dealt. A hard fight ahead on a road she cannot take gets the tip and pays nothing, against B5.14-optional-pays. Synthesis 7.1 also says the fight pays more "if she takes it next", and ask `T2-tip` says the next row. Build it as: a hard fight she can still reach, or a little coin.
+- placed: T4
+
+## LN550
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Two small faults in the story's own files, which no player reads, for whoever next writes them. The header comment of `yard/games/only-skating/bible/story.ts` says "five spots keep one" zine note, and four do. `docs/yard/only-skating/story/synthesis.md` 7.2 quotes the Bought's way in as "Take one of mine. They don't mind who pays.", and the bible has "Take one of my debts." The pack also still calls the Bought `owing` (the foe's key, `fightOwing`, `BAIL_OWING`): rename them as the mechanic goes round.
+- placed: T4
+
+## LN551
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: LN545 asks for three parts drawn at random at the run's opening choice, of which she picks one. Synthesis 6.4, the screen list's Neow mark (`yard/games/only-skating/bible/screens.json`) and `yard/games/only-skating/test/story.test.ts` ("the run's opening choice") still say two, held to the pack's count, and the test hard-codes "a third wrapped". The pack, 6.4, the mark and the test change together. Whether the gods' wrapped gift still lies beside the three is not settled.
+- placed: T3
+
+## LN552
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Hard fights are three, two and one by act, so a deck that wants them has few rows to find them on (L23). Two more are written and offered in synthesis section 12 (*The Kitchen Hands*, *The Unbending, Kept*), and a sixteenth party, the Lantern Men (LN273). Each needs a room, a foe and a `page` line in the same change.
+- placed: T3
+
+## LN553
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Three glances in the bible's `parties`. The knights are "as tall and narrow as a cathedral's pillars", and LN519 asks for the trope's weight, which a player knows by its bulk. The Wrights' "cutters and clamps on long jointed arms" sit near the research's row grimdark-18, which bars robes with tendrils and rust red, and the hand-off names no colour for their robes. The Huntsman's mask, net and belt of trophies sit near row xenos-89, which bars the film hunter's design and skull trophies. The hand-off to T6 (synthesis section 12) lists barred cues for the knights only.
+- placed: T6
+
+## LN554
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The voice page's list (`docs/yard/only-skating/words/VOICE.md`, Period and trade) holds "bowl" and "ledge", and the pack marks map stops "Bowl" and "Ledges" (`marksOf`). If the cold read counts a stop's mark as a control's words, it refuses the list and holds the game to none.
+- placed: T7
+
+## LN555
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: `yard/games/only-skating/client/test/looked.test.tsx`, as T2 round 3 left it, asserts no captions on a won ending, and none on a lost one while the bible has no `loss/line`. The story puts lines on both: the ending's pictures (synthesis 8.4), and an Attendant's line on a loss in Act 3 (`loss/act-3`, 8.5, which the client has never drawn). Whoever draws them changes those two assertions. The test's line in `lanes.gameplay` of `game.json` can come out once the harness answers `T2-client-follows`.
+- placed: T7
+
+## LN556
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Three lines for the cold read's eye, none faulted here. `a1-orders`, "Nothing in this city moves without orders. Stand still.": the party's want said as a creed. `gods/offer/act-3`, "nobody's ever beaten him on their own. let us help you.": at a Rest early in Act 3 "him" is a voice heard once. `a1-home`, Velvet's "They only let you off if you show them something good, like a seven-twenty.": the one line that carries the plan's fact, which the voice page defends.
+- placed: T7
+
+## LN557
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: `yard/games/only-skating/players/forks.ts` names a worker's data `onlySkatingForks`: the title in an identifier, so a title that changes would not change it.
+- placed: T5
+
+## LN558
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Only Skating has too few cards and one mechanic, spin, clearly dominates it, as Her Mark's first pool did.
+- quote: Yeah, Only Skating has the same issues as Her Mark did originally: not enough cards, one mechanic is clearly dominant.
+- mark: complaint, kept
+- placed: T3
+
+## LN581
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the pool and the spin line of Only Skating's build of 2026-12-16 (from LN558).
+- placed: T3
+
+## LN559
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The fix of the gifts and of the tricks is attempted twice, whole and apart, once by the session's own agents and once by a Codex 6.3 Astra agent, and both attempts are kept and shown.
+- quote: I want to have you try at this and also have a Codex 6.3 Astra try at this.
+- mark: instruction, kept
+- placed: T3
+
+## LN560
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A gift as built is solved before it is offered: for a deck that lands a 720 at will it is pure upside to take early, and for any other deck it is a small help all act that comes due at the worst time, the boss.
+- quote: None of them are game winners. They are kind of nice. They are nice to have throughout the act and then they come due at the absolute worst possible time in the boss fight. If you land the 720 it's pure upside. If you have the ability to land a 720 consistently, it is pure upside to take it near the beginning, to even seek out campfires.
+- mark: complaint, kept
+- placed: T3
+
+## LN582
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gods' gifts and their debts in the build of 2026-12-16 (from LN560).
+- placed: T3
+
+## LN561
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A debt as built never comes due before the boss, because its only earlier trigger, a bail, is always avoidable.
+- quote: The thing is, unless you crash out and lose your streak, which is completely avoidable because you can always choose to land it, you basically never have to pay that debt until the very end so it comes due at the worst possible time.
+- mark: complaint, kept
+- placed: T3
+
+## LN583
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: a debt lands as a Bailiff after a bail or at the act's boss (from LN561).
+- placed: T3
+
+## LN562
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A debt cannot be cleared by dragging out a fight against an easy enemy, burning a little health to stack a line until the feat lands.
+- quote: If you have a deck that has that ability, even if you have one 540, you can find some easy enemy and just burn a little bit of health against them to stack it up and eventually just get there.
+- mark: complaint, kept
+- placed: T3
+
+## LN584
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: one 540 and an easy enemy, stacked over turns to a 720 (from LN562).
+- placed: T3
+
+## LN563
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: No rule rewards stalling on a weak enemy, so nothing a player wants is earned by prolonging a fight that is already won.
+- quote: The problem is we also don't want to force a situation where players are incentivized to just stall on weak enemies.
+- mark: instruction, kept
+- placed: T3
+
+## LN564
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gifts of the dark gods stay, theme and all, and the mechanic under them is fixed.
+- quote: The thing is I love the theming so I want you to fix the mechanic and not get rid of it.
+- mark: instruction, kept
+- placed: T2
+
+## LN565
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A gift's power is worth its price to a deck that will have to pay the debt, and a gift is more than the fuel for clearing the debt it brings.
+- quote: Also the cards that give you a debt are generally kind of shit. Honestly they would not be bad in a deck that was consistently able to pay off. The problem is, there's like an "Oh, gain 2 energy and draw 2 cards." Okay that's cool. The problem is that that lets you play the thing that gets you out from the debt that you just took. If you don't have the ability to pay debt consistently, you're kind of fucked taking those. It's a big hit and it's not a very good power.
+- mark: complaint, kept
+- placed: T3
+
+## LN585
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gift that gives 2 energy and 2 cards (from LN565).
+- placed: T3
+
+## LN586
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gifts of the build of 2026-12-16 as a set (from LN565).
+- placed: T3
+
+## LN566
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Beating the Bailiff does not simply take the gift away, since that leaves only two sorts of player, the one who clears every debt and the one who never takes a gift.
+- quote: Also the way that if you beat the bailiff, he takes the gift away. Again that really just reinforces that either you're in the golden "pay it off consistently" mode or you'd better not be a heretic.
+- mark: complaint, kept
+- placed: T3
+
+## LN587
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Beaten, the Bailiff takes the gift with him and the debt is paid (from LN566).
+- placed: T3
+
+## LN567
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Dealing with the dark gods rarely ends well and asks a player to have her deck in order first, yet the choice stays a live one from run to run and is never solved.
+- quote: The more I talk about it that way, this is kind of appealing to me because, yeah, in 40k you're an absolute dipshit if you're praying to the dark gods. Chaos just never works out well. So it's like you really do have to have your shit together before you go beseeching chaos. I don't know. The problem is, then, it becomes like a mechanic that's just solved.
+- mark: guideline, loose
+- placed: T2
+
+## LN568
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Grabs, flips and grinds stand level with spins in what they do and what they are worth.
+- quote: I do want more with other tricks. I want them to have more, like, parody. Right now it's just all about the spins
+- mark: instruction, kept
+- placed: T3
+
+## LN569
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A later debt may ask more than the first to be let off, for example an Ultimate of a kind not yet used to clear one, across four grabs, four flips, four spins and four grinds.
+- quote: it's possible that after the first gift, forcing more difficult clear conditions (or something where you force them to do a clear condition that they haven't done to clear the next gift) is worth it. So, like, each of 4 grabs, 4 flips, 4 spins, and 4 grinds.
+- mark: example, loose
+- placed: T3
+
+## LN570
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The session reads the owner's recorded runs of Only Skating and tells him what they show.
+- quote: I'm going to play maybe once more but check my play.
+- mark: direction, kept
+
+## LN571
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The owner plays greedy and risky, so his runs are read as one player's, and a game is balanced against a careful strong player who plays for a streak as well.
+- quote: I did something very risky last time where I took it at the campfire before the act boss, which meant I was forced to face the bailiffs. I was honestly not playing very well, basically just freaking gambling. This is unfortunately the problem with balancing around myself: I tend to play greedy and play risky, as opposed to an actual roguelike streak player.
+- mark: guideline, loose
+- placed: T5
+
+## LN572
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A run does not come down to the one question of whether the deck lands a 720 at will, so a run without it has other ways to win and a run with it is still tested.
+- quote: But essentially all my runs went the same way: I either hit the consistent 720 ability and took off or I just got wrecked.
+- mark: complaint, kept
+- placed: T3
+
+## LN588
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: his runs of the build of 2026-12-16 (from LN572).
+- placed: T3
+
+## LN573
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gifts are near enough in worth that each is taken by some deck, and none is plainly better than the rest.
+- quote: Some of the gifts are also significantly better than others.
+- mark: complaint, kept
+- placed: T3
+
+## LN589
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gifts of the build of 2026-12-16 (from LN573).
+- placed: T3
+
+## LN574
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The feat that lets a debt go is not also the strongest damage in the game, so a deck that can clear its debts has not thereby won the run.
+- quote: when you hit that 720, you just do so much damage because it goes from x2 to x4, that Once you have a deck that can consistently clear debt to the Dark Gods, it's also a deck you can just win the game with.
+- mark: complaint, kept
+- placed: T3
+
+## LN590
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the 720's step from x2 to x4 (from LN574).
+- placed: T3
+
+## LN575
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The measuring players find the strong deck a person finds in his first runs, and a game whose players miss it is tuned to the wrong strength.
+- quote: Clearly the test players were not able to get those decks consistently and this is why the later enemies have a little bit more health but not that much.
+- mark: complaint, kept
+- placed: T5
+
+## LN591
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's measuring players, which did not reach the consistent 720 deck the owner reached (from LN575).
+- placed: T5
+
+## LN576
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Every kind of trick has a consistent way to stack damage, so later enemies can be beaten by a deck that is not built on spin.
+- quote: Honestly the later enemies will probably just fuck your shit up because, other than the spins, there just aren't a lot of consistent damage-stacking mechanics.
+- mark: instruction, kept
+- placed: T3
+
+## LN577
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her.
+- quote: The problem is, the thing that's going to make this hard is that, thematically, I like it. I like the idea of you taking on. It needs to be a bit more sinister.
+- mark: instruction, kept
+- placed: T2
+
+## LN578
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The intro and the story are liked and stand, and the story is made to hang together where it does not.
+- quote: I like the sort of intro at the beginning. I basically like the story although it is a bit incoherent unfortunately.
+- mark: complaint, kept
+- placed: T2
+
+## LN592
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's story as played on 2026-12-19 (from LN578).
+- placed: T2
+
+## LN579
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The skater cursed never to touch the ground is a story beat that stands.
+- quote: The skater who's cursed to never, never touch the ground is actually a well-done story beat.
+- mark: verdict, kept
+- placed: T2
+
+## LN580
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A final Act 4 could hold a redemption arc in which the skater who can never touch the ground uses that curse as a power, never landing a trick and doing tricks all the same.
+- quote: I think it'd be cool for a final Act 4 if there's a redemption arc where she uses this power. The problem is, if she can never touch the ground, she can never land a trick but you can still have a scenario where she's absolutely doing cool tricks.
+- mark: example, loose
+- placed: T2
+
+## LN593
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows.
+- quote: What is "walk"? I don't even see the "walk" opeion!
+- mark: complaint, kept
+- placed: T7
+
+## LN596
+
+- at: 2026-12-19T21:32:09.633Z
+- by: maintainer
+- rule: Fix the instance the owner named: Walk on at the gods' offer in the build of 2026-12-16, offered 68 times and not seen (from LN593).
+- placed: T7
+
+## LN594
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused.
+- quote: okay you don't need an actual "walk on" button; once you move to the next zone the dark gods offers disappear!
+- mark: instruction, kept
+- placed: T3
+
+## LN595
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: The reading of the owner's play says what the reference player did differently on his own starts, choice by choice, and not only how far it got.
+- quote: What's the reference player doing that I'm not? Is it literally just that they are better at not being super super greedy?
+- mark: question, loose
+
+## LN597
+
+- at: 2026-12-19T21:33:59.503Z
+- by: owner
+- rule: The Walk on control at the gods' offer stays as built, and the owner's earlier word that it is not needed (LN594) and that he could not see it (LN593, for this game) are withdrawn.
+- quote: I see walk on; that's fine.
+- mark: verdict, kept
+- placed: T3
+
+## LN598
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Each kind of trick has its own identity, and the pool holds cards and relics that work with each kind.
+- quote: Eventually I want every trick to have a slightly different identity. There should be cards that are synergistic with different types of tricks.
+- mark: instruction, kept
+- placed: T3
+
+## LN599
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Every turn she stays on the board, the line loses one trick of each kind it holds, so holding every kind at once is the hard thing.
+- quote: The primary challenge of stacking all trick types at once is that you basically lose out: you lose one of each trick type you have. Every turn if you stay, you lose one flip, you lose a grip, you lose a spin, and you lose a grind.
+- mark: instruction, kept
+- placed: T3
+
+## LN600
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The kind of trick called grab is named Hands, each Hands trick landed gives one Grip, and Grip is a count of its own, shown beside the trick bar, that lets her take a hit without wiping out as it does now.
+- quote: there are grip tricks and then grip strength. If you land a grip trick it shows up in the trick bar but the grip strength shows up to the side. These are separate things. Actually we're going to call the trick hands. Instead of grip we're going to call it hands. Every time you do a hands trick, you land one grip and grip works the same way that it does now. It basically protects you if you're taking damage from wiping out.
+- mark: instruction, kept
+- placed: T3
+
+## LN601
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The game has many more cards, scales harder and ends on much more powerful enemies.
+- quote: Ultimately I want you to make a lot more cards. I want it to scale harder, with basically more powerful enemies at the end.
+- mark: instruction, kept
+- placed: T3
+
+## LN602
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A run that plays safe the whole way loses at the end, so a player has to take risks along the way to build a deck strong enough to finish.
+- quote: It's kind of the spire-style design where you have to greed a little bit. You can't just play it safe the whole way throughout. Otherwise you're kind of screwed at the very end. You have to build a strong deck, which promotes greed: basic roguelike mechanics.
+- mark: instruction, kept
+- placed: T3
+
+## LN603
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Relics and the gods' gifts are stronger than they are, held against other games' relics, with the Dark God's Wheels and the one that adds damage for every blessing as the two that already feel right.
+- quote: Relics and Dark God's gifts should be slightly more impactful. Compare these with other games. None of these relics really feel okay. The Dark God's Wheels actually is really powerful. The one that gives you more damage for every Dark God's blessing, that one actually is strong.
+- mark: complaint, kept
+- placed: T3
+
+## LN623
+
+- at: 2026-12-19T23:18:14.897Z
+- by: maintainer
+- rule: Fix the instance the owner named: the relics and gifts of the build of 2026-12-16, but the Dark God's Wheels and the damage-per-blessing one (from LN603).
+- placed: T3
+
+## LN604
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Spin is the kind that does the most for damage.
+- quote: So trick identities: Spin is the one that helps you the most with damage.
+- mark: instruction, kept
+- placed: T3
+
+## LN605
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Spin's figures as he gave them are a quarter more for each trick, an immediate extra two times at a 720 and a half more for each spin after it.
+- quote: Every trick that you land gives you a +0.25 multiplier or every trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin it jumps to a 0.5 multiplier. Landing that 720 immediately should give you an extra 2x and then after that it is +0.5 for everything of Spin.
+- mark: example, loose
+- placed: T3
+
+## LN606
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Hovering a kind of trick says in a line what that kind is for, as a small tutorial would, and links to its wiki page.
+- quote: This should be like a little tutorial. I don't know. Maybe if you hover over the trick it'll explain. It of course should link to the wiki but there it says Spin is the best for dealing large damage.
+- mark: guideline, loose
+- placed: T7
+
+## LN607
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Grind is the kind that blocks, and more cards and relics give Block through grinds.
+- quote: Grind is the block one. Say a grind by itself isn't anything special but grind will often help you block; most of the grind cards I've noticed have block as well. Keep amping up the cards and relics that do block with grind.
+- mark: instruction, kept
+- placed: T3
+
+## LN608
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A card could give Block by how many grinds the line holds.
+- quote: You could have a card that gives you block based on how many grinds you landed.
+- mark: example, loose
+- placed: T3
+
+## LN609
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Hands is the kind that keeps her on the board, since each Hands trick gives a Grip and a Grip takes a hit that would wipe her out.
+- quote: I think I explained hands. Say Each hands trick landed gives you one grip; grip lets you take damage without wiping out.
+- mark: instruction, kept
+- placed: T3
+
+## LN610
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Flip is the kind that protects the line, since every flip landed prevents one decay.
+- quote: Flip is kind of the meta one. Every flip landed prevents one decay.
+- mark: instruction, kept
+- placed: T3
+
+## LN611
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The feat that clears a debt grows by act, a four of a kind or a Hat Trick of three different kinds in Act 1, the 4x4 of four of a kind and one each of the others in Act 2, and the Emperor's Own Groove of four of each in Act 3.
+- quote: So if we want to make things hard for the player: maybe at first to impress the dark gods you need to get either a four-of-a-kind or a Hat trick (3 different types of trick). So that's Act 1. In Act 2 you need the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you need the Emperor's Own Groove: 4 of each!
+- mark: guideline, loose
+- placed: T2
+
+## LN612
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A run can take up to eight blessings of the dark gods, two an act across four acts.
+- quote: There should be 8 dark blessings total, or at least in a single playthrough you can get up to eight. This means that we will need stronger relics, more cards, and more powerful trick-based cards. So you can get up to two Dark God blessings per act so your last Dark God's blessings come in Act Four.
+- mark: owner-number, kept
+- placed: T2
+
+## LN613
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet.
+- quote: There is a secret ending: an Act 4. You normally can get to Act 4. Act 4 is just a fire, and the final skate park (the one that Trazyn is hiding), which has a boss fight with Velvet.
+- mark: instruction, kept
+- placed: T2
+
+## LN614
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it.
+- quote: The skate park has you fighting Velvet, but she has such low HP that you're basically just going to clobber her in one turn, so the implication is that you need to be doing tricks. And since you can get the final two blessings of the Dark Gods at the campfire right beforehand (and when I say campfire it doesn't actually mean campfire), I'm just doing the Dark Souls thing of calling any rest area a campfire or bonfire.
+- mark: instruction, kept
+- placed: T2
+
+## LN615
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: One feat clears one debt, a double feat in one line clears two and a triple three, and the screen says how many more to land to clear the next debt without the rule being spelled out up front.
+- quote: You have to clear them in a single turn because you're going to be doing so much damage that you just wipe Velvet and the Bailiff off the board. But basically you have to do the Emperor a double Emperor's Own, which will clear two debt. The game shouldn't say this 100% but in Act One if you ever have two debts and you have the 720 or multi-trick equivalent from other tricks, then it says, "Land X more to clear debt, to clear both debts." And of course if you have three deaths, you can land a triple.
+- mark: instruction, kept
+- placed: T3
+
+## LN616
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A skate area gives a bonus to its kind of trick, more of them carry two kinds, and the last park carries every kind.
+- quote: The final skate park has bonuses for every type of skate area. Also more skate parks should be double.
+- mark: instruction, kept
+- placed: T3
+
+## LN617
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A skate area's symbol is the same symbol as its kind of trick, and each kind has one clear symbol everywhere it is shown.
+- quote: The symbols should be clear. The symbols should be the same symbol as the trick: a flip could be a halfpipe symbol and a spin could be a little circle or an arrow circle. It needs to be visually less confusing.
+- mark: instruction, kept
+- placed: T6
+
+## LN618
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The spot bonuses as he sketched them are Grip cutting the riding damage, three Block a grind, each flip protecting one more symbol, spin's step a third and two thirds after the 720, and an Ultimate park where two tricks of a kind in a turn give one more trick that turn.
+- quote: I'm thinking the bonuses are just like: the grip bonus would be that every grip reduces the additional damage that enemies do for being on your board
+- mark: example, loose
+- placed: T3
+
+## LN619
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Foes do extra damage for every turn she stays on her board, and it doubles each turn, so no ride goes on forever.
+- quote: the additional damage that enemies do for being on your board , which should be exponential. The first turn it's 2, then 4, then 8, then 16. It really pushes you to not be on your board forever.
+- mark: instruction, kept
+- placed: T3
+
+## LN620
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows.
+- quote: So Velvet, once you beat her the first time, she goes down to 1HP. Then when you hit her again basically a demon comes out because She's a demon host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you have a normal boss fight With the final, actual final, true boss
+- mark: instruction, kept
+- placed: T2
+
+## LN621
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending.
+- quote: if you have all eight blessings of the Dark Gods free and clear (and that requires that you have them when she has 1 HP), you have to hit the Emperor's own twice. You have to hit the 8x4. The bailiffs are, of course, attacking you and doing the typical bailiff things Kind of weak but they scale very quickly, basically punishing you for sticking around too long, and then you still have the turn scaling.
+- mark: instruction, kept
+- placed: T2
+
+## LN622
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle.
+- quote: But if you can land the double Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her. Basically because you just kicked the shit out of the Dark Gods, okay? You are the equivalent of Grok and Mork beating up Nurgle. You skated that hard. This is mostly convincing her that Chaos absolutely let her off easy with an ironic gift instead of just the usual horrible mutations And she absolutely should make use of it. And then you make out with her and then it shows her in a naval officer's uniform as a drop pod ship pilot, ferrying space marines to the battlefield.
+- mark: instruction, kept
+- placed: T2
+
+## LN624
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.
+- quote: Oh and each type of trick corresponds to a different chaos god. Khorn is spins, of course, because damage. Grind is nurgle because tanky. Flips are slaanesh because it's the pursuit of sensation (they're the meta one that helps you land more tricks). Hands are tzeentch; the grip mechanic allows you to keep chasing tricks kind of like a doomed sorcerer's pursit of forbidden knowledge.
+- mark: instruction, kept
+- placed: T2
+
+## LN625
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending.
+- quote: Taking a blessing is *usually* a trap. The secret ending is for if you specifically build around it and have a strong deck.
+- mark: instruction, kept
+- placed: T3
+
+## LN626
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs.
+- quote: Agreed on the test; you can have a test player for the endgame that is simply placed at the endgame as though it played greedily and successfully.
+- mark: guideline, loose
+- placed: T5
+
+## LN627
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands.
+- quote: I think you can build off of the completed & nearly completed designs because those are still going to be improvements over the current game!
+- mark: instruction, kept
+- placed: T3
+
+## LN628
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts.
+- quote: My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.
+- mark: instruction, kept
+- placed: T3
+
+## LN629
+
+- at: 2026-12-20T01:36:54.918Z
+- by: maintainer
+- rule: Scuff is a grown woman in her twenties, small and slight, in every word and picture of the game, and Velvet is a woman, because the secret ending of LN622 has the two kiss and the look stage found the story still writing Scuff as a kid and Velvet as he.
+- placed: T2
+
+## LN630
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: LN629: yard/games/only-skating/art/tables.ts still draws Scuff as 'a small, thin girl of about fourteen', 'teenage girl' or 'small girl' on 22 lines, and Velvet as 'a tall, thin, elegant man'. client/standins.tsx has 'a small girl' in a comment and client/views.tsx 'Velvet sitting on his rail'. The style those prompts drew is no longer painted (LN527), but game.json still names the table.
+- placed: T6
+
+## LN631
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Five things for the cold read's eye, none faulted at T2. (1) a2-home, Wheels: 'That'll be Velvet. She keeps to the duckboards.' At the pool she says Velvet has not touched the ground since she asked, so she knew and this line covers for it; it reads as Wheels keeping the gods' trick from Scuff, and a cold reader may read it as a slip. (2) a1-home in yard/games/only-skating/bible/story.ts: the first picture's note has Velvet sitting on the rail with her board across her knees, and the fourth line's note has her wheels a finger's width above the iron; whoever draws it needs her on the board. (3) a2-mid, Velvet: 'I sell to everybody in your way, Scuff. You'll come round.' is the nearest any line comes to carrying a fact for the plan. (4) a4-open, Velvet: 'He bought from me. They've come for it.' says 'it' before anything is named. (5) a4-free, Scuff: 'Look what eight of them did to me.': 'them' are blessings, and the game has four gods.
+- placed: T7
+
+## LN632
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Three things the story leaves in the rules' hands. An act's god speaks its offers, but the story means blessings of every kind to be on offer in every act: tying an act's offers to its god's kind would silence three of the four answers in that act. The 8x4 is itself what lets the last two debts go, so 'owes for none' becomes true on that landing, and Skate with her must be reachable after it while Velvet still stands at 1 health. And one rule sentence of the pack still stacks clauses on 'and' (yard/games/only-skating/mechanics/line/counts.ts: 'Land a 720 and it's four times, and the gods let one go.'), against LN494; it goes when spin's step is rewritten.
+- placed: T3
+
+## LN633
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: A reading of LN621 that is the rules' to settle: the story stands Bailiffs along the Last Park's rails on every run, 'on Velvet's account', whatever Scuff owes, so a line always has a foe to land on that is not Velvet. The owner's words read as Bailiffs who come for her own debts.
+- placed: T3
+
+## LN634
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Until Act 4 is built, a won run ends on Act 3's closing, One Session, and the bible's two endings and last page are never played. Ask T7-act3-ending still names scenes round 4 removed. When Act 4 is built: the seam into it heals her fully on Regular (the bible's seams, heal regular 1), so the pump room's rest heals nothing there, and the Rest's live choices are fixing the board and the gods' offer.
+- placed: T4
+
+## LN635
+
+- at: 2026-12-20T04:28:12.785Z
+- by: maintainer
+- rule: T2's referee (round 5) found, for this stage: Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop.
+- placed: T5
+
+## LN636
+
+- at: 2026-12-20T09:07:46.988Z
+- by: maintainer
+- rule: The two attempts of LN627, each with the attack it answered, and their side by side are in docs/yard/only-skating/mechanic/attempts/, and this stage builds on both without blending them before they are measured: what both share is built once, each attempt's own rules sit behind one switch as a fork so that both play as variants of the slice and are read by the same reference player on the same seeds, and the six questions of the side by side's section 5 are left open, not settled here.
+- placed: T3
+
+## LN637
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 4. The offer's words are the pack's stand-ins and three sit badly: the home offers 'the Carver: Speed' where the story has Wheels ask the Kick to be fast; the Catch's blessing is named Grip, which is also the count beside the line (LN600); its text says '1 Hold'. Which gift is which god's, and its words, are the rules'.
+- placed: T3
+
+## LN638
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 5. The look's stand-in spots mark a Ramp with spin's arrow, a Floor with Hands and a Stair and a Gap with flip (screens 1 and 4), where story 6.9 proposes ramp for flip, floor for spin, stairs and gaps for Hands; flip's symbol is a halfpipe, so a ramp under spin's arrow is the confusion LN617 names. The slice draws a spot's kinds from the pack. And Act 2's drop ships stand behind the Greedygut in the composed fight, so that screen shows none.
+- placed: T7
+
+## LN639
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 6. No composed screen holds the Receiver's fight, the true last boss (LN620), and at 1.95 of a trooper it is the tallest figure the stage must fit. And Act 2's offer will set the Kick's eyes in the dark over hands that hold things out, near research row look-27 (a dealer's eyes in the dark): keep it a scatter of many eyes, never a pair over two hands.
+- placed: G1
+
+## LN640
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-1. The session arm's level is too soft to read anything but the last fight. At health factor 0.20, where every session reading was taken, the starter with no card after it beats Lord Alabaster in 71.7% of 300 runs and the starter with one 540 in 100%; all die at the Receiver. The page's 540 table starts at 0.4 and leaves this out. Theory: one rule set the level against a Receiver of 4,500, so the acts fell to a fifth. Test: the starter-alone census at each arm's level must die in Act 1 or 2 before a reading is trusted; then set each act on the reference player.
+- placed: T5
+
+## LN641
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-2. In the session arm a run still turns on the 720 (LN572, LN568, LN576, LN558). Runs that land no 720 win 10.6% (104 runs); runs that land one win 72.4%. Strict one-kind decks: spin 100%, grind 37%, Hands 24%, flip 0%. Codex arm: 31.4% against 61.7%; strict spin 76, Hands 66, grind 32, flip 0. Theory: only spin multiplies in the session arm (the owner's question 6). Test: both arms on the reference player with the acts levelled; wins by lead kind and among runs with no 720.
+- placed: T5
+
+## LN642
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-3. The gods' offer has no measure past Act 2 (LN322, LN567, LN573, LN612, LN625). The judging player is a hand rule that refuses in Acts 3 and 4 by construction and, in the codex arm, takes only three of twelve blessings. It takes 134, 15, 3, 0 blessings by act (session) and 126, 110, 0, 0 (codex); no run holds more than three. Theory: past Act 1 the feat outgrows any deck the drafter builds. Test: the built game's weighing and rollouts in its place; refusals by act; each blessing forced alone; a placed player at each act's start.
+- placed: T5
+
+## LN643
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-4. The secret ending is unreached and unshown (LN621, LN625): 0 of 69,300 rows. Codex placed runs all end on turn 1 of the park: 22 most health with eight blessings, and a missed line costs 20 a debt. Session placed all-kinds kit beats the Receiver 93.5% and never redeems Velvet. Test: an existence run first (a built deck and a fixed order that lands the 8x4 from an empty bar under each arm), then a placed player with a planner (LN626).
+- placed: T5
+
+## LN644
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-5. Dead Hang lets a Hands lead ride at a flat price (LN180, LN619). My scripted waiter, 100 dev seeds a cell on the decided rules: a grind waiter loses 0.6, 2.0, 5.0, 9.5, 21.3, 52.6, 122.6, 253.0 health by turn; a Hands waiter 4.3, 5.1, 5.4, 5.9, 5.6, 8.3, 7.1, 8.8 with 473 held and never paid. By turn 5 her line fells every foe of a plain fight in 99% to 100% of fights and that landing cancels the bill. Theory: points never decay, so a waiting line grows until one landing ends the fight. Test: fights.safe-wait with a Hands waiter; arms where the held hit lands at every landing, or once it passes her health.
+- placed: T5
+
+## LN645
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-6. One kind and a splash is not the best deck in the session arm (LN510, LN511): even mix 79.0%, random draft 80.0%, one kind and a second 51.0%, strict 40.0%. The page's theory is the level; its evidence is one row of six, a 9-point lead at about plus or minus 7 with every deck under 34%. Test: fork signature after T-1's levelling.
+- placed: T5
+
+## LN646
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-7. The 540 (five_forty; LN512) still carries the starter in the codex arm: it beats Lord Alabaster in 26.0% of runs with spin on trick points against 30.7% on every point, where the starter alone gets 0%. Theory: three symbols for two energy (one after its fix) feed a payoff that grows faster than linearly in both arms; its reach is in its symbols, not in what spin multiplies. Test: the census with the 540 at two spins; with Long Rail in its place in the codex arm; with two 540s; with a dead card in its place.
+- placed: T5
+
+## LN647
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-8. The feat's damage beside the best other landing is unread (LN574), and the 4x4 is the signature line's best shape, so in Act 2 the landing that clears a debt also carries the largest bonus. Test: by act, mean damage of feat landings against the strongest landing that is no feat.
+- placed: T5
+
+## LN648
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-9. Claims the page makes without a measure: Lean On It as a scaler (LN141), the seen rule in play, a fix against a new card (LN530), the parties on the decided rules (LN352), the Lantern Men.
+- placed: T5
+
+## LN649
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-10. Promise 32 cannot hold in the session arm. skate is listed only while Velvet stands at 1 and the line holds the 8x4; section 3 gives the session arm one landing that puts Velvet to 1 and holds the 8x4, so she is not at 1 while the line holds it and the line is empty after. Word the promise by arm.
+- placed: T4
+
+## LN650
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-11. Promise 36 (a fix is never a number alone; LN529) is broken by the page's own pack: ten fixes are a number alone (Scout, Mixtape, Wind Up, Carve, Rail Ride, Dig In, Grinder's Due, Hold Tight, Late Grab, Showboat). Theory: a reader's fix raises its step, the bump the owner faulted. Test: the same-Rest test by kind of fix (cost, symbol, clause, number).
+- placed: T4
+
+## LN651
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-12. Promise 38 (no rule fires on a turn's number; L75) against two rules of the page: the Teeming eat the spot's bonus after two turns, and the codex arm's Bailiff line ends at its fifth hand. The buildable judge named the second and the page does not answer it.
+- placed: T4
+
+## LN652
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-13. An empty turn's closing-in hit (page 2.1, promise 7) was never played: the simulation deals no hit and does not advance the count on a turn ended with nothing in the line.
+- placed: T4
+
+## LN653
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-14. Section 1's sentence 'here the power comes first and a feat lets the debt go' is false in the session arm, where a blessing sleeps until paid.
+- placed: T4
+
+## LN654
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-15. Flip cards and the Kick's route (LN568, LN576, LN598): flip-led decks win 14% and 3% (base), 0 of 74 strict in each arm. Theory: flip cards carry points in place of symbols, so they feed neither arm's payoff; a flip saves symbols a flip deck does not hold; Four Under keeps a bar that pays nothing. Test: a flip deck with a three-flips-for-two card against the same deck without, same seeds; two more flip payers.
+- placed: A3
+
+## LN655
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-16. The three riding god tricks are small (LN521): on against off +2.0 plus or minus 2.3 (session base) and +1.7 plus or minus 2.8 (codex base). Theory: they act only on a ride and fights end in one or two turns at this level. Test: on against off by fight length after levelling.
+- placed: A3
+
+## LN656
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-17. The Bailiffs' manners change no run (LN577): +0.4, 0.0 and +1.0 points with them off. Theory: each bites only when a hit gets through on a ride, and he is paid or felled within a turn or two. Test: on against off among runs holding two debts or more.
+- placed: A3
+
+## LN657
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-18. The Dark God's Wheels and Cracked Deck do not read strong (LN603). In the session arm both count blessings awake and the judge holds one at most. Test: a placed player with four awake, each part against a dead part.
+- placed: A3
+
+## LN658
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-19. Three loose rows left thin: no part softens a debt's cost (B1.4-risk-relics); no card applies or reads a status (L27); no rule makes a second deck manipulation better than the first (L26).
+- placed: A3
+
+## LN659
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: A player who does not know of the secret ending is not expected to reach it, so a measure in which no whole-run player reaches it is no fault, and the secret ending is measured with a player who builds for it.
+- quote: Oh not reaching the secret ending is completely fine. You kind of have to know about the secret ending. I gave it very very specific criteria. There's no way that it would know unless it builds specifically for it.
+- mark: instruction, kept
+- placed: T5
+
+## LN660
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The pool holds a lot more cards that give tricks, enough that a deck built for the secret ending can meet its conditions.
+- quote: In order to make the secret ending viable, we're going to need a lot more cards that give you tricks.
+- mark: instruction, kept
+- placed: T3
+
+## LN661
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The starter deck holds one card that gives each kind of trick, a flip, a spin, a grind and a Hands card, put in place of four of its plain attacks and blocks.
+- quote: I actually think that, of the starter cards, we should have one that gives you each kind of trick. We could pull out two, maybe we pull out two blocks and two attacks (ollies), and we replace them with an ollie that flips and an ollie that spins (or the basic flip and spin cards). Then we pull out two defends and we replace them with the grind one and the hands one. / Or maybe it's a 3-attack, 1-defend. IDK.
+- mark: instruction, kept
+- placed: T3
+
+## LN662
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: Artifacts are more powerful in general, and for each kind of trick there are artifacts and cards that work together with it.
+- quote: My point is that only skating also needs more powerful artifacts in general so it needs artifacts and cards that are synergistic for the different types of tricks as well.
+- mark: instruction, kept
+- placed: T3
+
+## LN663
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: A piece gives a third copy of a trick when two of that trick are played in one turn, for any kind of trick, where today one piece adds a spin to a spin.
+- quote: So you know how there's one that gives you an extra spin when you already play one spin? That one could just be, say, give you a second trick, give you a third copy of a trick when you play two in a turn (which would actually be very powerful when you are specifically going for that secret ending).
+- mark: example, loose
+- placed: T3
+
+## LN664
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The secret ending asks for one specific way of playing and for luck besides, and is built to be reached rarely even by a player who goes for it.
+- quote: The thing with the secret ending is that it basically requires a very specific playstyle and we should build it like you're going to have to get lucky to get that secret ending successfully.
+- mark: instruction, kept
+- placed: T3
+
+## LN665
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The line's multiplier adds 0.25 for each trick in it and, on top, 0.5 when the line holds two kinds of trick, 1 when it holds three kinds and 2 when it holds all four.
+- quote: This is kind of a design decision as well. In terms of multiplier what I want to do is that you add 0.25 for each baseline trick and then you actually add a 0.5: / - If you have two tricks you add 0.5. / - If you have three tricks you add 1. / - If you have all four tricks you add 2. / You're actually able to get some fairly hefty multipliers that way.
+- mark: instruction, kept
+- placed: T3
+
+## LN666
+
+- at: 2026-12-20T16:28:02.708Z
+- by: owner
+- rule: The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays.
+- quote: This is on top of the trick multipliers themselves.
+- mark: instruction, kept
+- placed: T3
+
+## LN669
+
+- at: 2026-12-20T17:25:42.742Z
+- by: maintainer
+- rule: The starter deck with a card of each kind of trick (LN661) and the multiplier's additions for each trick and for the kinds in a line, on top of each trick's own (LN665, LN666), are built in this stage's first fix round and measured from then on, and the mechanic page's sections on the starter and the multiplier are amended to say them.
+- placed: T5
+
+## LN749
+
+- at: 2026-12-21T14:19:14.022Z
+- by: maintainer
+- rule: content.count-twice still failed at T5's gate after its fix round (round 8, a band): spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a foe at turn-end; guards the hero at turn-end; ends the fight at turn-end; pays the run at turn-end; hand the hero at turn-end; costs the hero at turn-end, and raising the line (line.line) gives back what taking spin (line.spin) away takes . It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN750
+
+- at: 2026-12-21T14:19:14.022Z
+- by: maintainer
+- rule: content.counts-explained still failed at T5's gate after its fix round (round 8, a band): grind (line.grind): "Grinds are my Block. Lead with four and it stays up. Each one lands harder too." it says it saves the hero health or gives Block as a card is played; play shows it at the turn's end. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6

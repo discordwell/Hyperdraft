@@ -1,0 +1,452 @@
+// The explanation grammar's walker (the kit's GRAMMAR.md, its seven rules; the shell's ui/Tip.tsx draws them): on the
+// page as it stands, every word (`[data-term]`), every thing (`[data-thing]`) and every card offered or chosen
+// (`[data-pick]`) in sight, each driven by the mouse (and the keys) as a player would, and what it did against the rule
+// it must keep. Each walk returns its faults, none when the page keeps the rules, and leaves the page as it found it
+// (nothing open, nothing acted on). The input specs (gfx/input/explain.spec.ts) call it on the kit's fixtures; the
+// harness's screen checks call it on a game's pages:
+//   screen.hover-tooltip-click-wiki             `hoverShows`         rules 1 and 6
+//   screen.right-click-holds-the-explanation    `rightClickHolds`    rules 2 and 5 (`keysHold` for the keys)
+//   screen.nested-explanations-click-to-wiki    `nestedToWiki`       rules 3 and 4
+//   screen.right-click-shows-upgrades           `rightClickShowsUpgrades`  rule 7
+// `explainFaults` runs the four.
+
+import type { Page } from "@playwright/test";
+
+/** A rule a thing on the page broke: its number, the thing (`at`: its kind and name), and what happened. */
+export type ExplainFault = { readonly rule: 1 | 2 | 3 | 4 | 5 | 6 | 7; readonly at: string; readonly what: string };
+
+export type ExplainOpts = {
+  /** The most of each kind walked (words, things, cards offered): the first in the page's order. Default 6. */
+  readonly limit?: number;
+  /**
+   * Whether the game gives its cards' upgrades (game.ts `GameClient.upgradesOf`): a held card offered must show them, or
+   * say it has none. False: it must show none (nothing false). Default true.
+   */
+  readonly upgrades?: boolean;
+};
+
+/** The key that holds the focused thing's explanation (ui/explain.ts `HOLD_KEY`, held equal to it by test/explain.test.ts). */
+export const GFX_HOLD_KEY = "Shift+F10";
+
+/** What a press acts in (ui/Tip.tsx `ACTING`, held equal to it by test/explain.test.ts). */
+export const GFX_ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+
+/** How long the walk waits for a hover's explanation (ui/Tip.tsx `TIP_HOVER_MS`, 250) and a word's (ui/explain.ts `IN_HOVER_MS`, 180), with room. */
+const HOVER_WAIT = 450;
+/** Past the grace an explanation inside another stays while the pointer crosses (ui/explain.ts `IN_GRACE_MS`, 400). */
+const PAST_GRACE = 700;
+
+type Kind = "word" | "thing" | "pick";
+const SELECTOR: Readonly<Record<Kind, string>> = { word: "[data-term]", thing: "[data-thing]", pick: "[data-pick]" };
+
+/** One spot to walk: the `i`th of its kind's selector, its name, its page, and whether a click on it does anything else. */
+type Spot = { readonly kind: Kind; readonly i: number; readonly name: string; readonly page: string | null; readonly alone: boolean };
+type Point = { readonly x: number; readonly y: number };
+type Win = { __yard?: { revision(): number; settled(): Promise<void> }; __lastMenu?: boolean | null };
+
+/** The spots of each kind in sight, under the pointer where they stand, outside any explanation and the wiki. */
+async function spotsOf(page: Page, kind: Kind, limit: number): Promise<Spot[]> {
+  return page.evaluate(
+    ({ kind, sel, acting, limit }) => {
+      const out: { kind: typeof kind; i: number; name: string; page: string | null; alone: boolean }[] = [];
+      const all = [...document.querySelectorAll<HTMLElement>(sel)];
+      for (let i = 0; i < all.length && out.length < limit; i++) {
+        const el = all[i]!;
+        if (el.closest("[data-explain], [data-region=wiki]") !== null) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        const under = document.elementFromPoint(x, y);
+        // A card offered is under the pointer where any part of it is; a word or a thing only where it is the one there.
+        if (under === null || (kind === "pick" ? under.closest("[data-card]") !== el.closest("[data-card]") : under.closest(sel) !== el)) continue;
+        const term = el.getAttribute("data-term") ?? el.getAttribute("data-term-of");
+        const page = el.getAttribute("data-thing") ?? (term === null ? null : `t:${term}`);
+        const alone = kind !== "pick" && !el.matches(acting) && !el.matches("[data-card]") && el.parentElement?.closest(`[data-card], ${acting}`) == null;
+        out.push({ kind, i, name: el.getAttribute("data-tip") ?? el.getAttribute("data-card") ?? el.textContent?.trim().slice(0, 30) ?? "", page, alone });
+      }
+      return out;
+    },
+    { kind, sel: SELECTOR[kind], acting: GFX_ACTING, limit },
+  );
+}
+
+/** Where a spot stands now (it may have moved since it was found): its centre, or for a card a part of it with no word. */
+async function pointOf(page: Page, s: Spot): Promise<Point | null> {
+  return page.evaluate(
+    ({ sel, i, pick }) => {
+      const el = document.querySelectorAll<HTMLElement>(sel)[i];
+      if (el === undefined || !el.isConnected) return null;
+      const part = pick ? (el.querySelector<HTMLElement>(".card-window") ?? el) : el;
+      const r = part.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+    { sel: SELECTOR[s.kind], i: s.i, pick: s.kind === "pick" },
+  );
+}
+
+/** A word in a card's text where the pointer reaches it (the card offered `s`), or null where it says none. */
+async function wordPointOf(page: Page, s: Spot): Promise<Point | null> {
+  return page.evaluate(
+    ({ sel, i }) => {
+      const el = document.querySelectorAll<HTMLElement>(sel)[i];
+      if (el === undefined || !el.isConnected) return null;
+      for (const w of el.querySelectorAll<HTMLElement>("[data-keyword], [data-term]")) {
+        const r = w.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (r.width > 1 && document.elementFromPoint(x, y)?.closest("[data-keyword], [data-term]") === w) return { x, y };
+      }
+      return null;
+    },
+    { sel: SELECTOR[s.kind], i: s.i },
+  );
+}
+
+/** A spot in sight where nothing is (no thing, word, card or control): where the walk rests the mouse and clicks outside. */
+async function emptyPoint(page: Page): Promise<Point | null> {
+  return page.evaluate((acting) => {
+    for (let y = innerHeight * 0.3; y < innerHeight * 0.9; y += 23)
+      for (let x = innerWidth * 0.3; x < innerWidth * 0.95; x += 37) {
+        const el = document.elementFromPoint(x, y);
+        if (el !== null && el.closest(`[data-tip], [data-card], [data-thing], [data-term], [data-explain], [data-drop], ${acting}`) === null) return { x, y };
+      }
+    return null;
+  }, GFX_ACTING);
+}
+
+const revision = (page: Page): Promise<number | null> => page.evaluate(() => (window as unknown as Win).__yard?.revision() ?? null);
+
+/** The explanations open, deepest last: their depth, title, whether held, and box. */
+async function chain(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-explain]")].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { depth: Number(e.getAttribute("data-explain")), title: e.getAttribute("data-tip-open") ?? "", held: e.getAttribute("data-pinned") === "true", mark: e.querySelector("[data-held-mark]") !== null, edge: getComputedStyle(e).outlineStyle, page: e.getAttribute("data-explain-page"), box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+    }),
+  );
+}
+
+const wikiOpen = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const w = document.querySelector("[data-region=wiki]");
+    return w === null ? null : (w.querySelector("[data-wiki-page]")?.getAttribute("data-wiki-page") ?? "");
+  });
+
+/** The pages the build's wiki file holds (none where it has no file). */
+async function wikiPages(page: Page): Promise<ReadonlySet<string>> {
+  const ids = await page.evaluate(async () => {
+    try {
+      const r = await fetch("wiki/ask.json");
+      if (!r.ok) return [];
+      const f = (await r.json()) as { pages?: { id: string }[] };
+      return (f.pages ?? []).map((p) => p.id);
+    } catch {
+      return [];
+    }
+  });
+  return new Set(ids);
+}
+
+/** Closes what the walk opened: the wiki and the chain, and rests the mouse where nothing is. */
+async function rest(page: Page, empty: Point | null): Promise<void> {
+  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0); n++) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(80);
+  }
+  if (empty !== null) await page.mouse.move(empty.x, empty.y);
+  await page.waitForTimeout(60);
+}
+
+const label = (s: Spot): string => `${s.kind} "${s.name}"`;
+const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+
+async function hover(page: Page, p: Point): Promise<void> {
+  await page.mouse.move(p.x - 3, p.y - 2);
+  await page.mouse.move(p.x, p.y, { steps: 3 });
+  await page.waitForTimeout(HOVER_WAIT);
+}
+
+/**
+ * Rules 1 and 6: resting the mouse on each word and thing shows its explanation; a click on one that does nothing else
+ * opens its page where the build holds one, and else does nothing at all.
+ */
+export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  const empty = await emptyPoint(page);
+  const pages = await wikiPages(page);
+  const limit = opts.limit ?? 6;
+  for (const s of [...(await spotsOf(page, "word", limit)), ...(await spotsOf(page, "thing", limit))]) {
+    await rest(page, empty);
+    const p = await pointOf(page, s);
+    if (p === null) continue;
+    await hover(page, p);
+    if ((await chain(page)).length === 0) faults.push({ rule: 1, at: label(s), what: "resting the mouse on it showed no explanation" });
+    if (!s.alone) continue;
+    const before = await revision(page);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(250);
+    const wiki = await wikiOpen(page);
+    if (s.page !== null && pages.has(s.page) && wiki === null) faults.push({ rule: 6, at: label(s), what: `a click opened no wiki page (its page ${s.page} is in the wiki file)` });
+    if ((s.page === null || !pages.has(s.page)) && wiki !== null) faults.push({ rule: 6, at: label(s), what: "a click on a thing with no page opened the wiki" });
+    if ((await revision(page)) !== before) faults.push({ rule: 6, at: label(s), what: "a click on a thing that does nothing else acted" });
+  }
+  await rest(page, empty);
+  return faults;
+}
+
+/**
+ * Rules 2 and 5: a right click on each word and thing holds its explanation, marked held (a pin, a firmer edge), and
+ * keeps the browser's menu shut there; it stays as the mouse rests elsewhere and comes into it; a click outside closes
+ * it and does nothing else. A right click where nothing is stays the browser's.
+ */
+export async function rightClickHolds(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  const empty = await emptyPoint(page);
+  const limit = opts.limit ?? 6;
+  await page.evaluate(() => {
+    const w = window as unknown as Win;
+    if (w.__lastMenu !== undefined) return;
+    w.__lastMenu = null;
+    window.addEventListener("contextmenu", (e) => void (w.__lastMenu = e.defaultPrevented));
+  });
+  const menuShut = () => page.evaluate(() => (window as unknown as Win).__lastMenu ?? null);
+  for (const s of [...(await spotsOf(page, "word", limit)), ...(await spotsOf(page, "thing", limit)), ...(await spotsOf(page, "pick", limit))]) {
+    await rest(page, empty);
+    const p = await pointOf(page, s);
+    if (p === null) continue;
+    await page.mouse.click(p.x, p.y, { button: "right" });
+    await page.waitForTimeout(150);
+    const c = await chain(page);
+    const root = c.find((x) => x.depth === 1);
+    if (root === undefined || !root.held) {
+      faults.push({ rule: 2, at: label(s), what: "a right click held no explanation" });
+      continue;
+    }
+    // A word in a card or a control takes no right click of its own: theirs holds, with the word in it to go in to (rule 6).
+    if (s.kind === "word" && !s.alone && root.title === s.name) faults.push({ rule: 6, at: label(s), what: "a right click on it, in a card or a control, held its own explanation, not the card's or the control's" });
+    if (!root.mark || root.edge === "none") faults.push({ rule: 2, at: label(s), what: "its held explanation is not marked held (a pin, a firmer edge)" });
+    if ((await menuShut()) !== true) faults.push({ rule: 2, at: label(s), what: "the browser's menu was not kept shut on it" });
+    if (empty !== null) {
+      await page.mouse.move(empty.x, empty.y, { steps: 4 });
+      await page.waitForTimeout(PAST_GRACE);
+      if ((await chain(page)).find((x) => x.depth === 1)?.held !== true) faults.push({ rule: 2, at: label(s), what: "its held explanation closed as the mouse rested elsewhere" });
+      await page.mouse.move(root.box.x + 6, root.box.y + 6, { steps: 4 });
+      await page.waitForTimeout(150);
+      if ((await chain(page)).find((x) => x.depth === 1)?.held !== true) faults.push({ rule: 2, at: label(s), what: "its held explanation closed as the mouse came into it" });
+      const before = await revision(page);
+      await page.mouse.click(empty.x, empty.y);
+      await page.waitForTimeout(150);
+      if ((await chain(page)).length > 0) faults.push({ rule: 5, at: label(s), what: "a click outside left the chain open" });
+      if ((await revision(page)) !== before || (await wikiOpen(page)) !== null) faults.push({ rule: 5, at: label(s), what: "a click outside did more than close the chain" });
+    }
+  }
+  if (empty !== null) {
+    await rest(page, empty);
+    await page.mouse.click(empty.x, empty.y, { button: "right" });
+    await page.waitForTimeout(80);
+    if ((await menuShut()) === true) faults.push({ rule: 2, at: "the page where nothing is", what: "a right click there did not open the browser's menu" });
+    await page.keyboard.press("Escape");
+  }
+  await rest(page, empty);
+  return faults;
+}
+
+/**
+ * Rules 1, 2, 3 and 5 by the keys: the hold key (Shift+F10) on a focused thing holds its explanation; the next Tab goes
+ * into it, to its first word where it has words; Escape closes it and gives the focus back to the thing.
+ */
+export async function keysHold(page: Page): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  const empty = await emptyPoint(page);
+  await rest(page, empty);
+  // A focusable thing with words: Tab until the focus stands on one (at most 40 presses).
+  let name: string | null = null;
+  for (let n = 0; n < 40 && name === null; n++) {
+    await page.keyboard.press("Tab");
+    name = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a !== null && a.hasAttribute("data-tip") && a.closest("[data-explain], [data-region=wiki]") === null ? a.getAttribute("data-tip") : null;
+    });
+  }
+  if (name === null) return faults;
+  // The explanation the focus shows names the key that holds it, in its foot.
+  const foot = await page.evaluate(() => {
+    const shown = document.querySelector('[data-explain="1"]');
+    return shown === null || shown.getAttribute("data-pinned") === "true" ? null : (shown.querySelector("[data-tip-hold-key]")?.textContent ?? "");
+  });
+  if (foot !== null && !foot.includes(GFX_HOLD_KEY)) faults.push({ rule: 1, at: `the focused "${name}"`, what: `its explanation's foot does not name the hold key, ${GFX_HOLD_KEY}` });
+  await page.keyboard.press(GFX_HOLD_KEY);
+  await page.waitForTimeout(120);
+  const root = (await chain(page)).find((x) => x.depth === 1);
+  if (root === undefined || !root.held) faults.push({ rule: 2, at: `the focused "${name}"`, what: "the hold key held no explanation" });
+  else {
+    // Going in by the keys (rule 3): the next Tab stands in the held explanation, on its first word where it has words.
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(120);
+    const at = await page.evaluate(() => {
+      const a = document.activeElement;
+      const root = document.querySelector('[data-explain="1"]');
+      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root?.querySelector("[data-in-word]") != null };
+    });
+    if (!at.inside) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key did not go into the held explanation" });
+    else if (at.words && !at.onWord) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key went into the held explanation but not to its first word" });
+    else if (at.onWord && !(await chain(page)).some((x) => x.depth === 2)) faults.push({ rule: 3, at: `the focused "${name}"`, what: "the word Tab went to opened no explanation of its own" });
+  }
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(80);
+  if ((await chain(page)).length > 0) faults.push({ rule: 5, at: `the focused "${name}"`, what: "Escape left the chain open" });
+  if ((await page.evaluate(() => document.activeElement?.getAttribute("data-tip") ?? null)) !== name) faults.push({ rule: 5, at: `the focused "${name}"`, what: "Escape did not give the focus back to the thing" });
+  await rest(page, empty);
+  return faults;
+}
+
+/**
+ * Rules 3 and 4: in each held explanation with words, resting the mouse on a word opens its own beside it (covering
+ * neither, inside the window), and so on to three and never a fourth; a click on a word opens its page (and the chain
+ * closes) where the build holds one, and does nothing where it does not; a click elsewhere in a held explanation opens
+ * the page of what it explains.
+ */
+export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  const empty = await emptyPoint(page);
+  const pages = await wikiPages(page);
+  const limit = opts.limit ?? 6;
+  const view = page.viewportSize() ?? { width: 1e6, height: 1e6 };
+  const wordIn = (depth: number) =>
+    page.evaluate((d) => {
+      const w = document.querySelector<HTMLElement>(`[data-explain="${d}"] [data-in-word]`);
+      if (w === null) return null;
+      const r = w.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, page: w.getAttribute("data-in-page"), name: w.textContent ?? "" };
+    }, depth);
+  for (const s of [...(await spotsOf(page, "thing", limit)), ...(await spotsOf(page, "word", limit)), ...(await spotsOf(page, "pick", limit))]) {
+    await rest(page, empty);
+    const p = await pointOf(page, s);
+    if (p === null) continue;
+    await page.mouse.click(p.x, p.y, { button: "right" });
+    await page.waitForTimeout(150);
+    if ((await wordIn(1)) === null) continue;
+    // In, a level at a time, to the deepest.
+    let deepest = 1;
+    for (let d = 1; d <= 3; d++) {
+      const w = await wordIn(d);
+      if (w === null) break;
+      await hover(page, w);
+      const c = await chain(page);
+      const next = c.find((x) => x.depth === d + 1);
+      if (d === 3) {
+        if (c.length > 3) faults.push({ rule: 3, at: label(s), what: "a word on the third level opened a fourth" });
+        break;
+      }
+      if (next === undefined) {
+        faults.push({ rule: 3, at: label(s), what: `resting on "${w.name}" at level ${d} opened no explanation beside it` });
+        break;
+      }
+      deepest = d + 1;
+      const prev = c.find((x) => x.depth === d)!;
+      // Beside: on a phone's form the next takes the place of the one before (and has a way back), on a desk neither covers the other.
+      const phone = await page.evaluate(() => document.querySelector("[data-form]")?.getAttribute("data-form") === "phone");
+      if (!phone && c.some((x) => x.depth === d) && meets(prev.box, next.box)) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} covers level ${d}` });
+      if (next.box.x < 0 || next.box.y < 0 || next.box.x + next.box.w > view.width + 1 || next.box.y + next.box.h > view.height + 1) faults.push({ rule: 3, at: label(s), what: `level ${d + 1} stands past the window's edge` });
+      await page.mouse.move(next.box.x + next.box.w / 2, next.box.y + 4, { steps: 4 });
+      await page.waitForTimeout(100);
+    }
+    // A click on the deepest level's word: its page, or nothing.
+    const w = await wordIn(deepest);
+    if (w !== null) {
+      const before = await revision(page);
+      await page.mouse.click(w.x, w.y);
+      await page.waitForTimeout(250);
+      const wiki = await wikiOpen(page);
+      if (w.page !== null && pages.has(w.page)) {
+        if (wiki === null) faults.push({ rule: 4, at: label(s), what: `a click on "${w.name}" opened no wiki page` });
+        else if ((await chain(page)).length > 0) faults.push({ rule: 4, at: label(s), what: "the chain stayed open over the wiki" });
+      } else if (wiki !== null) faults.push({ rule: 4, at: label(s), what: `a click on "${w.name}", which has no page, opened the wiki` });
+      if ((await revision(page)) !== before) faults.push({ rule: 4, at: label(s), what: "a click inside an explanation acted on the game" });
+    }
+    // A click elsewhere in a held explanation: the page of what it explains, where it has one.
+    await rest(page, empty);
+    const q = await pointOf(page, s);
+    if (q === null) continue;
+    await page.mouse.click(q.x, q.y, { button: "right" });
+    await page.waitForTimeout(150);
+    const root = (await chain(page)).find((x) => x.depth === 1);
+    const title = await page.evaluate(() => {
+      const t = document.querySelector<HTMLElement>('[data-explain="1"] .display');
+      if (t === null) return null;
+      const r = t.getBoundingClientRect();
+      return { x: r.left + Math.min(20, r.width / 2), y: r.top + r.height / 2 };
+    });
+    if (root === undefined || title === null) continue;
+    await page.mouse.click(title.x, title.y);
+    await page.waitForTimeout(250);
+    const wiki = await wikiOpen(page);
+    if (root.page !== null && wiki === null) faults.push({ rule: 4, at: label(s), what: "a click inside its held explanation opened no page" });
+    if (root.page === null && wiki !== null) faults.push({ rule: 4, at: label(s), what: "a click inside the held explanation of a thing with no page opened the wiki" });
+  }
+  await rest(page, empty);
+  return faults;
+}
+
+/**
+ * Rule 7: a right click on each card offered or chosen holds its explanation, one for the card, with its upgrades as
+ * faces (rules text at the phone's 12 px floor at least), or "No further upgrade."; where the game gives none, nothing.
+ * The same where the right click lands on a word in the card's text (the owner, LN528: no part of an offered card takes
+ * its right click for anything else).
+ */
+export async function rightClickShowsUpgrades(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  const empty = await emptyPoint(page);
+  const view = page.viewportSize() ?? { width: 1e6, height: 1e6 };
+  for (const s of await spotsOf(page, "pick", opts.limit ?? 6)) {
+    for (const on of ["card", "word"] as const) {
+      await rest(page, empty);
+      const p = on === "card" ? await pointOf(page, s) : await wordPointOf(page, s);
+      if (p === null) continue;
+      const at = on === "card" ? label(s) : `a word in ${label(s)}`;
+      faults.push(...(await upgradesShown(page, p, at, view, opts)));
+    }
+  }
+  await rest(page, empty);
+  return faults;
+}
+
+/** One right click at `p` on a card offered, and what its held explanation shows against rule 7. */
+async function upgradesShown(page: Page, p: Point, at: string, view: { readonly width: number; readonly height: number }, opts: ExplainOpts): Promise<ExplainFault[]> {
+  const faults: ExplainFault[] = [];
+  await page.mouse.click(p.x, p.y, { button: "right" });
+  await page.waitForTimeout(200);
+  const got = await page.evaluate(() => {
+    const all = document.querySelectorAll('[data-explain="1"]');
+    const e = all[0];
+    if (e === undefined) return null;
+    const r = e.getBoundingClientRect();
+    const faces = [...e.querySelectorAll("[data-upgrade]")];
+    const small = faces.flatMap((f) => [...f.querySelectorAll<HTMLElement>("[data-words=rules]")].map((t) => parseFloat(getComputedStyle(t).fontSize))).filter((px) => px < 12);
+    return { n: all.length, held: e.getAttribute("data-pinned") === "true", card: e.querySelector("[data-explain-card]") !== null, ups: e.querySelector("[data-upgrades]") !== null, faces: faces.length, none: e.querySelector("[data-upgrades-none]") !== null, small: small.length, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+  });
+  if (got === null || !got.held) return [{ rule: 7, at, what: "a right click held no explanation" }];
+  if (!got.card) faults.push({ rule: 7, at, what: "its held explanation is not the card's" });
+  if (opts.upgrades === false) {
+    if (got.ups) faults.push({ rule: 7, at, what: "it shows upgrades the game does not give" });
+  } else if (!got.ups || (got.faces === 0 && !got.none)) faults.push({ rule: 7, at, what: "its held explanation shows no upgrade and does not say it has none" });
+  if (got.small > 0) faults.push({ rule: 7, at, what: `${got.small} upgrade face(s) print rules text under 12 px` });
+  if (got.box.x < -1 || got.box.y < -1 || got.box.x + got.box.w > view.width + 1 || got.box.y + got.box.h > view.height + 1) faults.push({ rule: 7, at, what: "its explanation stands past the window's edge" });
+  return faults;
+}
+
+/** How many of each kind the walks find in sight on the page as it stands (up to `limit`): what a check says it walked. */
+export async function explainSpots(page: Page, opts: ExplainOpts = {}): Promise<Readonly<Record<Kind, number>>> {
+  const limit = opts.limit ?? 6;
+  return { word: (await spotsOf(page, "word", limit)).length, thing: (await spotsOf(page, "thing", limit)).length, pick: (await spotsOf(page, "pick", limit)).length };
+}
+
+/** The four walks, in order: every fault on the page as it stands. */
+export async function explainFaults(page: Page, opts: ExplainOpts = {}): Promise<ExplainFault[]> {
+  return [...(await hoverShows(page, opts)), ...(await rightClickHolds(page, opts)), ...(await nestedToWiki(page, opts)), ...(await rightClickShowsUpgrades(page, opts))];
+}
+
+/** Faults as lines a check prints. */
+export const faultLines = (faults: readonly ExplainFault[]): string[] => faults.map((f) => `rule ${f.rule}: ${f.at}: ${f.what}`);

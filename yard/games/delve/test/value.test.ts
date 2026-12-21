@@ -6,7 +6,7 @@
 // changed (a planted copy of value.ts).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -232,7 +232,26 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
  * Rubble) in the discard pile, and the foes worn to where the fight has fewer than six Works left, which is where the
  * leaf as built began to value a hit below no hit (the Mender at 150, each of the King's folk at 60).
  */
-function theReadsTrace(game: Game = pack): GameState {
+/**
+ * The game as the read was taken on it, at the trace's fight: A4 (2026-12-18) raised the Old Country's Mender's Hammer
+ * (19 to 22) and the King's Miner's Strike and Two Blows (14 to 17, 8 to 10) by about a fifth, and the trace is a
+ * position the read recorded, so it is played at the hits it had.
+ */
+function asRead(game: Game): Game {
+  const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
+  const enemies = { ...game.content.enemies } as Record<string, EnemyDef>;
+  for (const [id, byMove] of Object.entries(amounts)) {
+    const e = enemies[id]!;
+    const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
+    enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
+  }
+  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+}
+
+/** The pack at the trace, as the read had it. */
+const READ = asRead(pack);
+
+function theReadsTrace(game: Game = READ): GameState {
   const tiers: Partial<Record<KindKey, number>> = { wall: 4, drive: 3 };
   const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
@@ -332,14 +351,14 @@ function hitsTheValuePaysLessFor(value: (es: EncSim, c: CourseState) => number):
 
 describe("the leaf's mend: a row that hits harder is never worth less (round 3; the balance read's finding 9)", () => {
   it("on the read's trace, behind a wall that holds, the searching player lays a row that hits", () => {
-    const s = worn(theReadsTrace(), pack);
-    const row = chosen(pack, s);
+    const s = worn(theReadsTrace(), READ);
+    const row = chosen(READ, s);
     expect(row).not.toBe("");
-    expect(foesAfter(pack, s, row)).toBeLessThan(foesAfter(pack, s, ""));
+    expect(foesAfter(READ, s, row)).toBeLessThan(foesAfter(READ, s, ""));
   }, 60_000);
 
   it("on the read's trace the leaf's value of a row never falls when one hit is added to it", () => {
-    expect(rowsThatFallWithAHit(pack)).toEqual([]);
+    expect(rowsThatFallWithAHit(READ)).toEqual([]);
   }, 60_000);
 
   it("across the pack's twenty fights, a hit never lowers the course's value by more than the leaf gains for it", () => {
@@ -348,8 +367,9 @@ describe("the leaf's mend: a row that hits harder is never worth less (round 3; 
 
   it("break: the leaf with no cap on what stands, caught by the trace's row and by a row with a hit added", () => {
     const planted = leafed(NO_CAP, pack);
-    expect(laid(planted, worn(theReadsTrace(planted), planted))).toEqual([]);
-    expect(rowsThatFallWithAHit(planted).length).toBeGreaterThan(0);
+    const plantedRead = leafed(NO_CAP, READ);
+    expect(laid(plantedRead, worn(theReadsTrace(plantedRead), plantedRead))).toEqual([]);
+    expect(rowsThatFallWithAHit(plantedRead).length).toBeGreaterThan(0);
     expect(hitsTheValuePaysLessFor((es, c) => courseValue(es, c, 1, NO_CAP)).length).toBeGreaterThan(0);
   }, 60_000);
 });
@@ -589,71 +609,71 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
 
 // ---- the smith's road: Temper beside the course (round 5's term; round 6's road term) ---------------------------------
 
-/** An edge at bluesilver: above the starter's stone, so a worked edge (standing.ts `isWorked`). */
-const worked = (k: KindKey): Entry => [k, 2];
+/** An edge at bluesilver: above the starter's stone, so one Temper counts under the fixture's bar "raised" (standing.ts `counted`). */
+const raised = (k: KindKey): Entry => [k, 2];
 
 /** The leaf blind to Temper beside the course: no term for it and no road term for the smith. */
 const BLIND_TO_TEMPER: Leaf = { ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } };
 
-/** 16.0 item 8's third: the Great Tor, Temper in hand, no worked edge in the deck. */
-const noWorked = (game: Game = fixture): GameState =>
+/** 16.0 item 8's third: the Great Tor, Temper in hand, no edge it counts in the deck. */
+const noneCounted = (game: Game = fixture): GameState =>
   atTheTor(["temper", "pick", "chisel", "wall", "brace", "brace", "mattock", "pick", "swing"], [], ["temper", "pick", "chisel", "brace", "swing", "mattock"], null, game);
 
-/** Its pair: the Great Tor, Temper, a stone Pick and two Braces in hand, and three worked edges in the draw pile. */
-const workedInDeck = (game: Game = fixture): GameState =>
-  atTheTor(["temper", "pick", "chisel", "brace", "brace", "swing", "wall", worked("pick"), worked("chisel"), worked("mattock")], [], ["temper", "pick", "brace", "brace"], null, game);
+/** Its pair: the Great Tor, Temper, a stone Pick and two Braces in hand, and three edges it counts in the draw pile. */
+const countedInDeck = (game: Game = fixture): GameState =>
+  atTheTor(["temper", "pick", "chisel", "brace", "brace", "swing", "wall", raised("pick"), raised("chisel"), raised("mattock")], [], ["temper", "pick", "brace", "brace"], null, game);
 
 /**
  * Temper on the last free block (A3 r1, bold B1): the Great Tor, three walls standing on its first three blocks and one
- * block free, Temper and Struck Lode in hand, three worked edges in the draw pile. Temper there would have no block to
+ * block free, Temper and Struck Lode in hand, three edges it counts in the draw pile. Temper there would have no block to
  * its right, so it lifts nothing, and Struck Lode goes there.
  */
 const temperOrLode = (game: Game = fixture): GameState =>
-  atTheTor(["temper", "lode", "wall", "wall", "wall", worked("pick"), worked("chisel"), worked("mattock"), "pick", "brace", "brace"], THREE_WALLS, ["temper", "lode"], null, game);
+  atTheTor(["temper", "lode", "wall", "wall", "wall", raised("pick"), raised("chisel"), raised("mattock"), "pick", "brace", "brace"], THREE_WALLS, ["temper", "lode"], null, game);
 
 /**
  * What Temper's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V11), on its block (A3 r1, bold
- * B1): the Great Tor with nothing standing, Temper and Struck Lode in hand, three worked edges in the draw pile. Temper
+ * B1): the Great Tor with nothing standing, Temper and Struck Lode in hand, three edges it counts in the draw pile. Temper
  * goes on the first block, where every block is to its right; the bonus alone sets Struck Lode there.
  */
 const temperFirst = (game: Game = fixture): GameState =>
-  atTheTor(["temper", "lode", "wall", worked("pick"), worked("chisel"), worked("mattock"), "pick", "brace", "brace"], [], ["temper", "lode"], null, game);
+  atTheTor(["temper", "lode", "wall", raised("pick"), raised("chisel"), raised("mattock"), "pick", "brace", "brace"], [], ["temper", "lode"], null, game);
 
-describe("the smith's road at the leaf: a Temper standing is worth the worked edges the deck will lay (rounds 5 and 6)", () => {
-  it("16.0 item 8: with Temper beside the course, two worked edges and a wall in hand on two free blocks, the player lays the two edges", () => {
-    const s = atTheTor(["temper", worked("pick"), worked("chisel"), "wall", "wall", "wall", "brace", "brace", "mattock", "pick"], [{ k: "temper", beside: true }, { k: "wall", health: 10 }, { k: "wall", health: 10 }], ["pick", "chisel", "wall"]);
+describe("the smith's road at the leaf: a Temper standing is worth the edges it counts the deck will lay (rounds 5 and 6)", () => {
+  it("16.0 item 8: with Temper beside the course, two edges it counts and a wall in hand on two free blocks, the player lays the two edges", () => {
+    const s = atTheTor(["temper", raised("pick"), raised("chisel"), "wall", "wall", "wall", "brace", "brace", "mattock", "pick"], [{ k: "temper", beside: true }, { k: "wall", health: 10 }, { k: "wall", health: 10 }], ["pick", "chisel", "wall"]);
     expect(laid(fixture, s).sort()).toEqual(["chisel", "pick"]);
   }, 60_000);
 
-  it("16.0 item 8: with Temper in hand and no worked edge in the deck, the player does not set it", () => {
-    expect(laid(fixture, noWorked())).not.toContain("temper");
+  it("16.0 item 8: with Temper in hand and no edge it counts in the deck, the player does not set it", () => {
+    expect(laid(fixture, noneCounted())).not.toContain("temper");
   }, 60_000);
 
-  it("with Temper in hand and worked edges in the deck, none in hand, the player sets it for the Works to come", () => {
-    expect(laid(fixture, workedInDeck())[0]).toBe("temper");
+  it("with Temper in hand and edges it counts in the deck, none in hand, the player sets it for the Works to come", () => {
+    expect(laid(fixture, countedInDeck())[0]).toBe("temper");
   }, 60_000);
 
-  it("break: the leaf blind to Temper beside the course, caught by Temper left in hand with worked edges in the deck", () => {
+  it("break: the leaf blind to Temper beside the course, caught by Temper left in hand with edges it counts in the deck", () => {
     const blind = leafed(BLIND_TO_TEMPER, fixture);
-    expect(laid(blind, workedInDeck(blind))).not.toContain("temper");
+    expect(laid(blind, countedInDeck(blind))).not.toContain("temper");
   }, 60_000);
 
-  it("break: Temper paid for whatever the deck holds, caught by Temper set with no worked edge in the deck", async () => {
+  it("break: Temper paid for whatever the deck holds, caught by Temper set with no edge it counts in the deck", async () => {
     const planted = await plantedLeaf(
       fixture,
-      ["const draws = drawShare(es, c, t, worked);", "const draws = 1;"],
-      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked) && temperRoom(thing, c) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c) > 0)'],
+      ["const draws = drawShare(es, c, t, temperCounts);", "const draws = 1;"],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c) > 0)'],
     );
-    expect(laid(planted, noWorked(planted))).toContain("temper");
+    expect(laid(planted, noneCounted(planted))).toContain("temper");
   }, 60_000);
 
-  it("B1: with three worked edges in the deck and only the last block free, Temper would lift nothing there, and the player sets Struck Lode", () => {
+  it("B1: with three edges it counts in the deck and only the last block free, Temper would lift nothing there, and the player sets Struck Lode", () => {
     expect(laid(fixture, temperOrLode())).toEqual(["lode"]);
   }, 60_000);
 
   // The A3 r1 fixer (2026-12-12): at `temperPer` 2 the search set Struck Lode on the second block beside it; at 1 it keeps
   // that block for the edges Temper lifts and Struck Lode in hand. What the term holds is Temper on the first block.
-  it("with three worked edges in the deck and the course open, the player sets Temper on the first block", () => {
+  it("with three edges it counts in the deck and the course open, the player sets Temper on the first block", () => {
     expect(chosen(fixture, temperFirst()).split(",")[0]).toBe(`${inHand(temperFirst(), "temper")[0]}@0`);
   }, 60_000);
 
@@ -688,8 +708,8 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
 ];
 /** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
 const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
-  "if (!c.litAlways && c.built.some((x) => data(x.card).ops.some((o) => o.op === \"light\")))",
-  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && data(x.card).ops.some((o) => o.op === \"light\")))",
+  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card))))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card))))",
 ];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
@@ -745,8 +765,11 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
 
+  // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
+  // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.
   it("break: the leaf blind to the wave, caught by the last eel left standing behind the wall", () => {
-    const blind = leafed({ ...LEAF, waveTerm: 0 }, pack);
+    const { roomWaves: _waves, ...tuning } = pack.content.tuning;
+    const blind = leafed({ ...LEAF, waveTerm: 0 }, { ...pack, content: { ...pack.content, tuning } });
     expect(chosen(blind, lastEel(blind))).toBe("");
   }, 60_000);
 });

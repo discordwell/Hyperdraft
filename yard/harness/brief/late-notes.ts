@@ -161,6 +161,23 @@ export function nextId(dir: string, ledger: string | null = ledgerBeside(dir), b
   return `LN${nextIn(block, ids.map(lnOf))}`;
 }
 
+/**
+ * The clashes that stand (ledger/clashes-kept.json): an id two games held before the machines that wrote them numbered
+ * in blocks of their own. Exactly those two games under that id pass; a third game, or another id, does not.
+ */
+export function keptClashes(file: string): ReadonlyMap<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
+  if (!existsSync(file)) return out;
+  const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error(`${file} is not an object of note ids and the games that hold each`);
+  for (const [id, games] of Object.entries(raw)) {
+    if (id === "_") continue;
+    if (!Array.isArray(games) || games.length < 2 || games.some((g) => typeof g !== "string")) throw new Error(`${file}: ${id} does not name the games that hold it`);
+    out.set(id, games as string[]);
+  }
+  return out;
+}
+
 /** A ledger row as the clash check reads it. */
 export type LedgerId = { readonly id: string; readonly scope: string; readonly rule: string; readonly quote: string };
 
@@ -169,11 +186,12 @@ export type LedgerId = { readonly id: string; readonly scope: string; readonly r
  * (its scope) that another game's late note also numbers. Each a sentence. Below it, the ids were numbered within each
  * game, and their clashes keep their meaning.
  */
-export function noteIdClashes(runs: string, rows: readonly LedgerId[]): string[] {
+export function noteIdClashes(runs: string, rows: readonly LedgerId[], kept: ReadonlyMap<string, readonly string[]> = new Map()): string[] {
   const byId = new Map<string, string[]>();
   for (const [game, notes] of everyGamesNotes(runs)) for (const n of notes) if (lnOf(n.id) > PER_GAME_UNTIL) byId.set(n.id, [...(byId.get(n.id) ?? []), game]);
   const out: string[] = [];
-  for (const [id, games] of byId) if (new Set(games).size > 1) out.push(`${id} is a late note of ${[...new Set(games)].sort().join(" and ")}: one counter numbers every game's notes, so two notes never share an id`);
+  const isKept = (id: string, games: readonly string[]) => [...new Set(games)].sort().join("|") === [...(kept.get(id) ?? [])].sort().join("|");
+  for (const [id, games] of byId) if (new Set(games).size > 1 && !isKept(id, games)) out.push(`${id} is a late note of ${[...new Set(games)].sort().join(" and ")}: one counter numbers every game's notes, so two notes never share an id`);
   for (const r of rows) {
     const base = r.id.replace(/-.*$/, "");
     if (lnOf(base) <= PER_GAME_UNTIL || !r.scope.startsWith("game:")) continue;

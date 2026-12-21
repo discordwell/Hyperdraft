@@ -10,6 +10,10 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
+// The shell's home-screen files, taken whole: node:zlib only, nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+import type { HomeFile } from "../shell/node/icons.ts";
+import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
+import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
@@ -62,9 +66,37 @@ function runlogInDev(): Plugin {
   };
 }
 
+/**
+ * What a phone's home screen takes of the game (the YARD kit, DESIGN 1.1): its web manifest and its icons, drawn at
+ * build time from the skin's colours and the title's initial (the shell's node/icons.ts), written beside the page and
+ * named in its head. No picture is kept in the tree. The dev server serves the same files.
+ */
+function homeScreen(): Plugin {
+  const c = skin.color;
+  const title = skin.title.name;
+  const files: readonly HomeFile[] = homeScreenFiles(title, { ground: c.ground, paper: c.paper, onPaper: c.onPaper, hot: c.hot.fill });
+  const tags = homeScreenTags(title, c.ground);
+  return {
+    name: "yard-home-screen",
+    transformIndexHtml: { order: "post", handler: () => tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) },
+    generateBundle() {
+      for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = (req.url ?? "").split("?")[0]!.split("/").pop() ?? "";
+        const f = files.find((x) => x.name === name);
+        if (f === undefined) return next();
+        res.setHeader("content-type", name.endsWith(".png") ? "image/png" : "application/manifest+json");
+        res.end(typeof f.bytes === "string" ? f.bytes : Buffer.from(f.bytes));
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), wikiBesideThePage(), runlogInDev()],
+  plugins: [react(), wikiBesideThePage(), runlogInDev(), homeScreen()],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },

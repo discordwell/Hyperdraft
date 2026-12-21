@@ -17,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import type { DelveObs, GlyphName, RunCounts, Shape } from "./shape.tsx";
 import { VALUE, actWord } from "./shape.tsx";
-import { playedGame } from "./table.tsx";
+import { LIGHTS_TITLE, courseOf, lightsChip, playedGame } from "./table.tsx";
 
 /**
  * The deepest row of the act's map the run has stood on, from 1: the stop it stands on and every stop taken before it
@@ -38,7 +38,19 @@ export function keepersHeld(o: DelveObs): readonly (typeof KIT_FLAGS)[number][] 
 /** The run's counts as the observation holds them (shape.tsx `RunCounts`). */
 export function runCounts(o: DelveObs): RunCounts {
   const run = o.inner.run;
-  return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null };
+  const lights = o.inner.screen.view === "encounter" ? (courseOf(o)?.lights ?? null) : null;
+  return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null, health: run.hp, maxHealth: run.maxHp, deck: run.deck.length, lights, keepsakes: run.relics.length };
+}
+
+/** The keepsakes' words while Wren carries none: where one comes from. */
+export const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, the Trader and some events.";
+
+/** The keepsakes carried, in words: which, by name. */
+export function keepsakesWords(o: DelveObs): TipWords {
+  const names = o.inner.run.relics.map((r) => r.name);
+  // A4 r4 fixer (2026-12-20; L102): a plain fight gives no keepsake; a hard fight, a boss, the Trader and events do.
+  if (names.length === 0) return { title: "Keepsakes", line: EMPTY_KEEPSAKES };
+  return { title: `Keepsakes: ${names.length}`, line: `You carry ${andList(names)}.` };
 }
 
 /**
@@ -53,10 +65,13 @@ export function keepersShown(o: DelveObs): boolean {
 const lowerThe = (name: string): string => name.replace(/^The /, "the ");
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** The keepers' things the kit holds, in words: how many of how many, and which. */
+/**
+ * The keepers' things the kit holds, in words: which. A4 r3 (2026-12-19; LN470, LN481): no count of how many there are
+ * ("of 4" read as a list to finish, where a run meets one or two).
+ */
 export function keepersWords(o: DelveObs): TipWords {
   const held = keepersHeld(o);
-  const title = `Keepers beaten, ${held.length} of ${KIT_FLAGS.length}`;
+  const title = held.length === 0 ? "Keepers beaten" : `Keepers beaten: ${held.length}`;
   if (held.length === 0) return { title, line: "Beat one of the King's keepers and you take its thing. Each thing you carry takes away some of his help in his fight." };
   return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
 }
@@ -83,16 +98,21 @@ export function depthWords(o: DelveObs): TipWords {
 type Line = { readonly id: string; readonly glyph: GlyphName; readonly n: readonly { readonly n: number; readonly field: string; readonly of?: number }[]; readonly words: TipWords };
 
 /**
- * The drawer's lines, in order: the depth (the act and the deepest row), then each count the observation holds that is
- * not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
+ * The drawer's lines, in order: the depth (the act and the deepest row), Wren's health, the deck, the lights lit (in a
+ * fight), the keepsakes, then each count the observation holds that is not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
  * act that has them), the ore dug. A null count is not drawn.
  */
 export function statLines(o: DelveObs): readonly Line[] {
   const c = runCounts(o);
   const lines: Line[] = [{ id: "depth", glyph: "depth", n: [{ n: c.act, field: VALUE.count("act") }, { n: c.row, field: VALUE.count("row") }], words: depthWords(o) }];
+  // A4 carry (2026-12-19; ADDENDUM 10 item 6c): Wren's health, the deck, the lights lit in a fight, the keepsakes.
+  lines.push({ id: "health", glyph: "health", n: [{ n: c.health, field: VALUE.count("health"), of: c.maxHealth }], words: { title: "Health", line: `You have ${c.health} of ${c.maxHealth} health.` } });
+  lines.push({ id: "deck", glyph: "deck", n: [{ n: c.deck, field: VALUE.count("deck") }], words: { title: "Deck", line: `Your deck holds ${c.deck === 1 ? "1 card" : `${c.deck} cards`}.` } });
+  if (c.lights !== null) lines.push({ id: "lights", glyph: "lamp", n: [{ n: c.lights, field: VALUE.count("lights") }], words: { title: LIGHTS_TITLE, line: lightsChip(c.lights).tip } });
+  lines.push({ id: "keepsakes", glyph: "relic", n: [{ n: c.keepsakes, field: VALUE.count("keepsakes") }], words: keepsakesWords(o) });
   if (c.fights !== null) lines.push({ id: "fights", glyph: "fight", n: [{ n: c.fights, field: VALUE.count("fights") }], words: { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." } });
   if (c.harder !== null) lines.push({ id: "harder", glyph: "elite", n: [{ n: c.harder, field: VALUE.count("harder") }], words: { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." } });
-  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers"), of: KIT_FLAGS.length }], words: keepersWords(o) });
+  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers") }], words: keepersWords(o) });
   if (c.dug !== null) lines.push({ id: "dug", glyph: "ore", n: [{ n: c.dug, field: VALUE.count("dug") }], words: { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." } });
   return lines;
 }

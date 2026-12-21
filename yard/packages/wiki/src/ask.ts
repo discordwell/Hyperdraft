@@ -8,30 +8,16 @@
 // file: the terms its words say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { healthWord, modulesOf, relicText, rulesOf, wordsOf } from "@yard/core";
+import { modulesOf, relicText, rulesOf } from "@yard/core";
+import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
-import { findHits, formMatchers } from "./match.ts";
-import type { GameTerm, GameTerms, Ref } from "./registry.ts";
-import { compileTerms, findTerms, pageOf } from "./registry.ts";
+import { findHits, nameMatchers } from "./match.ts";
+import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
+import { compileTerms, pageOf } from "./registry.ts";
 import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
 
-export type AskKind = "term" | "card" | "trophy" | "foe" | "rule";
-
-export type AskPage = {
-  readonly id: string;
-  readonly kind: AskKind;
-  readonly title: string;
-  /** A term's popout. */
-  readonly short?: string;
-  /** Every line of the page, joined by line breaks. */
-  readonly text: string;
-  readonly links: readonly string[];
-  /** A term's makers and readers, as page ids. */
-  readonly makes?: readonly string[];
-  readonly reads?: readonly string[];
-};
-
-export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
+// The file's shape is the registry's (registry.ts), which a game's page reads it with.
+export type { AskFile, AskKind, AskPage } from "./registry.ts";
 
 /** A rule as a page: its id, a title and its words. */
 export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
@@ -72,7 +58,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const c = game.content;
   const tc = wikiVoice(game);
   const foes = Object.values(c.enemies).filter((d) => !spoilerFoe(game, d));
-  const health = cap(healthWord(wordsOf(game)));
+  const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
@@ -86,13 +72,16 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const has = (id: string): boolean => titles.has(id);
   const terms = compileTerms(input.terms, title);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
-  const nameMatchers = (name: string) => formMatchers([name], name === title ? undefined : title);
   const named = [
-    ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: nameMatchers(d.name) })),
-    ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: nameMatchers(d.name) })),
-    ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name) })),
+    ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: nameMatchers(d.name, title) })),
+    ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: nameMatchers(d.name, title) })),
+    ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name, title) })),
   ];
-  const said = (text: string): string[] => [...findTerms(terms, text).map((h) => `t:${h.term.id}`), ...findHits(named, text).map((h) => h.term.id)];
+  // What a page's words say: its terms and the things it names, read in one pass (match.ts), so a term's word inside a
+  // thing's name is the name's (the YARD kit, 2026-12-19: names are not terms). The terms come first: a thing named as a
+  // term is that term.
+  const items = [...terms.terms.map((t) => ({ id: `t:${t.id}`, matchers: t.matchers })), ...named];
+  const said = (text: string): string[] => findHits(items, text).map((h) => h.term.id);
   const ids = (refs: readonly Ref[]): string[] => [...new Set(refs.map(pageOf))].filter(has);
   const listed = (refs: readonly string[]): string => refs.map((r) => titles.get(r)!).join(", ");
   const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);

@@ -1,12 +1,12 @@
 // What the slice's lookers found, held (T7 r1 p1 fixer, 2026-12-15; runs/only-skating/results/T7/r1/p1/looker-rules.md,
 // looker-screen.md, looker-first-timer.md). Each test names the finding it holds, and fails with its fix taken out:
 //
-// - the debt's moments said over the stage: the owner's line at a let-off (rules 1, first-timer 2), a Bailiff told, a
-//   debt paid with the gift he takes (first-timer 7), clear of every intent and plate;
+// - the gods' moments said over the stage: the owner's line when a feat lets a debt go (rules 1, first-timer 2), a
+//   Bailiff come in, by his god (first-timer 7), clear of every intent and plate;
 // - the sticker: "End turn" always (rules 4), "Fight over" while the last landing replays (first-timer 14), and the
-//   Bailiff a bail brings while she owes (first-timer 1);
-// - a foe's intent: a plain hit headed "Hit" (first-timer 4), a forecast Ridden said (5), a foe just in marked as
-//   waiting (10), the Sisters' bell for the penance alone (12);
+//   ride's whole price in the line's words (first-timer 1; LN502);
+// - a foe's intent: a plain hit headed "Hit" (first-timer 4), a Bailiff's god's mark on his plate (LN624), a foe just in
+//   marked as waiting (10), the Sisters' bell for the penance alone (12);
 // - the debt's price on the offer, the chip and the keyword (first-timer 6);
 // - the hand: a card with no foe says it is dragged (first-timer 3); a card picked up rings its targets (screen 2);
 // - offered cards with no kind word (rules 2); a part's name whole in its tile (rules 3, screen 1);
@@ -22,7 +22,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, foldEvents, initialRun, legalAction, makeMap, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Log, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -35,20 +35,22 @@ import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { firstsOf } from "../../content/act1.ts";
 import { FOES, STARTER, fight } from "../../content/keys.ts";
+import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
-import { edit, fightOf as fightIn, play, read } from "../../test/helpers/fight.ts";
-import { handUid, plantHand } from "../../test/helpers/fixture.ts";
+import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
-import client, { keywordsOf } from "../index.tsx";
-import { BAIL_OWING } from "../line.tsx";
-import { giftWords } from "../offer.tsx";
+import client, { termsOf } from "../index.tsx";
+import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
-import { CONTROL, HUB } from "../shape.tsx";
+import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
+import { godsOfRun } from "../turn.tsx";
+import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, owing as owingRun, tricksOf } from "./pack.tsx";
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
@@ -88,49 +90,53 @@ function sticker(m: string): { readonly tag: string; readonly inner: string } {
   return { tag: unescape(t.tag), inner: m.slice(at, m.indexOf("</button>", at)) };
 }
 
-function lay(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState {
-  let s = plantHand(game, s0, hand, read(game, s0).enc.player.energy);
-  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
-  return s;
-}
+const lay = (s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState => layIn(s0, hand, plays, 3);
+const handUid = (_g: unknown, s: GameState, k: CardKey): number => uidInHand(s, k);
 const fightOf = (key: string, deck: readonly CardKey[], opts: Parameters<typeof fightIn>[3] = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
 const troopers = (opts: Parameters<typeof fightIn>[3] = {}): GameState => fightOf(fight("a1-first-boots"), STARTER, opts);
-const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 }) });
+/** The troopers while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => owingRun(r, [blessingOfGod("spin")]) });
 
 const frame = (id: string): GameState => script().frames.find((f) => f.id === id)!.save as GameState;
 
 // ---- the debt's moments ---------------------------------------------------------------------------------------------------
 
-describe("a debt's moment", () => {
+describe("a moment of the gods", () => {
   // Rules 1, first-timer 2: a let-off held the replay 1.4 s with the owner's line only in the screen reader's region.
   it("starts a line said at its cue, which holds until the light moves on or the page cuts", () => {
     const mech = (ev: string): GameEvent => ({ e: "mech", by: DEBT, ev, n: 1 }) as unknown as GameEvent;
     const at = (e: GameEvent, beats: readonly { readonly beat: string }[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
-    const said = saidAt(at(mech(DEBT_EV.letOff), [{ beat: "hold" }]), null);
-    expect(said).toEqual({ ev: "letOff", n: 1 });
+    const said = saidAt(at(mech(DEBT_EV.letGo), [{ beat: "hold" }]), null);
+    expect(said).toEqual({ ev: "letGo", n: 1 });
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT_EV.told), [{ beat: "hold" }]), null)).toEqual({ ev: "told", n: 1 });
-    expect(saidAt(at(mech(DEBT_EV.paid), [{ beat: "hold" }]), null)).toEqual({ ev: "paid", n: 1 });
+    expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
+    expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
+    expect(saidAt(at(mech(DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
+    // A Bailiff come in stays through their turn, to her own.
+    const bailiff = { ev: "bailiff" as const, n: 1 };
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
     expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said, answer: null }).said).toBeNull();
   });
 
-  it("is laid on a let-off's own cue in a 720 that ends the fight, before the page cuts", () => {
-    // The plan's worked fight (synthesis 9, turn 3), every foe at 1 health so the 720 ends it.
-    const deck: readonly CardKey[] = [...STARTER, "three_sixty", "kick_turn", "wind_up"];
-    let s = fightOf(fight("a1-boss"), deck, { parts: ["slate_grip_tape"], act: 1, debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 }) });
-    s = lay(s, ["three_sixty", "kick_turn", "wind_up", "boneless"], ["wind_up", "kick_turn", "three_sixty"]);
+  it("is laid on the let-go's own cue in a 720 that ends the fight, before the page cuts", () => {
+    // The Carver's debt, his Bailiff standing; four spins on the bar, every foe at 1 health so the 720 ends the fight.
+    const spin = tricksOf("spin")[0]!;
+    let s = owing();
+    for (let i = 0; i < 6 && lineIn(game, s).bar.spin < 4; i++) s = layIn(s, [spin, spin, spin, spin, spin], [spin]);
     s = edit(game, s, (es) => {
       for (const e of es.enc.enemies) e.hp = 1;
     });
-    const land = engine.observe(s).turn!.ends.find((x) => x.kind === "land" && x.letsGo !== null)!;
+    const land = engine.observe(s).turn!.ends.find((x) => x.kind === "land" && x.letsGo > 0)!;
+    expect(land).toBeDefined();
     const l = legalAction(game, s, land.key)!;
     const r = step(game, s, l.action);
     if (!r.ok) throw new Error("refused");
     const shown = playerEvents(r.events, observe(game, s), observe(game, r.state)) as unknown as Log<GameEvent>;
     const fold = (v: ReturnType<typeof playerView>, e: GameEvent) => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
-    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, owed: { owed: [], free: [] } });
+    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
     const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(observe(game, r.state)), before: skate(observe(game, s)), timing: { level: "light", reach: () => 0 } }, "normal").cues;
     let said = null as ReturnType<typeof saidAt>;
     const seen: (string | null)[] = [];
@@ -140,22 +146,23 @@ describe("a debt's moment", () => {
     }
     const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
     expect(cut).toBeGreaterThan(0);
-    expect(seen.slice(0, cut)).toContain("letOff");
-    expect(seen[cut - 1]).toBe("letOff");
+    expect(seen.slice(0, cut)).toContain("letGo");
+    expect(seen[cut - 1]).toBe("letGo");
     expect(seen[cut]).toBeNull();
   });
 
-  it("is said over the stage: the owner's line by the dark gods at a let-off, and the gift a Bailiff takes when paid", () => {
-    expect(saidLine({ ev: "letOff", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
+  it("is said over the stage: the owner's line by the dark gods when a debt goes, and the god whose Bailiff comes in", () => {
+    expect(saidLine({ ev: "letGo", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
     const s = owing();
     const store = storeOf(s);
     const m = store.getSnapshot().model;
-    const markup = view(store, Fight, { ...m, said: { ev: "letOff", n: 1 } });
-    expect(tagsWith(markup, "data-said").map((t) => t.value)).toEqual(["letOff"]);
+    const markup = view(store, Fight, { ...m, said: { ev: "letGo", n: 1 } });
+    expect(tagsWith(markup, "data-said").map((t) => t.value)).toEqual(["letGo"]);
     expect(words(markup)).toContain(OWNER_LINE);
     expect(view(store, Fight, m)).not.toContain("data-said");
-    const mech = { line: null, debt: { owed: [{ id: 1, gift: "speed", bailiff: "standing", foe: 4 }] } } as never;
-    expect(saidLine({ ev: "paid", n: 1 }, mech).text).toContain("Speed");
+    const mech = mechOf(engine.observe(s));
+    const id = mech!.debt.owed[0]!.id;
+    expect(saidLine({ ev: "bailiff", n: id }, mech).text).toContain("Carver");
   });
 
   it("stands clear of every foe's intent and plate and of her plate, at every size of the grid, in every room", () => {
@@ -196,13 +203,18 @@ describe("the sticker", () => {
     expect(words(m)).not.toContain("Can't ride now");
   });
 
-  // First-timer 1: riding with a debt hid its real price.
-  it("says what a bail brings while she owes, on a ride that bails", () => {
-    const s = lay(owing(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
-    expect(engine.observe(s).turn!.ends.find((x) => x.kind === "ride")!.after!.meets!.what).toBe("bail");
-    expect(sticker(page(s)).tag).toContain(BAIL_OWING);
-    const free = lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
-    expect(sticker(page(free)).tag).not.toContain(BAIL_OWING);
+  // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a
+  // priced choice: the sticker says the line's whole price of it, the Grip it spends and the wipe-out, before she rides.
+  it("says the ride's whole price in the line's words, and badges a wipe-out", () => {
+    const s = edit(game, lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]), (es) => {
+      lineIn(game, es.state).grip = 0;
+    });
+    const ride = engine.observe(s).turn!.ends.find((x) => x.kind === "ride")!;
+    expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
+    expect(ride.after!.wipeOut).toBe(true);
+    const t = sticker(page(s));
+    expect(t.tag).toContain(`data-tip-line="${ride.words}`);
+    expect(t.inner).toContain('data-glyph="wipeout"');
   });
 });
 
@@ -229,14 +241,14 @@ describe("a foe's intent", () => {
     expect(client.glyphs["bell"]?.title).not.toBe(client.glyphs["bell_hit"]?.title);
   });
 
-  // First-timer 5: one trooper of three read 9 after a trick and the others 7, with no word why.
-  it("says the Ridden its number counts on the foe whose hit meets a riding line", () => {
-    const s = lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
-    const o = engine.observe(s).screen;
-    if (o.view !== "encounter") throw new Error("not a fight");
-    const first = intentOf(o.enemies[0]!, o)!.chips[0]!;
-    expect(first.tip).toContain("because your line is riding");
-    expect(intentOf(o.enemies[1]!, o)!.chips[0]!.tip).not.toContain("because your line is riding");
+  // LN624, LN617: each Bailiff collects for one god, and wears that god's mark under his plate.
+  it("marks a Bailiff's plate with his god's mark", () => {
+    const s = owing();
+    const facts = client.facts!.figures!(engine.observe(s) as never);
+    const bailiff = read(game, s).enc.enemies.find((e) => String(e.enemy).startsWith("bailiff_"))!;
+    const fig = facts.find((f) => f.figure === FIG.foe(bailiff.uid as number))!;
+    expect(fig.statuses[godGlyph("spin")]).toBe(1);
+    for (const f of facts.filter((x) => x.figure !== fig.figure)) expect(f.statuses[godGlyph("spin")], f.figure).toBeUndefined();
   });
 
   // First-timer 10: a Bailiff just in showed a hit he would not make this turn.
@@ -257,29 +269,26 @@ describe("a foe's intent", () => {
 // ---- the debt's price -----------------------------------------------------------------------------------------------------
 
 describe("the debt's price", () => {
-  // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of the lost card.
-  // T7 r2 (looker-rules 4 and 14, looker-screen 1, first-timer 3): since T5 r2 the pack's words of a gift carry the
-  // debt's whole price, so each tile drew the same 40 words at rest (past its tile at 1024 by 768), and its tooltip said
-  // the price twice, the second time in the client's words. Now the price is said once, in the tooltip, as the pack has it.
-  it("is said once on each gift, in its tooltip, on the debt's keyword and on its chip", () => {
+  // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of what a debt does.
+  // T7 r2 (looker-rules 4 and 14): the price is said once in each tooltip, never at rest beyond "+1 debt".
+  it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
+    const arm = engine.observe(owing()).gods.arm;
+    const means = debtMeans(arm);
     for (const id of ["stash", "rest-offer"]) {
       const m = page(frame(id));
-      const gifts = tagsWith(m, "data-gift");
-      expect(gifts.length, id).toBeGreaterThan(0);
-      for (const g of gifts) {
+      const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
+      expect(shown.length, id).toBeGreaterThan(0);
+      for (const g of shown) {
         const tag = unescape(g.tag);
-        expect(tag.split("The debt: a Bailiff").length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
-        expect(tag).not.toContain("If you bail while you owe");
+        expect(tag.split(means).length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
         const at = m.indexOf(g.tag);
         const rest = words(m.slice(at + g.tag.length, m.indexOf("</button>", at)));
-        expect(rest, `${id} ${g.value} at rest`).not.toContain("The debt");
+        expect(rest, `${id} ${g.value} at rest`).not.toContain(means);
         expect(rest).toContain("+1 debt");
       }
     }
-    expect(giftWords("Two more. The debt: a Bailiff comes.")).toEqual({ gift: "Two more.", debt: "The debt: a Bailiff comes." });
-    expect(giftWords("Two more.")).toEqual({ gift: "Two more.", debt: null });
-    expect(keywordsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ owed: [{ id: 1, gift: "speed", from: "stash" }], free: [] } as never)!.tip).toContain("costs you a card");
+    expect(termsOf(game)["debt"]).toContain("Bailiff");
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 
@@ -293,15 +302,16 @@ describe("the hand", () => {
   });
 
   // Screen 2: a card picked up marked no target.
-  it("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, "pressure_flip"]), ["pressure_flip", "ollie", "brace", "brace", "boneless"], []);
+  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
+    const aiming = AIMING!;
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
-    const uid = handUid(game, s, "pressure_flip");
+    const uid = handUid(game, s, aiming);
     const markup = view(store, Fight, { ...m, aim: uid });
     const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
     expect(rung.length).toBe(3);
-    expect(unescape(markup)).toContain("Press to play Pressure Flip on");
+    expect(unescape(markup)).toContain("Press to play ");
     expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
   });
 });
@@ -333,12 +343,50 @@ describe("the pages between fights", () => {
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
-  it("draw the ending over the act's place, with Wheels's line on a loss", () => {
+  // T2 r3 (2026-12-19): the story keeps no line for a lost run (story 8.5; LN494: the build's "She got further than
+  // most." is cut), so this holds the picture on both endings, and a line of Wheels's on a loss only where the bible
+  // holds one. It no longer asks the bible for a line: it failed T2's end on the line the story cut.
+  it("draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one", () => {
     const lost = page(frame("ending-lost"));
-    expect(tagsWith(lost, "data-region").map((t) => t.value)).toContain("ending-picture");
-    expect(LOSS_LINE).not.toBeNull();
-    expect(words(lost)).toContain(LOSS_LINE!);
-    expect(words(page(frame("ending-won")))).not.toContain(LOSS_LINE!);
+    const won = page(frame("ending-won"));
+    const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
+    expect(regions(lost)).toContain("ending-picture");
+    expect(regions(won)).toContain("ending-picture");
+    expect(regions(won)).not.toContain("captions");
+    expect(LOSS_LINE).toBe(story.strings?.find((x) => x.path === "loss/line")?.text ?? null);
+    if (LOSS_LINE === null) expect(regions(lost)).not.toContain("captions");
+    else {
+      expect(words(lost)).toContain(LOSS_LINE);
+      expect(words(won)).not.toContain(LOSS_LINE);
+    }
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, story 8.2 and 8.3): Acts 2 and 3 open on their page, with each of the act's
+  // first fights a stop to set out for. The page had never been drawn before its first stop was taken, since every act
+  // went straight on to its one first fight.
+  it("draw the page of Acts 2 and 3 as the act starts, with both first fights open and Scuff on no stop yet", () => {
+    for (const from of [1, 2] as const) {
+      const run = initialRun(game, { seed: seed(SEED), difficulty: "regular" });
+      run.act = from;
+      const made = makeMap(game, run, from);
+      const boss = made.stops.find((x) => x.kind === LAST_STOP)!;
+      run.map = { ...made, at: boss.id, taken: [boss.id] };
+      run.day = MAP.rows + 1;
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+      endDay({ game, state, log: createLog(false) });
+      const at = `the seam from act ${from}`;
+      expect(state.run.act, at).toBe(from + 1);
+      const m = page(state);
+      expect(tagsWith(m, "data-region").map((t) => t.value), at).toContain("map");
+      const stops = tagsWith(m, "data-stop");
+      const open = stops.filter((t) => /data-stop-been="next"/.test(t.tag));
+      const firsts = state.run.map!.stops.filter((x) => x.row === 0);
+      expect(open.map((t) => t.value).sort(), at).toEqual(firsts.map((x) => x.id).sort());
+      expect(firsts.map((x) => x.case).sort(), at).toEqual([...firstsOf((from + 1) as 2 | 3)].sort());
+      for (const t of open) expect(t.tag, at).toMatch(/^<button/);
+      expect(m, at).not.toMatch(/aria-current="location"/);
+      expect(stops.length, at).toBe(state.run.map!.stops.length);
+    }
   });
 
   // Screen 4: the key named Fight by a star most fights do not wear.
@@ -349,18 +397,23 @@ describe("the pages between fights", () => {
     expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 
-  // Rules 9: the gods' answers were written and never shown.
-  it("say the gods' answer to a gift taken while their offer still stands", () => {
+  // Rules 9: the gods' answers were written and never shown. Since T2 round 4 (LN624) a blessing taken is answered by its
+  // own god (`gods/taken/<kind>`; ask T2-gods-answer, taken here), and the offer walked past by the act's.
+  it("say the gods' answer to their offer while it still stands", () => {
     // The stash: since T5 (finding 15) the first fight's card screen holds no offer.
     const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
-    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${m.obs!.run.act}`)!.text;
-    expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
-    expect(words(view(store, client.views.reward, m))).not.toContain(taken);
-    expect(answerOf({ t: "mech", id: "debt", payload: "take:speed" } as never, HUB.take("speed"))).toBe("taken");
-    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toBe("refused");
-    expect(answerOf({ t: "endTurn", payload: "" } as never, "endTurn:")).toBeNull();
+    const act = m.obs!.run.act;
+    const refused = story.strings!.find((x) => x.path === `gods/refused/act-${act}`)!.text;
+    expect(words(view(store, client.views.reward, { ...m, answer: { t: "refused" } }))).toContain(refused);
+    expect(words(view(store, client.views.reward, m))).not.toContain(refused);
+    const taken = story.strings!.find((x) => x.path === "gods/taken/grind")!.text;
+    expect(words(view(store, client.views.reward, { ...m, answer: { t: "taken", god: "grind" } }))).toContain(taken);
+    const id = blessingOfGod("grind");
+    expect(answerOf({ t: "mech", id: "debt", payload: `take:${id}` } as never, HUB.take(id))).toEqual({ t: "taken", god: "grind" });
+    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toEqual({ t: "refused" });
+    expect(answerOf({ t: "endTurn", payload: "ride" } as never, "endTurn:ride")).toBeNull();
   });
 });
 

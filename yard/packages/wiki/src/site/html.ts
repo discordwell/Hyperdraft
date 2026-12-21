@@ -13,6 +13,14 @@ export function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** A game's hook as its title page shows it (shell app/Title.tsx): each `*word*` emphasised, the rest as written. */
+export function hookHtml(hook: string): string {
+  return hook
+    .split(/(\*[^*]+\*)/g)
+    .map((part) => (/^\*[^*]+\*$/.test(part) ? `<em>${esc(part.slice(1, -1))}</em>` : esc(part)))
+    .join("");
+}
+
 /** A site path (from the root, no leading slash) as seen from the page at `from`. */
 export function rel(from: string, to: string): string {
   const depth = from.split("/").length - 1;
@@ -55,7 +63,11 @@ export function withSprite(html: string, glyphs: Readonly<Record<string, string>
   return html.replace("<body>", `<body>${sprite}${defs}`);
 }
 
-/** A thing pages name and link: a card, relic, enemy, case or person. `tip` is its key in the tooltip table. */
+/**
+ * A thing pages name and link: a card, relic, enemy, case, person or held thing (a flag's). `key` is its key in the
+ * tooltip table. A thing with no page (`path` ""), a foe's move, is a name all the same: its words are never a term's,
+ * and only a foe it names inside it is linked.
+ */
 export type Entity = { readonly key: string; readonly name: string; readonly path: string; readonly matchers: readonly RegExp[] };
 
 /**
@@ -107,11 +119,14 @@ export function rich(raw: string, o: RichOpts): string {
     const html = `${m[0].startsWith("rules") ? "rules" : "rule"} ${link(m[1]!)}${m[3] === undefined ? "" : ` ${m[2]} ${link(m[3])}`}`;
     hits.push({ start: m.index, end: m.index + m[0].length, html, rank: 0 });
   }
+  // A name with no page (a foe's move) links no term inside it, only a foe it names: "Call Another Debtor" links the
+  // Debtor, "Face In" no face (W1 r1 p1, looker-rules F15).
+  const inName = (text: string): string => rich(text, { ...o, terms: [], entities: (o.entities ?? []).filter((x) => x.key.startsWith("e:")) });
   for (const e of o.entities ?? []) {
     if (e.key === o.self) continue;
     for (const re of e.matchers) {
       re.lastIndex = 0;
-      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1 });
+      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: e.path === "" ? inName(m[0]) : a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1 });
     }
   }
   const linked = new Set<string>();
@@ -167,10 +182,26 @@ export type PageSpec = {
 };
 
 /** The wiki as every page's frame shows it: its title, its tagline and the sections its bar links, [path, label]. */
-export type Site = { readonly title: string; readonly tagline: string; readonly nav: readonly (readonly [string, string])[] };
+export type Site = {
+  readonly title: string;
+  /** True: the title is drawn as written, not in capitals (own.ts `titleAsWritten`). */
+  readonly titleAsWritten?: boolean;
+  readonly tagline: string;
+  readonly nav: readonly (readonly [string, string])[];
+  /** The line at the foot of every page, with the page it links (the licence, and the credits that state it), or none. */
+  readonly foot?: { readonly line: string; readonly to: string; readonly label: string };
+};
+
+/**
+ * A title longer than this many letters is set smaller, so a page whose title is a sentence (an example) still shows its
+ * first words in the first view (W1 r1, looker-screen 11: up to 251 px of title over two blank boxes).
+ */
+const LONG_TITLE = 40;
 
 export function page(site: Site, p: PageSpec): string {
   const root = rel(p.path, "");
+  // A page titled as the site is (the home page) names it once in its tab: it read "Harrow, 1931 · Harrow, 1931".
+  const tab = p.tab ?? p.title;
   const nav = site.nav.map(([to, label]) => {
     const here = p.path === to || (to.endsWith("/index.html") && p.path.startsWith(to.slice(0, to.indexOf("/") + 1)));
     return `<a href="${esc(rel(p.path, to))}"${here ? ' aria-current="page"' : ""}>${label}</a>`;
@@ -184,7 +215,7 @@ export function page(site: Site, p: PageSpec): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(p.tab ?? p.title)} · ${esc(site.title)}</title>
+<title>${tab === site.title ? esc(site.title) : `${esc(tab)} · ${esc(site.title)}`}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=League+Gothic&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
@@ -196,7 +227,7 @@ export function page(site: Site, p: PageSpec): string {
 <body>
 <header class="masthead">
   <div class="masthead-inner">
-    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name">${esc(site.title)}</span><span class="brand-tag">Wiki</span></a>
+    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name${site.titleAsWritten === true ? " as-written" : ""}">${esc(site.title)}</span><span class="brand-tag">Wiki</span></a>
     <div class="search" role="search">
       <label class="vh" for="q">Search the wiki</label>
       <input id="q" type="search" placeholder="Search cards, enemies, rules…" autocomplete="off">
@@ -208,9 +239,9 @@ export function page(site: Site, p: PageSpec): string {
 <main id="main"${p.wide === true ? ' class="wide"' : ""}>
 ${crumbs}
 ${p.kind === undefined ? "" : `<p class="kind">${esc(p.kind)}</p>`}
-<h1>${esc(p.title)}</h1>
+<h1${site.titleAsWritten === true && p.title === site.title ? ' class="as-written"' : p.title.length > LONG_TITLE ? ' class="h1-long"' : ""}>${esc(p.title)}</h1>
 ${p.lede === undefined ? "" : `<p class="lede">${p.lede}</p>`}
-${p.body}
+${p.body}${site.foot === undefined ? "" : `\n<footer class="foot"><p><small>${esc(site.foot.line)} <a href="${esc(rel(p.path, site.foot.to))}">${esc(site.foot.label)}</a></small></p></footer>`}
 </main>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 </body>

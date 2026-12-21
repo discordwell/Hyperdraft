@@ -3,12 +3,17 @@
 // during a replay the player did not start into a skip, so it never lands on a
 // new control.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
-import type { Frame, FrameResult } from "../layout/screens.ts";
-import { frameFor } from "../layout/screens.ts";
+import type { Ask, Frame, FormResult } from "../layout/screens.ts";
+import { CLIENT_FORMS, frameOf } from "../layout/screens.ts";
+import { FrameContext } from "../layout/phone.ts";
+import { BoxContext } from "../../../../shell/src/app/box.ts";
 import { useViewport } from "./viewport.ts";
+import { kindOfPointer } from "./input.ts";
+import { swallowReleaseClick } from "../ui/click.ts";
+import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { useGlide } from "../ui/glide.ts";
 import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
@@ -39,11 +44,45 @@ import { skin } from "../theme/skin.ts";
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
- * 5.13: resizing "just kind of awkwardly pops in").
+ * 5.13: resizing "just kind of awkwardly pops in"): the desk's where it fits, else the phone's, inside the device's
+ * safe-area insets (layout/screens.ts `frameOf`; the YARD kit).
  */
-function useFrame(): FrameResult {
+function useFrame(): FormResult {
   const v = useViewport();
-  return useMemo(() => frameFor({ w: v.w, h: v.h }), [v.w, v.h]);
+  return useMemo(() => frameOf({ w: v.w, h: v.h }, CLIENT_FORMS, v.insets), [v.w, v.h, v.insets]);
+}
+
+/**
+ * The last frame that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
+ * small), the page stays drawn in it under the ask, and comes back as it was the moment the window fits again.
+ * Regression (the YARD kit, 2026-12-19; App.tsx before it): the ask was drawn in place of the whole page, so a phone
+ * turned upright mid-fight unmounted the page, its open drawer and the stage, and turned back the figures walked in again.
+ */
+const lastFrame = new WeakMap<object, Frame>();
+
+/** The frame the page is drawn in now, and the ask over it: the last frame that fitted while the window asks, or none before one ever has. */
+export function framing(fit: FormResult, last: Frame | null): { readonly frame: Frame | null; readonly ask: Ask | null } {
+  return fit.ok ? { frame: fit.frame, ask: null } : { frame: last, ask: fit.reason };
+}
+
+/** What each ask says: the desk's as it always was; to a phone, to turn it (the shell's words, app/App.tsx `ASK_WORDS`). */
+export const ASK_WORDS: Readonly<Record<Ask, string>> = {
+  landscape: "Turn the device to landscape, or widen the window.",
+  turn: "Turn the phone.",
+  small: "The window is too small. Make it bigger.",
+};
+
+/**
+ * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
+ * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
+ * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was.
+ */
+export function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
+  return (
+    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
+      {ASK_WORDS[props.ask]}
+    </div>
+  );
 }
 
 /** Whether the system asks for reduced motion (read once: run/parts.tsx `useAnim` reads it the same way). */
@@ -88,8 +127,28 @@ export function App() {
   const store = useStore();
   const snap = useSnap();
   const fit = useFrame();
+  if (fit.ok) lastFrame.set(store, fit.frame);
+  const { frame: framed, ask } = framing(fit, lastFrame.get(store) ?? null);
+  // Keys go nowhere while the window asks: the page under the ask is out of sight.
+  const asking = useRef(false);
+  asking.current = ask !== null;
   const swallowClick = useRef(false);
+  /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
+  const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
+  // an inert element), so the control that held it is kept and given it again when the ask goes.
+  const heldFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (ask !== null) {
+      const at = document.activeElement;
+      heldFocus.current = at instanceof HTMLElement && box.current?.contains(at) === true ? at : null;
+      return;
+    }
+    const held = heldFocus.current;
+    heldFocus.current = null;
+    if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+  }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
 
@@ -117,6 +176,7 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (asking.current) return;
       if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
@@ -177,25 +237,50 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [store]);
 
-  if (!fit.ok)
-    return (
-      <div data-region="landscape" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16 }}>
-        Turn the device to landscape, or widen the window.
-      </div>
-    );
-  const f = fit.frame;
+  if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
+  const f = framed;
+  // The ask is drawn over the page, never in its place (AskLayer; `lastFrame`).
   return (
+    <FrameContext.Provider value={f}>
+    <BoxContext.Provider value={f}>
     <div
       ref={box}
       data-region="app"
+      data-form={f.form ?? "desk"}
+      inert={ask !== null}
+      aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
         if (!store.interceptsInput()) return;
+        // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
+        if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         e.preventDefault();
-        e.stopPropagation();
-        swallowClick.current = true;
-        store.skip();
+        // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
+        if (kindOfPointer(e.pointerType) !== "touch") {
+          e.stopPropagation();
+          swallowClick.current = true;
+          store.skip();
+          return;
+        }
+        // A finger or a pen: a tap skips, on its release; a hold reads the words under it and skips nothing (the touch
+        // rules' reading of a chip during the foes' turn). The press goes on to the anchor under it, whose tap opens
+        // nothing now (Tip.tsx `holdOnly`); what it would press is not pressed (its click is swallowed, and a drag is
+        // not picked up while the replay plays, encounter/drag.ts `startPress`).
+        tips.holdOnly();
+        swallowReleaseClick();
+        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
       }}
+      onPointerMoveCapture={(e) => {
+        const p = replayPress.current;
+        if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
+      }}
+      onPointerUpCapture={(e) => {
+        const p = replayPress.current;
+        if (p === null || p.pointerId !== e.pointerId) return;
+        replayPress.current = null;
+        if (performance.now() - p.at < TIP_PRESS_MS && store.interceptsInput()) store.skip();
+      }}
+      onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {
         if (!swallowClick.current) return;
         swallowClick.current = false;
@@ -225,5 +310,8 @@ export function App() {
       <PeekLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
+    {ask !== null && <AskLayer ask={ask} over />}
+    </BoxContext.Provider>
+    </FrameContext.Provider>
   );
 }

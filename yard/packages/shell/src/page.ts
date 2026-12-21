@@ -165,11 +165,35 @@ export const sel = {
   control: (name: string): string => attrIs(ATTR.control, name),
 } as const;
 
-/** How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. */
+/**
+ * How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. A click's
+ * `via` (delve's ADDENDUM-12, 2026-12-19; LN539: the trader's deck opens for her removal only on a press of her offer):
+ * the game's own controls pressed first, in order, while the page does not draw the click's control, each opening the
+ * way to the next; the first is the one the page draws until then (`firstControl`).
+ */
 export type Gesture =
-  | { readonly kind: "click"; readonly at: string }
+  | { readonly kind: "click"; readonly at: string; readonly via?: readonly string[] }
   | { readonly kind: "drag"; readonly from: string; readonly to: string }
-  | { readonly kind: "key"; readonly key: string };
+  | { readonly kind: "key"; readonly key: string }
+  /** Several gestures in turn, the action made by the last: the shared look's cards sorted, then DONE (ui/sort.ts `sortGesture`). */
+  | { readonly kind: "steps"; readonly steps: readonly Gesture[] };
+
+/**
+ * The control a player presses first to make `g` on the page as it is drawn now (`drawn`: whether the page holds an
+ * element a selector names): a click's own while the page draws it, else the first of its `via`; a drag's card; none for
+ * a key. The frames runner holds the page to draw it (gfx/run.ts `controlsMissing`, which runs this rule in the page).
+ */
+export function firstControl(g: Gesture, drawn: (at: string) => boolean): string | null {
+  if (g.kind === "steps") return g.steps.length === 0 ? null : firstControl(g.steps[0]!, drawn);
+  if (g.kind === "drag") return g.from;
+  if (g.kind === "key") return null;
+  return g.via === undefined || g.via.length === 0 || drawn(g.at) ? g.at : g.via[0]!;
+}
+
+/** The clicks that make a click's gesture on the page as it is drawn now, in order: its `via` while its own is not drawn, then its own. */
+export function clicksOf(g: Extract<Gesture, { readonly kind: "click" }>, drawn: (at: string) => boolean): readonly string[] {
+  return g.via === undefined || drawn(g.at) ? [g.at] : [...g.via, g.at];
+}
 
 /**
  * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads

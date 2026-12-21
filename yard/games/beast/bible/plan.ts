@@ -20,7 +20,7 @@
 //
 // Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
 // wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
-// things and encounters stay the probe's (21, "What a check counts") until A4 writes them. test/plan.test.ts holds the
+// things and encounters are the acts' A4 wrote (21, "What a check counts"). test/plan.test.ts holds the
 // pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
 // kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
 // in `yard/harness/targets.ts`, and no number of a target is copied here.
@@ -143,9 +143,10 @@ export const WAITING = {
  * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
  * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
  * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
- * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
+ * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250). A5
+ * (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 125, relics: 62, scalers: 57 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 57 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -167,14 +168,15 @@ export const plan: Plan = {
     forks: 7,
     // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
-    // On Camera). The simulation's eight kinds of thing and Act 1's pieces on the Site's plan (content/fights.ts) are the
-    // probe's until A4 writes the acts.
+    // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
+    // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
+    // (content/act1, act2 and act3, joined in content/fights.ts).
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
     marks: 7,
-    enemies: 8,
-    encounters: 25,
+    enemies: 8 + 6 + 15 + 13,
+    encounters: 25 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
@@ -195,12 +197,13 @@ export const plan: Plan = {
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
   // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
-  // Feedback Loop) never fire in a whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
+  // Feedback Loop) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
+  // 2's bosses each offer three of the ten, so a census run meets one only past a boss, and three at a time.
   unfired: {
     ...Object.fromEntries(
       (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance", "feedback_loop"] as const).map((k) => [
         `beast_${k}`,
-        "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+        "a boss trophy: offered three of the ten at a time after Act 1's and Act 2's bosses, so a census run meets it only past a boss",
       ]),
     ),
     // A3 r2 (the fire census on the game's drafter, run/lab/coverage.json): it fires in sampled encounters, and no whole

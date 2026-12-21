@@ -13,15 +13,16 @@ import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import type { WikiGame } from "./build.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
-import { asCited } from "./cases.ts";
-import type { AnyExample } from "./examples.ts";
+import { asCited, onMap } from "./cases.ts";
+import type { AnyExample, ExampleStyle, ExampleWords } from "./examples.ts";
 import type { Source } from "./game.ts";
 import { slugOf } from "./glossary.ts";
-import type { ChipPart } from "./intents.ts";
+import type { ChipPart, MechChips } from "./intents.ts";
 import { packManual } from "./manual.ts";
 import type { OwnLines, WikiOwn } from "./own.ts";
 import type { GameTerms } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
+import { unmetRows } from "./said.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -35,12 +36,22 @@ export type PackWikiData = {
   readonly people?: readonly WikiPerson[];
   /** "How this game differs": what is standard, then what is different, each with the rules that give it in full. */
   readonly differ?: WikiData["differ"];
-  /** Its glyphs by name (the client's glyph set): the drawing, an SVG body on a 24 by 24 grid, and its name; `line` says what it means on an intent. */
-  readonly glyphs?: Readonly<Record<string, { readonly svg: string; readonly title: string; readonly line?: string }>>;
+  /**
+   * Its glyphs by name (the client's glyph set): the drawing, an SVG body on a 24 by 24 grid, and its name; `line` says
+   * what it means on an intent. A glyph with no drawing is shown by its name in words (W1 r2, looker-rules F3: every
+   * intent chip was an empty pill, and its glossary entry a bare id with no line).
+   */
+  readonly glyphs?: Readonly<Record<string, { readonly svg?: string; readonly title: string; readonly line?: string }>>;
   /** The glyph each part of an intent draws, by the part's name (`hit`, `block`, `arrives`); absent, the part's name, and a status its id. */
   readonly partGlyphs?: Readonly<Record<string, string>>;
+  /** The chips its fight screen draws for an enemy's operation of its own mechanic (intents.ts `MechChips`); absent, none. */
+  readonly mechChips?: MechChips;
   /** Its executable examples. */
   readonly examples?: readonly AnyExample[];
+  /** Its sentences for its modules' checks in those examples; a check it leaves unsaid is still checked. */
+  readonly exampleWords?: ExampleWords;
+  /** How its examples name what they show: its sentences for its module's acts, things as the screens name them (examples.ts). */
+  readonly exampleStyle?: ExampleStyle;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -51,6 +62,26 @@ export type PackWikiData = {
    * credited on the wiki's credits page: the same list the game's client gives the shell, made from the game's data.
    */
   readonly credits?: Credits;
+  /**
+   * The line at the foot of every page, linking the credits page: the licence the wiki's text and pictures are shared
+   * under (B5.26-licence; ask S1-notice-write). Shown only with `credits`.
+   */
+  readonly licence?: string;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page (ask T2-credit-wiki). */
+  readonly basedOn?: Readonly<Record<string, string>>;
+  /**
+   * The picture table: a thing's art key as the wiki names it (`card/<id>`, `relic/<id>`, `char/<id>/idle`, a fight's
+   * place), mapped to the art run's final that draws it where that final's name is another. A key it lacks is its own.
+   * A person is drawn only where the table names `person/<id>` (W1 r1, looker-screen 1: every bust was empty).
+   */
+  readonly pictures?: Readonly<Record<string, string>>;
+  /**
+   * Where the game draws its pictures in code: `client`, its shell client's art table (`standIn`), which draws every
+   * picture its screens show. The build loads the client as its build does, draws each picture from it, reading no
+   * art run's final, and takes each glyph's drawing from its glyph set under `glyphs` (bin/which-game.ts, pictures.ts
+   * `drawnSvg`). Absent, the art run's finals fill what they can.
+   */
+  readonly drawn?: "client";
 };
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
@@ -97,17 +128,20 @@ export function packBook(game: Game, titles: Readonly<Record<string, string>> = 
 }
 
 /** Each status of the game's table as a glossary entry: its name, what it does as the screen's note says it, its glyph. */
-export function statusGlossary(game: Game, glyphs: Readonly<Record<string, unknown>> = {}): WikiTerm[] {
+export function statusGlossary(game: Game, glyphs: Readonly<Record<string, { readonly svg?: string }>> = {}): WikiTerm[] {
   const w = wordsOf(game);
   return statusTableOf(game).map((d) => {
     const canonical = canonicalOf(d);
-    return { id: slugOf(d.id), name: d.name, kind: "status" as const, short: statusNote(d, w), rules: [], ...(canonical === undefined ? {} : { canonical }), ...(glyphs[d.id] === undefined ? {} : { glyph: d.id }) };
+    return { id: slugOf(d.id), name: d.name, kind: "status" as const, short: statusNote(d, w), rules: [], ...(canonical === undefined ? {} : { canonical }), ...(glyphs[d.id]?.svg === undefined || glyphs[d.id]?.svg === "" ? {} : { glyph: d.id }) };
   });
 }
 
 /** The lines a game's pages print when its wiki states none: written from its words table, saying nothing one game alone does. */
 export function ownOf(game: Game): WikiOwn {
   const fight = wordsOf(game).fight;
+  // On a map only the last act's fights are folded (pages.ts casePage; W1 r2, looker-screen 9: the lede said each was).
+  const last = Math.max(...game.content.acts.map((a) => a.act));
+  const folded = onMap(game) ? (last > 1 ? `; Act ${last}'s are folded away until you open them` : "") : ", each folded away until you open it";
   return {
     manual: packManual,
     lines: {
@@ -116,7 +150,7 @@ export function ownOf(game: Game): WikiOwn {
       rarity: () => "",
       intents: () => "",
       drawnAs: () => "",
-      cases: () => `Every ${fight}: its place, enemies and reward, each folded away until you open it.`,
+      cases: () => `Every ${fight}: its place, enemies and reward${folded}.`,
       caseFold: (act) => `This page shows an Act ${act} ${fight}: its place, enemies and how you reach it.`,
       people: "The people of the story.",
       examples: `${cap(fight)}s played move by move, every random result stated, each showing a few rules at work.`,
@@ -136,18 +170,21 @@ export function ownOf(game: Game): WikiOwn {
 export function packArt(game: Game, data: PackWikiData = {}): GameArt {
   const glyphs = data.glyphs ?? {};
   const parts = data.partGlyphs ?? {};
+  const pic = (key: string): string => data.pictures?.[key] ?? key;
   return {
-    glyphs: Object.fromEntries(Object.entries(glyphs).map(([k, v]) => [k, v.svg])),
-    partGlyph: (p: ChipPart) => parts[p.part] ?? (p.part === "status" ? p.status : p.part),
+    glyphs: Object.fromEntries(Object.entries(glyphs).flatMap(([k, v]) => (v.svg === undefined || v.svg === "" ? [] : [[k, v.svg] as const]))),
+    partGlyph: (p: ChipPart) => (p.part === "mech" ? p.glyph : (parts[p.part] ?? (p.part === "status" ? p.status : p.part))),
+    ...(data.mechChips === undefined ? {} : { mechChips: data.mechChips }),
     glyphWords: (g) => {
       const d = glyphs[g];
       return d === undefined ? null : { name: d.title, line: d.line ?? "" };
     },
-    card: (id: CardId) => `card/${id}`,
-    relic: (id: RelicId) => `relic/${id}`,
-    enemy: (id: EnemyId) => ({ art: `char/${id}/idle`, figures: [], sharesWith: null, shade: null }),
-    place: (caseId) => game.content.cases[caseId as keyof typeof game.content.cases]?.place.plate ?? `bg/case/${caseId}`,
-    person: () => null,
+    card: (id: CardId) => pic(`card/${id}`),
+    relic: (id: RelicId) => pic(`relic/${id}`),
+    enemy: (id: EnemyId) => ({ art: pic(`char/${id}/idle`), figures: [], sharesWith: null, shade: null }),
+    place: (caseId) => pic(game.content.cases[caseId as keyof typeof game.content.cases]?.place.plate ?? `bg/case/${caseId}`),
+    // A person the picture table names (`person/<id>`), drawn as a full figure; any other is drawn only in a place.
+    person: (id) => (data.pictures?.[`person/${id}`] === undefined ? null : { art: data.pictures[`person/${id}`]!, kind: "figure" }),
     paintedIn: {},
     castBust: () => null,
   };
@@ -167,6 +204,7 @@ export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
     ...(t.forms === undefined ? {} : { forms: t.forms }),
     rules: t.rules.flatMap((id) => (n.has(id) ? [n.get(id)!] : [])),
     ...(t.glyph === undefined ? {} : { glyph: t.glyph }),
+    ...(t.canonical === undefined ? {} : { canonical: t.canonical }),
   }));
 }
 
@@ -181,10 +219,13 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
   const fromRegistry = new Set(registry.map((t) => t.id));
   const fromData = (data.terms ?? []).filter((t) => !fromRegistry.has(t.id));
   const given = new Set([...fromData, ...registry].map((t) => t.id));
+  // A status row of the table a player of the game never meets is no entry of its glossary, as its in-game ask file
+  // leaves it out (said.ts `unmetRows`, ask.ts `shellAskFile`): a classic status a table carries for readers outside core.
+  const unmet = new Set(terms === undefined ? [] : unmetRows(g.game, terms, g.title));
   const wiki: WikiData = {
     title: g.title,
     tagline: data.tagline ?? g.hook ?? "",
-    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id)), ...fromData, ...registry],
+    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id) && !unmet.has(t.id)), ...fromData, ...registry],
     rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
     sectionTitles: {},
     people: data.people ?? [],
@@ -194,12 +235,23 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     game: g.game,
     wiki,
     art: packArt(g.game, data),
-    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines } },
+    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])) }) },
     examples: data.examples ?? [],
+    ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
+    ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
   };
 }
 
 /** A game's wiki as the builder takes it (build.ts `WikiGame`), from its declarations, its wiki module's data and its registry's terms. */
 export function packWiki(g: PackGame, data: PackWikiData = {}, terms?: GameTerms): WikiGame {
-  return { source: () => packSource(g, data, terms), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null, ...(data.credits === undefined ? {} : { credits: data.credits }) };
+  return {
+    source: () => packSource(g, data, terms),
+    rules: packBook(g.game, data.sectionTitles),
+    bible: null,
+    noExample: data.noExample ?? null,
+    baseline: data.baseline ?? null,
+    ...(data.credits === undefined ? {} : { credits: data.credits }),
+    ...(data.licence === undefined ? {} : { licence: data.licence }),
+    ...(data.basedOn === undefined ? {} : { basedOn: data.basedOn }),
+  };
 }

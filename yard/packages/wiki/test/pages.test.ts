@@ -29,6 +29,20 @@ describe("Her Mark player guide", () => {
     expect(html("differ.html")).toContain("<h1>Quick start</h1>");
   });
 
+  // Regression (the fourth game's W1, 2026-12-21): its hook "*somebody* keeps sending monsters" showed its asterisks on
+  // the home page, where its title page shows the word emphasised.
+  it("shows the hook's *word* emphasised under the title, as the game's title page does", () => {
+    const source = wikiGame.source();
+    const hooked = buildWiki({ ...wikiGame, source: () => ({ ...source, wiki: { ...source.wiki, tagline: "Night one: *somebody* sends <monsters>." } }) }, { seeds: 4 });
+    expect(hooked.files.get("index.html")).toContain("Night one: <em>somebody</em> sends &lt;monsters&gt;.");
+  });
+
+  // The home page's tab read "Harrow, 1931 · Harrow, 1931" (2026-12-20): a page titled as the site names it once.
+  it("names the game once in the home page's tab, and a page with its own title before the game's", () => {
+    expect(/<title>(.*?)<\/title>/.exec(html("index.html"))![1]).toBe("Harrow, 1931");
+    expect(/<title>(.*?)<\/title>/.exec(html("differ.html"))![1]).toBe("Quick start · Harrow, 1931");
+  });
+
   it("keeps guides reachable from nested pages without repeated glossary filler", () => {
     const cards = html("cards/index.html");
     expect(cards).toContain('href="../glossary.html">Glossary</a>');
@@ -159,7 +173,9 @@ describe("examples (defects 8 and 13)", () => {
       const page = html(`examples/${slugOf(v.example.id)}.html`);
       expect(page, v.example.id).not.toMatch(/\*\w+\*/);
       expect(page, v.example.id).not.toMatch(/Rolls not stated|seed \d/);
-      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)![1]!;
+      // An example that plays nothing before its result shows no Play section (W1 r1, looker-screen 14).
+      expect(page, v.example.id).not.toMatch(/<h2>Play<\/h2>\s*<ol class="script">\s*<\/ol>/);
+      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)?.[1] ?? "";
       const text = (h: string) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
       const result = text(/<p class="caption">([\s\S]*?)<\/p>/.exec(page)![1]!).trim();
       // The last thing played is never the result's own check: that check is the Result.

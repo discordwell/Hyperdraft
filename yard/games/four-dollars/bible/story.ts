@@ -573,8 +573,8 @@ const strings: Bible["strings"] = [
     { path: "client/src/run/Room9.tsx: Where It Says Witness (strands-pen)", text: "Sign it where it says witness.", story: true },
   { path: "client/src/run/Over.tsx: the lost run's button", text: "AGAIN, FROM THE TOP", story: true },
     { path: "client/src/run/Over.tsx: the won run", text: "That'll do, Mr. Sloane. We'll keep this one.", story: true },
-  { path: "client/src/shared/theme/skin-a.ts: the title", text: "Her Mark", story: false },
-  { path: "frontend/src/roguelike/shelf.ts: the shelf's line", text: "Harrow, 1931. A laundress who can't read brings an ex-cop the paper that sold her daughter. His name is on it. A noir detective deckbuilder.", story: false },
+  { path: "client/src/shared/theme/skin-a.ts: the title", text: "Harrow, 1931", story: false },
+  { path: "games/four-dollars/game.json: the shelf's line", text: "You’re a hard-drinking private eye with a missing girl to find. Play your cards to crack skulls or pitch them to crack the case.", story: false },
 ];
 
 export const story: Bible = {

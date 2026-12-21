@@ -123,7 +123,11 @@ function controlsMissing(): string[] {
   if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return [];
   return y.legal().flatMap((l) => {
     const g = y.gesture!(l.key);
-    const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+    // page.ts `firstControl`, here in the page: of several gestures in turn (`steps`) the first; a click reached through
+    // other controls (`via`) needs the first of them drawn while its own is not.
+    const first = g?.kind === "steps" ? (g.steps[0] ?? null) : g;
+    const via = first !== null && first.kind === "click" && first.via !== undefined && first.via.length > 0 && document.querySelector(first.at) === null ? first.via[0]! : null;
+    const at = first === null ? null : first.kind === "click" ? (via ?? first.at) : first.kind === "drag" ? first.from : null;
     return at !== null && document.querySelector(at) === null ? [`${l.key} is legal and its control ${at} is not on the ${kind} page`] : [];
   });
 }

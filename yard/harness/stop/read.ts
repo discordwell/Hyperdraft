@@ -520,7 +520,8 @@ function maintainerOf(play: StopData["yourPlay"]): StopData["maintainer"] {
     ...play.runs.map((r) => `${r.run}: ${r.file}, build ${r.build ?? "unknown"}${r.readOn === null ? "" : ", read on that build (this one cannot replay it)"}, seed ${r.seed}${r.variant === null ? "" : `, variant ${r.variant}`}.`),
     ...play.refused.map((r) => `${r.run} not replayed: ${r.file}, build ${r.build ?? "unknown"}: ${r.reason}.`),
     ...play.departures.map((d) => `${d.target}: ${d.says}`),
-    ...(play.reference === null ? [] : [`The reference player: the ladder's rung ${play.reference}.`]),
+    ...play.players.map((p) => `${p.name === play.reference ? "The strongest test player" : "Also tried"}: ${p.name} (${p.flags}), ${p.won} won of ${p.starts} starts played to an end.`),
+    ...play.unmade.map((x) => `A test player a build names and could not make: ${x}.`),
     `Read from: ${play.folders.join(", ") || "no folder on disk"}.`,
   ];
   return [{ title: "Your play: the runs, the targets and the folders", lines }];

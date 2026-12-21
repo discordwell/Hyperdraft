@@ -22,7 +22,7 @@
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
 //
 // On the three acts (the unit run, G2, 2026-12-17; L75, screens.json "Top bar"): the Route has a part for each act of the
-// game the run is on, and the chapter names the act's place, both read through fixtures.ts `gameAt`.
+// game the run is on, and the chapter names the act's place, both read through acts.ts `gameAt`.
 
 import type { ReactNode } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
@@ -35,7 +35,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { FIXTURE_ROOMS, gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -348,23 +348,12 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 
 type StoryScene = (typeof story.scenes)[number];
 
-/** The bible's scene of a key, of any act; a key the bible lacks fails as the client loads. */
-function storyScene(key: string): StoryScene {
-  const s = story.scenes.find((x) => x.key === key);
-  if (s === undefined) throw new Error(`dress.tsx: the bible has no scene ${key}`);
-  return s;
-}
-
 /**
- * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: Act 1's pieces (the pack's),
- * and the rooms of the fixture's later acts (fixtures.ts `FIXTURE_ROOMS`). Regression (the G2 integrator and verifier,
- * 2026-12-17): the captions read Act 1's pieces alone, so no line stood over a fight of Acts 2 and 3, the Director's and
- * the gate's among them.
+ * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: the pieces of the three acts
+ * (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
+ * so no line stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
  */
-const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = [
-  ...PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind })),
-  ...FIXTURE_ROOMS.map((r) => ({ case: r.case as string, scene: storyScene(r.scene), kind: r.kind })),
-];
+const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind }));
 
 /**
  * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines

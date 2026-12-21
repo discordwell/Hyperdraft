@@ -33,7 +33,6 @@ import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, ce
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
-import { TAKE_OUT } from "../views.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
 import { slice, toldAfter } from "../slice.tsx";
@@ -45,7 +44,8 @@ import { DRAWER } from "../shape.tsx";
 import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
 import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
-import { ACTS_FIXTURE, FIXTURE, atAct, fixtureRun, gameAt } from "../fixtures.ts";
+import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
+import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
@@ -689,17 +689,21 @@ describe("Hype in a deck that reads none", () => {
 describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
-  const click = { keyboard: false, choosing: false, plays: 1, picked: false, spine: false, touch: false } as const;
+  const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
   it("is picked up by a click and played by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
     expect(cardClick({ ...click, picked: true })).toBe("pass");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
-  it("leaves an aimed card's click to its own control, and a choice from the hand to its answer", () => {
-    expect(cardClick({ ...click, plays: 3 })).toBe("pass");
-    expect(cardClick({ ...click, plays: 3, spine: true, touch: true })).toBe("aim");
+  // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
+  // several things to its own control. A pointer's click picks up every card it can play, aimed at one thing or at three
+  // (test/aim.test.tsx clicks the page itself).
+  it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
+    expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
-    expect(cardClick({ ...click, plays: 0 })).toBe("pass");
+    expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
     expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
@@ -815,9 +819,11 @@ describe("the gesture table", () => {
   // Regression (the fight unit, T7 r10, 2026-12-15): the table read every action but a play and an end as a click on its
   // key, and Nan's hatch draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
   // a removal had no gesture the page could take.
-  it("drags a removal from the hatch's card onto the take-out control, never a click", () => {
+  // Since LN539 (2026-12-19) his deck is drawn only once Nan's take-out offer is pressed: the gesture opens it, picks the
+  // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
+  it("makes a removal through Nan's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
-    expect(gestures(removal, o)).toEqual({ kind: "drag", from: '[data-card-uid="7"][data-card-zone="remove"]', to: `[data-drop="${TAKE_OUT}"]` });
+    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${CONTROL.takeOutOpen}"]`, '[data-control="pick-out:7"]'] });
   });
 });
 
@@ -884,26 +890,26 @@ describe("a card's face on the cage", () => {
   });
 });
 
-// ---- G2's fixture: the last fights of Acts 2 and 3 ----------------------------------------------------------------------
+// ---- the last fights of Acts 2 and 3 ----------------------------------------------------------------------------------
 
-/** A fight of G2's fixture (fixtures.ts) on Regular, its case by id, with these run flags set (the gate's walked-past things). */
-function fixtureFight(c: CaseId, flags: readonly string[] = []): BeastState {
-  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
-  return cloneState(encounterState(fx, { caseId: c, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [ACTS_FIXTURE, ...flags] as never, hp: 70 }, 3));
+/** A fight of the pack on Regular, its case by id, with these run flags set (the gate's walked-past things). */
+function laterFight(c: CaseId, flags: readonly string[] = []): BeastState {
+  const g = gameAt(null);
+  const act = g.content.cases[c]!.act;
+  const s = cloneState(encounterState(g, { caseId: c, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: flags as never, hp: 70 }, 3));
+  s.run.act = act;
+  return s;
 }
 
-/** The front gate's walked-past things, by their flags, in the order the case lists them. */
-function walkedPast(): readonly string[] {
-  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
-  return (fx.content.cases[FIXTURE.cases.gate as never] as { readonly enemies: readonly { readonly ifFlag?: string }[] }).enemies.flatMap((e) => (e.ifFlag === undefined ? [] : [e.ifFlag]));
-}
+/** Every Hard room's flag as it is walked past (content/fights.ts `LOOSE`), in act order: the gate's queue reads them. */
+const walkedPast = (): readonly string[] => Object.values(LOOSE);
 
-describe("the fixture's last fights (G2)", () => {
-  // The Director with two guards; SCP-3125 at the front gate with the things of two Hard rooms walked past (the frames'
-  // `gate`, fixtures.ts `atAct(s, 3, 2)`).
+describe("the later acts' last fights (G2)", () => {
+  // The Director in her room; SCP-3125 at the front gate with two things of the yard, the things of two Hard rooms walked
+  // past waiting in its queue (the frames' `gate`, acts.ts `atAct(s, 3, 2)`).
   const rooms = (): readonly (readonly [string, BeastState])[] => [
-    ["the Director's room", fixtureFight(FIXTURE.cases.director)],
-    ["the front gate", fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 2))],
+    ["the Director's room", laterFight(BOSSES_LATER.cases.director)],
+    ["the front gate", laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 2))],
   ];
 
   it("lays each figure inside the window, none over another, every line readable and the tallest at least half the band", () => {
@@ -911,7 +917,7 @@ describe("the fixture's last fights (G2)", () => {
       for (const [w, h] of SIZE_GRID) {
         const { layout: l, box } = render(s, w, h);
         const at = `${name} at ${w}x${h}`;
-        expect(l.things.length, at).toBe(3);
+        expect(l.things.length, at).toBe(encOf(s).enemies.length);
         for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
         for (const a of l.things) for (const b of l.things) if (a !== b) expect(overlap(a.box, b.box, 1), `${at}: ${a.figure} clear of ${b.figure}`).toBe(false);
         for (const r of l.lines.values()) expect(r.w, `${at}: a line's width`).toBeGreaterThanOrEqual(PLATE_LEAST);
@@ -928,23 +934,25 @@ describe("the fixture's last fights (G2)", () => {
     expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(600);
   });
 
-  it("moves each boss as a boss on the stage, and names it by the fixture's name", () => {
+  it("moves each boss as a boss on the stage, and names it by its name", () => {
     for (const [name, s] of rooms()) {
       const { model, box, markup } = render(s);
       const scene = sceneWith(DRESS)(model, box)!;
       const enc = encOf(s);
-      const boss = enc.enemies.find((e) => e.enemy === FIXTURE.enemies.director || e.enemy === FIXTURE.enemies.scp3125)!;
+      const boss = enc.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.director || e.enemy === BOSSES_LATER.enemies.scp3125)!;
       expect(scene.figures.find((f) => f.id === thingFigure(boss.uid as unknown as number))?.weight, name).toBe("boss");
-      expect(markup, name).toContain(boss.enemy === FIXTURE.enemies.director ? "The Director" : "SCP-3125");
+      expect(markup, name).toContain(gameAt(null).content.enemies[boss.enemy]!.name);
     }
   });
 });
 
 describe("a thing's hover", () => {
-  // G2's standing affordance: every enemy's hover shows its pattern. The fixture's bosses take their moves' own names.
-  it("says its moves in the order they go round, a boss of the fixture's by its own names", () => {
-    const { markup } = render(fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 1)));
-    expect(markup).toContain("Its moves go in order: It Comes, then Unseen, then Out of Mind, then Every Speaker, then round again.");
+  // G2's standing affordance: every enemy's hover shows its pattern. A later act's boss by its own moves' names.
+  it("says its moves in the order they go round, a later act's boss by its own names", () => {
+    const { markup } = render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1)));
+    const scp = gameAt(null).content.enemies[BOSSES_LATER.enemies.scp3125]!;
+    expect(movesLine(scp.id as string)).toContain(scp.pattern.actions[0]!.name);
+    expect(markup).toContain(movesLine(scp.id as string)!);
     const r = render(example());
     const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
@@ -968,7 +976,7 @@ describe("a status's count on its chip", () => {
 // smudge was drawn on his lens in the scenes alone, where the packet puts it in every shot from the Offices' control
 // room on, "a fight, the plan, home, a scene".
 describe("SCP-3125 on his lens", () => {
-  const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+  const start = packRun({ seed: 7, difficulty: "regular", variant: null });
   const on = (act: 2 | 3, day: number): BeastState => {
     const s = atAct(start, act);
     return { ...s, run: { ...s.run, day } } as BeastState;

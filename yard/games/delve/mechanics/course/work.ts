@@ -30,11 +30,11 @@
 
 import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { STATUS_WORDS } from "../types.ts";
-import { foldSteps, goesBeside, isWorked, temperTiers } from "./standing.ts";
+import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace } from "./keepsakes.ts";
-import { countOf, onCourse, rise } from "./ops/counts.ts";
+import { countOf, isLit, isWall, onCourse, rise } from "./ops/counts.ts";
 import { dig, digsHere, faceOps } from "./ops/dig.ts";
-import { keptTiers, workedNow } from "./ops/edges.ts";
+import { countedEdge, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, rideFall, rideHit, ridesFall } from "./ops/index.ts";
@@ -73,7 +73,7 @@ type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 /** Raise the Fold's op on a card, if it has one. */
 const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((op): op is FoldOp => op.op === "foldMend");
 
-/** Whether a card is a Temper: it lifts edges by the worked edges laid (`edgeTier`). */
+/** Whether a card is a Temper: it lifts edges by the edges laid (`edgeTier`). */
 const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
 
 /** Whether an op's word reaches `where` ("next" or "right") by its `at` (2.4): what `nextEmpty` says found nothing. */
@@ -82,9 +82,9 @@ const reaches = (op: CourseOp, where: Where): boolean => "at" in op && op.at ===
 /** What a fire is about, for its words: the card and its block; a thing beside the course has no block. */
 const aboutAt = (card: number, b: number): About => (b < 0 ? { card } : { card, block: b });
 
-/** Whether every foe is lit now (2.11): a built thing whose ops hold `light` stands, or the fight is lit for the fight. */
+/** Whether every foe is lit now (2.11): a light is lit, the one count of light (ops/counts.ts `isLit`; A4 r2, LN444). */
 export function lit(c: CourseState, data: (card: string) => CourseCardData): boolean {
-  return c.litAlways || c.built.some((b) => data(b.card).ops.some((op) => op.op === "light"));
+  return isLit(c, data);
 }
 
 /**
@@ -150,7 +150,7 @@ export const work: WorkFn = (c, row, port, r) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), widen: 0, markWorked: false, again: false, builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), widen: 0, again: false, builtNow, laidNow };
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
   let temperBest = 0;
 
@@ -286,18 +286,18 @@ export const work: WorkFn = (c, row, port, r) => {
   };
 
   /**
-   * Whether a laid card is a worked edge (Temper's count, standing.ts `isWorked`): read at its instance tier, so a tier
-   * gained in the Work does not work it. A3 r1: or worked by the pool (ops/edges.ts `workedNow`: Keld's Mark, Heirloom).
+   * Whether a laid card is an edge Temper counts (ops/edges.ts `countedEdge`; A4 r2, LN456: as `temperBar` decides, read
+   * at its instance tier, so a tier gained in the Work changes nothing).
    */
-  const worked = (l: LaidCard): boolean => isWorked({ kind: l.data.kind, tier: l.tier }, t, r.starterTier, c.seam.metal) || workedNow(x, l);
+  const counts = (l: LaidCard): boolean => countedEdge(x, l);
 
   /**
-   * Temper's lift as it fires (promise 29): in the Work it is set, from the worked edges laid to its right, by the
-   * tuning's `temperSet`; beside the course, from every worked edge laid in the row.
+   * Temper's lift as it fires (promise 29): in the Work it is set, from the edges it counts laid to its right, by the
+   * tuning's `temperSet`; beside the course, from every edge it counts laid in the row.
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    const k = row.filter((l) => (self.at < 0 || l.at > end) && worked(l)).length;
+    const k = row.filter((l) => (self.at < 0 || l.at > end) && counts(l)).length;
     return temperTiers(t, k, set);
   };
 
@@ -331,6 +331,12 @@ export const work: WorkFn = (c, row, port, r) => {
     builtNow.push(built);
     port.built(s.uid);
     port.emit("built", 1, { card: s.uid, block: b });
+    // A4 r3 (LN468): a wall built where a Lamp Niche to its left reached this Work holds its light (ops/lights.ts).
+    const lamp = w.lampAt[b] ?? null;
+    if (lamp !== null && isWall(s.data)) {
+      built.lamp = true;
+      port.emit("lamped", 1, { card: lamp });
+    }
     return built;
   };
 

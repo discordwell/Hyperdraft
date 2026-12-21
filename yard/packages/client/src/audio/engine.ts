@@ -238,6 +238,18 @@ export class AudioEngine {
     return this.ctx;
   }
 
+  /**
+   * The page was hidden (a tab switched, the phone locked, the app left) or shown again: its sound stops with it and
+   * comes back with it, as the shell's player does (audio/player.ts `shown`). A phone's browser plays a hidden page's
+   * sound on otherwise. iOS may leave the context interrupted on return; the next press resumes it (`unlock`).
+   */
+  shown(on: boolean): void {
+    const ctx = this.ctx;
+    if (ctx === null) return;
+    if (on) void ctx.resume();
+    else void ctx.suspend?.();
+  }
+
   /** Starts the context on the first press (SPEC §7.9). Safe to call on every press. */
   unlock(): void {
     if (this.ctx !== null) {

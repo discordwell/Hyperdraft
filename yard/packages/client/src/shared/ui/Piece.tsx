@@ -3,6 +3,7 @@
 // where it came from, the content's words). The run bar's four slots, the Act 3 office's blotter, a lead's find on its
 // card and pin, the receipt, a step at the mirror.
 
+import { useTapPad } from "./TapPad.tsx";
 import type { CSSProperties } from "react";
 import type { FindDef, KitPieceView, PieceKind } from "@yard/core";
 import { KIT_CAP } from "@yard/core";
@@ -26,6 +27,8 @@ export const KIT_SLOTS = KIT_CAP + 1;
 export function PieceMark(props: { readonly piece: PieceLook; readonly size: number; readonly act: number; readonly data?: Record<string, string>; readonly crossed?: boolean; readonly focusable?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.piece.name, line: "" }, { focusable: props.focusable ?? true });
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  // A piece is drawn as small as 19 px; on a phone it is tapped for its name as a tap's size (.piece-mark is positioned).
+  const pad = useTapPad(true);
   return (
     <span {...tip} {...data} className="piece-mark" data-piece={props.piece.kind} data-crossed={props.crossed === true ? "true" : undefined} role="img" aria-label={props.piece.name} style={{ width: props.size, height: props.size, ...props.style }}>
       <Art assetKey={props.piece.picture} act={props.act} fit="contain" />
@@ -34,6 +37,7 @@ export function PieceMark(props: { readonly piece: PieceLook; readonly size: num
           <path d="M1 9 L9 1" />
         </svg>
       )}
+      {pad.node}
     </span>
   );
 }

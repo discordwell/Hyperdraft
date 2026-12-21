@@ -1,0 +1,10 @@
+{
+  "head": "c47d2b66b1bcfa3dd58e057648d62d035a23e85e",
+  "paths": [],
+  "at": "2026-12-20T15:00:26.857Z",
+  "mended": {
+    "by": "the coordinator",
+    "why": "all 309 paths were the trunk's own (Only Skating's files and docs/yard/coordinators.md, pushed from another machine): the end merged the remote's trunk into the lane while the local trunk was behind it. The local trunk now holds them; none is the lane's and none needs a grant.",
+    "was": 309
+  }
+}

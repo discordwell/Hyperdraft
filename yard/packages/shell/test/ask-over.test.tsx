@@ -19,16 +19,19 @@ afterEach(() => {
   (globalThis as { window?: unknown }).window = was;
 });
 
-/** The window the app reads (app/viewport.ts), as a phone or a desk's would report it. */
-function windowAt(w: number, h: number): void {
-  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3 };
+/**
+ * The window the app reads (app/viewport.ts), as a phone or a desk's would report it: `finger`, whether a finger can
+ * touch it (theme/touch.ts `fingerCanTouch`), a phone's by default.
+ */
+function windowAt(w: number, h: number, finger = true): void {
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: (q: string) => ({ matches: finger && q === "(any-pointer: coarse)" }) };
 }
 
 /** A stage that says it is drawn. */
 const StandIn = (props: StageProps) => createElement("div", { "data-standin-stage": props.form ?? "desk" });
 
-function appAt(store: Store<GameShape>, w: number, h: number): string {
-  windowAt(w, h);
+function appAt(store: Store<GameShape>, w: number, h: number, finger = true): string {
+  windowAt(w, h, finger);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(PartsContext.Provider, { value: { Stage: StandIn } }, createElement(App))));
 }
 
@@ -43,6 +46,19 @@ function inFight(forms: typeof tiny.forms) {
 }
 
 describe("the window's asks", () => {
+  // Regression (shell-mend, 2026-12-20): a phone-form game in a narrow tall desk window said "Turn the phone.".
+  it("asks a desk's window a finger cannot touch, held tall, in the desk's shipped words, and a phone to turn", () => {
+    const store = inFight(["desk", "phone"]);
+    const desk = appAt(store, 600, 1000, false);
+    expect(tagsWith(desk, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(desk).toContain(ASK_WORDS.landscape);
+    expect(ASK_WORDS.landscape).toBe("Turn the device to landscape, or widen the window.");
+    expect(desk).not.toContain(ASK_WORDS.turn);
+    const phone = appAt(store, 390, 844, true);
+    expect(tagsWith(phone, { "data-region": "turn", "data-ask": "turn" })).toHaveLength(1);
+    expect(phone).toContain(ASK_WORDS.turn);
+  });
+
   it("keeps a phone-form game's fight, its stage and its open drawer drawn under the turn ask while the phone is upright", () => {
     const store = inFight(["desk", "phone"]);
     const flat = appAt(store, 844, 390);
@@ -74,8 +90,27 @@ describe("the window's asks", () => {
     expect(appAt(store, 1440, 900)).toContain('data-form="desk"');
     const small = appAt(store, 500, 300);
     expect(small).toContain('data-region="fight"');
-    expect(tagsWith(small, { "data-region": "landscape" })).toHaveLength(1);
-    expect(small).toContain("Turn the device to landscape, or widen the window.");
+    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
+    expect(small).toContain(ASK_WORDS.small);
+  });
+
+  // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, said "Turn the device to
+  // landscape, or widen the window." to a phone already held on its side.
+  it.each([[844, 390], [932, 430]])("never tells a phone held on its side at %ix%i to turn, under a desk-only game", (w, h) => {
+    for (const store of [inFight(undefined), inFight(["desk"])]) {
+      const drawn = appAt(store, w, h);
+      expect(tagsWith(drawn, { "data-ask": "small" })).toHaveLength(1);
+      expect(drawn).toContain(ASK_WORDS.small);
+      expect(drawn).not.toContain(ASK_WORDS.landscape);
+      expect(drawn).not.toContain(ASK_WORDS.turn);
+    }
+    expect(ASK_WORDS.small).not.toMatch(/\bturn\b|landscape/i);
+  });
+
+  it("asks a desk game held upright that would fit turned to turn, as it always has", () => {
+    const upright = appAt(inFight(undefined), 500, 900);
+    expect(tagsWith(upright, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(upright).toContain("Turn the device to landscape, or widen the window.");
   });
 
   it("draws the ask alone on a first load that never fitted", () => {

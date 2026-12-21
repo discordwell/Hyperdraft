@@ -58,7 +58,7 @@ export function countGlyph(count: Count): GlyphName {
       return "wall";
     case "light":
       return "lamp";
-    case "worked":
+    case "edges":
       return "edge";
     case "marks":
       return "noise";

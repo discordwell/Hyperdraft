@@ -206,7 +206,9 @@ describe("the mechanic's own sounds", () => {
   });
 
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
-    expect([...PACK_BOSSES]).toEqual([thingId("counting")]);
+    // One boss an act since A4 joined the three acts (ask A4-audio-bosses).
+    expect([...PACK_BOSSES]).toEqual([thingId("counting"), "beast_a2_director", "beast_a3_scp_3125"]);
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe("thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("counting"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");

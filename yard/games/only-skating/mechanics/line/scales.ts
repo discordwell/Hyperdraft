@@ -1,52 +1,44 @@
-// What a card the line fires grows with (unit line-words; HJ `scales`; 13.7): for a reader, its count in
-// `SCALE_COUNTS`'s words; for every other card, none. Owe It's "gifts you have" is the line's to state (11.2).
+// What a card the line fires grows with (core `scales`; `mechanic.scales`, `mechanic.scales-said`): a reader's count in
+// `SCALE_COUNTS`' words, and nothing for a card that reads nothing. Unit `line-words`.
 //
-// A reader's count, its words and its step at a tier are read here once (`readerAt`), under the game's tuning, so the
-// statement (`lineScales`) and the card's words (`line/words.ts`) cannot say two things: fork quick-line's `seven` arm
-// makes Roll Away 1 more a flip. The words a
-// card says a count with are the plan's `scalesSaid` (bible/plan.ts), which test/scales.test.ts holds equal to `SAID`.
-//
-// Every other card states nothing. Bail Out ("half the line"), Wind Up (a half turn more) and Crooked Grind ("if the
-// line has ridden") read the line, and none is a count the plan names: the line is what every trick raises, so stating
-// it would make every trick a feeder and Bail Out the scaler of every deck (13.5 and 13.7 name seven scalers).
+// The words a card says its count with are here too (`SAID`), so the statement and the card's words (`words.ts`) read
+// one table. Each is the plan's `scalesSaid` for its count (bible/plan.ts; 11.6), which test/scales.test.ts holds.
+// Only a reader states a count: the line itself, a card's own print and a plain card's points are no count a card
+// grows with (promise 18; 5.2's readers).
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import type { CardLine, LineCount, LineTuning } from "../types.ts";
-import { READS_IF, SCALE_COUNTS } from "../types.ts";
+import type { Arm, CardLine, ReaderCount } from "../types.ts";
+import { SCALE_COUNTS } from "../types.ts";
 import { cardLineOf } from "./data.ts";
-import { lineTuning } from "./tuning.ts";
 
-/** The words a reader's text says its count with (13.7, the plan's `scalesSaid`), after "and N more". */
-export const SAID: Readonly<Record<LineCount, string>> = {
-  grinds: "for each grind in the line",
-  flips: "for each flip in the line",
-  ridden: "for each turn the line has ridden",
-  spinning: "if the line is spinning",
-  kinds: "for each kind of trick in the line",
-  bails: "if your line has bailed this fight",
-  gifts: "for each gift of the gods you have",
+/**
+ * The words a reader's text says its count with (11.6). The Block a reader reads is said inside its own phrase ("plus
+ * half the Block of your grind tricks"), so its entry is the noun phrase alone.
+ */
+export const SAID: Readonly<Record<ReaderCount, string>> = {
+  otherSpins: "for each other spin on the bar",
+  otherGrinds: "for each other grind on the bar",
+  otherFlips: "for each other flip on the bar",
+  handsWithGrip: "for each other Hands on the bar you hold a Grip for",
+  kinds: "for each kind on the bar",
+  paidRides: "for each ride you paid for on this line",
+  grindBlock: "the Block of your grind tricks",
+  blessings: "for each blessing you hold",
+  debtsLetGo: "for each debt let go this run",
 };
 
-/** What a reader reads under the game's tuning: its count as `scales` states it, the words its text says it with, its step at the tier, and whether it pays once (`READS_IF`). */
-export type ReaderRead = { readonly scale: string; readonly said: string; readonly per: number; readonly once: boolean };
-
-/** A reader's count, words and step at a tier, under the game's tuning; null for a card that reads nothing. */
-export function readerAt(t: LineTuning, d: CardLine, tier: number): ReaderRead | null {
-  const r = d.reader;
-  if (r === undefined) return null;
-  const at = tier > 0 ? 1 : 0;
-  // Fork quick-line: `seven` is Roll Away at one more a flip (13.3).
-  const per = r.per[at] + (r.count === "flips" && t.quickLine === "seven" ? 1 : 0);
-  return { scale: SCALE_COUNTS[r.count], said: SAID[r.count], per, once: READS_IF[r.count] };
+/** A count's words in an arm: the session arm counts blessings awake (11.6; `state.ts` `blessingsCounted`). */
+export function saidIn(count: ReaderCount, arm: Arm): string {
+  return count === "blessings" && arm === "session" ? "for each blessing awake" : SAID[count];
 }
 
-/** The counts a card's line data grows with: a reader's count, the same at every tier; none for any other card. */
-export function dataScales(t: LineTuning, d: CardLine): readonly string[] {
-  const r = readerAt(t, d, 0);
-  return r === null ? [] : [r.scale];
+/** The counts a card's line data grows with: its reader's count, the same at every tier; none for a card with no reader. */
+export function dataScales(d: CardLine | null): readonly string[] {
+  return d?.reader === undefined ? [] : [SCALE_COUNTS[d.reader.count]];
 }
 
+/** The counts a card grows with, in `SCALE_COUNTS`' words, at its tier-0 data (every tier reads the same count). */
 export function lineScales(game: Game, card: CardDef): readonly string[] {
-  const d = card.type === "junk" ? null : cardLineOf(game, card);
-  return d === null ? [] : dataScales(lineTuning(game), d);
+  if (card.type !== "attack" && card.type !== "skill") return [];
+  return dataScales(cardLineOf(game, card));
 }

@@ -43,1336 +43,1043 @@
   }
  },
  "width": 5,
- "fights": 1527,
+ "fights": 3747,
  "fence": {
   "from": "ordinary",
-  "fights": 1300,
+  "fights": 3228,
   "q1": 1,
   "median": 2,
-  "q3": 2,
-  "far": 5,
+  "q3": 3,
+  "far": 9,
   "cap": 100
  },
  "long": [
   {
-   "seed": 1000010,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000171,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 9,
+    "turns": 25,
     "end": "won",
-    "hpLost": 53,
-    "foeHpLost": 91
+    "hpLost": 54,
+    "foeHpLost": 574
    },
    "wider": {
-    "turns": 9,
-    "end": "won",
-    "hpLost": 53,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000010) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
-  },
-  {
-   "seed": 1001249,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 9,
-    "end": "won",
-    "hpLost": 59,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 9,
-    "end": "won",
-    "hpLost": 59,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001249) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
-  },
-  {
-   "seed": 1000073,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 19,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 19,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000073) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
-  },
-  {
-   "seed": 1001053,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001053) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
-  },
-  {
-   "seed": 1001326,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 37,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 37,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001326) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
-  },
-  {
-   "seed": 1001340,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
-  },
-  {
-   "seed": 1000122,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000122) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000227,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000227) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000451,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
+    "turns": 22,
     "end": "lost",
-    "hpLost": 43,
-    "foeHpLost": 83
-   },
-   "wider": {
-    "turns": 8,
-    "end": "won",
-    "hpLost": 40,
-    "foeHpLost": 91
+    "hpLost": 63,
+    "foeHpLost": 515
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000451) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was won in 8 turns"
+   "says": "The Front Gate (act 3, seed 1000171) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 25 turns, and a player 5 times as wide was lost in 22 turns"
   },
   {
-   "seed": 1000479,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000556,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
+    "turns": 23,
     "end": "won",
-    "hpLost": 6,
-    "foeHpLost": 91
+    "hpLost": 49,
+    "foeHpLost": 574
    },
    "wider": {
-    "turns": 7,
+    "turns": 21,
     "end": "won",
-    "hpLost": 6,
-    "foeHpLost": 91
+    "hpLost": 58,
+    "foeHpLost": 574
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Front Gate (act 3, seed 1000556) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 23 turns, and a player 5 times as wide was won in 21 turns"
   },
   {
-   "seed": 1000605,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000080,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
+    "turns": 21,
     "end": "won",
-    "hpLost": 24,
-    "foeHpLost": 91
+    "hpLost": 57,
+    "foeHpLost": 574
    },
    "wider": {
-    "turns": 7,
+    "turns": 21,
     "end": "won",
-    "hpLost": 24,
-    "foeHpLost": 91
+    "hpLost": 57,
+    "foeHpLost": 574
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Front Gate (act 3, seed 1000080) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns"
+  },
+  {
+   "seed": 1000178,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 59,
+    "foeHpLost": 646
+   },
+   "wider": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 55,
+    "foeHpLost": 646
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000178) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns"
+  },
+  {
+   "seed": 1000654,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 582
+   },
+   "wider": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 8,
+    "foeHpLost": 582
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000654) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns"
   },
   {
    "seed": 1000661,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
+    "turns": 21,
     "end": "won",
-    "hpLost": 32,
-    "foeHpLost": 91
+    "hpLost": 67,
+    "foeHpLost": 584
    },
    "wider": {
-    "turns": 7,
+    "turns": 22,
     "end": "won",
-    "hpLost": 32,
-    "foeHpLost": 91
+    "hpLost": 63,
+    "foeHpLost": 584
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000661) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Front Gate (act 3, seed 1000661) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 22 turns"
   },
   {
-   "seed": 1000745,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000304,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
+    "turns": 20,
     "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
+    "hpLost": 42,
+    "foeHpLost": 521
    },
    "wider": {
-    "turns": 7,
+    "turns": 21,
     "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
+    "hpLost": 32,
+    "foeHpLost": 521
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000745) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Front Gate (act 3, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 20 turns, and a player 5 times as wide was won in 21 turns"
   },
   {
-   "seed": 1000899,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000920,
+   "fight": 23,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 11,
-    "foeHpLost": 91
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 62,
+    "foeHpLost": 470
    },
    "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 11,
-    "foeHpLost": 91
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 62,
+    "foeHpLost": 473
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000899) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Front Gate (act 3, seed 1000920) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns"
+  },
+  {
+   "seed": 1000241,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 421
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 421
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000241) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns"
+  },
+  {
+   "seed": 1000724,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 62,
+    "foeHpLost": 648
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 41,
+    "foeHpLost": 573
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000724) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 18 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000885,
+   "fight": 19,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 69,
+    "foeHpLost": 574
+   },
+   "wider": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 51,
+    "foeHpLost": 574
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000885) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 18 turns, and a player 5 times as wide was won in 18 turns"
+  },
+  {
+   "seed": 1001214,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 55,
+    "foeHpLost": 546
+   },
+   "wider": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 44,
+    "foeHpLost": 546
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1001214) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 18 turns, and a player 5 times as wide was won in 18 turns"
+  },
+  {
+   "seed": 1000276,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 409
+   },
+   "wider": {
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 267
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000276) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 10 turns"
+  },
+  {
+   "seed": 1000290,
+   "fight": 23,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 17,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 489
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 489
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000290) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 17 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000297,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 17,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 582
+   },
+   "wider": {
+    "turns": 12,
+    "end": "lost",
+    "hpLost": 46,
+    "foeHpLost": 346
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000297) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 17 turns, and a player 5 times as wide was lost in 12 turns"
+  },
+  {
+   "seed": 1000402,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 482
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 49,
+    "foeHpLost": 482
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000402) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000962,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 54,
+    "foeHpLost": 476
+   },
+   "wider": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 476
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000962) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 16 turns, and a player 5 times as wide was won in 18 turns"
   },
   {
    "seed": 1000976,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 7,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 7,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000976) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1001004,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001004) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1001088,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 28,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 28,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001088) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1001137,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001137) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1001242,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001242) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1001319,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 14,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 14,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001319) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000003,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
+    "turns": 16,
     "end": "lost",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "hpLost": 52,
+    "foeHpLost": 392
    },
    "wider": {
-    "turns": 6,
+    "turns": 16,
     "end": "lost",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "hpLost": 52,
+    "foeHpLost": 392
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000003) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 6 turns, and a player 5 times as wide was lost in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000976) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
   },
   {
-   "seed": 1000087,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000997,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 408
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 456
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000087) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000997) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 18 turns"
   },
   {
-   "seed": 1000171,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1001165,
+   "fight": 24,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 9,
-    "foeHpLost": 91
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 438
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 9,
-    "foeHpLost": 91
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 437
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000171) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001165) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
   },
   {
-   "seed": 1000262,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1001382,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 32,
-    "foeHpLost": 91
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 435
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 32,
-    "foeHpLost": 91
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 435
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000262) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001382) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
   },
   {
-   "seed": 1000269,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000633,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 39,
+    "foeHpLost": 365
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 39,
+    "foeHpLost": 365
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000269) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000633) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
   },
   {
-   "seed": 1000388,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1001179,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 24,
-    "foeHpLost": 91
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 459
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 24,
-    "foeHpLost": 91
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 456
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000388) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001179) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
   },
   {
-   "seed": 1000465,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000801,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 342
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 342
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000465) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
   },
   {
-   "seed": 1000493,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000850,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 51,
+    "foeHpLost": 326
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 51,
+    "foeHpLost": 326
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000493) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000850) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1000577,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1001053,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 19,
-    "foeHpLost": 91
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 315
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 19,
-    "foeHpLost": 91
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 315
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000577) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000619,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 29,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 29,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000619) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000626,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000626) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000682,
-   "fight": 5,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000682) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000689,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000689) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000696,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000696) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000717,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 9,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 11,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000717) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000794,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 15,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 15,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000794) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000864,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000864) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001025,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 31,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 31,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001025) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001116,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 18,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001116) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001130,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001130) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001172,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001172) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001053) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
    "seed": 1001256,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "fight": 23,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 20,
-    "foeHpLost": 91
+    "turns": 12,
+    "end": "lost",
+    "hpLost": 23,
+    "foeHpLost": 497
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 20,
-    "foeHpLost": 91
+    "turns": 12,
+    "end": "lost",
+    "hpLost": 23,
+    "foeHpLost": 497
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001256) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001291,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 5,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 5,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001291) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001298,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001298) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001256) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 12 turns, and a player 5 times as wide was lost in 12 turns"
   },
   {
    "seed": 1001354,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 25,
-    "foeHpLost": 91
+    "turns": 12,
+    "end": "lost",
+    "hpLost": 42,
+    "foeHpLost": 356
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 25,
-    "foeHpLost": 91
+    "turns": 12,
+    "end": "lost",
+    "hpLost": 42,
+    "foeHpLost": 356
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001354) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1001354) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 12 turns, and a player 5 times as wide was lost in 12 turns"
   },
   {
-   "seed": 1001375,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000507,
+   "fight": 20,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 44,
+    "foeHpLost": 318
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 44,
+    "foeHpLost": 318
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001375) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000507) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 11 turns, and a player 5 times as wide was lost in 11 turns"
   },
   {
-   "seed": 1001389,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
+   "seed": 1000731,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
    "tier": "boss",
-   "act": 1,
+   "act": 3,
    "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 368
    },
    "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 38,
-    "foeHpLost": 91
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 355
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001389) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Front Gate (act 3, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 11 turns, and a player 5 times as wide was lost in 10 turns"
+  },
+  {
+   "seed": 1000759,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 281
+   },
+   "wider": {
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 281
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000759) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 11 turns, and a player 5 times as wide was lost in 11 turns"
+  },
+  {
+   "seed": 1000871,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 36,
+    "foeHpLost": 392
+   },
+   "wider": {
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 36,
+    "foeHpLost": 392
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000871) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 11 turns, and a player 5 times as wide was lost in 11 turns"
+  },
+  {
+   "seed": 1000990,
+   "fight": 22,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 11,
+    "end": "lost",
+    "hpLost": 63,
+    "foeHpLost": 270
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 63,
+    "foeHpLost": 358
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000990) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 11 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000584,
+   "fight": 19,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 60,
+    "foeHpLost": 240
+   },
+   "wider": {
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 60,
+    "foeHpLost": 240
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000584) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 10 turns, and a player 5 times as wide was lost in 10 turns"
+  },
+  {
+   "seed": 1000626,
+   "fight": 21,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 51,
+    "foeHpLost": 265
+   },
+   "wider": {
+    "turns": 10,
+    "end": "lost",
+    "hpLost": 51,
+    "foeHpLost": 265
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Front Gate (act 3, seed 1000626) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 10 turns, and a player 5 times as wide was lost in 10 turns"
+  },
+  {
+   "seed": 1001130,
+   "fight": 20,
+   "case": "beast_a3_queue",
+   "name": "The Queue",
+   "tier": "normal",
+   "act": 3,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 126
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 126
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Queue (act 3, seed 1001130) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns"
+  },
+  {
+   "seed": 1001060,
+   "fight": 25,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 59,
+    "foeHpLost": 392
+   },
+   "wider": {
+    "turns": 8,
+    "end": "lost",
+    "hpLost": 59,
+    "foeHpLost": 279
+   },
+   "why": [],
+   "board": "",
+   "fault": "player",
+   "says": "The Front Gate (act 3, seed 1001060) ran 16 turns for the strongest player (lost in 16 turns); a player 5 times as wide was lost in 8 turns, so the player dawdles"
+  },
+  {
+   "seed": 1001158,
+   "fight": 23,
+   "case": "beast_a3_gate",
+   "name": "The Front Gate",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 35,
+    "foeHpLost": 545
+   },
+   "wider": {
+    "turns": 5,
+    "end": "lost",
+    "hpLost": 35,
+    "foeHpLost": 280
+   },
+   "why": [],
+   "board": "",
+   "fault": "player",
+   "says": "The Front Gate (act 3, seed 1001158) ran 16 turns for the strongest player (lost in 16 turns); a player 5 times as wide was lost in 5 turns, so the player dawdles"
+  },
+  {
+   "seed": 1000507,
+   "fight": 19,
+   "case": "beast_a3_queue",
+   "name": "The Queue",
+   "tier": "normal",
+   "act": 3,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 119
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 2,
+    "foeHpLost": 119
+   },
+   "why": [],
+   "board": "",
+   "fault": "player",
+   "says": "The Queue (act 3, seed 1000507) ran 10 turns for the strongest player (won in 10 turns); a player 5 times as wide was won in 6 turns, so the player dawdles"
   }
  ],
  "verdict": "slow",
  "reasons": [
-  "The Counting Man (act 1, seed 1000010) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns",
-  "The Counting Man (act 1, seed 1001249) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns",
-  "The Counting Man (act 1, seed 1000073) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1001053) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1001326) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1000122) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-  "The Counting Man (act 1, seed 1000227) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-  "The Counting Man (act 1, seed 1000451) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  "The Front Gate (act 3, seed 1000171) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 25 turns, and a player 5 times as wide was lost in 22 turns",
+  "The Front Gate (act 3, seed 1000556) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 23 turns, and a player 5 times as wide was won in 21 turns",
+  "The Front Gate (act 3, seed 1000080) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns",
+  "The Front Gate (act 3, seed 1000178) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns",
+  "The Front Gate (act 3, seed 1000654) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns",
+  "The Front Gate (act 3, seed 1000661) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 21 turns, and a player 5 times as wide was won in 22 turns",
+  "The Front Gate (act 3, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 20 turns, and a player 5 times as wide was won in 21 turns",
+  "The Front Gate (act 3, seed 1000920) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns",
+  "The Front Gate (act 3, seed 1000241) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns",
+  "The Front Gate (act 3, seed 1000724) ends far beyond the game's ordinary fights, which end by turn 9: the strongest player was won in 18 turns, and a player 5 times as wide was won in 16 turns"
  ],
  "recorded": {
   "runs": [
    {
     "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert",
-    "fights": 9
+    "fights": 17
    },
    {
     "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert",
-    "fights": 8
+    "fights": 15
    },
    {
     "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert",
-    "fights": 9
+    "fights": 18
    },
    {
     "run": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert",
-    "fights": 8
+    "fights": 15
    }
   ],
-  "long": [
-   {
-    "seed": 1001522,
-    "fight": 8,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "player": {
-     "turns": 7,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 91
-    },
-    "wider": {
-     "turns": 7,
-     "end": "won",
-     "hpLost": 13,
-     "foeHpLost": 91
-    },
-    "why": [],
-    "board": "",
-    "fault": "slow",
-    "says": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001522) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-    "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert"
-   },
-   {
-    "seed": 1001410,
-    "fight": 7,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "player": {
-     "turns": 6,
-     "end": "won",
-     "hpLost": 18,
-     "foeHpLost": 91
-    },
-    "wider": {
-     "turns": 6,
-     "end": "won",
-     "hpLost": 16,
-     "foeHpLost": 91
-    },
-    "why": [],
-    "board": "",
-    "fault": "slow",
-    "says": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001410) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 6 turns, and a player 5 times as wide was won in 6 turns",
-    "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert"
-   },
-   {
-    "seed": 1001487,
-    "fight": 8,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "player": {
-     "turns": 8,
-     "end": "won",
-     "hpLost": 28,
-     "foeHpLost": 91
-    },
-    "wider": {
-     "turns": 8,
-     "end": "won",
-     "hpLost": 16,
-     "foeHpLost": 91
-    },
-    "why": [],
-    "board": "",
-    "fault": "slow",
-    "says": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001487) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-    "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert"
-   },
-   {
-    "seed": 1001515,
-    "fight": 7,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "player": {
-     "turns": 9,
-     "end": "won",
-     "hpLost": 31,
-     "foeHpLost": 91
-    },
-    "wider": {
-     "turns": 8,
-     "end": "won",
-     "hpLost": 29,
-     "foeHpLost": 91
-    },
-    "why": [],
-    "board": "",
-    "fault": "slow",
-    "says": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001515) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 9 turns, and a player 5 times as wide was won in 8 turns",
-    "run": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert"
-   }
-  ]
+  "long": []
  },
  "first": {
   "runs": 30,
-  "fights": 220,
+  "fights": 269,
   "traps": [
    {
     "run": "the first-time player's run, seed 1000003",
     "seed": 1000003,
-    "fight": 6,
+    "fight": 5,
+    "case": "beast_gym",
+    "name": "The Gym",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 19
+    },
+    "wider": {
+     "turns": 3,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 19
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 9 (hard). Health 1/70, prize money 21, deck 13, trophies: Poker Chip\nThe Gym, turn 2\nYou: Block 0\nEnemies:\n  Night Guard: nerve left 2/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\n  Rat Swarm: nerve left 17/19, Block 0; intends Gnaw 5\nScene: The Gym; does nothing\nNot in the fight: Ruth.\nCage the 2 standing to win the fight.\nIncoming: 14, 14 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  Night Guard (class Euclid): Fright 12 of nerve 14; loose; in the cage it would push 5.\n  Rat Swarm (class Euclid): Fright 2 of nerve 19; loose; in the cage it would push 7.\n  Bonus, Count them with him: shut the swarm in before the guard. It pays one more card to pick.\nHand:\n  Brace Yourself #13: Gain 6 Block. This turn, holding the door costs 1 health for each bar short. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Duck #8: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Brace Yourself #13\n  2. play Duck #9\n  3. play Surprise! #2 -> Night Guard 1\n  4. play Surprise! #2 -> Rat Swarm 2\n  5. play Put Up Bars #7\n  6. play Duck #8\n  7. End turn",
+    "says": "The Gym in the first-time player's run, seed 1000003, its fight 6: from its turn 2 (the hero at 1 of the 11 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000010",
+    "seed": 1000010,
+    "fight": 12,
     "case": "beast_cell_nine",
     "name": "Cell Nine",
     "tier": "normal",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 2,
+     "turns": 3,
      "end": "lost",
-     "hpLost": 1,
-     "foeHpLost": 0
+     "hpLost": 4,
+     "foeHpLost": 12
     },
     "wider": {
-     "turns": 2,
+     "turns": 3,
      "end": "lost",
-     "hpLost": 1,
-     "foeHpLost": 0
+     "hpLost": 4,
+     "foeHpLost": 12
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 1/70, prize money 26, 12 cells, the biggest of two things, deck 14, trophies: Poker Chip\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 13/19, Block 0; intends Gnaw 5\n  Drain Hands: nerve left 9/10, Block 0; intends Pull Under 7\n  Hall Moth: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nIncoming: 18, 18 after Block\nCage: empty, 11 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  Rat Swarm (class Euclid): Fright 6 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Cool Down #14: Gain 5 Block. Spend all your Hype: gain 3 Block for each Hype spent. Quiet.\n  Under the Covers #12: Gain 4 Block. Gain Block equal to half the Creeped Out on every loose thing, added up. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Duck #8: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 4 (4 unseen). Discard: 4. Used up: 1.\nActions:\n  1. play Cool Down #14\n  2. play Under the Covers #12\n  3. play Hello, Everybody! #10\n  4. play Put Up Bars #6\n  5. play Duck #8\n  6. End turn",
-    "says": "Cell Nine in the first-time player's run, seed 1000003, its fight 7: from its turn 2 (the hero at 1 of the 3 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000010",
-    "seed": 1000010,
-    "fight": 12,
-    "case": "beast_years",
-    "name": "Ten Thousand Years",
-    "tier": "normal",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 2,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 18
-    },
-    "wider": {
-     "turns": 2,
-     "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 18
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 9 (hard). Health 10/70, prize money 9, 8 cells, the biggest of two things, deck 14, trophies: Clipboard\nTen Thousand Years, turn 2\nYou: Block 0\nEnemies:\n  Drain Hands: nerve left 10/10, Block 0; intends Pull Under 7\n  Hall Moth: nerve left 8/8, Block 0; intends Dive at the Light 6\nCage the 2 standing to win the fight.\nIncoming: 13, 13 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Surprise!+ #2: Frighten a thing 8. Loud 1.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Gift Card+ #14: Draw a card and gain 9 Block. Used up. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Surprise! #4 -> Drain Hands 1\n  2. play Surprise! #4 -> Hall Moth 2\n  3. play Surprise!+ #2 -> Drain Hands 1\n  4. play Surprise!+ #2 -> Hall Moth 2\n  5. play Duck+ #8\n  6. play Hello, Everybody! #10\n  7. play Gift Card+ #14\n  8. End turn",
-    "says": "Ten Thousand Years in the first-time player's run, seed 1000010, its fight 13: from its turn 2 (the hero at 10 of the 10 health he began it with) the strongest player won in 2 turns, and a player 5 times as wide won in 2 turns"
+    "board": "Act 1, day 10 (hard). Health 4/70, prize money 8, deck 14, trophies: Clipboard\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 4/19, Block 0; intends Gnaw 5\n  Drain Hands 2: nerve left 8/10, Block 0; intends Pull Under 7\n  Drain Hands 3: nerve left 8/10, Block 0; intends Pull Under 7\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 15 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands 2 (class Euclid): Fright 2 of nerve 10; loose; in the cage it would push 4.\n  Drain Hands 3 (class Euclid): Fright 2 of nerve 10; loose; in the cage it would push 4.\nHand:\n  Don't Flinch+ #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Don't Flinch+ #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Used up: 1.\nActions:\n  1. play Don't Flinch+ #12\n  2. play Don't Flinch+ #13\n  3. play Put Up Bars #7\n  4. play Hello, Everybody! #10\n  5. play Duck+ #9\n  6. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000010, its fight 13: from its turn 2 (the hero at 4 of the 4 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000017",
@@ -1384,21 +1091,21 @@
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 4,
+     "turns": 3,
      "end": "won",
-     "hpLost": 11,
+     "hpLost": 0,
      "foeHpLost": 23
     },
     "wider": {
-     "turns": 4,
+     "turns": 3,
      "end": "won",
-     "hpLost": 11,
+     "hpLost": 0,
      "foeHpLost": 23
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 7 (hard). Health 21/70, prize money 54, 9 cells, the biggest of two things, deck 13, trophies: Clipboard\nThe Hall Monitor, turn 2\nYou: Block 0\nEnemies:\n  The Hall Monitor: nerve left 16/38, Block 0; intends Hall Pass 6\n  Night Guard: nerve left 7/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\nCage the 2 standing to win the fight.\nIncoming: 15, 15 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Hall Monitor (class Keter): Fright 22 of nerve 38; loose; in the cage it would push 13.\n  Night Guard (class Euclid): Fright 7 of nerve 14; loose; in the cage it would push 5.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Reaction Shot #13: Gain 5 Block. Gain 2 Hype. Gain Hype equal to the panic in the cage, then calm the cage. Quiet.\n  Surprise!+ #1: Frighten a thing 8. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Put Up Bars #7\n  2. play Put Up Bars #5\n  3. play Reaction Shot #13\n  4. play Surprise!+ #1 -> The Hall Monitor 1\n  5. play Surprise!+ #1 -> Night Guard 2\n  6. End turn",
-    "says": "The Hall Monitor in the first-time player's run, seed 1000017, its fight 19: from its turn 2 (the hero at 21 of the 21 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
+    "board": "Act 1, day 7 (hard). Health 12/70, prize money 64, deck 13, trophies: Clipboard\nThe Hall Monitor, turn 2\nYou: Block 0\nEnemies:\n  The Hall Monitor: nerve left 16/38, Block 0; intends Hall Pass 6\n  Night Guard: nerve left 7/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\nScene: The Hall Monitor; does nothing\nNot in the fight: Ruth.\nCage the 2 standing to win the fight.\nIncoming: 15, 15 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Hall Monitor (class Keter): Fright 22 of nerve 38; loose; in the cage it would push 13.\n  Night Guard (class Euclid): Fright 7 of nerve 14; loose; in the cage it would push 5.\nHand:\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Reaction Shot #13: Gain 5 Block. Gain 2 Hype. Gain Hype equal to the panic in the cage, then calm the cage. Quiet.\n  Don't Flinch #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 12 Block. Used up. Quiet.\n  Surprise!+ #1: Frighten a thing 8. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Used up: 0.\nActions:\n  1. play Put Up Bars #5\n  2. play Reaction Shot #13\n  3. play Don't Flinch #12\n  4. play Surprise!+ #1 -> The Hall Monitor 1\n  5. play Surprise!+ #1 -> Night Guard 2\n  6. End turn",
+    "says": "The Hall Monitor in the first-time player's run, seed 1000017, its fight 19: from its turn 2 (the hero at 12 of the 21 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
    },
    {
     "run": "the first-time player's run, seed 1000024",
@@ -1410,78 +1117,130 @@
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 8,
+     "turns": 7,
      "end": "lost",
-     "hpLost": 49,
+     "hpLost": 33,
      "foeHpLost": 58
     },
     "wider": {
-     "turns": 8,
+     "turns": 7,
      "end": "lost",
-     "hpLost": 49,
+     "hpLost": 33,
      "foeHpLost": 58
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 49/70, prize money 31, 12 cells, the biggest of three things, deck 11, trophies: Clipboard, Poker Chip\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 6 (6 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Surprise! #2 -> The Counting Man 1\n  2. play Surprise! #2 -> Hall Moth 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Hello, Everybody! #10\n  5. play Surprise! #3 -> The Counting Man 1\n  6. play Surprise! #3 -> Hall Moth 2\n  7. play Surprise! #3 -> Hall Moth 3\n  8. play Put Up Bars #7\n  9. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000024, its fight 27: from its turn 2 (the hero at 49 of the 49 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 33/70, prize money 40, deck 12, trophies: Clipboard, Poker Chip\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 17 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Surprise! #3: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Put Up Bars #5\n  2. play Surprise! #2 -> The Counting Man 1\n  3. play Surprise! #2 -> Hall Moth 2\n  4. play Surprise! #2 -> Hall Moth 3\n  5. play Hello, Everybody! #10\n  6. play Surprise! #3 -> The Counting Man 1\n  7. play Surprise! #3 -> Hall Moth 2\n  8. play Surprise! #3 -> Hall Moth 3\n  9. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000024, its fight 27: from its turn 2 (the hero at 33 of the 33 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000031",
+    "seed": 1000031,
+    "fight": 32,
+    "case": "beast_cell_nine",
+    "name": "Cell Nine",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 10,
+     "foeHpLost": 23
+    },
+    "wider": {
+     "turns": 4,
+     "end": "won",
+     "hpLost": 10,
+     "foeHpLost": 23
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 18/70, prize money 0, deck 12, trophies: Snack Bag, Mixed Bag, Gift Bag\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 7/19, Block 0; intends Gnaw 5\n  Drain Hands 2: nerve left 8/10, Block 0; intends Pull Under 7\n  Drain Hands 3: nerve left 8/10, Block 0; intends Pull Under 7\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  Rat Swarm (class Euclid): Fright 12 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands 2 (class Euclid): Fright 2 of nerve 10; loose; in the cage it would push 4.\n  Drain Hands 3 (class Euclid): Fright 2 of nerve 10; loose; in the cage it would push 4.\nHand:\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Put Up Bars #6\n  2. play Put Up Bars #5\n  3. play Duck #9\n  4. play Hello, Everybody! #10\n  5. play Put Up Bars #7\n  6. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000031, its fight 33: from its turn 2 (the hero at 18 of the 29 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000038",
+    "seed": 1000038,
+    "fight": 42,
+    "case": "beast_a2_meeting",
+    "name": "The Meeting",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 19,
+     "foeHpLost": 16
+    },
+    "wider": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 19,
+     "foeHpLost": 16
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 2, day 3 (hard). Health 19/70, prize money 91, deck 13, trophies: Old Boombox, The Stick of Chalk, Blackout Curtains, Feedback Loop\nThe Meeting, turn 2\nYou: Block 0\nEnemies:\n  Head of the Table: nerve left 14/24, Block 0; intends Minute That 7\n  Clerk 2: nerve left 7/12, Block 0; intends Throw the Stapler 6\n  Clerk 3: nerve left 12/12, Block 0; intends Paper Cut 3x2\nScene: The Meeting; does nothing\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Head of the Table (class Euclid): Fright 10 of nerve 24; loose; in the cage it would push 9.\n  Clerk 2 (class Safe): Fright 5 of nerve 12; loose; in the cage it would push 4.\n  Clerk 3 (class Safe): Fright 0 of nerve 12; loose; in the cage it would push 4.\n  Bonus, Take the minutes: shut the Head of the Table in last. It pays a tip: the plan names the Fight nearest ahead.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Surprise! #1: Frighten a thing 5. Loud 1.\n  Surprise! #2: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 4. Used up: 1.\nActions:\n  1. play Put Up Bars #7\n  2. play Put Up Bars #5\n  3. play Surprise! #1 -> Head of the Table 1\n  4. play Surprise! #1 -> Clerk 2\n  5. play Surprise! #1 -> Clerk 3\n  6. play Surprise! #2 -> Head of the Table 1\n  7. play Surprise! #2 -> Clerk 2\n  8. play Surprise! #2 -> Clerk 3\n  9. End turn",
+    "says": "The Meeting in the first-time player's run, seed 1000038, its fight 43: from its turn 2 (the hero at 19 of the 19 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 4 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000045",
     "seed": 1000045,
-    "fight": 46,
+    "fight": 49,
     "case": "beast_barricade",
     "name": "The Barricade",
     "tier": "normal",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 3,
+     "turns": 2,
      "end": "lost",
-     "hpLost": 24,
-     "foeHpLost": 17
+     "hpLost": 10,
+     "foeHpLost": 4
     },
     "wider": {
-     "turns": 3,
+     "turns": 2,
      "end": "lost",
-     "hpLost": 24,
-     "foeHpLost": 17
+     "hpLost": 10,
+     "foeHpLost": 4
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 9 (hard). Health 24/70, prize money 32, 8 cells, the biggest of three things, deck 13, trophies: Clipboard\nThe Barricade, turn 2\nYou: Block 0\nEnemies:\n  Night Guard 1: nerve left 2/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\n  Night Guard 2: nerve left 12/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\n  Night Guard 3: nerve left 12/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\nCage the 3 standing to win the fight.\nIncoming: 27, 27 after Block\nCage: empty, 4 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Night Guard 1 (class Euclid): Fright 12 of nerve 14; loose; in the cage it would push 5.\n  Night Guard 2 (class Euclid): Fright 2 of nerve 14; loose; in the cage it would push 5.\n  Night Guard 3 (class Euclid): Fright 2 of nerve 14; loose; in the cage it would push 5.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #5: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Put Up Bars #6\n  2. play Put Up Bars #7\n  3. play Surprise! #2 -> Night Guard 1\n  4. play Surprise! #2 -> Night Guard 2\n  5. play Surprise! #2 -> Night Guard 3\n  6. play Hello, Everybody! #10\n  7. play Put Up Bars #5\n  8. End turn",
-    "says": "The Barricade in the first-time player's run, seed 1000045, its fight 47: from its turn 2 (the hero at 24 of the 24 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 5 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 9 (hard). Health 10/70, prize money 38, deck 13, trophies: Clipboard\nThe Barricade, turn 2\nYou: Block 0\nEnemies:\n  Night Guard 1: nerve left 2/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\n  Night Guard 2: nerve left 12/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\n  Night Guard 3: nerve left 12/14, Block 0; intends Cut the Bars: 9 damage and cuts 2 bars off the cage\nScene: The Barricade; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 27, 27 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Night Guard 1 (class Euclid): Fright 12 of nerve 14; loose; in the cage it would push 5.\n  Night Guard 2 (class Euclid): Fright 2 of nerve 14; loose; in the cage it would push 5.\n  Night Guard 3 (class Euclid): Fright 2 of nerve 14; loose; in the cage it would push 5.\n  Bonus, Leave them an enormous tip: after the fight, give up this room's prize money for it. It pays one more card to pick, since no Fight is left ahead to name.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Put Up Bars #7\n  2. play Surprise! #2 -> Night Guard 1\n  3. play Surprise! #2 -> Night Guard 2\n  4. play Surprise! #2 -> Night Guard 3\n  5. play Hello, Everybody! #10\n  6. play Put Up Bars #5\n  7. play Duck+ #9\n  8. End turn",
+    "says": "The Barricade in the first-time player's run, seed 1000045, its fight 50: from its turn 2 (the hero at 10 of the 10 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000052",
     "seed": 1000052,
-    "fight": 54,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
+    "fight": 56,
+    "case": "beast_cell_nine",
+    "name": "Cell Nine",
+    "tier": "normal",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 6,
-     "end": "lost",
-     "hpLost": 27,
-     "foeHpLost": 53
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 31
     },
     "wider": {
-     "turns": 6,
-     "end": "lost",
-     "hpLost": 27,
-     "foeHpLost": 53
+     "turns": 4,
+     "end": "won",
+     "hpLost": 0,
+     "foeHpLost": 31
     },
-    "fault": "lost",
+    "fault": "none",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 27/70, prize money 43, 14 cells, the biggest of two things, deck 12, trophies: The Biscuit Tin, The Stick of Chalk, Foam Finger\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 63/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 6/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 6/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 10 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 12 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 2 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 2 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Duck+ #8\n  2. play Put Up Bars #7\n  3. play Put Up Bars #6\n  4. play Hello, Everybody! #10\n  5. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000052, its fight 55: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 10 (hard). Health 5/70, prize money 42, deck 12, trophies: The Biscuit Tin, The Stick of Chalk, Foam Finger\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 13/19, Block 0; intends Gnaw 5\n  Drain Hands 2: nerve left 9/10, Block 0; intends Pull Under 7\n  Drain Hands 3: nerve left 9/10, Block 0; intends Pull Under 7\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 6 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands 2 (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\n  Drain Hands 3 (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Surprise! #1: Frighten a thing 5. Loud 1.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #2 -> Rat Swarm 1\n  2. play Surprise! #2 -> Drain Hands 2\n  3. play Surprise! #2 -> Drain Hands 3\n  4. play Surprise! #1 -> Rat Swarm 1\n  5. play Surprise! #1 -> Drain Hands 2\n  6. play Surprise! #1 -> Drain Hands 3\n  7. play Duck+ #9\n  8. play Put Up Bars #7\n  9. play Hello, Everybody! #10\n  10. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000052, its fight 57: from its turn 2 (the hero at 5 of the 18 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
    },
    {
     "run": "the first-time player's run, seed 1000059",
     "seed": 1000059,
-    "fight": 62,
+    "fight": 64,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1490,50 +1249,284 @@
     "player": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 21,
-     "foeHpLost": 30
+     "hpLost": 24,
+     "foeHpLost": 42
     },
     "wider": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 21,
-     "foeHpLost": 30
+     "hpLost": 24,
+     "foeHpLost": 42
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 21/70, prize money 14, 9 cells, the biggest of three things, deck 11, trophies: Clicker, Everything Must Go\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 71/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 4/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 4/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 4 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Wait For It #12: Gain 3 Hype. Gain 5 Block. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Put Up Bars #6\n  5. play Wait For It #12\n  6. play Put Up Bars #7\n  7. play Surprise! #4 -> The Counting Man 1\n  8. play Surprise! #4 -> Hall Moth 2\n  9. play Surprise! #4 -> Hall Moth 3\n  10. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000059, its fight 63: from its turn 2 (the hero at 21 of the 25 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 24/70, prize money 6, deck 12, trophies: Clicker, Everything Must Go\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 71/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 4/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 4/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 4 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Wait For It #12: Gain 3 Hype. Gain 5 Block. Quiet.\n  Gift Card #13: Draw a card and gain 6 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Put Up Bars #6\n  5. play Wait For It #12\n  6. play Gift Card #13\n  7. play Put Up Bars #7\n  8. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000059, its fight 65: from its turn 2 (the hero at 24 of the 28 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000066",
+    "seed": 1000066,
+    "fight": 80,
+    "case": "beast_a2_boss",
+    "name": "The Director",
+    "tier": "boss",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 41,
+     "foeHpLost": 118
+    },
+    "wider": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 41,
+     "foeHpLost": 118
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 2, day 12 (hard). Health 46/70, prize money 88, deck 16, trophies: Creepy Doll, The Stick of Chalk, Second Camera, The Prize Wheel, The Old Padlock\nThe Director, turn 2\nYou: Block 0\nEnemies:\n  The Director: nerve left 78/80, Block 0, Counted +2; intends Hold Him 8\n  Office Security 2: nerve left 19/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 3: nerve left 21/21, Block 0; intends Net Gun 7\nScene: The Director; does nothing\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 25, 25 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Director (class Safe): Fright 2 of nerve 80; loose; in the cage it would push 22. Creeped Out 2.\n  Office Security 2 (class Euclid): Fright 2 of nerve 21; loose; in the cage it would push 8. Creeped Out 2.\n  Office Security 3 (class Euclid): Fright 0 of nerve 21; loose; in the cage it would push 8.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 2.\n  Surprise! #3: Frighten a thing 5. Loud 2.\n  Clear the Shelves+ #13: You may use up as many as 2 cards from your hand. Gain 12 Block. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Used up: 3.\nActions:\n  1. play Put Up Bars #7\n  2. play Surprise! #4 -> The Director 1\n  3. play Surprise! #4 -> Office Security 2\n  4. play Surprise! #4 -> Office Security 3\n  5. play Surprise! #3 -> The Director 1\n  6. play Surprise! #3 -> Office Security 2\n  7. play Surprise! #3 -> Office Security 3\n  8. play Clear the Shelves+ #13\n  9. play Hello, Everybody! #10\n  10. End turn",
+    "says": "The Director in the first-time player's run, seed 1000066, its fight 81: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
    },
    {
     "run": "the first-time player's run, seed 1000073",
     "seed": 1000073,
-    "fight": 78,
+    "fight": 88,
     "case": "beast_cell_nine",
     "name": "Cell Nine",
     "tier": "normal",
     "act": 1,
     "turn": 1,
     "player": {
+     "turns": 1,
+     "end": "lost",
+     "hpLost": 3,
+     "foeHpLost": 6
+    },
+    "wider": {
+     "turns": 1,
+     "end": "lost",
+     "hpLost": 3,
+     "foeHpLost": 6
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 3/70, prize money 59, deck 15, trophies: Creepy Doll, Turnstile, Sticky Note\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in.”\nRuth: “This was the Counting Man's cell. Its page says, do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands 2: nerve left 10/10, Block 0; intends Grab 3x2\n  Drain Hands 3: nerve left 10/10, Block 0; intends Grab 3x2\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 21, 21 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7. Creeped Out 2.\n  Drain Hands 2 (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4. Creeped Out 2.\n  Drain Hands 3 (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4. Creeped Out 2.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Brace Yourself+ #13: Gain 9 Block. This turn, holding the door costs 1 health for each bar short. Quiet.\n  Reaction Shot+ #14: Gain 7 Block. Gain 4 Hype. Gain Hype equal to the panic in the cage, then calm the cage. Quiet.\n  Surprise! #3: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 10 (10 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Hello, Everybody! #10\n  2. play Brace Yourself+ #13\n  3. play Reaction Shot+ #14\n  4. play Surprise! #3 -> Rat Swarm 1\n  5. play Surprise! #3 -> Drain Hands 2\n  6. play Surprise! #3 -> Drain Hands 3\n  7. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000073, its fight 89: from its turn 1 (the hero at 3 of the 3 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000080",
+    "seed": 1000080,
+    "fight": 101,
+    "case": "beast_a2_mid",
+    "name": "Held",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 6,
+     "foeHpLost": 3
+    },
+    "wider": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 6,
+     "foeHpLost": 3
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 2, day 6 (hard). Health 6/70, prize money 88, deck 15, trophies: Clipboard, Clearance Sale\nHeld, turn 2\nYou: Block 0\nEnemies:\n  Office Security 1: nerve left 2/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 2: nerve left 15/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\nScene: Held; does nothing\nNot in the fight: Ruth.\nCage the 2 standing to win the fight.\nIncoming: 20, 20 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Office Security 1 (class Euclid): Fright 19 of nerve 21; loose; in the cage it would push 8.\n  Office Security 2 (class Euclid): Fright 6 of nerve 21; loose; in the cage it would push 8.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Brace Yourself+ #15: Gain 9 Block. This turn, holding the door costs 1 health for each bar short. Quiet.\n  Don't Flinch+ #14: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Surprise!+ #2: Frighten a thing 8. Loud 1.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 6. Used up: 2.\nActions:\n  1. play Brace Yourself+ #15\n  2. play Don't Flinch+ #14\n  3. play Surprise!+ #2 -> Office Security 1\n  4. play Surprise!+ #2 -> Office Security 2\n  5. play Put Up Bars #6\n  6. End turn",
+    "says": "Held in the first-time player's run, seed 1000080, its fight 102: from its turn 2 (the hero at 6 of the 6 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 4 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000087",
+    "seed": 1000087,
+    "fight": 108,
+    "case": "beast_cell_nine",
+    "name": "Cell Nine",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
      "turns": 4,
      "end": "won",
      "hpLost": 6,
-     "foeHpLost": 37
+     "foeHpLost": 19
     },
     "wider": {
      "turns": 4,
      "end": "won",
      "hpLost": 6,
-     "foeHpLost": 37
+     "foeHpLost": 19
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 7/70, prize money 48, 12 cells, the biggest of two things, deck 15, trophies: Creepy Doll, Turnstile, Sticky Note\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in.”\nRuth: “This was the Counting Man's cell. Its page says, do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands: nerve left 10/10, Block 0; intends Grab 3x2\n  Hall Moth: nerve left 8/8, Block 0; intends Batter 4\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7. Creeped Out 2.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4. Creeped Out 2.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4. Creeped Out 2.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Brace Yourself #13: Gain 6 Block. This turn, holding the door costs 1 health for each bar short. Quiet.\n  Reaction Shot #14: Gain 5 Block. Gain 2 Hype. Gain Hype equal to the panic in the cage, then calm the cage. Quiet.\n  Surprise! #3: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 10 (10 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Hello, Everybody! #10\n  2. play Brace Yourself #13\n  3. play Reaction Shot #14\n  4. play Surprise! #3 -> Rat Swarm 1\n  5. play Surprise! #3 -> Drain Hands 2\n  6. play Surprise! #3 -> Hall Moth 3\n  7. End turn",
-    "says": "Cell Nine in the first-time player's run, seed 1000073, its fight 79: from its turn 1 (the hero at 7 of the 7 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
+    "board": "Act 1, day 10 (hard). Health 8/70, prize money 49, deck 12, trophies: Poker Chip, Mixed Bag, Night Light\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 9/19, Block 0; intends Gnaw 5\n  Drain Hands 2: nerve left 5/10, Block 0; intends Pull Under 7\n  Drain Hands 3: nerve left 5/10, Block 0; intends Pull Under 7\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 10 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands 2 (class Euclid): Fright 5 of nerve 10; loose; in the cage it would push 4.\n  Drain Hands 3 (class Euclid): Fright 5 of nerve 10; loose; in the cage it would push 4.\nHand:\n  Wait For It #13: Gain 3 Hype. Gain 5 Block. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Don't Flinch+ #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Wait For It #13\n  2. play Duck+ #8\n  3. play Don't Flinch+ #12\n  4. play Surprise! #4 -> Rat Swarm 1\n  5. play Surprise! #4 -> Drain Hands 2\n  6. play Surprise! #4 -> Drain Hands 3\n  7. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000087, its fight 109: from its turn 2 (the hero at 8 of the 21 health he began it with) the strongest player won in 4 turns, and a player 5 times as wide won in 4 turns"
    },
    {
-    "run": "the first-time player's run, seed 1000087",
-    "seed": 1000087,
-    "fight": 93,
+    "run": "the first-time player's run, seed 1000094",
+    "seed": 1000094,
+    "fight": 117,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 30,
+     "foeHpLost": 48
+    },
+    "wider": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 30,
+     "foeHpLost": 48
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 12 (hard). Health 30/70, prize money 33, deck 12, trophies: Toolbox\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 59/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 14 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 16 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Take Cover #13: Gain 8 Block. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Take Cover #13\n  2. play Duck #9\n  3. play Put Up Bars #7\n  4. play Put Up Bars #5\n  5. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000094, its fight 118: from its turn 2 (the hero at 30 of the 39 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 9 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000101",
+    "seed": 1000101,
+    "fight": 124,
+    "case": "beast_gym",
+    "name": "The Gym",
+    "tier": "normal",
+    "act": 1,
+    "turn": 1,
+    "player": {
+     "turns": 1,
+     "end": "lost",
+     "hpLost": 10,
+     "foeHpLost": 0
+    },
+    "wider": {
+     "turns": 1,
+     "end": "lost",
+     "hpLost": 10,
+     "foeHpLost": 0
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 8 (hard). Health 10/70, prize money 8, deck 15, trophies: Old Boombox\nThe Gym, turn 1\nYou: Block 0\nEnemies:\n  Night Guard: nerve left 14/14, Block 0; intends Baton 6\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\nScene: The Gym; does nothing\nThe Beast: “There's a night guard in the gym doing push-ups, and a swarm of rats doing them with him.”\nNot in the fight: Ruth.\nCage the 2 standing to win the fight.\nIncoming: 15, 15 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Night Guard (class Euclid): Fright 0 of nerve 14; loose; in the cage it would push 5.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7.\n  Bonus, Count them with him: shut the swarm in before the guard. It pays one more card to pick.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 10 (10 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Put Up Bars #7\n  2. play Duck #9\n  3. play Surprise! #3 -> Night Guard 1\n  4. play Surprise! #3 -> Rat Swarm 2\n  5. play Hello, Everybody! #10\n  6. play Put Up Bars #6\n  7. End turn",
+    "says": "The Gym in the first-time player's run, seed 1000101, its fight 125: from its turn 1 (the hero at 10 of the 10 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000108",
+    "seed": 1000108,
+    "fight": 141,
+    "case": "beast_a2_boss",
+    "name": "The Director",
+    "tier": "boss",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 8,
+     "end": "lost",
+     "hpLost": 32,
+     "foeHpLost": 76
+    },
+    "wider": {
+     "turns": 8,
+     "end": "lost",
+     "hpLost": 32,
+     "foeHpLost": 76
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 2, day 12 (hard). Health 32/70, prize money 52, deck 15, trophies: Clipboard, Studio Audience, Reading Glasses, Found Footage, Name Tags\nThe Director, turn 2\nYou: Block 0\nEnemies:\n  The Director: nerve left 74/80, Block 0, Counted +2; intends Hold Him 8\n  Office Security 2: nerve left 20/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 3: nerve left 21/21, Block 0; intends Net Gun 7\nScene: The Director; does nothing\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 25, 25 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Director (class Safe): Fright 6 of nerve 80; loose; in the cage it would push 22.\n  Office Security 2 (class Euclid): Fright 1 of nerve 21; loose; in the cage it would push 8.\n  Office Security 3 (class Euclid): Fright 0 of nerve 21; loose; in the cage it would push 8.\nHand:\n  Lean on It+ #14: Gain 6 Block. Put up 4 bars. Quiet.\n  Take Cover #16: Gain 8 Block. Quiet.\n  Surprise!+ #2: Frighten a thing 8. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Surprise! #4: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 6. Used up: 2.\nActions:\n  1. play Lean on It+ #14\n  2. play Take Cover #16\n  3. play Surprise!+ #2 -> The Director 1\n  4. play Surprise!+ #2 -> Office Security 2\n  5. play Surprise!+ #2 -> Office Security 3\n  6. play Hello, Everybody! #10\n  7. play Surprise! #4 -> The Director 1\n  8. play Surprise! #4 -> Office Security 2\n  9. play Surprise! #4 -> Office Security 3\n  10. End turn",
+    "says": "The Director in the first-time player's run, seed 1000108, its fight 142: from its turn 2 (the hero at 32 of the 32 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000115",
+    "seed": 1000115,
+    "fight": 149,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 30,
+     "foeHpLost": 38
+    },
+    "wider": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 30,
+     "foeHpLost": 38
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 12 (hard). Health 30/70, prize money 23, deck 15, trophies: Snack Bag\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 4 (4 unseen). Discard: 5. Used up: 1.\nActions:\n  1. play Surprise! #2 -> The Counting Man 1\n  2. play Surprise! #2 -> Hall Moth 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Surprise! #4 -> The Counting Man 1\n  5. play Surprise! #4 -> Hall Moth 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. play Duck+ #9\n  8. play Put Up Bars #6\n  9. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000115, its fight 150: from its turn 2 (the hero at 30 of the 30 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000122",
+    "seed": 1000122,
+    "fight": 157,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 6,
+     "end": "lost",
+     "hpLost": 35,
+     "foeHpLost": 64
+    },
+    "wider": {
+     "turns": 6,
+     "end": "lost",
+     "hpLost": 35,
+     "foeHpLost": 64
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 12 (hard). Health 35/70, prize money 17, deck 12, trophies: Night-Vision Camera\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 66/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 10 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 9 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Put Up Bars #5\n  2. play Put Up Bars #6\n  3. play Surprise! #4 -> The Counting Man 1\n  4. play Surprise! #4 -> Hall Moth 2\n  5. play Surprise! #4 -> Hall Moth 3\n  6. play Duck+ #8\n  7. play Hello, Everybody! #10\n  8. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000122, its fight 158: from its turn 2 (the hero at 35 of the 35 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000129",
+    "seed": 1000129,
+    "fight": 169,
+    "case": "beast_a2_overtime",
+    "name": "Overtime",
+    "tier": "normal",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 10,
+     "foeHpLost": 39
+    },
+    "wider": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 10,
+     "foeHpLost": 39
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 2, day 9 (hard). Health 22/70, prize money 6, deck 16, trophies: Clipboard, Crowd Pleaser, Creepy Doll, Prop Box, Prize Budget\nOvertime, turn 2\nYou: Block 0\nEnemies:\n  Clerk 1: nerve left 6/12, Block 0; intends Throw the Stapler 6\n  Clerk 2: nerve left 6/12, Block 0; intends Throw the Stapler 6\n  Clerk 3: nerve left 6/12, Block 0; intends Throw the Stapler 6\nScene: Overtime; does nothing\nClear the room and 1 Office Security comes in.\nIncoming: 18, 18 after Block\nCage: empty, 10 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Clerk 1 (class Safe): Fright 6 of nerve 12; loose; in the cage it would push 4. Creeped Out 2.\n  Clerk 2 (class Safe): Fright 6 of nerve 12; loose; in the cage it would push 4. Creeped Out 2.\n  Clerk 3 (class Safe): Fright 6 of nerve 12; loose; in the cage it would push 4. Creeped Out 2.\n  Bonus, Give every one of them a prize: after the fight, give up this room's prize money for it. It pays one more card to pick.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 9 health.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 12 health.\nHand:\n  Empty the Warehouse #16: Use up your hand; Put Up Bars, Duck and Hello, Everybody! stay. Frighten every loose thing 5 for each card used up this fight. Used up. Loud 3.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Surprise! #3: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Used up: 3.\nActions:\n  1. play Empty the Warehouse #16\n  2. play Surprise! #4 -> Clerk 1\n  3. play Surprise! #4 -> Clerk 2\n  4. play Surprise! #4 -> Clerk 3\n  5. play Put Up Bars #7\n  6. play Put Up Bars #5\n  7. play Surprise! #3 -> Clerk 1\n  8. play Surprise! #3 -> Clerk 2\n  9. play Surprise! #3 -> Clerk 3\n  10. End turn",
+    "says": "Overtime in the first-time player's run, seed 1000129, its fight 170: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000136",
+    "seed": 1000136,
+    "fight": 176,
     "case": "beast_cell_nine",
     "name": "Cell Nine",
     "tier": "normal",
@@ -1542,154 +1535,76 @@
     "player": {
      "turns": 5,
      "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 17
+     "hpLost": 5,
+     "foeHpLost": 31
     },
     "wider": {
      "turns": 5,
      "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 17
+     "hpLost": 5,
+     "foeHpLost": 31
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 7/70, prize money 25, 10 cells, the biggest of two things, deck 12, trophies: Poker Chip, Mixed Bag, Night Light\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 9/19, Block 0; intends Gnaw 5\n  Drain Hands: nerve left 5/10, Block 0; intends Pull Under 7\n  Hall Moth: nerve left 3/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nIncoming: 18, 18 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 10 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 5 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Wait For It #13: Gain 3 Hype. Gain 5 Block. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Don't Flinch+ #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Wait For It #13\n  2. play Duck+ #8\n  3. play Don't Flinch+ #12\n  4. play Surprise! #4 -> Rat Swarm 1\n  5. play Surprise! #4 -> Drain Hands 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. End turn",
-    "says": "Cell Nine in the first-time player's run, seed 1000087, its fight 94: from its turn 2 (the hero at 7 of the 18 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
+    "board": "Act 1, day 10 (hard). Health 14/70, prize money 2, deck 11, trophies: Clipboard\nCell Nine, turn 2\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 13/19, Block 0; intends Gnaw 5\n  Drain Hands 2: nerve left 9/10, Block 0; intends Pull Under 7\n  Drain Hands 3: nerve left 9/10, Block 0; intends Pull Under 7\nScene: Cell Nine; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 6 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands 2 (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\n  Drain Hands 3 (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\nHand:\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Used up: 1.\nActions:\n  1. play Put Up Bars #5\n  2. play Hello, Everybody! #10\n  3. play Surprise! #3 -> Rat Swarm 1\n  4. play Surprise! #3 -> Drain Hands 2\n  5. play Surprise! #3 -> Drain Hands 3\n  6. play Put Up Bars #7\n  7. play Surprise! #4 -> Rat Swarm 1\n  8. play Surprise! #4 -> Drain Hands 2\n  9. play Surprise! #4 -> Drain Hands 3\n  10. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000136, its fight 177: from its turn 2 (the hero at 14 of the 14 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
    },
    {
-    "run": "the first-time player's run, seed 1000094",
-    "seed": 1000094,
-    "fight": 102,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 7,
-     "end": "lost",
-     "hpLost": 30,
-     "foeHpLost": 48
-    },
-    "wider": {
-     "turns": 7,
-     "end": "lost",
-     "hpLost": 30,
-     "foeHpLost": 48
-    },
-    "fault": "lost",
-    "why": [],
-    "board": "Act 1, day 12 (hard). Health 30/70, prize money 33, 16 cells, the biggest of two things, deck 12, trophies: Toolbox\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 59/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 14 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 16 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Take Cover #13: Gain 8 Block. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Take Cover #13\n  2. play Duck #9\n  3. play Put Up Bars #7\n  4. play Put Up Bars #5\n  5. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000094, its fight 103: from its turn 2 (the hero at 30 of the 39 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 9 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000101",
-    "seed": 1000101,
-    "fight": 107,
-    "case": "beast_lockers",
-    "name": "The Night Shift's Lockers",
+    "run": "the first-time player's run, seed 1000143",
+    "seed": 1000143,
+    "fight": 188,
+    "case": "beast_a2_overtime",
+    "name": "Overtime",
     "tier": "normal",
-    "act": 1,
+    "act": 2,
     "turn": 2,
     "player": {
-     "turns": 3,
+     "turns": 7,
      "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 18
+     "hpLost": 11,
+     "foeHpLost": 37
     },
     "wider": {
-     "turns": 3,
+     "turns": 7,
      "end": "won",
-     "hpLost": 0,
-     "foeHpLost": 18
+     "hpLost": 11,
+     "foeHpLost": 37
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 6 (hard). Health 3/70, prize money 18, 6 cells, the biggest of three things, deck 12, trophies: Old Boombox\nThe Night Shift's Lockers, turn 2\nYou: Block 0\nEnemies:\n  Office Chair: nerve left 2/8, Block 0; intends Swivel 5\n  Drain Hands: nerve left 9/10, Block 0; intends Pull Under 7\n  Hall Moth: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nIncoming: 18, 18 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Office Chair (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 3.\n  Drain Hands (class Euclid): Fright 1 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Lean on It #12: Gain 4 Block. Put up 4 bars. Quiet.\n  Duck #8: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #4 -> Office Chair 1\n  2. play Surprise! #4 -> Drain Hands 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Hello, Everybody! #10\n  5. play Lean on It #12\n  6. play Duck #8\n  7. End turn",
-    "says": "The Night Shift's Lockers in the first-time player's run, seed 1000101, its fight 108: from its turn 2 (the hero at 3 of the 10 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
+    "board": "Act 2, day 5 (hard). Health 15/70, prize money 35, deck 14, trophies: Clipboard, The Seeker's Lamp\nOvertime, turn 2\nYou: Block 0\nEnemies:\n  Clerk 1: nerve left 2/12, Block 0; intends Throw the Stapler 6\n  Clerk 2: nerve left 7/12, Block 0; intends Throw the Stapler 6\n  Clerk 3: nerve left 7/12, Block 0; intends Throw the Stapler 6\nScene: Overtime; does nothing\nClear the room and 1 Office Security comes in.\nIncoming: 18, 18 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Clerk 1 (class Safe): Fright 10 of nerve 12; loose; in the cage it would push 6.\n  Clerk 2 (class Safe): Fright 5 of nerve 12; loose; in the cage it would push 4.\n  Clerk 3 (class Safe): Fright 5 of nerve 12; loose; in the cage it would push 4.\n  Bonus, Give every one of them a prize: after the fight, give up this room's prize money for it. It pays one more card to pick.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Don't Flinch #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 12 Block. Used up. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Take Cover #14: Gain 8 Block. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Don't Flinch #12\n  2. play Duck+ #9\n  3. play Surprise! #4 -> Clerk 1\n  4. play Surprise! #4 -> Clerk 2\n  5. play Surprise! #4 -> Clerk 3\n  6. play Take Cover #14\n  7. End turn",
+    "says": "Overtime in the first-time player's run, seed 1000143, its fight 189: from its turn 2 (the hero at 15 of the 15 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
    },
    {
-    "run": "the first-time player's run, seed 1000122",
-    "seed": 1000122,
-    "fight": 132,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
+    "run": "the first-time player's run, seed 1000150",
+    "seed": 1000150,
+    "fight": 202,
+    "case": "beast_a2_late",
+    "name": "The Control Room",
+    "tier": "normal",
+    "act": 2,
     "turn": 2,
     "player": {
-     "turns": 7,
+     "turns": 2,
      "end": "lost",
-     "hpLost": 44,
-     "foeHpLost": 68
+     "hpLost": 14,
+     "foeHpLost": 0
     },
     "wider": {
-     "turns": 7,
+     "turns": 2,
      "end": "lost",
-     "hpLost": 44,
-     "foeHpLost": 68
+     "hpLost": 14,
+     "foeHpLost": 0
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 44/70, prize money 18, 14 cells, the biggest of three things, deck 12, trophies: Night-Vision Camera\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 10 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Put Up Bars #5\n  2. play Put Up Bars #6\n  3. play Surprise! #4 -> The Counting Man 1\n  4. play Surprise! #4 -> Hall Moth 2\n  5. play Surprise! #4 -> Hall Moth 3\n  6. play Duck+ #8\n  7. play Hello, Everybody! #10\n  8. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000122, its fight 133: from its turn 2 (the hero at 44 of the 44 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position"
-   },
-   {
-    "run": "the first-time player's run, seed 1000129",
-    "seed": 1000129,
-    "fight": 139,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 5,
-     "end": "won",
-     "hpLost": 23,
-     "foeHpLost": 75
-    },
-    "wider": {
-     "turns": 5,
-     "end": "won",
-     "hpLost": 23,
-     "foeHpLost": 75
-    },
-    "fault": "none",
-    "why": [],
-    "board": "Act 1, day 12 (hard). Health 28/70, prize money 15, 11 cells, the biggest of three things, deck 13, trophies: Clipboard, Crowd Pleaser, Creepy Doll, Prop Box\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 65/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 5/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 5/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 10 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 10 of nerve 75; loose; in the cage it would push 23. Creeped Out 2.\n  Hall Moth 2 (class Safe): Fright 3 of nerve 8; loose; in the cage it would push 4. Creeped Out 2.\n  Hall Moth 3 (class Safe): Fright 3 of nerve 8; loose; in the cage it would push 4. Creeped Out 2.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Put Up Bars #5: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Hello, Everybody! #10\n  5. play Put Up Bars #6\n  6. play Surprise! #2 -> The Counting Man 1\n  7. play Surprise! #2 -> Hall Moth 2\n  8. play Surprise! #2 -> Hall Moth 3\n  9. play Put Up Bars #5\n  10. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000129, its fight 140: from its turn 2 (the hero at 28 of the 28 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
-   },
-   {
-    "run": "the first-time player's run, seed 1000136",
-    "seed": 1000136,
-    "fight": 146,
-    "case": "beast_boss",
-    "name": "The Counting Man",
-    "tier": "boss",
-    "act": 1,
-    "turn": 2,
-    "player": {
-     "turns": 7,
-     "end": "lost",
-     "hpLost": 28,
-     "foeHpLost": 48
-    },
-    "wider": {
-     "turns": 7,
-     "end": "lost",
-     "hpLost": 28,
-     "foeHpLost": 48
-    },
-    "fault": "lost",
-    "why": [],
-    "board": "Act 1, day 12 (hard). Health 28/70, prize money 9, 12 cells, the biggest of two things, deck 10, trophies: Clipboard\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 59/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 16 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Reaction Shot #12: Gain 5 Block. Gain 2 Hype. Gain Hype equal to the panic in the cage, then calm the cage. Quiet.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Duck+ #9\n  2. play Put Up Bars #7\n  3. play Reaction Shot #12\n  4. play Duck+ #8\n  5. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000136, its fight 147: from its turn 2 (the hero at 28 of the 29 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 2, day 10 (hard). Health 14/70, prize money 86, deck 13, trophies: Snack Bag, Sticky Note, Ring Light, Prize Budget\nThe Control Room, turn 2\nYou: Block 0\nEnemies:\n  Office Security 1: nerve left 15/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 2: nerve left 20/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 3: nerve left 20/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\nScene: The Control Room; does nothing\nNot in the fight: the Thing from the Bottom.\nCage the 3 standing to win the fight.\nIncoming: 30, 30 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Office Security 1 (class Euclid): Fright 6 of nerve 21; loose; in the cage it would push 8.\n  Office Security 2 (class Euclid): Fright 1 of nerve 21; loose; in the cage it would push 8.\n  Office Security 3 (class Euclid): Fright 1 of nerve 21; loose; in the cage it would push 8.\nHand:\n  Under the Covers #14: Gain 4 Block. Gain Block equal to half the Creeped Out on every loose thing, added up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Don't Flinch #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 9 health. Gain 12 Block. Used up. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Under the Covers #14\n  2. play Put Up Bars #7\n  3. play Surprise! #2 -> Office Security 1\n  4. play Surprise! #2 -> Office Security 2\n  5. play Surprise! #2 -> Office Security 3\n  6. play Don't Flinch #13\n  7. play Hello, Everybody! #10\n  8. End turn",
+    "says": "The Control Room in the first-time player's run, seed 1000150, its fight 203: from its turn 2 (the hero at 14 of the 18 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000157",
     "seed": 1000157,
-    "fight": 168,
+    "fight": 210,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1698,24 +1613,24 @@
     "player": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 25,
+     "hpLost": 29,
      "foeHpLost": 63
     },
     "wider": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 25,
+     "hpLost": 29,
      "foeHpLost": 63
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 25/70, prize money 43, 11 cells, the biggest of two things, deck 13, trophies: Clipboard, Name Tags, Sticky Note\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Used up: 0.\nActions:\n  1. play Surprise! #4 -> The Counting Man 1\n  2. play Surprise! #4 -> Hall Moth 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Surprise! #3 -> The Counting Man 1\n  5. play Surprise! #3 -> Hall Moth 2\n  6. play Surprise! #3 -> Hall Moth 3\n  7. play Put Up Bars #7\n  8. play Put Up Bars #5\n  9. play Hello, Everybody! #10\n  10. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000157, its fight 169: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 29/70, prize money 52, deck 13, trophies: Clipboard, Name Tags, Sticky Note\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 7. Used up: 0.\nActions:\n  1. play Surprise! #4 -> The Counting Man 1\n  2. play Surprise! #4 -> Hall Moth 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Surprise! #3 -> The Counting Man 1\n  5. play Surprise! #3 -> Hall Moth 2\n  6. play Surprise! #3 -> Hall Moth 3\n  7. play Put Up Bars #7\n  8. play Put Up Bars #5\n  9. play Hello, Everybody! #10\n  10. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000157, its fight 211: from its turn 2 (the hero at 29 of the 29 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000164",
     "seed": 1000164,
-    "fight": 176,
+    "fight": 218,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1724,50 +1639,50 @@
     "player": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 32,
+     "hpLost": 25,
      "foeHpLost": 50
     },
     "wider": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 32,
+     "hpLost": 25,
      "foeHpLost": 50
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 32/70, prize money 23, 11 cells, the biggest of three things, deck 11, trophies: Toolbox, Ring Light\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 65/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 3/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 3/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 14 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 10 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Don't Flinch+ #12: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Used up: 1.\nActions:\n  1. play Put Up Bars #7\n  2. play Put Up Bars #6\n  3. play Duck+ #9\n  4. play Surprise! #4 -> The Counting Man 1\n  5. play Surprise! #4 -> Hall Moth 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. play Don't Flinch+ #12\n  8. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000164, its fight 177: from its turn 2 (the hero at 32 of the 32 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 25/70, prize money 26, deck 13, trophies: Toolbox, Ring Light\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 71/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 4/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 4/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 14 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 4 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 1.\nActions:\n  1. play Surprise! #2 -> The Counting Man 1\n  2. play Surprise! #2 -> Hall Moth 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Surprise! #3 -> The Counting Man 1\n  5. play Surprise! #3 -> Hall Moth 2\n  6. play Surprise! #3 -> Hall Moth 3\n  7. play Put Up Bars #7\n  8. play Put Up Bars #6\n  9. play Duck #9\n  10. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000164, its fight 219: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000171",
     "seed": 1000171,
-    "fight": 184,
-    "case": "beast_boss",
-    "name": "The Counting Man",
+    "fight": 233,
+    "case": "beast_a2_boss",
+    "name": "The Director",
     "tier": "boss",
-    "act": 1,
+    "act": 2,
     "turn": 2,
     "player": {
-     "turns": 4,
+     "turns": 6,
      "end": "lost",
-     "hpLost": 29,
-     "foeHpLost": 29
+     "hpLost": 30,
+     "foeHpLost": 43
     },
     "wider": {
-     "turns": 4,
+     "turns": 6,
      "end": "lost",
-     "hpLost": 29,
-     "foeHpLost": 29
+     "hpLost": 30,
+     "foeHpLost": 43
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 29/70, prize money 33, 11 cells, the biggest of three things, deck 13, trophies: Clipboard\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 56/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 19 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Gift Card+ #13: Draw a card and gain 9 Block. Used up. Quiet.\n  Take Cover+ #12: Gain 12 Block. Quiet.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 7. Used up: 1.\nActions:\n  1. play Gift Card+ #13\n  2. play Take Cover+ #12\n  3. play Duck+ #8\n  4. play Surprise! #4 -> The Counting Man 1\n  5. play Surprise! #4 -> Hall Moth 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. play Duck+ #9\n  8. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000171, its fight 185: from its turn 2 (the hero at 29 of the 34 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position"
+    "board": "Act 2, day 12 (hard). Health 30/70, prize money 13, deck 14, trophies: Clipboard, Clown Car\nThe Director, turn 2\nYou: Block 0\nEnemies:\n  The Director: nerve left 76/80, Block 0, Counted +2; intends Hold Him 8\n  Office Security 2: nerve left 17/21, Block 0; intends Bolt Cutters: 10 damage and cuts 3 bars off the cage\n  Office Security 3: nerve left 21/21, Block 0; intends Net Gun 7\nScene: The Director; does nothing\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 25, 25 after Block\nCage: empty, 20 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Director (class Safe): Fright 4 of nerve 80; loose; in the cage it would push 16.\n  Office Security 2 (class Euclid): Fright 4 of nerve 21; loose; in the cage it would push 6.\n  Office Security 3 (class Euclid): Fright 0 of nerve 21; loose; in the cage it would push 6.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise!+ #4: Frighten a thing 8. Loud 1.\n  Gift Card+ #14: Draw a card and gain 9 Block. Used up. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Take Cover+ #12: Gain 12 Block. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 2.\nActions:\n  1. play Surprise!+ #4 -> The Director 1\n  2. play Surprise!+ #4 -> Office Security 2\n  3. play Surprise!+ #4 -> Office Security 3\n  4. play Gift Card+ #14\n  5. play Take Cover+ #12\n  6. play Duck+ #9\n  7. End turn",
+    "says": "The Director in the first-time player's run, seed 1000171, its fight 234: from its turn 2 (the hero at 30 of the 30 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000178",
     "seed": 1000178,
-    "fight": 190,
+    "fight": 239,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1776,24 +1691,24 @@
     "player": {
      "turns": 7,
      "end": "won",
-     "hpLost": 18,
+     "hpLost": 14,
      "foeHpLost": 80
     },
     "wider": {
      "turns": 7,
      "end": "won",
-     "hpLost": 18,
+     "hpLost": 14,
      "foeHpLost": 80
     },
     "fault": "none",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 46/70, prize money 7, 9 cells, the biggest of two things, deck 13, trophies: Snack Bag, The Biscuit Tin, Party Popper\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 66/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 9 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Gift Card+ #14: Draw a card and gain 9 Block. Used up. Quiet.\n  Surprise!+ #3: Frighten a thing 8. Loud 1.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise!+ #2: Frighten a thing 8. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Gift Card+ #14\n  2. play Surprise!+ #3 -> The Counting Man 1\n  3. play Surprise!+ #3 -> Hall Moth 2\n  4. play Surprise!+ #3 -> Hall Moth 3\n  5. play Duck+ #8\n  6. play Surprise!+ #2 -> The Counting Man 1\n  7. play Surprise!+ #2 -> Hall Moth 2\n  8. play Surprise!+ #2 -> Hall Moth 3\n  9. play Put Up Bars #7\n  10. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000178, its fight 191: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
+    "board": "Act 1, day 12 (hard). Health 46/70, prize money 10, deck 13, trophies: Snack Bag, The Biscuit Tin, Party Popper\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 66/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 9 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Gift Card+ #14: Draw a card and gain 9 Block. Used up. Quiet.\n  Surprise!+ #3: Frighten a thing 8. Loud 1.\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise!+ #2: Frighten a thing 8. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Gift Card+ #14\n  2. play Surprise!+ #3 -> The Counting Man 1\n  3. play Surprise!+ #3 -> Hall Moth 2\n  4. play Surprise!+ #3 -> Hall Moth 3\n  5. play Duck+ #8\n  6. play Surprise!+ #2 -> The Counting Man 1\n  7. play Surprise!+ #2 -> Hall Moth 2\n  8. play Surprise!+ #2 -> Hall Moth 3\n  9. play Put Up Bars #7\n  10. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000178, its fight 240: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player won in 7 turns, and a player 5 times as wide won in 7 turns"
    },
    {
     "run": "the first-time player's run, seed 1000185",
     "seed": 1000185,
-    "fight": 198,
+    "fight": 247,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1802,24 +1717,24 @@
     "player": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 47,
+     "hpLost": 41,
      "foeHpLost": 43
     },
     "wider": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 47,
+     "hpLost": 41,
      "foeHpLost": 43
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 47/70, prize money 23, 9 cells, the biggest of three things, deck 12, trophies: Snack Bag, Catch and Release\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 59/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 16 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Wait For It #12: Gain 3 Hype. Gain 5 Block. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Used up: 1.\nActions:\n  1. play Surprise! #4 -> The Counting Man 1\n  2. play Surprise! #4 -> Hall Moth 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Wait For It #12\n  5. play Put Up Bars #7\n  6. play Put Up Bars #5\n  7. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000185, its fight 199: from its turn 2 (the hero at 47 of the 47 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 41/70, prize money 33, deck 12, trophies: Snack Bag, Catch and Release\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 59/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 2/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 2/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 16 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 6 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Wait For It #12: Gain 3 Hype. Gain 5 Block. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Used up: 1.\nActions:\n  1. play Surprise! #4 -> The Counting Man 1\n  2. play Surprise! #4 -> Hall Moth 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Wait For It #12\n  5. play Put Up Bars #7\n  6. play Put Up Bars #5\n  7. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000185, its fight 248: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000192",
     "seed": 1000192,
-    "fight": 206,
+    "fight": 255,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
@@ -1828,50 +1743,50 @@
     "player": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 31,
+     "hpLost": 33,
      "foeHpLost": 62
     },
     "wider": {
      "turns": 7,
      "end": "lost",
-     "hpLost": 31,
+     "hpLost": 33,
      "foeHpLost": 62
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 31/70, prize money 17, 12 cells, the biggest of two things, deck 12, trophies: Gift Bag\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Take Cover+ #12: Gain 12 Block. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Cool Down #13: Gain 5 Block. Spend all your Hype: gain 3 Block for each Hype spent. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #2 -> The Counting Man 1\n  2. play Surprise! #2 -> Hall Moth 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Take Cover+ #12\n  5. play Hello, Everybody! #10\n  6. play Cool Down #13\n  7. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000192, its fight 207: from its turn 2 (the hero at 31 of the 37 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 10 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 33/70, prize money 17, deck 12, trophies: Gift Bag\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 69/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 7/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 7/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 18 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Hype: 0.\n  The Counting Man (class Keter): Fright 6 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 1 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Take Cover+ #12: Gain 12 Block. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\n  Cool Down #13: Gain 5 Block. Spend all your Hype: gain 3 Block for each Hype spent. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 2 (2 unseen). Discard: 5. Used up: 0.\nActions:\n  1. play Surprise! #2 -> The Counting Man 1\n  2. play Surprise! #2 -> Hall Moth 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Take Cover+ #12\n  5. play Hello, Everybody! #10\n  6. play Cool Down #13\n  7. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000192, its fight 256: from its turn 2 (the hero at 33 of the 39 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 10 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000199",
     "seed": 1000199,
-    "fight": 214,
+    "fight": 263,
     "case": "beast_boss",
     "name": "The Counting Man",
     "tier": "boss",
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 6,
+     "turns": 7,
      "end": "lost",
-     "hpLost": 22,
-     "foeHpLost": 36
+     "hpLost": 28,
+     "foeHpLost": 33
     },
     "wider": {
-     "turns": 6,
+     "turns": 7,
      "end": "lost",
-     "hpLost": 22,
-     "foeHpLost": 36
+     "hpLost": 28,
+     "foeHpLost": 33
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 12 (hard). Health 22/70, prize money 14, 12 cells, the biggest of two things, deck 15, trophies: Clipboard\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 49/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 1/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 1/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 26 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 7 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 7 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 6. Used up: 3.\nActions:\n  1. play Duck #9\n  2. play Surprise! #2 -> The Counting Man 1\n  3. play Surprise! #2 -> Hall Moth 2\n  4. play Surprise! #2 -> Hall Moth 3\n  5. play Put Up Bars #7\n  6. play Put Up Bars #6\n  7. End turn",
-    "says": "The Counting Man in the first-time player's run, seed 1000199, its fight 215: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 12 (hard). Health 28/70, prize money 21, deck 13, trophies: Clipboard\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 65/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 3/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 3/8, Block 0; intends Dive at the Light 6\nScene: The Counting Man; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 6 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 10 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Don't Flinch #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 12 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 6 (6 unseen). Discard: 0. Used up: 2.\nActions:\n  1. play Don't Flinch #13\n  2. play Put Up Bars #7\n  3. play Put Up Bars #6\n  4. play Surprise! #3 -> The Counting Man 1\n  5. play Surprise! #3 -> Hall Moth 2\n  6. play Surprise! #3 -> Hall Moth 3\n  7. End turn",
+    "says": "The Counting Man in the first-time player's run, seed 1000199, its fight 264: from its turn 2 (the hero at 28 of the 28 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000206",
     "seed": 1000206,
-    "fight": 219,
+    "fight": 268,
     "case": "beast_lockers",
     "name": "The Night Shift's Lockers",
     "tier": "normal",
@@ -1879,24 +1794,24 @@
     "turn": 2,
     "player": {
      "turns": 3,
-     "end": "lost",
-     "hpLost": 1,
-     "foeHpLost": 11
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 13
     },
     "wider": {
      "turns": 3,
-     "end": "lost",
-     "hpLost": 1,
-     "foeHpLost": 11
+     "end": "won",
+     "hpLost": 6,
+     "foeHpLost": 13
     },
-    "fault": "lost",
+    "fault": "none",
     "why": [],
-    "board": "Act 1, day 6 (hard). Health 1/70, prize money 44, 6 cells, the biggest of three things, deck 12, trophies: Clipboard\nThe Night Shift's Lockers, turn 2\nYou: Block 0\nEnemies:\n  Office Chair: nerve left 4/8, Block 0, Cornered +2; intends Swivel 7\n  Drain Hands: nerve left 5/10, Block 0, Cornered +3; intends Pull Under 10\n  Hall Moth: nerve left 4/8, Block 0, Cornered +3; intends Dive at the Light 9\nCage the 3 standing to win the fight.\nNote: Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. There, There takes it off. Cut to Black skips it for one move.\nIncoming: 26, 26 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Office Chair (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 3. It got out once.\n  Drain Hands (class Euclid): Fright 5 of nerve 10; loose; in the cage it would push 4. It got out once.\n  Hall Moth (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4. It got out once.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Surprise! #2 -> Office Chair 1\n  2. play Surprise! #2 -> Drain Hands 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Put Up Bars #7\n  5. play Duck+ #8\n  6. play Duck+ #9\n  7. End turn",
-    "says": "The Night Shift's Lockers in the first-time player's run, seed 1000206, its fight 220: from its turn 2 (the hero at 1 of the 11 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 1 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 6 (hard). Health 7/70, prize money 45, deck 12, trophies: Clipboard\nThe Night Shift's Lockers, turn 2\nYou: Block 0\nEnemies:\n  Office Chair: nerve left 4/8, Block 0, Cornered +2; intends Swivel 7\n  Drain Hands: nerve left 5/10, Block 0, Cornered +3; intends Pull Under 10\n  Hall Moth: nerve left 4/8, Block 0, Cornered +3; intends Dive at the Light 9\nScene: The Night Shift's Lockers; does nothing\nNot in the fight: Ruth.\nCage the 3 standing to win the fight.\nNote: Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. There, There takes it off. Cut to Black skips it for one move.\nIncoming: 26, 26 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Office Chair (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 3. It got out once.\n  Drain Hands (class Euclid): Fright 5 of nerve 10; loose; in the cage it would push 4. It got out once.\n  Hall Moth (class Safe): Fright 4 of nerve 8; loose; in the cage it would push 4. It got out once.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Put Up Bars #7: Put up 6 bars. Quiet.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Duck+ #8: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Duck+ #9: Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Used up: 1.\nActions:\n  1. play Surprise! #2 -> Office Chair 1\n  2. play Surprise! #2 -> Drain Hands 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Put Up Bars #7\n  5. play Duck+ #8\n  6. play Duck+ #9\n  7. End turn",
+    "says": "The Night Shift's Lockers in the first-time player's run, seed 1000206, its fight 269: from its turn 2 (the hero at 7 of the 17 health he began it with) the strongest player won in 3 turns, and a player 5 times as wide won in 3 turns"
    }
   ]
  },
- "contentHash": "5b75337f44cc5a89",
+ "contentHash": "d70b9a739a223127",
  "making": {
   "version": 1,
   "mode": "changed",
@@ -1915,8 +1830,8 @@
   ]
  },
  "code": {
-  "engineHash": "1e5e2070be1936a9",
-  "playerHash": "507adbabf5870ddb",
+  "engineHash": "ec31718c2d0a331b",
+  "playerHash": "cc4bfa9938edd336",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -19,17 +19,23 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { act3FightId } from "../../content/act3/fights.ts";
+import { EVENTS } from "../../content/events.ts";
+import type { Change } from "../../content/events.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { KIT, KIT_DOES } from "../../content/kit.ts";
+import type { CourseRun } from "../../mechanics/types.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
+import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, FIND_LINE, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -78,6 +84,27 @@ const pageOf = (store: Store<Shape>, box = BOX): string => renderToStaticMarkup(
 /** A view of the client's drawn with `model` on the store's context. */
 const viewOf = (store: Store<Shape>, view: View<Shape>, model: Model = store.getSnapshot().model): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(view, { box: BOX, model, send: (i) => store.send(i) })));
+
+/**
+ * A page's words at rest, as the screen checks count them on a page that is not a fight (packages/shell/gfx/facts.ts
+ * `wordsProblems`: its screen's words and its story's): neither rules text nor a tooltip, and story text counted. A4 r3
+ * integrator (2026-12-19): the count skipped story text, so an event's page after its choice passed here at 22 and the
+ * graphics loop's frame `cache` held 39 words on it, the opening line and what came of the choice both story. A4 r4
+ * fixer (2026-12-20): a card's face is the cards' words, as the walker reads `[data-card]`, not the screen's.
+ */
+function wordsAtRest(markup: string): string[] {
+  const atRest: string[] = [];
+  const skip: boolean[] = [];
+  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
+    if (m[5] !== undefined) {
+      if (!skip.some(Boolean)) atRest.push(...m[5].split(/\s+/).filter((t) => /\p{L}/u.test(t)));
+      continue;
+    }
+    if (m[1] === "/") skip.pop();
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg");
+  }
+  return atRest;
+}
 
 /** `s` with the ore the pack holds set to `ore`, by metal. */
 const withOre = (s: DelveState, ore: Readonly<Record<string, number>>): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore } } } } }) as DelveState;
@@ -166,12 +193,17 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     // The page: the short tile says the lake-iron it lacks.
     const page = pageOf(storeOf(withOre(frame("run"), { "2": 1 })));
     expect(page).toContain(html("You need 2 more bluesilver ore for it."));
-    // Act 3 with 4 roots-metal and 2 bluesilver (the frame bar-full): its tiles take different ore, so the line names none.
-    const act3 = engine.observe(frame("bar-full"));
+    // Act 3 with 4 roots-metal and 2 bluesilver (the frame bar-full, its ore and one bluesilver Brace stated: A4's acts
+    // changed the walk that makes it, which now reaches it with every card it forged at roots-metal): its tiles take
+    // different ore, so the line names none.
+    const bar = frame("bar-full");
+    const [braceUid, brace] = Object.entries(bar.inner.run.deck).find(([, c]) => c.card === "delve_brace" && c.tier === 1)!;
+    const full = withOre({ ...bar, inner: { ...bar.inner, run: { ...bar.inner.run, deck: { ...bar.inner.run.deck, [braceUid]: { ...brace, tier: 2 } } } } }, { "2": 2, "4": 4 });
+    const act3 = engine.observe(full);
     const prices = new Set(forgeRaises(act3).map((r) => JSON.stringify(r.ore)));
     expect(prices.size).toBeGreaterThan(1);
     expect(forgeOffers(act3, act3.legal)).toEqual([]);
-    const p3 = pageOf(storeOf(frame("bar-full")));
+    const p3 = pageOf(storeOf(full));
     expect(p3).toContain("data-forge-short");
     expect(p3).not.toContain("A raise here takes");
   });
@@ -265,17 +297,7 @@ describe("the run's first choice", () => {
     const page = viewOf(store, client.views.reward!, store.getSnapshot().model);
     expect(page).toContain(`<span data-words="story">${html(OPENING_STORY)}</span>`);
     expect(page).toContain(`<span data-words="rules">${html(OPENING_RULE)}</span>`);
-    // The page's words at rest, as the screen checks count them: neither story nor rules text, nor a tooltip.
-    const atRest: string[] = [];
-    const skip: boolean[] = [];
-    for (const m of pageOf(store).matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
-      if (m[5] !== undefined) {
-        if (!skip.some(Boolean)) atRest.push(...m[5].split(/\s+/).filter((t) => /\p{L}/u.test(t)));
-        continue;
-      }
-      if (m[1] === "/") skip.pop();
-      else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push(/\sdata-words=/.test(m[3]!) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
-    }
+    const atRest = wordsAtRest(pageOf(store));
     expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
   });
 });
@@ -305,24 +327,137 @@ describe("a keepsake offered", () => {
     expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
   });
 
-  // G2 verifier, finding 2: on `cache` the heading read "Bench: a Cairn, a Drystone Wall or a Hone." over one keepsake
-  // and a Skip; the bench's cards come on the next page (L60, LN34: no words name what the page does not hold).
-  // The stop's own page names none of them over them either (G2 r1 p1, looker-rules 2): its cards are drawn under it.
-  it("found at a stop, names none of the stop's cards over it, and nor does the stop's own page", () => {
-    const bench = pageOf(storeOf(frame(FRAME.bench)));
-    const o = engine.observe(frame(FRAME.bench)).inner;
-    const named = o.screen.view === "reward" && o.screen.choice.choice === "card" ? o.screen.choice.options.map((c) => c.name) : [];
-    expect(named.length).toBeGreaterThan(0);
-    for (const n of named) expect(bench.slice(bench.indexOf("data-reward-of"), bench.indexOf("</h2>")), n).not.toContain(n);
-    const cache = pageOf(storeOf(frame(FRAME.cache)));
-    const shown = engine.observe(frame(FRAME.cache)).inner.screen;
-    if (shown.view !== "reward" || shown.choice.choice !== "prizeRelic") throw new Error("the cache offers no keepsake");
-    // A find says it was found (G2 r1 p1, looker-first-timer F7), and names none of the stop's cards.
-    expect(cache.slice(cache.indexOf("data-reward-of"), cache.indexOf("</h2>"))).toContain(`>${FIND_LINE}`);
-    const skip = tagsWithAttr(cache, "data-move-on").find((x) => x.includes("Skip") || x.includes('data-tip="Skip"'));
-    if (shown.choice.options.length === 1) expect(skip ?? "", "one keepsake is left, not none of them").toContain(html("Leave it where it is."));
-    for (const n of named) expect(drawn(cache), n).not.toContain(n);
-    for (const r of shown.choice.options) expect(drawn(cache), r.name).toContain(r.name);
+  // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
+  // pool, and its stop opens the event's own page (views.tsx `EventPage`): the event's name, each choice with what it
+  // costs and what it gives, and once one is taken, what it did and Go on.
+  it("an event's page names it and every choice with its price, and once one is taken says what it did", () => {
+    const s = frame(FRAME.bench);
+    const ev = engine.observe(s).event;
+    if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
+    expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
+    const page = pageOf(storeOf(s));
+    expect(page).toContain(html(ev.name));
+    for (const c of ev.choices) {
+      expect(page, c.label).toContain(html(c.label));
+      if (!c.walk) expect(page, c.label).toContain(html(choiceLine(c)));
+    }
+    const after = frame(FRAME.cache);
+    const done = engine.observe(after).event;
+    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    const said = pageOf(storeOf(after));
+    expect(said).toContain(html(done.said));
+    expect(drawn(said)).toContain("Go on");
+  });
+
+  // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
+  // reward of the fight that gave it: its picture, its name and what it does in his fight.
+  it("shows a keeper's thing on the reward of the fight that gave it, by its name and what it does", () => {
+    const s = frame("reward");
+    expect(engine.observe(s).kit).toBeUndefined();
+    const inner = structuredClone(s.inner);
+    inner.run.lastEncounter = { case: act3FightId(18), result: "victory", way: null, turns: 3 };
+    inner.run.flags = [...inner.run.flags, KIT.dew];
+    const at: DelveState = { ...s, inner };
+    expect(engine.observe(at).kit).toBe(KIT.dew);
+    const page = pageOf(storeOf(at));
+    expect(page).toContain(`data-kit-taken="${KIT.dew}"`);
+    expect(page).toContain(`data-art="relic/${KIT.dew}"`);
+    expect(page).toContain(html("You took the menders' bucket."));
+    expect(page).toContain(html(KIT_DOES.dew));
+    for (const flag of Object.values(KIT)) {
+      const words = wordsAtRest(pageOf(storeOf({ ...s, inner: { ...inner, run: { ...inner.run, flags: [...s.inner.run.flags, flag] } } })));
+      expect(words.length, `${flag}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.reward!);
+    }
+  });
+
+  // Every event of the pool, at its stop with each of its choices open (gold and health enough, every other event met
+  // elsewhere so this one is drawn), keeps the service page's words at rest inside the page's budget; so does the page
+  // after its first choice is taken.
+  it("keeps every event's page inside its words at rest, before a choice and after one", () => {
+    const s = frame(FRAME.bench);
+    const over: string[] = [];
+    const within = (id: string, words: readonly string[]) => {
+      if (words.length > facts.budgets.service!) over.push(`${id} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
+    };
+    for (const def of EVENTS) {
+      const inner = structuredClone(s.inner);
+      inner.run.act = def.acts[0]!;
+      inner.run.gold = 300;
+      inner.run.hp = inner.run.maxHp;
+      const course = inner.run.mech?.["course"] as CourseRun;
+      inner.run.mech = { ...inner.run.mech, course: { ...course, met: EVENTS.filter((e) => e.id !== def.id).map((e) => ({ act: 9, stop: "elsewhere", event: e.id })) } };
+      const at: DelveState = { ...s, inner };
+      const ev = engine.observe(at).event;
+      expect(ev?.id, def.id).toBe(def.id);
+      within(def.id, wordsAtRest(pageOf(storeOf(at))));
+      const first = ev!.choices.find((c) => !c.walk)!;
+      const store = storeOf(at);
+      const legal = store.getSnapshot().legal.find((l) => (l.key as string).endsWith(first.payload));
+      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first.payload}`);
+      store.send({ kind: "act", key: legal.key });
+      store.settleNow();
+      within(`${def.id} after`, wordsAtRest(pageOf(store)));
+    }
+    expect(over).toEqual([]);
+  });
+
+  // A4 r3 fixer (2026-12-19; LN443, L102): a choice the run cannot take stands greyed with why, and the why is true. The
+  // page read it from the price's words: at 8 health "Take the whole seam" (no price, a gamble that may take 10) said
+  // "Nothing is left to find.", and with every keepsake held Tansy's 80-gold bet on her best piece said "You have 300
+  // gold." Each reason is read here against the event's own data: what the choice pays, and every way its gamble falls.
+  it("says truly why a choice it cannot take stands greyed: the gold, the health it costs or risks, the deck, the keepsakes", () => {
+    const s = frame(FRAME.bench);
+    const all = Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity)).map((r) => r.id);
+    const wrong: string[] = [];
+    let greyed = 0;
+    for (const def of EVENTS)
+      for (const [hp, gold, held] of [[8, 300, false], [5, 300, false], [3, 0, false], [60, 300, true], [60, 20, true]] as const) {
+        const inner = structuredClone(s.inner);
+        Object.assign(inner.run, { act: def.acts[0]!, gold, hp, relics: held ? all : [] });
+        const course = inner.run.mech?.["course"] as CourseRun;
+        inner.run.mech = { ...inner.run.mech, course: { ...course, met: EVENTS.filter((e) => e.id !== def.id).map((e) => ({ act: 9, stop: "elsewhere", event: e.id })) } };
+        const ev = engine.observe({ ...s, inner }).event;
+        if (ev === undefined) continue;
+        ev.choices.forEach((v, i) => {
+          if (v.short === null) return;
+          greyed++;
+          const c = def.choices[i]!;
+          const parts = [...c.pays, ...("bet" in c.gets ? c.gets.bet.flatMap((o) => o.gets) : c.gets)];
+          const costs = (xs: readonly Change[]) => xs.some((x) => x.k === "hp" && x.n < 0 && hp <= -x.n);
+          const at = `${def.id} "${c.label}" at ${hp} health, ${gold} gold${held ? ", every keepsake held" : ""}: ${v.short}`;
+          const so =
+            v.short === `You have ${gold} gold.` ? c.pays.some((x) => x.k === "gold" && gold < -x.n)
+            : /health/.test(v.short) ? costs(parts) && /risk/.test(v.short) === !costs(c.pays)
+            : v.short === "Your deck holds none." ? c.pays.some((x) => x.k === "lose" && !Object.values(inner.run.deck).some((d) => d.card === kindId(x.kind)))
+            : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
+            : false;
+          if (!so) wrong.push(at);
+        });
+      }
+    expect(greyed).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe("the trader's page", () => {
+  // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
+  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Half price", "Only at Tansy's", three
+  // keepsakes and her removal's offer beside the line, and the graphics loop's frame `trader` held 32 words of 30.
+  it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
+    const s = frame(FRAME.trader);
+    const o = engine.observe(s);
+    if (s.inner.screen.screen !== "fence" || o.inner.screen.view !== "fence") throw new Error("the trader's frame stands at no trader");
+    const price = o.inner.screen.removalPrice;
+    const used: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, stock: { ...s.inner.screen.stock, removalUsed: true } } } };
+    const short: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: price - 1 } } };
+    const over: string[] = [];
+    for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
+      const page = pageOf(storeOf(at));
+      expect(drawn(page), name).toContain("Buy a card");
+      const words = wordsAtRest(page);
+      if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
+    }
+    expect(over).toEqual([]);
   });
 });
 
@@ -333,10 +468,13 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     expect(summary).toContain('data-ending="won"');
     expect(summary).toContain(html(ENDING.won));
     const counts = runCounts(engine.observe(frame(FRAME.summary)));
-    for (const [name, n] of Object.entries(counts)) {
+    for (const name of COUNTS) {
+      const n = counts[name];
       if (n === null) expect(summary, name).not.toContain(`data-count="${name}"`);
-      else expect(summary, name).toContain(`data-value-of="${VALUE.count(name as keyof typeof counts)}">${n}<`);
+      else expect(summary, name).toContain(`data-value-of="${VALUE.count(name)}">${n}<`);
     }
+    // The run panel's own counts (ADDENDUM 10 item 6c: health, deck, lights, keepsakes) are the stats drawer's, not the ending's.
+    for (const name of PANEL_COUNTS) expect(summary, name).not.toContain(`data-value-of="${VALUE.count(name)}"`);
     expect(summary).toContain(`data-control="${CONTROL.credits}"`);
     expect(summary).toContain(`data-control="${CONTROL.toTitle}"`);
     store.send({ kind: "local", msg: { t: "credits" } });
@@ -428,7 +566,11 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    expect(peeks(pageOf(storeOf(s)))).toBe(fence!.cards.length + removals.length);
+    // ADDENDUM-12 (2026-12-19; LN538, LN539): both her shelves, and her deck once it is opened for her removal.
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length);
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(peeks(pageOf(opened))).toBe(cardsForSale(fence!).length + removals.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {

@@ -3,7 +3,7 @@
 // measurement is read from the actions taken and the events `step` returns.
 
 import type { Action, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
-import { legalAction, newRun, observe, payloadsOf, progressSteps, seed, step } from "@yard/core";
+import { cardsForSale, legalAction, newRun, observe, payloadsOf, progressSteps, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -182,8 +182,9 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       }
     }
     if (obs.screen.view === "fence" && before.screen.screen === "fence") {
-      // Stocked once per visit: the visit's first decision has nothing sold or removed yet.
-      const fresh = obs.screen.cards.every((c) => !c.sold) && obs.screen.relics.every((r) => !r.sold) && !obs.screen.removalUsed;
+      // Stocked once per visit: the visit's first decision has nothing sold or removed yet, on either shelf (core
+      // `cardsForSale`; LN538): a buy from the second shelf alone counted the visit's relics again.
+      const fresh = cardsForSale(obs.screen).every((c) => !c.slot.sold) && obs.screen.relics.every((r) => !r.sold) && !obs.screen.removalUsed;
       if (fresh) {
         for (const r of obs.screen.relics) {
           relicStat(stats, r.relic).stocked++;

@@ -1,10 +1,12 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN, SETTINGS, and CREDITS for a game with credits. A save this build cannot load
+// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN, SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
 // says why in one line; its profile is kept.
 
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
-import { SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { SaveRefused } from "../ui/SaveRefused.tsx";
+import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -40,6 +42,11 @@ export function Title() {
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
+      {words.terms !== undefined && (
+        <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+          RULES
+        </TipButton>
+      )}
       {(words.credits ?? []).length > 0 && (
         <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>
           CREDITS
@@ -47,12 +54,7 @@ export function Title() {
       )}
     </div>
   );
-  const stale =
-    save.kind === "stale" ? (
-      <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-        Save not loaded: {save.why}.
-      </p>
-    ) : null;
+  const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at
   // the right, so the page is two short columns and not one tall one.
   if (phone)

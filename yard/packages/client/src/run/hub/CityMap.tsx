@@ -15,6 +15,9 @@ import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
+import { isPhone } from "../../shared/layout/screens.ts";
+import { PHONE } from "../../shared/layout/phone.ts";
+import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import { catalogRow } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
@@ -29,7 +32,7 @@ import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
-import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
+import { busyDistricts, buildingsOf, containIn, onPicture, pinSpots, pinsOf } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
@@ -171,6 +174,8 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
 export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
   const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+  // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
+  const pad = useTapPad(true);
   return (
     <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
@@ -178,6 +183,7 @@ export function DayStrip(props: { readonly day: number; readonly style: React.CS
           {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
         </span>
       ))}
+      {pad.node}
     </div>
   );
 }
@@ -213,19 +219,23 @@ export function CityMap(props: { readonly frame: Frame }) {
     ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
     onPicture(pic, centroid(town.buildings.office.poly)),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
-  const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(town, d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  // On a phone the bar stands over the picture's top: a district's name keeps under it (unit hermark-phone, mend r1:
+  // Crown Hill's name lay under the bar's Deck).
+  const phone = isPhone(props.frame);
+  const nameSpot = (d: CityDistrict) => {
+    const m = onPicture(pic, labelSpot(town, d));
+    return phone ? { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) } : m;
+  };
+  const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
-  const at = separate(
+  const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
     [...fixed, ...names, ...newsBox],
-    136,
-    76,
-    26,
-    60,
     // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides.
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
+    phone,
   );
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
@@ -284,7 +294,7 @@ export function CityMap(props: { readonly frame: Frame }) {
         const c = town.districts[d];
         const st = districtState(act, d);
         // A name sits at its district's middle, nudged off a pin under it.
-        const mid = onPicture(pic, labelSpot(town, d));
+        const mid = nameSpot(d);
         return (
           <button key={d} type="button" className="d-name" data-district-name={d} data-hazed={st === "hazed" ? "true" : undefined} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
             {c.name}
@@ -375,15 +385,18 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
-  const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
+  // On a phone the card stands between the run bar and the foot, its words scrolling inside it (run/style.ts), so its
+  // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
+  const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
+  const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
   // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
   const follow = dayWayOn(props.obs, store.game.content) === null;
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
-      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
+      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
       </div>
     </>
   );

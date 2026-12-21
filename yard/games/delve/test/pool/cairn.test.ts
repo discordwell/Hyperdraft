@@ -19,7 +19,8 @@ import { magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { lit, work } from "../../mechanics/course/work.ts";
 import { cardText } from "../../mechanics/course/words.ts";
-import type { LaidCard, Tier } from "../../mechanics/types.ts";
+import { courseCounts } from "../../mechanics/course/counts.ts";
+import type { CourseCardData, LaidCard, Tier } from "../../mechanics/types.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, work as workIn } from "../helpers/course-fixture.ts";
 import { callsOf, courseOf, dataOf, eventsOf, fakeFight, hitsBy, lay } from "../helpers/fake-port.ts";
 import type { Inline } from "./kit.ts";
@@ -111,7 +112,8 @@ describe("P-cairn: the cairn road's cards", () => {
       .filter(([, k]) => "feeds" in k.course && k.course.feeds === "cairn")
       .map(([key]) => key)
       .sort();
-    expect(feeds).toEqual(["cairn", "guide", "heaped", "standing", "waymark"]);
+    // A4 r3 (LN467): Wedge Cairn, the bridge of the Cairns and the Cracks.
+    expect(feeds).toEqual(["cairn", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
   });
 
   it("each card that counts as a Cairn says so in its words, Heaped Cairn as two and Set the Foot for its Work (L52)", () => {
@@ -121,11 +123,12 @@ describe("P-cairn: the cairn road's cards", () => {
     const said = {
       waymark: /counts as a Cairn/i.test(text("waymark")),
       standing: /counts as a Cairn/i.test(text("standing")),
+      wedgecairn: /counts as a Cairn/i.test(text("wedgecairn")),
       guide: /counts as a Cairn/i.test(text("guide")),
       heaped: /counts as two Cairns/i.test(text("heaped")),
       foot: /counts as a Cairn/i.test(text("foot")) && /Work/.test(text("foot")),
     };
-    expect(said).toEqual({ waymark: true, standing: true, guide: true, heaped: true, foot: true });
+    expect(said).toEqual({ waymark: true, standing: true, wedgecairn: true, guide: true, heaped: true, foot: true });
   });
 
   it("Waymark stands, lights every foe, and counts for Drive Home as a Cairn", () => {
@@ -143,6 +146,24 @@ describe("P-cairn: the cairn road's cards", () => {
     work(c, [lay(1, "standing", 0)], f.port, r);
     work(c, [], f.port, r);
     expect(callsOf(f.calls, "guard").map((g) => g.amount)).toEqual([M(), M()]);
+  });
+
+  // A4 r3 (2026-12-19; LN467, LN479): the bridge of the Cairns and the Cracks.
+  it("Wedge Cairn stands and gives the front foe M Cracks at every Work, and only the front foe (LN467)", () => {
+    const c = courseOf("fell");
+    const f = fakeFight([{ hp: 999 }, { hp: 999 }]);
+    const r = rulesWith("fell", []);
+    work(c, [lay(1, "wedgecairn", 0)], f.port, r);
+    work(c, [], f.port, r);
+    expect(c.built.map((b) => [b.uid, b.at])).toEqual([[1, 0]]);
+    expect(callsOf(f.calls, "pool").filter((x) => x.verb === "status").map((x) => x.args.slice(0, 3))).toEqual([[100, "cracks", M()], [100, "cracks", M()]]);
+  });
+
+  it("Wedge Cairn counts for Drive Home as a Cairn, and its words say both roads' halves", () => {
+    const { f } = workOnce([lay(1, "wedgecairn", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
+    // Drive Home with one Cairn standing: 1 + rise(1) sizes of M.
+    expect(total(f.calls, 2)).toBe(2 * M());
+    expect(cardText(game, game.content.cards[kindId("wedgecairn")]!, 1)).toBe(`Stays on its block. The front foe gains ${M()} Cracks. It counts as a Cairn. Width 1.`);
   });
 
   it("Guide Stone makes the card after it fire twice at every Work: Drive Home after it counts it and strikes twice", () => {
@@ -274,4 +295,20 @@ describe("P-cairn: Landslide in the engine and in the searching player's hands (
     const s = position("noon", deck, ["cairn", "cairn"], ["landslide", "drive", "pick", "brace"]);
     expect(searched(fixture, s)).toContain("landslide");
   }, 60_000);
+});
+
+// A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): the Cairns' count said every Cairn lifts the
+// cards to its right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn are counted with them and lift nothing
+// there; it left out the Guard they give, which play shows most (Standing Stone; Stand Behind the Stones).
+describe("A4 r2: the Cairns' count says what the stones it counts do", () => {
+  const cairns = courseCounts().find((c) => c.id === "cairns")!;
+  it("it claims no lift for every stone it counts, since some lift nothing to their right", () => {
+    const quiet = Object.values(CAIRN_KINDS).map((k): CourseCardData => k.course).filter((d) => d.feeds === "cairn" && !d.ops.some((op) => op.op === "tier" && op.at === "right"));
+    expect(quiet.length).toBeGreaterThan(0);
+    expect(cairns.says).not.toMatch(/lifts the cards to its right/);
+  });
+  it("it says the Guard the Cairns give, and claims it", () => {
+    expect(cairns.says).toMatch(/Guard/);
+    expect(cairns.claims.does.map((d) => d.move)).toContain("guards");
+  });
 });

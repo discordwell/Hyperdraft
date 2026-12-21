@@ -9,8 +9,8 @@
 // first game's client by its own build, tests and runners, unchanged; a shell game by the shell's.
 
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
@@ -128,14 +128,98 @@ function factsArgs(argv: readonly string[]): string[] {
   return argv.flatMap((a, i) => (["--tag", "--id", "--frames", "--workers"].includes(a) && argv[i + 1] !== undefined ? [a, argv[i + 1]!] : []));
 }
 
+/** What `phoneOf` reads a client's forms with: the forms and the files the client was loaded from. */
+type FormsRead = (m: Manifest) => Promise<{ readonly forms: readonly string[]; readonly files: readonly string[] }>;
+
+/**
+ * A shell game's forms kept between loops (`loops/.cache/<id>/forms.json`): the client module the manifest names, and
+ * the size and time of every file the client was loaded from, any of which changed or gone reads the client again.
+ */
+type KeptForms = { readonly v: 1; readonly module: string; readonly forms: readonly string[]; readonly files: Readonly<Record<string, readonly [size: number, mtime: number]>> };
+
+const stampOf = (f: string): readonly [number, number] | null => {
+  try {
+    const s = statSync(f);
+    return [s.size, s.mtimeMs];
+  } catch {
+    return null;
+  }
+};
+
+/** The kept forms, where every file they were read from is as it was; else null. */
+function keptForms(file: string, module: string): readonly string[] | null {
+  let k: KeptForms;
+  try {
+    k = JSON.parse(readFileSync(file, "utf8")) as KeptForms;
+  } catch {
+    return null;
+  }
+  if (k.v !== 1 || k.module !== module || Object.keys(k.files).length === 0) return null;
+  for (const [f, [size, mtime]] of Object.entries(k.files)) {
+    const now = stampOf(f);
+    if (now === null || now[0] !== size || now[1] !== mtime) return null;
+  }
+  return k.forms;
+}
+
+/**
+ * Whether a shell game's client is drawn in the phone form, read off its module in Node (packages/shell/node/load.ts
+ * `formsRead`: vite loads the client's whole module graph, a second or more) and kept in `cache` (null keeps nothing)
+ * until a file the client was loaded from changes, so a loop, a dry run above all, reads it in a few milliseconds. A
+ * client that does not load in Node is planned with the phone run and said so in `note` (the error's first line): the
+ * loop goes on to the typecheck and the build, which say why, and the page itself says the form it draws; a game is
+ * never planned out of its phone run because its module would not load.
+ */
+export async function phoneOf(m: Manifest, load: FormsRead = async (x) => (await import("../packages/shell/node/load.ts")).formsRead(x), cache: string | null = join(YARD, gameCache(m.id), "forms.json")): Promise<{ readonly phone: boolean; readonly note: string | null }> {
+  const module = JSON.stringify(m.client ?? null);
+  const kept = cache === null ? null : keptForms(cache, module);
+  if (kept !== null) return { phone: kept.includes("phone"), note: null };
+  let got: Awaited<ReturnType<FormsRead>>;
+  try {
+    got = await load(m);
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).trim().split("\n")[0] ?? "";
+    return { phone: true, note: `${m.id}'s client did not load in Node to say its forms (${why.length > 200 ? `${why.slice(0, 200)}...` : why}): the phone run is planned, and the steps before it say why` };
+  }
+  if (cache !== null) {
+    const files: Record<string, readonly [number, number]> = {};
+    for (const f of got.files) {
+      const s = stampOf(f);
+      if (s !== null) files[f] = s;
+    }
+    const keep: KeptForms = { v: 1, module, forms: got.forms, files };
+    const part = `${cache}.${process.pid}`;
+    try {
+      mkdirSync(dirname(cache), { recursive: true });
+      writeFileSync(part, `${JSON.stringify(keep)}\n`);
+      renameSync(part, cache);
+    } catch {
+      // Not kept: the next loop reads the client again.
+    }
+  }
+  return { phone: got.forms.includes("phone"), note: null };
+}
+
+/**
+ * The phone run (the YARD kit, DESIGN 1.1; LN472): a shell game whose client has the phone form, played from its title
+ * by a finger alone at the first phone size in Chromium and in WebKit, and its frame record on the phone stand-in
+ * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects). `pnpm gfx` runs it after the facts,
+ * which read the same game's pages on a phone; `pnpm full` after the whole-game test. Playwright matches a file filter
+ * against each spec's whole path, so the filter names the specs' folder: `phone-` alone ran every touch spec in a
+ * checkout whose path holds it.
+ */
+export function phoneRun(g: Graphics): LoopStep {
+  return { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "gfx/input/phone-"], env: { YARD_GAME: g.id } };
+}
+
 /**
  * `pnpm gfx` on a game. `argv` is the loop's own (`--game` taken out); with a `--tag` or an `--id` it builds and draws
  * only. The first game: the client's typecheck, its unit tests beside its build, frames pass, facts and drawn suite.
  * A shell game: the shell's typecheck and the game client folder's projects (`projects`, by default every tsconfig.json
  * found in it), the shell's unit tests and the client's own beside the game's build, the shell's frames pass and the
- * facts.
+ * facts; and, for a client drawn in the phone form (`phone`, packages/shell/node/load.ts `formsOf`), the phone run.
  */
-export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean, projects: (dir: string) => readonly string[] = tsProjects): LoopPlan {
+export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean, projects: (dir: string) => readonly string[] = tsProjects, phone = false): LoopPlan {
   const only = argv.some((a) => a === "--tag" || a === "--id");
   const facts = node("facts", "loops/facts.ts", ["--game", g.id, ...factsArgs(argv)]);
   if (g.client.kind === "app") {
@@ -169,7 +253,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
     first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }, ...own],
     lanes: [
       ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }], ...tests]),
-      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts],
+      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts, ...(phone && !only ? [phoneRun(g)] : [])],
     ],
   };
 }
@@ -255,11 +339,14 @@ export function planLines(p: LoopPlan): string[] {
 /** How a step ended: it passed, it failed, or it ran past its own budget and was stopped. */
 export type StepEnd = "passed" | "failed" | "stopped";
 
+/** Given a quiet step's output when it ends, passed or failed (a gate reads what its screens tool said: run/records.ts). */
+export type StepSaid = (out: string) => void;
+
 /**
  * Runs a step to its end from yard/; a quiet one prints its output only when it fails. A step with a budget of its own
  * is noted as the loop's waiting while it runs (a stage's end does not count it), and is stopped past its budget.
  */
-export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
+export function runLoopStep(loop: string, s: LoopStep, said?: StepSaid): Promise<StepEnd> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(s.cmd, s.args, { cwd: YARD, stdio: s.quiet === true ? "pipe" : "inherit", env: { ...process.env, ...s.env } });
@@ -284,9 +371,10 @@ export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
       const late = end === "failed" && s.quiet === true && s.alone !== true && isVitest(s.cmd) ? timedOutOnly(out) : null;
       if (late !== null) {
         console.log(`${loop}: ${s.label}: ${late.join(", ")} timed out after ${((performance.now() - t0) / 1000).toFixed(1)} s; run again alone`);
-        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }));
+        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }, said));
         return;
       }
+      if (s.quiet === true) said?.(out);
       if (end === "failed" && s.quiet === true) process.stderr.write(out);
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       console.log(`${loop}: ${s.label} ${end === "passed" ? "" : end === "failed" ? "FAILED " : `stopped at its own budget of ${Math.round(s.own!.budgetMs / 1000)} s after `}${secs} s`);
@@ -308,14 +396,14 @@ type Run = { short: boolean };
  * Runs a lane's steps one after another; a gate that fails stops the lane. A step that reads the frames is not run once
  * their record was stopped at its own budget. Whether every step it ran passed, and whether it stopped.
  */
-async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
+async function runLane(loop: string, steps: readonly LoopStep[], run: Run, said?: StepSaid): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
   let ok = true;
   for (const s of steps) {
     if (s.needsFrames === true && run.short) {
       console.log(`${loop}: not run ${s.label}: the frames record did not finish within its own budget (its rounds are kept, and the next loop resumes it)`);
       continue;
     }
-    const end = await runLoopStep(loop, s);
+    const end = await runLoopStep(loop, s, said);
     if (end === "stopped") {
       run.short = true;
       continue;
@@ -328,15 +416,16 @@ async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Prom
 
 /**
  * Runs a plan: `first` one after another, then the lanes side by side. Every part runs to its end, so a failing unit
- * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed.
+ * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed. `said`
+ * is given each quiet step's output.
  */
-export async function runPlan(loop: string, p: LoopPlan): Promise<boolean> {
+export async function runPlan(loop: string, p: LoopPlan, said?: StepSaid): Promise<boolean> {
   const kept = (p.keeps ?? []).flatMap((f) => (existsSync(f) ? [[f, readFileSync(f)] as const] : []));
   try {
     const run: Run = { short: false };
-    const first = await runLane(loop, p.first, run);
+    const first = await runLane(loop, p.first, run, said);
     if (first.stopped) return false;
-    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run)));
+    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run, said)));
     if (run.short) console.log(`${loop}: what reads the recorded frames was not run: the record resumes on the next loop`);
     return first.ok && lanes.every((l) => l.ok);
   } finally {

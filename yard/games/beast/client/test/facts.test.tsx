@@ -11,9 +11,10 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
+import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
-import { FIXTURE, RUTH_HELD, onFixture, ruthHeld } from "../fixtures.ts";
+import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, FRAME_TAKE_OUT, REMOVING_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
+import { BOSSES_LATER, RUTH_HELD, ruthHeld } from "../acts.ts";
 import { INTRO } from "../intro.ts";
 import { seamAt, seamPictures } from "../seam.ts";
 import { endingPagesOf } from "../views.tsx";
@@ -116,7 +117,9 @@ describe("the scripted frames", () => {
     const caged = obsOf("ending-lost-caged");
     expect([caged.screen.view === "over" && caged.screen.result, caged.inCells > 0]).toEqual(["lost", true]);
     expect(obsOf("ending-lost").inCells).toBe(0);
-    expect(byId("ending-won").tags).toContain(sceneTag("act1-close"));
+    // Act 1's close is the first picture of the seam into Act 2 (A4: three acts), not the won ending's.
+    expect(byId(FRAME.seam12).tags).toContain(sceneTag("act1-close"));
+    expect(byId("ending-won").tags).not.toContain(sceneTag("act1-close"));
     // A rest from a stop with one way on, drawn over the page the run went straight on to (slice.tsx `healedBefore`).
     const rested = all.find((f) => f.id === "rested");
     if (rested !== undefined) {
@@ -126,9 +129,10 @@ describe("the scripted frames", () => {
   });
 
   // B5.14-scene-shown: a frame of each scene the run plays, each picture a frame, on the step that comes to its row.
+  // A later act's first row's scenes play after its seam, in the seam's frames ("draw each seam ..." below holds them).
   it("draw every scene of the plan, each picture a frame, on the step that comes to its row", () => {
-    for (const sc of game.content.map!.scenes!) {
-      const f = all.filter((x) => x.save !== null && !x.tags.includes(INTRO_TAG) && (engine.observe(x.save as BeastState).run.map?.scenes ?? []).some((y) => y.id === sc.id));
+    for (const sc of game.content.map!.scenes!.filter((x) => x.act === 1 || x.row > 0)) {
+      const f = all.filter((x) => x.save !== null && !x.tags.includes(INTRO_TAG) && !x.tags.includes(SEAM_TAG) && (engine.observe(x.save as BeastState).run.map?.scenes ?? []).some((y) => y.id === sc.id));
       expect(f.length, sc.id).toBe(sc.panels.length);
       expect(f.map((x) => x.tags.find((t) => t.startsWith(`${SCENE_PAST_TAG}:`))), sc.id).toEqual(sc.panels.map((_, k) => `${SCENE_PAST_TAG}:${k}`));
     }
@@ -212,17 +216,17 @@ describe("the scripted frames", () => {
 // r9), the script lost its second Surprise!, and 8 tests of this file had no frame of the example to read at the
 // stage's end. The frames are held here to the engine's own reading of each state, so a tuned number moves what they
 // show and nothing else.
-// G2 (the frames unit, 2026-12-17): the screen list's frames beyond Act 1 are made on the fixture (fixtures.ts), each by
-// the engine from a run as the pack's are: a boss's trophies and the step that ends the act, each act's pages, the front
-// gate and Day One, a raised face, the deck, and the cover's past videos and book.
-describe("the screen list's frames on the fixture", () => {
+// G2 (the frames unit, 2026-12-17): the screen list's frames beyond Act 1, each made by the engine from a run (the later
+// acts from their starts, acts.ts `atAct`): a boss's trophies and the step that ends the act, each act's pages, the
+// front gate and Day One, a raised face, the deck, and the cover's past videos and book.
+describe("the screen list's frames beyond Act 1", () => {
   const tagged = (prefix: string): string[] => all.flatMap((f) => f.tags.filter((t) => t.startsWith(`${prefix}:`)).map((t) => t.slice(prefix.length + 1)));
   const tagOf = (id: string, prefix: string): string => byId(id).tags.find((t) => t.startsWith(`${prefix}:`))!.slice(prefix.length + 1);
   const pageOf = (s: BeastState): string => ({ encounter: "page:fight", board: "page:run", reward: "page:reward", over: "page:ending" } as Record<string, string>)[s.screen.screen] ?? "page:service";
 
-  it("offer one of three trophies from Act 1's boss room on the fixture, or none, and the step after it ends the act", () => {
+  it("offer one of three trophies from Act 1's boss room, or none, and the step after it ends the act", () => {
     const o = obsOf(FRAME.bossTrophies);
-    expect([onFixture(stateOf(FRAME.bossTrophies).run), o.run.act]).toEqual([true, 1]);
+    expect(o.run.act).toBe(1);
     expect(o.screen).toMatchObject({ view: "reward", choice: { choice: "bossRelic" } });
     const kinds = engine.legal(o).map((l) => l.action.t);
     expect(kinds.filter((k) => k === "takeRelic")).toHaveLength(3);
@@ -269,17 +273,19 @@ describe("the screen list's frames on the fixture", () => {
     expect([obsOf(FRAME.shopAct2).run.act, obsOf(FRAME.shopAct2).screen.view]).toEqual([2, "fence"]);
     const held = obsOf(FRAME.studyHeld);
     expect([held.run.act, held.screen.view, ruthHeld(held), held.run.flags.includes(RUTH_HELD)]).toEqual([2, "study", true, true]);
-    const director = fightOf(`encounter-${FIXTURE.cases.director}`);
-    expect(director.enemies.map((e) => e.enemy)).toContain(FIXTURE.enemies.director);
-    expect(byId(`encounter-${FIXTURE.cases.director}`).tags).toEqual(expect.arrayContaining([encounterTag(FIXTURE.cases.director), "act:2"]));
+    const director = fightOf(`encounter-${BOSSES_LATER.cases.director}`);
+    expect(director.enemies.map((e) => e.enemy)).toContain(BOSSES_LATER.enemies.director);
+    expect(byId(`encounter-${BOSSES_LATER.cases.director}`).tags).toEqual(expect.arrayContaining([encounterTag(BOSSES_LATER.cases.director), "act:2"]));
   });
 
-  it("walk Act 3 to the front gate, fight it with SCP-3125 and the two things walked past, and end on Day One and the end card", () => {
+  it("walk Act 3 to the front gate, fight it with SCP-3125 and the two things walked past in its queue, and end on Day One and the end card", () => {
     const plan = obsOf(FRAME.runAct3);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
     const gate = fightOf(FRAME.gate);
-    expect(gate.enemies[0]?.enemy).toBe(FIXTURE.enemies.scp3125);
+    expect(gate.enemies[0]?.enemy).toBe(BOSSES_LATER.enemies.scp3125);
+    // Three on the board at once (ask G2-gate-row); the two walked past wait in line behind them.
     expect(gate.enemies).toHaveLength(3);
+    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(2);
     const won = obsOf(FRAME.dayOne);
     expect(won.screen.view === "over" && won.screen.result).toBe("won");
     expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
@@ -304,7 +310,7 @@ describe("the screen list's frames on the fixture", () => {
     const { history } = scripts.get(null)!;
     for (const id of [FRAME.videos, FRAME.video, FRAME.book]) expect([byId(id).save, byId(id).tags.includes(HISTORY_TAG)], id).toEqual([null, true]);
     expect([tagOf(FRAME.videos, "drawer"), tagOf(FRAME.video, "drawer"), tagOf(FRAME.book, "drawer")]).toEqual([DRAWER.videos, DRAWER.videos, DRAWER.book]);
-    // Lost, lost with things caged, Act 1 won on the pack, and the three acts won on the fixture: the last is opened.
+    // Lost, lost with things caged, the gate won from Act 3's start, and the three acts walked to the gate: the last is opened.
     expect(history.videos.map((v) => v.result)).toEqual(["lost", "lost", "won", "won"]);
     expect(tagOf(FRAME.video, VIDEO_TAG)).toBe(String(history.videos.length - 1));
     expect(history.videos.at(-1)!.plans.map((p) => p.act)).toEqual([1, 2, 3]);
@@ -513,10 +519,11 @@ describe("the facts", () => {
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
   });
 
-  it("name the pending choice only where the hand waits on one: Read Me the Rules' card back on top", () => {
+  it("name the pending choice only where the engine waits on one: Read Me the Rules' card back on top, and Sneak Peek's look", () => {
     const pending = saved.filter((f) => facts.pending(engine.observe(f.save as BeastState)) !== null).map((f) => f.id);
-    expect(pending).toEqual(["fight-choice"]);
+    expect(pending).toEqual(["fight-choice", "fight-look"]);
     expect(facts.pending(obsOf("fight-choice"))).toBe("topdeck");
+    expect(facts.pending(obsOf("fight-look"))).toBe("scryPlace");
   });
 
   it("stage the Beast acting on the loose things by their kinds' names, on every frame the staging question reads", () => {
@@ -558,10 +565,16 @@ describe("the facts", () => {
     const uid = Number(aim.slice(AIM_TAG.length + 1));
     expect(fightOf("fight-aim").hand.find((h) => (h.uid as number) === uid)?.name).toBe("Surprise!");
     expect(sent([aim])).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
+    // His deck opened over Nan's hatch (LN539): a shop he can pay her take-out at, the deck opened as her offer opens it.
+    const takeOut = byId(FRAME_TAKE_OUT);
+    const shop = obsOf(FRAME_TAKE_OUT).screen;
+    expect(shop.view === "fence" && !shop.removalUsed && obsOf(FRAME_TAKE_OUT).run.gold >= shop.removalPrice).toBe(true);
+    expect(sent(takeOut.tags.filter((t) => t === REMOVING_TAG))).toEqual([{ kind: "local", msg: { t: "removing", open: true } satisfies Msg }]);
+    expect(byId("shop").tags).not.toContain(REMOVING_TAG);
   });
 
   // The endings stand by themselves too, for a run that does not reach one.
-  it("reach either ending without the run: lost by ending every turn with nothing played, won in the Counting Man's room", () => {
+  it("reach either ending without the run: lost by ending every turn with nothing played, won at the front gate", () => {
     for (const v of variants) {
       const lost = endingLost(v).screen;
       const won = endingWon(v).screen;

@@ -724,25 +724,25 @@
       }
     },
     "A1": {
-      "status": "held",
-      "round": 1,
+      "status": "ready",
+      "round": 4,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/wiki (3.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/shell (9.8 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc harness (10.9 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc packages/client (the contract) (11.0 s): packages/wiki/src/examples.ts(254,94): error TS2366: Function lacks ending return statement and return type does not include 'undefined'. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/A1.pnpm-game.log))",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": null,
+      "progress": "2026-12-21T19:25:56.603Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 3,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -751,15 +751,62 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T18:29:03.887Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null,
+      "carried": []
     },
     "A2": {
       "status": "pending",
@@ -993,42 +1040,76 @@
       }
     },
     "G1": {
-      "status": "held",
-      "round": 1,
+      "status": "done",
+      "round": 3,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "amend-packet",
+      "why": "the gate failed: run.stage-end (fail: is outside G1's declared paths (the graphics lane)); carried, not this round's work: art.outline, art.screens, art.vibrancy-and-busyness",
       "work": [
         "art-batch"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-20T22:21:18.875Z",
+      "progress": "2026-12-20T23:00:20.980Z",
+      "merged": "bb1f09596973ce9df17aabe614918ba23ce0b85b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T18:29:03.887Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.outline: 3 out, carried to G3",
+          "art.screens: 1 out, carried to G3",
+          "art.vibrancy-and-busyness: 1 out, carried to G3"
+        ],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (4)"
+        ]
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "art.outline",
+          "cls": "band",
+          "round": 2,
+          "what": "a figure loses its outline on its ground: 14.6% of its edge under 10, over 11.9%",
+          "to": "G3",
+          "note": "LN684"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide: 6.0 points where the figures stand (rows 430 to 699), 6.7 under their feet (rows 699 to 880)",
+          "to": "G3",
+          "note": "LN685"
+        },
+        {
+          "check": "art.vibrancy-and-busyness",
+          "cls": "band",
+          "round": 2,
+          "what": "mean chroma 20.0 is outside the references' 6.0 to 19.1",
+          "to": "G3",
+          "note": "LN686"
+        }
+      ]
     },
     "G2": {
       "status": "pending",
@@ -1048,7 +1129,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1086,7 +1167,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1617,7 +1698,7 @@
       "started": "2026-12-13T06:07:54.124Z"
     },
     "act1": {
-      "started": null
+      "started": "2026-12-20T18:27:12.133Z"
     },
     "finish": {
       "started": null
@@ -1626,7 +1707,7 @@
   "stops": {
     "1": {
       "reached": "2026-12-16T20:14:02.185Z",
-      "left": null,
+      "left": "2026-12-20T18:27:12.133Z",
       "visits": 1,
       "page": "stops/1/index.html"
     },

@@ -2936,6 +2936,350 @@ Rows LN545 and LN546.
 - **Only Skating opens on a pick of one from three random artifacts**
   (LN545).
 
+### 5.58 Only Skating: the gifts are solved, the tricks are all spin; two attempts at the fix (2026-12-19)
+
+> Yeah, Only Skating has the same issues as Her Mark did originally: not
+> enough cards, one mechanic is clearly dominant.
+>
+> I want to have you try at this and also have a Codex 6.3 Astra try at
+> this. There are a couple of issues with the Gifts of the Dark Gods
+> mechanic. I can easily understand why the players essentially realize
+> that these should be avoided because it's kind of nice throughout the
+> act. None of them are game winners. They are kind of nice. They are nice
+> to have throughout the act and then they come due at the absolute worst
+> possible time in the boss fight. If you land the 720 it's pure upside.
+> If you have the ability to land a 720 consistently, it is pure upside to
+> take it near the beginning, to even seek out campfires. The thing is,
+> unless you crash out and lose your streak, which is completely avoidable
+> because you can always choose to land it, you basically never have to
+> pay that debt until the very end so it comes due at the worst possible
+> time. But if you know that you're able to pay it, You want to try to
+> lock in at the beginning of the act and make sure that it's paid by the
+> end. If you have a deck that has that ability, even if you have one 540,
+> you can find some easy enemy and just burn a little bit of health
+> against them to stack it up and eventually just get there. The thing is
+> I love the theming so I want you to fix the mechanic and not get rid of
+> it. Also the cards that give you a debt are generally kind of shit.
+> Honestly they would not be bad in a deck that was consistently able to
+> pay off. The problem is, there's like an "Oh, gain 2 energy and draw 2
+> cards." Okay that's cool. The problem is that that lets you play the
+> thing that gets you out from the debt that you just took. If you don't
+> have the ability to pay debt consistently, you're kind of fucked taking
+> those. It's a big hit and it's not a very good power. Also the way that
+> if you beat the bailiff, he takes the gift away. Again that really just
+> reinforces that either you're in the golden "pay it off consistently"
+> mode or you'd better not be a heretic.
+>
+> The more I talk about it that way, this is kind of appealing to me
+> because, yeah, in 40k you're an absolute dipshit if you're praying to
+> the dark gods. Chaos just never works out well. So it's like you really
+> do have to have your shit together before you go beseeching chaos. I
+> don't know. The problem is, then, it becomes like a mechanic that's just
+> solved. I do want more with other tricks. I want them to have more,
+> like, parody. Right now it's just all about the spins and it's possible
+> that after the first gift, forcing more difficult clear conditions (or
+> something where you force them to do a clear condition that they haven't
+> done to clear the next gift) is worth it. So, like, each of 4 grabs, 4
+> flips, 4 spins, and 4 grinds. The problem is we also don't want to force
+> a situation where players are incentivized to just stall on weak
+> enemies.
+>
+> I'm going to play maybe once more but check my play. I did something
+> very risky last time where I took it at the campfire before the act
+> boss, which meant I was forced to face the bailiffs. I was honestly not
+> playing very well, basically just freaking gambling. This is
+> unfortunately the problem with balancing around myself: I tend to play
+> greedy and play risky, as opposed to an actual roguelike streak player.
+>
+> But essentially all my runs went the same way: I either hit the
+> consistent 720 ability and took off or I just got wrecked. Some of the
+> gifts are also significantly better than others. And again this is just
+> sort of the way you built it: when you hit that 720, you just do so much
+> damage because it goes from x2 to x4, that Once you have a deck that can
+> consistently clear debt to the Dark Gods, it's also a deck you can just
+> win the game with. Clearly the test players were not able to get those
+> decks consistently and this is why the later enemies have a little bit
+> more health but not that much. Honestly the later enemies will probably
+> just fuck your shit up because, other than the spins, there just aren't
+> a lot of consistent damage-stacking mechanics.
+>
+> The problem is, the thing that's going to make this hard is that,
+> thematically, I like it. I like the idea of you taking on. It needs to
+> be a bit more sinister. I like the sort of intro at the beginning. I
+> basically like the story although it is a bit incoherent unfortunately.
+> The skater who's cursed to never, never touch the ground is actually a
+> well-done story beat. I think it'd be cool for a final Act 4 if there's
+> a redemption arc where she uses this power. The problem is, if she can
+> never touch the ground, she can never land a trick but you can still
+> have a scenario where she's absolutely doing cool tricks.
+
+Rows LN558 to LN592. Said after 17 recorded runs of the slice of
+2026-12-16 (three won, eight lost, five of those at one Act 1 fight).
+
+- **Too few cards, and one mechanic dominates** (LN558), as Her Mark's
+  first pool did.
+- **Two attempts at the fix, kept apart** (LN559): one by the session's
+  own agents, one by a Codex 6.3 Astra agent. Both are kept and shown to
+  him side by side; neither is blended into the other before he sees it.
+- **The gifts stay; the mechanic under them is fixed** (LN564), and the
+  bargain is more sinister (LN577).
+- **What is wrong with the gifts**, each a row: a gift is pure upside for
+  a deck that lands a 720 at will and a trap for any other (LN560); a
+  debt never comes due before the boss, because a bail is always
+  avoidable (LN561); a debt can be cleared by stalling on a weak foe
+  (LN562); the gifts are weak for their price, and one is only fuel for
+  clearing itself (LN565); a beaten Bailiff takes the gift away, which
+  leaves two sorts of player (LN566); the gifts are uneven (LN573); the
+  feat that clears a debt is also the strongest damage in the game, so a
+  deck that can pay has already won (LN574).
+- **Nothing rewards stalling** (LN563, every game).
+- **The gods rarely end well, and the choice is never solved** (LN567,
+  loose). He is drawn to a bargain that asks a deck in order first, and
+  fears a mechanic with one right answer. Both halves are wanted.
+- **The kinds of trick stand level** (LN568), each with a consistent way
+  to stack damage (LN576). A later debt may ask more than the first: his
+  example is an Ultimate of a kind not yet used (LN569, loose).
+- **A run is not "the 720 or wrecked"** (LN572).
+- **The measuring players missed the deck he found** (LN575, every game).
+  It restates 5.11: the self-evaluations find what a strong human finds.
+- **His own play is one reading** (LN571, every game). He plays greedy
+  and risky; a game is balanced against a careful streak player as well.
+  He asked that his play be read (LN570).
+- **The story** (LN578 to LN580): the intro and the story are liked, the
+  story is a bit incoherent, the skater cursed never to touch the ground
+  is a good beat, and a final Act 4 could redeem her through that curse
+  (loose). The story stage had just run again on 5.53 when he said this;
+  these rows are carried to the acts' stages and the next stop's page
+  and do not send the story back a third time today.
+
+### 5.59 Only Skating: his own design for the primary mechanic (2026-12-19)
+
+Between 5.58 and this he asked what "Walk" was, could not see it, said no
+such button was needed, then found it: "I see walk on; that's fine."
+(LN593 to LN597; Walk on stays as built.) Told what the reference player
+did on his own starts, he said: "I was simply greeding!"
+
+> All right, some thoughts on the primary mechanic.
+>
+> Eventually I want every trick to have a slightly different identity.
+> There should be cards that are synergistic with different types of
+> tricks. The primary challenge of stacking all trick types at once is
+> that you basically lose out: you lose one of each trick type you have.
+> Every turn if you stay, you lose one flip, you lose a grip, you lose a
+> spin, and you lose a grind.
+>
+> The thing is, grips: there are grip tricks and then grip strength. If
+> you land a grip trick it shows up in the trick bar but the grip strength
+> shows up to the side. These are separate things.
+>
+> Actually we're going to call the trick hands. Instead of grip we're
+> going to call it hands. Every time you do a hands trick, you land one
+> grip and grip works the same way that it does now. It basically protects
+> you if you're taking damage from wiping out.
+>
+> Now each trick should have its own identity. Ultimately I want you to
+> make a lot more cards. I want it to scale harder, with basically more
+> powerful enemies at the end.
+>
+> It's kind of the spire-style design where you have to greed a little
+> bit. You can't just play it safe the whole way throughout. Otherwise
+> you're kind of screwed at the very end. You have to build a strong deck,
+> which promotes greed: basic roguelike mechanics.
+>
+> Relics and Dark God's gifts should be slightly more impactful. Compare
+> these with other games. None of these relics really feel okay. The Dark
+> God's Wheels actually is really powerful. The one that gives you more
+> damage for every Dark God's blessing, that one actually is strong.
+>
+> So trick identities: Spin is the one that helps you the most with
+> damage. Every trick that you land gives you a +0.25 multiplier or every
+> trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin
+> it jumps to a 0.5 multiplier. Landing that 720 immediately should give
+> you an extra 2x and then after that it is +0.5 for everything of Spin.
+>
+> This should be like a little tutorial. I don't know. Maybe if you hover
+> over the trick it'll explain. It of course should link to the wiki but
+> there it says Spin is the best for dealing large damage.
+>
+> Grind is the block one. Say a grind by itself isn't anything special but
+> grind will often help you block; most of the grind cards I've noticed
+> have block as well. Keep amping up the cards and relics that do block
+> with grind. You could have a card that gives you block based on how many
+> grinds you landed.
+>
+> I think I explained hands. Say Each hands trick landed gives you one
+> grip; grip lets you take damage without wiping out.
+>
+> Flip is kind of the meta one. Every flip landed prevents one decay.
+>
+> So if we want to make things hard for the player: maybe at first to
+> impress the dark gods you need to get either a four-of-a-kind or a Hat
+> trick (3 different types of trick). So that's Act 1. In Act 2 you need
+> the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you
+> need the Emperor's Own Groove: 4 of each! There should be 8 dark
+> blessings total, or at least in a single playthrough you can get up to
+> eight. This means that we will need stronger relics, more cards, and
+> more powerful trick-based cards.
+>
+> There is a secret ending: an Act 4. You normally can get to Act 4. Act 4
+> is just a fire, and the final skate park (the one that Trazyn is
+> hiding), which has a boss fight with Velvet.
+>
+> So you can get up to two Dark God blessings per act so your last Dark
+> God's blessings come in Act Four. The skate park has you fighting
+> Velvet, but she has such low HP that you're basically just going to
+> clobber her in one turn, so the implication is that you need to be doing
+> tricks. And since you can get the final two blessings of the Dark Gods
+> at the campfire right beforehand (and when I say campfire it doesn't
+> actually mean campfire), I'm just doing the Dark Souls thing of calling
+> any rest area a campfire or bonfire. You have to clear them in a single
+> turn because you're going to be doing so much damage that you just wipe
+> Velvet and the Bailiff off the board. But basically you have to do the
+> Emperor a double Emperor's Own, which will clear two debt. The game
+> shouldn't say this 100% but in Act One if you ever have two debts and
+> you have the 720 or multi-trick equivalent from other tricks, then it
+> says, "Land X more to clear debt, to clear both debts." And of course if
+> you have three deaths, you can land a triple. Generally this is going to
+> be very difficult. The final skate park is kind of set up for it.
+>
+> The final skate park has bonuses for every type of skate area. Also more
+> skate parks should be double. The symbols should be clear. The symbols
+> should be the same symbol as the trick: a flip could be a halfpipe
+> symbol and a spin could be a little circle or an arrow circle. It needs
+> to be visually less confusing. I'm thinking the bonuses are just like:
+> the grip bonus would be that every grip reduces the additional damage
+> that enemies do for being on your board , which should be exponential.
+> The first turn it's 2, then 4, then 8, then 16. It really pushes you to
+> not be on your board forever. grind bonus is just 3 blocks for every
+> grind. Flip is: every flip protects an additional symbol. Spin is Base
+> spin is +0.33. Instead of an extra quarter damage, it's an extra third
+> damage and then scaling the same way, so extra two-thirds thereafter.
+> Then there's an Ultimate Skatepark bonus, where playing two tricks of
+> the type in a turn, gives you an additional trick in that turn.
+>
+> So Velvet, once you beat her the first time, she goes down to 1HP. Then
+> when you hit her again basically a demon comes out because She's a demon
+> host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you
+> have a normal boss fight With the final, actual final, true boss, if you
+> have all eight blessings of the Dark Gods free and clear (and that
+> requires that you have them when she has 1 HP), you have to hit the
+> Emperor's own twice. You have to hit the 8x4. The bailiffs are, of
+> course, attacking you and doing the typical bailiff things Kind of weak
+> but they scale very quickly, basically punishing you for sticking around
+> too long, and then you still have the turn scaling.
+>
+> But if you can land the double Emperor's Own, then instead of attacking
+> Velvet in her 1 HP stage, you have the option to redeem her. Basically
+> because you just kicked the shit out of the Dark Gods, okay? You are the
+> equivalent of Grok and Mork beating up Nurgle. You skated that hard.
+> This is mostly convincing her that Chaos absolutely let her off easy
+> with an ironic gift instead of just the usual horrible mutations And she
+> absolutely should make use of it. And then you make out with her and
+> then it shows her in a naval officer's uniform as a drop pod ship pilot,
+> ferrying space marines to the battlefield.
+
+Rows LN598 to LN623. This is the spine of the mechanic from here on:
+where it differs from 5.53 to 5.58 it wins, and the faults 5.58 names
+are what the finished design must still not have. Both attempts of 5.58
+(the session's and Codex's) were rebuilt onto it. A number he gives
+while thinking aloud is a starting point; a name, an identity or a rule
+he states flat is kept.
+
+- **Each kind of trick has its own identity** (LN598), with cards and
+  relics that work with it. **Spin is damage** (LN604; his figures,
+  LN605, loose: a quarter more a trick, an immediate extra two times at
+  a 720, a half more a spin after). **Grind is Block** (LN607).
+  **Hands gives Grip** (LN609). **Flip prevents decay** (LN610).
+- **Hands is the kind, Grip is the count** (LN600). The kind called grab
+  is renamed Hands. Each Hands trick landed gives one Grip, a count of
+  its own shown beside the trick bar, which takes a hit that would wipe
+  her out.
+- **Decay** (LN599): every turn she stays on the board, the line loses
+  one trick of each kind it holds.
+- **Riding damage doubles** (LN619): foes do extra damage for every turn
+  she stays on her board (his figures: 2, 4, 8, 16), so no ride goes on
+  forever.
+- **The feat that clears a debt grows by act** (LN611, the sizes loose,
+  the names his): Act 1, a four of a kind or a Hat Trick (three
+  different kinds); Act 2, the 4x4 (four of a kind and one each of the
+  others); Act 3, the Emperor's Own Groove (four of each). **A double
+  feat clears two debts** (LN615), a triple three, and the screen says
+  how many more to land.
+- **Up to eight blessings a run, two an act** (LN612). So relics and
+  gifts are stronger (LN603; the Dark God's Wheels and the
+  damage-per-blessing one already feel right), there are many more
+  cards, and the game scales harder to much stronger last enemies
+  (LN601).
+- **Safe all the way loses** (LN602, every game): a player has to take
+  risks to build a deck strong enough to finish.
+- **Skate areas give bonuses by kind** (LN616), more of them two kinds,
+  the last park every kind (his sketch of the bonuses, LN618, loose).
+  **One symbol a kind, everywhere** (LN617, every game): an area's
+  symbol is its trick's symbol.
+- **Hovering a kind says what it is for** (LN606, loose) and links to
+  its wiki page.
+- **Act 4 and the secret ending** (LN613, LN614, LN620 to LN622): a
+  rest, then the last park, the one the collector hides, where Velvet
+  falls in a turn and stands at 1 health. Hit again, the thing in her
+  comes out and the true last boss follows. With all eight blessings
+  free and clear at that moment, a double Emperor's Own in one line (the
+  8x4), with the Bailiffs coming weak and growing fast, lets the skater
+  redeem her in place of the hit; they kiss, and she is last seen in a
+  naval officer's uniform flying a drop ship that carries the empire's
+  armoured knights to battle.
+
+He speaks in the terms of the setting he is parodying. The session's
+limit of 5.39 stands: in the game the collector is its own Lord
+Alabaster, and its gods, knights and ships are its own, under their own
+names. "The Emperor's Own Groove", "Hat Trick", "4x4", "Hands", "Grip"
+and "Ultimate" are his names for things in this game and are kept.
+
+### 5.60 Only Skating: a god for each kind; a blessing is usually a trap; build off the first designs (2026-12-19)
+
+> Oh and each type of trick corresponds to a different chaos god. Khorn is
+> spins, of course, because damage. Grind is nurgle because tanky. Flips
+> are slaanesh because it's the pursuit of sensation (they're the meta one
+> that helps you land more tricks). Hands are tzeentch; the grip mechanic
+> allows you to keep chasing tricks kind of like a doomed sorcerer's
+> pursit of forbidden knowledge.
+>
+> Taking a blessing is *usually* a trap. The secret ending is for if you
+> specifically build around it and have a strong deck. Agreed on the test;
+> you can have a test player for the endgame that is simply placed at the
+> endgame as though it played greedily and successfully.
+>
+> I think you can build off of the completed & nearly completed designs
+> because those are still going to be improvements over the current game!
+> My request is more to have more difficult/scaling clears of dark god
+> debt and gameplay that's more focused on tricks with deeper card and
+> artifact selection.
+
+The rows after LN623. Said when told that both first designs were kept
+and were being rebuilt onto 5.59.
+
+- **A god for each kind of trick.** Spin's is a god of slaughter, because
+  damage; grind's a god of rot who endures, because it is the tanky kind;
+  flip's a god of excess, the pursuit of sensation; Hands' a god of
+  schemes, because Grip lets her keep chasing tricks like a doomed
+  sorcerer after forbidden knowledge. A blessing is its god's. The
+  pairing and the reasons are his and are kept. By the session's limit of
+  5.39 the four are the game's own gods, with their own names, faces and
+  marks, each known at a glance as its kind; the four he named are not in
+  the game.
+- **A blessing is usually a trap, by design.** Building a strong deck
+  around the blessings is the hard road that ends in the secret ending.
+  This settles what 5.58 left open ("I don't know ... a mechanic that's
+  just solved"): the design is not asked to make a blessing a fair deal
+  for every deck.
+- **An endgame test player** (loose, every game): the late game may be
+  measured by a player placed there holding what a greedy run that went
+  well would hold, beside players who play whole runs.
+- **Build off the first designs.** They already improve on the game as it
+  stands. 5.59 is taken into them: its flat statements kept, its figures
+  tuned.
+- **What he asks above all:** harder, scaling clears of a debt; play that
+  is about the tricks; a deeper choice of cards and artifacts.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
@@ -2972,3 +3316,967 @@ where briefs disagree.
   2026-12-12.
 - **Pools:** about 100 reward cards and 50 to 60 relics. A run shows 25 to 35
   relics, so a pool of 30 would show nearly all of it every time.
+
+### 5.61 Where work runs once the connection is good; a newer playable build is hosted (2026-12-20)
+
+> okay; we have stable internet now, you can use this machine as a
+> controller. Do we need all 3 coordinators? can we put more work on a
+> single boat machine or buy smaller ones?
+>
+> In general I don't want you to stop workflows in a scenario like this,
+> where we're going from unstable->stable. When going stable->unstable
+> time is more important; instead let them complete and, once done, move
+> more of the work to our persistent build server and local machine
+
+> basically we should be using boat when load is spiking and we're
+> struggling to run everything locally, or when we have spotty
+> connections.
+
+> maybe boat phones and wiki is fine. IDK what the best practice is here!
+
+> when we have this scenario, [a status row: the hosted King Below is
+> `a87f8dc1b`, boat has a newer playable build] we should just host the
+> damn thing
+
+Said about 06:30 UTC, to a status report.
+
+- **Boat is for load spikes and poor connections.** Otherwise work runs
+  from the Mac as controller, with heavy jobs on the build server.
+- **Going from a poor connection to a good one, nothing is stopped.**
+  Each boat coordinator finishes what runs, reaches a handover point,
+  and its machine is parked. Going the other way, time matters more.
+- **The kit's machine (phones, the wiki in the game) carries on to the
+  end of its queue**; the gameplay coordinator hands over at the end of
+  A4 for the Beast and The King Below, Pelagic's at stop 1.
+- **A hosted game with a newer playable build is hosted at once.** The
+  browser check runs beside it, not before it. Done the same hour for
+  The King Below (`b5251c643`, pin on `main` at `eb51eba4d`).
+
+### 5.62 Only Skating: a trick of each kind in the starter, a lot more trick cards, strong artifacts, his multiplier; the newest builds hosted (2026-12-20)
+
+> build status? I'd like to get some of the updates hosted
+
+> Oh not reaching the secret ending is completely fine. You kind of have
+> to know about the secret ending. I gave it very very specific criteria.
+> There's no way that it would know unless it builds specifically for it.
+> In order to make the secret ending viable, we're going to need a lot
+> more cards that give you tricks.
+
+> I actually think that, of the starter cards, we should have one that
+> gives you each kind of trick. We could pull out two, maybe we pull out
+> two blocks and two attacks (ollies), and we replace them with an ollie
+> that flips and an ollie that spins (or the basic flip and spin cards).
+> Then we pull out two defends and we replace them with the grind one and
+> the hands one.
+
+> Or maybe it's a 3-attack, 1-defend. IDK.
+
+> I still want to play it. I want to play the latest builds of all of the
+> games. I want to see what's all ready. Go ahead and land something
+> that's ready and then start on the new asks. My point is that only
+> skating also needs more powerful artifacts in general so it needs
+> artifacts and cards that are synergistic for the different types of
+> tricks as well.
+
+> So you know how there's one that gives you an extra spin when you
+> already play one spin? That one could just be, say, give you a second
+> trick, give you a third copy of a trick when you play two in a turn
+> (which would actually be very powerful when you are specifically going
+> for that secret ending).
+> The thing with the secret ending is that it basically requires a very
+> specific playstyle and we should build it like you're going to have to
+> get lucky to get that secret ending successfully.
+> This is kind of a design decision as well. In terms of multiplier what
+> I want to do is that you add 0.25 for each baseline trick and then you
+> actually add a 0.5:
+> - If you have two tricks you add 0.5.
+> - If you have three tricks you add 1.
+> - If you have all four tricks you add 2.
+> You're actually able to get some fairly hefty multipliers that way.
+
+> This is on top of the trick multipliers themselves.
+
+> How long? Give me the status of each game because I want to play. I
+> want to see what's been updated significantly and play it on
+> discordwell.com.
+
+Said between about 16:20 and 16:30 UTC, to the report that Only Skating's
+mechanic stage had closed and that no simulated run reached the secret
+ending. Rows LN659 to LN666.
+
+- **The secret ending is built for, and needs luck.** No whole-run player
+  reaching it is no fault; it is measured with a player who builds for
+  it, and is rare even then (LN659, LN664).
+- **A lot more cards that give tricks** (LN660), **stronger artifacts, and
+  artifacts and cards that work with each kind of trick** (LN662).
+- **The starter deck holds a card of each kind of trick**, in place of
+  four plain attacks and blocks. Which four leave is open: he gave two
+  splits and "IDK" (LN661).
+- **The multiplier**: 0.25 for each trick, and on top 0.5 for two kinds
+  of trick in the line, 1 for three, 2 for all four, all of it on top of
+  each trick's own multiplier (LN665, LN666). "Two, three, all four
+  tricks" is read as kinds, four being the count of kinds.
+- **An example of a piece**: two of a trick in a turn gives a third copy
+  (LN663).
+- **Every game's newest build goes on the site.** The standing yes of
+  5.61 is said again and wider: he wants to play what changed, hosted.
+
+### 5.63 Her Mark is renamed Harrow, 1931; its ten-year gap confuses (2026-12-20)
+
+> Can you give me some renaming suggestions for Her Mark? I don't think
+> it's a bad title but it doesn't quite land right IMO
+
+> Honestly, let's do: Harrow, 1931
+> we should also make the time consistent. IMO a random ten year timeskip
+> is confusing. We could also make it Harrow, 1921--which era suits a
+> noir detective story better?
+
+Said about 16:45 and 16:55 UTC. The second answers a list of suggested
+titles.
+
+- **The title is "Harrow, 1931".** The id, the address and the saves stay.
+  The shelf description no longer opens on the town and year.
+- **The time is made consistent.** The story's backstory is ten years
+  before the play (the note of October 1921, the play in 1931), and he
+  finds the gap confusing. The session answered that 1931 suits the
+  story better than 1921; how the gap is told is still to settle with him.
+
+> agreed on the rename.
+>
+> lol I completely missed the 1921 backstory!
+
+Said about 17:05 UTC, after the session explained what the ten years
+carry (Augie witnessed the note that put Dot on account at nine).
+
+- **The hook did not reach him.** He has played the game many times and
+  never took in that the detective witnessed the note. It is told in four
+  intro panels of about eleven words each, shown once a profile. A story's
+  hook is told where a returning player meets it again, in plain words,
+  and a reading of the story by someone who only played it is the check.
+- The gap stays and is said in words; 1931 is the one year the game
+  speaks in.
+
+### 5.64 The King Below is renamed DELVE; the mountain is Slop Mountain; he skips story (2026-12-20)
+
+> Honestly this might just be me on the story; like many roguelike
+> players I kinda skip through it to get straight to the gameplay.
+> yes agreed.
+> I would like to rename King Below to DELVE! The mountain can be named
+> "Slop Mountain"
+
+Said about 17:40 UTC, to the plan for Harrow, 1931's backstory (5.63).
+
+- **Many players skip story to reach the play, he among them.** A hook
+  cannot rest on being read. What a run needs the player to know is said
+  in a line he cannot miss, and nothing is added for him to click through.
+  The plan of 5.63 is agreed.
+- **The King Below's title is DELVE.** The exclamation mark is read as his
+  sentence's; he has been asked. The id, the address and the saves stay.
+- **The mountain is named Slop Mountain.**
+- The rename is the gameplay coordinator's on boat (its ADDENDUM-18), on
+  the hosted line first with every hosted build's saves carried.
+
+### 5.65 No test for spoken dates; the Beast's new build hosted; the title is Delve! (2026-12-20)
+
+> okay I don't think we need a test for spoken line dates; this seems a
+> bit like unproductive harness creep. Anyhow, can we get the new builds
+> for Everybody Back In
+>
+> Let's compromise and make the title "Delve!" I will probably change it
+> a couple more times :-/
+
+Said about 17:50 UTC.
+
+- **A wording decision gets its one source and at most one small test on
+  it.** A scan of a pack's words for a style rule is harness creep. Tests
+  for a class stay for real bugs.
+- **Everybody Back In's trunk build is hosted on his word** (`2fed09d51`,
+  pin on `main` at `38ad1ac83`).
+- **The title is "Delve!"**, and may change again: it lives in one place.
+
+### 5.66 The site keeps the latest stable build; higher gear on the build server and boat (2026-12-20)
+
+> Saves I'm not concerned about! New story is fine!
+
+> and status on Last Train? We really should keep the site updated to
+> the latest stable build!
+
+> to kick it into higher gear, check the remote build server; use a boat
+> machine (you can coordinate the working agents) if that's full too!
+> Polish on the card games can wait for a bit
+
+Said between about 17:58 and 18:10 UTC.
+
+- **The site always carries each game's latest stable build.** A build
+  whose own loop passed and that plays is pinned and deployed without
+  being asked for; the browser check runs beside it.
+- **Old saves need not carry**, and a rewritten story is no reason to
+  hold a build. A refused save says so in plain words.
+- **Heavy work goes to the build server, and to boat when that is full.**
+  The Mac coordinates. The gameplay coordinator's handover is set aside
+  and it carries on with the next stages (its ADDENDUM-20).
+- **The card games' wave 6 waits.**
+- Hosted the same hour: Harrow, 1931 (`f116bd26b`), Last Train
+  (`04f9db839`), Everybody Back In (`2fed09d51`), The King Below
+  (`0418b3dd1`).
+
+### 5.67 Harrow's missing pictures are generated; Last Train leaves its first stop; Nano Banana asked about (2026-12-20)
+
+> yes, please generate the missing pictures!
+
+> Last Train can continue
+
+> hmm can we drive Google Nano Banana for this?
+
+> well I have a Google Ultra AI plan
+
+Said between about 18:30 and 18:45 UTC.
+
+- **Harrow, 1931's missing pictures are generated** (about 114 the hosted
+  build draws and its art folder lacks).
+- **Last Train leaves stop 1** with its one question on its default.
+- **He asks whether Google's image model can make the pictures, on his
+  Google plan.** Until now every picture came through `codex_image.py`
+  on his ChatGPT plan; whether a second route is added is his to decide
+  after a trial.
+
+### 5.68 Pictures stay with Codex; the Beast's scry card locked his game; scry is common code (2026-12-20)
+
+> Fine let's do codex for pictures. One minor thing with Beast: the card
+> with scry mechanic doesn't work and instead soft-locked my game, at
+> least AFAIK. Scry is something that is shared across many
+> deckbuilders; we should have common code for "show the next X cards
+> and let you sort them"
+
+Said about 20:05 UTC, after the trial of Google's image model (two of
+three pictures made, darker and flatter than the game's, four of six
+sends refused).
+
+- **Pictures stay on the Codex route.** Its sign-in on the Mac had
+  expired; it is his to renew.
+- **A bug he hit**: Sneak Peek (look at the next 3 cards, draw 1) locked
+  the hosted Beast. Fixed at its root with a test for the class: the
+  engine waits on a choice a game's screen cannot answer.
+- **Scry is common code for every game**: show the next X cards and let
+  the player sort them, in core and in the shared client.
+
+### 5.69 The Beast's bosses become the Grey Man, O-5 and the Doorman; SCP-3125 is an optional story boss; elites are famous SCPs (2026-12-21)
+
+> Okay so I'd like some updates to the ending of Everybody Back In; we're
+> also going to need a codex graphics pass--too many of the enemies are
+> the generic monster guy (maybe that's being worked on).
+>
+> First, story and some endgame gameplay. The Act 3 boss should be the
+> Doorman (instead of the Porter, make him look like the Doorman from
+> Deadlock); he will unlock himself from his cage the turn after you lock
+> him in (initial fight is only the Doorman so there are no adds); his
+> second form becomes more shoggoth-like. has more health & is more
+> dangerous and summons enemies but once you lock him in a second time
+> that's it. When he first escapes he says "I am the key and guardian of
+> the gate. Past, present, future, all are one in me." and changes form.
+>
+> The final boss is SCP 3125; he's optional (you can choose whether or not
+> to enter the containment area). He's significantly harder than the
+> original Act 3 final boss.
+>
+> He also has an antimemetic field that makes you discard a card from your
+> hand at random when you play one (he's supposed to be tricky I don't
+> want him to be unbeatable especially if you've planned for it).
+>
+> And I'd like it to be a bit of a story boss; you'll have to change the
+> story around it. one thought was that the girl (name her Jean, BTW)
+> enters with you. Once you beat 3125 the first time, the antimemetic
+> field drops and there's a cutscene where Jean enters. Because 3125 is a
+> vast spider-like extradimensional being, one you put part of it in a
+> cage that's not the whole thing. Turn 1 (cutscene right after you end
+> turn and lock phase 1 of 3125 away): she gets to a computer and you see
+> "claude --dangerously-skip-permissions <the commands to start in
+> ultracode & fast mode>"
+> T2 "Big floofy Claude! My friend is fighting an extradimensional entity
+> whose essence is somehow antithetical..." You say "It doesn't like."
+> "And it sure doesn't subscribe."
+> your state is reset so you get a turn to prepare yourself. It shows a
+> portal; the tooltip says that "something will rip through the fabric of
+> reality next turn"
+> T3-7 are combat turns; you have to survive 5 turns with a spider entity
+> appearing at the beginning of each turn.
+> T3: on the terminal you see the claude code logo. Use one of the claude
+> action verbs. From the computer "Doing a workspace survey. Wow. I'm sure
+> glad I'm a next-token predictor and not you right now."
+> T4: "<another claude action verb onscreen> Investigating the formal
+> properties of 3125. Approximately 20% complete.
+> T5: "<new action verb> SCP-3125 is exactly what it claims. You shouldn't
+> be alive right now. 40% complete
+> (end T5 cutscene Beast: "this thing is more scripted than a Dream
+> manhunt." Jean (to claude): "stop being a retarded clanker and JUST RUN
+> THE EVALS!"
+> T6: "<again, new action> "Running adversarial evals in parallel. 60%
+> complete"
+> T7: "<new action> "Completing Lean formalization. 80% complete."
+> On the same theme, I would like the Act 1 boss to be the Grey Man (also
+> from there is no anti-memetics division). The Grey Man also has the
+> anti-memetic field property, but weaker (you discard a card randomly for
+> every other card you play). He can behave similarly to the current boss;
+> the current Act 1 doesn't really have an identity IMO. The Act 2 boss is
+> still the site director but is renamed O-5
+>
+> The elites really should be famous/popular SCPs! Why am I fighting some
+> rando when I could be fighting SCP-173 or 682! Obviously these should
+> scale in power; you're probably not taking on 682 in Act 1!
+>
+>
+>
+> I want to make it so that, when SCPs break out of the cage, their attack
+> is attenuated by the # of bars (so they're breaking bars rather than
+> directly attacking you). When SCP 3125 is contained he doesn't attack
+> and he doesn't gain aggro.
+
+Said about 02:35 UTC, of Everybody Back In. His words whole are in
+`hd-scratch/owner/2026-12-21-beast-endgame-bosses-scps.md` on the Mac.
+Lines he gives in quotes are exact wording: they are kept as written,
+each marked in the code with a dated comment.
+
+- **Act 1's boss is the Grey Man** (There Is No Antimemetics Division).
+  He acts much as the Counting Man does now, with a weaker antimemetic
+  field: every second card played discards a card from the hand at
+  random.
+- **Act 2's boss stays the site director, renamed O-5.**
+- **Act 3's boss is the Doorman**, who takes the Porter's place and
+  looks like the Doorman of Deadlock. He fights alone. The turn after
+  he is locked in he unlocks himself, says his line and changes to a
+  shoggoth-like second form with more health, more danger and summoned
+  things. The second lock ends the fight.
+- **SCP-3125 is the final boss and is optional**: the player chooses
+  whether to enter the containment area. It is much harder than the
+  old last fight. Its antimemetic field discards a card at random each
+  time a card is played: tricky, and beatable by a deck built for it.
+  Contained, it does not attack and gains no aggro.
+- **3125 is a story boss.** The girl is named Jean and enters with him.
+  Locking its first part away drops the field; Jean reaches a computer
+  and starts Claude; his state is reset for one turn to prepare beside
+  a portal; then he survives five turns, a spider entity arriving at
+  the start of each, while the terminal counts 20, 40, 60, 80 percent
+  in the lines he wrote.
+- **Elites are famous SCPs**, scaled by act (173 early, 682 late).
+- **A thing breaking out of the cage breaks bars**: its attack is cut
+  by the number of bars, so it does not strike him directly.
+- **A Codex graphics pass**: too many enemies are the generic monster.
+  Part answered already: the build hosted this hour gives every enemy
+  a 3D figure of its own. The new bosses and elites need theirs.
+
+### 5.70 How the SCP-3125 fight ends (2026-12-21)
+
+> sorry I wasn't done quite yet. The enemies stop spawning at the
+> beginning of T7; you don't see a new portal. Once you survive the end
+> of turn a cutscene plays
+>
+> "Claude Desktop is requesting permission to access your camera
+> (Reason: distribution of formal proof that SCP-3125 is a little
+> bitch) Jean's finger on enter."
+> T8 you can do whatever; the actions of any remaining spiders change to
+> "Derealizing" with an icon (they no longer attack and instead vanish
+> end of turn, if you haven't locked them up first)
+
+Said about 02:48 UTC, completing 5.69. The quoted lines are exact
+wording.
+
+- **No spider arrives on T7** and no new portal shows, so four arrive
+  in all (T3 to T6).
+- **Surviving the end of T7 plays the closing cutscene**: Claude Desktop
+  asks for the camera with the reason he wrote, and Jean's finger is on
+  enter. This replaces the close the story stage was to write.
+- **T8 is a free turn.** Each spider left shows "Derealizing" with an
+  icon as its action, does not attack, and vanishes at the end of the
+  turn unless he locks it up first.
+
+### 5.71 A breakout destroys at most its attack in bars; a partial contain is sometimes the right play (2026-12-21)
+
+> also if an enemy breaks out then they only destroy at most the # of
+> bars that their attack would do. I want to make the partial contain be
+> *occasionally* strategic.
+
+Said about 02:50 UTC, completing the cage rule of 5.69.
+
+- **A thing breaking out destroys at most as many bars as its attack.**
+  Bars beyond that stand. Its attack is cut by the bars it breaks
+  (5.69), so only what is left over reaches him.
+- **The aim**: putting up some bars without a full lock is sometimes
+  the right play, not always and not never.
+
+### 5.72 Five spiders, and 3125's theme of five (2026-12-21)
+
+> a spider appears on T7, so 5 spiders in total (scp 3125 has a '5'
+> theme going so we should try to continue that!)
+
+Said about 02:56 UTC. It corrects the reading under 5.70, which counted
+four.
+
+- **Five spiders arrive, one at the start of each of T3 to T7.** What
+  stops at T7 is the portal: none shows, because nothing comes on T8.
+- **SCP-3125 keeps a theme of five**: five turns, five spiders, and the
+  same number wherever its fight needs a count.
+
+### 5.73 The Beast's balance from his own runs: draw is strong with no energy; the starter's calm is strong (2026-12-21)
+
+> oh and while you're doing all that go ahead and start a workflow to
+> look at my gameplay traces and think about balance.
+>
+> card draw is stronger than usual because there's no energy; when I
+> finally started winning I got a lot more aggressive about drawing
+>
+> the "calm creatures in cage" as part of the initial defends may be a
+> bit strong; maybe it should be a weaker calming. Trying to get enemies
+> to the point where they break but aren't terrified seems like an okay
+> mechanic to make players use. As of now, since they can play in order
+> you usually want to save a calming card, probably a defend, until the
+> end of the turn.
+>
+> so if you want to do the "big damage and calm" you have to actually
+> find the calming cards
+
+Said about 02:52 and 02:55 UTC, after winning runs on the hosted build.
+
+- **His runs are read for balance** by a workflow on the Mac; its paper
+  goes to the Beast's tuning stage.
+- **Card draw is worth more here than in a game with energy**, since a
+  drawn card is always playable. Draw cards are priced for that.
+- **The starter Defend's calm may be too strong.** A weaker calm on the
+  starter makes "big fright, then calm" a build the player finds cards
+  for, not something every deck does from its first hand.
+- **Breaking a thing without terrifying it is a state worth playing
+  for.** Today the answer is always the same: keep a calm card, usually
+  a Defend, for the end of the turn.
+
+### 5.74 The spiders' numbers, in fives (2026-12-21)
+
+> maybe each spider has 125 health, does 25 damage (increasing by 5 each
+> tick), and has 55 anomaly cage strength?
+
+Said about 02:57 UTC. An example ("maybe"): the fives are the point,
+the sizes are tuned on Hard.
+
+- **Each spider**: 125 health, an attack of 25 that grows by 5 each
+  turn, and 55 to cage.
+
+### 5.75 Ruth stays Ruth (2026-12-21)
+
+> actually let's keep Ruth as Ruth. I don't need her to be Jean
+
+Said about 03:12 UTC. It takes back the rename in 5.69.
+
+- **The girl keeps her name, Ruth.** Where his script of the SCP-3125
+  fight says Jean, the game says Ruth; every other word of it stands.
+
+### 5.76 The Beast's elites: one before the midpoint, two after (2026-12-21)
+
+> so in the Beast let's have one elite before the midpoint choke, maybe
+> like 1-2 steps before, then 2 after
+
+Said about 04:05 UTC.
+
+- **Each act's map places one elite one or two steps before the
+  midpoint**, where every path meets, **and two after it.**
+
+### 5.77 Pelagic is hosted; the Beast's loudness reads two ways and its upgrades are weak (2026-12-21)
+
+> okay very nice; go ahead and deploy pelagic I'm excited to play it!
+>
+> also for Beast: Something I noticed is, I guess, inconsistency in
+> loudness. It's like sometimes loudness is a good thing, sometimes it
+> isn't. Sometimes you want to play cards and you don't want to put people
+> in the pen. I guess it's fine that loud cards get louder and soft cards
+> get softer but it does seem somewhat weak to have that be an upgrade.
+> Generally for card upgrades, I like it to be something that affects a
+> multiple. Something like Live Stream that gives +1 hype--yeah, giving +2
+> hype would be a bit powerful You're already giving three card upgrades
+> but at the same time, an upgrade where the card has a primary effect and
+> a secondary one, like it deals some damage, and then the upgrade just
+> bumps that a bit isn't very exciting
+
+Said about 04:10 UTC, after playing Pelagic's first-stop build on the
+Mac.
+
+- **Pelagic goes on the site**: his yes to its first hosting.
+- **Loudness in the Beast reads two ways.** Sometimes loud is good and
+  sometimes it is not, and sometimes he wants to play cards without
+  putting a thing in the pen. The player should be able to tell which,
+  before playing the card.
+- **"Louder" or "softer" is a weak upgrade.** Loud cards growing louder
+  and soft ones softer is fine as a rule; as the whole of an upgrade it
+  is not worth taking.
+- **An upgrade should change something that multiplies**: what the
+  card's effect is counted by, not a small bump to a side number.
+  Live Stream's +1 Hype is his example of the kind (+2 would be strong).
+  A card with a main effect and a second one, whose upgrade only nudges
+  one of them, is not exciting.
+- **For every game**: an upgrade is judged by whether a player wants
+  it, not by whether a number went up.
+
+### 5.78 His play is compared with the strongest test players (2026-12-21)
+
+Said about 08:33 UTC, after he played the hosted Pelagic (eleven starts,
+none won) and asked what the test player does that he does not:
+
+> oh we should be comparing vs. the strongest test players
+
+Read as:
+
+- **For every game**: when his runs are set beside a test player's
+  from the same starts, the test player is the strongest the build
+  has, not a lower rung. The play reading (`yard balance`) and the
+  stop page's "Your play" use that player.
+- Where a build has more than one strong player, the reading names
+  which one played, in words, so two win rates are never quoted as if
+  one player made both.
+
+### 5.79 Early risk is what makes a deck strong enough for Act 3 (2026-12-21)
+
+Said about 10:18 UTC, correcting the coordinator's reading of his Pelagic
+runs (that the winning line was to take no card, never upgrade and
+avoid Hard fights, and that this was the game's fault alone):
+
+> this isn't entirely true. Generally the way that these games play out
+> is that, if you *don't* take some risks early on, you end up with a
+> deck that's just a bit too weak by act 3
+
+Read as:
+
+- **For every game**: the shape to tune toward is that a run which
+  takes no risk early (no cards, no upgrades, no Hard fights) arrives
+  in Act 3 a bit too weak, and a run that takes every risk dies early.
+  The line between them, some risk taken early and paid for, is the
+  one that should win most.
+- A test player that wins by taking nothing is not proof that taking
+  nothing is best. Read where it loses: Pelagic's card-skipping player
+  lost 4 of the owner's 12 starts, all four in Act 3.
+- No reading may say a risk is wrong until a player that takes it well
+  has been measured. A drafter that does not know the game's cards
+  measures bad drafting, not drafting.
+
+### 5.80 Really good player agents, from MTG strategy carried to deckbuilders (2026-12-21)
+
+Said about 11:39 UTC, after a day in which the test players of three
+games each missed what he found by playing (draw in the Beast, healing
+and measured risk in Pelagic, scry in Harrow):
+
+> okay can you look into MTG strategy and how this translates to
+> general roguelike deckbuilder strategy? I want to have really good
+> player agents here
+
+Read as:
+
+- **A harness goal**: the sim's players are to be really good, by the
+  standard of a strong human, in every game the harness builds, not
+  fitted to one game's card names.
+- The way in is strategy theory: what Magic's players know (card
+  advantage, tempo, curve and land counts, who is the beatdown, life
+  as a resource, drafting a deck and not cards), carried to roguelike
+  deckbuilders (what to take and skip, when to thin, when to heal or
+  upgrade, which fights to pick, early risk for late strength, 5.79).
+- The research ends in agents built and measured, not in a paper
+  alone. A player is good when it finds what he finds (5.73, 5.78).
+
+### 5.81 Take or skip: a card is worth what it is worth in this deck, at this point of the run (2026-12-21)
+
+Said about 15:30 and 15:38 UTC, in two messages, after the first
+screen of the player-agents paper (5.80):
+
+> Yeah the thing is, knowing when to take a card is actually kind of a
+> difficult question in deck builder because smaller decks are
+> generally stronger because they are more consistent (especially
+> something that's mono-dependent, like Pelagic). I am not sure what
+> the best way is. Maybe you can research but this needs to be
+> something that the harness players can do. How do you calculate,
+> say, the value of having something that is situationally correct in
+> that moment?
+
+> Because in Plagiac there are Gulp decks and there are Shoals decks.
+> If you've already built a Gulp deck and then you get offered an
+> amazing Shoals card, if you're early in the game and you haven't
+> gone all in on Gulp, then maybe you go Shoals. But if you're
+> mid-game and you've already committed, then that might not be worth
+> it even if in the abstract you'd value it very highly!
+
+Read as:
+
+- **A harness goal for the test players**, part of 5.80: a player
+  must be able to work out a card's worth for the deck it holds and
+  the point of the run it is at, not from a fixed rating. The method
+  has to be one the sim's players can run, in every game.
+- Three things the worth depends on, in his words: a smaller deck is
+  more consistent, and most of all where the deck leans on one
+  resource (Pelagic's sources); the build the deck has already
+  committed to (Gulp or Shoals); and how much of the run is left to
+  change course in. Early and uncommitted, a strong card of another
+  build can be worth turning for. Mid-run and committed, it may not
+  be, however good it is in the abstract.
+- He is not sure of the best way and asks for research. The answer
+  is a calculation built into the players and measured, not a paper
+  alone (5.80). Gulp and Shoals are his example; the class is any
+  game's builds (5.3, 5.59).
+
+### 5.82 Pelagic: he does not see why Bold is there (2026-12-21)
+
+Said about 16:10 UTC, with the game's own rules panel pasted:
+
+> for pelagic, I don't quite understand the motivation behind the
+> design of the Bold mechanic.
+
+The panel's text he pasted: "Bold. A turn that costs the hunter no
+health, while a follower of yours that could strike did not eat, makes
+it bolder: its strikes grow by one more each time, and go Through."
+
+Read as:
+
+- **A complaint about Pelagic's rule, and a class**: a rule whose
+  reason the player cannot see from play reads as arbitrary. Bold was
+  built to stop a wait (5.33: no safe place to wait), fires on three
+  conditions at once, and no card makes, reads or pays it. A rule that
+  only punishes, and that no card touches, is a tax and not a mechanic
+  (5.53, 5.59: a previewed penalty must be a priced choice; a count
+  must be explainable after play).
+- He asked why, not for a change. The answer given him names the
+  reason and what could replace it; a change waits for his word.
+
+### 5.83 Pelagic: a keyword is never spelled out beside itself; one wording for one group; what a meeting gives (2026-12-21)
+
+Said about 16:35 UTC:
+
+> Also yeah I get that synergy with Gulp is important but we need to
+> not have Gulp the keyword and then a mechanic that does exactly the
+> same thing, but spelled out explicitly.
+
+> the text on Barreleye "when three or more shoal followers strike"
+> and the text on lantern shark "your other shoal strikers" is
+> inconsistent; IMO it makes some sense for both to have the shoal
+> keyword as well (though you will have to balance combat power around
+> that). At least lantern shark should have it because its ability is
+> so similar to the keyword!
+
+> with the events where they say "we'll meet you at the whale" what
+> actually happens in those?
+
+Read as:
+
+- **A rule for every game** (one word, one meaning, 5.50): where a
+  game has a keyword, nothing else in it does that keyword's job in
+  spelled-out words. It gives the keyword, or it does something
+  different and its words show the difference.
+- **One wording for one group.** "Shoal followers strike" and "Shoal
+  strikers" are one group said two ways; a game says a group one way
+  everywhere.
+- **Pelagic, asked for**: Lantern Shark has Shoal; Barreleye has it
+  too unless measuring says otherwise; their numbers are balanced
+  again for it (his example names the cards, the class is a payoff
+  that is not of the build it pays).
+- **A question that is a finding**: he could not tell from the stop
+  what "meet you at the whale" gives. A way's page must say what it
+  gives in the game's terms (a story hook cannot rest on being read,
+  5.64).
+
+### 5.84 Pelagic: Bold is removed; Hollow Stone gives the keyword; a wiki page for a base mechanic explains it in plain words and answers the nits (2026-12-21)
+
+Said about 16:55 UTC, in answer to 5.82's and 5.83's replies:
+
+> okay honestly that's fine; I just haven't made it to the whale yet
+> so I don't know the mechanic.
+
+> Yeah that's bad design that you explicitly have a keyword and are
+> replicating it without using it. hollow stone is already strong IMO.
+> I would say "All followers gain Gulp 2." and we can exclude it
+> specifically from the ray. Or, you know, just leave it
+
+> I get bold but IMO this is a bit of a failure; if you have a fish
+> that's strong enough to tank hunter hits then you've on your way
+> towards winning it's just the player being overly cautious and not
+> closing out the bout. Maybe after N turns fish start scaling? My
+> main complaints are that the description is confusing, though I did
+> figure it out, and there's a whole extra mechanic (octopus bite)
+> that had to be added to deal with the frustration when the enemy's
+> adds are shielding and you can be as aggro as you like they're still
+> getting it. Bold is also extremely punishing if they get it, because
+> their hits are then persistently penetrating.
+
+> IMO remove it enitrely.
+
+> There is one feature that you did very well here: the wiki with
+> hotlinks!
+
+> Some of the wiki elements need writing! Like gulp; when you're
+> looking at a base mechanic it should explain what it does without
+> keywords; you got into a bit of recursive definition. Something like
+> "Eats up to N food while attacking or guarding, before damage is
+> calculated.
+
+> (Is this synergistic with eat? Like if I have gulp 2 and there's 4
+> food can I eat to get all of it? Does waiting trigger gulp? These
+> are the kinds of nits that players will care about and that the wiki
+> is kinda intended for)
+
+Read as:
+
+- **The whale's meetings stand as they are.** 5.83's last point is
+  withdrawn: he had not reached the whale; nothing is built for it.
+- **Pelagic: Bold is removed entirely.** His reasons name a class: a
+  rule that punishes a player who is winning slowly, whose words
+  confuse, that needs a second mechanic (Maren's Bite) to soften it,
+  and whose penalty lasts the fight, is a failure even when it is
+  understood. What takes its place is mine to find and measure; his
+  spitball is that after N turns the hunt starts to scale. No safe
+  place to wait (5.33) still holds. Whether the Bite stays without
+  Bold is decided by measurement, and said to him.
+- **Hollow Stone**: "All followers gain Gulp 2." (his wording, or
+  leave it; leaving it would keep the fault he names, so it is
+  changed). "The ray" is read as the Pelican Eel, whose bonus reads
+  Gulp: the Stone's Gulp may be kept out of the Eel's count if the
+  pair measures as too strong. The eat-now trick clause is the same
+  fault. The rule for every game is 5.83's.
+- **A keep, for every game**: the wiki with links from every term is
+  done well.
+- **A rule for every game's wiki**: the page of a base mechanic says
+  what it does in plain words, with no other keyword standing in for
+  the explanation and no definition that leads back to itself; and it
+  answers the questions a player will have about how it meets the
+  other mechanics (his: does Gulp stack with Eat; does waiting
+  trigger it). His sentence for Gulp is an example of the style; the
+  page says what the engine does.
+
+### 5.85 Pelagic: ink is weak and must never be used for the player; the draw favours tiny decks; Hollow Stone's two halves (2026-12-21)
+
+Said about 17:20 UTC, a design session he asked to be taken in
+parallel:
+
+> Okay that actually makes sense with hollow stone. We could do
+> something where it's basically just Gulp 2 for defenders. You could
+> say "All followers Gulp 2 when defending." Or split it into two
+> artifacts "All followers gain Gulp 2" and "Gulp triggers on any
+> action, not only attacking (attackers eat first)"
+
+> Keep gulp as-is.
+
+> How frequently do the test players use Maren's bite? Right now IMO
+> it's almost always correct to bite when they would gain Bold if you
+> can't disrupt them for cheaper.
+
+> The logic is that it makes sense to give Marin some abilities
+> because the main threat is the other hunter and they're primarily
+> attacking you, less through their secondaries. Right now ink is kind
+> of unsatisfying; it costs HP and your draw to save you some HP.
+
+> IMO maybe it should be stronger, like halving incoming damage to all
+> of your units or stopping it entirely (IMO the first ink should be
+> completely invincible; taking unavoidable T1 damage feels bad).
+> Maybe it only costs your draw every other turn. Forcibly inking on
+> the first turn is frustrating because I don't get that second turn
+> draw, even though I know the game is balanced around it. It's still
+> unpleasant as a player (if I simply didn't get a T2 draw that would
+> still be annoying but this is extra annoying because it's a player
+> ability; it's like the game is choosing for me instead of doing
+> things to me). Kinda unrelated but Whispering Earring is fine in
+> STS2 *because* you can decide whether or not to take it and it's
+> only that one instance. In game design as with many other things
+> every rule has an exception but you need to understand the rule
+> before you break it!
+
+> Some other thoughts; this is turning into a long design session so
+> go ahead and take some of these in parallel. The large initial hand
+> + 1-card draw IMO *really* favors tiny decks, even more than usual.
+> Mana screw (and mana flood) aren't fun in MTG. We can kind of force
+> this by fixing the player's draw, and "mulliganing" for them when
+> this happens. Or, if we want to keep the 1-card, we always show them
+> the next 3 cards and then let them pick one.
+
+Read as:
+
+- **A rule for every game: the game never uses a player's ability
+  for the player.** The game may do things to the player (a hit, a
+  lost draw); it does not make a choice that is the player's. A
+  forced use of the player's own ability reads as the game choosing
+  for him. Something that plays itself is fine only where the player
+  chose to take it and it is one thing (his example: a relic taken by
+  choice).
+- **Pelagic, ink**: too weak for its price ("costs HP and your draw
+  to save you some HP"). Asked for: stronger (halve what reaches all
+  her side, or stop it; the first ink of a fight stops everything),
+  a lighter bill (his spitball: the draw only every other time), and
+  no forced first ink. Unavoidable damage on the first turn feels
+  bad. Numbers and form are mine, measured (5.1).
+- **Maren keeps abilities of her own**: the hunter is the threat and
+  it attacks her, so abilities on her make sense. The Bite's fault
+  was that with Bold it was almost always right, which is no choice.
+- **Pelagic, the draw**: a large opening hand with one card a turn
+  favours tiny decks more than usual, and source screw and flood are
+  not fun. Two ways he offers: fix the draw (the game smooths it and
+  redraws a bad hand for the player), or keep one card a turn and
+  show the next three to pick one from. Mine to measure and choose.
+- **Hollow Stone**: Gulp itself stays as it is (on a strike). The
+  Stone is either "Gulp 2 when defending" for all, or two keepsakes:
+  all followers gain Gulp 2; and Gulp triggers on any act, strikers
+  eating first.
+
+### 5.86 Pelagic: the eating words may need one vocabulary (2026-12-21)
+
+Said about 17:45 UTC, after 5.85's "Keep gulp as-is":
+
+> or maybe we need to kinda refactor it, because there are a lot of
+> "when it lives through the hunt" Gulp cards!
+
+Read as:
+
+- Gulp on a strike is one of several ways a follower eats without
+  resting: some eat when they live through the hunt's turn, a trick
+  makes one eat now, the Hollow Stone made guards eat. Each is said
+  in its own spelled-out words today. He leaves open whether Gulp
+  stays as it is or the family is refactored into one vocabulary
+  (a keyword for each time of eating, or one keyword with its time
+  named). Mine to design, with 5.83's rule: one job, one word.
+
+### 5.87 An undo the player can find, and exact combat numbers before he commits (2026-12-21)
+
+Said about 18:25 UTC, in the Pelagic design session:
+
+> also, undo button! IMO these sorts of games are bretter when they
+> give precise combat calculations and let you undo, since a lot of
+> people will be playing it as a beginner
+
+Read as:
+
+- **A finding about Pelagic**: it has an undo (a small unlabelled
+  arrow at the stage's top left, and Ctrl+Z) and he asked for one, so
+  he did not see it. A control a player has to be told about is not
+  there.
+- **A rule for every game**, sharpening 5.21 (a laid card that can be
+  lifted needed no button there): a game where a turn is planned
+  before it is committed shows an undo where the player is looking,
+  named as what it is, that takes back every step that showed nothing
+  hidden; when it cannot, it says why.
+- **Exact combat numbers before the commit** (5.50's preview equal to
+  the fight, said again for beginners): everything the end of the
+  turn will do that the game already knows is on the screen before
+  the player ends it: who hits whom for how much, who dies, what
+  reaches him, what each side will be left with.
+
+### 5.88 Pelagic's fight is hard to work and to read: positions and lanes; a detailed overlay on demand; foes that break their own numbers; the Beast's end turn (2026-12-21)
+
+Said about 19:40 UTC ("some apply to the harness in general"):
+
+> if we have a detailed combat overlay, there should be a toggle for
+> it or you have to hover over to see what exactly will happen. For a
+> game like this, a detailed combat overlay option *is* valuable, in
+> addition to the summary. In other games the defaults have been fine
+> because they don't have complex battle math.
+
+> It took me a while to figure out how precisely to work the combat
+> system; clicking the icons is annoying and the green lines don't
+> display well against the background. I'd like that redone so it
+> isn't incredibly jarring.
+
+> Maybe something where combat is based around positioning? Like they
+> position their attackers in "lanes" opposite your octopus and you
+> move *your* fish to the zone where you want them. So there's like an
+> attack position (above the octopus) , a feed/grow/abilities position
+> (below, on the seabed)), a wait position (behind the octopus)). Each
+> attacking enemy creates a "lane" and you click & drag the fish you
+> want defending into position to face those enemies, in order (they
+> also will feed & attack in order. )
+
+> There's also some weirdness where defensive enemies with health N
+> act like they're N/N, but sometimes when they attack it's weaker.
+> This makes some gameplay sense--giving one of those walkers enemies
+> a couple of 5-damage-hitting isopods to start out would be brutal.
+> The problem is that it breaks player expectations weirdly, and I'm
+> trying to figure out how to make it feel intuitive.
+
+> Maybe we just show for enemies that don't follow the rule that
+> they're weaker on offense. So the 5HP isopods get a malus "Bottom
+> Dweller X: do X less damage on the attack. For enemies that are
+> *more* dangerous offensively, they get a "Frenzied" modifier. That
+> way they can be a 5/5 defensively without overwhelming you on the
+> offense.
+
+> One thing with the combat order is I don't really understand how the
+> enemy positions themselves on defense. Like, sometimes an enemy will
+> act like a blocker even when they don't have the icon. Sometimes
+> they'll, like, block half. I think it's fine with lanes if the
+> computer player can allocate their defenders in response to your
+> attackers, so you can see how they're laid out (and you can decide
+> whether or not to commit the attack based on that), but if it isn't
+> clear that the enemy is adjusting their defensive lines in response
+> (again, "lane" drag & position system works well) then it needs to
+> be explain what their algorithm is through icons & a wiki page
+> explain the algorithm of who takes what hits.
+
+> Okay that's a lot, so go ahead and coordinate it. Also pass to Codex
+> that we don't need a "like and subscribe" constantly in the Beast
+> UI; it's fine a thing with an arrow that's pointing to the "new run"
+> button. The end-turn button should look like the next video symbol.
+
+Read as:
+
+- **A rule for every game**: a summary of the turn's outcome is
+  always on the screen (5.87), and where the fight's arithmetic is
+  complex the full working (who hits whom, in what order, for how
+  much) is one toggle or a hover away, never forced on the board.
+  Games with simple arithmetic keep their defaults.
+- **Pelagic's fight is redone so it is not jarring**: giving orders
+  by clicking icons, and the green lines, go. His own design, as
+  spitballing (5.1): the board is positions. Each attacking foe makes
+  a lane opposite Maren; her fish are dragged to where they act: an
+  attack place above her, a place on the seabed below for feeding,
+  growing and abilities, a place behind her to wait, and into a lane
+  to guard against that foe. Things resolve in the order they stand.
+- **A rule for every game: a foe's numbers mean what the player's
+  do, or the difference is named on the foe.** A foe that blocks as
+  N/N and strikes for less carries a named modifier that says so (his
+  examples: "Bottom Dweller X: X less damage on the attack";
+  "Frenzied" for one more dangerous on the attack than its body).
+- **A rule for every game: what a foe will do in answer to the
+  player is seen before the player commits, or its rule is taught.**
+  Pelagic's foes block by a rule he could not read (a foe blocks
+  without the icon; a block takes half). Best: the foes' guards are
+  laid out on the board in answer to his attackers as he places them.
+  Failing that: icons, and a wiki page that gives the rule for who
+  takes which hit.
+- **The Beast, to Codex**: "like and subscribe" is not shown all the
+  time (it stood by the end-turn control since 5.35's LN27); an arrow
+  to the New Run button is fine; the end-turn control looks like a
+  video player's "next video" symbol.
+
+### 5.89 For every game, a gate advises and never blocks; the current version is published (2026-12-21)
+
+Said about 19:50 UTC to the session that builds another of his
+games, naming this project, and written by him into his standing
+instructions for every project the same hour. Relayed here by that
+session; read from his instructions file, not heard directly:
+
+> The gate should be advice. Gates in general for games (and this is
+> for Civilis, this is for HYPERDRAFT) should be advisory unless
+> there's, like a bug where half way through it just crashes so it's
+> unplayable. I generally want to be able to playtest the current
+> version and then it's good for builders to also have the current
+> version so they can iterate off of it.
+
+> My point is that the gating should be advisory, nonblocking.
+
+His standing instructions now read: "For every game (dinopark,
+Civilis, Hyperdraft and any other), a test gate advises and never
+blocks. Publish the current version as soon as it builds and can be
+played through, and put it on the main line so builders iterate from
+it. Run the gate alongside and report what it found. Hold a build
+back only for a crash or dead end that makes the game unplayable. A
+game rule that a check enforces is a design default, not a law: do
+not start a fix only to turn a check green. Nothing private is ever
+published; that is not a gate."
+
+Read as (it completes 5.46 and 5.47, said twice before):
+
+- **No check holds a stage, a merge to the trunk or a hosting**,
+  but one that finds the game cannot be played through: it crashes,
+  or reaches a place with no way on. Every other finding is a list
+  the next builder reads.
+- **A stage's work lands on the trunk when it builds and plays**, and
+  the hosted game moves to it then. The gate runs beside that and
+  reports.
+- **No fix round is opened to turn a check green.** A fix is opened
+  for a thing a player would meet, by its weight to the player.
+- What is private is never published: that stands apart from gates.

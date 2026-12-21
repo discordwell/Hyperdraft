@@ -146,6 +146,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   spent: null,
   healed: null,
   revealed: null,
+  // A4 r3 (LN468): a Lamp Niche lighting the walls beside it is heard as the niche fires (`fireSound`).
+  lamped: null,
   again: null,
   hushed: null,
 };

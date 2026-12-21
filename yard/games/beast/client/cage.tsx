@@ -39,7 +39,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageTrophyText, numberWord, shareOf } from "../mechanics/cage/words.ts";
+import { cageTrophyText, numberWord, shareOf, stepLine } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
@@ -411,6 +411,7 @@ export function ThingLine(props: ThingLineProps) {
         {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
+      {props.play}
     </div>
   );
 }
@@ -682,15 +683,32 @@ export function CageCounts(props: CageCountsProps) {
   const pv = props.preview;
   const powers = c.fight.length + c.turn.length;
   const hype = hypeDrawn(c, props.held);
-  if (hype === null && c.noise === null && props.chalk <= 0 && powers === 0) return null;
+  // A card held or pointed at shows what it makes his Hype, read or not, and from none too (LN675): with none drawn yet,
+  // the count stands with no number of its own while the card's ghost says what it would be.
+  const hypeGhost = ghostOf(hype?.n ?? props.held ?? 0, pv?.hype);
+  const chalkGhost = ghostOf(props.chalk, pv?.chalk);
+  if (hype === null && hypeGhost === null && c.noise === null && props.chalk <= 0 && powers === 0 && c.step === undefined) return null;
   return (
     <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hype.read ? ghostOf(hype.n, pv?.hype) : null} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
+      {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hypeGhost} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
+      {hype === null && hypeGhost !== null && <Count glyph="hype" chip n={null} ghost={hypeGhost} attrs={{ ...CLEAR, "data-hype-after": String(hypeGhost) }} tip={{ title: `Hype after this card: ${hypeGhost}`, line: HYPE_UNREAD }} />}
       {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: says("noise") }} />}
-      {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
+      {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} ghost={chalkGhost} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
+      {c.step !== undefined && <StepChip step={c.step} />}
     </div>
   );
+}
+
+/**
+ * The room's bonus (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up by his plate, the
+ * step's name and what it asks and pays behind its hover, as the text game says it (`stepLine`), where it stands now
+ * included. It is marked his once it is done.
+ */
+function StepChip(props: { readonly step: NonNullable<CageView["step"]> }) {
+  const v = props.step;
+  const done = v.now === "kept" || (v.now === "met" && !v.instead);
+  return <Count glyph="liked" chip n={null} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
 }
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */

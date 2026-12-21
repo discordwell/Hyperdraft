@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid } from "../../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -18,7 +19,7 @@ import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
+import { countRefs, movesOf, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import type { Room, RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -338,7 +339,8 @@ describe("On Camera's count on the screen (LN172, LN229)", () => {
     // Hype, so On Camera's Hype lands in a deck of its makers, and its sentence and claims say so; the referee's G3: as
     // Block, so the claim is Block's.
     expect(def.says).toBe("Thumbnail Face and Like and Subscribe put it On Camera. Every card that reaches it gives me Hype, one for each, and my cards that read Hype turn it into Fright or Block.");
-    expect(def.claims.does).toEqual([{ move: "count", when: "card" }, { move: "guards", when: "card" }]);
+    // A4 r2: and a foe's health, the move play shows most past the Hype, as "into Fright" says.
+    expect(def.claims.does).toEqual([{ move: "count", when: "card" }, { move: "hurts", when: "card" }, { move: "guards", when: "card" }]);
   });
 
   it("reads each thing's On Camera and sets it as a card would", () => {
@@ -362,6 +364,25 @@ describe("On Camera's count on the screen (LN172, LN229)", () => {
     s = play(s, inHand(s, "thumbnail")[0]!, a).state;
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
+
+  // A4 r2 (content.counts-explained, LN172): the sentence says its Hype turns into Fright or Block, and its claims said
+  // Block alone while play showed a foe's health most. Each move it claims shows on a fixture fight, taken away: The
+  // Unboxing on the Eyes On Camera 2 frightens by the Hype it gives (a foe's health, and Hype moves); Thumbnail Face's
+  // Block reads it (Block).
+  for (const [k, move] of [["unboxing", "hurts"], ["unboxing", "count"], ["thumbnail", "guards"]] as const)
+    it(`what its sentence says shows when it is taken away: ${KINDS[k].name}, ${move}`, () => {
+      const s0 = fightOf("eyes", [k, "surprise", "surprise", "surprise", "surprise"]);
+      const eyes = thingAt(s0, 0);
+      const s = edit(edit(s0, (es) => toHand(es, deckOf(s0, k)[0]!)), (es, c) => def.set(es, c as never, 2, eyes));
+      const ref = countRefs(fixture).find((c) => c.key === "cage.onCamera")!;
+      const l = legalAction(fixture, s, `play:${inHand(s, k)[0]}:e${eyes}`)!;
+      const a = step(fixture, s, l.action, { events: true });
+      const b = step(fixture, withCount(fixture, s, ref, 0), l.action, { events: true });
+      if (!a.ok || !b.ok) throw new Error(`${k} was refused`);
+      const moves = movesOf(fixture, l.action, { ok: true, state: a.state, events: a.events }, { ok: true, state: b.state, events: b.events }, countRefs(fixture), ref);
+      expect(def.claims.does).toContainEqual({ move, when: "card" });
+      expect(moves).toContainEqual(expect.objectContaining({ move, when: "card" }));
+    });
 });
 
 // ---- the words ----------------------------------------------------------------------------------------------------

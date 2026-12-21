@@ -373,6 +373,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.marks.push(mark);
   const bars = s.bars;
   s.bars = 0;
+  s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, ctx.r.padded);
     port.restoreNerve(th.uid, th.nerve - fright);

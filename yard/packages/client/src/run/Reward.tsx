@@ -29,6 +29,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
@@ -168,14 +169,14 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 }
 
 /** A card offered: the button that takes it. */
-function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
+function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
   // Every card taken goes into the deck, so the tooltip says nothing more (the words build's screen look, 2026-12-09).
   const tip = useTip({ title: `Take ${props.face.name}`, line: "" });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
         <Find rarity={props.face.rarity}>
-          <ScaledCard face={props.face} act={props.act} />
+          <ScaledCard face={props.face} act={props.act} textFloor={props.textFloor} />
         </Find>
       </ActionButton>
     </div>
@@ -225,19 +226,24 @@ export function Reward(props: { readonly frame: Frame }) {
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
-  const faceK = rewardFaceScale(props.frame.size.w, choice.choice === "card" ? choice.options.length : 0);
+  const n = choice.choice === "card" ? choice.options.length : 0;
+  // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
+  const phone = props.frame.form === "phone";
+  const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
+  const floor = phone ? phoneTextFloor(faceK) : undefined;
+  const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
                   const key = taken.has(o.card) ? null : keyOf(obs, "takeCard", (a) => a.card === o.card);
                   taken.add(o.card);
-                  return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} />;
+                  return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
                 })
               : choice.options.map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>

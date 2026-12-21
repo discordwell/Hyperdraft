@@ -6,7 +6,7 @@
 // ops/counts.ts, the one reader of every count.
 
 import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
-import { fedCount, rise } from "./ops/counts.ts";
+import { fedCount, onCourse, rise } from "./ops/counts.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -22,30 +22,40 @@ export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => 
  * many times the Fold's own M more.
  */
 export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
-  const k = Math.max(0, fedCount(c, data, op.count) - (op.from - 1));
+  const k = Math.max(0, foldCounted(op, c, data) - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
 }
 
 /**
- * Whether a laid card is a worked edge (Temper's count, round 5): an edge whose instance tier is above the starter's,
- * or under `temperBar` "place" at the place's own metal or better (`seamMetal`, the fight's seam); under "card" no tier
- * works an edge (ops/edges.ts `workedNow`: only a card does). Its instance tier,
- * not the tier it fires at: a tier gained in the Work does not work an edge.
+ * The walls the Fold counts (its words: "other walls"): every wall of its kind standing on the course but a Fold. The
+ * count of walls holds the Fold (ops/counts.ts `isWall`; A4 r2 integrator, 2026-12-19, LN443: Pen Them In counts it), and
+ * the Fold's own steps stay as its face says them.
  */
-export function isWorked(card: { readonly kind: CourseCardData["kind"]; readonly tier: Tier }, t: CourseTuning, starterTier: Tier, seamMetal: Tier): boolean {
-  if (card.kind !== "edge" || t.temperBar === "card") return false;
-  return t.temperBar === "place" ? card.tier >= seamMetal : card.tier > starterTier;
+export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData): number {
+  const folds = op.count === "wall" ? c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).length : 0;
+  return fedCount(c, data, op.count) - folds;
 }
 
 /**
- * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) in each Work after the one it is set (1, 3,
- * 6 for 1 to 3 at `temperPer` 1, the A3 r1 fixer's step; 2, 6, 12 at 2, as T5 r8 closed fork temper-step); in the Work
- * it is set (`set`), by `temperSet`:
- * rise(k) ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), rise(k - 1) ("fewer"), or nothing ("waits").
+ * Whether a laid card is an edge Temper counts (round 5; A4 r2, LN456): under `temperBar` "every" every edge; under
+ * "raised" an edge whose metal is above the starter's (raised at the forge, or found raised), and under "place" one at
+ * the place's own metal or better (`seamMetal`, the fight's seam). Its instance tier, the metal its card shows, not the
+ * tier it fires at: a tier gained in the Work or kept for the fight changes nothing here.
+ */
+export function counted(card: { readonly kind: CourseCardData["kind"]; readonly tier: Tier }, t: CourseTuning, starterTier: Tier, seamMetal: Tier): boolean {
+  if (card.kind !== "edge") return false;
+  return t.temperBar === "every" ? true : t.temperBar === "place" ? card.tier >= seamMetal : card.tier > starterTier;
+}
+
+/**
+ * Temper's tiers for k edges counted (promise 29): `temperPer` times rise(k) in each Work after the one it is set (1, 3,
+ * 6 for 1 to 3 at `temperPer` 1; 2, 6, 12 at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every
+ * edge counting makes k larger); in the Work it is set (`set`), by `temperSet`:
+ * k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer"), or nothing ("waits").
  */
 export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
   const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
-  return t.temperPer * rise(steps);
+  return t.temperPer * (t.temperShape === "flat" ? Math.max(0, steps) : rise(steps));
 }
 
 /**

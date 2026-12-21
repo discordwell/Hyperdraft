@@ -239,7 +239,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(atPoint("workStart", held([], { block: 0, data: edge, n: 2, port }))).toBe(2);
   });
 
-  it("fires: Double Hook fires block 1 once more; temper: Bellows Chain fires a lifted worked edge once more and rings", () => {
+  it("fires: Double Hook fires block 1 once more; temper: Bellows Chain fires an edge a Temper lifts once more and rings", () => {
     expect([0, 1].map((block) => atPoint("fires", held(["doublehook"], { block, n: 1 })))).toEqual([1 + KEEP.doublehook.fires, 1]);
     const rang: number[] = [];
     const port = { marks: () => 0, statuses: () => 0, foes: () => [], emit: (ev: string, n: number) => void (ev === "rang" && rang.push(n)) };
@@ -248,11 +248,14 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(atPoint("temper", held([], { block: 2, n: 1, port }))).toBe(1);
   });
 
-  it("dig and digs and worked: Pick Strap shakes ore loose by a dig; Keld's Stamp works the Picks and stops their dig", () => {
+  // A4 r2 (2026-12-18; LN449, LN456): Keld's Stamp no longer marks the Picks "worked", a mark no screen showed; they fire
+  // a tier higher, which the forecast shows (the Work adds it as it adds Heavy Hammer's).
+  it("dig and digs: Pick Strap shakes ore loose by a dig; Keld's Stamp lifts the Picks a tier and stops their dig", () => {
     expect([3, 0].map((n) => atPoint("dig", held(["strap"], { n })))).toEqual([KEEP.strap.loose, 0]);
     expect(atPoint("dig", held([], { n: 3 }))).toBe(0);
     expect(["delve_pick", "delve_mattock"].map((card) => atPoint("digs", held(["stamp"], { card, n: 1 })))).toEqual([0, 1]);
-    expect(["delve_pick", "delve_mattock"].map((card) => atPoint("worked", held(["stamp"], { card, n: 0 })))).toEqual([1, 0]);
+    expect(["delve_pick", "delve_mattock"].map((card) => atPoint("workStart", held(["stamp"], { card, block: 1, data: edge })))).toEqual([KEEP.stamp.tiers, 0]);
+    expect(KEEP.stamp.tiers).toBeGreaterThan(0);
   });
 
   it("seam, forge, past: Bottomless Sack doubles the seam; Heavy Hammer prices half again and Keld's File an edge 1 less; Keld's Old Apron raises past the metal at twice the price", () => {
@@ -291,16 +294,17 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect({ gain: none.w.gain, extra: none.w.extra }).toEqual({ gain: [0], extra: [0] });
   });
 
-  it("atWorkStart: under Bellows Chain a worked edge to the right of a Temper that lifts it fires once more, and rings; one to its left does not", () => {
-    const temper = { kind: "spike", ops: [{ op: "edgeTier", count: "worked" }], spike: { grows: 0, ring: "ring" } } as unknown as CourseCardData;
-    const workedPick = (uid: number, at: number) => ({ uid, at, card: "delve_pick", width: 1, tier: 2, data: { kind: "edge", ops: [], digs: 1 } as unknown as CourseCardData });
+  it("atWorkStart: under Bellows Chain an edge to the right of a Temper that lifts it fires once more, and rings; one to its left does not", () => {
+    const temper = { kind: "spike", ops: [{ op: "edgeTier", count: "edges" }], spike: { grows: 0, ring: "ring" } } as unknown as CourseCardData;
+    // Bluesilver Picks, which Temper counts under the unit fixture's bar ("raised") as under the shipped one.
+    const bluePick = (uid: number, at: number) => ({ uid, at, card: "delve_pick", width: 1, tier: 2, data: { kind: "edge", ops: [], digs: 1 } as unknown as CourseCardData });
     const rang: number[] = [];
     const port = { marks: () => 0, statuses: () => 0, foes: () => [], emit: (ev: string) => void (ev === "rang" && rang.push(1)) };
-    const left = workedPick(1, 0);
-    const right = workedPick(3, 2);
+    const left = bluePick(1, 0);
+    const right = bluePick(3, 2);
     const slots = [{ ...left, laid: true, built: null }, { uid: 2, card: "temper", tier: 1, width: 1, data: temper, laid: true, built: null }, { ...right, laid: true, built: null }];
     const r = withHeld(rulesWith("fell", []), [keepsakeId("bellows")]);
-    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0], markWorked: false }, slots, row: [left, right], port } as unknown as WorkCtx;
+    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port } as unknown as WorkCtx;
     atWorkStart(x);
     expect(x.w.extra).toEqual([0, 0, KEEP.bellows.fires]);
     expect(rang).toEqual(Array.from({ length: KEEP.bellows.rings }, () => 1));
@@ -319,14 +323,14 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(openFace(c, r)).toBe(c.len - 1);
   });
 
-  it("keptData, keptRow: under Keld's Stamp a Pick is worked at any tier and digs no more; a Mattock is as it was", () => {
+  it("keptData, keptRow: under Keld's Stamp a Pick digs no more, with no mark on its data; a Mattock is as it was", () => {
     const pick = { kind: "edge", ops: [{ op: "hit", who: "front", size: { m: 1, plus: 0 } }], digs: 1 } as unknown as CourseCardData;
     const stamp = [keepsakeId("stamp")];
-    expect(keptData(stamp, pick, "delve_pick")).toEqual({ kind: "edge", ops: pick.ops, worked: true });
+    expect(keptData(stamp, pick, "delve_pick")).toEqual({ kind: "edge", ops: pick.ops });
     expect(keptData(stamp, pick, "delve_mattock")).toBe(pick);
     expect(keptData([], pick, "delve_pick")).toBe(pick);
     const row = [{ uid: 1, at: 0, card: "delve_pick", width: 1, tier: 1, data: pick }];
-    expect(keptRow(stamp, row).map((l) => [l.data.worked, l.data.digs])).toEqual([[true, undefined]]);
+    expect(keptRow(stamp, row).map((l) => [l.data.kind, l.data.digs])).toEqual([["edge", undefined]]);
   });
 
   it("the points a keepsake no longer reads give their number back: the first hand, the draw, the bench, a status, a count", () => {

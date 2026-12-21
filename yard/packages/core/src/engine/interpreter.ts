@@ -49,6 +49,17 @@ export function pushTrigger(es: EncSim, effect: Effect, ctx: EffectCtx, gate: No
   es.stack.push({ effect, next: 0, ctx, done: null, gate });
 }
 
+/**
+ * Runs what `push` puts on the stack now, above whatever was there, and leaves the frames below as they were: a hook
+ * that fires in the middle of other work and resolves before that work goes on (rule 54's arrival, LN466), as
+ * `runEffect` does for one effect.
+ */
+export function runPushed(es: EncSim, push: () => void): void {
+  const floor = es.stack.length;
+  push();
+  driveDownTo(es, floor);
+}
+
 /** Drives the stack (after a pending choice was answered and its stack restored). */
 export function drive(es: EncSim): void {
   driveDownTo(es, 0);

@@ -9,6 +9,7 @@
 // gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
+import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
 import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noir";
@@ -17,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
+import { isPhone } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
@@ -34,7 +36,7 @@ import { useDayOff } from "./dayoff.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
-import { containIn, pinsOf } from "./places.ts";
+import { containIn, fingerRects, pinsOf } from "./places.ts";
 import type { WayOn } from "./way-on.ts";
 import { dayWayOn } from "./way-on.ts";
 
@@ -273,16 +275,20 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const w = Math.min(250, (W - 48 - (n - 1) * 12) / n);
-  const h = Math.min(430, H - 180);
-  const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   const must = props.board.mustFollow?.lead ?? null;
   const way = dayWayOn(props.obs, store.game.content);
+  // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
+  // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
+  const phone = isPhone(props.frame);
+  const top = phone ? 52 : 96;
+  const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : Math.min(430, H - 180);
+  const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   return (
     <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
-      <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
+      <div className="kicker" style={phone ? { position: "absolute", left: 144, bottom: 20, height: 44, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 } : { position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
         <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
       </div>
-      <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
+      <div data-region="leads" style={{ position: "absolute", left: 0, top, width: W, height: h }}>
         {props.board.leads.map((lead, i) => (
           <LeadCard
             key={lead.lead}
@@ -499,13 +505,18 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
             <RingArcs />
           </span>
         )}
-        {today.arrivals.flatMap((a) => {
-          const r = arrivalRect(layout, pic, a.show);
-          const lead = board.leads.find((l) => l.lead === a.lead);
-          // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
-          if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
-          return [<ArrivalHot key={a.lead} rect={r} lead={a.lead} title={lead.title} act={act} />];
-        })}
+        {((hots) => {
+          const at = isPhone(props.frame) ? fingerRects(hots.map((h) => h.r), pic) : hots.map((h) => h.r);
+          return hots.map((h, i) => <ArrivalHot key={h.lead} rect={at[i]!} lead={h.lead} title={h.title} act={act} />);
+        })(
+          today.arrivals.flatMap((a) => {
+            const r = arrivalRect(layout, pic, a.show);
+            const lead = board.leads.find((l) => l.lead === a.lead);
+            // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
+            if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
+            return [{ r, lead: a.lead, title: lead.title }];
+          }),
+        )}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (
@@ -646,7 +657,12 @@ function PaperFoot() {
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
   const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
-  return <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
+      {pad.node}
+    </span>
+  );
 }
 
 /**
@@ -676,8 +692,13 @@ function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic
 function Glove(props: { readonly pic: Rect }) {
   const r = propRect(officeNow(), props.pic, "glove");
   const tip = useTip({ title: "A gray glove", line: "" });
+  const pad = useTapPad(true);
   if (r === null) return null;
-  return <span {...tip} className="hot" data-thing="glove" role="img" aria-label="A gray glove" style={pos(r)} />;
+  return (
+    <span {...tip} className="hot" data-thing="glove" role="img" aria-label="A gray glove" style={pos(r)}>
+      {pad.node}
+    </span>
+  );
 }
 
 /**
@@ -709,6 +730,11 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
       ),
     },
   });
+  const pad = useTapPad(true);
   if (r === null) return null;
-  return <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria ?? (set === undefined ? key : wordsOf(set))} style={pos(r)} />;
+  return (
+    <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria ?? (set === undefined ? key : wordsOf(set))} style={pos(r)}>
+      {pad.node}
+    </span>
+  );
 }

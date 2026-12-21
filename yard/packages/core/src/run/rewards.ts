@@ -2,13 +2,14 @@
 
 import type { Action } from "../actions.ts";
 import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import { goldRange } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
-import type { RngKey } from "../rng-keys.ts";
+import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
@@ -68,15 +69,83 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
  */
 export const foundTier = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
-/** The reward pool: playable cards that are common, uncommon or rare. */
-export function rewardCards(game: Game): RewardCard[] {
+/**
+ * The tier a card offered now arrives at (rule 125), `roll` a keyed roll in [0, 10000). Under `Economy.offerTierByAct`
+ * (A4 r2, 2026-12-18; the second game's LN439, LN440, LN461): the act's tier, or one below it at the act's share, rares
+ * among them, never below the found tier. Without it: the found tier, one more at `upgradedOfferByAct`'s chance, a rare
+ * never.
+ */
+export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
+  const eco = game.content.economy;
+  const byAct = actTier(game, run, roll);
+  if (byAct !== null) return byAct;
+  const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
+  return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+}
+
+/** The act's tier under `Economy.offerTierByAct`, or one below it at the act's share, never below the found tier; null without it. */
+function actTier(game: Game, run: RunState, roll: () => number): number | null {
+  const by = game.content.economy.offerTierByAct;
+  if (by === undefined) return null;
+  const act = Math.min(Math.max(run.act, 1), by.tier.length) - 1;
+  const below = by.below[act]! > 0 && roll() < by.below[act]! ? 1 : 0;
+  return Math.max(foundTier(game), by.tier[act]! - below);
+}
+
+/**
+ * The tier of a prize stop's stated card, the `i`-th it lists (A4 r2 fixer, 2026-12-19; the second game's LN439:
+ * Keld's bench offered its Drystone Wall at the starter's stone in Act 3): under `Economy.offerTierByAct` the act's tier
+ * or one below, as an offer's; else, or for a roll saved with no key, the found tier.
+ */
+function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number): number {
+  return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
+}
+
+/** How a card is sold only at the shop: in its first shelf's last slots (CardDef `shopOnly`), or on its second shelf (`fenceOnly`). */
+type SoldOnly = "shopOnly" | "fenceOnly";
+
+/**
+ * Playable cards that are common, uncommon or rare, in content order: the ones sold only at the shop in the way `only`
+ * names, or with null the rest, which every other offer draws.
+ */
+function cardsOfRarity(game: Game, only: SoldOnly | null): RewardCard[] {
   const out: RewardCard[] = [];
   for (const def of Object.values(game.content.cards)) {
     if (def.type === "junk") continue;
+    const sold = def.shopOnly === true ? "shopOnly" : def.fenceOnly === true ? "fenceOnly" : null;
+    if (sold !== only) continue;
     const rarity = def.rarity;
     if (rarity === "common" || rarity === "uncommon" || rarity === "rare") out.push({ ...def, rarity });
   }
   return out;
+}
+
+/**
+ * The reward pool: playable cards that are common, uncommon or rare, but for the cards only the shop sells. A fight's
+ * reward, a prize's card and the shop's first shelf draw from it.
+ */
+export function rewardCards(game: Game): RewardCard[] {
+  return cardsOfRarity(game, null);
+}
+
+/** The cards sold only at the shop (content `shopOnly`; ask only-skating T3-coin-shop): what its last `fence.shopOnly` slots draw. */
+export function shopOnlyCards(game: Game): RewardCard[] {
+  return cardsOfRarity(game, "shopOnly");
+}
+
+/** The cards only the shop sells (CardDef `fenceOnly`; LN538): its second shelf's pool (fence.ts rollFenceStock). */
+export function fenceOnlyCards(game: Game): RewardCard[] {
+  return cardsOfRarity(game, "fenceOnly");
+}
+
+/**
+ * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
+ * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
+ * says what was paid.
+ */
+export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey): number {
+  const { lo, hi } = goldRange(game.content.economy, tier);
+  return hi === lo ? lo : lo + rollIndex(run, rngKeys.gold(enc), hi - lo + 1);
 }
 
 /** Relics of these rarities the player does not own, in content order. */
@@ -114,8 +183,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
-    const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
-    out.push({ card: card.id, tier: foundTier(game) + (chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance ? 1 : 0) });
+    out.push({ card: card.id, tier: offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, n + 2, 10000)) });
   });
   return out;
 }
@@ -211,7 +279,6 @@ function fireCaseClosed(es: EncSim, heals: boolean): void {
  */
 export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
-  const eco = game.content.economy;
   const def = caseDef(game.content, enc.caseId);
   const soured = enc.soured;
   // Rule 101 names the Act 1 and Act 2 bosses, whatever act the content ends
@@ -233,7 +300,7 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, eco.gold[def.tier]);
+  gainGold(es, caseGold(game, run, def.tier, enc.key));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We
@@ -318,7 +385,7 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
-  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c) => ({ card: cardDef(game.content, c).id, tier: foundTier(game) })) };
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
@@ -347,7 +414,7 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   const later: RewardRoll[] = [];
   if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
   if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
-  if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards });
+  if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards, key: rngKeys.prize(run.act, stop, "cards") });
   const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false };
   sim.state.screen = screen;
   nextChoice(sim, screen);

@@ -25,6 +25,7 @@ import { COURSE } from "../mechanics/types.ts";
 import { workRules } from "../mechanics/course/data.ts";
 import { oreCount } from "../mechanics/course/forge.ts";
 import { faceOf, freeBlocks } from "../mechanics/course/work.ts";
+import { isLight } from "../mechanics/course/ops/counts.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 
 // ---- the records --------------------------------------------------------------------------------------------------
@@ -127,8 +128,8 @@ export function widthOn(game: Game, t: CourseTuning, card: string): number {
   return def !== undefined && def.type !== "junk" && def.type !== "habit" ? def.base.cost : 1;
 }
 
-/** The card's ops hold a light (Lampstone, Light the Room). */
-export const holdsLight = (d: CourseCardData | undefined): boolean => d?.ops.some((o) => o.op === "light") === true;
+/** The card is a light (Lampstone, Light the Room): the one test of a light (ops/counts.ts `isLight`; A4 r2, LN444). */
+export const holdsLight = (d: CourseCardData | undefined): boolean => d !== undefined && isLight(d);
 /** The card is a wall (Drystone Wall, Raise the Fold). */
 export const isWall = (d: CourseCardData | undefined): boolean => d?.wall !== undefined;
 
