@@ -118,7 +118,7 @@ export function inkDraw(_es: EncSim, s: InkState, chassis: number): number {
 
 // ---- check ---------------------------------------------------------------------------------------------------------------
 
-const BILLS: readonly InkTuning["bill"][] = ["drawAndHealth", "draw", "health", "alternate"];
+const BILLS: readonly InkTuning["bill"][] = ["drawAndHealth", "draw", "health", "alternate", "rising"];
 const FIRSTS: readonly InkTuning["first"][] = ["given", "chosen", "free"];
 const FORMS: readonly InkTuning["form"][] = ["me", "all", "stop", "firstStops"];
 

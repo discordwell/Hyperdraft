@@ -515,9 +515,10 @@ export type UnknownAmounts = { readonly littleHealth: number; readonly someHealt
 export type InkTuning = {
   /**
    * `drawAndHealth` (built): the draw, and `step` x (n - 1) health; `draw`: the draw alone; `health`: `step` a step, no
-   * draw; `alternate`: the draw on the first ink of a fight, the third, the fifth, and nothing on the others.
+   * draw; `alternate`: the draw on the first ink of a fight, the third, the fifth, and nothing on the others; `rising`:
+   * `step` x (n - 1) health and no draw, so the first ink of a fight costs nothing.
    */
-  readonly bill: "drawAndHealth" | "draw" | "health" | "alternate";
+  readonly bill: "drawAndHealth" | "draw" | "health" | "alternate" | "rising";
   readonly step: number;
   /** The first ink of each fight `given` (built), `chosen`, or `free`: chosen, and it bills nothing. */
   readonly first: "given" | "chosen" | "free";

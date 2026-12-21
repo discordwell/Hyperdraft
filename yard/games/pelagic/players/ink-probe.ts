@@ -9,7 +9,8 @@
 // them; none plays the pack as it stands). `--shadows` names arms whose game plays each fight of the run again from
 // the same start, by the same player: paired fights, the run's own path kept. The players are the sim's own: `expert`
 // (`--bot t2 --boss-c3 4,6,4`, the shipped strongest; it takes no card at a reward), `d14` (the expert drafting by the
-// lift table `--lift`, any content), `mid` (`--bot t2 --fallible 10`), `greedy`.
+// lift table `--lift`, any content), `mid` (`--bot t2 --fallible 10`), `greedy`, and `expert-noink` and `d14-noink`, who
+// never choose to ink.
 //
 // Each end of the turn holds: its turn; whether the round was inked (0 no, 1 chosen, 2 given by the game); what the
 // hunt's turn took from Maren with no ink and with it, and the followers it killed each way (the chosen end and the same
@@ -29,11 +30,14 @@ import { fallOf } from "../mechanics/state.ts";
 import type { FallPayload } from "../mechanics/types.ts";
 import { FALL, FALL_EV, INK, INK_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 import { applySets, loadPack } from "./forks.ts";
-import { TURN_CAP, fightOfCase, keyOf, quietOf } from "./record.ts";
+import { RuledBot, TURN_CAP, fightOfCase, keyOf, noInk, quietOf } from "./record.ts";
 
 const PLAYERS: Readonly<Record<string, readonly string[]>> = {
   expert: ["--bot", "t2", "--boss-c3", "4,6,4"],
   d14: ["--bot", "t2", "--boss-c3", "4,6,4"],
+  // The expert and the drafter who never choose to ink (record.ts `noInk`): a given ink still comes.
+  "expert-noink": ["--bot", "t2", "--boss-c3", "4,6,4"],
+  "d14-noink": ["--bot", "t2", "--boss-c3", "4,6,4"],
   mid: ["--bot", "t2", "--fallible", "10"],
   greedy: ["--bot", "greedy"],
 };
@@ -179,7 +183,7 @@ export function probeRun(seat: Seat, runSeed: number, shadows: Readonly<Record<s
 
 function specOf(player: string, lift: string | undefined): BotSpec {
   const flags = PLAYERS[player] ?? fail(`--player is one of ${Object.keys(PLAYERS).join(", ")}`);
-  const draft = player === "d14" ? ["--draft", `lift-any:${lift ?? fail("the d14 player drafts by a lift table: --lift")}`] : [];
+  const draft = player.startsWith("d14") ? ["--draft", `lift-any:${lift ?? fail("the d14 player drafts by a lift table: --lift")}`] : [];
   return parseFlags(["--game", "pelagic", "--hard", ...flags, ...draft]).spec;
 }
 
@@ -194,12 +198,13 @@ export async function main(argv: readonly string[]): Promise<number> {
   const pack = await loadPack();
   const game = applySets(pack, asSets(v.arm), "--arm");
   const spec = specOf(player, v.lift);
-  const seat: Seat = { game, bot: makeBot(game, spec) };
+  const botOf = (g: Game): Bot => (player.endsWith("-noink") ? new RuledBot(makeBot(g, spec), player, noInk) : makeBot(g, spec));
+  const seat: Seat = { game, bot: botOf(game) };
   const shadowSets = asSets(v.shadows) as Readonly<Record<string, Readonly<Record<string, Json>>>>;
   const shadows: Record<string, Seat> = {};
   for (const [name, sets] of Object.entries(shadowSets)) {
     const g = applySets(pack, sets, `shadow ${name}`);
-    shadows[name] = { game: g, bot: makeBot(g, spec) };
+    shadows[name] = { game: g, bot: botOf(g) };
   }
   mkdirSync(dirname(out), { recursive: true });
   const done = new Set<number>();

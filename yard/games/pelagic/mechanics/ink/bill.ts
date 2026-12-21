@@ -6,8 +6,10 @@
 //   the first costs the draw, the second the draw and 2, the third the draw and 4. `draw`: the draw alone. `health`: no
 //   draw, and `step` health for each ink this fight, that one included (draft-4's bill of n units, a unit a step, with
 //   the draw's unit paid in health too). `alternate`: the draw on every other ink, the first billed included, and no
-//   health (the owner, 2026-12-21: "maybe it only costs your draw every other turn"). Under `first: "free"` the first
-//   ink of a fight bills nothing. Old Shell takes half the health, rounded down.
+//   health (the owner, 2026-12-21: "maybe it only costs your draw every other turn"). `rising`: the built bill with no
+//   draw, `step` x (n - 1) health, so the first ink of a fight costs nothing (the owner, 2026-12-21: "costs HP and your
+//   draw to save you some HP" is the fault). Under `first: "free"` the first ink of a fight bills nothing. Old Shell
+//   takes half the health, rounded down.
 // - `cutFor`: what the nth ink does to the hunt's strikes after it, under the tuning's `form` (the owner, 2026-12-21:
 //   "halving incoming damage to all of your units or stopping it entirely ... the first ink should be completely
 //   invincible"): halves or stops them, on Maren alone (`me`, as built) or on her side, her followers too. A cut on her
@@ -82,9 +84,9 @@ export function billFor(t: InkTuning, n: number, oldShell: boolean): Bill {
   if (t.first === "free" && n === 1) return { draw: false, health: 0 };
   // `alternate` counts the inks that bill: under a free first ink the second is the first billed.
   const billed = t.first === "free" ? n - 1 : n;
-  const steps = t.bill === "drawAndHealth" ? n - 1 : t.bill === "health" ? n : 0;
+  const steps = t.bill === "drawAndHealth" || t.bill === "rising" ? n - 1 : t.bill === "health" ? n : 0;
   const health = Math.max(0, t.step * steps);
-  const draw = t.bill === "alternate" ? billed % 2 === 1 : t.bill !== "health";
+  const draw = t.bill === "alternate" ? billed % 2 === 1 : t.bill !== "health" && t.bill !== "rising";
   return { draw, health: oldShell ? Math.floor(health / 2) : health };
 }
 
