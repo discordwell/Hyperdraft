@@ -1112,6 +1112,15 @@ function introRoad(): string {
   return zinePage(w, h, "intro-road", road + pool + city + blots);
 }
 
+/**
+ * A word scrawled in chalk across a picture `w` by `h` (DON'T on the gods' gift, offer.tsx): lettering that is the
+ * picture's, drawn into it, so no reader takes it for words on the page. Regression (T7 r5, the cold read: the gift's
+ * DON'T read as words, three readers of three would cut it, and ran into the tile's words, "DON'Tthe Kick More").
+ */
+export function scrawl(text: string, w: number, h: number): string {
+  return pictureSvg(w, h, `<text x="${n(w * 0.12)}" y="${n(h * 0.74)}" transform="rotate(-9 ${n(w * 0.12)} ${n(h * 0.74)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" letter-spacing="1" font-size="${n(h * 0.2)}" fill="${P.chalk}" opacity="0.85">${text.replace(/'/g, "&#39;")}</text>`);
+}
+
 /** The share of the map's page its skyline's band takes, over the stops (grid.tsx keeps its stops under it). */
 export const MAP_SKY = 0.15;
 

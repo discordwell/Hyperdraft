@@ -37,7 +37,7 @@ import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
-import { seamFromContent } from "./slice.tsx";
+import { bibleScene, seamFromContent } from "./slice.tsx";
 import { bailiffGod, intentOf } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
@@ -48,6 +48,13 @@ export const SCENE_TAG = "scene";
 export const SEAM_TAG = "seam";
 /** `aim:<uid>`: a hand card picked up by a click, waiting for its foe (Pressure Flip, Carve). */
 export const AIM_TAG = "aim";
+/** `ending:<key>`: the story's ending a Last Park win plays over the ending page (slice.tsx `endingOf`), its step not replayed. */
+export const ENDING_TAG = "ending";
+/**
+ * `ending-seen:<n>`: the won page with all n of its ending's pictures gone on from. Not `scene:<n>`: a frame so tagged is
+ * a scene's picture to the composed screens (art/screens.ts), and this one draws nothing over itself.
+ */
+export const ENDING_SEEN_TAG = "ending-seen";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -286,6 +293,13 @@ function fightOut(s: S, turns: number, tough = false): S {
 type Health = { readonly hp: number; readonly maxHp: number };
 const withHealth = (s: S, h: Health): S => ({ ...s, run: { ...s.run, ...h } });
 const TOUGH: Health = { hp: 999, maxHp: 999 };
+/**
+ * A frame of a walk fought tough, drawn with a run's own health: the most a run starts with. Regression (T7 r5, the
+ * verifier's finding 10): the feat at the boss was drawn at 999 of 999, which no run ever holds, on the composed boss
+ * screen and its frames.
+ */
+const OWN: Health = { hp: game.content.economy.maxHp, maxHp: game.content.economy.maxHp };
+export const asDrawn = (s: S): S => withHealth(s, OWN);
 
 /**
  * A state as it stands once the player has gone on from the scenes it plays: the page under them. The core keeps a scene
@@ -771,21 +785,21 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("a feat at the boss", () => {
     let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
     if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the boss opens with no Bailiff standing for the debt");
-    push("boss-bailiff", s);
+    push("boss-bailiff", asDrawn(s));
     let counted = false;
     s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
       if (!counted && mechIn(x).line.counter !== null) {
         counted = true;
-        push("line-counter", x);
+        push("line-counter", asDrawn(x));
       }
     });
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
-    push("boss-720", s, [composeTag("boss")]);
+    push("boss-720", asDrawn(s), [composeTag("boss")]);
     const land = END.land(foeOf(s, "pay_wagon"));
-    blow("boss-720-land", s, land);
+    blow("boss-720-land", asDrawn(s), land);
     const after = press(s, land);
     if (skateObs(after).gods.letGo === 0) throw new Missed("the 720 let no debt go");
-    push("boss-let-go", after);
+    push("boss-let-go", asDrawn(after));
   });
 
   // The bar of four kinds: a trick of each kind the deck of five deals, played while the energy lasts.
@@ -822,7 +836,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     s = kindLine(s, "hands", 4);
     s = press(s, must(s, (k) => k === END.ride, "ride"));
     if (mechIn(s).line.held === 0) throw new Missed("Dead Hang held nothing");
-    push("line-held", withHealth(s, { hp: game.content.economy.maxHp, maxHp: game.content.economy.maxHp }));
+    push("line-held", asDrawn(s));
   });
 
   // A Bailiff in a plain fight while she owes (the session arm: every fight until the debt is paid).
@@ -862,7 +876,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     let s = withHealth(at("a3_boss"), TOUGH);
     for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
     if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in four turns");
-    push("sand", withHealth(build(s, 2), { hp: game.content.economy.maxHp, maxHp: game.content.economy.maxHp }));
+    push("sand", asDrawn(build(s, 2)));
   });
 
   // A card that takes a foe (LN503: Pressure Flip did in the build of 2026-12-16), picked up by a click and waiting for
@@ -934,7 +948,15 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (skate === null) throw new Missed("the last hand took Skate with her off the menu");
     push("last", s, [composeTag("last")]);
     blow("last-skate", s, skate);
-    moment("the secret ending", () => push("ending-secret", press(s, skate)));
+    // The secret ending's pictures over the won page, one frame a picture, then the page (T7 r5 p1, looker-rules 4:
+    // "YOU WON" alone). Down at Last is drawn over the same won page: the Receiver's fight is not walked to its end.
+    moment("the secret ending", () => {
+      const won = press(s, skate);
+      for (const [key, id] of [["a4-free", "ending-secret"], ["a4-down", "ending-down"]] as const) {
+        const n = bibleScene(key).length + bibleScene("a4-page").length;
+        for (let k = 0; k <= n; k++) push(k === 0 ? id : `${id}-${k + 1}`, won, [`${ENDING_TAG}:${key}`, k < n ? `${SCENE_TAG}:${k}` : `${ENDING_SEEN_TAG}:${k}`]);
+      }
+    });
     moment("Velvet at 1, then the Receiver", () => {
       const velvet = foeOf(s, foe("velvet"));
       const hung = press(s, END.land(velvet));
@@ -993,5 +1015,11 @@ export const frames: FrameSource<Shape> = {
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
     const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
+    const ending = tags.find((t) => t.startsWith(`${ENDING_TAG}:`))?.slice(ENDING_TAG.length + 1);
+    if (ending === "a4-free" || ending === "a4-down") {
+      send({ kind: "local", msg: { t: "ending", key: ending } });
+      const seen = tags.find((t) => t.startsWith(`${ENDING_SEEN_TAG}:`))?.slice(ENDING_SEEN_TAG.length + 1);
+      for (let k = Number(seen ?? scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
+    }
   },
 };

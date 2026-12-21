@@ -205,7 +205,9 @@ const act1: Scene[] = [
     lines: [
       // T7 r5 (LN631, finding 2): she sits on her board, so the fourth line's wheels above the iron are in the same picture.
       say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on her board on the oldest rail in the city; her shadow on the wall behind her is bigger than she is" }),
-      say("mentor", "That's Velvet. She sells for the dark gods. Don't buy anything off her."),
+      // T7 r5 p1 (first-timer 4, looker-rules 8; LN578): the scene plays after the stash's first offer, and "Don't buy
+      // anything off her" warned of a choice already made. Said so it holds on either side of it.
+      say("mentor", "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for."),
       say("villain", "They always collect. They only let you off if you show them something good, like a seven-twenty."),
       say("player", "How are you doing that?", { when: "her wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),
       say("villain", "Practice."),
@@ -348,7 +350,8 @@ const act2: Scene[] = [
     key: "a2-home", act: 2, day: 1.5, slot: "office", title: "The Bunker", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("mentor", "I'll make you one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
+      // T7 r5 p1 (ask T5-story-seams; LN578): "I'll make you one out of a door." answered a board nobody had named.
+      say("mentor", "He's eating my spare board. I'll make another one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
       say("tagalong", "What happened to your legs?"),
       say("mentor", "I asked the dark gods to make me fast. They took my legs for it."),
       say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Scuff: \"That'll be Velvet. She must have kept to the duckboards.\"" } }),
@@ -559,7 +562,8 @@ const act3: Scene[] = [
     { meets: meet(["turncoat", "turncoat"]) }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs",
-    say("taker", "We're here about what you owe.", { when: "in a long coat, with a long hooked blade for taking things" }),
+    // T7 r5 p1 (ask T5-story-seams; LN633): said on every run, owing or not, so it reads either way on its own.
+    say("taker", "We're here about what you owe. Or what you will.", { when: "in a long coat, with a long hooked blade for taking things" }),
     shown("The hooked blade is left behind on the floor."),
     { meets: meet(["taker", "taker"]), lines: [say("player", "I don't owe you anything."), say("taker", "Then we're early.")] }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again",

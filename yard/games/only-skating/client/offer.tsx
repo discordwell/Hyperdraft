@@ -21,13 +21,17 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { gods, story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
 import { BLESSINGS_OF } from "../mechanics/types.ts";
 import { DebtBoard } from "./bar.tsx";
 import type { Answer, Gods, Kind, OfferProps } from "./shape.tsx";
-import { ART, VALUE, godGlyph, readHub } from "./shape.tsx";
+import { ART, TERM, VALUE, godGlyph, readHub } from "./shape.tsx";
+import { scrawl } from "./standins.tsx";
 
 /** The gods' own ink (packet 1: ultraviolet is theirs alone), from the look's skin where it gives one: marks and edges. */
 export const GODS_INK = "var(--game-gods, var(--focus))";
@@ -39,10 +43,15 @@ export const godName = (k: Kind): string => gods[k].name;
 
 /** What a debt means while she owes it, in the arm's words (synthesis 3): when its Bailiff comes, and what lets it go. */
 export function debtMeans(arm: Arm): string {
+  // T7 r5 p1 (first-timer 1): a fight won with a debt unpaid took 4 most health, and no word on the page said so but the
+  // screen reader's (the debt's `debt.cut` rule, mechanics/debt/run.ts). The cut is said wherever the debt is explained.
   return arm === "session"
-    ? "Its god's Bailiff walks into every fight until it is paid, and its blessing sleeps until then. Land the feat its god asks while he stands to let it go."
+    ? `Its god's Bailiff walks into every fight until it is paid, and its blessing sleeps until then. ${CUT_WORDS} Land the feat its god asks while he stands to let it go.`
     : "Its god's Bailiff judges a line of yours before your next fight. Any feat you land lets a debt go.";
 }
+
+/** What a fight won with a debt unpaid costs her (session arm; the debt's `debt.cut`, its figure the pack's). */
+export const CUT_WORDS = `Every fight you win while it is unpaid takes ${debtTuning(game).cut.maxHp} of your most health.`;
 
 /** What the gods say as they offer, in an act (the bible's `gods/offer/act-<n>`), or null where the bible has no line. */
 export function godsLine(act: number): string | null {
@@ -162,7 +171,8 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
   const already = props.gods.owed.length;
   const god = def === null ? null : godName(def.god);
   const owing = already === 0 ? "You owe a debt for it." : `You owe a debt for it, and ${already} already.`;
-  const tip = useTip({ title: `Take ${h.name}`, line: [god === null ? null : `A blessing of ${god}.`, gives, owing, debtMeans(props.gods.arm)].filter((x) => x !== null && x !== "").join(" ") });
+  // Its god's page on a held explanation's way to the wiki (LN496; T7 r5 p1, looker-screen 6: a held gift had none).
+  const tip = useTip({ title: `Take ${h.name}`, line: [god === null ? null : `A blessing of ${god}.`, gives, owing, debtMeans(props.gods.arm)].filter((x) => x !== null && x !== "").join(" ") }, def === null ? {} : { page: `t:${TERM.god[def.god]}` });
   const px = props.row ? GIFT_PX.row : GIFT_PX.col;
   const cracked = [...props.gods.owed.map((d) => d.god), ...(def === null ? [] : [def.god])];
   return (
@@ -204,9 +214,7 @@ function Held(props: { readonly px: number }) {
   return (
     <span aria-hidden="true" data-gift="" style={{ position: "relative", flex: "none", width: props.px, height: props.px, borderRadius: 6, overflow: "hidden" }}>
       <Art artKey={GIFT_ART} w={props.px} h={props.px} fit="cover" />
-      <span className="display" style={{ position: "absolute", left: "12%", top: "58%", transform: "rotate(-9deg)", fontSize: Math.round(props.px * 0.2), letterSpacing: 1, color: "var(--game-bone, var(--paper))", opacity: 0.85 }}>
-        DON'T
-      </span>
+      <img alt="" draggable={false} src={svgUrl(scrawl("DON'T", props.px, props.px))} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
     </span>
   );
 }
@@ -224,7 +232,8 @@ function OtherAct(props: { readonly view: HubView; readonly row: boolean }) {
 
 /** Walk on: the way past the offer, apart from the gifts, plainly a way on and no gift. */
 function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
-  const tip = useTip({ title: "Walk on", line: "Leave their blessings. You owe nothing for it." });
+  // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
+  const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" style={{ flex: "none", alignSelf: props.row ? "center" : "stretch", marginLeft: props.row ? 12 : 0, marginTop: props.row ? 0 : 6, minWidth: props.row ? WALK_W : 0, textTransform: "none" }}>
       Walk on

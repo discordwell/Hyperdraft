@@ -27,7 +27,7 @@ import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf } from "../phone/table.ts";
+import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET } from "../shape.tsx";
 import { placeIn, spanOf } from "../table.tsx";
@@ -130,8 +130,10 @@ describe("the fight's layout on a phone", () => {
           expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
           const perched = perchOf(box, fight.foes, place);
           if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
+          const stood = phonePerchOf(box, fight.foes, place);
           for (const f of l.foes) {
-            const want = f.uid === perched?.uid ? level(perched.perch.y) : level(SET[place].floor);
+            const want = f.uid === stood?.uid ? level(stood.perch.y) : level(SET[place].floor);
             expect(Math.abs(drawnOf(f).contact - want), `e${f.uid}'s feet, ${at}`).toBeLessThanOrEqual(1.5);
           }
         }
@@ -313,7 +315,8 @@ describe("the act's page on a phone", () => {
           const size = zineSize(map, room);
           expect(size.w, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.w);
           expect(size.h, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.h);
-          expect(zineGeometry(map, size.w, size.h).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
+          // The page is drawn with its key apart, under its box (grid.tsx `MapKey`; T7 r5 fixer).
+          expect(zineGeometry(map, size.w, size.h, game, true).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
         }
     }
     expect(seen.size).toBeGreaterThan(1);

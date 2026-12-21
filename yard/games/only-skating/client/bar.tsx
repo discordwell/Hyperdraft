@@ -27,6 +27,7 @@ import { BehindItem } from "./grid.tsx";
 import { GODS_SAY_INK, debtMeans, godName } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
 import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
+import { KIND_FOR } from "./line.tsx";
 
 /** The bar's height on a page, in design px. */
 export const BAR_H = 40;
@@ -90,7 +91,8 @@ export function spotNow(o: Observation): { readonly name: string; readonly kinds
 function ActPlace(props: { readonly act: number }) {
   const place = actPlace(props.act);
   const phone = useForm() === "phone";
-  const tip = useTip({ title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Each act ends on its boss." }, { focusable: false });
+  // The act's term, its page on a click (LN496; looker-rules 1: the act on the bar opened nothing).
+  const tip = useTermTip(TERM.act, { title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Each act ends on its boss." });
   return (
     <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="row" style={{ gap: 6, alignItems: "baseline", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
       <span className="display" style={{ color: "var(--game-brass, var(--hot))" }}>
@@ -104,7 +106,9 @@ function ActPlace(props: { readonly act: number }) {
 /** The spot's kinds, each its kind's symbol, the spot's name and what it helps in the tooltip. */
 function SpotKinds(props: { readonly name: string; readonly kinds: readonly Kind[] }) {
   const names = props.kinds.map((k) => KIND_WORD[k]);
-  const tip = useTip({ title: props.name, line: `This spot helps ${listOf(names)} tricks.` }, { focusable: false });
+  // The spot's term (LN496, LN606): what each kind it helps is for, and its page on a click. Regression (T7 r5, the
+  // verifier's finding 3): it named the kinds and not what they are for, and a click opened nothing.
+  const tip = useTermTip(TERM.spot, { title: props.name, line: `This spot helps ${listOf(names)} tricks. ${props.kinds.map((k) => KIND_FOR[k]).join(" ")}` });
   return (
     <span {...tip} data-region="spot" data-spot-kinds={props.kinds.join(" ")} role="img" aria-label={`${props.name}: helps ${listOf(names)}`} className="row" style={{ gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
       {props.kinds.map((k) => (
@@ -148,8 +152,10 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
         <>
           <ActPlace act={actShown(o)} />
           {spot !== null && <SpotKinds name={spot.name} kinds={spot.kinds} />}
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
+          {/* Each titled by its term's name and its count, so a click opens the term's page (the shell's tip reads the
+              term a title names, its count left off: LN496; T7 r5 p1, looker-rules 1: health and coin opened nothing). */}
+          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp}`, line: `${hp} of ${o.run.maxHp}. At 0 the run is over.` }} />
+          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} />
           {o.run.relics.length > 0 && phone && <BarItem glyph="relic" n={o.run.relics.length} valueOf={undefined} label={`Parts ${o.run.relics.length}`} tip={{ title: `${o.run.relics.length} board ${o.run.relics.length === 1 ? "part" : "parts"}`, line: o.run.relics.map((p) => `${p.name}: ${p.text}`).join(" ") }} />}
           {o.run.relics.length > 0 && !phone && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>

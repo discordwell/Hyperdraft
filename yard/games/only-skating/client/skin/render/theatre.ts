@@ -23,6 +23,13 @@ export const BOUTS: readonly Bout[] = [
   { name: 'deep-end', place: 'deep-end', gods: ['spin', 'grind', 'flip'], foes: ['attendant', 'lord', 'deep_attendant'] },
   { name: 'last-park', place: 'last-park', gods: ['spin', 'grind', 'flip', 'hands'], foes: ['velvet', 'rails_bailiff', 'rails_bailiff'] },
   { name: 'last-receiver', place: 'last-park', gods: ['spin', 'grind', 'flip', 'hands'], foes: ['receiver'] },
+  // T7 r5 fixer (2026-12-20): the twelve parties that drew as one plain coat figure (the verifier's finding 4), each in a
+  // fight of its own act, so their rigs are read on the real layout.
+  { name: 'holy-orders', place: 'holy-ground', gods: [], foes: ['marshal', 'provost', 'sister'] },
+  { name: 'holy-shrine', place: 'holy-ground', gods: ['spin'], foes: ['shrine_walker', 'wright', 'wright'] },
+  { name: 'front-swarm', place: 'no-mans-land', gods: ['grind'], foes: ['swarm_mother', 'crawler', 'crawler'] },
+  { name: 'front-hunt', place: 'no-mans-land', gods: ['hands'], foes: ['huntsman', 'privateer', 'bought'] },
+  { name: 'deep-masks', place: 'deep-end', gods: ['flip'], foes: ['seer', 'mummer', 'mummer'] },
 ];
 /** The boxes: the desk's narrow and wide, and the phone's narrow and wide (layout/screens.ts `FORMS`). */
 export const BOXES = [

@@ -33,11 +33,12 @@ import { LINE_CELL, LINE_H } from "./table.ts";
  * a tap opens the popout pinned and its More opens the page. No click of its own: a tap that went straight to the wiki
  * would never show the words.
  */
-export function usePhoneTermTip(term: string | null, words: TipWords): TipProps & { readonly "data-term-of"?: string } {
+export function usePhoneTermTip(term: string | null, words: TipWords): TipProps & { readonly "data-term-of"?: string; readonly "data-term"?: string } {
   const terms = useTerms();
   const known = term !== null && terms !== null && terms.byId.has(term);
   const tip = useTip(known ? { ...words, more: { label: "More", go: () => openWiki(termPage(term)) } } : words, { focusable: false, acts: false });
-  return known ? { ...tip, "data-term-of": term } : tip;
+  // Its term as the shell reads one (ui/Tip.tsx `termOf`), so its own explanation leaves its name plain (looker-screen 5).
+  return known ? { ...tip, "data-term-of": term, "data-term": term } : tip;
 }
 
 /** A cell's box: a tap high, `w` wide, its glyph over its number. */
@@ -74,7 +75,8 @@ function SpotCell(props: { readonly line: LineView }) {
   const s = props.line.spot;
   const kinds = s.kinds.map((k) => KIND_NAME[k].many).join(" and ");
   const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
-  const tip = useTip({ title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: s.bonus ? `Where this fight is skated. It favours ${kinds}.${ultimate}` : "Where this fight is skated. Its bonus is eaten for this fight." }, { focusable: false, acts: false });
+  // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
+  const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: s.bonus ? `Where this fight is skated. It favours ${kinds}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}` : "Where this fight is skated. Its bonus is eaten for this fight." });
   return (
     <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${s.bonus ? "" : ", eaten"}`} style={cellLook(LINE_CELL.spot, { opacity: s.bonus ? 1 : 0.45 })}>
       <Glyph name={spotGlyph(s.shape)} size={20} />
@@ -128,11 +130,19 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
   const points = pointsOf(v);
+  const named = props.cards.map((c) => `${c.name} +${c.points}`).join(", ");
+  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
+  // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
+  // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
+  // Grind's). Its term's page is the popout's way on (LN496).
+  const terms = useTerms();
+  const lineTerm = terms !== null && terms.byId.has(TERM.line);
   const tip = useTip({
     title: open ? `Your line: ${points}` : "Your line",
-    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and ride on." : "End your turn and ride on.") : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and ride on." : "End your turn and ride on."}` : "Every card you play goes in here. Nothing hits until you land it.",
+    ...(lineTerm ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}),
   });
-  const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const lift = (e: ReactPointerEvent<HTMLElement>) => {
     tip.onPointerDown(e);
     if (ends.size === 0) return;
     startDrag({
@@ -149,25 +159,35 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       },
     });
   };
-  const named = props.cards.map((c) => `${c.name} +${c.points}`).join(", ");
-  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   const r = props.rect;
   return (
     <div
-      {...tip}
-      onPointerDown={lift}
       data-zone={ZONE.line}
-      data-control={CONTROL.line}
       role="group"
       aria-label={open ? `Your line: ${points}` : "Your line"}
-      style={{ ...at(r, { height: undefined, minHeight: r.h }), zIndex: "var(--z-live)", display: "flex", flexWrap: "wrap", alignItems: "center", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+      style={{ ...at(r, { height: undefined, minHeight: r.h }), zIndex: "var(--z-live)", display: "flex", flexWrap: "wrap", alignItems: "center", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6, userSelect: "none", willChange: "transform" }}
     >
       <SpotCell line={v} />
-      {props.dealt ? (
-        <Cell glyph="line" n={points} valueOf={VALUE.line} term={TERM.line} title="The line" line={pointsLine} w={LINE_CELL.points} attrs={open ? { "data-line-cards": String(v.cards.length) } : {}} />
-      ) : (
-        <span aria-hidden="true" style={cellLook(LINE_CELL.points)} />
-      )}
+      {/* The line's points are the line: the control a finger holds to read it and drags onto a foe to land it. Every other
+          cell of the row explains its own count, so a hold on the row's middle opened a cell's words and never "Your line"
+          (T7 r5, the verifier's finding 1, screen.phone-no-hover-only: Grind's). */}
+      <span
+        {...tip}
+        onPointerDown={lift}
+        data-control={CONTROL.line}
+        {...(open ? { "data-line-cards": String(v.cards.length) } : {})}
+        role="img"
+        aria-label={open ? `Your line: ${points}` : "Your line"}
+        className="display"
+        style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--ink)", borderRight: "var(--stroke-hair) solid var(--ink)" })}
+      >
+        {props.dealt && <Glyph name="line" size={18} />}
+        {props.dealt && (
+          <span data-value-of={VALUE.line} style={{ fontSize: "var(--fs-md)" }}>
+            {points}
+          </span>
+        )}
+      </span>
       {KINDS.map((k) => (
         <KindCell key={k} line={v} kind={k} />
       ))}

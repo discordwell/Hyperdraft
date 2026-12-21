@@ -43,7 +43,7 @@ import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, Kind, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, layoutFor, placeIn, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
+import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -140,6 +140,21 @@ const foeDropRect = (f: FightLayout["foes"][number]): Rect => ({ x: f.plate.x, y
 function draggedFromHand(): number | null {
   const d = drags.get();
   return d !== null && d.from === ZONE.hand ? d.uid : null;
+}
+
+/** The drop a card dragged now is over (ui/drag.ts `DragState.over`), or null. */
+function dragOver(): string | null {
+  return drags.get()?.over ?? null;
+}
+
+/**
+ * Where a card held can go when it takes no foe: the whole stage, lit while it is held and lit more while it is over it
+ * (LN503, LN508: "the screen shows where it can go while it is held"). T7 r5 p1 (looker-rules 3, looker-screen 8): a
+ * no-foe card dragged up lit nothing, no ring, no stage, the plates unchanged; only a card with a foe rang its foes.
+ */
+export function stageDropLook(lit: boolean, over: boolean): CSSProperties {
+  if (!lit) return {};
+  return { outline: `${over ? 4 : 3}px dashed var(--hot)`, outlineOffset: -8, borderRadius: 14, background: `color-mix(in srgb, var(--hot) ${over ? 16 : 7}%, transparent)` };
 }
 
 /** Whether the line is being dragged now (LN503: every foe it can land on is ringed while it is). */
@@ -244,6 +259,26 @@ function AimAt(props: { readonly card: string; readonly foe: string; readonly ac
   return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>{null}</ActionButton>;
 }
 
+/**
+ * A figure on the stage as a thing with a meaning (LN496): over the figure, from its head to its feet, its plate's words
+ * on a hover and its page on a click (a foe's `e:<id>`, her health's). The 3D stage draws figures the page cannot
+ * point at: hovering or clicking a Sister, the Bailiff or Scuff did nothing, and only the plates answered (T7 r5 p1,
+ * first-timer 2, looker-rules 1). It stands under the plates, the intents and the landing marks, and takes no drop: a
+ * drop is read by place (ui/drag.ts). While a card held can be played on the foe, `AimAt` stands there instead.
+ */
+export function figureRect(feet: { readonly x: number; readonly y: number }, height: number, plateTop: number): Rect {
+  const w = Math.round(height * FIGURE_W);
+  const bottom = Math.min(feet.y, plateTop);
+  return { x: Math.round(feet.x - w / 2), y: Math.round(feet.y - height), w, h: Math.max(0, Math.round(bottom - (feet.y - height))) };
+}
+/** A figure's width over its height, for its anchor: the body, not the reach of what it holds. */
+const FIGURE_W = 0.5;
+
+function FigureAnchor(props: { readonly name: string; readonly line: string; readonly page: string | undefined; readonly rect: Rect; readonly figure: string }) {
+  const tip = useTip({ title: props.name, line: props.line }, { focusable: false, acts: false, ...(props.page === undefined ? {} : { page: props.page }) });
+  return <span {...tip} data-figure-anchor={props.figure} role="img" aria-label={props.name} style={{ ...at(props.rect), position: "absolute", cursor: props.page === undefined ? "default" : "pointer" }} />;
+}
+
 /** How far a fanned card's whole face is drawn above its spine when it is shown (the peek). */
 const PEEK_LIFT = 44;
 
@@ -324,6 +359,7 @@ export function Fight(props: Props) {
   );
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
+  const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -348,6 +384,8 @@ export function Fight(props: Props) {
   // The card held now, by a drag or picked up by a click: every foe it can be played on is ringed while it is.
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
+  // A card dragged that plays with no foe can go anywhere on the stage, and the stage says so while it is held.
+  const stageLit = dragged !== null && heldFor.some((x) => x.target === null);
   const held = presentedHand(m)!;
   // A choice from the hand the engine waits on: the hand's cards answer it, and DONE takes the sticker's place.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
@@ -397,8 +435,12 @@ export function Fight(props: Props) {
       }}
     >
       <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
-      {/* The stage takes a card dropped on no one: a play with no target. */}
-      <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
+      <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, over !== null) }} />
+      {(() => {
+        const hero = heroPlate(o, enc, v, mech, o.gods);
+        return <FigureAnchor name={game.words?.hero ?? "You"} line={hero.tip ?? ""} page={hero.page} rect={figureRect(l.hero.feet, l.hero.height, l.hero.plate.y)} figure={hero.figure} />;
+      })()}
       <Plate plate={heroPlate(o, enc, v, mech, o.gods)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
       {foes.map((e) => {
         const uid = e.uid as number;
@@ -417,6 +459,7 @@ export function Fight(props: Props) {
           <div key={uid}>
             {/* Where a card or the line is dropped on this foe: its figure on the stage down to its plate. */}
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
+            {k === null && <FigureAnchor name={name(uid)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, f.plate.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
@@ -453,7 +496,7 @@ export function Fight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
             const one = soleFoePlay(plays);

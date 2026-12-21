@@ -2,14 +2,15 @@ import { Box3, Group } from 'three';
 import { makeTitle, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
+import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 
 export { step, type Step };
 
-function fightCast(key: string, mode: Step) {
-  const rig = makeCast(key, 0, mode);
+function fightCast(key: string, mode: Step, rank: number) {
+  const rig = makeCast(key, rank, mode);
   // The rig starts in its resting pose. Measure the actual vertices once,
   // including the weapon, so a trick or a recoil keeps its full travel.
   const idle = new Box3().setFromObject(rig.root, true);
@@ -24,9 +25,20 @@ function fightCast(key: string, mode: Step) {
 }
 
 function cinema(mode: Step): Cinema & { step: Step } {
+  // Cinema builds the set, then calls makeCast once per actor in board
+  // order, with only the art key. Count repeats within this setting's set.
+  const ranks = new Map<string, number>();
   return {
-    step: mode, makeCast: key => fightCast(key, mode),
-    makeWorld: (name, title) => makeWorld(name, title, mode),
+    step: mode,
+    makeCast(key) {
+      const rank = ranks.get(key) ?? 0;
+      if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
+      return fightCast(key, mode, rank);
+    },
+    makeWorld(name, title) {
+      ranks.clear();
+      return makeWorld(name, title, mode);
+    },
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,

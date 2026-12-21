@@ -113,7 +113,10 @@ describe("the terms", () => {
     expect(byId(t, "closing-in").short).toContain("3 at first");
     expect(byId(t, "wipe-out").short).toContain("6 more health, and two energy less");
     expect(byId(t, "blessing").short).toContain("2 an act and 6 a run");
-    expect(byId(t, "skate-with-her").short).toContain("all six blessings");
+    // T7 r5 p1 (first-timer 19; LN664): the secret ending's popout keeps its recipe off the rules list; its page, made of
+    // the rules it rests on, still says the blessings at the pack's tuning.
+    expect(byId(t, "skate-with-her").short).not.toMatch(/blessing|Eight by Four|8x4/i);
+    expect(byId(t, "skate-with-her").page.join(" ")).toContain("6 a run");
     // The rule the page is made of moves with it: the page keeps no rule of its own (B5.29-page-says).
     expect(byId(t, "closing-in").page.join(" ")).toContain("3, then 6");
   });

@@ -508,8 +508,9 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
+      // T7 r5 p1 (first-timer 1): the cut a won fight takes was said nowhere on the page but the screen reader's.
       short: session
-        ? "What a blessing costs: a crack in your board. Its god's Bailiff comes to every fight until you land the feat the gods ask while he stands."
+        ? `What a blessing costs: a crack in your board, and its god's Bailiff in every fight until you land the feat the gods ask while he stands. Every fight you win while it is unpaid takes ${d.cut.maxHp} of your most health.`
         : "What a blessing costs: a crack in your board. Its god's Bailiff judges a line of yours before your next fight.",
       rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.line", "debt.feat", "debt.cut"),
       glyph: "debt",
@@ -529,7 +530,9 @@ export function termsFor(g: Game): GameTerms {
       name: bibleWord("fight/redeem", "Skate with her"),
       kind: "term",
       forms: [bibleWord("fight/redeem", "Skate with her")],
-      short: `Wins the last fight with no last hit: you skate with Velvet instead. You can skate with her only with the ${f.eightByFour.name} in the line and all ${numberWord(d.perRun)} blessings free and clear.`,
+      // T7 r5 p1 (first-timer 19; LN664, the secret ending is rare and asks for one way of playing): the rules list in
+      // Act 1 spelled out its whole recipe. The popout says what it does; its page keeps the rule (line.velvet).
+      short: "Wins the last fight with no last hit: you skate with Velvet instead. It shows only when you have earned it.",
       rules: only("line.velvet", "debt.offer", "debt.feats"),
     },
     { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: only("debt.cut") },
@@ -539,9 +542,25 @@ export function termsFor(g: Game): GameTerms {
       name: bibleWord("page/key/rest", "Rest"),
       kind: "term",
       forms: [bibleWord("page/key/rest", "Rest")],
-      short: "A stop on the map where you rest to heal or fix a card. The dark gods make their offer there.",
+      // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer
+      // comes at the stash a run starts at (debt.offer).
+      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, as they do at the stash where the run starts.",
       rules: only("debt.offer", "debt.back"),
     },
+
+    // The things on the page with a meaning and no rule word of their own (LN496; T7 r5 p1, looker-rules 1 and 9: her
+    // health, coin, the piles, a Bailiff's Dues and the map's kinds of stop opened no page on a click). The client
+    // anchors each (shape.tsx `TERM`); its page is what the game does with it, nothing it does not.
+    { id: "health", name: "Health", kind: "term", forms: ["health"], short: "When a hit gets past your Block it takes health. When it runs out, the run is over.", rules: only("debt.cut") },
+    { id: "coin", name: "Coin", kind: "term", forms: ["coin"], short: "Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck. Some hits take it too.", rules: [], page: ["Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck.", "Some hits take it too: what gets past your Block is taken in coin."] },
+    { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "The cards still to draw this fight. When it runs out, your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
+    { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand at the end of each turn. It is shuffled into the draw pile when that runs out.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
+    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask while he stands to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
+    { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map with a fight. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", "Win it for coin and a choice of cards."] },
+    { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a board part and a card.", rules: [], page: ["A harder fight, drawn bigger on the map.", "It pays more coin, a board part and a card."] },
+    { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with board parts hidden in it: pick a part to keep.", rules: [], page: ["A stop on the map with board parts hidden in it: pick a part to keep."] },
+    { id: "shop", name: bibleWord("page/key/shop", "Shop"), kind: "term", forms: [bibleWord("page/key/shop", "Shop")], short: "A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck.", rules: [], page: ["A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck."] },
+    { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act.", "Beat it to go on to the next act."] },
 
     // Core's words the cards say (core text/render.ts), in the game's own words to the player.
     { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail").map((id) => rules.get(id)!)] },

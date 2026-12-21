@@ -19,6 +19,7 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { SOFT_HYPHEN, syllables } from "../../../packages/shell/src/ui/card/name.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
@@ -398,7 +399,48 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
  * The hand's slots for a hand of `n`, inside the layout's `hand` (at least SLOTS, so the hand stands the same each turn):
  * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
  */
-export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => handRow(n, l.hand.w, SLOT, SLOT.gap, SLOTS);
+export const slotsOf = (l: FightLayout, n: number): readonly HandSlot[] => handRow(n, l.hand.w, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_W_LEAST });
+
+/**
+ * A hand card's least width side by side: the widest word of a card's name in the pool ("Boardslide", 61.4 px at the
+ * 11 px title floor) beside the spine's cost and glyph down its left edge (41 px of a 72 px card). Narrower, the row fans.
+ * Regressions: T7 r5 (the verifier's finding 1) on a phone; T7 r5 p1 (looker-screen 3) on the desk, where a nine-card
+ * hand at 1024 by 768 stood side by side at the shell's 80 px least and "Handplant" read "HANDPLAI", 9 to 16 px cut.
+ */
+export const CARD_W_LEAST = 106;
+
+/**
+ * How much of a hand card's spine the shell may keep its name across (the shell's Card `inSight`): its whole width in sight
+ * where it is a card's least width, or where its name fits what is in sight; else none, so a fanned spine shows its cost
+ * and glyph and a press or the pointer shows its face. A spine narrower than its name cut it: on a phone (T7 r5, the
+ * verifier's finding 1), and on the desk once a nine-card hand fanned ("Handplant" in a 74 px spine at 1024 by 768, T7 r5
+ * p1). A short name keeps a narrow spine ("540", "360", "900" were bare spin glyphs at 750 by 340; looker-screen 12).
+ */
+export function nameInSight(slot: { readonly spine: boolean; readonly inSight: number }, name = "", form: NameForm = "phone"): number {
+  if (!slot.spine || slot.inSight >= CARD_W_LEAST) return slot.inSight;
+  return nameNeeds(name, form) <= slot.inSight + NAME_SLACK ? slot.inSight : 0;
+}
+
+/** Where a hand card's name is fitted: the phone's title floor is 11 px, words whole; the desk's goes to 9 px, a long word broken at a syllable. */
+export type NameForm = "desk" | "phone";
+
+/**
+ * The width a card's name needs across its spine: the spine's cost and glyph down its left edge, and the name's longest
+ * piece that cannot break at its smallest step (a name breaks between its words and at a hyphen; on the desk a word of
+ * seven letters or more also at a syllable, the shell's name.ts `syllables`). `CARD_W_LEAST` is the phone's for the
+ * pool's widest, "Boardslide". The desk's figures are read off the fanned nine-card hand at 1024 by 768: "Kickflip" kept
+ * its 74 px spine whole and "Handplant" was cut.
+ */
+export function nameNeeds(name: string, form: NameForm = "phone"): number {
+  if (name === "") return Number.POSITIVE_INFINITY;
+  const f = NAME_FIT[form];
+  const pieces = name.split(/[\s-]+/).flatMap((w) => (form === "desk" ? syllables(w).split(SOFT_HYPHEN).map((p, i, all) => p + (i < all.length - 1 ? "-" : "")) : [w]));
+  return f.marks + Math.max(...pieces.map((p) => p.length)) * f.char;
+}
+/** The spine's cost and glyph, and a letter of a name at the smallest step (the phone's 11 px: 61.4 px for "Boardslide"'s ten). */
+const NAME_FIT: Readonly<Record<NameForm, { readonly marks: number; readonly char: number }>> = { phone: { marks: 44, char: 6.15 }, desk: { marks: 31, char: 5.02 } };
+/** A pixel's slack each side. */
+const NAME_SLACK = 2;
 
 // ---- what the fight shows now -------------------------------------------------------------------------------------------
 
@@ -640,6 +682,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: View | null, me
     statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(debt === null ? [] : [debt])],
     intent: null,
     tip: `Health ${v?.hp ?? o.run.hp} of ${o.run.maxHp}. At 0 the run is over.`,
+    page: HERO_PAGE,
   };
 }
 
@@ -649,13 +692,25 @@ export function bailiffGod(enemy: string): Kind | null {
   return def?.mech?.debt?.god ?? null;
 }
 
-/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, and a Bailiff's god's mark. */
-function holdsChips(e: EnemyView, seized: readonly Seized[]): StatusChip[] {
+/** A Bailiff's Dues chip on a phone, its god said in its words (`foePlate`'s `phone`). */
+function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
+  if (god === null) return chips;
+  return chips.map((c) => (c.glyph === "dues" ? { ...c, tip: `${c.tip} ${collectsFor(god)}` } : c));
+}
+
+/**
+ * Whose debt a Bailiff collects, said under his god's mark: "The Carver. He collects for the Carver." said nothing
+ * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
+ */
+export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
+
+/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, and a Bailiff's god's mark (not on a phone: `foePlate`). */
+function holdsChips(e: EnemyView, seized: readonly Seized[], phone = false): StatusChip[] {
   const held = seized.filter((x) => x.by === (e.uid as number));
-  const god = bailiffGod(e.enemy as string);
+  const god = phone ? null : bailiffGod(e.enemy as string);
   return [
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
-    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: `He collects for ${godName(god)}.` }]),
+    ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
   ];
 }
 
@@ -669,14 +724,20 @@ function holdsChips(e: EnemyView, seized: readonly Seized[]): StatusChip[] {
  */
 const WANT: Readonly<Partial<Record<PartyId, GlyphName>>> = { conscripts: "sack_hit", brutes: "jaw", keepers: "broom_hit", nuns: "bell_hit", knights: "hammer" };
 
-/** A foe's word to the line or the debt (an intent's `mech` part) as its glyph. */
-const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
+/**
+ * A foe's word to the line or the debt (an intent's `mech` part) as its glyph: every word the modules let a foe say
+ * (types.ts `LINE_FOE_EVS`, `DEBT_FOE_EVS`) has one. T7 r5 p1 (looker-rules 2): the Huntsman's Cast the Net, the pack's
+ * `net`, drew the unknown glyph with no number, since `net` was keyed `mark`; the Bought's `mark` is the mark on her next
+ * landing, the glyph her own chip wears.
+ */
+export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   polish: "broom",
   heave: "heave",
   rope: "roped",
   grab: "grabbed",
   whistle: "whistle",
-  mark: "net",
+  net: "net",
+  mark: "marked",
   fee: "fee",
   sand: "sand",
   eat: "floor",
@@ -689,8 +750,8 @@ const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   // T7 r2 (looker-rules 3): the Pay Wagon's call, new at T5 r4, drew the unknown glyph between the arrival and the hit.
   wages: "wages",
 };
-/** The words whose number a player reads on the chip: how much, how many tricks, the net's mark. The rest are a glyph alone. */
-const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "mark", "fee", "sand", "penance", "load", "squeeze", "wages"]);
+/** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
+export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages"]);
 
 /**
  * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
@@ -795,7 +856,12 @@ export const JUST_IN = "Just in: it waits out their next turn. Then:";
 export const WAITS_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
-export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = []): PlateModel {
+/**
+ * A foe's plate. `phone`: a Bailiff's god is said in his Dues chip's words, not as a chip of its own: on a phone each chip
+ * is a tap's press area, and a narrow plate of the Last Park's crowd wrapped to three rows, its god's mark nested over its
+ * Dues (T7 r5, the verifier's finding 1: Dues gave a finger 26.5 by 4) and its landing's ring standing over its intent.
+ */
+export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, seized: readonly Seized[] = [], phone = false): PlateModel {
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc);
@@ -808,9 +874,20 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: [...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized)],
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, phone)], phone ? bailiffGod(e.enemy as string) : null),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${next}${traits === "" ? "" : ` ${traits}`}`,
+    page: foePage(e.enemy as string),
   };
 }
+
+/**
+ * A foe's wiki page (the wiki's `e:<foe id>`): a click on its plate or its figure opens it (LN496; T7 r5 p1, looker-rules
+ * 1: every foe's plate and figure opened nothing, though the wiki holds a page for each). The shell shows no way to a
+ * page the build's wiki lacks.
+ */
+export const foePage = (enemy: string): string => `e:${enemy}`;
+
+/** Her own page: her health, what it is and how the run ends at 0 (the game's `health` term; LN496). */
+export const HERO_PAGE = "t:health";
 

@@ -13,6 +13,8 @@ import { stage, expose, portrait, portraitWindow } from '../stage.ts';
 import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
+import { runScenes } from '../scenes.ts';
+import { shop, mapSpread } from '../workshop.ts';
 type Kind = 'figure' | 'place' | 'card' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
@@ -31,6 +33,10 @@ for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','
   'attendant','crater_attendant','deep_attendant','lord','brute','cook','bailiff','pay_wagon','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
+// T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.
+for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','seer']) {
+  if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
+}
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.
 for(const id of ['city.stair','front.trench','dome.pool','city.rail','park.last','park.pump']) add('bg.'+id,'place');
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
@@ -40,6 +46,9 @@ add('relic.gift', 'relic', 1024, 1024);
 for(const id of ['intro_city','wagon_gate','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
+for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
+add('panel.intro_zine','panel',1600,900);
+add('panel.intro_road','panel',1600,900);
 // The act a composed fight is of, by its screen's number (4, 5 and 10 are no fight).
 const ACT: Record<string, number> = { '1':1, '2':2, '3':3, '6':1, '7':2, '8':3, '9':4, '11':4 };
 for(const [w,h] of SCREEN_SIZES) {
@@ -91,6 +100,9 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   else if (id === 'panel.gods') proofGods(s);
   else if (id === CHANGES_AT_FIGHT.id) changesAtFightSize(s);
   else if (id === 'panel.no_pass') fight(s,1,false,pics,true);
+  else if (id.startsWith('scene.')) runScenes[id.slice(6)]!(s);
+  else if (id === 'panel.intro_zine') shop(s);
+  else if (id === 'panel.intro_road') mapSpread(s);
   else if (shot.kind === 'panel') panel(s, id.includes('intro_city'));
   let overlay = '';
   if (id.startsWith('4-')) overlay = mapPage(s, mask);

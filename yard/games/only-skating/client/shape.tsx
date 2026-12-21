@@ -30,6 +30,7 @@
 // are composed screens (`COMPOSED`).
 
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
@@ -168,10 +169,18 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step. `seam`:
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
- * reward until the next step.
+ * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
+ * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly ending?: EndingKey | null };
+
+/**
+ * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
+ * her; else `a4-down`): core deals no fourth act (ask T2-fourth-act), so its over view carries none of them, and the
+ * client plays the one the last step chose over the ending page (views.tsx `overPictures`).
+ */
+export type EndingKey = "a4-free" | "a4-down";
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
 
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
@@ -187,6 +196,8 @@ export type Model = {
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
+  readonly cut?: number | null;
+  readonly ending?: EndingKey | null;
   readonly shell: ShellState;
 };
 
@@ -529,7 +540,23 @@ export const TERM = {
   blessing: "blessing",
   bailiff: "bailiff",
   skate: "skate-with-her",
+  spot: "spot",
+  // Things on the page with a meaning and no rule word (LN496; T7 r5 p1, looker-rules 1 and 9).
+  health: "health",
+  mostHealth: "most-health",
+  coin: "coin",
+  act: "act",
+  drawPile: "draw-pile",
+  discardPile: "discard-pile",
+  dues: "dues",
+  stop: { fight: "fight", hard: "hard-fight", stash: "stash", rest: "rest", shop: "shop", boss: "boss" },
 } as const;
+
+/**
+ * A map stop's kind as its term (`TERM.stop`): the act's first fight and a follow-up are fights, core's last stop the
+ * boss; a kind with no term, null.
+ */
+export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" ? TERM.stop.fight : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
 
 /**
  * What a card becomes at each upgrade a run can give it, as the faces it becomes, read from the pack's tiers (turn.tsx

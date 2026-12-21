@@ -13,6 +13,7 @@
 // `PhonePages`; LN4011 to LN4014).
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Route, View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -25,6 +26,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -38,10 +40,10 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, stopsOpen } from "./grid.tsx";
-import { GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
-import type { Answer, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
+import { CUT_WORDS, GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
+import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
-import { pictureOf } from "./slice.tsx";
+import { bibleScene, pictureOf } from "./slice.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -116,13 +118,32 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
       {props.legal
         .filter((l) => !isOffer(l) && props.except?.(l) !== true)
         .map((l) => (
-          <ActionButton key={l.key} actionKey={l.key} moveOn={props.moveOn?.(l)} style={{ textTransform: "none" }}>
-            <ActionName k={l.key} t={l.action.t} />
-          </ActionButton>
+          <ActionWay key={l.key} l={l} moveOn={props.moveOn?.(l)} offerOpen={props.legal.some(isOffer)} />
         ))}
     </div>
   );
 }
+
+/**
+ * A way on, with what it does and what it leaves open (T7 r5 p1, first-timer 9: Leave, tipped "LEAVE THEM", and Walk on
+ * stood on the stash's first page, and neither said whether the other choice stayed).
+ */
+function ActionWay(props: { readonly l: Legal<Shape>; readonly moveOn: string | undefined; readonly offerOpen: boolean }) {
+  const name = useStore().nameOf(props.l.key);
+  const said = WAY_LINE[props.l.action.t];
+  const word = WORD[props.l.action.t] ?? name.charAt(0).toUpperCase() + name.slice(1);
+  const tip = useTip({ title: word, line: said === undefined ? `${name.charAt(0).toUpperCase()}${name.slice(1)}.` : `${said}${props.offerOpen ? ` ${OFFER_STAYS}` : ""}` });
+  return (
+    <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip} style={{ textTransform: "none" }}>
+      <ActionName k={props.l.key} t={props.l.action.t} />
+    </ActionButton>
+  );
+}
+
+/** What each way on does, said on its tooltip. */
+const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of these parts.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
+/** Said on a way on beside the gods' offer: it stays open (core: moving on turns it down). */
+export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 
 /** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it. */
 function ActionName(props: { readonly k: ActionKey; readonly t: string }) {
@@ -148,18 +169,42 @@ function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone:
   );
 }
 
-type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number };
+type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string } };
 
 /** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
 function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number } }) {
   const c = props.card;
+  // A card bought is gone from the shelf, its place kept empty so the row does not move (T7 r5 p1, first-timer 5: it
+  // stood in the row with its price greyed and an empty tooltip, and read as still for sale).
+  if (c.sold === true) return <SoldPlace size={props.size} />;
+  return c.tip === undefined ? <OfferedFace card={c} zone={props.zone} size={props.size} tip={null} /> : <TippedFace card={c} zone={props.zone} size={props.size} words={c.tip} />;
+}
+
+/** An offered card whose control says its own words (a fix: what the upgrade changes). */
+function TippedFace(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly words: { readonly title: string; readonly line: string } }) {
+  const tip = useTip(props.words);
+  return <OfferedFace card={props.card} zone={props.zone} size={props.size} tip={tip} />;
+}
+
+function OfferedFace(props: { readonly card: OfferedCard; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly tip: ReturnType<typeof useTip> | null }) {
+  const c = props.card;
   return (
     <span className="col" style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+      <ActionButton actionKey={c.key} {...(props.tip === null ? {} : { tip: props.tip })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
       </ActionButton>
       {c.price !== undefined && <Price n={c.price} on={c.key} />}
+    </span>
+  );
+}
+
+/** The empty place a card bought leaves on the shelf: a dashed outline the card's size, and its price's room under it. */
+function SoldPlace(props: { readonly size: { readonly w: number; readonly h: number } }) {
+  return (
+    <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 4 }}>
+      <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+      <span style={{ height: 22 }} />
     </span>
   );
 }
@@ -229,6 +274,7 @@ function RestStop(props: Props) {
   const names = game.words?.dayOffName;
   return (
     <>
+      <PlaceBehind act={o.run.act} w={props.box.size.w} h={props.box.size.h} region="rest" />
       <Bar {...props} />
       <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28 }}>
         {rest !== undefined && (
@@ -242,6 +288,22 @@ function RestStop(props: Props) {
     </>
   );
 }
+
+/**
+ * The act's own place behind a page between fights, darkened under its words as the ending's is: the Rest, a reward, the
+ * Shop and the fix stood as pale tiles on a bare page while the fights and scenes were the look's (T7 r5 p1,
+ * looker-screen 4, first-timer 11; LN518). A picture, never a control.
+ */
+export function PlaceBehind(props: { readonly act: number; readonly w: number; readonly h: number; readonly region: string }) {
+  return (
+    <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
+      <Art artKey={ART.plate(props.act)} w={props.w} h={props.h} fit="cover" />
+      <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: PLACE_DIM }} />
+    </div>
+  );
+}
+/** How much of the page's ground lies over the place behind it: the ending's. */
+const PLACE_DIM = 0.72;
 
 /** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it. */
 function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
@@ -351,20 +413,13 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   return (
     <>
-      {home && <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} />}
+      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind act={o?.run.act ?? 1} w={w} h={h} region="reward" />}
       <Bar {...props} />
       <Body region="reward" rect={body} {...(home ? { style: { justifyContent: "flex-end" } } : {})}>
-        {/* The fight just won, and the coin it paid (T7 r2, first-timer 12: the reward had no title, and the coin came with no word). */}
-        {choice?.choice === "card" && m.won !== undefined && m.won !== null && (
-          <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)" }}>
-            Fight won
-            {m.won > 0 && (
-              <span role="img" aria-label={`${m.won} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <Glyph name="gold" size={24} />+{m.won}
-              </span>
-            )}
-          </h2>
-        )}
+        {/* The fight just won, the coin it paid and the most health the gods took for a debt left unpaid, on each reward
+            page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 1 and 11, looker-screen 10: a hard fight's part page
+            had no heading, and the cut was said only to a screen reader). */}
+        {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "prizeRelic" && !home && (
@@ -386,6 +441,27 @@ function Reward(props: Props) {
       </Body>
       <BandOffer {...props} o={o} />
     </>
+  );
+}
+
+/** "Fight won", the coin it paid, and the most health the gods took for each debt it left unpaid, with what that is. */
+export function FightWon(props: { readonly coin: number; readonly cut: number | null; readonly phone?: boolean }) {
+  const cutTip = useTip({ title: `${props.cut ?? 0} most health`, line: `The gods took ${props.cut ?? 0} of your most health for the debt you left unpaid. ${CUT_WORDS}` }, { focusable: false, page: "t:most-health" });
+  const glyph = props.phone === true ? 20 : 24;
+  return (
+    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : "var(--fs-xl)", ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}) }}>
+      Fight won
+      {props.coin > 0 && (
+        <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Glyph name="gold" size={glyph} />+{props.coin}
+        </span>
+      )}
+      {props.cut !== null && props.cut > 0 && (
+        <span {...cutTip} data-won-cut={props.cut} role="img" aria-label={`${props.cut} most health lost`} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--game-uv, var(--hot))" }}>
+          <Glyph name="health" size={glyph} />-{props.cut}
+        </span>
+      )}
+    </h2>
   );
 }
 
@@ -429,13 +505,14 @@ function Shop(props: Props) {
   const deckH = Math.max(SMALL.h + 16, r.h - 12 - rows * (SHOP_CARD.h + 30) - (rows - 1) * 12 - GAP - parts - 30 - 6 - GAP - 48 - (ends ? ENDS_H : 0));
   return (
     <>
+      <PlaceBehind act={o?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="fence" />
       <Bar {...props} />
       <Body region="fence" rect={r} style={{ justifyContent: "flex-start", paddingTop: 12, gap: GAP }}>
-        {o !== null && f !== null && <Offered zone={ZONE.shop} size={SHOP_CARD} width={shopRow(r.w) * (SHOP_CARD.w + 12) - 12} cards={f.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price }))} />}
+        {o !== null && f !== null && <Offered zone={ZONE.shop} size={SHOP_CARD} width={shopRow(r.w) * (SHOP_CARD.w + 12) - 12} cards={f.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />}
         {o !== null && f !== null && f.relics.length > 0 && (
           <div data-region="parts-for-sale" className="row" style={{ gap: 10, alignItems: "stretch", justifyContent: "center", flexWrap: "wrap" }}>
             {f.relics.map((p) => (
-              <PartForSale key={p.relic} relic={p.relic} name={p.name} text={p.text} price={p.price} k={p.sold ? null : buyPart(p.relic)} />
+              <PartForSale key={p.relic} relic={p.relic} name={p.name} text={p.text} price={p.price} k={p.sold ? null : buyPart(p.relic)} sold={p.sold} />
             ))}
           </div>
         )}
@@ -443,13 +520,49 @@ function Shop(props: Props) {
         {o !== null && f !== null && !f.removalUsed && (
           <div className="col" style={{ alignItems: "center", gap: 6 }}>
             <RemovalPrice n={f.removalPrice} ends={ends} on={removes.map((l) => l.key)} />
-            <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+            <RemovalRow room={deckH} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
           </div>
         )}
         <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
       </Body>
     </>
   );
+}
+
+/**
+ * The deck a card is taken out of, in `room` px: whole rows of it, never a row cut mid-card, and where it holds more rows
+ * than show, the shell's strip under it says so and scrolls on (T7 r5 p1, looker-screen 1: at 1024 by 768 and 1280 by 720
+ * the second row was cut mid-card by the row's box, Brace, Boneless and the rest losing their words, and nothing said the
+ * row scrolls). The removal waits on ask T7-removal-back to show the deck only when it is asked for (LN539).
+ */
+function RemovalRow(props: { readonly room: number; readonly cards: readonly OfferedCard[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const h = removalRowH(props.room, props.cards.length, SMALL_ROW);
+  return (
+    <div className="col" style={{ alignItems: "center", gap: 0 }}>
+      <div ref={ref} data-region="remove-row" style={{ maxHeight: h, overflowY: "auto", overflowX: "hidden" }}>
+        <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} cards={props.cards} />
+      </div>
+      <ScrollMore list={ref} name="remove-row" />
+    </div>
+  );
+}
+
+/** A row of the removal's deck: a small card and the wrap's gap under it. */
+const REMOVE_STEP = SMALL.h + 12;
+/** The shell's scroll strip under a list that holds more (ScrollMore's STRIP). */
+const STRIP_H = 44;
+
+/**
+ * The removal row's height in `room`: as many whole rows of `n` cards (`width` px a row) as the room holds, less the
+ * scroll strip's room where the deck holds more rows than that.
+ */
+export function removalRowH(room: number, n: number, width: number): number {
+  const perRow = Math.max(1, Math.floor((width + 12) / (SMALL.w + 12)));
+  const rows = Math.max(1, Math.ceil(n / perRow));
+  const fit = (r: number) => Math.max(1, Math.floor((r + 12) / REMOVE_STEP));
+  const shown = fit(room) >= rows ? rows : fit(room - STRIP_H);
+  return shown * REMOVE_STEP - 12;
 }
 
 /** The room between the Shop's rows, and a row of parts for sale. */
@@ -479,8 +592,10 @@ export function partNamePx(name: string): number {
 }
 
 /** A part for sale: its picture, name and price, the button that buys it; what it does when pointed at. */
-function PartForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly k: ActionKey | null }) {
+function PartForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly k: ActionKey | null; readonly sold?: boolean }) {
   const tip = useTip({ title: `${props.name}: ${props.price} coin`, line: props.text });
+  // A part bought is gone from the cart, its place kept (T7 r5 p1, first-timer 5).
+  if (props.sold === true) return <span data-sold="" aria-hidden="true" style={{ width: PART_TILE.w, minHeight: 60, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
   return (
     <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-part": props.relic }} style={{ width: PART_TILE.w, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span aria-hidden="true" style={{ width: 48, height: 48, flex: "none" }}>
@@ -524,9 +639,10 @@ function Fix(props: Props) {
   const finish = legal.find((l) => l.action.t === "finishStudy");
   return (
     <>
+      <PlaceBehind act={o?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="study" />
       <Bar {...props} />
       <Body region="study" rect={under(props)}>
-        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid, tip: fixWords(o.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
         {back && finish !== undefined && (
@@ -537,6 +653,19 @@ function Fix(props: Props) {
       </Body>
     </>
   );
+}
+
+/**
+ * A fix's words: what the upgrade changes, its cost and its words as they are now and as they become. T7 r5 p1
+ * (first-timer 12): the Fix page drew the upgraded faces alone, and its tip said only "UPGRADE KICK TURN", so Long Rail+
+ * read as Long Rail but for its cost, with nothing to say what changed.
+ */
+export function fixWords(was: Pick<CardFaceView, "name" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "cost" | "text">): { readonly title: string; readonly line: string } {
+  const title = `Fix ${was?.name ?? now.name}`;
+  if (was === null) return { title, line: `It becomes ${now.name}: ${now.text}` };
+  const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
+  const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${now.name}.` };
 }
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------
@@ -570,7 +699,14 @@ function Ending(props: Props) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const act = o?.run.act ?? 1;
   const said = won ? null : lossLine(act);
+  // A Last Park win names the ending it played (the bible's title: "Free and Clear", "Down at Last").
+  const ending = won ? (props.model.ending ?? null) : null;
+  const named = ending === null ? null : (story.scenes.find((x) => x.key === ending)?.title ?? null);
   const { w, h } = props.box.size;
+  // While the ending's pictures play over it, the page under the panel draws its place alone: its words are said once
+  // the last picture is gone on from (T7 r5 p1: the secret ending's first picture counted "You won Free and Clear TITLE"
+  // under the panel, 21 words over the ending's 20).
+  const playing = props.model.scene < overPictures(props.model).length;
   return (
     <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
       <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
@@ -578,7 +714,22 @@ function Ending(props: Props) {
         {/* The page's own ground laid over it, so its words read as they did on the bare page. */}
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
+      {!playing && <EndingWords {...props} won={won} named={named} ending={ending} said={said} act={act} />}
+    </Body>
+  );
+}
+
+/** The ending page's own words: won or lost, the ending's name, the act's loss line, and the way to the title. */
+function EndingWords(props: Props & { readonly won: boolean; readonly named: string | null; readonly ending: EndingKey | null; readonly said: { readonly by: string; readonly text: string } | null; readonly act: number }) {
+  const { won, named, ending, said, act } = props;
+  return (
+    <>
       <h1 style={{ position: "relative", fontSize: "var(--fs-title)" }}>{won ? "You won" : "You lost"}</h1>
+      {named !== null && (
+        <p data-ending={ending} className="display" style={{ position: "relative", margin: 0, fontSize: "var(--fs-xl)", color: "var(--game-brass, var(--hot))" }}>
+          {named}
+        </p>
+      )}
       {said !== null && (
         <div data-loss-act={act} style={{ position: "relative" }}>
           <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
@@ -587,7 +738,7 @@ function Ending(props: Props) {
       <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative" }}>
         TITLE
       </TipButton>
-    </Body>
+    </>
   );
 }
 
@@ -630,9 +781,21 @@ export function endingPictures(o: Observation | null): readonly ScenePicture[] {
  * scenes the map plays, and a won run's ending (T7 r2, looker-rules 1 and 12: the seams and the ending were placed or
  * placeable and none was drawn).
  */
-export function overPictures(m: Pick<Model, "obs" | "shown" | "seam">): readonly ScenePicture[] {
+export function overPictures(m: Pick<Model, "obs" | "shown" | "seam" | "ending">): readonly ScenePicture[] {
   const o = pageObs(m);
-  return [...(m.seam ?? []), ...scenePictures(o), ...endingPictures(o)];
+  // A Last Park win plays its own ending in place of the act's (the park is Act 4's, dealt on Act 3's map).
+  const told = storyEnding(o, m.ending ?? null);
+  return [...(m.seam ?? []), ...scenePictures(o), ...(told.length > 0 ? told : endingPictures(o))];
+}
+
+/**
+ * A run won in the Last Park: the story's ending its last step chose (slice.tsx `endingOf`: the secret one for Skate with
+ * her, LN622; else Down at Last), then the zine's last page, over the ending page. Core deals no fourth act (ask
+ * T2-fourth-act), so its over view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
+ */
+export function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
+  if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
+  return [...bibleScene(ending), ...bibleScene("a4-page")];
 }
 
 /** The room under the bar a panel over the page stands in. */
