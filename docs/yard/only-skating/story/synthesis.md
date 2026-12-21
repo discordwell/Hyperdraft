@@ -2,7 +2,9 @@
 
 Story, cast and world for the sixth YARD game (id `only-skating`). Stage T2, round 4 (sent back), the synthesis,
 decided on 2026-12-19 from five drafts and three judges. Round 5 (2026-12-20) changed one thing: the pack now opens
-Acts 2 and 3 on their page, as 6.3 and 8.2 write it. Paths are from the lane's root or the run folder. The story
+Acts 2 and 3 on their page, as 6.3 and 8.2 write it. The slice (T7 round 5, 2026-12-20) read every line it shows
+aloud and mended five lines and notes for the cold read (LN631) and one picture that did not follow from the scene
+before (LN578); section 1 lists them as rows 12 to 16. Paths are from the lane's root or the run folder. The story
 as data is `yard/games/only-skating/bible/story.ts`; the voice page is `docs/yard/only-skating/words/VOICE.md`; the
 screen marks are `yard/games/only-skating/bible/screens.json`. Sections 13 and 14 say what was taken from each draft
 and how the judges' disagreements were settled.
@@ -78,6 +80,11 @@ Read as a player meets it, the story of 2026-12-19 broke in these places. Each m
 | 9 | **Who sells, and who offers, was muddled.** Velvet "sells for the dark gods", yet the offers came out of the dark | Both, and the story says which is which: the gods talk to skaters themselves, at the stash and at every Rest; Velvet sells to everyone else, and to Scuff in person, in Act 2 and at the pool |
 | 10 | **A blessing did nothing a player could see** but crack her board, so the bargain read as a shop | A blessing changes her body, one change a god, and the Bought wear the same changes in Act 2 before she does (LN577) |
 | 11 | **The pump room and the park.** A park hidden from everyone cannot hold a bed Velvet has slept beside | The bed is in the Deep End's old pump room, the last squat before the pool, where Velvet has lived since she fell. The road to the sheet runs past it |
+| 12 | **Wheels covered for Velvet** (T7 r5; LN631). At the bunker she said Velvet "keeps to the duckboards", and at the pool she says Velvet has not touched the ground since she asked. Read cold, the first line is a slip or a lie | Scuff gives the plain reading, since she does not know yet: "That'll be Velvet. She must have kept to the duckboards." Wheels says nothing to it, which is her fear |
+| 13 | **Velvet's board across her knees** (T7 r5; LN631), in the first home's first picture, two lines before her wheels are a finger's width above the iron | She sits on her board on the rail |
+| 14 | **Act 4 opened on "it" and "they"** (T7 r5; LN631): "He bought from me. They've come for it.", before anything under the sheet or anyone taking it was named | Scuff asks "What's under there?", and Velvet answers: "The one park he never showed anybody. He bought from me, so the dark gods are taking it." |
+| 15 | **"Look what eight of them did to me."** (T7 r5; LN631) read as eight gods, and there are four | "Look what eight blessings did to me." Blessing is the screen's word |
+| 16 | **Nibs left the bunker with her and stood at the Cook's side on the old road** (T7 r5; LN578), with nothing to say how | The picture shows two brutes bringing him in by the arms |
 
 What stays, because the owner liked it: the intro and its three pictures, the call, Wheels, Nibs, Tolley and the
 booty, the lord's lifts, the Pay Wagon, the Cook's pot, the dome, the drop into the Deep End, and the skater cursed
@@ -340,7 +347,7 @@ Bailiffs their gods' signs. The table is `parties` in the bible.
 | **The Mummers** | the clown troupe | 3 | her as the Fool in their play, the one who falls | ragged painted masks, a cart stage, bells, and thin blades they dance with | 2 |
 | **The Oathless** | the traitor knights | 3 | her signed up to the gods, as they are | knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign | 1 |
 | **The Forewarned** | the space elves | 3 | her turned back, from an end they have already seen | tall and thin, in long masks with the eyeholes too high, with long thin glaives | 1 |
-| **The Bailiffs** | the daemons: the dark gods' collectors | 1, 2, 3, 4 | what she owes | horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for | 1, and wherever a debt comes due; in the Last Park on every run |
+| **The Bailiffs** | the daemons: the dark gods' collectors | 1, 2, 3, 4 | what she owes | horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for | 1, and wherever a debt comes due; on the Last Park's rails (7.4) |
 
 - **Three glances move** (LN553): the knights are broad, not narrow (LN519's weight); the Wrights' robes are soot grey
   and they have no jointed arms, away from what research row grimdark-18 bars; the Huntsman has no mask, net or belt
@@ -353,7 +360,9 @@ Bailiffs their gods' signs. The table is `parties` in the bible.
   Huntsman or the Oathless while each holds a hard fight.
 - **Offered, not built:** a sixteenth party, the Lantern Men, and two hard fights (12, to T3; LN552), for LN273's "as
   many as possible" and L23. The pack makes a fight of every line of the bible's `page`, so each comes in with its room
-  and its foe in one change, which is T3's and T4's.
+  and its foe in one change, which is T3's and T4's. T3 took them (ask `T3-page-adds`). The slice could not add them
+  alone: a page line with no room stops the pack loading, and a sixteenth party fails the pack's own count. Their exact
+  lines are in ask `T7-page-adds`, to come in with their rooms at T4 (section 12).
 - **Held back, as the research asks:** the skull-servants, the auxiliaries, the god who eats stars, the bird-headed
   hirelings, the minor aliens; by choice, the police who sentence on the spot, the ruler on the throne, any crowd.
 
@@ -568,7 +577,7 @@ brackets say what the picture shows as the line is said. Lines changed from roun
 |---|---|---|---|---|
 | intro | 0 | `a1-intro` | *The Zine* | Narration (the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail): "Everybody in this city is at war. Scuff would rather be skating." Wheels (the second picture: her shop, boards on every wall, the zine held open on a hand-drawn pool with 720 painted up its far wall): "That's the Deep End, the oldest pool there is. It's on the far side of the war." Scuff: "I'm going to skate it." Wheels (the third picture: the whole road as a page of the zine, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'): "If something in the dark offers to help you, say no. It never ends well." |
 | call | 0.5 | `a1-call` | *Back Pay* | Sergeant Tolley (at the shop door, reading from a paper, the Levy behind him holding empty sacks): "By order of Colonel Grimshaw, everything in this shop is the regiment's back pay." Sergeant Tolley: "And I have an order for your booty, miss." Scuff: "My what?" Wheels: "He means your bag. Go out the back. I'll find you." |
-| home | 1.5 | `a1-home` | *The Stash* | Velvet (a tall woman in a long black velvet coat, sitting on the oldest rail in the city with her board across her knees; her shadow on the wall behind her is bigger than she is): "Nice line down the steps." † Wheels: "That's Velvet. She sells for the dark gods. Don't buy anything off her." † Velvet: "They always collect. They only let you off if you show them something good, like a seven-twenty." † Scuff (Velvet's wheels are a finger's width above the iron, and nothing holds them up): "How are you doing that?" Velvet: "Practice." |
+| home | 1.5 | `a1-home` | *The Stash* | Velvet (a tall woman in a long black velvet coat, sitting on her board on the oldest rail in the city; her shadow on the wall behind her is bigger than she is): "Nice line down the steps." † Wheels: "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for." † Velvet: "They always collect. They only let you off if you show them something good, like a seven-twenty." † Scuff (Velvet's wheels are a finger's width above the iron, and nothing holds them up): "How are you doing that?" Velvet: "Practice." |
 | midpoint | 6 | `a1-mid` | *The Lift* | An Attendant (hanging a velvet rope round the best ledges in the city, as chains come down out of the smoke; a squad of the Unbending stands at the far side of the square): "This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment?" Lord Alabaster (from a gallery in the smoke above, as the whole square lifts out of the street with her on it): "Please get off. You're standing on my collection." Scuff: "I'm not taking anything. I'm only skating it." Lord Alabaster: "Your wheels are wearing it away." Picture: She rides off the rising edge onto the roofs. The square goes up into the smoke with the knights still standing on it, and where it stood there is a square hole. |
 | late | 10 | `a1-late` | *The Gate* | Colonel Grimshaw (on top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate): "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!" A trooper: "He said that last year." Scuff (a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and a woman in a velvet coat is skating away from it without a sound): "Why is his wagon glowing?" † Wheels: "Velvet's sold him something." Picture: The Colonel climbs down into the hatch, and the cannon swings round to face the street. |
 | boss | 12 | `a1-boss` | *The Pay Wagon* | Colonel Grimshaw (from the hatch): "My men haven't been paid since they were drafted. You're their wages." Scuff: "I've got a board and a zine." Colonel Grimshaw: "Then they'll have the board." A trooper (as it closes, looking into the strongbox of the wagon on its side): "There's nothing in it, sir." Colonel Grimshaw: "Shut it before the men see." |
@@ -613,9 +622,9 @@ still reach it; where she cannot, the tip pays a little coin (LN549; `tips` in t
 | Slot | Row | Key | Title | What it shows and says |
 |---|---|---|---|---|
 | cutscene | 0 | `a2-open` | *The Dinner Pot* | Nibs (a young brute, twice her size, climbing out of a trench; far off a pot as big as a house is being banged like a gong, a whole crater hangs in the sky on chains, and drop ships go over in the flare light): "I'm Nibs. I'm not going to eat you. Can I have a go on your board?" Scuff: "Who's banging that pot?" Nibs: "That's Suet the Cook. He's told the whole camp you're dinner." |
-| home | 1.5 | `a2-home` | *The Bunker* | Wheels (a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand): "I'll make you one out of a door." Nibs: "What happened to your legs?" Wheels: "I asked the dark gods to make me fast. They took my legs for it." Nibs: "A woman in a long coat went past last night. She didn't leave any tracks in the mud." † Wheels: "That'll be Velvet. She keeps to the duckboards." † |
+| home | 1.5 | `a2-home` | *The Bunker* | Wheels (a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand): "He's eating my spare board. I'll make another one out of a door." Nibs: "What happened to your legs?" Wheels: "I asked the dark gods to make me fast. They took my legs for it." Nibs: "A woman in a long coat went past last night. She didn't leave any tracks in the mud." † Scuff (Wheels says nothing, and looks at the mud): "That'll be Velvet. She must have kept to the duckboards." † |
 | midpoint | 6 | `a2-mid` | *The Cook's Fire* | Picture: From the lip of a trench she watches Velvet hand the Cook a cleaver that glows with dark light; in the firelight Velvet's shadow on the trench wall has horns. Velvet sees her, waves, and drifts up beside her. Scuff: "You sold him that." Velvet (nobody has told her Scuff's name): "I sell to everybody in your way, Scuff. You'll come round." † Scuff: "Do you ever actually skate?" Velvet: "I've done plenty of skating. I can make it so you never fall again, if you want." Picture: She drifts off along the trench without a sound, and leaves no tracks in the mud. |
-| late | 10 | `a2-late` | *The Old Road* | Suet the Cook (on the old highway in front of his camp, which sits across the only road to the dome, with Nibs beside him): "Nibs! Bring her here and you can eat first." Nibs: "No." Suet the Cook (picking him up by his bib): "Then you'll do for a starter." Scuff: "Put him down. I'm right here." Picture: The Cook carries Nibs off to the camp by his bib, and the brutes lay a long table across the road with a napkin at the head. |
+| late | 10 | `a2-late` | *The Old Road* | Suet the Cook (on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in by the arms and stand him beside the Cook): "Nibs! Bring her here and you can eat first." Nibs: "No." Suet the Cook (picking him up by his bib): "Then you'll do for a starter." Scuff: "Put him down. I'm right here." Picture: The Cook carries Nibs off to the camp by his bib, and the brutes lay a long table across the road with a napkin at the head. |
 | boss | 12 | `a2-boss` | *Suet the Cook* | Suet the Cook (testing the glowing cleaver on his thumb, with Nibs hung over the pot by his bib): "Pot's boiling. In you get." Suet the Cook (sitting in the mud by the pot on its side, the cleaver's glow gone out, as Nibs climbs down): "I'm starving." |
 | cutscene | 13 | `a2-close` | *The Dome* | Nibs (holding a door on four wheels, as the camp wanders off across the craters behind the Cook): "Can I come?" Scuff: "Bring your board." Wheels (at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains): "That's Lord Alabaster's dome. The Deep End's in there, with everything else he's taken." |
 
@@ -682,7 +691,7 @@ at the end of Act 3 on every run that gets there.
 | `a3-ditch` | *The Ditch* | 3 | Fight, the Attendants, ramp | An Attendant (beside a long concrete ditch of a lost age on its plinth, roped off on brass posts): "This ditch is very old, miss. Please don't ride it." † | Picture: An Attendant is already polishing her marks off the ditch. | Ride it to the end: a little healing |
 | `a3-seen` | *More Attendants* | 4, follows *The Plaza* | Fight, the Attendants, rail | An Attendant: "You were seen on the plaza, miss. The exhibits are not for riding." | Picture: The Attendants hang the ropes back up behind her. |  |
 | `a3-oath` | *The Oathless* | 4 | Hard fight, the Oathless, bowl | An Oathless knight (his armour split with dark light, holding out a paper and a pen): "They made us strong. They'll do the same for you." | Picture: The knight's cracks glow brighter, and he goes down on his knees. |  |
-| `a3-early` | *The Bailiffs* | 5 | Fight, the Bailiffs, floor | A Bailiff (in a long coat, with a long hooked blade for taking things): "We're here about what you owe." Scuff: "I don't owe you anything." A Bailiff: "Then we're early." | Picture: The hooked blade is left behind on the floor. |  |
+| `a3-early` | *The Bailiffs* | 5 | Fight, the Bailiffs, floor | A Bailiff (in a long coat, with a long hooked blade for taking things): "We're here about what you owe. Or what you will." Scuff: "I don't owe you anything." A Bailiff: "Then we're early." | Picture: The hooked blade is left behind on the floor. |  |
 | `a3-rewrite` | *The Play, Again* | 7, follows *The Play* | Fight, the Mummers, ramp | A Mummer: "We've changed the ending. You still fall off." | Scuff: "Change it again." |  |
 | `a3-lost` | *A Long Way for a Bag* | 7 | Fight, the Levy, gap | Sergeant Tolley (his section among the plinths, a long way from home): "We've come a long way for that bag, miss." Scuff: "You could just go home." | Sergeant Tolley: "I'm not going home empty-handed again." |  |
 | `a3-famous` | *The Stairs of Old* | 8 | Fight, the Attendants, stairs | An Attendant (at the top of the most famous stairs of a lost age, where there were always guards): "Do you have an appointment, miss?" | Picture: An Attendant stands at the top, as the guards did. | Go down them in one: a card |
@@ -695,7 +704,7 @@ No pool and no page: the owner's act is one Rest and one park. The spine is the 
 
 | Slot | Row | Key | Title | What it shows and says |
 |---|---|---|---|---|
-| cutscene | 0 | `a4-open` | *Not That One* | Lord Alabaster (standing up from the coping, very quietly; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it): "No. Not that one." Velvet (drifting down beside Scuff, a finger's width above the tiles): "He bought from me. They've come for it." Scuff: "What is it?" Velvet: "The one park he never showed anybody. Come and skate it with me." |
+| cutscene | 0 | `a4-open` | *Not That One* | Lord Alabaster (standing up from the coping, very quietly; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it): "No. Not that one." Scuff: "What's under there?" Velvet (drifting down beside Scuff, a finger's width above the tiles): "The one park he never showed anybody. He bought from me, so the dark gods are taking it." Velvet: "Come and skate it with me." |
 | home and Rest | 1 | `a4-rest` | *The Pump Room* | Nibs (the Deep End's old pump room, on the way to the sheet, where skaters who got this far have slept: pipes and valves, a fire in an iron stove, a sleeping bag on a hook that has never been unrolled, an old board on the wall with its tail worn through, and above the stove a blot of ink in the shape of Hands' sign, with the Catch written beside it and DON'T over it): "Whose bed is that?" Wheels: "Velvet's. She sleeps standing up." Wheels: "Whatever they offer you down here, say no." Then the Rest: rest, or fix the board, and the gods' last offer, two blessings (LN614): "everybody who got this far said yes." |
 | boss | 2 | `a4-boss` | *The Last Park* | Velvet (the Last Park in the dark: a stair set, rails, a bowl and a ramp in white concrete nobody has touched, the dust sheet in folds round it, one god's sign burning in dark light in each of its four corners, and Bailiffs sitting along its rails; she waits in the middle, a finger's width above the floor): "They said they'd let me come down if I brought them you. I'm sorry, love." **Beaten once** (LN614, LN620; she falls in a turn): Velvet (hanging in the air with her head down, at 1 health, and nothing holds her up): "I can't fall. I asked them." **Hit again:** Picture: Velvet's shadow stands up off the floor of the park, horned, in a long coat, with a hooked blade in one hand, and lifts her by the collar with the other. The Receiver: "she's done selling. we'll take her back now." Scuff: "Put her down. It's me you want." **The Receiver beaten:** Picture: The Receiver comes apart into the dark. |
 | ending | 3 | `a4-down` | *Down at Last* | Section 8.5. Every winning run that did not choose *Skate with her* |
@@ -710,9 +719,12 @@ story asks for these:
 - **She stands at 1 health** (LN620), because she cannot fall: it is the bargain from Act 3's late scene, working.
   Nothing of the hit that took her down carries through her, and she stays at 1 until she is hit again or skated
   with.
-- **The Bailiffs sit along the rails on every run,** on Velvet's account, whatever Scuff owes, and those for Scuff's
-  own debts come in with them. They are weak and grow fast (LN621). So a landing always has a foe that is not Velvet,
-  and a line can be built and landed while she hangs there.
+- **Bailiffs sit along the rails.** Whom they collect for is the rules' (LN633; mechanic synthesis 2.10, the fork
+  `DEBT_TUNING.park.bailiffs`), so no line or picture note says it. As T3 decided, two sit there on every run on
+  Velvet's account, beside any that come for Scuff's own debts, so a landing always has a foe that is not Velvet and a
+  line can be built and landed while she hangs there. Under the other arm only hers come, and a run that owes nothing
+  finds Velvet alone. Either way they are weak and grow fast (LN621). (T7 r5: ask `T3-park-bailiffs` declined on T3's
+  word.)
 - **Hit again, the Receiver comes out,** at full health: the true last boss, a normal boss fight (LN620).
 - **The secret** (LN621, LN622). While Velvet stands at 1 health, a run that holds all eight blessings and owes for
   none, and lands the 8x4 in one line, sees a second control beside the landing: **Skate with her**. Choosing it is the
@@ -729,7 +741,7 @@ everything the gods give and owes them nothing, so they have nothing left to hol
 what it always was: she can never fall. Scuff tells her not to land, and the last pictures show her not landing.
 
 **What the owner's words become (LN622).** "[The dark gods] absolutely let her off easy with an ironic gift instead of
-just the usual horrible mutations": Scuff shows her own changed body, "Look what eight of them did to me.", and says
+just the usual horrible mutations": Scuff shows her own changed body, "Look what eight blessings did to me.", and says
 "You got off easy, Velvet. You can't fall." "She absolutely should make use of it": "So don't land.", and Velvet's go.
 "Then you make out with her": the kiss, one picture, no words. "A naval officer's uniform as a drop pod ship pilot,
 ferrying [the armoured knights] to the battlefield": a naval officer's coat, a drop ship, and the empire's armoured
@@ -747,7 +759,7 @@ them.", the shadow standing up, and her wheels on the floor at last, or "I can't
 | Where, every run | The hint | Its plain reading, in the same scene |
 |---|---|---|
 | Act 1's home | Her wheels a finger's width above the rail; "How are you doing that?" | "Practice." |
-| Act 2's home | "A woman in a long coat went past last night. She didn't leave any tracks in the mud." | "That'll be Velvet. She keeps to the duckboards." |
+| Act 2's home | "A woman in a long coat went past last night. She didn't leave any tracks in the mud." | Scuff: "That'll be Velvet. She must have kept to the duckboards." Wheels, who knows, says nothing |
 | Act 2's midpoint | "I can make it so you never fall again, if you want." | A sale: she is the best skater there is |
 | Act 3's home | "Velvet's name is at the very top." | "She was the best skater I ever saw." |
 | Act 3's midpoint | Nothing behind her to polish | "Madam Velvet never leaves any marks, miss." |
@@ -866,8 +878,8 @@ She gets the ground, and her years come back with it. It is the plain ending's p
 
 1. **The talk.** The four signs in the park's corners go out, one after another, and Velvet's shadow on the white
    concrete shrinks to her own size. Scuff rolls up under Velvet and holds
-   out her arms: the cut, the crust and the long fingers, on a board with no crack in it. Scuff: "Look what eight of
-   them did to me." Velvet: "They only gave me one." Scuff: "You got off easy, Velvet. You can't fall." Velvet: "I
+   out her arms: the cut, the crust and the long fingers, on a board with no crack in it. Scuff: "Look what eight
+   blessings did to me." Velvet: "They only gave me one." Scuff: "You got off easy, Velvet. You can't fall." Velvet: "I
    can't land." Scuff: "So don't land." The dark gods: "fine. keep her."
 2. **Velvet's go.** Velvet skates the air over the park, a flip, a spin, a grab and a grind along nothing at all, and
    never touches down. Scuff skates under her. No words. (2026-12-19, LN580, the owner's example, loose, built first
@@ -1091,6 +1103,8 @@ Hand, for the Receiver.
 | LN547, LN548, LN549 | Row 1 of Acts 2 and 3 a fork, built in the pack in round 5; every way in is words; tips by reach (6.3, 7, `tips`) |
 | LN553, LN554 | Three glances moved (5.3); "bowl" and "ledge" off the voice page's list |
 | LN615, LN616, LN617 | One feat a debt, a double two; the Last Park favours every kind; a kind, its god and its spot share one sign (6.5, 6.9, 3.2) |
+| LN631 | T7 r5: four of the five things left for the cold read are mended (section 1, rows 12 to 15). Velvet's "I sell to everybody in your way, Scuff. You'll come round." stands: it is a seller's pitch, and the voice page holds it as the right line |
+| LN633 | 7.4: Bailiffs sit on the Last Park's rails, and whom they collect for is T3's; the bible names no account |
 
 ## 12. Handed to the later stages, by name
 
@@ -1139,8 +1153,9 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   (the Kick), the lord holds Block in the pool (the Scab). The lord's trait in `content/act3.ts` is named Patience,
   which fits the Scab; it can stay.
 - **Velvet and the Receiver (7.4; LN614, LN620, LN621).** She falls in a turn and rides every turn. The hit that takes
-  her down stops at 1 health and carries through to nothing. She stays at 1 until hit again or skated with. Bailiffs
-  stand in the park on every run, so a landing always has a foe that is not her. Hit again, the Receiver comes out at
+  her down stops at 1 health and carries through to nothing. She stays at 1 until hit again or skated with. Whom the
+  park's Bailiffs collect for is T3's (7.4): as decided, two sit on the rails on every run, so a landing always has a
+  foe that is not her. Hit again, the Receiver comes out at
   full health, a normal boss fight in the same encounter. The story suggests Velvet's own moves are offers and the
   Bailiffs do the hitting.
 - **The secret's control (LN622).** *Skate with her*, beside the landing in the turn's end, only when the fact above
@@ -1161,7 +1176,9 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   from the city stands on a plinth, and the knights are still standing on it where they stood when it went up; one of
   them, "You were on this square when it was taken. Stand still."; way out, a picture: the knights stand to attention
   on their square again. Both names are searched. The pack makes a fight of every line of `page`, so each comes in
-  with its room, its foe, its scene and its `page` line in one change.
+  with its room, its foe, its scene and its `page` line in one change. T3 took both, and the Lantern Men (ask
+  `T3-page-adds`). The slice wrote each as the bible would hold it, in ask `T7-page-adds` to gameplay, since a page
+  line with no room stops the pack loading (`content/act1.ts` `actPackOf`).
 - **Offered, not taken: a sixteenth party, the Lantern Men (LN273, LN552).** Witch-finders of the empire in long
   brown coats and wide hats, whose lanterns show cold on anything the gods have touched. With blessings now on her
   body they would have something to find, and a run that holds blessings would route round them. Two ways in are
@@ -1254,6 +1271,9 @@ missed the intro's margin still learns which god is whose kind (LN624).
 | `T7-home-order` | gameplay | The home scene before the opening stash | open; the scene reads in either order |
 | `T7-act-seams`, `T7-act3-ending` | gameplay | The seams' cutscenes and the ending placed in the pack | The seams are placed, and Act 3 closes on *One Session*; the run's ending waits for Act 4 to be dealt (`T2-fourth-act`) |
 | `T2-seams-safe` | harness | `story.seams` reads a pack's seams with no safe place, whatever the pack shows before an act's first fight | filed in round 5 |
+| `T3-park-bailiffs` | graphics | The Last Park's Bailiffs written as Scuff's own debts | declined at T7 r5: T3 decided two on Velvet's account on every run, beside hers (7.4); the bible names no account, so it reads true under either arm |
+| `T3-page-adds` | graphics | Two more hard fights and the Lantern Men in the bible's page | declined at T7 r5 to `T7-page-adds`: each needs its room in the same change |
+| `T7-page-adds` | gameplay | The two hard fights' scenes and page lines and the Lantern Men's party entry, exactly as written, with their rooms and foes at T4 | filed at T7 r5 |
 
 The session clock stays the owner's (`T1-session-clock`); the story keeps L75's default.
 
@@ -1274,7 +1294,7 @@ draft-4 first, so it is the base.
   Act 4 loss's picture. The table of mends, the cut order of parties, the reading of the reference's fourth act.
 - Dropped: the names Mercy, Patience, Joy and Hope (section 10). *Footprints*, which freed Velvet at no price. "Then
   stop trying, and do something with it." and "Like what?" (a lesson, said for the plan). "He bought from me in the
-  pool. That's what they're taking for it." (an account; she says "He bought from me. They've come for it."). "Sooner
+  pool. That's what they're taking for it." (an account; she said "He bought from me. They've come for it.", which T7 r5 mended, section 1 row 14). "Sooner
   or later you'll want something too." (the plan in a seller's mouth; she says "You'll come round."). "Nobody's ever
   slept in it." (the picture's). Velvet "a few years older than Scuff", against the wall Wheels scratched her name on.
   Signs of a god on her body, which the research keeps for the theme's gods. The pilgrim, the cook and the ditch "on
@@ -1298,7 +1318,7 @@ draft-4 first, so it is the base.
 - Taken: the gods' names, the Carver, the Scab, the Kick and the Catch, their shapes in the dark, and what each does
   to her body. A blessing on her body, a debt in her board. The look of the offer: long hands, a gift wrapped in a zine
   page, the hand that does not let go. The secret ending's first picture, "Look what eight of them did to me." "They
-  only gave me one." The control *Skate with her*. The kiss as one picture with no words. The Catch's "we've got you
+  only gave me one." (T7 r5 says "eight blessings", section 1 row 15.) The control *Skate with her*. The kiss as one picture with no words. The Catch's "we've got you
   now. we won't let go.", the Carver's "good. now go and hurt something.", the Kick's "oh, you felt that, didn't
   you?", and the two refusals that say who said no before. Offers and refusals keyed by act, a blessing taken by kind.
   The zine notes as ways in for *The Holy Stair* and *The Walking Cathedral*; "Halt. You have no orders to be on this
@@ -1313,7 +1333,7 @@ draft-4 first, so it is the base.
 **draft-2.**
 
 - Taken: "everybody who got this far said yes." "suit yourself. we'll be there when you fall." "now you'll never
-  fall.", for the Act 4 loss. Velvet calling Scuff by a name nobody told her. Bailiffs in the park on every run. The
+  fall.", for the Act 4 loss. Velvet calling Scuff by a name nobody told her. Bailiffs in the park on every run (whom for is T3's, 7.4). The
   pattern for the bible: the facts, the fourth boss entry, the 3 to 4 seam step by step. Velvet's moves as offers, as
   a suggestion to T3.
 - Dropped: Mother Rust (section 10). The lord saying where the pool is hidden. `gods/billed`. "Go and fly
@@ -1387,8 +1407,10 @@ Each is a choice the owner might have been asked. Each can be undone as said.
 - **The secret ending's control says *Skate with her*.** Alternative: *Talk her down*, *Talk to Velvet*, *Give her a
   hand*. Evidence: it is the only one that is a skating verb, and it answers "Come and skate it with me." To overrule:
   one string, `fight/redeem`, keyed by its role so the words change in one place.
-- **The Bailiffs stand in the Last Park on every run.** Alternative: only for what Scuff owes. Evidence: a landing
-  names a foe, so the 8x4 needs one that is not Velvet. To overrule: T3's.
+- **Bailiffs stand on the Last Park's rails, for whoever T3 says.** T3 decided two on Velvet's account on every
+  run, beside any for Scuff's own debts (mechanic synthesis 2.10). Alternative: only for what Scuff owes (ask
+  `T3-park-bailiffs`, declined at T7 r5). Evidence: a landing names a foe, so the 8x4 needs one that is not Velvet. The
+  bible names no account, so it reads true under either arm. To overrule: `DEBT_TUNING.park.bailiffs` "own".
 - **"The Emperor's Own Groove" is kept as the owner's name.** Alternative: a name with no emperor in it. Evidence: the
   research's match list does not hold it; this empire's emperor is a word on orders, never seen or drawn. To
   overrule: rename the feat on screen; no story line says it.
@@ -1408,8 +1430,8 @@ Each is a choice the owner might have been asked. Each can be undone as said.
 ## 16. Left for later stages
 
 - **T3:** the rules of the blessings by god, the debt's price in its own coin, the feats by act, the Last Park's
-  fight and its secret, what "free and clear" counts, the two hard fights and the Lantern Men, the opening choice's
-  count.
+  fight and its secret, what "free and clear" counts, the two hard fights and the Lantern Men (their lines in ask
+  `T7-page-adds`), the opening choice's count.
 - **T4:** Act 4 itself (ask `T2-fourth-act`), each fight's way in, the tips by reach, the call and the ending wired.
   The fork on row 1 of Acts 2 and 3 is built (round 5).
 - **T6 and G1:** Scuff and Velvet as women, the four gods' shapes and signs, the changes on her body, the Receiver, the

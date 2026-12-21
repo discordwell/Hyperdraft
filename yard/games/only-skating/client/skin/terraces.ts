@@ -1,4 +1,5 @@
 import type * as T from 'three';
+import { SET, type FightPlace } from '../shape.tsx';
 import { P, random } from './palette.ts';
 import { box, cord, egg, group, plate, rod, type Pt } from './materials.ts';
 
@@ -10,6 +11,99 @@ export const levels = [
   [[.165,.625],[.435,.721],[.63,.654],[.861,.735]],
   [[.157,.56],[.603,.726],[.38,.524],[.817,.54]]
 ] as const;
+
+// The playing surface spans two picture heights at rest. Only its width
+// changes with the camera. Bring the apron ahead of the near end of the wet
+// floor, and keep all the contact edges at local z=0, even on the raised row.
+export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'>) {
+  const p=group(root,0,0,3.2);
+  p.scale.setScalar(.0018);
+  const {hero,floor,perches}=SET[place];
+  const x=(u:number)=>2000*(u-.5), y=(v:number)=>500-1000*v;
+  const top=y(hero.y), walk=y(floor), bend=x(.31);
+  const stair=place==='holy-ground', trench=place==='no-mans-land';
+  const stone=stair?P.slate:trench?P.mud:P.dome;
+  const r=random(836);
+
+  // A raised landing behind a continuous lower tread. The back edge of
+  // each narrow nosing meets the walking line, its face falls below it.
+  function tread(left:number,right:number,h:number,raised=false) {
+    const w=right-left, mid=(left+right)/2, z=raised?-18:0;
+    const at=h*(1-z/1000);
+    box(p,stone,mid,at-205,z-8,w,398,12);
+    box(p,stair||trench?P.nickel:P.chalk,mid,at-5,z+4,w,10,8);
+    box(p,P.deep,mid,at-16,z+2,w,11,6);
+    box(p,P.iron,mid,at-25,z+1,w,7,5);
+    if(stair) {
+      for(let u=left+29;u<right-10;u+=97) {
+        box(p,P.deep,u,at-88,z-1,2,119,3);
+        egg(p,P.bronze,u+7,at-35,z,2);
+      }
+    } else if(trench) {
+      for(let u=left+18;u<right-16;u+=39)
+        box(p,r()<.5?P.stone:P.mud,u,at-35,z,44,22+r()*18,14,2,r()*.3-.15);
+    } else {
+      for(let u=left+11;u<right;u+=23) box(p,P.tile,u,at-21,z+5,21,18,5,1);
+    }
+  }
+  for(const perch of perches) tread(x(perch.x-.113),x(perch.x+.113),y(perch.y),true);
+  tread(x(.38),1060,walk);
+
+  // A worn flat over the round rail or coping. The near edge is at SET,
+  // the far edge projects slightly higher, so a wheel can sit on the top
+  // face even when the layout rounds the figure's feet to a whole pixel.
+  const start=x(-.04);
+  if(!trench) box(p,stair?P.pewter:P.chalk,(start+bend)/2,top-2,-11,bend-start,4,22);
+  if(stair) {
+    // The last post stands on the landing. The rail breaks over the
+    // flight and meets a short return on the lower steps.
+    tread(-1060,bend,walk+33);
+    for(let i=0;i<6;i++) tread(bend+23*i,bend+23*i+24,walk+27-5.4*i);
+    for(let u=bend-28;u>-1030;u-=176) {
+      rod(p,P.iron,[u,walk+33,0],[u,top-9,0],6);
+      rod(p,P.bronze,[u,top-39,0],[u,top-29,0],9);
+      box(p,P.iron,u,walk+35,1,33,10,16);
+    }
+    const bar:Pt[]=[[start,top-9,0],[bend,top-9,0],[bend+154,walk+48,0]];
+    cord(p,P.iron,bar,9,false);
+    cord(p,P.pewter,bar.map(([u,h])=>[u,h+6.5,4]),2.5,false);
+    rod(p,P.iron,[bend+142,walk,0],[bend+142,walk+49,0],6);
+  } else if(trench) {
+    // Ramp ending in a sheared slab. Two broken courses with steel
+    // bar ends hanging into the gap above the crater.
+    plate(p,P.mud,[[start,top],[bend,top],[bend+61,top-44],[bend+35,top-69],
+      [bend+105,top-110],[bend+77,top-165],[bend+139,-595],[start,-595]],-18,18,0);
+    const lip:Pt[]=[[start,top-6,2],[bend,top-6,2]];
+    cord(p,P.pewter,lip,6,false);
+    cord(p,P.iron,lip.map(([u,h])=>[u,h-13,2]),8,false);
+    rod(p,P.shadow,[start,top-49,1],[bend+45,top-49,1],3);
+    cord(p,P.deep,[[bend-15,top,2],[bend-89,top-72,2],[bend-76,top-91,2],[bend-152,top-161,2]],3);
+    for(let i=0;i<6;i++) {
+      const u=bend+i*12,h=top-24-17*i, end=u+80+64*r();
+      rod(p,P.scrap,[u-21,h,2],[end,h-24,3],3.6);
+      rod(p,P.bronze,[end,h-24,3],[end+22,h-29-r()*76,3],2);
+    }
+  } else {
+    // Return the tiled wall into the bowl. The cap follows the complete
+    // transition, with a long straight run for both trucks before it turns.
+    const radius=152, centre=top-9-radius;
+    const arc:Pt[]=[[start,top-9,0]];
+    box(p,P.dome,(start+bend)/2,top-261,-15,bend-start,498,24);
+    for(let i=0;i<=20;i++){
+      const a=i*Math.PI/40, u=bend+radius*Math.sin(a), h=centre+radius*Math.cos(a);
+      arc.push([u,h,0]);
+      box(p,P.dome,u-50,h-253,-15,103,499,24);
+    }
+    cord(p,P.chalk,arc,9,false);
+    cord(p,P.silver,arc.map(([u,h])=>[u,h+6,4]),3,false);
+    for(let j=0;j<3;j++)for(let i=-30;i<=9-j;i++) {
+      const d=radius-22*(j+1), a=Math.max(0,i)*22/d;
+      const u=bend+Math.min(0,i)*22+Math.sin(a)*d;
+      box(p,(i+j)%8?P.tile:P.dome,u,centre+d*Math.cos(a),0,21,21,9,1,-a);
+    }
+  }
+  return p;
+}
 
 export function terraces(root:T.Group, act:number) {
   const p=group(root,0,0,2.6);

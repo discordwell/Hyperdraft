@@ -13,6 +13,10 @@
 // - Act 4, *Private Collection* (LN613, LN614, LN620, LN621): a Rest, the Last Park, Velvet, and the thing in her.
 // - Two endings (LN622): *Down at Last*, and the secret one, *Free and Clear*. Act 3's old ending is its closing.
 //
+// T7 round 5 (2026-12-20), the slice, read every line it shows aloud (LN494, LN578). It mends what T2's referee left
+// for the cold read (LN631) and one picture that did not hang together, each at its scene: a1-home, a2-home, a2-late,
+// a4-open, a4-free. The Last Park's note names no account for its Bailiffs, which is the rules' fork (LN633).
+//
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
 // are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`, `holder`), facts are the part
 // they play (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, parties are their tropes
@@ -199,8 +203,11 @@ const act1: Scene[] = [
     key: "a1-home", act: 1, day: 1.5, slot: "office", title: "The Stash", fight: false,
     meets: meet(["villain", "mentor"]), states: ["price.later"],
     lines: [
-      say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on the oldest rail in the city with her board across her knees; her shadow on the wall behind her is bigger than she is" }),
-      say("mentor", "That's Velvet. She sells for the dark gods. Don't buy anything off her."),
+      // T7 r5 (LN631, finding 2): she sits on her board, so the fourth line's wheels above the iron are in the same picture.
+      say("villain", "Nice line down the steps.", { when: "a tall woman in a long black velvet coat, sitting on her board on the oldest rail in the city; her shadow on the wall behind her is bigger than she is" }),
+      // T7 r5 p1 (first-timer 4, looker-rules 8; LN578): the scene plays after the stash's first offer, and "Don't buy
+      // anything off her" warned of a choice already made. Said so it holds on either side of it.
+      say("mentor", "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for."),
       say("villain", "They always collect. They only let you off if you show them something good, like a seven-twenty."),
       say("player", "How are you doing that?", { when: "her wheels are a finger's width above the iron, and nothing holds them up", hint: { cover: "Velvet: \"Practice.\"" } }),
       say("villain", "Practice."),
@@ -336,16 +343,19 @@ const act2: Scene[] = [
     opening: note("Something under here eats concrete. Keep moving."),
     close: shown("A ramp has been chewed down to half its size.") },
   // Home. The board that breaks is one off Wheels's cart, never Scuff's (LN283). Wheels's price, told once, as she
-  // would tell it. The second hint, with its cover.
+  // would tell it. The second hint, with its cover. T7 r5 (LN631, finding 1): the cover is Scuff's, who does not know
+  // yet. Wheels knows Velvet never touches the ground (she says so at the pool), so a cover in her mouth read as a slip
+  // or a lie; she says nothing to it, which is her fear (Scuff taking what she took).
   {
     key: "a2-home", act: 2, day: 1.5, slot: "office", title: "The Bunker", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("mentor", "I'll make you one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
+      // T7 r5 p1 (ask T5-story-seams; LN578): "I'll make you one out of a door." answered a board nobody had named.
+      say("mentor", "He's eating my spare board. I'll make another one out of a door.", { when: "a bunker on the front; Nibs has stood on a board off Wheels's cart and snapped it in two, and is eating the half in his hand" }),
       say("tagalong", "What happened to your legs?"),
       say("mentor", "I asked the dark gods to make me fast. They took my legs for it."),
-      say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Wheels: \"That'll be Velvet. She keeps to the duckboards.\"" } }),
-      say("mentor", "That'll be Velvet. She keeps to the duckboards."),
+      say("tagalong", "A woman in a long coat went past last night. She didn't leave any tracks in the mud.", { hint: { cover: "Scuff: \"That'll be Velvet. She must have kept to the duckboards.\"" } }),
+      say("player", "That'll be Velvet. She must have kept to the duckboards.", { when: "Wheels says nothing, and looks at the mud" }),
     ],
   },
   // The saleswoman sells to the boss in front of her, says why she sells (the story's largest "why?", synthesis 1), and
@@ -363,11 +373,12 @@ const act2: Scene[] = [
     ],
     close: shown("She drifts off along the trench without a sound, and leaves no tracks in the mud."),
   },
-  // The harm, before the fight: the Cook takes Nibs, and she offers herself.
+  // The harm, before the fight: the Cook takes Nibs, and she offers herself. T7 r5 (LN578): Nibs was last at the bunker
+  // with her, so the picture says how he comes to be at the Cook's side: his brutes have brought him in.
   {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Old Road", fight: false,
     names: { people: ["boss-2"] }, states: ["boss-2.why", "boss-2.harm"],
-    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome, with Nibs beside him" }),
+    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in by the arms and stand him beside the Cook" }),
     lines: [
       say("tagalong", "No."),
       say("boss-2", "Then you'll do for a starter.", { when: "picking him up by his bib" }),
@@ -551,7 +562,8 @@ const act3: Scene[] = [
     { meets: meet(["turncoat", "turncoat"]) }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs",
-    say("taker", "We're here about what you owe.", { when: "in a long coat, with a long hooked blade for taking things" }),
+    // T7 r5 p1 (ask T5-story-seams; LN633): said on every run, owing or not, so it reads either way on its own.
+    say("taker", "We're here about what you owe. Or what you will.", { when: "in a long coat, with a long hooked blade for taking things" }),
     shown("The hooked blade is left behind on the floor."),
     { meets: meet(["taker", "taker"]), lines: [say("player", "I don't owe you anything."), say("taker", "Then we're early.")] }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again",
@@ -574,15 +586,16 @@ const act3: Scene[] = [
 // with nothing to choose is not drawn). The Rest stands between Act 3's boss and Velvet, so no fight follows a boss.
 const act4: Scene[] = [
   // 8.4: the opening. What the lord bought in the pool comes due: the gods take the one thing he hid. Velvet asks Scuff
-  // in with the words Scuff said to her at the pool.
+  // in with the words Scuff said to her at the pool. T7 r5 (LN631, finding 4): Scuff asks what is under the sheet before
+  // anyone says "it", and Velvet names the takers as the dark gods, whom nobody in the scene had named.
   {
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
       say("boss-3", "No. Not that one.", { when: "standing up from the coping, very quietly; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it" }),
-      say("villain", "He bought from me. They've come for it.", { when: "drifting down beside Scuff, a finger's width above the tiles" }),
-      say("player", "What is it?"),
-      say("villain", "The one park he never showed anybody. Come and skate it with me."),
+      say("player", "What's under there?"),
+      say("villain", "The one park he never showed anybody. He bought from me, so the dark gods are taking it.", { when: "drifting down beside Scuff, a finger's width above the tiles" }),
+      say("villain", "Come and skate it with me."),
     ],
   },
   // Home, and the act's one Rest (LN613: the owner's fire; LN614: the last two blessings are offered here). The bed
@@ -601,7 +614,10 @@ const act4: Scene[] = [
   // The last fight, in three parts of one fight (LN614, LN620, LN621; the rules are T3's). Velvet has so little health
   // that she falls in a turn. Beaten, she stands at 1 health, because she cannot fall. Hit again, the thing that holds
   // her up comes out, and it is the true last boss. Scuff says for Velvet what she said for Nibs, in new words (a refrain
-  // is said once a speaker), so the last fight is a rescue. The Bailiffs sit along the rails on every run, on Velvet's account, whatever Scuff owes.
+  // is said once a speaker), so the last fight is a rescue. Bailiffs sit along the rails, and no line or note says whom
+  // they collect for, since that is the rules' fork (LN633; mechanic synthesis 2.10, DEBT_TUNING.park.bailiffs): as T3
+  // decided, two sit there on every run on Velvet's account, beside any that come for Scuff's own debts; under the
+  // other arm only hers come, and a run that owes nothing finds Velvet alone (T7 r5, ask T3-park-bailiffs declined).
   {
     key: "a4-boss", act: 4, day: 2, slot: "boss", title: "The Last Park", fight: true,
     meets: meet(["holder", "holder"]), names: { people: ["villain"] }, states: ["boss-4.why"],
@@ -634,7 +650,8 @@ const act4: Scene[] = [
     key: "a4-free", act: 4, day: 3, slot: "ending", group: "a4-end", title: "Free and Clear", fight: false,
     names: { people: ["villain"] },
     lines: [
-      say("player", "Look what eight of them did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
+      // T7 r5 (LN631, finding 5): "eight of them" read as eight gods, and the game has four. Blessing is the screen's word.
+      say("player", "Look what eight blessings did to me.", { when: "the first picture: the four signs in the park's corners go out, one after another, and Velvet's shadow on the white concrete shrinks to her own size; Scuff rolls up under Velvet and holds out her arms, the cut, the crust and the long fingers, on a board with no crack in it" }),
       say("villain", "They only gave me one."),
       say("player", "You got off easy, Velvet. You can't fall."),
       say("villain", "I can't land.", { hint: { cover: null } }),
@@ -796,7 +813,7 @@ export const parties = {
   troupe: { name: "the Mummers", trope: "the clown troupe", acts: [3], want: "her as the Fool in their play, the one who falls", glance: "ragged painted masks, a cart stage, bells, and thin blades they dance with" },
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
-  // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails on every run (7.4).
+  // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
   collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 

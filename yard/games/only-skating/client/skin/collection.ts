@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { both, box, canvas, cord, egg, group, loft, mesh, plate, rgb, ring, rod, soot, type Pt } from './materials.ts';
 import { levels } from './terraces.ts';
+import { SET } from '../shape.tsx';
 import { P, random } from './palette.ts';
 import { sign } from './signs.ts';
 
 // Inside the dome the only light is from the four cuts in the concrete
 // and any cracks carried into the park. White concrete has no patina.
-function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|'rail'|'pipe'|'wall', dye=0xffffff) {
+export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|'rail'|'pipe'|'wall', dye=0xffffff) {
   const mat=new T.ShaderMaterial({
     side:T.DoubleSide,
     defines:{ [finish.toUpperCase()]:1 },
@@ -79,7 +80,12 @@ function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|'rail'|
           float corner=farLeft+farRight+nearLeft+nearRight;
           vec3 light=vec3(.68,.746,.87);
           #ifdef SHEET
-            float side=pow(max(0.,dot(N,normalize(vec3(sign(uv.x),.26,.3)))),2.);
+            #ifdef PANEL
+              float direction=smoothstep(-.12,.12,uv.x)*2.-1.;
+            #else
+              float direction=sign(uv.x);
+            #endif
+            float side=pow(max(0.,dot(N,normalize(vec3(direction,.26,.3)))),2.);
             float rise=1.-smoothstep(.22,.59,uv.y);
             float fall=(.136+.47*corner+.51*rise)*dim;
             c=(light*(.078+.56*side+.26*cold+worn*.22)+violet*.35*grazing)*fall;
@@ -102,6 +108,12 @@ function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|'rail'|
             float deck=spill(board,uv,vec2(.074,.18));
             float contact=spill(board,uv,vec2(.034,.042));
             float sources=.347*bank+.336*low+1.235*riser+.632*heart;
+            #ifdef CLOSING
+              // The close of Free and Clear. The lip is out, the last
+              // diffuse reflection still travelling around the four banks.
+              sources=.22*bank+.36*low+.51*riser+.086*heart;
+              heart=0.;
+            #endif
             sources+=.605*hooks+.513*deck+.474*contact;
             // The grain-free quarter pipe takes a longer reflection
             // around its turn. The deck behind the coping dies away.
@@ -205,7 +217,7 @@ function drape(p:T.Group,width:number,beyond:boolean) {
   }
 }
 
-export function park(root:T.Group,width:number,beyond:boolean) {
+export function park(root:T.Group,width:number,beyond:boolean,playing=false) {
   const p=group(root);
   p.scale.setScalar(.005);
   const concrete=surface(width,beyond,'concrete'), steel=surface(width,beyond,'rail');
@@ -214,14 +226,16 @@ export function park(root:T.Group,width:number,beyond:boolean) {
   drape(folds,width,beyond);
   const stairs=part(p,'park:stairs'), rail=part(p,'park:rail');
   const bowl=part(p,'park:bowl'), ramp=part(p,'park:ramp');
-  const [skate,velvet,left,right]=levels[3];
-  const floor=500-1000*velvet[1];
+  const [skate,velvet,left,right]=levels[3], set=SET['last-park'];
+  const floor=500-1000*(playing?set.floor:velvet[1]);
   // The deep transition meets a deck behind the coping. Its centre
   // dips down and away, with a shorter platform at the far left.
-  const lip=500-1000*left[1]+96;
+  // Place the top of the six-unit tube at the contact. The bank is
+  // 258 units behind the plane of the feet, the right lip 48 in front.
+  const lip=playing ? 500-1000*set.perches[0]!.y-6/1.258 : 500-1000*left[1]+96;
   const bank=(u:number,v:number):Pt=>{
     const x=(u-.5)*1.55, a=v*Math.PI*.5;
-    const dip=T.MathUtils.smoothstep(x,-.123,.19);
+    const dip=T.MathUtils.smoothstep(x,playing?-.044:-.123,.19);
     const back=258+157*dip;
     const h=lip*(1+back*.001)-160*dip;
     return [x*width,floor+(h-floor)*(1-Math.cos(a)),-31-(back-31)*Math.sin(a)];
@@ -273,7 +287,7 @@ export function park(root:T.Group,width:number,beyond:boolean) {
   }
   carving(-.264,'spin',204,.136);
   carving(.156,'grind',151,-.24);
-  const stairX=-.238*width, top=500-1000*skate[1];
+  const stairX=(playing?set.hero.x+.105-.5:-.238)*width, top=500-1000*(playing?set.hero.y:skate[1]);
   const rise=(top-floor-76)/8;
   for(let j=0;j<8;j++){
     const end=stairX+j*39, h=floor+(8-j)*rise;
@@ -319,8 +333,8 @@ export function park(root:T.Group,width:number,beyond:boolean) {
   cord(bowl,steel,Array.from({length:161},(_,i)=>edge(i/160,1)),5,true);
   // Quarter pipe on the right, with a closed cheek under the lip.
   // The far roll of the coping also forms the second perch.
-  const peak=500-1000*right[1]+96;
-  const end=width*(right[0]-.5);
+  const peak=playing ? (500-1000*set.perches[1]!.y)*.952-7 : 500-1000*right[1]+96;
+  const end=width*(playing?(set.perches[1]!.x-.59)*.952:right[0]-.5);
   const quarter=(v:number,z:number):Pt=>{
     const a=v*Math.PI*.5;
     return [end-296*(1-Math.sin(a)),floor+(peak-floor)*(1-Math.cos(a)),z];
@@ -332,7 +346,7 @@ export function park(root:T.Group,width:number,beyond:boolean) {
     const [x,y,z]=quarter(u,48);
     return [x,v?y:floor,z];
   });
-  const deck=width*.23;
+  const deck=width*(playing?.39:.23);
   const cheek=group(ramp,end,-96,48);
   cheek.rotation.y=.38;
   const foot=floor+96, lipHeight=peak+96;
@@ -342,7 +356,7 @@ export function park(root:T.Group,width:number,beyond:boolean) {
   rod(rail,steel,[end,peak,-204],[end,peak,53],7);
   rod(cheek,steel,[0,lipHeight,0],[deck,lipHeight,0],7);
   const grasp=sign(cheek,'hands',beyond?142:123);
-  grasp.position.set(width*.071,-25,1);
+  grasp.position.set(width*(playing?.19:.071),-25,1);
   grasp.rotation.z=-.09;
   // The small step at the foot cuts off the bottom of the palm.
   box(cheek,concrete,deck/2,-98,13,deck,62,28);

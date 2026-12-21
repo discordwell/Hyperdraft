@@ -19,6 +19,11 @@
 // - The gods: a debt opened is a crack stamped on her; a Bailiff come in and most health cut are holds, the Bailiff
 //   walking in from the right; a feat that lets a debt go holds for the gods' line (LN264), and so does a feat they have
 //   seen (LN569).
+// - The Last Park (LN620; T7 r5, the fight unit, 2026-12-20): Velvet stopped at 1 shows her `hang` (the pose plan's: a
+//   finger above the floor) and holds; hit again, the gods' crack is stamped on her and the replay holds while the thing
+//   in her comes out, she goes down into her shadow (not walking off, as a foe that flees does), and the Receiver stands
+//   up where she stood, walking in from the right until the shell's stage has an arrival in place (ask
+//   T7-rise-in-place).
 // - Block, healing, arrivals and falls are the shell's beats. A status that goes down is no stamp, so it takes no time.
 //   The page cuts where a fight starts or ends, the day turns or the run ends.
 //
@@ -32,6 +37,7 @@ import { isBlock } from "../../../packages/shell/src/game.ts";
 import { READ_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
+import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
@@ -69,7 +75,14 @@ export const HOLD = {
   letGo: 1000 + 60 * OWNER_LINE.length,
   /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
   seen: 1000 + 60 * SEEN_LINE.length,
+  /** Velvet stopped at 1, hanging (LN620). */
+  hang: 700,
+  /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
+  receiver: 1400,
 } as const;
+
+/** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */
+export const HANG_POSE = "hang";
 
 /**
  * The pose a stage shows for a pose it has no move for (`Beat.pose.as`). The 2D stage draws Scuff idle, at the attack
@@ -136,6 +149,12 @@ function playedBy(o: Observation | null | undefined): Game {
 
 /** The fight's foes as an observation shows them, or none off a fight. */
 const foesIn = (o: Observation | null | undefined) => (o?.screen.view === "encounter" ? o.screen.enemies : []);
+
+/** Velvet's uid in the step's first observation, or null where she does not stand (the line's foe role, line/data.ts). */
+function velvetIn(at: At): number | null {
+  const v = foesIn(at.before ?? at.obs).find((x) => foeLineOf(playedBy(at.before ?? at.obs), x.enemy)?.role === "velvet");
+  return v === undefined ? null : (v.uid as number);
+}
 
 /** A figure's weight, read where it stands: the step's first observation, then its last (a foe the step felled is gone from the last). */
 function weightOf(who: FigureId, at: At): Weight {
@@ -349,8 +368,17 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.wipedOut:
       return [{ beat: "pose", who: HERO, pose: WIPE_OUT_POSE, as: AS.wipeOut }, stamp(HERO, "wipeout")];
     case LINE_EV.decayed:
-    case LINE_EV.velvet:
       return [hold(HOLD.line, at.level)];
+    case LINE_EV.velvet: {
+      // Velvet stopped at 1 (LN620): the landing named her.
+      const v = e.about?.foe;
+      return v === undefined ? [hold(HOLD.hang, at.level)] : [{ beat: "pose", who: FIG.foe(v as number), pose: HANG_POSE, as: "hit" }, hold(HOLD.hang, at.level)];
+    }
+    case LINE_EV.receiver: {
+      // Hit at 1, the thing in her comes out (LN620): the gods' crack on Velvet, then a boss's hold.
+      const v = velvetIn(at);
+      return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), hold(HOLD.receiver, at.level)];
+    }
     case LINE_EV.skated:
       return [{ beat: "hold", ms: HOLD.letGo }];
     case FOE_EV.seized: {
@@ -414,7 +442,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
     case "defeated":
-      return [{ beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
+      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
+      return [{ beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
     case "cardMoved":
       return cardBeats(e, cue);
     case "turnStarted":
