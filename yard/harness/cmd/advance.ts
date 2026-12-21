@@ -62,7 +62,7 @@ import type { Verdict } from "../checks/types.ts";
 import { holdsStage, openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobHaltOf, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { measuresFor } from "../jobs/gate.ts";
 import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
@@ -1112,9 +1112,23 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         // result is launched again, and continues from its chunks.
         const planFile = jobPlanFile(dir, g.id, st.round, st.part);
         const plan = readJobPlan(planFile);
-        let standing = jobStanding(plan, existsSync(file));
-        if (standing === "finishing" && (await waitGone(plan!, 15_000))) standing = "done";
+        const halt = existsSync(file) ? jobHaltOf(file) : null;
+        let standing = jobStanding(plan, existsSync(file), jobAlive, halt !== null);
+        if (standing === "finishing" && (await waitGone(plan!, 15_000))) standing = halt !== null ? "halted" : "done";
         if (standing === "running" || standing === "finishing") continue;
+        if (standing === "halted") {
+          // The machine stopped the job short (its slots, its disk): its result holds no measure and is no result of
+          // the part. It goes, its chunks stay, and the job is launched again once the machine has room.
+          const t = tx();
+          rmSync(file, { force: true });
+          forgetJob(planFile);
+          st.status = "ready";
+          st.run = null;
+          t.log("ready", `job-halted|${g.id}|r${st.round}|p${st.part}|${t.at}`, { stage: g.id, round: st.round, part: st.part, work, role: st.role, what: `the machine halted the job before its last chunk (${halt!.message}); it keeps the chunks it made and is launched again once the machine has room` });
+          commit(t);
+          moved = true;
+          continue;
+        }
         if (standing === "ended with no result") {
           const t = tx();
           forgetJob(planFile);
@@ -1913,17 +1927,6 @@ export function jobPastBudget(log: string): boolean {
     return /wall budget .*start it again to continue$/.test(lines.at(-1) ?? "");
   } catch {
     return false;
-  }
-}
-
-/** What halted a job whose result says it is not complete; null for a finished job's result, or one that cannot be read. */
-export function jobHaltOf(out: string): { readonly reason: string; readonly message: string } | null {
-  try {
-    const r = JSON.parse(readFileSync(out, "utf8")) as { job?: { complete?: boolean }; halt?: { reason?: unknown; message?: unknown } };
-    if (r.job?.complete !== false) return null;
-    return { reason: typeof r.halt?.reason === "string" ? r.halt.reason : "halted", message: typeof r.halt?.message === "string" ? r.halt.message : "its result says it did not finish" };
-  } catch {
-    return null;
   }
 }
 

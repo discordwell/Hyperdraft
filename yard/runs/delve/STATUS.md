@@ -5,7 +5,7 @@ Play now: `pnpm yard play --game delve` serves the copy kept before the owner se
 Grade so far: complete, untuned (bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at A4: content.counts-explained: 1 out, carried to A6; content.core-share: 0.02 out, carried to A6; content.boss-threatens: no change may be made from its reading, carried to F3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 136.1 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
+Bill: 137.2 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 255 rows; 224 taken, 31 placed, 0 open, 0 red.
@@ -26,7 +26,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
-| A5 | running | 2 | get-good | 0 h |  |  | - 04:03 Report written to run/results/A5/r1/p1/solo.md. Asks filed to run/asks.jsonl: A5-empty-pack, |
+| A5 | ready | 2 | get-good |  |  |  | - 04:03 Report written to run/results/A5/r1/p1/solo.md. Asks filed to run/asks.jsonl: A5-empty-pack, |
 | A6 | pending | 1 | first |  | needs A5 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | running | 1 | first |  |  |  |  |
+| W1 | running | 1 | first | 1.7 h |  |  | - Seen in markup so far: the King's moves name his helpers' items ("the King's horn", "the bucket .. |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -45,12 +45,6 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- A5's job (round 2) (process 3443886, since 2026-12-21T05:40:19.346Z; its log results/A5/r2/p0.job.log)
-  job:A5: 10 of 30 chunks done; oldest running greedy-200 (greedy-200, seeds 200 to 249) for 3 s
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
 
@@ -77,7 +71,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 - A4 carried story.seams (advisory, round 4) to A6 as late note LN688: story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a hea
 - A4 carried words.cold-read-list (advisory, round 4) to A6 as late note LN689: nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b7
 
-## Open asks: 42 to the harness, 0 a stage must close, 18 with no stage named, 3 to the owner
+## Open asks: 42 to the harness, 0 a stage must close, 19 with no stage named, 3 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
@@ -147,3 +141,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A3-art-frostwedge (to graphics, about yard/games/delve/art/subjects/relics.json): A new boss keepsake needs its picture and its brief: Frost Wedge (relic.delve_frostwedge, quarry road): as Wren's turn
 - A4-king-line-room (to graphics, about yard/games/delve/client/fight.tsx): The King's fight opens on his line with his rank of two Hall Miners standing in front of him (A4, content/act3/foes.ts KING.ra
 - A4-edge-mark (to graphics, about yard/games/delve/style/packet-voxel.md): LN449 drops the word worked from block world: no edge carries a mark any more, and the edge glyph is titled "Edge" (games/delv
+- W1-case-plate (to gameplay, about yard/games/delve/client/art.tsx): Every fight's content names its picture as bg/case/<fight id> (content/act1/index.ts), and the client's art table draws none for tho
