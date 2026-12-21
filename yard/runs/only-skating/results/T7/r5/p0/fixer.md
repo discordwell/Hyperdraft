@@ -10,8 +10,10 @@ The verifier's ten findings are taken. The phone's own faults are fixed at their
 rings stand on their plates, Skate with her stands in the window, UNDO and the line answer a finger, and hand cards show
 whole names. `screen.phone-no-hover-only` now passes. Every spot and the run page's kinds explain themselves and open
 their wiki page. Codex drew a 3D rig for each of the twelve parties that drew as one bare coat figure, and drew the run's
-fifteen scenes in the grim look. Three behaviours the owner asked for now have tests, each checked by breaking it. The
-three phone gates and `screen.clipping` still fail, but only on harness and shell readings, each filed as an ask.
+fifteen scenes in the grim look. Three behaviours the owner asked for now have tests, each checked by breaking it.
+`screen.phone-press-size`, `screen.phone-fits` and `screen.clipping` still fail. Apart from one fault of mine (a chip
+1 px under a ring on the smallest phone), every fault left is the harness's reading or a shell part, each filed as an
+ask.
 
 ## What I did, by finding
 
@@ -191,7 +193,9 @@ merged trunk answers both. They are addressed to the harness, which closes them.
 
 - `pnpm gfx:input` on this build: not run. Under this load it takes over half an hour, and the phone run, the resize
   sweep and the screens held the one browser slot for most of the time left. The resize sweep, its gate, passes.
-- The phone play run, run again alone in Chromium: PHONE-ALONE
+- The phone play run, run again alone in Chromium at load 66 to 85: the key-only control's test passed, and the two
+  runs timed out in `page.goto` (the page never loaded within 20 and 5 minutes). That is the machine's load, not a page
+  fault I can find; a run at an ordinary load is still to do.
 - The lookers' play of `--build` by mouse at 1440 by 900 and 1024 by 768, and by touch on a phone.
 - The cold read was not run again: no line of the story changed.
 

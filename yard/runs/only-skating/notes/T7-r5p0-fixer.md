@@ -45,3 +45,4 @@
   phone-fits (pictures in scrollers 91, font scale 48, title settings 4, scroller end 4, scene words 3), phone-press-size
   (rarity 137, plate chip 12, Velvet's Sign here 44.5x43 at 750x340 in last: mine, 1 px under her ring).
 - Screens composing on the final build (screens-1.log).
+- Phone play alone (chromium, load 66-85): 1 passed, 2 timed out in page.goto. Report written. Late notes re-read: 239 rows, none new.
