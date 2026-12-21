@@ -26,7 +26,9 @@ const seedIndex = Number(opt("seed-index", "0"));
 const roles = new Set(opt("roles", "plain,hard,boss,ready").split(","));
 const flags = sim.parseFlags(["--game", "pelagic", ...argv.slice(dash + 1)]);
 const game = sim.applyOverrides(await sim.loadGame(flags.game), flags.overrides);
-const pilot = t2Pilot(game, sim.botOptions(flags.spec));
+// `--pilot expert`: the trials' fights are played by the sim bot the flags name (the shipped expert with
+// --bot t2 --boss-c3 4,6,4) in place of U2's cheap pilot, to check whether the cheap pilot hides a build.
+const pilot = own.includes("--pilot") && opt("pilot", "cheap") === "expert" ? { key: "expert", bot: sim.makeBot(game, flags.spec) } : t2Pilot(game, sim.botOptions(flags.spec));
 
 // ---- the decks ----------------------------------------------------------------------------------------------------------
 const spells = STARTER_SPELLS.map(idOf);
