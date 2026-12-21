@@ -183,7 +183,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE + 6, TAP);
+  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;

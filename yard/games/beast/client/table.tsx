@@ -361,7 +361,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const asideWant = i.aside ? 2 * asideHalf * heroH * i.aside.scale * (1 - BACK_SHRINK * i.aside.lift) + GAP : 0;
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
-  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 110);
+  // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
+  const { from, to, row, spots, ceiling } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + CAPTION_ROOM, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
