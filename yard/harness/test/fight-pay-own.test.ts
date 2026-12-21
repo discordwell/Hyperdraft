@@ -4,9 +4,7 @@
 // counts it, `fights.harder-pays` passes an elite whose only extra is that, and a module that says nothing is read as
 // before.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game } from "../../packages/core/src/index.ts";
 import { fightPays, payGap, payWords, seen } from "../../packages/sim/src/index.ts";
@@ -15,6 +13,7 @@ import { loadGame } from "../cmd/check.ts";
 import harderPays from "../checks/fights/harder-pays.check.ts";
 import { elitePaysPlain } from "../plants/fights/elite-pays-plain.plant.ts";
 import { paysOre } from "./pays-ore.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
@@ -23,7 +22,7 @@ let plain: Game;
 const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-pay-own-"));
+  root = testDir("yard-pay-own-");
   // Every elite paid as a plain fight by the content: what is left is what the module pays.
   plain = elitePaysPlain(await loadGame("stub"));
 });

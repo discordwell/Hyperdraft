@@ -75,6 +75,9 @@ function find(sel: string): HTMLElement | null {
 /** The margin a note keeps from the window's edges. */
 const EDGE = 12;
 
+/** A note of more letters than this takes two lines on a phone (style.ts). */
+const LONG_NOTE = 36;
+
 type Placed = { readonly n: Note; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
 const same = (a: Placed, b: Placed) =>
@@ -141,7 +144,7 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} style={{ left: placed.note.x, top: placed.note.y }}>
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.n.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
         {placed.n.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">

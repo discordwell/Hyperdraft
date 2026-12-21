@@ -3,16 +3,16 @@
 // copied the live ledger met a real id and refused a stage's end. A new note is one past every game's notes and the
 // ledger; the ids numbered within a game before keep their meaning; `yard ledger check` fails a clash past them.
 
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as ledger } from "../../cmd/ledger.ts";
 import { main as note } from "../../cmd/note.ts";
 import { initRun } from "../../run/state.ts";
-import { PER_GAME_UNTIL, appendLateNote, nextId, noteIdClashes } from "../late-notes.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
+import { PER_GAME_UNTIL, appendLateNote, keptClashes, nextId, noteIdClashes } from "../late-notes.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-note-ids-"));
+const scratch = testDir("yard-note-ids-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const AT = "2026-12-11T01:00:00.000Z";
 const HARNESS = join(import.meta.dirname, "..", "..");
@@ -78,6 +78,19 @@ describe("one counter for every game's late notes", () => {
       "LN112 is a ledger row of south, and LN112 is a late note of north: an id names one note",
       "LN115 is a late note of north and south: one counter numbers every game's notes, so two notes never share an id",
     ]);
+  });
+
+  // 2026-12-21: LN749 was written by two machines for two games and is cited on both sides, so it stands as it is.
+  it("passes a clash that is kept for exactly its two games, and no other", () => {
+    const runs = join(scratch, "k", "runs");
+    game(runs, "north", ["LN140", "LN141"]);
+    game(runs, "south", ["LN140", "LN141"]);
+    game(runs, "west", ["LN141"]);
+    const file = join(scratch, "k", "clashes-kept.json");
+    writeFileSync(file, JSON.stringify({ _: "a test's", LN140: ["south", "north"], LN141: ["north", "south"] }));
+    expect(noteIdClashes(runs, [], keptClashes(file))).toEqual(["LN141 is a late note of north and south and west: one counter numbers every game's notes, so two notes never share an id"]);
+    expect(noteIdClashes(runs, [])).toHaveLength(2);
+    expect(keptClashes(join(scratch, "k", "none.json")).size).toBe(0);
   });
 
   it("fails the ledger check on a clash past them, and passes the live runs", async () => {

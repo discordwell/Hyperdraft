@@ -20,6 +20,22 @@ tables of section 16 from the result files), `short.py` (one line a result), the
 the build made a sentence untrue, and where rows LN248 and LN249 ask the page to say more. Each changed section opens
 with an "As built (T4)" note. No number of a card, a thing or a rule changed.
 
+**A4 r3 (the integrator, 2026-12-21; LN696, LN698, LN701 to LN704, LN713, LN716, LN717, LN719, LN741).** The owner's
+rows of that night changed three rules and four names, and the cage as it plays stands otherwise (LN713). Each changed
+section says so where it changes:
+
+- **The burst leaves the bars** (LN704, LN717, LN719): what gets out breaks them with its hits on the things' turn, a
+  bar for each point, before any of the hit reaches him; bars past its hits stay up (1, 2.6, 2.7, promise 7).
+- **The antimemetic field**, one rule with two strengths (LN698, LN701): while a thing with a field stands on the board
+  (loose or in the open cage, until it is shut in), every k-th card he plays in a turn throws a card from his hand to
+  the discard pile, picked at random; the Grey Man's k is
+  2, SCP-3125's part's is 1. It counts cards a turn, so each turn starts clean (2.7, 11, 12.4).
+- **Names.** Act 1's boss is the Grey Man, in the Counting Man's place and at his size, still counting (LN701, LN716);
+  Act 2's is O-5, the Director renamed (LN702); the villain is the Doorman, in the Porter's place, and Act 3's boss
+  (LN696). Where a section below, a measure or a draft's record names the Counting Man, the Director or the Porter
+  and is not amended, it means that place, now the Grey Man's, O-5's or the Doorman's. The Hard rooms are famous SCPs
+  (LN703); their rules are the acts' (the content files of each act).
+
 ## Round 5: what changed, and why
 
 The cage's rules stand (LN201, LN85). What changed, each from a finding with its cause:
@@ -47,8 +63,9 @@ The cage's rules stand (LN201, LN85). What changed, each from a finding with its
   in the cage if the bars hold it. That is one cell, out of the fight, and the cell takes every bar with it. A plain
   card that draws puts a card back, so a turn stays five cards unless something is arranged.
 - **A short cage has two ends, and he picks.** He **holds the door** himself, and pays 2 health for every bar he is
-  short. Or the cage **bursts**: the bars are gone, everything in it is out at half its nerve, and it is **Cornered**:
-  it hits half again as hard until it is caged. Both are on the end-turn control, each with what it costs.
+  short. Or the cage **bursts**: everything in it is out at half its nerve, and it is **Cornered**: it hits half again
+  as hard until it is caged. On its turn its hits break the bars still up, a bar a point, before any of them reaches
+  him, and bars it does not break stay up (A4 r3). Both are on the end-turn control, each with what it costs.
 - **Nothing waits in the cage** (LN179). Every end of turn empties it, one way or the other. A thing that is not shut
   in acts every turn, but for a prize, and a prize card is used up.
 - **Three counts are his to grow.** **Fright** on each thing (who is ready), **bars** on the cage (how many it holds),
@@ -166,9 +183,16 @@ When the bars are short of the push, the control offers two ends, each with its 
 
 - **Hold the door.** He leans on it himself. He loses **2 health for each bar he is short**, Block does not stop it,
   and the door shuts as in 2.5. "End turn: hold the door (take 4)". It is not offered when it would end the run.
-- **Let it burst.** The bars are gone. Everything in the cage is loose again with its Fright at half its nerve and its
-  panic gone, and it is **Cornered**: its hits land half again as hard until it is caged. A thing that gets out a
-  second time is Cornered twice, and so on with no top. "End turn: the cage bursts (2 get out)".
+- **Let it burst.** Everything in the cage is loose again with its Fright at half its nerve and its panic gone, and
+  it is **Cornered**: its hits land half again as hard until it is caged. A thing that gets out a second time is
+  Cornered twice, and so on with no top. "End turn: the cage bursts (2 get out)".
+- **A4 r3 (2026-12-21; LN704, LN717, LN719): the bars stay for what got out to break.** A burst takes no bar itself.
+  On the things' turn that follows, each hit of a thing that got out breaks the bars still up first, one bar for each
+  point, and only what the bars did not take reaches him, and his Block after that; bars past its hits stay up. A
+  loose thing that was not in the cage hits him whole, and from the next turn on so does everything. So a short cage
+  still stands between him and what is getting out, and a partial contain (some bars up, the lock not finished) can be
+  the play. The end-turn control says it before he picks: the bars that will break and what will land past them
+  (core `endTurnPlan`'s `taken`; the client's burst line and its bars count).
 
 This is the answer to a thing frightened too far, and every deck holds it from the first fight, on the control
 (LN153). **Duck**, a starter card, is the cheaper answer: it calms the cage, so everything in it falls back to its
@@ -179,7 +203,8 @@ nerve and its panic is gone.
 Everything not shut in acts on the intent it showed, a Cornered thing half again as hard for each time it got out.
 A thing holding a prize loses that move, and nothing else takes one (section 9). Nothing is in the cage during their
 turn: the end of his turn emptied it. A thing that arrives (a boss's call, a door
-the Porter opens) shows its intent first and acts a turn later.
+the Doorman opens) shows its intent first and acts a turn later. A4 r3: a thing that got out of a burst this turn hits
+the bars still up before him (2.6).
 
 ### 2.8 The end of a fight
 
@@ -786,8 +811,9 @@ turn while the bars started again from none. Here:
 
 The owner's own fight, as a fixture for T4 (20.1): one hall moth, 8 bars up, frightened 3 past its nerve. Under these
 rules it pushes 4 and 3 of panic against 8 bars, and the door shuts. With 4 bars up it is 3 short: the control offers
-"hold the door (take 6)" and "the cage bursts (1 gets out)", and after the burst the moth stands at 4 of 8, the bars at
-none, and the next turn's Put Up Bars and one Surprise! cage it. No fight in any reading of the simulation ran to its
+"hold the door (take 6)" and "the cage bursts (1 gets out)", and after the burst the moth stands at 4 of 8; its hit
+of 4 breaks the 4 bars and none of it reaches him (A4 r3, LN704: the burst took them itself), so the bars are at none,
+and the next turn's Put Up Bars and one Surprise! cage it. No fight in any reading of the simulation ran to its
 cap (16.8).
 
 ## 10. Hidden intent, and the answer to it (B5.23)
@@ -799,61 +825,68 @@ its own price here: its noise is on the whole room. SCP-3125's hiding is the sam
 
 ## 11. The example fight, as decided
 
-Printed again from the pack as it stands (A1 r1, 2026-12-17; ask T7-example-stale): round 5's print, from `sim.py`, no
-longer played on the pack, since Turn It Up draws a card for every 4 Hype (T5 r8) and Hello, Everybody! is Loud 2 and
-frightens every loose thing 2 (T5 r9).
+Printed again from the pack as it stands (A4 r3, the integrator, 2026-12-21; LN701, LN716): the Grey Man stands in the
+Counting Man's place at his size, and his antimemetic field takes a card from the hand at every second card of a turn,
+so A1 r1's line (five turns, 33 health) no longer plays. A1 r1 printed this section from the pack in place of round 5's
+`sim.py` (ask T7-example-stale).
 
-Act 1's boss room, the Counting Man and two hall moths, as the reference player (the expert: T2's turn search, a boss's
-fight by C3 4,6,4) plays it on the pack on dev seed 1,000,024, on Regular, with the starter and four finds (Found You!,
-Steel Bars, Turn It Up, The Unboxing): fourteen cards, 70 health. The fight is the example `worked-example`
-(`yard/games/beast/examples/cards.ts`), which states the seed's three shuffles and plays every step below through the
-real `step`; `pnpm play --game beast --example worked-example` deals it. Round 5's fight on the same seed took five turns
-and ended at 32; this one takes five and ends at 33.
+Act 1's boss room, the Grey Man and two hall moths, played on the pack with dev seed 1,000,024's shuffles, on Regular, with the
+starter and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing): fourteen cards, 70 health. Turns 1, 2, 3
+and 5 are the reference player's (the expert: T2's turn search); on turn 4 the search kept Steel Bars and the last Put
+Up Bars in hand and ended the fight at 17 after a held door, so the line plays Steel Bars there, and the field pays for
+it with that Put Up Bars. The fight is the example `worked-example` (`yard/games/beast/examples/cards.ts`), which
+states the three shuffles (the first two dev seed 1,000,024's, the third the one the example's own seed rolls for the
+cards this line leaves) and plays every step below through the real `step`; the field's picks are the example's own
+seed's, and its checks name each card the field takes. `pnpm play --game beast --example worked-example` deals it. It takes five turns and ends at 33, with 25 money.
 
 | | Nerve | Push, class | Intents, in turn |
 |---|---|---|---|
-| The Counting Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts |
+| The Grey Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts. His field: every second card played in a turn throws one from the hand, at random |
 | A hall moth | 8 | 4, Safe | hits 4, 6 |
 
 **Turn 1.** Hand: Put Up Bars ×2, Surprise!, Steel Bars, Duck (the shuffle dealt no Duck in the top five, so the first
-one moved up). Shown: the Counting Man 6, each moth 4.
+one moved up). Shown: the Grey Man 6, each moth 4.
 
-- Steel Bars and Put Up Bars: bars 16, standing in an empty cage. Duck: Block 5. Surprise! on him: 6 of 68, and its noise
-  is 1 on each moth.
-- **The second Put Up Bars stays in hand.**
+- Duck: Block 5. Surprise! on a moth: 6 of 8, and its noise is 1 on the Grey Man and the other moth. **It is the
+  second card: the field takes the second Put Up Bars.**
+- Steel Bars and Put Up Bars: bars 15, standing in an empty cage. The fourth card leaves no hand to take from.
 - End turn: the empty cage keeps its bars. 14 into Block 5: health 61.
 
-**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: the Counting Man 9.
+**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: the Grey Man 9.
 
-- Found You! on a moth: 9 and its Loud 2, 12 of 8. **It runs in**, four past its nerve: push 8 against 16 bars.
-- The Unboxing on the other moth: 6 for Hype 0, and its noise: 10 of 8. **It runs in too**: push 15 against 16.
-- Duck calms the cage: 7 panic off, push 8, Block 5. Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype),
-  and its noise puts a point of panic back on each moth: push 10.
+- Found You! on him: 9 and its Loud 2, 12 of 68. Its noise takes the frightened moth to its nerve: **it runs in**,
+  push 4 against 15 bars.
+- The Unboxing on the other moth: 6 for Hype 0, and its noise: 10 of 8. **It runs in too**, and the field takes the
+  last Put Up Bars.
+- Duck calms the cage: push 8, Block 5. Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype), and its
+  noise puts a point of panic back on each moth: push 10.
 - End turn: **the door shuts on both**, one cell of two, and the cell takes every bar. He hits 9 into Block 5: health 57.
 
-**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: the Counting Man 6 twice.
+**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: the Grey Man 6 twice.
 
-- Three Surprise!: 28 of 68. Put Up Bars: bars 6. Hello, Everybody!: 32.
+- Two Surprise!: 26 of 68, and **the field takes the third**. Hello, Everybody!: 30. Put Up Bars: bars 6.
 - End turn: no Duck in hand, so he hits twice into no Block: health 45.
 
-**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: the Counting Man 17.
+**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: the Grey Man 17.
 
-- Found You!: 43. Duck: Block 5. Two Put Up Bars: bars 18. Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 44.
-- Steel Bars: bars 28, over his push of 23 before he is in.
+- Found You!: 41. Duck: Block 5, and **the field takes a Put Up Bars**. Turn It Up: Hype 6, **a card drawn** (Steel
+  Bars), and 42.
+- Steel Bars: bars 15, and **the field takes the last Put Up Bars**: the hand is spent.
 - End turn: he hits 17 into Block 5: health 33.
 
-**Turn 5.** Hand: Surprise!, The Unboxing, Duck, Put Up Bars, Steel Bars. Shown: the Counting Man 10.
+**Turn 5.** Hand: Surprise!, The Unboxing, Duck ×2, Steel Bars. Shown: the Grey Man 10.
 
-- The Unboxing reads Hype 6: 6 and 18, and its noise: 69 of 68. **He runs in**, one past his nerve: push 24 against 28
-  bars.
-- **Four cards stay in hand**: the bars already hold him.
+- The Unboxing reads Hype 6: 6 and 3 for each, 24, and its noise: 67 of 68.
+- Steel Bars: bars 24, and **the field takes a Duck**.
+- Surprise!: 73 of 68. **He runs in**, five past his nerve: push 28 against 24 bars. Duck takes the panic off: push 23,
+  Block 5.
 - End turn: the door shuts on him. The room is clear on turn 5 at 33 of 70: a cell of two and a cell of one, 5 prize
-  money.
+  money, and 20 for an act's boss.
 
-What each turn asked: on turn 1 to build bars and Block before anything is in the cage; on turn 2 how far past their
-nerve the moths could go against 16 bars, and the calm that let Turn It Up's noise land; on turns 3 and 4 how much
-Fright to buy with health while his count grows, and whether the bars stand high enough before he runs in; on turn 5
-which card runs him in, and which cards not to play.
+What each turn asked: on turn 1 to build bars and Block before anything is in the cage, with the field taking the
+third card of five; on turn 2 which card to play second, since the card after it goes, and the calm that let Turn It
+Up's noise land; on turns 3 and 4 how much Fright to buy with health while his count grows, with every second card
+costing one of the hand; on turn 5 which card runs him in, and the bars high enough before he does.
 
 ## 12. The world around the cage
 
@@ -888,6 +921,19 @@ takes out Put Up Bars, Duck or Hello, Everybody!, and her page says why ("He nee
 its head count and its days. The run line carries it ("9 cells, the biggest of four things").
 
 ### 12.4 The bosses, as the rules hold them (LN74, LN196 to LN198)
+
+**A4 r3 (2026-12-21; LN696 to LN702, LN705, LN716, LN741).** Act 1's boss is the Grey Man, in the Counting Man's place
+at his size, and he counts as the Counting Man did (the bullet below holds for him). He also carries the weaker
+antimemetic field: while he stands on the board, every second card played in a turn throws a card from the hand to the discard
+pile at random, said with the card it takes, and shown on his plate as a trait before the fight (`mechanics/cage/field.ts`;
+`fieldPick` rolls on core's `handPick` key, so an example can state the pick). Act 2's boss is O-5, the Director
+renamed. Act 3's boss is the Doorman, the Porter's place made a fight: the Doorman alone; shut in, he unlocks his own
+cell at once, says his line, and is out the turn after as the Doorman Unlocked, bigger, counting by two and calling things
+in, with the Porter's door-opening move (`open`) as All Doors Open; shut that one in and the act is won
+(`mechanics/cage/gate.ts`). SCP-3125 is optional after him (LN697): its part carries the same field at strength one (a
+card thrown for each card played), and once it is shut in (out of the fight, so it neither hits nor grows: LN705) the
+field drops and the scripted turns play (`mechanics/cage/gate.ts`, `content/act3/script.ts`). The bullets below are T3's directions, kept as
+written; where they name the Counting Man, the Director or the Porter, they mean these.
 
 **As built (T4).** The cage writes the Counting Man's count (LN249). At each turn's start it counts on once for each
 move he had in the turn before, made or lost to a prize, as core's `hitBonus` under the count's status. Core's
@@ -929,6 +975,15 @@ Directions for A4. The first is simulated.
 | Hits | as written | a sixth harder | three tenths harder |
 | Heads in a room | two or three | three or four | four to six, and one for each Hard room walked past at the gate |
 | His health | 70 | 70 | 70 |
+
+**A4 r3, the fixer (2026-12-21; LN746).** O-5 and the SCPs of the Hard rooms of Acts 2 and 3 no longer grow as this
+table says. Each is sized past a drawing deck's big turn, at rough numbers that the Hard tuning stage sizes:
+
+- O-5 has 200 nerve and 30 push. She still stands after a first turn of 190 Fright with 60 bars up.
+- The SCPs of Act 2's Hard rooms have 155 to 170 nerve, more than a turn of 150 Fright.
+- The SCPs of Act 3's Hard rooms have 255 to 270 nerve, more than a turn of 250 Fright.
+
+The numbers are in `content/act2/things.ts` (`BIG_TURN`) and `content/act3/things.ts` (`ELITE_TURN`).
 
 **Round 5 moved these, and this is the round's largest change.** Round 4 grew every thing of an act alike (2.2 and 2.6
 times) and read a deck at the boss from full health. Its referee read whole acts with health carried (finding T1):
@@ -1842,7 +1897,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 4 | Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve. | A moth of nerve 8 and push 4 at Fright 8 is held by 4 bars. At Fright 11 it is short by 3 on 4 bars. After Duck it is held by 4 |
 | 5 | When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars. | Two things shut in on 20 bars: one cell of two, bars 0, a new cage open. The same end of turn with nothing in the cage: bars 20 |
 | 6 | A short cage offers two ends. Held, he loses 2 health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run. | Push 7 on 6 bars with Block 10: the menu lists both; held, he loses 2 and keeps his Block for the hit. At 2 health the menu lists the burst alone |
-| 7 | A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again. | After a burst the bars read 0, each thing stands at half its nerve, loose and Cornered, and an end of turn with no card played changes nothing in the cage |
+| 7 | A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again. (A4 r3, LN704, LN717, LN719: it took every bar.) | After a burst on 3 bars the bars still read 3, each thing stands at half its nerve, loose and Cornered; a moth's hit of 4 breaks the 3 and 1 reaches him, a guard's 6 then passes whole; an end of turn with no card played changes nothing in the cage |
 | 8 | A Cornered thing hits half again as hard for each time it got out, until it is caged. | A hit of 8 lands as 12 after one burst and as 16 after two; its intent shows it; caged, it is gone |
 | 9 | Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses. | Over the probe's walks, no enemy phase begins with a thing in the cage, and no status or rule takes a loose thing's move but a prize. A Prize Nobody Asked For played twice in a fight from a deck that holds one: the second is not there. The Counting Man with a prize: his next hit is 2 harder than his last, not 1 |
 | 10 | What the screen shows before the end of the turn is what the end of the turn does. | Over the probe's walks, for each payload: the `mech` events of `endTurnPlan` (who is shut in, the health at the door, the burst) equal the events that follow |

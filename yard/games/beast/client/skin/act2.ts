@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, teal, white } from './kit.ts';
 
-// Act 2's things (content/act2/things.ts) and the Director in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
+// Act 2's things (content/act2/things.ts) in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
 // its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind:
 // the key behind `enemy/` and `beast_`.
 
@@ -32,86 +32,6 @@ function sleeve(kit: Kit, parent: Piece, start: Point, tool: Piece, end: Point, 
   arm.cord(cloth, radius, [0, 0, 0], [elbow, -radius * 1.35, 12], [0, 0, 24]);
   arm.ball(cloth, 0, 0, 24, radius, radius, 1.6);
   arm.ball(cuff, elbow * .34, -radius * .57, 21, radius * 1.16, radius * 1.16, 3);
-}
-
-// The Director — straight, silver at the temples, a long fitted slate coat and a big warded key held out on its cord.
-// Breathes as the key turns, orders the way clear with a flat palm, steps back chin high as the hem swings.
-function director(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.23);
-  const wool = 0x324d76, facing = 0x48648b, hair = 0xa9b1b8;
-  const step = joint(body, 7, -30);
-  for (const side of sides) {
-    const foot = side > 0 ? step : body, x = side > 0 ? 0 : -7, y = side > 0 ? -15 : -45;
-    foot.ball(night, x, y + 12, 0, 4.3, 14, 4.6);
-    foot.box(ink, x, y - 3, 2, 9.8, 2.8, 17);
-    foot.ball(navy, x, y - .7, 3, 5.3, 3.6, 9.6);
-  }
-  const back = joint(body);
-  const skirt = joint(back, 0, -2);
-  skirt.shape(wool, lathe([0, -33], [17, -33], [18, -32], [14, -12], [11.8, 3], [0, 3]).scale(1, 1, .69), 0, 0, 0);
-  skirt.cord(night, .62, [0, 2, 8.3], [0, -13, 9.7], [0, -32, 12.4]);
-  back.shape(wool, lathe([0, -4], [12.4, -4], [12, 1], [14.8, 15], [14, 18], [10, 20], [0, 21])
-    .scale(1, 1, .71), 0, 0, 0);
-  back.cord(night, .64, [0, -3, 8.6], [0, 2, 8.6], [0, 16, 10.5]);
-  for (let i = 0; i < 6; i++) {
-    const y = 13 - i * 6.6;
-    if (y > -2) back.ball(steel, 0, y, 8.6 + y * .14, 1.12);
-    else skirt.ball(steel, 0, y + 2, 8.1 - y * .12, 1.12);
-  }
-  back.ball(skin, 0, 23, 0, 5.4, 7, 5);
-  back.shape(night, new THREE.CylinderGeometry(8.3, 9.1, 6, 20), 0, 20.6, 0);
-  for (const side of sides) {
-    back.box(facing, side * 6.9, 19.6, 6, 5.4, 8.3, 4, -side * .22);
-    back.box(cream, side * 2.9, 19.4, 9.2, 4.4, 8, 2, -side * .61);
-    back.ball(wool, side * 12.6, 15, 0, 5, 5, 6);
-  }
-  const head = joint(back, 0, 34, 1.8);
-  head.ball(hair, 0, 2, -2, 12.8, 12.9, 10.7);
-  head.ball(skin, 0, 0, 0, 11.6, 12.6, 10.5);
-  for (const side of sides) {
-    head.ball(skin, side * 11.1, -1.6, 1.2, 2, 3.2, 1.9);
-    head.ball(hair, side * 10.1, 5, 2.7, 2.8, 7.1, 4.4, side * .24);
-    head.ball(white, side * 10.4, 3.3, 5.1, 1.45, 5.1, 2.5, side * .28);
-    head.ball(iron, side * 4.7, 3.8, 9.5, 3.3, .66, .8, -side * .12);
-    head.cord(0xc29689, .43, [side * 2.8, -2, 9.9], [side * 5, -2.5, 9.3], [side * 7.2, -2, 8.2]);
-  }
-  // A low side part and one brushed-back wave, clear of her brows.
-  head.ball(hair, -3.7, 10.7, 4, 9.2, 4.6, 6.6, .35);
-  head.ball(hair, 7.2, 9.4, 4, 6.3, 4.1, 5.9, -.65);
-  head.ball(0xd4dce2, -4.8, 9.6, 9, 6.9, 1.25, 1.5, .38);
-  kit.eyes(head, .55, 9.45, 4.35, 2.16);
-  head.ball(skin, 0, -2.1, 10.3, 1.8, 2.1, 2.2);
-  head.box(ink, 0, -6.05, 9.35, 7.3, 1.15, 1.35);
-
-  const arm = joint(back, -13, 15);
-  arm.cord(wool, 4.45, [0, 0, 0], [-1.8, -14, 1], [0, -29, 3.7]);
-  arm.ball(facing, 0, -28, 3.6, 4.7, 2.4, 4.7);
-  const palm = kit.hand(arm, [0, -32, 4], .57, skin, -1, 5);
-  back.cord(wool, 4.6, [13, 15, 0], [20, .5, 3], [29, 7.8, 12]);
-  back.ball(facing, 28.3, 7.2, 11.4, 4.6, 3.1, 4.7, .7);
-  const grip = kit.hand(back, [30, 8.6, 12.6], .44, skin, -1);
-  grip.rotation.set(.58, .3, -.45);
-  grip.scale.y = .32;
-  back.cord(ink, .74, [-6, 22, 6], [-4, 15, 11.4], [12, 8.1, 14.5], [33, 11, 15],
-    [16, 12, 12], [8, 17, 8.6], [6, 22, 6]);
-  const key = joint(back, 33, 11, 15);
-  key.cord(ink, .8, [0, 0, 0], [0, -6, 0]);
-  key.ring(brightSteel, 0, -10, 0, 4.45, 1.46);
-  key.box(brightSteel, 0, -21, 0, 3, 15, 3);
-  for (const y of [-16.5, -27.5]) key.ring(steel, 0, y, 0, 1.7, .75, PI / 2);
-  for (const y of [-22, -26]) key.box(brightSteel, 2.9, y, 0, y === -22 ? 5.4 : 7, 2.6, 2.8);
-  move((time, attack, hit) => {
-    const breath = sin(time * 1.74);
-    step.position.set(7 + 5 * hit, -30 + 7 * hit * (1 - hit), -3 * hit);
-    back.position.set(3 * hit - 1.7 * attack, .44 * breath, 0);
-    back.rotation.z = .11 * attack + .075 * hit;
-    skirt.rotation.z = -.11 * attack + .17 * hit;
-    head.rotation.set(-.22 * hit, -.13 - .09 * attack, -.09 * attack);
-    arm.rotation.z = -.18 - 1.56 * attack - .08 * hit;
-    palm.rotation.set(0, -.35 - .69 * attack, PI - 3.17 * attack - arm.rotation.z, 'ZXY');
-    key.rotation.set(.07 * breath, .28 + .73 * sin(time * 1.1), .05 * breath + .47 * attack - .37 * hit);
-  });
 }
 
 function peakedCap(kit: Kit, head: Piece, up: number, captain: boolean) {
@@ -1254,7 +1174,6 @@ function choir(kit: Kit) {
 }
 
 export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
-  director,
   a2_security: security,
   a2_clerk: clerk,
   a2_masked: masked,

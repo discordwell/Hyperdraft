@@ -13,7 +13,9 @@ import type { Kind } from "../../mechanics/course/kinds.ts";
 const M = (m = 1) => ({ m, plus: 0 }) as const;
 
 export const LODE_KINDS = {
-  muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "muffle", at: "right" }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): the card it quiets also fires a tier up, so Muffle pays for its block.
+  // Taking no card, the reference with Muffle added fought 1.28 more fights a run, against 0.60 as it was (dev[0..200)).
+  muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "tier", at: "next", n: 1 }, { op: "muffle", at: "right" }] } },
   // LN167 R5 (2026-12-12): one hit on every foe of M for each ore dug beyond the seam's own this fight (cap 6: per M).
   burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreBeyond", per: M() }] } },
   // LN80 (the owner, 2026-12-11): Struck Lode stays as it is, weak in a fight and sound as a source of ore.
@@ -44,7 +46,12 @@ export const LODE_KINDS = {
   // A3 r2 fixer (the referee's F4): each fire more needs one more mark than the last (ops/noise.ts `climbed`).
   echo: { name: "Deep Echo", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lode", ops: [{ op: "repeat", at: "next", count: "marks", climb: true }] } },
   ambush: { name: "Ambush", width: 1, type: "attack", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hit", who: "arrived", size: M(3) }] } },
-  hush: { name: "Hush", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hush", n: 3 }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): Hush also guards for M + 1, so the Work it quiets is a Work defended.
+  // Taking no card, the reference with Hush added fought 1.12 more fights a run, against 0.49 as it was (dev[0..200)).
+  hush: { name: "Hush", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hush", n: 3 }, { op: "guard", size: { m: 1, plus: 1 } }] } },
   paydirt: { name: "Pay Dirt", width: 1, type: "skill", rarity: "rare", course: { kind: "move", arch: "lode", ops: [{ op: "spendOre", n: 2, then: [{ op: "hit", who: "every", size: M(5) }] }] } },
-  shake: { name: "Shake Loose", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lode", ops: [{ op: "loose", n: 2 }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud): the stones it shakes loose fall on every foe for M, so Shake Loose
+  // does a block's work in a deck that has no lode yet. Taking no card, the reference with it added fought 2.58 more fights
+  // a run, against 1.91 fewer as it was (dev[0..200)).
+  shake: { name: "Shake Loose", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lode", ops: [{ op: "loose", n: 2 }, { op: "hits", who: "every", size: M(1), times: 1 }] } },
 } as const satisfies Record<string, Kind>;

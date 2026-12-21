@@ -220,6 +220,8 @@ export const HUB_CSS = `
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+/* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */
+[data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
 .margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
 

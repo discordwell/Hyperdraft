@@ -11,9 +11,9 @@
 //   ledger/check.ts    a game's row may wait on a stage of graph.ts, as a build's row waits on a unit of BUILD.md
 //   cmd/advance.ts     a stop page's stage writes the whole page (harness/stop), beside the runner's page.md
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const HARNESS = join(import.meta.dirname, "..");
 
@@ -84,7 +84,7 @@ export const edited = (f: FileEdits, text = readFileSync(join(HARNESS, f.file), 
  * Node resolves a link to its real path, so every other module loads from the real harness. `remove()` deletes it.
  */
 export function mirrorHarness(only: readonly string[] = EDITS.map((f) => f.file)): { readonly dir: string; readonly remove: () => void } {
-  const root = mkdtempSync(join(tmpdir(), "yard-n5-mirror-"));
+  const root = tempDir("yard-n5-mirror-");
   const dir = join(root, "harness");
   mkdirSync(dir);
   symlinkSync(join(HARNESS, "..", "tsconfig.base.json"), join(root, "tsconfig.base.json"));
@@ -102,7 +102,7 @@ export function mirrorHarness(only: readonly string[] = EDITS.map((f) => f.file)
       else writeFileSync(join(dir, e, c), edited(f));
     }
   }
-  return { dir, remove: () => rmSync(root, { recursive: true, force: true }) };
+  return { dir, remove: () => removeDir(root) };
 }
 
 function main(verb: string | undefined): number {

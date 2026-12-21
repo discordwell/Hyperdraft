@@ -4,8 +4,7 @@
 // `content.player-cause`, never failed.
 
 import { holdsStage } from "../checks/registry.ts";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { contentHash } from "../../packages/core/src/index.ts";
 import { afterAll, describe, expect, it } from "vitest";
@@ -17,9 +16,10 @@ import onlyWide, { longFight, plantEnds } from "../plants/fights/only-wide-ends.
 import bothBlockPlant, { bothBlock } from "../plants/fights/both-block.plant.ts";
 import tauntPlant from "../plants/fights/taunt-lock.plant.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-ends-"));
+const root = testDir("yard-ends-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };

@@ -19,6 +19,11 @@ export const KEEP_CLEAR = [
   // the pawnshop's sign and the office's boot).
   ".building .sign",
   '[data-district-name][data-shown="true"]',
+  // The map's foot: the way back to the office, the days and the days off (the hosted phone build, 2026-12-20: on a
+  // phone's small map the first note covered half of THE OFFICE).
+  "button.back",
+  '[data-region="day-strip"]',
+  '[data-region="off-duty"]',
   "[data-band]",
   // The band's own tiles one by one: a note about one step skips the band that holds it, and so stood on the next steps
   // (the words build's screen look, 2026-12-09: "Fill the steps to close the case." across the boss's tiles 2 and 3,

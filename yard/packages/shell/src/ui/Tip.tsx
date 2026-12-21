@@ -99,6 +99,8 @@ const eventNow = (): number => (typeof performance === "undefined" ? Date.now() 
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
+/** How long after the page's first drawing its wiki file is read, out of the way of what it draws with. */
+const PAGES_AFTER_MS = 1000;
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -1273,6 +1275,13 @@ export function TipLayer() {
   const phone = useContext(BoxContext)?.form === "phone";
   const input = useInputKind();
   useEffect(() => setGameTerms(store?.game.words.terms, store?.game.words.title), [store]);
+  // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
+  // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
+  // or a trophy opened nothing: only the terms' pages are known without it.
+  useEffect(() => {
+    const t = setTimeout(wantPages, PAGES_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [store]);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.

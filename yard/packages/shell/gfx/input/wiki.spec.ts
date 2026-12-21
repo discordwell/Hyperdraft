@@ -10,6 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
+import { SUBPATH } from "../serve.ts";
 import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
@@ -98,6 +99,34 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   expect(await moment(page)).toEqual(before);
 });
 
+/** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
+const thingInSight = (): (Point & { readonly id: string }) | null => {
+  const ACTS = "button, a[href], [role=button], [data-card]";
+  for (const el of document.querySelectorAll<HTMLElement>('[data-thing^="e:"], [data-thing^="r:"]')) {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (at !== null && at.closest("[data-thing]") === el && at.closest(ACTS) === null) return { id: el.getAttribute("data-thing")!, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return null;
+};
+
+// Regression (2026-12-21): the wiki file was read when an explanation was first held, so in a fresh session a click on a
+// thing (a foe, a relic) opened nothing until then. The owner (LN496): "clicking should bring up the wiki".
+test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
+  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 15_000 }).catch(() => null);
+  await opened(page);
+  const thing = await fightWhere(page, thingInSight).catch(() => null);
+  const read = await reads;
+  if (read === null) test.skip(!(await page.evaluate(async () => (await fetch("wiki/ask.json")).ok)), "no wiki file stands beside the page");
+  expect(read?.status(), "the wiki file is read with nothing held").toBe(200);
+  const pages = ((await read!.json()) as { pages: { id: string }[] }).pages.map((p) => p.id);
+  test.skip(thing === null || !pages.includes(thing.id), "no foe or relic with a page stands on its fights where a click does nothing else");
+  await page.mouse.move(thing!.x - 2, thing!.y);
+  await page.mouse.move(thing!.x, thing!.y);
+  await page.mouse.click(thing!.x, thing!.y);
+  await expect.poll(() => wikiPage(page)).toBe(thing!.id);
+});
+
 test("the Rules control opens the wiki from the keys: each term a button to its page, a way back, and the focus back on close", async ({ page }) => {
   await termFight(page);
   const before = await moment(page);
@@ -133,6 +162,43 @@ test("the ask box answers from the wiki with no model, in plain words, with the 
   await expect(answer).toHaveAttribute("data-from", "wiki");
   await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
   expect((await answer.textContent())!.length).toBeGreaterThan(10);
+});
+
+// The page at an address like the site's (`/roguelike/<id>/`), where the ask endpoint stands beside it (wiki/ask.ts).
+// Regression (2026-12-21): the model's answer to "What is Loud?" took the place of the wiki's own, its meaning lost.
+test.describe("on the site's page", () => {
+  const HOSTED = "/roguelike/x/";
+  test.use({ baseURL: async ({ baseURL }, use) => use(baseURL!.replace(SUBPATH, HOSTED)) });
+
+  test("what a term is goes to no model, its name over its page's words; any other question does", async ({ page }) => {
+    const asked: string[] = [];
+    await page.route(`**${HOSTED}**`, async (r) => {
+      const url = r.request().url();
+      if (new URL(url).pathname === `${HOSTED}ask`) {
+        asked.push((r.request().postDataJSON() as { q: string }).q);
+        await r.fulfill({ json: { ok: true, answer: "Words of the model.", pages: [], held: true, from: "model" } });
+      } else await r.fulfill({ response: await r.fetch({ url: url.replace(HOSTED, SUBPATH) }) });
+    });
+    const t = await termFight(page);
+    await page.focus('[data-region=run-bar] [data-control="rules"]');
+    await page.keyboard.press("Enter");
+    const box = page.locator("[data-region=wiki] [data-wiki-question]");
+    const answer = page.locator("[data-region=wiki] [data-wiki-answer]");
+    await box.fill(`how do I get ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer).toHaveAttribute("data-from", "model");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveCount(0);
+    expect(asked).toEqual([`how do I get ${t.name}?`]);
+    await box.fill(`What is ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveText(t.name);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
+    // A call would have gone out with the answer; its reply would have taken the answer's place by now.
+    await page.waitForTimeout(300);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    expect(asked).toHaveLength(1);
+  });
 });
 
 test("opened during a drag, the card springs back and nothing is dropped", async ({ page }) => {

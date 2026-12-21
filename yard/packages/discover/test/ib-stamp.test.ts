@@ -6,20 +6,20 @@
 // - the run policy tables the players read by name are read (a defect: no stamp named them, so a refit left every
 //   result and chunk standing).
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { censusCodeFiles, censusCodeStamp, playerHash, runtimeText, withoutComments } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
 const code = { pack: join(YARD, "harness/scaffold/content/index.ts"), parts: null, specs: [{ bot: "p4", policy: "prior" }] };
 const disk = (p: string): string => readFileSync(p, "utf8");
 const editing = (file: string, f: (text: string) => string) => (p: string): string => (p.endsWith(file) ? f(disk(p)) : disk(p));
-const root = mkdtempSync(join(tmpdir(), "yard-ib-stamp-"));
+const root = testDir("yard-ib-stamp-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("what a census chunk rests on of the code", () => {

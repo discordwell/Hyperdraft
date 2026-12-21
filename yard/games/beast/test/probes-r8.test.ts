@@ -102,21 +102,24 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and Nan and Ruth spoke of the
   // Porter and Ruth cold.
-  it("S2: the pack's intro names the Beast, Ruth, the Porter and the Counting Man before the first fight", () => {
+  // A4 r3: the first boss is the Grey Man (LN701).
+  // A4 r3: the villain is the Doorman, in the Porter's place (LN696).
+  it("S2: the pack's intro names the Beast, Ruth, the Doorman and the Grey Man before the first fight", () => {
     const text = renderIntro(pack.content.intro) ?? "";
-    for (const who of ["The Beast", "Ruth", "The Porter", "The Counting Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
+    for (const who of ["The Beast", "Ruth", "The Doorman", "The Grey Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
     expect(text).toContain("After you.");
     expect(pack.content.intro?.screens?.length).toBe(3);
   });
 
-  // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so.
-  it("F1: a burst says before and as it happens that every bar goes", () => {
+  // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so. A4 r3 (LN704, LN717): a
+  // burst takes no bar itself; what gets out breaks them with its hits, and both the forecast and a line say so.
+  it("F1: a burst says before and as it happens what becomes of the bars", () => {
     const s = ed(packFight(STARTER), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 2;
     });
-    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes/.test(l))).toBe(true);
-    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Every bar goes with it: 2 bars.");
+    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half its nerve, Cornered, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
+    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
   // Looker-first-timer F3: Peer Pressure on an empty cage, and The Unboxing at no Hype, did nothing and said nothing.

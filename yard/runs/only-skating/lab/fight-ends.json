@@ -217,14 +217,7 @@
      "foeHpLost": 107
     },
     "fault": "none",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "Hands",
-      "times": 4,
-      "high": 1
-     }
-    ],
+    "why": [],
     "board": "Act 1, day 5 (hard). Health 34/70, coin 60, deck 12, parts: Slate Tape\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 107/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 2.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie Flip #5 (1): +5 to the line. A flip.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Bail Out #12 (1): Gain 11 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 6. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Ollie Flip #5\n  3. play Brace #7\n  4. play Ollie #3\n  5. play Bail Out #12\n  6. End turn: they close in for 2, and you take 14.",
     "says": "The Walking Cathedral in the first-time player's run, seed 1000031, its fight 32: from its turn 2 (the hero at 34 of the 34 health he began it with) the strongest player won in 13 turns, and a player 5 times as wide won in 13 turns"
    },
@@ -483,17 +476,10 @@
      "hpLost": 24,
      "foeHpLost": 75
     },
-    "fault": "soft-lock",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "Hands",
-      "times": 3,
-      "high": 1
-     }
-    ],
+    "fault": "lost",
+    "why": [],
     "board": "Act 1, day 8 (hard). Health 24/70, coin 87, deck 11, parts: Organ Trucks\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 101/121, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 4x3\nLand on the 1 standing to win the fight.\nIncoming: 12, 12 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 2.\n  The spot: a rail, for grinds.\n  End turn: they close in for 2, and you take 14.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace+ #6 (1): Gain 5 Block. Draw 1 card.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Bail Out #12 (1): Gain 11 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 1.\nActions:\n  1. play Boneless #10\n  2. play Brace+ #6\n  3. play Ollie 180 #4\n  4. play Bail Out #12\n  5. End turn: they close in for 2, and you take 14.",
-    "says": "The Walking Cathedral (act 1, elite) in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns. No play wins it from there"
+    "says": "The Walking Cathedral in the first-time player's run, seed 1000101, its fight 83: from its turn 2 (the hero at 24 of the 31 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 7 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000108",
@@ -543,14 +529,7 @@
      "foeHpLost": 230
     },
     "fault": "none",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "grind",
-      "times": 2,
-      "high": 1
-     }
-    ],
+    "why": [],
     "board": "Act 1, day 10 (hard). Health 45/70, coin 1, deck 10, parts: Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Closing in: the next hit is 2.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 2, and you take 19.\nHand:\n  Ollie Flip+ #5 (1): +5 to the line. A flip. Draw 1 card.\n  Mixtape #12 (0): Draw 1 card. Gain 1 energy.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Nose Grab #9 (1): +2 to the line. A Hands. Gain 3 Block.\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie Flip+ #5\n  2. play Mixtape #12\n  3. play Boneless #10\n  4. play Nose Grab #9\n  5. play Brace #7\n  6. End turn: they close in for 2, and you take 19.",
     "says": "The Pay Wagon in the first-time player's run, seed 1000115, its fight 91: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
    },
@@ -810,14 +789,7 @@
      "foeHpLost": 190
     },
     "fault": "soft-lock",
-    "why": [
-     {
-      "why": "work-undone",
-      "count": "grind",
-      "times": 2,
-      "high": 1
-     }
-    ],
+    "why": [],
     "board": "Act 1, day 10 (hard). Health 52/70, coin 83, deck 11, parts: Wire Pads, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 194/202, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 3 more each round), Paymaster (It pays each Trooper it calls 18 of its own health); intends Cannon 17\nLand on the 1 standing to win the fight.\nIncoming: 17, 17 after Block\nThe line: empty.\n  The bar: empty.\n  Grip: 1.\n  Closing in: the next hit is 1.\n  The spot: a gap, for Hands and spins.\n  End turn: they close in for 1, and you take 18.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Five-O #8 (1): +2 to the line. A grind. Gain 4 Block.\n  Ollie 180 #4 (1): +4 to the line. A spin.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing. It takes a place in your hand. [cannot play: nothing plays it]\n  Brace #7 (1): Gain 5 Block.\nWindow: empty\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Five-O #8\n  3. play Ollie 180 #4\n  4. play Brace #7\n  5. End turn: they close in for 1, and you take 18.",
     "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000185, its fight 157: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player won in 13 turns. No play wins it from there"
    },
@@ -920,8 +892,8 @@
   ]
  },
  "code": {
-  "engineHash": "6639604e30146cfc",
-  "playerHash": "cd905c7fa78cb4fc",
+  "engineHash": "04e613127cf01a91",
+  "playerHash": "457b5aedd2291faf",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -4,15 +4,15 @@
 //
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts asks   (from yard/)
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as askMain } from "../cmd/ask.ts";
 import { readJournal } from "../run/journal.ts";
 import { AskError, askLine, asksOf, blockingAsks, harnessAsks, parseAsk, readAsks, unownedAsks, updateAsk } from "../run/asks.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-asks-"));
+const root = testDir("yard-asks-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const LINES = [

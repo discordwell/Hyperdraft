@@ -4,14 +4,14 @@
 // process left in it (L83), a round spent on nothing. A stand-in job here: a node script that writes its result and
 // lingers, in a scratch lane. No real job runs.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { forgetJob, jobAlive, jobHaltOf, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { processesUnder } from "../run/stage.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ho-job-"));
+const root = testDir("yard-ho-job-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 /** A stand-in job in a lane of its own: it waits `before` ms, writes its result unless `writes` is false, then lingers `after` ms. */
