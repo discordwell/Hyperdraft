@@ -3757,3 +3757,12 @@ the sizes are tuned on Hard.
 
 - **Each spider**: 125 health, an attack of 25 that grows by 5 each
   turn, and 55 to cage.
+
+### 5.75 Ruth stays Ruth (2026-12-21)
+
+> actually let's keep Ruth as Ruth. I don't need her to be Jean
+
+Said about 05:00 UTC. It takes back the rename in 5.69.
+
+- **The girl keeps her name, Ruth.** Where his script of the SCP-3125
+  fight says Jean, the game says Ruth; every other word of it stands.
