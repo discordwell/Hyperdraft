@@ -109,12 +109,12 @@ test("a card offered is pressed on its own place, clear of the kind glyph in its
 test("the census counts a named picture once, as a picture, and not the glyph inside it", async ({ page }) => {
   await page.setContent(`<!doctype html><body style="margin:0">
     <div data-region="rest"><span role="img" aria-label="Healed 15" style="display:inline-flex"><svg data-glyph="rest" width="64" height="64"><rect width="64" height="64"/></svg><span>+15</span></span></div>
-    <div data-region="title"><img alt="Last Train" width="200" height="80" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+    <div data-region="title"><img alt="The Scaffold" width="200" height="80" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
     <div data-region="plate"><span style="display:inline-flex"><svg data-glyph="chip" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>3</span></div>
   </body>`);
   expect((await page.evaluate(collectMarks)).unmarked).toEqual([
     { what: "image", name: "Healed 15", region: "rest" },
-    { what: "image", name: "Last Train", region: "title" },
+    { what: "image", name: "The Scaffold", region: "title" },
     { what: "glyph", name: "chip", region: "plate" },
   ]);
 });
