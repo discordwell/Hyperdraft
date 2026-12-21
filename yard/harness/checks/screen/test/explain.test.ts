@@ -152,6 +152,21 @@ describe("the edges", () => {
     expect(codes((await nested.run(PACK_GAME, ctx)).faults)).toContain("screen.nested-unread");
   });
 
+  // Regression (harness-words verify r2, its set M: a build stripped of every mark): a finger's tap closing each plain
+  // tooltip is recorded as a hold walk, and those closes passed the holds check of a game that marks nothing.
+  it("fails a game that marks nothing though a finger's taps closed its anchors with no mark", async () => {
+    const ctx = plantExplainRoot(t.ctx, "nothing-but-tips", (x) => {
+      for (const f of x.frames) f.marks.spots = f.marks.spots.filter((s) => s.kind === "tip");
+      for (const w of x.ways) {
+        const tips = w.spots.filter((s) => s.walk === "tip");
+        w.spots = [...tips, ...(w.way === "mouse" ? [] : tips.map((s) => ({ ...s, walk: "hold" as const })))];
+      }
+    });
+    const v = await holds.run(PACK_GAME, ctx);
+    expect(v.state).toBe("fail");
+    expect(codes(v.faults)).toEqual(["screen.hold-unread"]);
+  });
+
   it("passes a game whose explanations hold no word inside, with a plain finding", async () => {
     const ctx = plantExplainRoot(t.ctx, "no-inner", (x) => {
       for (const w of x.ways) for (const s of w.spots) if (s.walk === "nested") s.inner = 0;

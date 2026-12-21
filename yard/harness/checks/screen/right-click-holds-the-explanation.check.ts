@@ -14,7 +14,10 @@
 // - by the keys, once a kind of page (`keysHold`): the hold key on the focused thing holds, Tab goes in, Escape closes
 //   and gives the focus back (`screen.keys-*`);
 // - by a finger in Chromium and in WebKit: its explanation is held (`screen.hold-finger-unheld`), and a tap where nothing
-//   is closes the chain (`screen.close-left-open`) and does nothing else (`screen.close-acted`).
+//   is closes the chain (`screen.close-left-open`) and does nothing else (`screen.close-acted`), after a tap on a word, a
+//   thing or a card offered, and on a few anchors of words with no mark (a `tip`) a way.
+//
+// A game none of whose words, things or cards offered was held (a tip's close holds nothing) is `screen.hold-unread`.
 
 import type { Check, Fault } from "../types.ts";
 import { tally } from "./facts.ts";
@@ -39,7 +42,10 @@ const check: Check = {
     const walks = ["hold", "keys"] as const;
     const spots = spotsOf(index.ways, [...walks]);
     const faults: Fault[] = [...walkFaults(index.ways, [...walks], ROW)];
-    if (spots.filter((s) => s.walk === "hold").length === 0) faults.unshift({ code: "screen.hold-unread", path: got.set.dir, message: "no word, thing or card offered was held on any frame: nothing here is known to hold", row: ROW, fix: "mark the game's words and things (data-term, data-thing) so the pass has something to hold" });
+    // What is held is a mark's: a word, a thing or a card offered. A finger's tap closing an anchor of words with no mark (a
+    // `tip`) is a close, and holds nothing of the game's marks. Regression (harness-words verify r2): a build that marks
+    // nothing passed, its plain tooltips' closing taps counted as holds.
+    if (spots.filter((s) => s.walk === "hold" && s.spot.kind !== "tip").length === 0) faults.unshift({ code: "screen.hold-unread", path: got.set.dir, message: "no word, thing or card offered was held on any frame: nothing here is known to hold", row: ROW, fix: "mark the game's words and things (data-term, data-thing) so the pass has something to hold" });
     const said = [`the sample: ${index.rule}`, walkedSaid(index.ways, [...walks]), ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`])];
     return explainVerdict(check, ctx, got.set, spots.length, faults, [], said);
   },
