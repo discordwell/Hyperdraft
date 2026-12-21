@@ -1,3 +1,6 @@
+import type { LayoutInput, Stand } from "./table.tsx";
+import { thingFigure } from "./shape.tsx";
+
 // How a row's room is shared among its figures: pure, read by the desk's layout (table.tsx) and the phone's
 // (phone/fight.tsx) alike.
 
@@ -32,4 +35,48 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   const xs = at(k);
   const extra = (span - sum(xs)) / n;
   return xs.map((x) => x + extra);
+}
+
+// After the Doorman, each earlier cell is still on stage. Give them one bank, with members of a cell adjacent,
+// so the row can belong to the current fight. The desk and phone pass the space between the cage and the far
+// edge, below the captions. The portal sits upstage and the computer keeps a clear corner at the apron.
+export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number) {
+  const spots = new Map<number, Stand>();
+  const place = (uid: number, x: number, y: number, height: number) => {
+    spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
+  };
+  const here = (uid: number) => i.sizes.get(uid)?.place;
+  const portal = i.roster.find(uid => here(uid) === "back");
+  const terminal = i.roster.find(uid => here(uid) === "front");
+  const script = terminal !== undefined || portal !== undefined;
+  if (!script && !i.roster.some(uid => here(uid) === "alone" && i.roster.every(u => u === uid || i.stands.get(u) === "shut"))) {
+    return { row: i.roster, from: left, to: right, spots, ceiling: top };
+  }
+  const w = right - left, h = ground - top;
+  const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
+  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
+  // At four and five spiders, make room for each Fright bar (a tap on a phone) before sizing the desk.
+  const placeWidth = Math.max(w * .16, Math.min(w * .26, w - row.length * lineShare));
+  const desk = terminal === undefined ? 0 : Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .52);
+  const edge = right - (terminal === undefined ? 0 : width(terminal) * desk + w * .025);
+  if (terminal !== undefined) place(terminal, right - desk * width(terminal) / 2, ground, desk);
+  const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(0, edge - left - row.length * lineShare));
+  if (portal !== undefined) {
+    const tall = Math.min(heroH, h * (margin ? .74 : .59), w * .29 / width(portal));
+    place(portal, left + Math.min(w * .145, tall * width(portal) / 2 + .025 * w), top + tall, tall);
+  }
+  const shut = i.roster.filter(uid => i.stands.get(uid) === "shut");
+  const past = [...new Set([...(i.cells ?? []).flat().filter(uid => shut.includes(uid)), ...shut])];
+  // On the shortest phones put the cells just behind the desk, clear of the attack chips.
+  const short = h < 145;
+  const bank = !script ? w * .34 : short && terminal !== undefined ? right - edge : w * .54;
+  const slot = bank / Math.max(1, past.length);
+  const back = !script ? ground : short ? ground - desk - .035 * h : top + Math.min(h * .35, (h - 110) * .65);
+  past.forEach((uid, k) => {
+    const height = Math.min(h * .23, (back - top) * .84, slot / Math.max(.9, width(uid) + .15));
+    place(uid, right - bank + (k + .5) * slot, back, height);
+  });
+  const from = left + margin;
+  const to = script || !past.length ? edge : right - bank - w * .02;
+  return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top };
 }
