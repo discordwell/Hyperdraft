@@ -81,12 +81,13 @@ const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', wo
  * Work, dig the seam. Each step shows at the hint's own moment (`hintNow`: the run's first fight, the step's moment, not
  * done on this device) and is done by the player's own act (`hintsAfter` over the step they took), never by a Next. A
  * player whose device has done a step (`Local.hintsDone`, kept across runs) is not shown it: one who Continues a saved
- * run has played before, and the guide stays off for them unasked. Its words follow the input (`sayFor`).
+ * run has played before, and the guide stays off for them unasked. Asked for again (`again`), any fight shows them all.
+ * Its words follow the input (`sayFor`).
  */
 export const tutorial: readonly TutorialStep<Shape>[] = (["lay", "work", "dig"] as const).map((id) => ({
   id,
-  says: (s: TutorialSeen<Shape>) => sayFor(s.input, hintNow(s.model)?.words ?? ""),
+  says: (s: TutorialSeen<Shape>) => sayFor(s.input, hintNow(s.model, s.again)?.words ?? ""),
   at: GUIDE_AT[id],
-  when: (s: TutorialSeen<Shape>) => hintNow(s.model)?.id === id,
-  done: (s: TutorialSeen<Shape>) => (s.model.hintsDone ?? []).includes(id) || (s.step !== null && hintsAfter(s.step, []).includes(id)),
+  when: (s: TutorialSeen<Shape>) => hintNow(s.model, s.again)?.id === id,
+  done: (s: TutorialSeen<Shape>) => (!s.again && (s.model.hintsDone ?? []).includes(id)) || (s.step !== null && hintsAfter(s.step, []).includes(id)),
 }));
