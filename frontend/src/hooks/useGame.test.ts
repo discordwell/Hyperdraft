@@ -44,4 +44,36 @@ describe('auto-pass', () => {
     expect(useGameStore.getState().ui.autoPassMode).toBe('stack_empty');
     expect(matchAPI.submitAction).not.toHaveBeenCalled();
   });
+
+  // Each store change while a pass was on its way sent another one, and the server took it for the next prompt: over a
+  // network the person's main phases went by with nobody passing them.
+  it('sends one pass a prompt, however often the state is pushed before the answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const drawStep = () => ({ ...turn(3), legal_actions: [PASS] }) as GameState;
+      let answer!: (result: unknown) => void;
+      vi.mocked(matchAPI.submitAction).mockImplementation(() => new Promise((resolve) => { answer = resolve as typeof answer; }));
+      useGameStore.setState({ gameState: drawStep() });
+      useGameStore.getState().setAutoPassMode('no_actions');
+      renderHook(() => useGame());
+      await act(() => vi.advanceTimersByTimeAsync(60));
+      expect(matchAPI.submitAction).toHaveBeenCalledTimes(1);
+
+      act(() => useGameStore.setState({ gameState: drawStep() }));
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(matchAPI.submitAction).toHaveBeenCalledTimes(1);
+
+      // The answer opens the person's main phase, where a land can be played.
+      await act(async () => answer({ success: true, message: '', new_state: turn(3) }));
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(matchAPI.submitAction).toHaveBeenCalledTimes(1);
+
+      // The next prompt with nothing to do is passed again.
+      act(() => useGameStore.setState({ gameState: drawStep() }));
+      await act(() => vi.advanceTimersByTimeAsync(60));
+      expect(matchAPI.submitAction).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
