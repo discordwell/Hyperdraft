@@ -1,14 +1,19 @@
 // A test's temp folder, removed when its test file ends. vitest drops an afterAll registered while a file runs (in a
 // beforeAll or a test), so the hook is registered once for every file, by setup.ts, and covers a folder made anywhere.
-// It is a tempDir too, so a worker killed before its file ends removes it (vitest ends its fork workers with SIGTERM),
-// and so does test code run outside a test file, in a worker thread or a process a test starts
-// (harness/test/dryrun/walk.ts), when that thread or process ends.
+// It is a tempDir too: a worker killed before its file ends removes it (vitest ends its fork workers with SIGTERM), a
+// worker thread a test starts hands it to the test's thread, and a process a test starts removes it when it ends.
 
+import { isMainThread } from "node:worker_threads";
 import { afterAll } from "vitest";
-import { removeDir, tempDir } from "./index.ts";
+import { handed, removeDir, tempDir } from "./index.ts";
 
 const made = new Set<string>();
 let armed = false;
+
+if (isMainThread)
+  handed.addEventListener("message", (e) => {
+    if (armed) made.add(String((e as MessageEvent).data));
+  });
 
 /** setup.ts's, for each test file: removes the folders testDir made in it, after the file's own last hook. */
 export function armTestFile(): void {

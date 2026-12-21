@@ -7,7 +7,6 @@ import { existsSync, globSync, mkdirSync, readFileSync, readdirSync, writeFileSy
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { Worker } from "node:worker_threads";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../src/test.ts";
 
@@ -84,15 +83,16 @@ describe("testDir: a test's folder goes when its file ends; a killed process's w
   };
   const name = (dir: string): string => dir.split("/").at(-1)!;
 
-  it("without the ledger: each file's folders last its file and are gone when the next starts; the killed process's is left", () => {
+  // Regression (2026-12-21): harness/test/dryrun/walk.ts hands its test the folders it made on a thread that has ended.
+  it("without the ledger: each file's folders, its worker thread's too, last its file and are gone when the next starts; the killed process's is left", () => {
     const { made, left } = fixtureRun(false);
-    expect(made.map(([f, d]) => `${f} ${name(d).slice(0, -6)}`).sort()).toEqual(["a yard-tmp-before-", "a yard-tmp-test-", "a yard-tmp-top-", "b yard-tmp-before-", "b yard-tmp-test-", "b yard-tmp-top-", "killed yard-tmp-killed-"]);
+    expect(made.map(([f, d]) => `${f} ${name(d).slice(0, -6)}`).sort()).toEqual(["a yard-tmp-before-", "a yard-tmp-test-", "a yard-tmp-top-", "a yard-tmp-worker-", "b yard-tmp-before-", "b yard-tmp-test-", "b yard-tmp-top-", "b yard-tmp-worker-", "killed yard-tmp-killed-"]);
     expect(left).toEqual([name(made.find(([f]) => f === "killed")![1])]);
   }, 120_000);
 
   it("with the ledger: nothing is left", () => {
     const { made, left } = fixtureRun(true);
-    expect(made).toHaveLength(7);
+    expect(made).toHaveLength(9);
     expect(left).toEqual([]);
   }, 120_000);
 
@@ -118,13 +118,6 @@ describe("testDir: a test's folder goes when its file ends; a killed process's w
     expect(alive()).toBe(false);
   }, 120_000);
 
-  // Regression (2026-12-21): harness/test/dryrun/walk.ts loads test code in a worker thread, where no test file runs.
-  it("outside a test file, in a worker thread: when the worker ends", async () => {
-    const w = new Worker(new URL("fixture/worker.ts", import.meta.url));
-    const dir = await new Promise<string>((done) => w.once("message", done));
-    await new Promise((done) => w.once("exit", done));
-    expect(existsSync(dir)).toBe(false);
-  });
 });
 
 describe("every vitest config in yard/", () => {

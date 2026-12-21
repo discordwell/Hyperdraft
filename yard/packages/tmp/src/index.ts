@@ -12,6 +12,7 @@
 import { closeSync, constants, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { BroadcastChannel, isMainThread } from "node:worker_threads";
 
 export const LEDGER_ENV = "YARD_TMP_LEDGER";
 
@@ -60,8 +61,8 @@ function onSignal(signal: NodeJS.Signals): void {
   process.kill(process.pid, signal);
 }
 
-/** Runs `end` once when this process (or worker thread) ends: on exit, on an error that ends it, on SIGINT or SIGTERM,
- * which then end the process as they would have. */
+/** Runs `end` once when this process ends: on exit, on an error that ends it, on SIGINT or SIGTERM, which then end the
+ * process as they would have. */
 export function atEnd(end: () => void): void {
   if (ends.size === 0) {
     process.on("exit", runEnds);
@@ -74,10 +75,21 @@ const removeLive = (): void => {
   for (const dir of live) removeDir(dir);
 };
 
+function keepTillEnd(dir: string): void {
+  live.add(dir);
+  atEnd(removeLive);
+}
+
+/** Where a worker thread hands its folders to the main thread: a thread's folder is its process's, since a thread may
+ * hand its folders back (harness/test/dryrun/walk.ts). */
+export const handed = new BroadcastChannel("yard-tmp");
+handed.unref();
+if (isMainThread) handed.onmessage = (e) => keepTillEnd(String((e as MessageEvent).data));
+
 /** A new folder in the OS temp folder (or in `under`), removed when this process ends (atEnd). */
 export function tempDir(prefix: string, o: { readonly under?: string } = {}): string {
   const dir = makeDir(prefix, o.under);
-  live.add(dir);
-  atEnd(removeLive);
+  if (isMainThread) keepTillEnd(dir);
+  else handed.postMessage(dir);
   return dir;
 }
