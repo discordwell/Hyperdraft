@@ -5,7 +5,8 @@
 // rollout policy, each turn drawing from the sample's own unseen order, until
 // `horizon` turns after this one have ended. The candidate with the best mean
 // final value is played, and followed like T2's plan. `rollouts` per
-// candidate is the skill dial; it may be slow.
+// candidate is the skill dial; `maxSteps` bounds a decision's work, and the
+// rollout policy's own `maxSteps` each of its turns.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
 import { actionKey, endTurn, payloadsOf } from "@yard/core";
@@ -16,7 +17,7 @@ import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
-import { pendingChoice, resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
+import { decisionCounter, pendingChoice, resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
 import type { EncSim, GameState } from "@yard/core";
 
 export type C3Params = {
@@ -26,15 +27,32 @@ export type C3Params = {
   readonly rollouts: number;
   /** Turns after the decision's own that end before a rollout is valued, whether its candidate ends the turn or stops at a chance play. */
   readonly horizon: number;
-  /** The rollout policy's search. */
+  /** The rollout policy's search. Its `maxSteps` bounds each rollout turn's search, on a counter of its own. */
   readonly rollout: T2Params;
+  /**
+   * Engine steps (SearchCounter.steps) one decision may make before it starts another round of rollouts (one rollout of
+   * every candidate, on the same sample). The first round is always played, and a round once started is played whole,
+   * so every candidate is valued on as many samples as every other. Below it C3 plays as it did with no bound.
+   */
+  readonly maxSteps: number;
 };
 
+/**
+ * The rollout policy's bound on one turn's search, and a decision's (A5 r2, block world; late note LN748). Its rollouts
+ * rung stood past 15 minutes a run on four Hard confirm seeds where the rest took 9 to 509 seconds: C3's work was
+ * unbounded. Each rollout turn ran the course's whole payload growth, which walks the orders of a row until it has
+ * scored 200,000 payloads (turn-search.ts GROW_MOST) on a fight won in every order (confirm 2000759: one turn of 200,000
+ * steps, 13 s), and a decision runs up to width x rollouts x horizon of them (3,367,742 steps in one decision there; a
+ * 768-health boss fight on confirm 2000745 made 516,858 to 876,184 steps a decision for nine turns). A rollout turn at
+ * 10,000 grows a full row at eight blocks and thirteen cards (about 5,000 steps at beam 4); a decision at 200,000 holds
+ * every decision of five ordinary confirm runs (392 decisions, the largest 44,600).
+ */
 export const C3_DEFAULTS = (t2: T2Params): C3Params => ({
   width: 4,
   rollouts: 8,
   horizon: 12,
-  rollout: { ...t2, beam: 4, maxNodes: 24, chanceSamples: 0 },
+  rollout: { ...t2, beam: 4, maxNodes: 24, chanceSamples: 0, maxSteps: 10_000 },
+  maxSteps: 200_000,
 });
 
 /**
@@ -74,8 +92,13 @@ function rollout(game: Game, state: GameState, until: number, p: C3Params, count
   while (es.enc.outcome === null && es.enc.turn < until) {
     resolvePending(es, counter);
     if (es.enc.outcome !== null) break;
+    // Each turn's search is bounded on its own counter (the rollout policy's maxSteps), so a turn past it plays its best
+    // plan so far and the next turn searches whole.
+    const turn = decisionCounter(p.rollout);
     // The rollout search has no chance nodes, so every plan ends the turn or the encounter.
-    playPlan(es, searchTurn(game, state, p.rollout, counter).plans[0]!, counter);
+    const plan = searchTurn(game, state, p.rollout, turn).plans[0]!;
+    counter.steps += turn.steps;
+    playPlan(es, plan, counter);
   }
   return evaluate(es, p.rollout.weights);
 }
@@ -126,16 +149,27 @@ export class EncounterSearchBot implements Bot {
       for (const alt of topPayloads(this.game, sample, this.o.t2.weights, counter, this.p.width, this.o.t2.beam)) add({ plays: [], end: alt.payload, value: alt.value, chance: false, kind: "" });
     }
     const until = es.enc.turn + 1 + this.p.horizon;
-    let best: { plan: Plan; value: number } | null = null;
-    for (const plan of candidates) {
-      let total = 0;
-      for (let r = 1; r <= this.p.rollouts; r++) {
+    // Round by round: round r plays every candidate on sample r, and no round starts once the decision has made its
+    // steps (C3Params.maxSteps). A candidate whose plan leaves sample r as another's left it is valued as that one was:
+    // a rollout is a function of the state it starts from, so this changes no value (on block world the four best ends
+    // were often one row in other orders, each rolled out alike).
+    const totals = candidates.map(() => 0);
+    let rounds = 0;
+    for (let r = 1; r <= this.p.rollouts && (r === 1 || counter.steps < this.p.maxSteps); r++) {
+      const rolled = new Map<string, number>();
+      for (const [i, plan] of candidates.entries()) {
         const s = model.sample(r);
-        const ses = simIn(this.game, s);
-        playPlan(ses, plan, counter);
-        total += rollout(this.game, s, until, this.p, counter);
+        playPlan(simIn(this.game, s), plan, counter);
+        const start = JSON.stringify(s);
+        const value = rolled.get(start) ?? rollout(this.game, s, until, this.p, counter);
+        rolled.set(start, value);
+        totals[i]! += value;
       }
-      const value = total / this.p.rollouts;
+      rounds = r;
+    }
+    let best: { plan: Plan; value: number } | null = null;
+    for (const [i, plan] of candidates.entries()) {
+      const value = totals[i]! / rounds;
       if (best === null || value > best.value) best = { plan, value };
     }
     const chosen = best!.plan;

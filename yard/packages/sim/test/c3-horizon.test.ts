@@ -45,8 +45,12 @@ describe("C3's rollouts", () => {
       bot.reset();
       for (let d = 0; d < 14 && state.screen.screen === "encounter"; d++) {
         const { model, rollouts } = spy(noir, state);
+        const now = state.screen.enc.turn;
         const decision = bot.decide(observe(noir, state), model);
-        const turns = new Set(rollouts.flatMap((s) => (s.screen.screen === "encounter" && s.screen.enc.outcome === null ? [s.screen.enc.turn] : [])));
+        // A candidate whose plan leaves a sample as another's left it takes that rollout's value, and its own sample stays
+        // where the plan left it, this turn or the next (A5 r2, 2026-12-21; encounter-search.ts). A rollout played even
+        // one turn short of the others (R29) stands at least two turns on, so it is still read.
+        const turns = new Set(rollouts.flatMap((s) => (s.screen.screen === "encounter" && s.screen.enc.outcome === null && s.screen.enc.turn > now + 1 ? [s.screen.enc.turn] : [])));
         if (decision.search !== null && rollouts.length > p.rollouts) {
           compared++;
           if (turns.size > 1) uneven.push(`seed ${runSeed} decision ${d}: rollouts end on turns ${[...turns].join(", ")}`);
