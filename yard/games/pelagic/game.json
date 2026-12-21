@@ -7,11 +7,13 @@
     "export": "game"
   },
   "docs": "docs/yard/pelagic",
+  "client": "yard/games/pelagic/client/index.tsx",
   "art": {
     "run": "art-runs/yard-pelagic",
     "style": "lime-mat",
     "references": "docs/yard/pelagic/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/pelagic/art/screens.ts"
   },
   "lanes": {
     "gameplay": [

@@ -6,6 +6,7 @@
 // G2 (the bar unit, 2026-12-12): gold is drawn now that the trader takes it (LN28); the keepsakes (`RunView.relics`), the
 // keepers' things (`RunView.flags` against content/kit.ts `KIT_FLAGS`), the depth (`VALUE.act`, `VALUE.row`) and the
 // statistics drawer's button (`CONTROL.stats`) are new. Bread, stone and lampstone wait on the pack (ask A1-bread).
+// A4 r3 (2026-12-19; LN470, LN481): the keepers' things are each drawn as it is taken, with no count of them.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
@@ -14,12 +15,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { KIT_FLAGS } from "../content/kit.ts";
+import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
-import { depthWords, keepersShown, keepersWords, runCounts } from "./stats.tsx";
+import { KIT_RING } from "./skin.tsx";
+import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
 
 /** A metal's name by its tier ("2" bluesilver). */
@@ -135,8 +137,9 @@ function Rested(props: { readonly n: number }) {
   );
 }
 
-/** What gold is for, on the bar: the trader is where it is spent (LN28). */
-export const GOLD_LINE = "Spend it at the Trader. She sells cards, and takes a card out of your deck for a price.";
+/** What gold is for, on the bar: the trader, where it is spent (LN28), and the events whose choices cost it. */
+// A4 r4 fixer (2026-12-20; L102): Tansy sells keepsakes beside her cards, and some events cost gold (content/events.ts).
+export const GOLD_LINE = "Spend it at the Trader on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 
 /** The most keepsakes the bar draws one by one; past it, the rest are one chip with their count, named in its tooltip. */
 export const KEEPSAKES_SHOWN = 6;
@@ -181,6 +184,26 @@ export function Keepsakes(props: { readonly relics: Observation["run"]["relics"]
   );
 }
 
+/**
+ * One of the King's keepers' things Wren carries (content/kit.ts; A4 r3, 2026-12-19; LN470, LN481): its picture, from the
+ * keepsakes' voxel models (`relic/<flag>`: a bucket, a horn, a sack, a shield), and its name and what it does in his
+ * fight a tooltip. Shown once it is taken, on every page and in every fight; there is no count of how many there are.
+ */
+function KitThing(props: { readonly flag: string; readonly name: string; readonly does: string }) {
+  const tip = useTip({ title: props.name, line: props.does });
+  return (
+    <span {...tip} role="img" aria-label={props.name} data-kit={props.flag} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden", ...KIT_RING }}>
+      <Art artKey={keepsakeArt(props.flag)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />
+    </span>
+  );
+}
+
+/** What a thing of the kit does in the King's fight (content/kit.ts `KIT_DOES`), by its flag. */
+export const kitDoes = (flag: string): string => {
+  const piece = pieceOf(flag);
+  return piece === null ? "" : KIT_DOES[piece];
+};
+
 /** The depth: the act and the row of its map the run stands on, two numbers by one glyph; the place in the tooltip. */
 function Depth(props: { readonly o: DelveObs }) {
   const { act, row } = runCounts(props.o);
@@ -213,8 +236,7 @@ export function TopBar(props: TopBarProps): ReactNode {
   const run = o.inner.run;
   const hp = model.view?.inner.hp ?? run.hp;
   const deck = run.deck.length;
-  const keepers = keepersShown(o) ? keepersWords(o) : null;
-  const held = runCounts(o).keepers;
+  const kit = keepersHeld(o);
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <RunBar
@@ -225,7 +247,10 @@ export function TopBar(props: TopBarProps): ReactNode {
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
           <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
           <Keepsakes relics={run.relics} />
-          {keepers !== null && <BarItem glyph="kit" n={`${held}/${KIT_FLAGS.length}`} valueOf={VALUE.count("keepers")} label={keepers.title} tip={keepers} />}
+          {/* A4 r3 (2026-12-19; LN470, LN481): each keeper's thing as it is taken, its name and what it does; no count. */}
+          {kit.map((f) => (
+            <KitThing key={f.id} flag={f.id} name={f.name ?? f.id} does={kitDoes(f.id)} />
+          ))}
         </>
       }
       right={

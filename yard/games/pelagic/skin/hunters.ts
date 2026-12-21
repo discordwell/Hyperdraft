@@ -2,9 +2,9 @@ import { p, sequence } from './palette.ts'
 import type { Rig } from './poses.ts'
 import { eye } from './sculpt.ts'
 
-export function broadbill({ body, moves }: Rig) {
+export function broadbill({ body, moves }: Rig, fighting = false) {
   const steel = '#687989', fin = '#536679', silver = '#e5e7e9'
-  const tail = body.joint(-52)
+  const tail = fighting ? body.joint(-42,0,-20) : body.joint(-52)
   tail.fin(fin, [[6, 3], [-3, 8], [-12, 21], [-24, 31], [-26, 31],
     [-17, 16], [-13, 6], [-13, -5], [-17, -15], [-25, -29], [-20, -27],
     [-9, -17], [0, -5], [6, -3]], 0, 1.8)
@@ -27,6 +27,11 @@ export function broadbill({ body, moves }: Rig) {
   body.tube('#bacbd1', [[-54, 0, 4, .1], [-18, 2, 11, .73], [4, 2, 15, .8], [23, 2, 16, .1]])
   body.tube(fin, [[23, 12, 12, .1], [17, 1, 16.1, 1], [22, -11, 13, .2]])
   eye(body, 34, 6, 13, 7.1, '#d9dcd2')
+  if (fighting) {
+    // The bill points out of the picture and the long dorsal folds toward the back.
+    body.deform((x,y,z) => [x-.38*Math.max(0,x-54)+.37*Math.max(0,-26-x),
+      y-.45*Math.max(0,y-18),z+.79*Math.max(0,x-54)-.79*Math.max(0,-26-x)])
+  }
   const wing = body.joint(16, -5, 14)
   wing.fin(steel, [[0, 1], [-13, -3], [-38, -22], [-18, -16], [-5, -9]], 0, 2)
   moves.push(({ t, strike, recoil, leave }) => {
@@ -35,11 +40,20 @@ export function broadbill({ body, moves }: Rig) {
     wing.rotation.z = -.41 * strike + .51 * recoil
     body.rotation.y = -.13 + .08 * Math.sin(t) + .07 * strike - .55 * recoil
     body.rotation.z += .22 * strike + .28 * leave
+    if (fighting) {
+      // Turn into the light, folding the tail away from the front row.
+      body.rotation.y = -.12 + .035*Math.sin(t)
+      body.rotation.z += .56 - .31*strike
+      body.scale.y *= 1.46
+      wing.rotation.z -= .19
+      tail.rotation.y = -.61 + .12*Math.sin(t*3)
+      tail.rotation.z -= .775
+    }
     body.position.x -= 39 * leave
   })
 }
 
-export function glim({ body, moves }: Rig) {
+export function glim({ body, moves }: Rig, fighting = false) {
   const hide = '#745662', shadow = '#594653', lip = '#9c7280'
   const rand = sequence(209)
   const tail = body.joint(-36)
@@ -96,6 +110,10 @@ export function glim({ body, moves }: Rig) {
   lure.oval('#e9f569', 0, 0, 0, 7, 8, 7, 0, 1)
   lure.oval('#fffed9', 1, 0, 4, 5, 6, 4, 0, 1)
   moves.push(({ breath, strike, recoil, leave }) => {
+    if (fighting) {
+      tail.rotation.y = .95
+      body.rotation.z += .19
+    }
     body.rotation.y = .08 + .04 * breath + .14 * strike
     body.rotation.z += .14 * strike - .67 * leave
     rod.rotation.z = .065 * breath - .2 * strike + .35 * recoil + .18 * leave

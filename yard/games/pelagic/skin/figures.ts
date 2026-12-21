@@ -1,5 +1,10 @@
 import * as T from 'three'
 import { agnes, maren, squid } from './cephalopods.ts'
+import { cucumber, lantern, shrimp, snail, star, tubes } from './shoal.ts'
+import { bigfin, fangtooth, spider } from './rivals.ts'
+import { smallFish, eel } from './schools.ts'
+import { basket, clawed, group, pyrosome, ventOctopus } from './benthos.ts'
+import { shark, stinger, lancet, rockfish } from './blue.ts'
 import { reefFish, whale, hollis } from './fish.ts'
 import { broadbill, glim } from './hunters.ts'
 import { eye, outlineHull } from './sculpt.ts'
@@ -148,19 +153,62 @@ export function hairyCrab({ body: j, moves }: Rig) {
 
 export const animals = [
   'maren', 'bosun', 'whisk', 'hollis', 'agnes', 'carmine', 'pack_squid', 'gulper', 'isopod',
-  'broadbill', 'glim', 'hairy_crab'
+  'broadbill', 'glim', 'hairy_crab', 'blue_shark', 'jelly', 'thread', 'siphonophore', 'lancetfish', 'rockfish',
+  'firefly_squid', 'lanternfish', 'sea_cucumber', 'brittle_star', 'feather_star', 'scale_worm', 'vent_shrimp',
+  'biggest', 'bigfin', 'fangtooth', 'sea_spider', 'fry', 'hatchetfish', 'flashlight_fish', 'barreleye',
+  'tripod_fish', 'lantern_shark', 'eelpout', 'moray', 'grenadier', 'slime_eel', 'sea_lily', 'glass_shrimp',
+  'basket_star', 'pyrosome', 'vent_keeper', 'vent_octopus', 'squat_lobster', 'krill', 'kit_first',
+  'kit_pigs', 'kit_freed', 'kit_sparks', 'kit_deserter', 'kit_deserter_late',
+  'tube_worms', 'scaly_snail', 'limpet'
 ] as const
 export type Animal = typeof animals[number] | 'whale'
-export const foes: Animal[] = ['carmine', 'pack_squid', 'gulper', 'isopod', 'broadbill', 'glim', 'hairy_crab']
+export const foes: Animal[] = [
+  'carmine', 'pack_squid', 'gulper', 'isopod', 'broadbill', 'glim', 'hairy_crab', 'blue_shark',
+  'jelly', 'thread', 'siphonophore', 'lancetfish', 'biggest', 'bigfin', 'fangtooth',
+  'sea_spider', 'kit_deserter', 'kit_deserter_late',
+]
 
-export function figure(id: Animal, act: Act = 'blue', detail = false, reach = false, torn = act !== 'blue') {
-  const r = rig(detail)
+const home: Partial<Record<Animal, Act>> = {
+  agnes: 'sparks', gulper: 'sparks', glim: 'sparks', bigfin: 'sparks', fangtooth: 'sparks', kit_deserter: 'sparks',
+  tripod_fish: 'sparks', grenadier: 'sparks', basket_star: 'sparks', sea_lily: 'sparks',
+  kit_deserter_late: 'bottom', kit_first: 'bottom', kit_pigs: 'bottom', eelpout: 'bottom',
+  sea_spider: 'bottom', vent_keeper: 'bottom', vent_octopus: 'bottom', squat_lobster: 'bottom',
+  sea_cucumber: 'sparks', brittle_star: 'sparks', feather_star: 'sparks',
+  isopod: 'bottom', hairy_crab: 'bottom', carmine: 'bottom',
+  scaly_snail: 'bottom', limpet: 'bottom', vent_shrimp: 'bottom', tube_worms: 'bottom', scale_worm: 'bottom',
+}
+
+export const homeOf = (id: Animal) => home[id] ?? 'blue'
+
+export function model(r: Rig, id: Animal, act: Act, reach = false, torn = act !== 'blue', fighting = false) {
   switch (id) {
+    case 'lanternfish': lantern(r.body); break
+    case 'bigfin': bigfin(r); break
+    case 'fangtooth': fangtooth(r); break
+    case 'sea_spider': spider(r); break
+    case 'kit_first': case 'kit_freed': case 'kit_pigs': case 'kit_sparks': case 'krill': group(r,id); break
+    case 'vent_octopus': ventOctopus(r); break
+    case 'pyrosome': pyrosome(r); break
+    case 'basket_star': basket(r); break
+    case 'vent_keeper': case 'squat_lobster': clawed(r,id==='squat_lobster'); break
+    case 'vent_shrimp': case 'glass_shrimp': shrimp(r,id==='glass_shrimp'); break
+    case 'fry': case 'hatchetfish': case 'flashlight_fish': case 'barreleye': case 'tripod_fish':
+      smallFish(r,id); break
+    case 'slime_eel': case 'grenadier': case 'moray': case 'eelpout': eel(r,id); break
+    case 'sea_cucumber': case 'scale_worm': cucumber(r,id === 'scale_worm'); break
+    case 'scaly_snail': case 'limpet': snail(r,id === 'limpet'); break
+    case 'brittle_star': case 'feather_star': case 'sea_lily': star(r,id); break
+    case 'tube_worms': tubes(r); break
+    case 'rockfish': rockfish(r); break
+    case 'blue_shark': case 'lantern_shark': shark(r,id==='lantern_shark'); break
+    case 'lancetfish': lancet(r); break
+    case 'jelly': case 'thread': case 'siphonophore': stinger(r,id); break
     case 'maren': maren(r, act === 'bottom', reach); break
-    case 'pack_squid': case 'carmine': squid(r, id === 'carmine'); break
+    case 'pack_squid': case 'carmine': case 'firefly_squid': case 'biggest':
+    case 'kit_deserter': case 'kit_deserter_late': squid(r,id,fighting); break
     case 'bosun': case 'whisk': reefFish(r, id === 'whisk', torn); break
-    case 'broadbill': broadbill(r); break
-    case 'glim': glim(r); break
+    case 'broadbill': broadbill(r,fighting); break
+    case 'glim': glim(r,fighting); break
     case 'agnes': agnes(r); break
     case 'hairy_crab': hairyCrab(r); break
     case 'gulper': gulper(r); break
@@ -168,6 +216,11 @@ export function figure(id: Animal, act: Act = 'blue', detail = false, reach = fa
     case 'hollis': hollis(r); break
     case 'whale': whale(r, act !== 'bottom'); break
   }
+}
+
+export function figure(id: Animal, act: Act = 'blue', detail = false, reach = false, torn = act !== 'blue', fighting = false) {
+  const r = rig(detail)
+  model(r, id, act, reach, torn, fighting)
   r.body.build(r.material)
   if (id !== 'whale') outlineHull(r.body, outline[act])
   r.pose('idle')

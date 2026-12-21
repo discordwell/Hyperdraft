@@ -1,0 +1,10 @@
+{
+  "//": "The client's tests: the client's project with Node's types. The client's own project (../tsconfig.json) leaves this folder out.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../../../packages/shell/node_modules/@types", "../../../../node_modules/@types"]
+  },
+  "include": ["**/*.tsx", "../**/*.tsx"],
+  "exclude": ["../node_modules"]
+}

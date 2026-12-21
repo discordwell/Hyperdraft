@@ -21,7 +21,7 @@ function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
 }
 export function bottle(j: Joint, glass?: T.Material) {
   const section = [[0, -7], [3, -7], [4, -6], [4, 2], [3.6, 3], [1.8, 4], [1.8, 6], [2.4, 6], [2.4, 7], [1.6, 7], [1.6, 5], [0, 5]]
-  const vessel = new T.LatheGeometry(section.map(([x, y]) => new T.Vector2(x, y)), glass ? 72 : 22)
+  const vessel = new T.LatheGeometry(section.map(([x, y]) => new T.Vector2(x, y)), glass ? 72 : 12)
   if (glass) {
     j.add(new T.Mesh(vessel, glass))
     for (const [y, r] of [[6.86, 2.1], [6.11, 2.13], [-6.78, 3.1]] as const) {
@@ -29,7 +29,7 @@ export function bottle(j: Joint, glass?: T.Material) {
     }
     for (let i = 0; i < 10; i++) j.oval(p.leaf, 2 * Math.sin(i * 4), -4 + i * .77, Math.cos(i * 3), .08 + .05 * (i % 3))
   } else j.paint(vessel, p.glass)
-  j.paint(new T.CylinderGeometry(1.63, 1.36, 2.62, 21).translate(0, 7.4, 0), '#9b927d', 5)
+  j.paint(new T.CylinderGeometry(1.63, 1.36, 2.62, j.detail ? 21 : 10).translate(0, 7.4, 0), '#9b927d', 5)
   j.oval(p.leaf, 0, -2, glass ? 0 : 3, 2, 2, 1.45, 0, 1)
   if (glass) j.oval(p.foam, 0, -2, .85, 1.36, 1.36, 1.21, 0, 1)
   j.tube(p.foam, [[-2, -4, 3.46, .36], [-2, 2, 3.5, .42], [-1, 3.7, 2.53, 0]], 1)
@@ -55,7 +55,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean) 
     bump.oval(p.rose, 0, 0, 0, 8.5, 9.5, 8, 0, 3, p.pink)
     bump.oval(p.wine, 0, 1, 5, 7.3, 6.4, 4)
     bump.oval('#ecdb9c', 0, 1, 6.9, 6.8, 5.7, 3.4)
-    const pupil = new T.SphereGeometry(1, 24, 8).scale(6.46, 1.08, .12)
+    const pupil = new T.SphereGeometry(1, j.detail ? 24 : 14, j.detail ? 8 : 5).scale(6.46, 1.08, .12)
     const v = pupil.attributes['position']!
     for (let i = 0; i < v.count; i++) {
       const z = Math.sqrt(1 - (v.getX(i) / 6.8) ** 2 - (v.getY(i) / 5.7) ** 2)
@@ -111,8 +111,12 @@ export function inkCloud(j: Joint) {
   }
 }
 
-export function squid({ body: j, moves }: Rig, chief: boolean) {
-  const r = chief ? 14 : 5.2
+type Squid = 'pack_squid' | 'firefly_squid' | 'carmine' | 'biggest' | 'kit_deserter' | 'kit_deserter_late'
+
+export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
+  const chief = kind === 'carmine', heavy = kind === 'biggest'
+  const cold = kind === 'kit_deserter', frozen = kind === 'kit_deserter_late'
+  const r = chief ? 14 : heavy ? 8.2 : 5.2
   const mantle = j.joint()
   mantle.fin(p.opal, [[-19, 0], [-52, 20], [-59, 21], [-75, 0], [-59, -21], [-52, -20]], 0, 2.5)
   for (const s of [-1, 1]) {
@@ -120,9 +124,11 @@ export function squid({ body: j, moves }: Rig, chief: boolean) {
       mantle.tube(p.pearl, [[-53 + i * 3, 0, 2.4, .89], [-58 + i * 4.5, (19 - i * 2.3) * s, 2.56, .03]])
     }
   }
-  mantle.scale.set(chief ? 1.17 : .87, chief ? 1.49 : .59, 1)
-  const h = chief ? 17 : 8.4
-  j.tube(p.pearl, [[chief ? -88 : -65, 0, 0, 0], [-54, 0, 0, h * .55], [-36, 0, 0, h * .84], [-16, 0, 0, h], [-6, 0, 0, h * .91], [1, 0, 0, 0]], 0, '#cfb7d0')
+  mantle.scale.set(chief ? 1.17 : .87, chief ? 1.49 : heavy ? 1.12 : frozen ? .38 : .59, 1)
+  const h = chief ? (fighting ? 18.5 : 17) : heavy ? 14 : cold ? 7 : 8.4
+  const coat = frozen ? '#a6b3c1' : cold ? p.lilac : p.pearl
+  j.tube(coat, [[chief ? -88 : -65, 0, 0, 0], [-54, 0, 0, h * .55], [-36, 0, 0, h * .84],
+    [-16, 0, 0, h], [-6, 0, 0, h * .91], [1, 0, 0, 0]], 0, '#cfb7d0')
   j.oval(p.pearl, 2, 0, 0, h * .94, h * .95, h * .89, 0, 0, p.opal)
   const z = h * .83
   j.oval(p.opal, 3, 0, z, r * 1.3, r * 1.29, r * .47)
@@ -134,32 +140,67 @@ export function squid({ body: j, moves }: Rig, chief: boolean) {
       j.tube(p.red, [[x - 5, rad * .95, 0, .18], [x - 1, rad * .73, rad * .7, 2], [x, 1, rad, 1.86], [x - 3, -rad * .64, rad * .83, .23]], 2)
       j.oval(p.red, x - 4, -rad * .45, rad * .91, 1.47, 1.36, 1.19, 0, 2)
     }
+  } else if (heavy) {
+    for (const x of [-21,-26,-32]) {
+      j.tube(p.dusk, [[x-7,8,9,0],[x,4,14,1.3],[x+3,-2,15,.65],[x+8,-7,12,0]])
+      j.tube(p.cream, [[x-7,9,10,0],[x+1,4,15,.68],[x+5,-3,15,.1]])
+    }
+  } else if (kind === 'firefly_squid') {
+    for (let i = 0; i < 9; i++) {
+      const x = -8 - i * 4.6, y = -4.2 + Math.sin(i * .75)
+      j.oval(p.dusk, x, y, 8, 1.9)
+      j.oval(p.core, x, y, 9, 1.65, 1.5, 1.4, 0, 1)
+    }
   } else {
-    for (let i = 0; i < 3; i++) j.oval(p.red, -10 - i * 3, 2, 8, .92, 1, 1, 0, 2)
+    for (let i = 0; i < 3; i++) j.oval(p.rose, -10 - i * 3, 2, 8, .92, 1, 1, 0, 2)
   }
   for (let i = 0; i < 8; i++) {
     const angle = i * Math.PI / 4, y = Math.sin(angle), z = Math.cos(angle)
     const arm = j.joint(chief ? 12 : 7, y * h * .49, z * h * .43)
-    const len = 19 + (i * 7 % 12)
-    arm.tube(i % 2 ? p.pearl : p.opal, [[0, 0, 0, chief ? 4.5 : 2.4], [9, y * 4, z * 6, chief ? 3.4 : 1.7], [len * .77, y * (9 + i % 3) - 3, z * 8, 1.36], [len, y * 8 - 5, z * 8, .76], [len + 3, y * 6 - 4, z * 7, 0]], 0, p.pink)
+    const len = 19 + (i * 7 % 12) + (heavy ? 9 : 0)
+    if (chief && fighting) arm.scale.y = 1.56
+    arm.tube(i % 2 ? p.pearl : p.opal, [
+      [0, 0, 0, chief || heavy ? 4.5 : 2.4], [9, y * 4, z * 6, chief || heavy ? 3.4 : 1.7],
+      [len * .77, y * (9 + i % 3) - 3, z * 8, 1.36], [len, y * 8 - 5, z * 8, .76],
+      [len + 3, y * 6 - 4, z * 7, 0]
+    ], 0, p.pink)
     moves.push(({ t, strike: a, recoil: h, leave }) => {
       arm.rotation.z = .09 * Math.sin(i + t * 2.2) - (a + leave) * y * .27 + y * h * .57
+      if (cold) arm.rotation.z -= .53 + .18*y
+      if (frozen) arm.rotation.z -= 1.07 + .32*y
       arm.scale.x = 1 + a * .43 - h * .22 + .28 * leave
     })
   }
   if (chief) for (const s of [-1, 1]) {
     const lead = j.joint(13, s * 8, 7)
-    lead.tube(p.pearl, [[0, 0, 0, 4.1], [19, 12 * s, 3, 2.35], [44, 14 * s, 4, 1.87], [64, 11 * s, 7, 2.3], [75, 12 * s, 9, 4.5], [87, 7 * s, 9, 0]], 0, p.opal)
-    for (let i = 0; i < 7; i++) lead.oval(i === 1 ? p.red : '#d998b1', 68 + i * 2.14, (10.1 - .16 * i) * s, 11.7, 1.12, 1, 1, 0, 2)
+    const tentacle: Knot[] = fighting ? [
+      [0,0,0,5],[21,15*s,4,3],[42,20*s,8,2.5],[62,16*s,12,2.5],
+      [69,4*s,14,3],[60,-3*s,14,5],[49,1*s,16,.1]
+    ] : [[0,0,0,4.1],[19,12*s,3,2.35],[44,14*s,4,1.87],[64,11*s,7,2.3],
+      [75,12*s,9,4.5],[87,7*s,9,0]]
+    lead.tube(p.pearl,tentacle,0,p.opal,6)
+    for (let i=0;i<7;i++) {
+      const x = fighting ? 52 + 2*i : 68 + i*2.14
+      const y = fighting ? -4 + .16*i : 10.1-.16*i
+      lead.oval(i===1 ? p.red : '#d998b1',x,y*s,fighting ? 18 : 11.7,1.12,1,1,0,2)
+    }
     moves.push(({ t, strike: a, recoil: h, coil: c, leave }) => {
-      lead.rotation.z = .036 * Math.sin(t * 2 + s) + s * (.41 * h - .072 * a + .19 * c - .09 * leave)
-      lead.scale.set(1 + .31 * a - .31 * h - .18 * c, 1 - .27 * a + .27 * h, 1)
+      lead.rotation.z = (fighting ? s*.005 : 0) + .036 * Math.sin(t * 2 + s) +
+        s * (.41 * h - .072 * a + .19 * c - .09 * leave)
+      lead.scale.set((fighting ? .68 : 1) + .31 * a - .31 * h - .18 * c, 1 - .27 * a + .27 * h, 1)
     })
   }
   const ink = j.joint()
   inkCloud(ink)
   moves.push(({ strike: a, recoil: h, breath: b, leave }) => {
     j.rotation.z += -.08 + .01 * b + .28 * a + .18 * h - leave * .28
+    if (chief && fighting) {
+      j.rotation.y = -.19 + .03*b
+      j.rotation.z -= .129
+      j.scale.y *= 1.36
+    }
+    if (cold) j.rotation.z += .32
+    if (frozen) j.rotation.z -= .39
     j.rotation.x = .13 + .12 * a - .51 * h
     j.position.x -= 64 * leave
     j.position.y += 21 * leave
@@ -174,14 +215,17 @@ export function squid({ body: j, moves }: Rig, chief: boolean) {
 // Both hems follow the arm curves. The inside shows when Agnes inverts the bell.
 function cloakFold(web: Joint, left: T.Curve<T.Vector3>, right: T.Curve<T.Vector3>, color: string) {
   const points: number[] = [], indices: number[] = []
-  for (let row = 0; row <= 48; row++) {
-    const t = row / 48, a = left.getPoint(.76 * t), b = right.getPoint(.76 * t)
-    for (let col = 0; col <= 12; col++) {
-      const u = col / 12, fold = Math.sin(u * Math.PI)
+  const rows = web.detail ? 48 : 18
+  const cols = web.detail ? 12 : 6
+  for (let row = 0; row <= rows; row++) {
+    const t = row / rows, a = left.getPoint(.76 * t), b = right.getPoint(.76 * t)
+    for (let col = 0; col <= cols; col++) {
+      const u = col / cols, fold = Math.sin(u * Math.PI)
       const v = a.clone().lerp(b, u), gather = 1 + .034 * fold
       points.push(v.x * gather, v.y + 3 * fold * t ** 3, v.z * gather)
       const n = points.length / 3 - 1
-      if (col && row) indices.push(n - 14, n - 13, n, n - 14, n, n - 1)
+      const prev = n - cols - 1
+      if (col && row) indices.push(prev-1, prev, n, prev-1, n, n-1)
     }
   }
   for (const inside of [false, true]) {

@@ -5,12 +5,14 @@ import { canvas, fade, grain, lamp, line, oval, path, wash, type Pen } from './p
 const { sin, cos, PI } = Math
 type Rand = () => number
 /** `ribs` is a fight on the Bottom from the story's turn on; `fight` there is one before it (`bonesOf`). */
-export type Place = 'fight' | 'ribs' | 'intro' | 'a2' | 'home' | 'run' | 'boss' | 'card' | 'crab' | 'passage' | 'cave' | 'nursery'
+export type Place = 'fight' | 'ribs' | 'intro' | 'a2' | 'home' | 'run' | 'boss' | 'card' | 'passage' | 'cave' | 'nursery'
 
 /** The kind of place a backdrop's key names: a boss's fight, a fight on the Bottom among the ribs, or a fight. */
 export function plateKind(backdrop: string): Place {
   const parts = backdrop.split(/[./-]/)
   if (parts.some(x => ['boss', 'broadbill', 'glim', 'carmine'].includes(x))) return 'boss'
+  if (parts.includes('nursery')) return 'nursery'
+  if (parts.includes('passage')) return 'passage'
   return parts.includes('ribs') ? 'ribs' : 'fight'
 }
 
@@ -178,22 +180,12 @@ function layers(act: Act, kind: Place, aspect: number) {
     sky.fillStyle = fade(sky, 0, foot, 0, foot + 414, '#45396300', '#41376455', '#513b68fc')
     sky.fillRect(0, foot, 1600, 1000 - foot)
   }
-  if ((kind === 'card' || kind === 'crab') && act === 'bottom') {
+  if (kind === 'card' && act === 'bottom') {
     sky.save(); sky.translate(0, 290); sky.scale(1, .8)
     plain(sky, r, 'card')
     sky.restore()
-    if (kind === 'crab') {
-      // The crab is turned on the silt. Its near feet sit lower in the window.
-      sky.save()
-      sky.translate(874, 746)
-      sky.rotate(.07)
-      wash(sky, 0, 0, 611, 69, '#574c68', .62)
-      for (const x of [-414, 397]) wash(sky, x, 5, 161, 37, '#4f4562', .61)
-      sky.restore()
-    } else {
-      wash(sky, 836, 805, 653, 98, '#574c68', .53)
-      wash(sky, 815, 830, 496, 56, '#584d6b', .42)
-    }
+    wash(sky, 836, 805, 653, 98, '#574c68', .53)
+    wash(sky, 815, 830, 496, 56, '#584d6b', .42)
   }
   grain(sky, r, 5)
   if (kind === 'fight' || kind === 'ribs' || kind === 'boss' || kind === 'nursery') {
@@ -208,10 +200,11 @@ function layers(act: Act, kind: Place, aspect: number) {
   return { sky }
 }
 
-export function backdropTexture(act: Act, kind: Place) {
-  const { sky, floor } = layers(act, kind, 1.6)
-  if (floor) sky.drawImage(floor.canvas, 0, 0, 1600, 1000)
-  return new T.CanvasTexture(sky.canvas)
+export function depthOf(backdrop: string): Act {
+  const parts = backdrop.split(/[./-]/)
+  if (parts.some(x => ['bottom', 'plain', '3', 'a3', 'carmine'].includes(x))) return 'bottom'
+  if (parts.some(x => ['sparks', 'canyon', '2', 'a2', 'glim'].includes(x))) return 'sparks'
+  return 'blue'
 }
 
 export function makePlace(act: Act, kind: Place, width: number, height: number) {
@@ -357,7 +350,7 @@ function vents(c: Pen, r: Rand) {
 }
 
 function waterColumn(c: Pen, r: Rand, act: Act, kind: Place) {
-  const bottom = act === 'bottom', sparks = act === 'sparks', card = kind === 'card' || kind === 'crab'
+  const bottom = act === 'bottom', sparks = act === 'sparks', card = kind === 'card'
   const w = bottom && card ? cardWater : water[act]
   c.fillStyle = fade(c, 0, 0, 0, bottom ? (card ? 417 : 371) : 864, w.high, w.mid, w.low)
   c.fillRect(0, 0, 1600, 1000)
@@ -603,8 +596,8 @@ function lastRock(c: Pen, r: Rand, aspect: number) {
   for (let i = 0; i < 7; i++) boulder(c, r, r() * 121 - 60, i * 88 + 109, 127 + r() * 108, 135, '#73776a', '#52545a', '#413b4a')
   for (let i = 0; i < 28; i++) {
     const u = r(), x = 811 + 307 * u + r() * 57, y = 467 + sin(u * 5.8) * 45 + r() * 77 + (i % 3) * 16
-    oval(c, x, y, 8 + 4 * r(), 2.3, i % 3 === 1 ? p.red : p.pearl, -.43)
-    lamp(c, x - 4, y + 2, 2.38, p.red)
+    oval(c, x, y, 8 + 4 * r(), 2.3, i % 3 === 1 ? p.rose : p.pearl, -.43)
+    lamp(c, x - 4, y + 2, 2.38, p.rose)
   }
   wash(c, 980, 765, 246, 184, '#dbeb79', .57)
   c.save(); c.translate(980, 765); c.scale(1, aspect / 1.6)

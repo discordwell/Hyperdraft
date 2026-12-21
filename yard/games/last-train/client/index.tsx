@@ -59,6 +59,8 @@ export const client: GameClient<Shape> = {
   facts,
   audio: null,
   hooks: null,
+  // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
+  sort: { observation: (o) => o.inner },
 };
 
 export default defineGame<Shape>(client);

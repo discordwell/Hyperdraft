@@ -92,7 +92,7 @@ describe("P-rules: the course a fight opens on (cap 1)", () => {
     expect([courseIn(fightOf("tor", ["brace", "brace"], { game: g }), g).len, courseIn(fightOf("halltor", ["brace", "brace"], { game: g }), g).len]).toEqual([4, 6]);
   });
 
-  it("LN98 under B3: a spike that reads another count than the walls or the worked edges (Light the Room's lights) is dealt as any other card", () => {
+  it("LN98 under B3: a spike that reads another count than the walls or the edges (Light the Room's lights) is dealt as any other card", () => {
     const lights: CourseCardData = { kind: "spike", ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } };
     const g = withCard("lightroom", lights as unknown as Json);
     const deck: readonly Entry[] = ["lightroom", "lamp", "lamp", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick"];
@@ -147,10 +147,12 @@ describe("P-rules: a foe's hit on the walls (S16, S19)", () => {
     return edit(
       s,
       (es, c) => {
-        // The wall stands on block 2 with 5 health, and Wren has no Guard.
+        // The wall stands on block 2 with 5 health, and Wren has no Guard. What the hit did is told once it has landed.
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 5, flat: false, n: 0 });
         es.enc.player.block = 0;
-        course.beforeBlock!(es, c as never, { amount, attack: true, flags, source: { src: "enemy", enemy: foeAt(s, 0, g) } });
+        const hit = { amount, attack: true, flags, source: { src: "enemy" as const, enemy: foeAt(s, 0, g) } };
+        course.beforeBlock!(es, c as never, hit);
+        course.afterHit!(es, c as never, hit);
       },
       g,
     );
@@ -198,7 +200,7 @@ describe("P-rules: the rules say what the Work does (L52)", () => {
   // the fight (LN167 R1, R2), so the page said a rule the Work does not play.
   it("course.stands names exactly the things that leave their block after their Work", () => {
     const [, leave = ""] = course.rules.find((r) => r.id === "course.stands")!.text.split("at every Work. ");
-    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(a )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
+    for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(an? )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
   });
 
   it("course.temper-row and course.fold-strike say whether two copies add, as the tuning has it (caps 4 and 5)", () => {

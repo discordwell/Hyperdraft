@@ -2,7 +2,7 @@ import * as T from 'three'
 import { p, type Act } from './palette.ts'
 import { place, type Animal, type Placement } from './figures.ts'
 import { makePlace, type Place } from './places.ts'
-import { bank, block, box, button, card, colours, deck, dot, endTurn, group, header,
+import { bank, block, box, button, card, colours, example, dot, endTurn, group, header,
   intent, mana, mark, plate, shape, sources, text } from './ui.ts'
 import { wash, type Pen } from './paint.ts'
 import type { Art } from './pictures.ts'
@@ -33,7 +33,7 @@ export function fight(scene: T.Scene, back: Pen, f: Frame, act: Act, boss: boole
     maren: .312, carmine: .255, broadbill: .387, glim: .432, agnes: .166
   }
   function actor(id: Animal, x: number, y: number, span: number, angle: number,
-    label: string, hp: number, power: number, plan?: 'strike' | 'guard' | 'sting' | 'grow') {
+    label: string, hp: number, power: number, plan?: 'strike' | 'guard' | 'call' | 'grow') {
     const foe = !!plan, width = w * span, cx = x * w, cy = y * h
     const { r, h: size } = place(scene, act, {
       id, x: cx + left, y: cy + top, width, height: h * (heights[id] ?? .195), angle,
@@ -81,12 +81,12 @@ export function fight(scene: T.Scene, back: Pen, f: Frame, act: Act, boss: boole
   } else if (boss) {
     actor('carmine', .644, (whaleBack - .022 * w) / h, .312, -.02, 'Carmine', 32, 8, 'strike')
     actor('pack_squid', .884, .205, .186, .055, 'Squid', 4, 2, 'guard')
-    actor('pack_squid', .878, .526, .181, -.21, 'Squid', 5, 3, 'sting')
+    actor('pack_squid', .878, .526, .181, -.21, 'Squid', 5, 3, 'call')
   } else if (act === 'bottom') {
     actor('isopod', .866, .395, .2, 0, 'Isopod', 6, 3, 'guard')
     actor('isopod', .627, .501, .231, 0, 'Isopod', 9, 5, 'strike')
   } else {
-    actor('pack_squid', .803, .258, .206, .1, 'Squid', 6, 3, act === 'blue' ? 'sting' : 'guard')
+    actor('pack_squid', .803, .258, .206, .1, 'Squid', 6, 3, act === 'blue' ? 'call' : 'guard')
     if (act === 'sparks') actor('gulper', .686, .486, .322, .03, 'Gulper', 9, 5, 'strike')
     else actor('pack_squid', .646, .49, .222, -.19, 'Squid', 9, 5, 'strike')
   }
@@ -104,7 +104,7 @@ function handBar(w: number, h: number, boss: boolean, act: Act, artURL: Art) {
   const hand = boss ? [1, 3, 0, 4, 5] : { blue: [0, 1, 2, 3, 4], sparks: [2, 4, 1, 5, 0], bottom: [3, 5, 4, 0, 2] }[act]
   const trim = h > 800 ? 40 : 13
   hand.forEach((c, i) => {
-    hud += card(deck[c]!, w / 2 + (i - 2) * pitch, cy, cardScale, i, artURL, false, trim)
+    hud += card(example(c,boss), w / 2 + (i - 2) * pitch, cy, cardScale, i, artURL, false, trim)
   })
   const s = Math.min(h / 830, (handEdge - 17) / 169)
   const mx = handEdge / 2
@@ -180,7 +180,7 @@ export function gang(scene: T.Scene, back: Pen, f: Frame, mask: boolean, artURL:
   const counts = [3, 2, 3, 2, 2]
   for (const [i, n] of counts.entries()) {
     const x = (i - 2) * pitch
-    paper += card(deck[i]!, x, 187 * k, scale, i, artURL)
+    paper += card(example(i,i%2===1), x, 187 * k, scale, i, artURL)
     paper += group(x, 295 * k, box(-25, -14, 50, 28, 14, p.ink) + text('×' + n, 0, 6, 16, p.paper), k)
   }
   paper += box(-edge, 328 * k, 2 * edge, 2, 1, '#c2d4ad')

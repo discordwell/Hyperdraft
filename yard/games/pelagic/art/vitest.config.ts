@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  cacheDir: process.env["VITEST_CACHE_DIR"] ?? "node_modules/.vite",
   resolve: { alias: { three: fileURLToPath(new URL("../../../packages/shell/node_modules/three", import.meta.url)) } },
   test: {
     root: fileURLToPath(new URL(".", import.meta.url)),

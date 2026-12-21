@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:tiers",
  "game": "only-skating",
- "at": "2026-12-15T15:22:08.713Z",
- "machine": "here",
- "workers": 4,
- "wallSeconds": 19.062,
+ "at": "2026-12-20T22:38:02.432Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 2766.389,
  "chunks": {
-  "total": 1408,
-  "played": 1408,
+  "total": 2655,
+  "played": 2655,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 70.18444378999993,
+ "threadSeconds": 8205.267985309012,
  "perChunk": {
-  "mean": 0.049846906100852226,
-  "q1": 0.02040127050000001,
-  "median": 0.02805827099999851,
-  "q3": 0.04022532275000003,
-  "max": 1.1747679580000003
+  "mean": 3.0904964163122455,
+  "q1": 1.602079761000001,
+  "median": 2.0616570330001416,
+  "q3": 2.6786307044999558,
+  "max": 52.412891705000014
  }
 }

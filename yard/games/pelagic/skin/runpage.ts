@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { stamp, type Mark } from './marks.ts'
 import { place } from './figures.ts'
 import { p, sequence } from './palette.ts'
-import { box, dot, group, header, item, shape, text } from './ui.ts'
+import { box, dot, group, header, shape, text } from './ui.ts'
 import type { Frame } from './screens.ts'
 import { boulder } from './places.ts'
 import { fade, lamp, line, oval, path, wash, type Pen } from './paint.ts'
@@ -28,36 +29,19 @@ const route: Node[] = [
   [.735, .679, 'Fight', [9, 10], 'stingers'],
   [.623, .826, 'Boss', [11, 12, 13]]
 ]
-function swordfish() {
-  return shape('M-98 1L-53 -5 Q-42 -13 -28 -14 Q-18 -40 1 -47 Q-8 -30 -2 -15 Q13 -15 45 -4 Q60 -4 77 -31 L72 -7 69 0 79 27 Q59 6 47 4 Q20 14 -4 13 L6 29 -27 12 -53 4Z',
-    p.ink, p.core, 2.3) + dot(-36, -3, 3, p.leaf) + shape('M-48 4Q-14 10 30 5Q-11 17 -48 4', p.glow)
+const stopMark: Record<Stop,Mark> = {
+  Fight: 'stop-fight', 'Hard fight': 'stop-hard', Shop: 'stop-shop', Rest: 'stop-rest',
+  Unknown: 'stop-unknown', Treasure: 'stop-treasure', Boss: 'stop-last'
 }
-
 function stop(id: Stop, family = 'pack') {
-  let art = ''
+  const k = id === 'Boss' ? 2.1 : 1
+  let art = dot(0,0,28,p.ink) + stamp(stopMark[id],0,0,45,p.leaf)
   if (id === 'Fight' || id === 'Hard fight') {
-    art = shape('M-31 -2Q-14 -25 0 -13Q14 -25 31 -2Q20 19 0 16Q-20 19 -31 -2', p.ink, p.moss, 2)
-    for (const i of [-1, 1]) {
-      art += group(i * 11, -1, shape('M-9 -3Q0 -8 9 -1Q0 8 -9 -3', p.leaf) + dot(1, -2, 2.1, p.ink), id === 'Hard fight' ? 1.21 : 1, i * -18)
-    }
-    art += family === 'pack' ? shape('M-12 12L-5 6 2 12 9 6', 'none', p.pearl, 3) + shape('M-3 12L4 6 10 12', 'none', p.red, 3) :
-      family === 'teeth' ? shape('M-11 7L-7 16 -3 8 0 19 4 8 7 16 11 7', p.paper) :
-        shape('M-6 8Q-1 12 -6 19M0 8Q5 12 0 19M6 8Q11 12 6 19', 'none', p.drift, 2)
-    if (id === 'Hard fight') art = '<ellipse rx="37" ry="27" stroke="' + p.leaf + '" stroke-width="2" fill="' + p.deep + '"/><ellipse rx="32" ry="22" fill="none" stroke="' + p.leaf + '" stroke-width="2"/>' + art
-  } else if (id === 'Unknown') {
-    art = dot(0, 0, 18, '#fff99c64') + dot(0, 0, 12, '#fff590') + dot(-2, -2, 7, p.foam) + dot(-15, -13, 3, p.paper) + dot(14, 15, 2.6, p.paper)
-  } else if (id === 'Shop') {
-    art = shape('M-33 20L-26 5 14 1 30 9 35 20Z', p.ink, p.moss, 2)
-    for (let i = -1; i <= 1; i++)art += group(i * 15, i === 0 ? -10 : -2,
-      shape('M-8 -5Q13 -13 6 5L0 11 0 4Q6 -2 -9 0', p.pearl) + dot(-6, -4, 1.8, p.ink) +
-      shape('M-7 -6L-17 -16 M-3 -6L-9 -18M-5 0L-7 5M0 0L-2 5', 'none', p.pearl, 1.4), .87, i * 25)
-  } else if (id === 'Treasure') {
-    art = shape('M-27 16V-4Q0 -45 27 -4V16Z', p.ink, p.light, 3) + item('shell', 0, -4, .32) + item('shell', -13, 9, .36) + item('shell', 12, 10, .31) +
-      dot(0, 6, 7, '#dd89ad') + dot(-2, 3, 3, p.paper)
-  } else if (id === 'Rest') {
-    art = shape('M-32 15L-22 -9 0 -21 23 -13 32 15Z', p.deep, p.core, 2) + shape('M-21 13Q-2 -17 21 13Z', p.light) + dot(0, 7, 6, p.paper)
-  } else art = swordfish()
-  return art
+    art += family === 'pack' ? shape('M-9 20L-4 15 2 20 9 15', 'none', p.pearl, 3) :
+      family === 'teeth' ? shape('M-9 16L-5 22 -2 16 1 22 5 16 9 22 11 16', p.paper) :
+        shape('M-6 15Q-1 18 -6 22M0 15Q5 18 0 22M6 15Q11 18 6 22', 'none', p.drift, 2)
+  }
+  return group(0,0,art,k)
 }
 
 // The cliff is built around the landings. Coordinates are in the design
