@@ -27,3 +27,4 @@
 - Read the fixer's LN496 test (client/test/fixer-r5p1.test.tsx): it asserts each plate's `page` prop, never that a click opens the page, so it passes while the click does nothing on a fresh page. The home people sit in `data-region="home"` (aria-hidden, under the reward region): views.tsx HomePerson.
 - Late notes re-read: 239, unchanged. Writing the report.
 - Late notes re-read: 241 rows now. New since start: LN749 and LN750, both placed at A6 (T5's carried bands), not mine.
+- Report written: run/results/T7/r6/p0/looker-rules.md (7 found, worst 2 at most; 5 items still on round-5 asks). Late notes re-read before finishing: 241 rows (LN749, LN750 new, placed at A6).

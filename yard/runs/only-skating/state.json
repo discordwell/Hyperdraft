@@ -255,7 +255,7 @@
       "follow": null
     },
     "T5": {
-      "status": "running",
+      "status": "gating",
       "round": 9,
       "part": 0,
       "role": "fix",
@@ -265,13 +265,13 @@
       ],
       "run": "wf_d8099f7b-020",
       "started": "2026-12-21T15:40:12.976Z",
-      "progress": "2026-12-21T15:40:12.976Z",
+      "progress": "2026-12-21T16:06:23.889Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 2,
         "premise": false,
