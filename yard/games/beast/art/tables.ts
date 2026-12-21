@@ -353,11 +353,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "sitting at the back of the cage with its huge ear folded flat over itself, its mouth shut tight, sulking",
   }),
   // A4 r3, the act-two author (2026-12-21; LN703, LN709, LN710): Act 2's Hard rooms are famous SCPs, each a figure of our
-  // own from the wiki's words and no picture of the wiki's, drawn by the fallback figure until its figure is built.
+  // own from the wiki's words and no picture of the wiki's. The elites stand in client/skin/elites2.ts.
   beast_a2_scp_914: actThing({
-    name: "SCP-914", act: 2, height: 0.9, noun: "machine", wide: true,
+    name: "SCP-914", act: 2, height: 1.14, noun: "machine", wide: true,
     kind: "SCP-914, a huge clockwork machine with a dial of five settings that refines whatever is put in it",
-    look: "A huge machine of brass gears, belts, pulleys and copper springs filling the frame like a room, with two small booths on its front joined by a copper panel: the left booth's door marked Intake, the right one's marked Output. On the panel a big brass knob turns an arrow across five settings in plain letters: Rough, Coarse, 1:1, Fine, Very Fine. It has no face. It is read by its silhouette: a wall of gears with two booths and a big dial between them",
+    look: "A huge clockwork machine with exposed brass gears, pulleys, a black belt, a copper spring and two puffs of steam. Two tall green booth doors with barred portholes stand under signs reading INTAKE and OUTPUT. Between them a copper panel holds a winding key and a great brass knob with a red arrow and five settings, Rough, Coarse, 1:1, Fine and Very Fine",
+    idle: `ticking, its gears turning in step as the arrow moves across the dial, ${LEFT}`,
+    contact: `lurching toward screen-left as the arrow snaps to Rough, the gears spin and the intake door flies open, ${LEFT}`,
     caged: "jammed in the cage with its gears stopped, the arrow of its dial stuck on Rough and a little steam rising from its booths, sulking",
     fits: "squeezed into a square cage far too small for it",
   }),
