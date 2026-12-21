@@ -16,7 +16,7 @@ import { moduleGraph } from "../../../harness/run/modules.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Harrow, 1931</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -50,7 +50,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Her Mark");
+    expect(await r.text()).toContain("Harrow, 1931");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 
@@ -157,7 +157,7 @@ describe("the play server", () => {
     expect(gameOfDir(copy)).toBe("stub");
     const stub = await playGameOf(gameOfDir(copy));
     expect(banner(stub, "http://127.0.0.1:1/", copy, logs)).toMatch(/^play server: http:\/\/127\.0\.0\.1:1\/ (opens Stub|lists Stub: )/);
-    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Her Mark, /);
+    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Harrow, 1931, /);
     const elsewhere = mkdtempSync(join(tmpdir(), "yard-play-other-"));
     writeFileSync(join(elsewhere, "save-format.json"), `${JSON.stringify({ game: "no-such-game" })}\n`);
     expect(() => gameOfDir(elsewhere)).toThrow(/names game 'no-such-game', which is not in this checkout/);
