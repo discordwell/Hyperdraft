@@ -1224,6 +1224,11 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
   readonly step: Committed<G> | null;
   /** The input in use (app/input.ts): a step's words name its gesture ("Tap", not "Click"). */
   readonly input: "mouse" | "touch" | "keys";
+  /**
+   * The player asked for the guide again in Settings: a step a game leaves out for a player who has done it on this
+   * device, or past the run's first fight, is shown.
+   */
+  readonly again: boolean;
 };
 
 /**

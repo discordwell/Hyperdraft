@@ -343,6 +343,9 @@ export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
  */
 export const SCENE_FIGURE: FigureId = "scene";
 
+/** The mark on a hand card that can be played on a thing now (the first fight's guide rings the first such: wiki.tsx). */
+export const TAKES_THING = "data-takes-thing";
+
 /** Card zones (`data-zone`): a card drawn flies from its pile, a card played to `played`, the rest to the discard. */
 export const ZONE = {
   hand: "hand",

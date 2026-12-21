@@ -15,11 +15,23 @@ function randomSource(seed: number) {
   };
 }
 
+/**
+ * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
+ * stage is at most 2048 buffer px across (the shell's 3D caps), and it sees about half the wall, so 2560 by 720 still gives
+ * it a texture pixel for every buffer pixel, at 7.4 MB where the full one takes 16.6.
+ */
+export const PHONE_WALL = 2 / 3;
+
+/** Whether the page is laid out for a phone now (the shell's app root says its form). */
+const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
+
 function cyclorama(palette: Palette, backdrop: string, title: boolean) {
   const canvas = document.createElement("canvas");
-  canvas.width = 3840;
-  canvas.height = 1080;
+  const k = onPhone() ? PHONE_WALL : 1;
+  canvas.width = Math.round(3840 * k);
+  canvas.height = Math.round(1080 * k);
   const paint = canvas.getContext("2d")!;
+  if (k !== 1) paint.scale(k, k);
   const { deep, steel, light, signal, label } = palette;
   const outside = palette === palettes[2];
   const offices = palette === palettes[1];
