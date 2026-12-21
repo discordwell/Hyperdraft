@@ -339,6 +339,36 @@ describe('a hand card with a warp cast', () => {
   });
 });
 
+describe('a cast-time target', () => {
+  const targeting = (options: { id: string; name: string }[]) =>
+    ({
+      id: 'ch-t', player: ME, choice_type: 'target', prompt: 'target spell', interaction_mode: 'overlay',
+      options: options.map((o) => ({ ...o, label: o.name })), min_choices: 1, max_choices: 1, source_id: 's-1',
+    }) as unknown as PendingChoice;
+
+  // A counterspell's target is on the stack, which takes no click: the match stood still until the choice timed out.
+  it('on the stack is picked from the modal', async () => {
+    start(mtgState({
+      stack: [{ id: 'st-1', type: 'SPELL', source_id: 's-shock', source_name: 'Shock', controller: BOT }],
+      pending_choice: targeting([{ id: 's-shock', name: 'Shock' }]),
+    } as Partial<GameState>));
+    renderView();
+    expect(screen.queryByTestId('choice-overlay')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^1\s*Shock/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm/ }));
+    await waitFor(() => expect(bodiesOf('/choice')).toEqual([expect.objectContaining({ choice_id: 'ch-t', selected: ['s-shock'] })]));
+  });
+
+  it('on the battlefield is still picked on the board', () => {
+    start(mtgState({
+      battlefield: [creature('c-claw', 'Hired Claw', BOT)],
+      pending_choice: targeting([{ id: 'c-claw', name: 'Hired Claw' }]),
+    }));
+    renderView();
+    expect(screen.getByTestId('choice-overlay')).toBeInTheDocument();
+  });
+});
+
 describe('the concede', () => {
   // The coordinator, 2026-12-15: one question, the layout's, and the game's end says "You conceded".
   const made = { mode: 'human_vs_bot', game_mode: 'mtg', player_name: 'Human', ai_difficulty: 'hard' };

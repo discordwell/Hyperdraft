@@ -438,8 +438,18 @@ export function GameView() {
     if (!gameState?.pending_choice || !playerId) return null;
     // Only show if it's this player's choice to make
     if (gameState.pending_choice.player !== playerId) return null;
-    return gameState.pending_choice;
-  }, [gameState?.pending_choice, playerId]);
+    const choice = gameState.pending_choice;
+    if (choice.interaction_mode !== 'overlay') return choice;
+    // Picked on the board only when the board can take a click on every option: a player, a permanent or a card in
+    // hand. A spell on the stack or a card in a graveyard takes none, so the modal lists the options instead.
+    const clickable = new Set([
+      ...Object.keys(gameState.players),
+      ...gameState.battlefield.map((card) => card.id),
+      ...gameState.hand.map((card) => card.id),
+    ]);
+    const onBoard = choice.options.every((option) => clickable.has(typeof option === 'string' ? option : String(option?.id)));
+    return onBoard ? choice : { ...choice, interaction_mode: 'modal' as const };
+  }, [gameState?.pending_choice, gameState?.players, gameState?.battlefield, gameState?.hand, playerId]);
 
   // Attack and block choices are answered on the board, not in the modal.
   // Confirm sends the picked option ids through /choice; a refused
