@@ -1846,13 +1846,7 @@
     "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
     "halt|machine|T7|r5|2026-12-21T11:16:57.570Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T7|r5|2026-12-21T11:16:57.570Z",
-      "message": "The run of only-skating holds T7 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T7 round 5. A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the composed screens for the tree it gates: they were composed from client build d9cbd87e03ee, the client under the root is 9cb23bb2fc90. No fix round is opened, since the work was not at fault. Still moving: T5. Once the records can be made for the lane's tree, the session reads the gate again: `pnpm yard advance --game only-skating --regate T7 --why \"<what mended the records>\"`.",
-      "at": "2026-12-21T11:16:57.570Z"
-    }
-  ],
+  "outbox": [],
   "sentBack": [
     {
       "id": "T2",
