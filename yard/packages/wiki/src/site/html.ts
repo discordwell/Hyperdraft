@@ -167,7 +167,19 @@ export type PageSpec = {
 };
 
 /** The wiki as every page's frame shows it: its title, its tagline and the sections its bar links, [path, label]. */
-export type Site = { readonly title: string; readonly tagline: string; readonly nav: readonly (readonly [string, string])[] };
+export type Site = {
+  readonly title: string;
+  readonly tagline: string;
+  readonly nav: readonly (readonly [string, string])[];
+  /** The line at the foot of every page, with the page it links (the licence, and the credits that state it), or none. */
+  readonly foot?: { readonly line: string; readonly to: string; readonly label: string };
+};
+
+/**
+ * A title longer than this many letters is set smaller, so a page whose title is a sentence (an example) still shows its
+ * first words in the first view (W1 r1, looker-screen 11: up to 251 px of title over two blank boxes).
+ */
+const LONG_TITLE = 40;
 
 export function page(site: Site, p: PageSpec): string {
   const root = rel(p.path, "");
@@ -210,9 +222,9 @@ export function page(site: Site, p: PageSpec): string {
 <main id="main"${p.wide === true ? ' class="wide"' : ""}>
 ${crumbs}
 ${p.kind === undefined ? "" : `<p class="kind">${esc(p.kind)}</p>`}
-<h1>${esc(p.title)}</h1>
+<h1${p.title.length > LONG_TITLE ? ' class="h1-long"' : ""}>${esc(p.title)}</h1>
 ${p.lede === undefined ? "" : `<p class="lede">${p.lede}</p>`}
-${p.body}
+${p.body}${site.foot === undefined ? "" : `\n<footer class="foot"><p><small>${esc(site.foot.line)} <a href="${esc(rel(p.path, site.foot.to))}">${esc(site.foot.label)}</a></small></p></footer>`}
 </main>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 </body>

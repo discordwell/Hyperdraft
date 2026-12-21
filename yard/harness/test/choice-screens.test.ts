@@ -12,6 +12,7 @@ import { readManifest } from "../../packages/core/node/manifest.ts";
 import { loadClientWith, shellGameIds } from "../../packages/shell/node/load.ts";
 import type { GameClient, GameShape } from "../../packages/shell/src/game.ts";
 import type { ChoicesFn, ChoicesOut } from "../checks/page/choices-types.ts";
+import { checkoutAt, leftOutBySparse } from "../run/left-out.ts";
 
 const CHECK = join(import.meta.dirname, "../checks/page/choices.tsx");
 
@@ -25,18 +26,28 @@ async function read(id: string): Promise<ChoicesOut> {
 
 describe("every choice a game's engine can wait on has an answer", () => {
   for (const id of shellGameIds()) {
-    it(`${id}: each choice its cards and relics raise is answered on the page, in the text game and by the sim`, { timeout: 300_000 }, async () => {
-      const out = await read(id);
+    it(`${id}: each choice its cards and relics raise is answered on the page, in the text game and by the sim`, { timeout: 300_000 }, async (ctx) => {
+      // Another game's sparse lane leaves this game's art run out (run/left-out.ts): a client that reads a file of it is
+      // read in its own lanes and on the trunk, not here. Any other error of the load is a fault.
+      const out = await read(id).catch((e: unknown) => {
+        const here = checkoutAt(import.meta.dirname);
+        const left = here === null ? null : leftOutBySparse(e instanceof Error ? e.message : String(e), here);
+        if (left === null) throw e;
+        console.log(`not read here: ${id}'s client reads ${left}, which this sparse checkout leaves out`);
+        return null;
+      });
+      if (out === null) return ctx.skip();
       expect(out.blind).toBeNull();
       expect(out.unreached, "a choice the pack raises that no fight reached").toEqual([]);
       for (const f of out.findings) {
-        const line = `${id}: ${f.choice} (${f.from}): page ${f.page.ok}, ${f.page.why}; text ${f.text.ok}, ${f.text.why}; sim ${f.sim.ok}, ${f.sim.why}`;
+        const pile = f.pile === null ? "none" : f.pile.ok;
+        const line = `${id}: ${f.choice} (${f.from}): page ${f.page.ok}, ${f.page.why}; text ${f.text.ok}, ${f.text.why}; sim ${f.sim.ok}, ${f.sim.why}; pile ${pile}${f.pile === null ? "" : `, ${f.pile.why}`}`;
         // What nothing of the game raises yet is read and written out, and holds no one up.
         if (f.from === "none") {
-          if (f.page.ok !== "answers") console.log(`latent: ${line}`);
+          if (f.page.ok !== "answers" || (f.pile !== null && f.pile.ok !== "answers")) console.log(`latent: ${line}`);
           continue;
         }
-        expect([f.page.ok, f.text.ok, f.sim.ok], line).toEqual(["answers", "answers", "answers"]);
+        expect([f.page.ok, f.text.ok, f.sim.ok, f.pile?.ok ?? "answers"], line).toEqual(["answers", "answers", "answers", "answers"]);
       }
     });
   }

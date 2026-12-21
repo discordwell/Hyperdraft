@@ -366,7 +366,7 @@ export function checkFlagClauses(model: Model): CheckResult {
   };
 }
 
-export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
+export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
   const ids = new Map<string, Set<string>>();
@@ -395,7 +395,7 @@ export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
         }
         resolved = parts.join("/");
       }
-      if (!files.has(resolved)) {
+      if (!files.has(resolved) && !carried.has(resolved)) {
         details.push(`${path}: link to ${raw}, which does not exist`);
         continue;
       }

@@ -4,10 +4,10 @@
 
 import type { GameClient, GameShape, Legal, ObsOf } from "../game.ts";
 import type { Gesture } from "../page.ts";
-import { sortChoiceOf, sortGesture } from "../ui/sort.ts";
+import { lookIn, sortGesture } from "../ui/sort.ts";
 
-export function gestureFor<G extends GameShape>(game: Pick<GameClient<G>, "gestures">, key: string, legal: readonly Legal<G>[], obs: ObsOf<G> | null): Gesture | null {
-  const look = sortChoiceOf(obs);
+export function gestureFor<G extends GameShape>(game: Pick<GameClient<G>, "gestures" | "sort">, key: string, legal: readonly Legal<G>[], obs: ObsOf<G> | null): Gesture | null {
+  const look = lookIn(game, obs);
   if (look !== null) return sortGesture(look, key);
   const l = legal.find((x) => (x.key as string) === key);
   return obs === null || l === undefined ? null : game.gestures(l, obs);
