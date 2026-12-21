@@ -614,3 +614,8 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   arrangement `legal` does not list (every card discarded is `scryPlace:` with nothing after it) is taken live and
   refused on replay (Pelagic's LN2105); any game with a look at two or more cards has it until the reader or
   `legal` is mended.
+- 2026-12-21, merge 12 of the trunk (a0a8b8164: the play reading beside the strongest test player, the brief's
+  5.78 and 5.79). No conflict; the harness typecheck, the ledger, the brief tests and the stop page's balance tests
+  (25) pass. Pelagic's notes had read its card-skipping expert as "a run is won by not building"; that is
+  withdrawn (LN2108, LN2109): the expert loses a third of its runs, all in Act 3, and no measured player drafts
+  Pelagic's cards well. A growth measure reads both ends: Act 2's boss beaten and runs won.
