@@ -215,7 +215,8 @@ async function shoot(browser, enemy, url, dir, name) {
       if (!r.ok) return null;
       let far = 0;
       for (let i = 0; i < 500; i++) {
-        await y.clock.advance(20);
+        // Each step draws a picture, slow in software: long steps until it strikes, short ones through the strike.
+        await y.clock.advance(rest()?.pose === "attack" ? 20 : 70);
         const now = rest();
         if (now === undefined) break;
         const out = now.pose === "attack" ? Math.abs(now.x - home) : 0;
@@ -237,7 +238,7 @@ async function shoot(browser, enemy, url, dir, name) {
     if (key === undefined || !(await y.press(key)).ok) return false;
     let struck = false;
     for (let i = 0; i < 300; i++) {
-      await y.clock.advance(16);
+      await y.clock.advance(struck ? 16 : 32);
       const now = y.stage().figures.find((g) => g.id === id);
       struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
       if (struck && now?.flash !== true) { await y.clock.advance(130); return true; }
