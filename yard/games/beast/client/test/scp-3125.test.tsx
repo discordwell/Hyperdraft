@@ -43,7 +43,8 @@ describe("inside SCP-3125's room", () => {
         box: result.box, framed: null, roster, sizes: new Map(roster.map(u => [u, sizeOf(`beast_a3_${id(u)}`)])),
         stands: new Map(old.map(u => [u, "shut"])), cells: [[1, 3], [2], [4, 5], [6], [8]], fallen: [],
       };
-      const l = phone ? phoneFightLayout(input) : layoutFrom(input);
+      const onPhone = phone ? phoneFightLayout(input) : null;
+      const l = onPhone ?? layoutFrom(input);
       const box = (uid: number) => l.things.find(t => t.uid === uid)!.box;
       const stand = (uid: number) => l.stands.get(thingFigure(uid))!;
       expect(l.cells).toHaveLength(5);
@@ -67,13 +68,13 @@ describe("inside SCP-3125's room", () => {
         expect(plate.w).toBeGreaterThanOrEqual(phone ? 44 : 86);
         if (phone && count >= 3 && plate.w < 96) expect(plate.y - stand(uid).feet.y).toBeGreaterThanOrEqual(24);
       }
-      if ("phone" in l) for (const uid of count < 5 ? [terminal, portal] : [terminal]) {
-        const tap = l.phone.columns.find(c => c.id === thingFigure(uid))!.r;
+      if (onPhone !== null) for (const uid of count < 5 ? [terminal, portal] : [terminal]) {
+        const tap = onPhone.phone.columns.find(c => c.id === thingFigure(uid))!.r;
         const b = box(uid);
         expect(Math.abs(tap.x + tap.w / 2 - (b.x + b.w / 2))).toBeLessThan(1);
         expect(Math.abs(tap.y + tap.h / 2 - (b.y + b.h / 2))).toBeLessThan(1);
         expect(Math.min(tap.w, tap.h), `${size.w}, ${count} spiders, ${id(uid)}`).toBeGreaterThanOrEqual(TAP);
-        for (const u of spiders) expect(meets(tap, l.phone.columns.find(c => c.id === thingFigure(u))!.r)).toBe(false);
+        for (const u of spiders) expect(meets(tap, onPhone.phone.columns.find(c => c.id === thingFigure(u))!.r)).toBe(false);
       }
     }
   });
