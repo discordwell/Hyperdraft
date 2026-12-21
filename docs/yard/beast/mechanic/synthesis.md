@@ -26,8 +26,9 @@ section says so where it changes:
 
 - **The burst leaves the bars** (LN704, LN717, LN719): what gets out breaks them with its hits on the things' turn, a
   bar for each point, before any of the hit reaches him; bars past its hits stay up (1, 2.6, 2.7, promise 7).
-- **The antimemetic field**, one rule with two strengths (LN698, LN701): while a thing with a field is loose, every
-  k-th card he plays in a turn throws a card from his hand to the discard pile, picked at random; the Grey Man's k is
+- **The antimemetic field**, one rule with two strengths (LN698, LN701): while a thing with a field stands on the board
+  (loose or in the open cage, until it is shut in), every k-th card he plays in a turn throws a card from his hand to
+  the discard pile, picked at random; the Grey Man's k is
   2, SCP-3125's part's is 1. It counts cards a turn, so each turn starts clean (2.7, 11, 12.4).
 - **Names.** Act 1's boss is the Grey Man, in the Counting Man's place and at his size, still counting (LN701, LN716);
   Act 2's is O-5, the Director renamed (LN702); the villain is the Doorman, in the Porter's place, and Act 3's boss
@@ -840,7 +841,7 @@ seed's, and its checks name each card the field takes. `pnpm play --game beast -
 
 | | Nerve | Push, class | Intents, in turn |
 |---|---|---|---|
-| The Grey Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts. His field: every second card he plays in a turn throws one from his hand, at random |
+| The Grey Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts. His field: every second card played in a turn throws one from the hand, at random |
 | A hall moth | 8 | 4, Safe | hits 4, 6 |
 
 **Turn 1.** Hand: Put Up Bars ×2, Surprise!, Steel Bars, Duck (the shuffle dealt no Duck in the top five, so the first
@@ -923,7 +924,7 @@ its head count and its days. The run line carries it ("9 cells, the biggest of f
 
 **A4 r3 (2026-12-21; LN696 to LN702, LN705, LN716, LN741).** Act 1's boss is the Grey Man, in the Counting Man's place
 at his size, and he counts as the Counting Man did (the bullet below holds for him). He also carries the weaker
-antimemetic field: while he is loose, every second card played in a turn throws a card from the hand to the discard
+antimemetic field: while he stands on the board, every second card played in a turn throws a card from the hand to the discard
 pile at random, said with the card it takes, and shown on his plate as a trait before the fight (`mechanics/cage/field.ts`;
 `fieldPick` rolls on core's `handPick` key, so an example can state the pick). Act 2's boss is O-5, the Director
 renamed. Act 3's boss is the Doorman, the Porter's place made a fight: the Doorman alone; shut in, he unlocks his own
