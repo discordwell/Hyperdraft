@@ -36,6 +36,7 @@ import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
 import { Box3, Vector3 } from "three";
+import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
 import { Theatre, cast } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -1506,13 +1507,15 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
+const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
+
 export const art: ArtTable = {
   picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
-    if (key.startsWith("bg/")) return hall(key.replace(/\W/g, "-"));
+    if (key.startsWith("bg/")) return drawnBackdrop(key);
     const act = /^map\/act(\d+)$/.exec(key);
     if (act !== null) return plan(Number(act[1]));
     if (key === ART.face) return face;
@@ -1529,7 +1532,7 @@ export const stage: StageTable = {
   // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
   looks: () => ({ hit: "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
-  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: hall(key.replace(/\W/g, "-")) }),
+  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
 };
@@ -1593,8 +1596,11 @@ export const look: Look = {
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
-  // the later acts' on their act's plate.
-  backdrop: (caseId) => roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
+  // the later acts' on their act's plate until he steps through the open door.
+  backdrop: (caseId, stage) =>
+    caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
+      ? CONTAINMENT
+      : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cardArt: (card) => {
     const fin = CARD_FINAL[card] ?? card;
     return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
