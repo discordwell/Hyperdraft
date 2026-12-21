@@ -76,9 +76,9 @@ export async function shut(page: Page): Promise<void> {
  * tap 5 px past a held explanation's edge landed in it and kept it open. Regression (harness-words, 2026-12-20):
  * bench-aim's reward, by a finger in Chromium at the touch desk, read as a tap outside that left the chain open.
  */
-export async function clearPoint(page: Page, margin = 24): Promise<Point | null> {
+export async function clearPoint(page: Page, margin = 24, near: Point | null = null): Promise<Point | null> {
   return page.evaluate(
-    ({ acting, m }) => {
+    ({ acting, m, near }) => {
       const busy = (x: number, y: number): boolean => {
         const el = document.elementFromPoint(x, y);
         return el === null || el.closest(`[data-tip], [data-card], [data-thing], [data-term], [data-explain], [data-region=wiki], [data-drop], ${acting}`) !== null;
@@ -88,13 +88,15 @@ export async function clearPoint(page: Page, margin = 24): Promise<Point | null>
         for (let dx = -m; dx <= m; dx += 8) for (let dy = -m; dy <= m; dy += 8) if (busy(x + dx, y + dy)) return false;
         return true;
       };
+      // The last clear place first, where it is clear still (a walk taps the same place outside spot after spot).
+      if (near !== null && near.x >= m && near.y >= m && near.x <= innerWidth - m && near.y <= innerHeight - m && clear(near.x, near.y)) return near;
       const rows: number[] = [];
       for (let y = innerHeight * 0.3; y < innerHeight - m; y += 23) rows.push(y);
       for (let y = m; y < innerHeight * 0.3; y += 23) rows.push(y);
       for (const y of rows) for (let x = m; x < innerWidth - m; x += 29) if (clear(x, y)) return { x, y };
       return null;
     },
-    { acting: GFX_ACTING, m: margin },
+    { acting: GFX_ACTING, m: margin, near },
   );
 }
 
@@ -146,10 +148,13 @@ const fingerHow = (s: Pick<Spot, "alone" | "kind">): "tap" | "hold" => (s.alone 
 /**
  * Rules 1, 2, 5 and 6 by a finger, on each spot of `spots`: a tap on a word or thing that does nothing else, a hold on
  * one that acts (and on a card offered, and on a word in a card or a control), shows its explanation, held (a finger's
- * is always held), and plays nothing; a tap where nothing is then closes the whole chain and does nothing else.
+ * is always held), and plays nothing; a tap where nothing is then closes the whole chain and does nothing else, on each
+ * spot `closeTap` takes (every one where none is given; the others are closed by Escape, and no hold is told of them
+ * but a held one's fault).
  */
-export async function fingerShowsAndCloses(page: Page, browser: string, spots: readonly Spot[], took: (t: Took, walk: "show" | "hold") => void): Promise<void> {
+export async function fingerShowsAndCloses(page: Page, browser: string, spots: readonly Spot[], took: (t: Took, walk: "show" | "hold") => void, closeTap: (s: Spot) => boolean = () => true): Promise<void> {
   const f = await finger(page, browser);
+  let last: Point | null = null;
   for (const s of spots) {
     const shows: WalkFault[] = [];
     const closes: WalkFault[] = [];
@@ -157,6 +162,7 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
     await shut(page);
     const p = await pointOf(page, s);
     if (p === null) continue;
+    const closing = closeTap(s);
     const how = fingerHow(s);
     const before = await placeOf(page);
     await press(page, f, p, how);
@@ -167,8 +173,9 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
       if (!root.held) closes.push({ rule: 2, at: label(s), what: `the explanation a ${how} showed is not held (a finger's always is)`, code: "screen.hold-finger-unheld" });
       if (!samePlace(before, await placeOf(page))) shows.push({ rule: 6, at: label(s), what: how === "tap" ? "a tap on a thing that does nothing else acted" : "a hold to read its explanation played it", code: "screen.tip-acted" });
       // Where nothing is with the explanation open (on a phone its sheet may cover the place found before it opened).
-      const out = await clearPoint(page);
+      const out: Point | null = closing ? await clearPoint(page, 24, last) : null;
       if (out !== null) {
+        last = out;
         const at = await placeOf(page);
         await press(page, f, out, "tap");
         if ((await chain(page)).length > 0) closes.push({ rule: 5, at: label(s), what: "a tap where nothing is left the chain open", code: "screen.close-left-open" });
@@ -176,7 +183,7 @@ export async function fingerShowsAndCloses(page: Page, browser: string, spots: r
       }
     }
     took({ spot: spotOf(s), faults: shows, words }, "show");
-    took({ spot: spotOf(s), faults: closes }, "hold");
+    if (closing || closes.length > 0) took({ spot: spotOf(s), faults: closes }, "hold");
   }
   await shut(page);
 }

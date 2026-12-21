@@ -247,10 +247,15 @@ export async function rest(page: Page, empty: Point | null): Promise<void> {
 export const label = (s: Spot): string => `${s.kind} "${s.name}"`;
 export const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
 
-async function hover(page: Page, p: Point): Promise<void> {
+/**
+ * The mouse brought to rest on `p`, and the explanation it should open given its time: until `shows` (a selector) is in the
+ * page, at most `HOVER_WAIT`, or the whole wait where nothing should open.
+ */
+async function hover(page: Page, p: Point, shows: string | null): Promise<void> {
   await page.mouse.move(p.x - 3, p.y - 2);
   await page.mouse.move(p.x, p.y, { steps: 3 });
-  await page.waitForTimeout(HOVER_WAIT);
+  if (shows === null) await page.waitForTimeout(HOVER_WAIT);
+  else await page.waitForSelector(shows, { state: "attached", timeout: HOVER_WAIT }).catch(() => undefined);
 }
 
 /**
@@ -268,7 +273,7 @@ export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<Ex
     await rest(page, empty);
     const p = await pointOf(page, s);
     if (p === null) return;
-    await hover(page, p);
+    await hover(page, p, "[data-explain]");
     if ((await chain(page)).length === 0) faults.push({ rule: 1, at: label(s), what: "resting the mouse on it showed no explanation" });
     else await opts.opened?.(spotOf(s));
     if (!s.alone) return;
@@ -426,7 +431,7 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
     for (let d = 1; d <= 3; d++) {
       const w = await wordIn(d);
       if (w === null) break;
-      await hover(page, w);
+      await hover(page, w, d === 3 ? null : `[data-explain="${d + 1}"]`);
       const c = await chain(page);
       const next = c.find((x) => x.depth === d + 1);
       if (d === 3) {

@@ -18,9 +18,10 @@
 // The sample (`SAMPLE`, said in the index as `rule`): each meaning once, a word by its term, a thing by its page, a card
 // offered by its page (drawn upgraded, its own), an anchor of words with no mark by its words, on the first frame at
 // rest that draws it. The hover, the finger's tap or hold and the way to the wiki take every meaning, up to `EVERY.most`
-// a way; the anchors with no mark, every one up to `TIPS.most` a way; the right click's hold, going in and the upgrades
-// take at most `SOME.each` meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a
-// thing, a thing with no page, a card offered), up to `SOME.most` a way; the keys, the first frame of each kind of page.
+// a way; the anchors with no mark, every one (a finger's tap where nothing is closing the first `TIPS.closes` a way);
+// the right click's hold, going in and the upgrades take at most `SOME.each` meanings of each kind of thing (a word, a
+// card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to `SOME.most` a
+// way; the keys, the first frame of each kind of page.
 // What the sample passes over is counted by kind in each way's `sampledOut`.
 //
 // Cached whole: one file by the build, the explanation walker (`EXPLAIN_WALKER`: this pass, the marks reader, the two
@@ -84,10 +85,15 @@ export const EVERY = { each: Number.POSITIVE_INFINITY, most: 60 } as const;
 export const SOME = { each: 3, most: 30 } as const;
 /** The cards offered whose upgrades are read: every one, up to `most` a way. */
 export const PICKS = { each: 24, most: 24 } as const;
-/** The anchors of words with no mark, each shown by a hover and a tap: every one, up to `most` a way. */
-export const TIPS = { each: Number.POSITIVE_INFINITY, most: 40 } as const;
+/**
+ * The anchors of words with no mark, each shown by a hover and a tap: every one. A finger's tap where nothing is closes
+ * the first `closes` of them a way (the rest close by Escape): the close is the shell's chain's, the same for each.
+ * Regression (harness-words verify r2): at most 40 a way were walked, so on beast 132 of its 172 were never shown, and
+ * a dead tooltip on any of them gave no fault.
+ */
+export const TIPS = { each: Number.POSITIVE_INFINITY, most: Number.POSITIVE_INFINITY, closes: 3 } as const;
 
-export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page and whether it is drawn upgraded, an anchor of words with no mark by its words), on the first frame at rest that draws it; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the anchors with no mark by a hover and a finger's tap, every one up to ${TIPS.most} a way; the words inside each explanation a walk opens and each wiki page it reaches; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
+export const SAMPLE_RULE = `each meaning once (a word by its term, a thing by its page, a card offered by its page and whether it is drawn upgraded, an anchor of words with no mark by its words), on the first frame at rest that draws it; the hover, a finger's tap or hold and the way to the wiki on every meaning, up to ${EVERY.most} a way; the anchors with no mark by a hover and a finger's tap, every one, a finger's tap where nothing is closing the first ${TIPS.closes} a way; the words inside each explanation a walk opens and each wiki page it reaches; the right click's hold, going in, and a finger's going in on at most ${SOME.each} meanings of each kind of thing (a word, a card, a trophy, a foe, a rule, a term drawn as a thing, a thing with no page, a card offered), up to ${SOME.most} a way; the upgrades on every card offered, up to ${PICKS.most} a way; the keys on the first frame of each kind of page`;
 
 /** Frames no walk takes: a layer held mid-play or a page drawn with Names on. The intro is walked (its words are the game's). */
 const MID = (t: string): boolean => t === STAGING_TAG || t.startsWith(`${MOMENT_TAG}:`) || t.startsWith(`${NAMES_TAG}:`);
@@ -144,6 +150,8 @@ class WayWalk {
   private readonly said = new Set<string>();
   readonly pickedKinds = new Set<string>();
   readonly keyKinds = new Set<string>();
+  /** The anchors of words with no mark a finger has closed by a tap where nothing is. */
+  tipCloses = 0;
   readonly way: Way;
   readonly size: Size;
   constructor(way: Way, size: Size) {
@@ -333,7 +341,7 @@ async function fingerFrame(page: Page, w: WayWalk, browser: string, f: Frame, ki
   await again(page, f, w.size, at);
   // The anchors of words with no mark: a tap shows their words, and a tap where nothing is closes them.
   const tips = await w.take(page, "tip", ["tip"], TIPS);
-  if (tips.length > 0) await fingerShowsAndCloses(page, browser, tips, (t, walk) => w.record(f.id, walk === "show" ? "tip" : "hold", t));
+  if (tips.length > 0) await fingerShowsAndCloses(page, browser, tips, (t, walk) => w.record(f.id, walk === "show" ? "tip" : "hold", t), () => w.tipCloses++ < TIPS.closes);
   await again(page, f, w.size, at);
   const wiki = await w.take(page, "wiki", ["word", "thing"], EVERY);
   if (wiki.length > 0) await wikiAndBack(page, { kind: "finger", browser }, wiki, pages, (t) => w.record(f.id, "wiki", t));

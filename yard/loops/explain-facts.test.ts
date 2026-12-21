@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MarksRead } from "../packages/shell/gfx/marks.ts";
-import { EVERY, SAMPLE_RULE, SOME, walkFrames } from "./explain-facts.ts";
+import { EVERY, SAMPLE_RULE, SOME, TIPS, walkFrames } from "./explain-facts.ts";
 
 const marks = (...keys: string[]): MarksRead => ({ version: 1, sentences: [], unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: keys.map((key) => ({ key, kind: "word", page: null, name: key })), canvases: 0 });
 const job = (id: string, tags: string[] = []) => ({ f: { id, tags, save: null }, hash: id });
@@ -45,5 +45,12 @@ describe("the frames the ways walk", () => {
   it("says its sample in the numbers it walks by", () => {
     expect(SAMPLE_RULE).toContain(`up to ${EVERY.most} a way`);
     expect(SAMPLE_RULE).toContain(`at most ${SOME.each} meanings of each kind of thing`);
+    expect(SAMPLE_RULE).toContain(`the anchors with no mark by a hover and a finger's tap, every one, a finger's tap where nothing is closing the first ${TIPS.closes} a way`);
+  });
+
+  // Regression (harness-words verify r2, on beast): the anchors of words with no mark were walked at most 40 a way, so 132
+  // of beast's 172 were never shown, and a dead tooltip on any of them gave no fault.
+  it("shows every anchor of words with no mark, with no cap a way", () => {
+    expect([TIPS.each, TIPS.most]).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
   });
 });
