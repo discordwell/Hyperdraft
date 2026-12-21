@@ -9,10 +9,13 @@
 // of the engine; the preview before End turn equal to the fight, for every form; the searching player offered the ink
 // from turn 1 and its leaf pricing it; the cards and keepsakes that read inks.
 
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { EncSim, EventBlock, Game, GameEvent, GameState, IncomingHit, LogEntry } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, forecastTurn, observe, payloadsOf } from "../../../packages/core/src/index.ts";
 import { makeBot } from "../../../packages/sim/src/index.ts";
+import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
+import { plan } from "../bible/plan.ts";
 import { game as pack } from "../content/index.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { termsOf } from "../content/terms.ts";
@@ -233,7 +236,7 @@ describe("the ink's words say what the engine does, under every form", () => {
   it("the rule line and the term's page say the standing ink: the strikes do nothing to her or her followers, the bill 3 for each ink before it", () => {
     const rules = inkRules(INK_TUNING);
     expect(rules.map((r) => r.id)).toEqual(["ink", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
-    expect(rules.find((r) => r.id === "ink")!.text).toBe("Once a turn, as she ends it, Maren may ink, and in the hunt's turn after it, the hunt's strikes do nothing to her or to her followers.");
+    expect(rules.find((r) => r.id === "ink")!.text).toBe("Once a turn, as she ends it, Maren may ink: the hunt's strikes in its next turn do nothing to her or her followers.");
     expect(rules.find((r) => r.id === "bill")!.text).toBe("An ink's bill comes as Maren's next turn starts: she loses 3 health for each ink before it this fight, and she draws as before.");
     const terms = termsOf(pack).terms;
     const term = (id: string) => terms.find((t) => t.id === id)!;
@@ -256,8 +259,8 @@ describe("the ink's words say what the engine does, under every form", () => {
         expect(got.bare, at).toBe(cut.stop ? 0 : 3);
         expect(got.guardDied, at).toBe(!cut.stop);
         expect(got.dmg, at).toBe(0);
-        if (cut.stop) expect(text, at).toMatch(/do nothing to her or to her followers/);
-        else expect(text, at).toMatch(cut.side ? /halved, rounded down, on her and on her followers/ : /every strike that reaches her .* is halved/);
+        if (cut.stop) expect(text, at).toMatch(/do nothing to her or her followers/);
+        else expect(text, at).toMatch(cut.side ? /halved, rounded down, on her and her followers/ : /every strike that reaches her .* is halved/);
       }
     }
   });
@@ -362,6 +365,17 @@ describe("the searching player prices the ink and chooses it", () => {
     expect(record.given).toBe(0);
     expect(record.won).toBe(true);
     expect(record.inks).toBeGreaterThan(0);
+  });
+});
+
+// ---- the contract ------------------------------------------------------------------------------------------------------
+
+const ctx = { gameId: "pelagic", plan, root: fileURLToPath(new URL("../../../", import.meta.url)), stamp: {} as never, workers: 1, plant: null };
+
+describe("mechanic.contract on the standing ink", () => {
+  it("promise 17: its probe's walks under the engine's L62 guard find no fault of the ink's, the fall reading the ink's cut", { timeout: 120_000 }, async () => {
+    const v = await contractCheck.run(fixture, ctx);
+    expect((v.faults ?? []).filter((f) => f.code.startsWith(`mechanic.${INK}`) || f.code.startsWith("mechanic.risk"))).toEqual([]);
   });
 });
 

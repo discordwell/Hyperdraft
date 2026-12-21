@@ -27,8 +27,8 @@ export type InkView = {
 
 /** What an ink does, in a rule's words: on Maren alone, or on her side; halved or stopped. */
 function cutRule(cut: InkCut): string {
-  if (!cut.side) return "every strike that reaches her in the hunt's turn after it is halved, rounded down";
-  return cut.stop ? "in the hunt's turn after it, the hunt's strikes do nothing to her or to her followers" : "in the hunt's turn after it, the hunt's strikes are halved, rounded down, on her and on her followers";
+  if (!cut.side) return "every strike that reaches her in the hunt's next turn is halved, rounded down";
+  return cut.stop ? "the hunt's strikes in its next turn do nothing to her or her followers" : "the hunt's strikes in its next turn are halved, rounded down, on her and her followers";
 }
 
 /** The inks of a fight a bill under `alternate` takes the draw on, in words: "first, third and fifth". */
@@ -50,8 +50,8 @@ export function inkRules(t: InkTuning): readonly MechRule[] {
   const health = t.bill === "drawAndHealth" || t.bill === "rising" ? t.step > 0 : t.bill === "health";
   const later = cutFor(t, 2);
   return [
-    { id: "ink", text: `Once a turn, as she ends it, Maren may ink, and ${cutRule(later)}.` },
-    ...(cutFor(t, 1).stop !== later.stop ? [{ id: "first-stops", text: "The first ink of each fight stops the hunt's strikes instead: they do nothing to her or to her followers." }] : []),
+    { id: "ink", text: `Once a turn, as she ends it, Maren may ink: ${cutRule(later)}.` },
+    ...(cutFor(t, 1).stop !== later.stop ? [{ id: "first-stops", text: "The first ink of each fight stops the hunt's strikes instead: they do nothing to her or her followers." }] : []),
     ...(t.first === "given" ? [{ id: "first", text: "The first ink of each fight is given as Maren's first turn ends." }] : []),
     ...(t.first === "free" ? [{ id: "first", text: "The first ink of each fight has no bill." }] : []),
     { id: "bill", text: bill },

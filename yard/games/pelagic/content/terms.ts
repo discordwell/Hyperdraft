@@ -447,7 +447,7 @@ export function termsOf(g: Game): GameTerms {
       ...(it.first === "given" ? ["The first ink of each fight is given as her first turn ends."] : []),
       ...(it.first === "free" ? ["The first ink of each fight has no bill."] : []),
       "An ink's bill comes as her next turn starts.",
-      ...(billHealth ? [later.stop ? "An ink is refused when its bill would leave Maren with no health." : "An ink is refused when the shown strikes would leave Maren unable to pay its bill."] : []),
+      ...(billHealth ? [later.stop ? "An ink is refused when Maren's health would not stay above its bill." : "An ink is refused when the shown strikes would leave Maren unable to pay its bill."] : []),
     ], inkFirst(TERM.ink)),
     row(TERM.bill, "The bill", "term", ["bill", "bills"], bill, [
       ...(billHealth ? ["The bill takes health from Maren as her next turn starts."] : []),
