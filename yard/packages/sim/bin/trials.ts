@@ -1,10 +1,10 @@
 // What trials cost and what they read (src/trials.ts; player-agent paper unit U2). Whole runs walked by a player; at
-// its first `--rewards` card rewards of each run, every option on offer plays the trial set on `--k` samples, each fight
-// timed. With `--dead`, the deck as it stands and the deck with `--copies` dead cards (the content's Junk by default)
-// play the reward's plain and hard trials on the same samples: what a dead card costs in HP a fight. `--options 0` plays
-// only that reading.
+// `--rewards` of each run's card rewards (one in `--every`, from the first), every option on offer plays the trial set
+// on `--k` samples, each fight timed. With `--dead`, the deck as it stands and the deck with `--copies` dead cards (the
+// content's Junk by default) play the reward's plain and hard trials on the same samples: what a dead card costs in HP
+// a fight. `--options 0` plays only that reading.
 //
-//   node packages/sim/bin/trials.ts --game beast --hard --runs 2 [--rewards 3] [--k 4] [--options 0|1] [--dead [ID]] [--copies 3] [--out PATH] <player flags>
+//   node packages/sim/bin/trials.ts --game beast --hard --runs 2 [--rewards 3] [--every 1] [--k 4] [--options 0|1] [--dead [ID]] [--copies 3] [--out PATH] <player flags>
 //
 // The player's flags are the sim's (src/cli.ts); the trials' pilot is the cheap T2 with the player's own numbers. One
 // JSON line a reward goes to --out.
@@ -17,6 +17,7 @@ import { applyOverrides, botOptions, describeSpec, loadGame, makeBot, parseFlags
 
 const argv = process.argv.slice(2);
 let rewards = 3;
+let every = 1;
 let K = 4;
 let dead: string | null = null;
 let copies = 3;
@@ -25,6 +26,7 @@ const rest: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]!;
   if (a === "--rewards") rewards = Number(argv[++i]);
+  else if (a === "--every") every = Number(argv[++i]);
   else if (a === "--k") K = Number(argv[++i]);
   else if (a === "--copies") copies = Number(argv[++i]);
   else if (a === "--options") options = argv[++i] !== "0";
@@ -90,9 +92,10 @@ for (const sd of seedsOf(flags.pool, flags.runs, flags.from)) {
   let state = newRun(game, { seed: seed(sd), difficulty: flags.difficulty });
   player.reset();
   let met = 0;
+  let seen = 0;
   for (let i = 0; i < 40_000 && state.screen.screen !== "over" && met < rewards; i++) {
     const obs = observe(game, state);
-    if (obs.screen.view === "reward" && obs.screen.choice.choice === "card") {
+    if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && seen++ % every === 0) {
       measure(state, sd);
       met++;
     }

@@ -114,15 +114,17 @@ function mapMet(game: Game, run: RunState, rules: MapRules): Record<"normal" | "
   const unnamed = { normal: new Map<string, Set<CaseId>>(), elite: new Map<string, Set<CaseId>>() };
   for (const v of view.stops) {
     if (!ahead.has(v.id) || v.kind === LAST_STOP || v.kind === UNKNOWN_STOP) continue;
-    const does = rules.kinds[v.kind]?.does;
+    const kind = rules.kinds[v.kind];
+    const does = kind?.does;
     if (does?.does !== "fight") continue;
     if (v.name !== undefined) {
       const c = caseAt(map, map.stops.find((s) => s.id === v.id)!);
       if (c !== null) named[does.tier].push(c);
       continue;
     }
+    // A stop dealt as it is entered has no case yet, so no marks to show: its whole pool.
     const marks = [...(v.marks ?? [])].sort().join(",");
-    const fits = (pools.get(v.kind) ?? []).filter((c) => [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
+    const fits = (pools.get(v.kind) ?? []).filter((c) => kind?.dealt === "entered" || [...(caseDef(game.content, c).marks ?? [])].sort().join(",") === marks);
     const pool = unnamed[does.tier].get(v.kind) ?? new Set<CaseId>();
     for (const c of fits) pool.add(c);
     unnamed[does.tier].set(v.kind, pool);
