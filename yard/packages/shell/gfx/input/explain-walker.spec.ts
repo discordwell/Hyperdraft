@@ -7,7 +7,7 @@
 // reward, by the mouse and by a finger).
 
 import { expect, test } from "@playwright/test";
-import { emptyPoint, faultLines, rightClickHolds } from "../explain.ts";
+import { emptyPoint, faultLines, pointOf, rightClickHolds } from "../explain.ts";
 import { clearPoint } from "../explain-finger.ts";
 import { collectMarks } from "../marks.ts";
 
@@ -81,6 +81,26 @@ test("a finger's place where nothing is stands clear of a held explanation by it
   expect(await emptyPoint(page)).not.toBeNull();
 });
 
+// A card's own place (explain.ts `pointOf`): where the card is, and no anchor in it that explains itself, by a margin.
+// Regression (harness-words, 2026-12-21): on bench-aim's shop at the touch desk the window's centre stood 8 px from the
+// card's kind word, Chromium moved a finger's hold into it, and the hold held the kind's explanation, not the card's.
+test("a card offered is pressed on its own place, clear of the kind glyph in its window", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <div data-card="Strike" data-pick="" data-thing="c:strike" style="position:absolute;left:100px;top:100px;width:150px;height:210px;background:#ddd">
+      <div style="height:20px">Strike</div>
+      <div class="card-window" style="position:relative;height:100px;background:#bbb">
+        <span data-tip="attack" style="position:absolute;left:45px;top:20px;width:60px;height:60px;background:#933"></span>
+      </div>
+      <div>Deal 6 <span data-term="hit" data-tip="Hit">hit</span>.</div>
+    </div>
+  </body>`);
+  const at = await pointOf(page, { kind: "pick", i: 0, name: "Strike", page: "c:strike", alone: false });
+  expect(at).not.toBeNull();
+  const badge = { left: 145, top: 140, right: 205, bottom: 200 };
+  expect(Math.max(badge.left - at!.x, at!.x - badge.right, badge.top - at!.y, at!.y - badge.bottom)).toBeGreaterThanOrEqual(16);
+  expect(await page.evaluate((p) => document.elementFromPoint(p.x, p.y)?.closest("[data-pick]") !== null && document.elementFromPoint(p.x, p.y)?.closest("[data-tip], [data-term]") === null, at!)).toBe(true);
+});
+
 // The census (marks.ts `collectMarks`): a glyph in a named picture is the picture's part, and a named picture is a
 // picture, however drawn. Regression (harness-words, 2026-12-20): the scaffold's rest, a `role=img` "Healed 15" round its
 // glyph and its number, was counted twice, as two glyphs.
@@ -88,11 +108,25 @@ test("the census counts a named picture once, as a picture, and not the glyph in
   await page.setContent(`<!doctype html><body style="margin:0">
     <div data-region="rest"><span role="img" aria-label="Healed 15" style="display:inline-flex"><svg data-glyph="rest" width="64" height="64"><rect width="64" height="64"/></svg><span>+15</span></span></div>
     <div data-region="title"><img alt="Last Train" width="200" height="80" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
-    <div data-region="ahead"><svg data-glyph="last" width="24" height="24"><circle cx="12" cy="12" r="10"/></svg><span>Day 5: The Boss</span></div>
+    <div data-region="plate"><span style="display:inline-flex"><svg data-glyph="chip" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>3</span></div>
   </body>`);
   expect((await page.evaluate(collectMarks)).unmarked).toEqual([
     { what: "image", name: "Healed 15", region: "rest" },
     { what: "image", name: "Last Train", region: "title" },
-    { what: "glyph", name: "last", region: "ahead" },
+    { what: "glyph", name: "chip", region: "plate" },
+  ]);
+});
+
+// A glyph beside words in its own row is the icon of those words. Regression (harness-words, 2026-12-21): only-skating's
+// and beast's map keys, each kind's glyph beside its word, were counted glyph by glyph as things that say nothing.
+test("the census reads a glyph beside words in its own row as their icon, and counts one beside a number or in a block", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <div data-region="map-key"><span style="display:inline-flex;align-items:center"><svg data-glyph="hit" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg><svg data-glyph="face-nuns" width="20" height="20"><rect width="16" height="16"/></svg><span>Fight</span></span></div>
+    <div data-region="plate"><span style="display:inline-flex"><svg data-glyph="poison" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>3</span></div>
+    <div data-region="rest" style="height:300px"><svg data-glyph="rest" width="64" height="64"><rect width="64" height="64"/></svg><p>You rest by the fire and heal.</p></div>
+  </body>`);
+  expect((await page.evaluate(collectMarks)).unmarked).toEqual([
+    { what: "glyph", name: "poison", region: "plate" },
+    { what: "glyph", name: "rest", region: "rest" },
   ]);
 });

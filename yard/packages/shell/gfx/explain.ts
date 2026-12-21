@@ -106,17 +106,40 @@ export async function eachSpot(spots: readonly Spot[], faults: ExplainFault[], o
   }
 }
 
-/** Where a spot stands now (it may have moved since it was found): its centre, or for a card a part of it with no word. */
-export async function pointOf(page: Page, s: Spot): Promise<Point | null> {
+/**
+ * Where a spot stands now (it may have moved since it was found): its centre, or for a card the card's own place nearest
+ * its window's centre: under it the card, and no word, glyph or chip in the card that explains itself (a press there is
+ * that one's, the innermost anchor's: Tip.tsx `touchDown`), by `margin` each way, as Chromium moves a finger's touch to
+ * what responds near it. Regression (harness-words, 2026-12-21): on bench-aim's shop at the touch desk the window's
+ * centre of the cards to remove stood 8 px above the card's kind word in Chromium, which moved a finger's hold there and
+ * 9 px off it into the word, so the hold held the kind's explanation, and the walk read a card whose hold is not its own.
+ */
+export async function pointOf(page: Page, s: Spot, margin = 16): Promise<Point | null> {
   return page.evaluate(
-    ({ sel, i, pick }) => {
+    ({ sel, i, pick, margin }) => {
       const el = document.querySelectorAll<HTMLElement>(sel)[i];
       if (el === undefined || !el.isConnected) return null;
       const part = pick ? (el.querySelector<HTMLElement>(".card-window") ?? el) : el;
       const r = part.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const centre = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      if (!pick) return centre;
+      const face = el.matches("[data-card]") ? el : (el.querySelector("[data-card]") ?? el);
+      const own = (x: number, y: number): boolean => {
+        const at = document.elementFromPoint(x, y);
+        if (at === null || !el.contains(at)) return false;
+        const inner = at.closest("[data-tip], [data-term], [data-term-of], [data-keyword], [data-thing], [data-chip-glyph]");
+        // An anchor round the face (the offer's, the face's own page) is the card's.
+        return inner === null || inner.contains(face) || !el.contains(inner);
+      };
+      const clear = (x: number, y: number) => own(x, y) && own(x - margin, y) && own(x + margin, y) && own(x, y - margin) && own(x, y + margin);
+      if (clear(centre.x, centre.y)) return centre;
+      const c = el.getBoundingClientRect();
+      const tries: { x: number; y: number }[] = [];
+      for (let y = c.top + margin; y <= c.bottom - margin; y += 6) for (let x = c.left + margin; x <= c.right - margin; x += 6) tries.push({ x, y });
+      tries.sort((a, b) => Math.hypot(a.x - centre.x, a.y - centre.y) - Math.hypot(b.x - centre.x, b.y - centre.y));
+      return tries.find((p) => clear(p.x, p.y)) ?? centre;
     },
-    { sel: SELECTOR[s.kind], i: s.i, pick: s.kind === "pick" },
+    { sel: SELECTOR[s.kind], i: s.i, pick: s.kind === "pick", margin },
   );
 }
 
