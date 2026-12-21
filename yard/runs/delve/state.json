@@ -917,7 +917,7 @@
       ]
     },
     "A5": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 1,
       "role": "get-good",
@@ -928,9 +928,9 @@
       ],
       "run": "wf_d43902a1-9da",
       "started": "2026-12-21T05:40:19.346Z",
-      "progress": "2026-12-21T11:24:39.874Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-21T14:47:17.682Z",
+      "merged": "c940b7fb82ab1fd81597458fedbe1676ab3ba0b0",
+      "outcome": "degraded",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -942,7 +942,7 @@
         "redo": 0,
         "amended": false,
         "band": 0,
-        "good": 1,
+        "good": 2,
         "flat": 0,
         "gap": null,
         "since": "2026-12-20T21:37:53.133Z",
@@ -958,7 +958,7 @@
       "follow": null
     },
     "A6": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -966,15 +966,15 @@
       "work": [
         "tune-round"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d7a475c8-1cd",
+      "started": "2026-12-21T15:21:58.503Z",
+      "progress": "2026-12-21T15:21:58.503Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1715,7 +1715,11 @@
     }
   },
   "trust": {
-    "closed": false
+    "closed": true,
+    "since": "A5",
+    "round": 2,
+    "why": "the certificate still fails after its loop: the certificate fails: content.fire-census fail",
+    "at": "2026-12-21T14:47:17.682Z"
   },
   "goLine": null,
   "steps": {},

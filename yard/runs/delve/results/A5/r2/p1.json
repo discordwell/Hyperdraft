@@ -1,0 +1,3221 @@
+{
+  "shape": "solo",
+  "game": "delve",
+  "stage": "A5",
+  "round": 2,
+  "part": 1,
+  "role": "get-good",
+  "agents": [
+    {
+      "role": "solo",
+      "name": "solo",
+      "model": "session",
+      "report": "yard/runs/delve/results/A5/r2/p1/solo.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "placed at T0, not A5"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "placed at T1, not A5"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "placed at T0, not A5"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1, not A5"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed at T2, not A5"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2, not A5"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T1, not A5"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T2, not A5"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T2, not A5"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T2, not A5"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T8, not A5"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed at G3, not A5"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed at T7, A1, A4, F1, W1, not A5"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "placed at G1, not A5"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "placed at T3,A3, not A5"
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "placed at T3,A2, not A5"
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "placed at T3,A1, not A5"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "placed at T6, not A5"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "placed at G1, not A5"
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "placed at T1, not A5"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "placed at T4, not A5"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN114",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN117",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN118",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN120",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "placed at G2, not A5"
+        },
+        {
+          "id": "LN122",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN123",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md, not A5"
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md, not A5"
+        },
+        {
+          "id": "LN157",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN158",
+          "status": "not mine",
+          "how": "placed at G2, not A5"
+        },
+        {
+          "id": "LN159",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN162",
+          "status": "not mine",
+          "how": "placed at A1, not A5"
+        },
+        {
+          "id": "LN164",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN166",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN167",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN168",
+          "status": "not mine",
+          "how": "placed at G2, not A5"
+        },
+        {
+          "id": "LN190",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN191",
+          "status": "not mine",
+          "how": "placed at G2, not A5"
+        },
+        {
+          "id": "LN226",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN227",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN228",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN233",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN241",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN242",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN243",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN234",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN235",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN244",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN236",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN237",
+          "status": "not mine",
+          "how": "placed at A2, not A5"
+        },
+        {
+          "id": "LN238",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN239",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN240",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN245",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN291",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN292",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN294",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN299",
+          "status": "not mine",
+          "how": "placed at T7, not A5"
+        },
+        {
+          "id": "LN295",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN296",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN300",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN297",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN301",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN298",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN302",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN303",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN306",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN332",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN336",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN337",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN338",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN333",
+          "status": "not mine",
+          "how": "placed at T5, not A5"
+        },
+        {
+          "id": "LN334",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN335",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN339",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN340",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN341",
+          "status": "not mine",
+          "how": "placed at T3, not A5"
+        },
+        {
+          "id": "LN355",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN359",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN362",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN365",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN366",
+          "status": "not mine",
+          "how": "placed at G2, not A5"
+        },
+        {
+          "id": "LN370",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN376",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN417",
+          "status": "taken",
+          "how": "The report's section 4 table explains each of the 20 census faults. At lab seed 2, 17 of the 19 cards read below nothing. Lamp Niche and Anvil, the two the lab reads as a gain, were measured taken whenever offered in whole runs and showed no gain. The drafter is kept, and the census fault stands as A6 tuning."
+        },
+        {
+          "id": "LN418",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN419",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN420",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN421",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN422",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN426",
+          "status": "not mine",
+          "how": "placed at A3, not A5"
+        },
+        {
+          "id": "LN427",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN428",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN429",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN430",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN431",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN433",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN438",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN439",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN440",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN441",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN442",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN443",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN448",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN444",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN445",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN446",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN447",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN449",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN450",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN451",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN452",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN453",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN456",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN457",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN458",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN459",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN460",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN461",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN462",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN463",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN464",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN465",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN466",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN467",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN468",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN469",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN470",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN471",
+          "status": "not mine",
+          "how": "placed at G4, not A5"
+        },
+        {
+          "id": "LN476",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN477",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN478",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN479",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN480",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN481",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN482",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN490",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN491",
+          "status": "not mine",
+          "how": "placed at A4, not A5"
+        },
+        {
+          "id": "LN670",
+          "status": "taken",
+          "how": "Already on the trunk. client/test/title.test.tsx passes in this lane."
+        },
+        {
+          "id": "LN671",
+          "status": "taken",
+          "how": "Already on the trunk. games/delve test/mountain.test.ts passes in this lane."
+        },
+        {
+          "id": "LN672",
+          "status": "taken",
+          "how": "Already on the trunk. games/delve test/mountain.test.ts and the title test pass in this lane."
+        },
+        {
+          "id": "LN678",
+          "status": "not mine",
+          "how": "placed at F1, not A5"
+        },
+        {
+          "id": "LN679",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN680",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN687",
+          "status": "not mine",
+          "how": "placed at F3, not A5"
+        },
+        {
+          "id": "LN688",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN689",
+          "status": "not mine",
+          "how": "placed at A6, not A5"
+        },
+        {
+          "id": "LN748",
+          "status": "taken",
+          "how": "Traced on one thread per seed: the work of one C3 decision had no bound (one decision made 3,367,742 steps). Mended in packages/sim/src/encounter-search.ts: a rollout turn is bounded at 10,000 steps and a decision at 200,000, and a candidate that reaches the same state as another reuses that rollout's value. Regression tests fail without the mend. The job ran again from the lane, kept its chunks, finished 30/30 and was read whole. Nothing else heavy ran while it ran."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Dead content: content.fire-census still fails with 20 content.never-fired. In whole runs no player plays 19 cards, and none holds Lucky Coin. Every card fires in sampled encounters (154 to 220 times), so its effect works. At lab seed 2, 17 of the 19 cards read below nothing a copy. Lamp Niche and Anvil, the two the lab reads as a gain, showed no gain in whole runs when taken whenever offered (-2.0 [-5.9,+1.9] and +0.0 [-3.9,+3.9] won). Making them worth taking is A6 tuning.",
+          "worst": 3,
+          "ask": [],
+          "band": "content.fire-census"
+        },
+        {
+          "what": "The reference can stall behind a wall that grows without bound. One rollouts run stalled in act 2: confirm 2001326, r1's Stone Ring seed. The leaf prices the fight yet to come above a hit. The fix belongs to the gameplay lane: one cap over every term that prices the fight yet to come.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The lab sits at the HP ceiling at seed 1 (r1). Seed 2 reads off the ceiling, and the dead-content table leans on seed 2.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "There is no empty pack for the plant test, so 'nothing above noise in the empty pack' cannot be read.",
+          "worst": 1,
+          "ask": [
+            "A5-empty-pack"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No endgame test player was built (LN626).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The lab's passes, the drafter's calibration and the ablation were not run again, because the reference is unchanged since r1 (the job's reference matches r1's confirm reference run for run). r1's readings stand.",
+        "Plant seeds 2 and 3 were not run. r1's seed 1 PASS stands.",
+        "The full sim and discover suites were not run in the lane; that is the stage end's job. The targeted tests pass: sim c3-bound, c3-horizon, c3-lone-end, plan-cache, hidden.soak; delve c3-bound, strategy-file, mountain; client title. tsc is clean on packages/sim and games/delve.",
+        "Nothing is committed. Lane changes: packages/sim/src/encounter-search.ts, packages/sim/test/c3-horizon.test.ts, packages/sim/test/contract/c3-bound.test.ts (new), games/delve/test/c3-bound.test.ts (new), games/delve/test/fixtures/a5r2-c3-wide-won.json (new), games/delve/players/strategy.json (only its ladder changed)."
+      ],
+      "decisions": [
+        {
+          "kind": "tuning",
+          "what": "C3's bound: 10,000 engine steps for each rollout turn's search (on its own counter) and 200,000 for a decision, after which no new round of rollouts starts. The first round is always played, and a round once started is played whole.",
+          "alternative": "No bound, or a bound in wall time.",
+          "evidence": "A bound in work reads the same on any machine. At beam 4, a full row at eight blocks and thirteen cards grows in about 5,000 steps. The 392 decisions of five ordinary confirm runs peak at 44,600 steps. Seeds 0-99 played again under the bound came out the same as the unbounded runs in every field but the seconds, in half the time.",
+          "overrule": "Change C3_DEFAULTS in packages/sim/src/encounter-search.ts."
+        },
+        {
+          "kind": "method",
+          "what": "The job kept its 26 chunks, as LN748 says, so its seeds 0-99 were played by C3 before the bound. Those seeds were played again under the bound in scratch, not deleted.",
+          "alternative": "Delete the unbounded chunks and play them again in the job.",
+          "evidence": "All 100 runs came out the same in every field but the seconds, so the job's rollouts rung is the bounded C3's on all 300 seeds: 206/300, +17.7 [+12.5,+22.8] over the reference.",
+          "overrule": "Delete run/jobs/A5/r2/p0's rollouts-0 and rollouts-50 chunks and start the job again."
+        },
+        {
+          "kind": "tuning",
+          "what": "The drafter (games/delve/players/run-policy.json) is kept as committed, and the fire-census fault stands as A6 tuning.",
+          "alternative": "Raise the weights of Lamp Niche and Anvil, the two never-played cards the lab reads as a gain.",
+          "evidence": "Taken whenever offered on dev[0..100) Hard, paired with r1's committed-drafter arm (54 won): Lamp Niche won -2.0 [-5.9,+1.9], Anvil won +0.0 [-3.9,+3.9]. The lab reads the other 17 below nothing. A drafter change would also make the job's reference and rollouts rungs stale.",
+          "overrule": "Raise the card's weight in run-policy.json and run the job again."
+        },
+        {
+          "kind": "test",
+          "what": "The R29 test (packages/sim/test/c3-horizon.test.ts) was narrowed to samples at least two turns on, because a reused rollout value records no turns of its own.",
+          "alternative": "Drop the reuse of equal rollouts.",
+          "evidence": "Without the reuse, the heaviest decision of confirm 2000759 makes 207,914 steps and hits the round bound; with it, 84,445. A planted rollout one turn short still fails the narrowed test.",
+          "overrule": "Remove the rolled map in EncounterSearchBot.decide and restore the test's filter."
+        },
+        {
+          "kind": "content",
+          "what": "The strategy file's ladder is this round's whole job. The rung for the A3 fitted drafter was dropped because this job did not play it. r1's report keeps that reading.",
+          "alternative": "Carry r1's row beside this job's rows.",
+          "evidence": "The rebuilt file differs from the committed one only in its ladder. test/strategy-file passes.",
+          "overrule": "Add the row back through a --with file to packages/discover/bin/strategy.ts."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T0, not A5)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1, not A5)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T0, not A5)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1, not A5)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2, not A5)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2, not A5)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1, not A5)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2, not A5)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2, not A5)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2, not A5)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T8, not A5)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G3, not A5)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, A1, A4, F1, W1, not A5)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G1, not A5)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3,A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3,A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3,A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6, not A5)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G1, not A5)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1, not A5)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4, not A5)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN111",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN112",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN113",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN114",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN117",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN118",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN120",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN121",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2, not A5)"
+      ]
+    },
+    {
+      "id": "LN122",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN123",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN135",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN136",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN143",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN144",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN137",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN138",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN145",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN139",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN140",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN141",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN142",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at docs/yard/BRIEF.md, not A5)"
+      ]
+    },
+    {
+      "id": "LN146",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN147",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN149",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN150",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN148",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at docs/yard/BRIEF.md, not A5)"
+      ]
+    },
+    {
+      "id": "LN157",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN158",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2, not A5)"
+      ]
+    },
+    {
+      "id": "LN159",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN162",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1, not A5)"
+      ]
+    },
+    {
+      "id": "LN164",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN166",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN167",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN168",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2, not A5)"
+      ]
+    },
+    {
+      "id": "LN190",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN191",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2, not A5)"
+      ]
+    },
+    {
+      "id": "LN226",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN227",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN228",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN233",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN241",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN242",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN243",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN234",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN235",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN244",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN236",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN237",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A2, not A5)"
+      ]
+    },
+    {
+      "id": "LN238",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN239",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN240",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN245",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN291",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN292",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN294",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN299",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, not A5)"
+      ]
+    },
+    {
+      "id": "LN295",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN296",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN300",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN297",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN301",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN298",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN302",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN303",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN306",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN332",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN336",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN337",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN338",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN333",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5, not A5)"
+      ]
+    },
+    {
+      "id": "LN334",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN335",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN339",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN340",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN341",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3, not A5)"
+      ]
+    },
+    {
+      "id": "LN355",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN359",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN362",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN365",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN366",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2, not A5)"
+      ]
+    },
+    {
+      "id": "LN370",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN376",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN417",
+      "status": "taken",
+      "by": [
+        "solo: taken (The report's section 4 table explains each of the 20 census faults. At lab seed 2, 17 of the 19 cards read below nothing. Lamp Niche and Anvil, the two the lab reads as a gain, were measured taken whenever offered in whole runs and showed no gain. The drafter is kept, and the census fault stands as A6 tuning.)"
+      ]
+    },
+    {
+      "id": "LN418",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN419",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN420",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN421",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN422",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN426",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3, not A5)"
+      ]
+    },
+    {
+      "id": "LN427",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN428",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN429",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN430",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN431",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN433",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN438",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN439",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN440",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN441",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN442",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN443",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN448",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN444",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN445",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN446",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN447",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN449",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN450",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN451",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN452",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN453",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN456",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN457",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN458",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN459",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN460",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN461",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN462",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN463",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN464",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN465",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN466",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN467",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN468",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN469",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN470",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN471",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4, not A5)"
+      ]
+    },
+    {
+      "id": "LN476",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN477",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN478",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN479",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN480",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN481",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN482",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN490",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN491",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4, not A5)"
+      ]
+    },
+    {
+      "id": "LN670",
+      "status": "taken",
+      "by": [
+        "solo: taken (Already on the trunk. client/test/title.test.tsx passes in this lane.)"
+      ]
+    },
+    {
+      "id": "LN671",
+      "status": "taken",
+      "by": [
+        "solo: taken (Already on the trunk. games/delve test/mountain.test.ts passes in this lane.)"
+      ]
+    },
+    {
+      "id": "LN672",
+      "status": "taken",
+      "by": [
+        "solo: taken (Already on the trunk. games/delve test/mountain.test.ts and the title test pass in this lane.)"
+      ]
+    },
+    {
+      "id": "LN678",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at F1, not A5)"
+      ]
+    },
+    {
+      "id": "LN679",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN680",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN687",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at F3, not A5)"
+      ]
+    },
+    {
+      "id": "LN688",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN689",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A6, not A5)"
+      ]
+    },
+    {
+      "id": "LN748",
+      "status": "taken",
+      "by": [
+        "solo: taken (Traced on one thread per seed: the work of one C3 decision had no bound (one decision made 3,367,742 steps). Mended in packages/sim/src/encounter-search.ts: a rollout turn is bounded at 10,000 steps and a decision at 200,000, and a candidate that reaches the same state as another reuses that rollout's value. Regression tests fail without the mend. The job ran again from the lane, kept its chunks, finished 30/30 and was read whole. Nothing else heavy ran while it ran.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "The lab's passes, the drafter's calibration and the ablation were not run again, because the reference is unchanged since r1 (the job's reference matches r1's confirm reference run for run). r1's readings stand.",
+    "Plant seeds 2 and 3 were not run. r1's seed 1 PASS stands.",
+    "The full sim and discover suites were not run in the lane; that is the stage end's job. The targeted tests pass: sim c3-bound, c3-horizon, c3-lone-end, plan-cache, hidden.soak; delve c3-bound, strategy-file, mountain; client title. tsc is clean on packages/sim and games/delve.",
+    "Nothing is committed. Lane changes: packages/sim/src/encounter-search.ts, packages/sim/test/c3-horizon.test.ts, packages/sim/test/contract/c3-bound.test.ts (new), games/delve/test/c3-bound.test.ts (new), games/delve/test/fixtures/a5r2-c3-wide-won.json (new), games/delve/players/strategy.json (only its ladder changed)."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "tuning",
+      "what": "C3's bound: 10,000 engine steps for each rollout turn's search (on its own counter) and 200,000 for a decision, after which no new round of rollouts starts. The first round is always played, and a round once started is played whole.",
+      "alternative": "No bound, or a bound in wall time.",
+      "evidence": "A bound in work reads the same on any machine. At beam 4, a full row at eight blocks and thirteen cards grows in about 5,000 steps. The 392 decisions of five ordinary confirm runs peak at 44,600 steps. Seeds 0-99 played again under the bound came out the same as the unbounded runs in every field but the seconds, in half the time.",
+      "overrule": "Change C3_DEFAULTS in packages/sim/src/encounter-search.ts."
+    },
+    {
+      "kind": "method",
+      "what": "The job kept its 26 chunks, as LN748 says, so its seeds 0-99 were played by C3 before the bound. Those seeds were played again under the bound in scratch, not deleted.",
+      "alternative": "Delete the unbounded chunks and play them again in the job.",
+      "evidence": "All 100 runs came out the same in every field but the seconds, so the job's rollouts rung is the bounded C3's on all 300 seeds: 206/300, +17.7 [+12.5,+22.8] over the reference.",
+      "overrule": "Delete run/jobs/A5/r2/p0's rollouts-0 and rollouts-50 chunks and start the job again."
+    },
+    {
+      "kind": "tuning",
+      "what": "The drafter (games/delve/players/run-policy.json) is kept as committed, and the fire-census fault stands as A6 tuning.",
+      "alternative": "Raise the weights of Lamp Niche and Anvil, the two never-played cards the lab reads as a gain.",
+      "evidence": "Taken whenever offered on dev[0..100) Hard, paired with r1's committed-drafter arm (54 won): Lamp Niche won -2.0 [-5.9,+1.9], Anvil won +0.0 [-3.9,+3.9]. The lab reads the other 17 below nothing. A drafter change would also make the job's reference and rollouts rungs stale.",
+      "overrule": "Raise the card's weight in run-policy.json and run the job again."
+    },
+    {
+      "kind": "test",
+      "what": "The R29 test (packages/sim/test/c3-horizon.test.ts) was narrowed to samples at least two turns on, because a reused rollout value records no turns of its own.",
+      "alternative": "Drop the reuse of equal rollouts.",
+      "evidence": "Without the reuse, the heaviest decision of confirm 2000759 makes 207,914 steps and hits the round bound; with it, 84,445. A planted rollout one turn short still fails the narrowed test.",
+      "overrule": "Remove the rolled map in EncounterSearchBot.decide and restore the test's filter."
+    },
+    {
+      "kind": "content",
+      "what": "The strategy file's ladder is this round's whole job. The rung for the A3 fitted drafter was dropped because this job did not play it. r1's report keeps that reading.",
+      "alternative": "Carry r1's row beside this job's rows.",
+      "evidence": "The rebuilt file differs from the committed one only in its ladder. test/strategy-file passes.",
+      "overrule": "Add the row back through a --with file to packages/discover/bin/strategy.ts."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}
