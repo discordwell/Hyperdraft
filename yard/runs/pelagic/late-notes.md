@@ -733,3 +733,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: art.screens still failed at T7's gate after its fix round (round 2, a band): figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to 880) (the fixer: The art.screens band fails: the figure band has 17.0% edges against the accepted screens' 12.1% at 1024 wide.). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
 - placed: G1
+
+## LN2100
+
+- at: 2026-12-21T03:44:12.636Z
+- by: maintainer
+- rule: The scry page draws two panels since the trunk's merge of 2026-12-21 (a545a8eb7): the shell's shared look at the draw pile (packages/shell/src/ui/Sort.tsx, drawn whenever the engine waits on a look) stands over the client's own look panel (games/pelagic/client/fight.tsx, the look's choice). The frame fight-scry shows it at every size: the shell's dark panel with a plain card face named 'Nip (plain)' and the word 'discard', over the client's pale panel and its line. A scry is still answered, on the shell's panel (its gestures are the shell's, app/gesture.ts). It is the one cause of three checks carried from T7 round 2: page.says-true (card:14 not placed by the facts' where, LN2095), screen.phone-no-hover-only (scryPlace's Top has no point for a finger, LN2097) and screen.phone-press-size (the sort button lies over scryPlace, LN2098); before that merge phone-press-size passed with 10639 press areas. The mend is the client's: draw no look panel of its own and give the shell GameClient.sort (game.ts SortParts: face, so the look's card is the game's own card face, and line, so the look says the game's own words and not 'discard' or '(plain)'), then hold it with a test on the fight-scry frame that one panel is drawn. Not mended at stop 1: the stop was already reached when the gate at the merged head showed it.
+- placed: G2
