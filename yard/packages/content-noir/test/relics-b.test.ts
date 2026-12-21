@@ -424,6 +424,27 @@ describe("doubled pool: 8.4 Fence-only relics", () => {
     // Late Hours takes the day it gives.
     expect(daysOff(["pullman_ticket", "late_hours"] as RelicId[])).toEqual([2, 4, 4]);
   });
+
+  // The doubled pool's review (2026-12-20): bought at the Fence it gave nothing in that act, and nothing at all in the
+  // last act, since the days off are counted out as an act starts.
+  it("Pullman Ticket gained in an act gives its day off in that act too, the last act included", () => {
+    const left = (relics: RelicId[], taken: number, act: number) => {
+      const state = newRun(G, { seed: seed(3), difficulty: "regular" });
+      state.run.act = act;
+      state.run.offDutyLeft -= taken;
+      const sim = { game: G, state, log: createLog(false) };
+      for (const r of relics) giveRelic(sim, r);
+      return state.run.offDutyLeft;
+    };
+    const last = G.content.acts[G.content.acts.length - 1]!.act;
+    for (const act of [1, last]) {
+      expect(left([], 1, act), `act ${act}`).toBe(3);
+      expect(left(["pullman_ticket" as RelicId], 1, act), `act ${act}`).toBe(4);
+      // Late Hours takes the day it gives, and with every day off taken leaves none, not fewer.
+      expect(left(["pullman_ticket", "late_hours"] as RelicId[], 1, act), `act ${act}`).toBe(3);
+      expect(left(["late_hours" as RelicId], 4, act), `act ${act}`).toBe(0);
+    }
+  });
 });
 
 describe("doubled pool: 8.5 boss relics", () => {
