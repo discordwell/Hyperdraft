@@ -1333,3 +1333,4 @@
 {"at":"2026-12-21T04:38:20.754Z","key":"bill|T7|r5","event":"bill","stage":"T7","round":5,"hours":26.445374444444447,"plan":8.928571428571429,"then":"at twice its plan: its next round is a premise attack"}
 {"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN631","event":"note","row":"LN631","state":"taken","by":["T7 r5 p0"]}
 {"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN639","event":"note","row":"LN639","state":"taken","by":["T7 r5 p0"]}
+{"at":"2026-12-21T04:39:00.472Z","key":"started|T7|r5|p1|wf_83d37088-af7","event":"started","stage":"T7","round":5,"part":1,"work":"look-fix","run":"wf_83d37088-af7"}

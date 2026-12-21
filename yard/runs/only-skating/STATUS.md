@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: `pnpm yard play --game only-skating` serves the copy T4's end built at b970a9691bf5, of 2026-12-20, 12 hours old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, listed | 5 | again |  |  |  | - Late notes re-read at the finish: 211 rows, last LN639, unchanged. |
 | T4 | done, passed | 4 | again |  |  |  | - Report written: run/results/T4/r4/p0/verifier.md. 9 found (worst 2: the run policy takes no blessi |
 | T5 | gating | 7 | again | 11.2 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at final read: 239 rows, LN257..LN669, unchanged. 105 taken, 134 not mine (placed elsew |
-| T7 | ready | 5 | again |  |  |  | - Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, n |
+| T7 | running | 5 | again | 11.2 h (over 3 h) |  |  | - Report written: run/results/T7/r5/p0/verifier.md. late-notes re-read before finishing: 239 rows, n |
 | T8 | pending | 5 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,10 +49,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 7) (process 74217, since 2026-12-21T03:27:33.264Z; its log jobs/T5/r7/gate/1df9d39239a4.log)
-  job:T5: 2 of 8 chunks done; oldest running strength-tiers (strength-tiers, seed 0) for 29 min
+  job:T5: 2 of 8 chunks done; oldest running strength-tiers (strength-tiers, seed 0) for 30 min
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:tiers: 684 of 2835 chunks done; oldest running lab 629 (lab, seed 0) for 42 s
-      a chunk is stuck past 60 s (the fence over 684 finished chunks, Q3 5 s), and stopped past 12 min
+    discover:tiers: 702 of 2835 chunks done; oldest running lab 674 (lab, seed 0) for 41 s
+      a chunk is stuck past 60 s (the fence over 702 finished chunks, Q3 5 s), and stopped past 12 min
 
 ## Measured gates
 
