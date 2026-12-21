@@ -105,7 +105,9 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
       huntGrows(es, s, n);
       return;
     }
-    // A Wait does nothing, so the kin stays untapped and may block in her next turn (round.ts `blocksNow`).
+    // A Wait does nothing but say so: the kin stays untapped and may block in her next turn (round.ts `blocksNow`).
+    const e = by === null ? null : enemyByUid(es, by);
+    if (e !== null) emitMech(es, FALL, FALL_EV.stays, 0, () => `${nameOf(es, e)} stays back.`, { foe: e.uid });
   },
   text: (ev, n) => {
     if (ev === "eat") return `eats up to ${n} from the fall`;
@@ -133,13 +135,14 @@ export function fallHitWords(game: Game, flag: string, at?: { readonly es: EncSi
   return HIT_WORD[flag];
 }
 
-/** The module's `foeBody`: a kin's power and toughness, printed or as they stand (its damage off its toughness); null for the hunter, which has a life total. */
+/** The module's `foeBody`: a kin's power and toughness, printed or as they stand (its damage off its toughness), and its sting; null for the hunter, which has a life total. */
 export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }): string | null {
   const foe = foeOf(game, enemy);
   if (foe === null || foe.role !== "kin") return null;
   const e = now === undefined ? null : enemyByUid(now.es, now.uid);
   const s = now === undefined ? null : fallOf(now.es);
-  return e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${foePowerOf(now!.es, s, e)}/${e.hp}`;
+  const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${foePowerOf(now!.es, s, e)}/${e.hp}`;
+  return foe.stings === true ? `${body}, stings` : body;
 }
 
 /** The module's `intentHidden`: a dark foe's strike while the floor is not Glowing (promise 24); nothing else. */

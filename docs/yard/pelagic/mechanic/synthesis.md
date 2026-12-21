@@ -99,7 +99,7 @@ Beckon strike pulls no tapped follower. The rows below are as they stand now; 3.
 | source | a land | a mark at the left of the floor, one mark a colour with its sources and its unspent mana ("Glow 3/4"); this is the mana count (14.4), so ten sources take three marks |
 | the deck, the hand, the spent pile | library, hand, graveyard | two stacks; the hand below, its limit beside it |
 | the floor | the battlefield | the lit ground, six places a side in two rows of three, the fall between |
-| tapped | tapped | the figure leaning over and dimmed, and a quarter-turn mark on its plate, for a follower or a kin alike ("rested" until 2026-12-21) |
+| tapped | tapped | the figure leaning over and dimmed, and the low-light mark on its plate, for a follower or a kin alike ("rested" until 2026-12-21) |
 | new | summoning sick | a faint figure until its next turn |
 | the hunt | the opponent | the hunter and its kin across the floor |
 | the hunter | the opponent: a life total and no body, so it neither blocks nor is blocked | the big figure, with a heart and its health |

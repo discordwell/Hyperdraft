@@ -425,6 +425,7 @@ export const FALL_EV = {
   vent: "vent", // n: food vented
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   huntEats: "hunt-eats", // the hunt eats; n: bites; about.foe
+  stays: "stays", // a kin waits, untapped; about.foe
   late: "late", // a fight that runs long: the hunter's strikes grow; n: the growth; about.foe
   join: "join", // a follower joins; n: its id
   flee: "flee", // the kin flee as the hunter falls; n: how many

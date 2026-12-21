@@ -323,6 +323,8 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
       return `${who} guards and takes ${ev.n}.`;
     case FALL_EV.huntEats:
       return `The hunt eats ${ev.n}.`;
+    case FALL_EV.stays:
+      return "A kin stays back.";
     case FALL_EV.late:
       return `The fight runs long: the hunter's strikes grow ${ev.n}.`;
     case FALL_EV.join:

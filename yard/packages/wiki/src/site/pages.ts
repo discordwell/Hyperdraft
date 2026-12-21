@@ -5,7 +5,7 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import { andList, caseSlots, hasEnergyPool, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { andList, caseSlots, hasEnergyPool, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -501,7 +501,7 @@ function enemyPage(model: Model, e: EnemyFacts): string {
 <dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, `enemies/index.html?act=${n}`, `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(roleSaid(model.game, d.role))}</dd>
-<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>
+${mechFoeBody(model.game, d.id) !== null ? `<dt>Body</dt><dd>${esc(mechFoeBody(model.game, d.id)!)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>`}
 </dl>
 <h2>Intents</h2>
 ${intentRows(model, from, e)}
