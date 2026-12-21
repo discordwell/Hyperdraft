@@ -179,7 +179,7 @@ const isCardReward = (s: GameState): boolean => s.screen.screen === "reward" && 
 const atCheckpoint = (cp: Checkpoint["at"], s: GameState): boolean =>
   isCardReward(s) && (cp === "a1first" ? s.run.act === 1 : cp === "a2first" ? s.run.act === 2 : cp === "a2mid" ? s.run.act === 2 && s.run.day >= 5 : s.run.act === 3);
 
-type Trace = { ev: any[]; i: number; enc: { case: string; tier: string; act: number; day: number; hp0: number } | null };
+type Trace = { ev: any[]; i: number; enc: { case: string; tier: string; act: number; day: number; hp0: number; deck: string; relics: number } | null };
 
 /** Plays from `s` to the run's end; at the trunk, snapshots each checkpoint met. */
 function play(s0: GameState, ctl: Ctl, tr: Trace, cps: readonly Checkpoint[], snaps: Map<string, { s: GameState; tr: Trace }>, stops = false): { result: string; last: GameState } {
@@ -207,13 +207,13 @@ function play(s0: GameState, ctl: Ctl, tr: Trace, cps: readonly Checkpoint[], sn
       tr.ev.push(e);
     }
     if (!inB && inA) {
-      tr.enc = { case: (a.screen as any).enc.caseId, tier: caseTier((a.screen as any).enc.caseId), act: a.run.act, day: a.run.day, hp0: a.run.hp };
+      tr.enc = { case: (a.screen as any).enc.caseId, tier: caseTier((a.screen as any).enc.caseId), act: a.run.act, day: a.run.day, hp0: a.run.hp, deck: Object.values(s.run.deck).map((c) => c.card).sort().join(","), relics: s.run.relics.length };
       hpByTurn.length = 0;
       hpByTurn.push(a.run.hp);
     } else if (inB && inA && (a.screen as any).enc.turn !== (s.screen as any).enc.turn) hpByTurn.push(a.run.hp);
     if (inB && !inA && tr.enc !== null) {
       const lost = a.screen.screen === "over" && (a.screen as any).result === "lost";
-      tr.ev.push({ fight: tr.enc.case, tier: tr.enc.tier, act: tr.enc.act, day: tr.enc.day, hp0: tr.enc.hp0, hp1: lost ? 0 : a.run.hp, lost });
+      tr.ev.push({ fight: tr.enc.case, tier: tr.enc.tier, act: tr.enc.act, day: tr.enc.day, hp0: tr.enc.hp0, hp1: lost ? 0 : a.run.hp, lost, deck: tr.enc.deck, relics: tr.enc.relics });
       tr.enc = null;
     }
     s = a;
