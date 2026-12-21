@@ -3663,3 +3663,28 @@ each marked in the code with a dated comment.
 - **A Codex graphics pass**: too many enemies are the generic monster.
   Part answered already: the build hosted this hour gives every enemy
   a 3D figure of its own. The new bosses and elites need theirs.
+
+### 5.70 How the SCP-3125 fight ends (2026-12-21)
+
+> sorry I wasn't done quite yet. The enemies stop spawning at the
+> beginning of T7; you don't see a new portal. Once you survive the end
+> of turn a cutscene plays
+>
+> "Claude Desktop is requesting permission to access your camera
+> (Reason: distribution of formal proof that SCP-3125 is a little
+> bitch) Jean's finger on enter."
+> T8 you can do whatever; the actions of any remaining spiders change to
+> "Derealizing" with an icon (they no longer attack and instead vanish
+> end of turn, if you haven't locked them up first)
+
+Said about 03:05 UTC, completing 5.69. The quoted lines are exact
+wording.
+
+- **No spider arrives on T7** and no new portal shows, so four arrive
+  in all (T3 to T6).
+- **Surviving the end of T7 plays the closing cutscene**: Claude Desktop
+  asks for the camera with the reason he wrote, and Jean's finger is on
+  enter. This replaces the close the story stage was to write.
+- **T8 is a free turn.** Each spider left shows "Derealizing" with an
+  icon as its action, does not attack, and vanishes at the end of the
+  turn unless he locks it up first.
