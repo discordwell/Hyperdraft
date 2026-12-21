@@ -117,7 +117,7 @@ function stroll(kit: Kit, echo: boolean) {
   thumb.ball(skin, 0, 0, 0, 1.7, 3.6, 1.6, .55);
   const down = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3();
   move((t, a, h) => {
-    walk.position.x = 5 * Math.tanh(16 * sin(t * 1.24 + 1)) * (1 - a) + 15 * a + 8 * h;
+    walk.position.x = 5 * Math.tanh(16 * sin(t * 1.24 + 1)) * (1 - a) + 15 * a + 8 * h - 27 * sin(PI * a);
     chest.rotation.z = .09 + .035 * sin(t * 2.6) + .055 * a;
     chest.rotation.y = .08 * cos(t * 2.6) - .12 * h;
     head.scale.x = 1 + .04 * sin(3 * t) + .36 * h;
@@ -128,8 +128,8 @@ function stroll(kit: Kit, echo: boolean) {
     // Even his short lunge in the cells needs time to settle flat against the Beast.
     const reach = 1 - (1 - a) ** 3;
     elbow.position.set(-26 - 6 * reach, 6 + 9 * reach, -3 + 12 * reach);
-    palm.position.set(-11 - 30 * reach, -2 + 24 * reach, 5.8 + 16 * reach + 8 * sin(PI * reach));
-    palm.rotation.set(.13, -.04 - .49 * reach, 3.94 - 3.23 * reach, 'ZXY');
+    palm.position.set(-11 - 30 * reach, -2 + 28 * reach, 5.8 + 16 * reach + 8 * sin(PI * reach));
+    palm.rotation.set(.13, -.04 - .49 * reach, 3.94 - 3.39 * reach, 'ZXY');
     palm.scale.set(.47 + .31 * reach, .12 + .68 * Math.min(1, reach * 2), .43 + .47 * reach);
     thumb.scale.setScalar(Math.max(0, 1 - 6 * reach));
     thumb.visible = reach < 1 / 6;
