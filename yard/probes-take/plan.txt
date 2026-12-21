@@ -1,73 +1,268 @@
 # tool OUT FAMILY SHIFT FROM N [flags]
-tree XC.jsonl C0 0 76 4
-tree A.jsonl A 0 76 4
-tree XC.jsonl C0 0 80 4
-tree A.jsonl A 0 80 4
-tree XC.jsonl C0 0 84 4
-tree A.jsonl A 0 84 4
-tree XC.jsonl C0 0 88 4
-tree A.jsonl A 0 88 4
-tree XC.jsonl C0 0 92 4
-tree A.jsonl A 0 92 4
-tree XC.jsonl C0 0 96 4
-tree A.jsonl A 0 96 4
-tree AC.jsonl AC 0 0 4
-tree D14.jsonl D14 0 0 4 --draft lift:probes-take/lift-top14.json
-tree AC.jsonl AC 0 4 4
-tree D14.jsonl D14 0 4 4 --draft lift:probes-take/lift-top14.json
-tree AC.jsonl AC 0 8 4
-tree D14.jsonl D14 0 8 4 --draft lift:probes-take/lift-top14.json
-tree Cm2.jsonl C0 -2 8 4
-tree Cp2.jsonl C0 2 8 4
-tree C2.jsonl C2 0 8 4
-tree C4.jsonl C4 0 8 4
-tree C6.jsonl C6 0 8 4
-tree AC.jsonl AC 0 12 4
-tree D14.jsonl D14 0 12 4 --draft lift:probes-take/lift-top14.json
-tree Cm2.jsonl C0 -2 12 4
-tree Cp2.jsonl C0 2 12 4
-tree C2.jsonl C2 0 12 4
-tree C4.jsonl C4 0 12 4
-tree C6.jsonl C6 0 12 4
 tree AC.jsonl AC 0 16 4
 tree D14.jsonl D14 0 16 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 20 4
+tree D14.jsonl D14 0 20 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 24 4
+tree D14.jsonl D14 0 24 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 28 4
+tree D14.jsonl D14 0 28 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 32 4
+tree D14.jsonl D14 0 32 4 --draft lift:probes-take/lift-top14.json
+tree AC.jsonl AC 0 36 4
+tree D14.jsonl D14 0 36 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 16 4
 tree Cp2.jsonl C0 2 16 4
 tree C2.jsonl C2 0 16 4
 tree C4.jsonl C4 0 16 4
 tree C6.jsonl C6 0 16 4
-tree AC.jsonl AC 0 20 4
-tree D14.jsonl D14 0 20 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 20 4
 tree Cp2.jsonl C0 2 20 4
 tree C2.jsonl C2 0 20 4
 tree C4.jsonl C4 0 20 4
 tree C6.jsonl C6 0 20 4
-tree AC.jsonl AC 0 24 4
-tree D14.jsonl D14 0 24 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 24 4
 tree Cp2.jsonl C0 2 24 4
 tree C2.jsonl C2 0 24 4
 tree C4.jsonl C4 0 24 4
 tree C6.jsonl C6 0 24 4
-tree AC.jsonl AC 0 28 4
-tree D14.jsonl D14 0 28 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 28 4
 tree Cp2.jsonl C0 2 28 4
 tree C2.jsonl C2 0 28 4
 tree C4.jsonl C4 0 28 4
 tree C6.jsonl C6 0 28 4
-tree AC.jsonl AC 0 32 4
-tree D14.jsonl D14 0 32 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 32 4
 tree Cp2.jsonl C0 2 32 4
 tree C2.jsonl C2 0 32 4
 tree C4.jsonl C4 0 32 4
 tree C6.jsonl C6 0 32 4
-tree AC.jsonl AC 0 36 4
-tree D14.jsonl D14 0 36 4 --draft lift:probes-take/lift-top14.json
 tree Cm2.jsonl C0 -2 36 4
 tree Cp2.jsonl C0 2 36 4
 tree C2.jsonl C2 0 36 4
 tree C4.jsonl C4 0 36 4
 tree C6.jsonl C6 0 36 4
+tree T5.jsonl T5 0 0 4
+tree AC.jsonl AC 0 40 4
+tree T1.jsonl T1 0 0 4
+tree L.jsonl L 0 0 4
+tree T3.jsonl T3 0 0 4
+tree C2.jsonl C2 0 40 4
+tree Cm2.jsonl C0 -2 40 4
+tree Cp2.jsonl C0 2 40 4
+tree T5.jsonl T5 0 4 4
+tree AC.jsonl AC 0 44 4
+tree T1.jsonl T1 0 4 4
+tree L.jsonl L 0 4 4
+tree T3.jsonl T3 0 4 4
+tree C2.jsonl C2 0 44 4
+tree Cm2.jsonl C0 -2 44 4
+tree Cp2.jsonl C0 2 44 4
+tree T5.jsonl T5 0 8 4
+tree AC.jsonl AC 0 48 4
+tree T1.jsonl T1 0 8 4
+tree L.jsonl L 0 8 4
+tree T3.jsonl T3 0 8 4
+tree C2.jsonl C2 0 48 4
+tree Cm2.jsonl C0 -2 48 4
+tree Cp2.jsonl C0 2 48 4
+tree T5.jsonl T5 0 12 4
+tree AC.jsonl AC 0 52 4
+tree T1.jsonl T1 0 12 4
+tree L.jsonl L 0 12 4
+tree T3.jsonl T3 0 12 4
+tree C2.jsonl C2 0 52 4
+tree Cm2.jsonl C0 -2 52 4
+tree Cp2.jsonl C0 2 52 4
+tree T5.jsonl T5 0 16 4
+tree AC.jsonl AC 0 56 4
+tree T1.jsonl T1 0 16 4
+tree L.jsonl L 0 16 4
+tree T3.jsonl T3 0 16 4
+tree C2.jsonl C2 0 56 4
+tree Cm2.jsonl C0 -2 56 4
+tree Cp2.jsonl C0 2 56 4
+tree T5.jsonl T5 0 20 4
+tree AC.jsonl AC 0 60 4
+tree T1.jsonl T1 0 20 4
+tree L.jsonl L 0 20 4
+tree T3.jsonl T3 0 20 4
+tree C2.jsonl C2 0 60 4
+tree Cm2.jsonl C0 -2 60 4
+tree Cp2.jsonl C0 2 60 4
+tree T5.jsonl T5 0 24 4
+tree AC.jsonl AC 0 64 4
+tree T1.jsonl T1 0 24 4
+tree L.jsonl L 0 24 4
+tree T3.jsonl T3 0 24 4
+tree C2.jsonl C2 0 64 4
+tree Cm2.jsonl C0 -2 64 4
+tree Cp2.jsonl C0 2 64 4
+tree T5.jsonl T5 0 28 4
+tree AC.jsonl AC 0 68 4
+tree T1.jsonl T1 0 28 4
+tree L.jsonl L 0 28 4
+tree T3.jsonl T3 0 28 4
+tree C2.jsonl C2 0 68 4
+tree Cm2.jsonl C0 -2 68 4
+tree Cp2.jsonl C0 2 68 4
+tree T5.jsonl T5 0 32 4
+tree AC.jsonl AC 0 72 4
+tree T1.jsonl T1 0 32 4
+tree L.jsonl L 0 32 4
+tree T3.jsonl T3 0 32 4
+tree C2.jsonl C2 0 72 4
+tree Cm2.jsonl C0 -2 72 4
+tree Cp2.jsonl C0 2 72 4
+tree T5.jsonl T5 0 36 4
+tree AC.jsonl AC 0 76 4
+tree T1.jsonl T1 0 36 4
+tree L.jsonl L 0 36 4
+tree T3.jsonl T3 0 36 4
+tree C2.jsonl C2 0 76 4
+tree Cm2.jsonl C0 -2 76 4
+tree Cp2.jsonl C0 2 76 4
+tree T5.jsonl T5 0 40 4
+tree AC.jsonl AC 0 80 4
+tree T1.jsonl T1 0 40 4
+tree L.jsonl L 0 40 4
+tree T3.jsonl T3 0 40 4
+tree C2.jsonl C2 0 80 4
+tree Cm2.jsonl C0 -2 80 4
+tree Cp2.jsonl C0 2 80 4
+tree T5.jsonl T5 0 44 4
+tree AC.jsonl AC 0 84 4
+tree T1.jsonl T1 0 44 4
+tree L.jsonl L 0 44 4
+tree T3.jsonl T3 0 44 4
+tree C2.jsonl C2 0 84 4
+tree Cm2.jsonl C0 -2 84 4
+tree Cp2.jsonl C0 2 84 4
+tree T5.jsonl T5 0 48 4
+tree AC.jsonl AC 0 88 4
+tree T1.jsonl T1 0 48 4
+tree L.jsonl L 0 48 4
+tree T3.jsonl T3 0 48 4
+tree C2.jsonl C2 0 88 4
+tree Cm2.jsonl C0 -2 88 4
+tree Cp2.jsonl C0 2 88 4
+tree T5.jsonl T5 0 52 4
+tree AC.jsonl AC 0 92 4
+tree T1.jsonl T1 0 52 4
+tree L.jsonl L 0 52 4
+tree T3.jsonl T3 0 52 4
+tree C2.jsonl C2 0 92 4
+tree Cm2.jsonl C0 -2 92 4
+tree Cp2.jsonl C0 2 92 4
+tree T5.jsonl T5 0 56 4
+tree AC.jsonl AC 0 96 4
+tree T1.jsonl T1 0 56 4
+tree L.jsonl L 0 56 4
+tree T3.jsonl T3 0 56 4
+tree C2.jsonl C2 0 96 4
+tree Cm2.jsonl C0 -2 96 4
+tree Cp2.jsonl C0 2 96 4
+tree XC.jsonl C0 0 100 4
+tree W.jsonl W 0 100 4
+tree XC.jsonl C0 0 104 4
+tree W.jsonl W 0 104 4
+tree XC.jsonl C0 0 108 4
+tree W.jsonl W 0 108 4
+tree XC.jsonl C0 0 112 4
+tree W.jsonl W 0 112 4
+tree XC.jsonl C0 0 116 4
+tree W.jsonl W 0 116 4
+tree XC.jsonl C0 0 120 4
+tree W.jsonl W 0 120 4
+tree XC.jsonl C0 0 124 4
+tree W.jsonl W 0 124 4
+tree XC.jsonl C0 0 128 4
+tree W.jsonl W 0 128 4
+tree XC.jsonl C0 0 132 4
+tree W.jsonl W 0 132 4
+tree XC.jsonl C0 0 136 4
+tree W.jsonl W 0 136 4
+tree XC.jsonl C0 0 140 4
+tree W.jsonl W 0 140 4
+tree XC.jsonl C0 0 144 4
+tree W.jsonl W 0 144 4
+tree XC.jsonl C0 0 148 4
+tree W.jsonl W 0 148 4
+tree XC.jsonl C0 0 152 4
+tree W.jsonl W 0 152 4
+tree XC.jsonl C0 0 156 4
+tree W.jsonl W 0 156 4
+tree XC.jsonl C0 0 160 4
+tree W.jsonl W 0 160 4
+tree XC.jsonl C0 0 164 4
+tree W.jsonl W 0 164 4
+tree XC.jsonl C0 0 168 4
+tree W.jsonl W 0 168 4
+tree XC.jsonl C0 0 172 4
+tree W.jsonl W 0 172 4
+tree XC.jsonl C0 0 176 4
+tree W.jsonl W 0 176 4
+tree XC.jsonl C0 0 180 4
+tree W.jsonl W 0 180 4
+tree XC.jsonl C0 0 184 4
+tree W.jsonl W 0 184 4
+tree XC.jsonl C0 0 188 4
+tree W.jsonl W 0 188 4
+tree XC.jsonl C0 0 192 4
+tree W.jsonl W 0 192 4
+tree XC.jsonl C0 0 196 4
+tree W.jsonl W 0 196 4
+tree T5.jsonl T5 0 60 4
+tree T1.jsonl T1 0 60 4
+tree T3.jsonl T3 0 60 4
+tree L.jsonl L 0 60 4
+tree T5.jsonl T5 0 64 4
+tree T1.jsonl T1 0 64 4
+tree T3.jsonl T3 0 64 4
+tree L.jsonl L 0 64 4
+tree T5.jsonl T5 0 68 4
+tree T1.jsonl T1 0 68 4
+tree T3.jsonl T3 0 68 4
+tree L.jsonl L 0 68 4
+tree T5.jsonl T5 0 72 4
+tree T1.jsonl T1 0 72 4
+tree T3.jsonl T3 0 72 4
+tree L.jsonl L 0 72 4
+tree T5.jsonl T5 0 76 4
+tree T1.jsonl T1 0 76 4
+tree T3.jsonl T3 0 76 4
+tree L.jsonl L 0 76 4
+tree T5.jsonl T5 0 80 4
+tree T1.jsonl T1 0 80 4
+tree T3.jsonl T3 0 80 4
+tree L.jsonl L 0 80 4
+tree T5.jsonl T5 0 84 4
+tree T1.jsonl T1 0 84 4
+tree T3.jsonl T3 0 84 4
+tree L.jsonl L 0 84 4
+tree T5.jsonl T5 0 88 4
+tree T1.jsonl T1 0 88 4
+tree T3.jsonl T3 0 88 4
+tree L.jsonl L 0 88 4
+tree T5.jsonl T5 0 92 4
+tree T1.jsonl T1 0 92 4
+tree T3.jsonl T3 0 92 4
+tree L.jsonl L 0 92 4
+tree T5.jsonl T5 0 96 4
+tree T1.jsonl T1 0 96 4
+tree T3.jsonl T3 0 96 4
+tree L.jsonl L 0 96 4
+tree D14.jsonl D14 0 40 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 44 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 48 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 52 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 56 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 60 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 64 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 68 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 72 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 76 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 80 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 84 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 88 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 92 4 --draft lift:probes-take/lift-top14.json
+tree D14.jsonl D14 0 96 4 --draft lift:probes-take/lift-top14.json

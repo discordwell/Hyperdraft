@@ -66,6 +66,25 @@ const FAMILIES: Record<string, Family> = {
       [`B${k}0`, { start: GULP5.slice(0, k), trunkArm: "NONE", trunkStops: true, checkpoints: (["a1first", "a2mid"] as const).map((at) => ({ at, branches: [{ arm: `STAY0@${at}`, rule: "gulp" as Rule }] })) } satisfies Family],
     ]),
   ),
+  // Probe B as read in the report: the same forks with the colour-disciplined Shoal rule for the turn (AC showed that the
+  // plain Shoal rule loses to the third colour it adds), and the control that never takes the Shark, in one family.
+  ...Object.fromEntries(
+    [1, 3, 5].map((k) => [
+      `T${k}`,
+      {
+        start: GULP5.slice(0, k), trunkArm: "NONE", trunkStops: true,
+        checkpoints: (["a1first", "a2mid"] as const).map((at) => ({ at, branches: [{ arm: `STAY0@${at}`, rule: "gulp" as Rule }, { arm: `STAY@${at}`, rule: "gulp" as Rule, inject: SHARK }, { arm: `TURN@${at}`, rule: "shoalc" as Rule, inject: SHARK }] })),
+      } satisfies Family,
+    ]),
+  ),
+  // Later starts with the colour-disciplined Shoal rule.
+  L: {
+    start: [], trunkArm: "NONE", trunkStops: true,
+    checkpoints: [
+      { at: "a2first", branches: [{ arm: "GULP@A2", rule: "gulp" }, { arm: "SHOALC@A2", rule: "shoalc" }] },
+      { at: "a3first", branches: [{ arm: "GULP@A3", rule: "gulp" }, { arm: "SHOALC@A3", rule: "shoalc" }] },
+    ],
+  },
   // Probe C: the expert with blank cards (Hard's own junk, Silt: a draw that does nothing, which the button ignores).
   // C0 is the expert itself, run with PELAGIC_PROBE_SOURCES set for the source shifts.
   C0: { start: [], trunkArm: "X0", checkpoints: [] },
