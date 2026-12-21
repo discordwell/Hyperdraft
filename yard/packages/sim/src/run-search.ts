@@ -9,12 +9,16 @@
 // stop (day, gold, map), so trials taken at each stop would be played again at each; from the anchor, the cache recalls
 // them, and with the cache off they are played again and come out the same.
 //
-// F, the chance to win the acts after this one, is not fitted yet (unit U5). Until it is, a later act is taken to be
-// this one again from full HP, and F is read relative to the deck as it stands: a relic or a Study the route gains
-// multiplies it by its factor, the chance to get through this act from full HP with the gain over the chance without,
-// once for each act the gain serves (the acts after this one, and half of this one). The factors are measured once an
-// act, on the deck with each of a few of the act's elite-pool relics and with the upgrades the run policy's Study would
+// F, the chance to win the acts after this one, is not fitted yet (unit U5). Until it is, F is read relative to the
+// deck as it stands, from its readiness: the mean over the act's trials, readiness trials among them, of (1 + score)/2
+// (trials.ts `trialScore`: a win the share of HP kept, else minus the foes' health left). A relic or a Study the route
+// gains multiplies F by its factor, the readiness with the gain over the readiness without on the same samples, once
+// for each act the gain serves (the acts after this one, and half of this one). The factors are measured once an act:
+// a relic's is the mean over a few of the elite pool's relics, a Study's is for the upgrades the run policy's Study would
 // make. A card reward, a shop visit, gold and an event are worth nothing yet.
+//
+// The readiness and not the chance to get through the act: on the Beast the cheap pilot gets through Act 1 from full HP
+// about once in a thousand, so a ratio of such chances (770 for a relic, measured) priced a relic above any risk.
 
 import type { ActNo, CardUid, CaseId, FlagId, Game, GameState, Observation, RelicId, StopKind } from "@yard/core";
 import { bossCase, economyValue, kindPools, observe, relicPool } from "@yard/core";
@@ -25,7 +29,7 @@ import type { ChainInputs, Choice, FightAt, FightEnd, Gains, LossDist, Passed, W
 import { boardWalk, chainEconomy, lossDist, mapWalk, routeChain, startAt } from "./route-chain.ts";
 import { runChoice } from "./run-policy.ts";
 import type { Pilot, Trial, TrialOption, TrialResult, Trials } from "./trials.ts";
-import { TrialCache, runTrials, t2Pilot, trialSet, trialsOf } from "./trials.ts";
+import { TrialCache, runTrials, t2Pilot, trialScore, trialSet, trialsOf } from "./trials.ts";
 
 export type RunSearchParams = {
   /** Samples of each of the deck's route trials. */
@@ -134,6 +138,8 @@ function studyPicks(game: Game, s: GameState, o: BotOptions): CardUid[] {
 export class RunSearchBot implements Bot {
   readonly name = "rs";
   readonly tally: RunSearchTally = { chain: 0, blind: 0, anchors: 0, fights: 0, recalled: 0 };
+  /** The ways of the last route decision with their W, and the act's gain factors it read; null after any other decision. */
+  last: { readonly ways: readonly { readonly key: string; readonly w: number }[]; readonly relic: number; readonly study: number } | null = null;
   private readonly game: Game;
   private readonly fights: Bot;
   private readonly o: BotOptions;
@@ -165,13 +171,16 @@ export class RunSearchBot implements Bot {
 
   decide(obs: Observation, model: PublicModel): Decision {
     this.seeBoard(obs);
+    this.last = null;
     const walk = this.routeWalk(obs);
     if (walk === null) return this.fights.decide(obs, model);
     const a = this.anchorAt(model.sample(0));
     const m: Measured = { ...a, ends: this.ends(a.trials, a.state, null, a.route, this.p.samples), bosses: new Map() };
     const worth = this.worthOf(obs, m, walk);
     const chain = routeChain(this.inputs(obs, (f) => this.loss(m, f), (g) => worth.relic ** (g.relics * worth.serves) * worth.study ** (g.studies * worth.serves)));
-    const best = chain.best(walk, startAt(obs.run.hp));
+    const at = startAt(obs.run.hp);
+    const best = chain.best(walk, at);
+    this.last = { ways: chain.ways(walk, at).map((p) => ({ key: p.way.key, w: p.w })), relic: worth.relic, study: worth.study };
     if (best.w <= 0) {
       this.tally.blind++;
       return this.fights.decide(obs, model);
@@ -280,26 +289,27 @@ export class RunSearchBot implements Bot {
   }
 
   /**
-   * The act's gain factors, measured at its first route decision on the walk ahead from full HP: a relic's, the mean over
-   * a few of the act's elite-pool relics; a Study's, for the upgrades the run policy would make. Each is the chance to
-   * get through the act with the gain over the chance without, on the same samples; 1 where the walk cannot gain it.
+   * The act's gain factors, measured at its first route decision: a relic's, the mean over a few of the elite pool's
+   * relics; a Study's, for the upgrades the run policy would make. Each is the deck's readiness with the gain over its
+   * readiness without, on the same samples; 1 where the walk ahead cannot gain it.
    */
   private worthOf(obs: Observation, m: Measured, walk: Walk): Worth {
     if (this.worth?.act === obs.run.act) return this.worth;
     const n = Math.min(this.p.gainSamples, this.p.samples);
-    const act = m.state.run.act;
-    const pact = (ends: Ends): number => {
-      const inputs = this.inputs(obs, (f) => lossFrom(this.game, ends, m.route, act, f.tier === "boss" ? { tier: "boss", passed: [] } : f, n), () => 1);
-      return routeChain(inputs).value(walk, startAt(obs.run.maxHp));
+    const all = m.trials.set.trials;
+    const readiness = (option: TrialOption): number => {
+      let sum = 0;
+      for (let k = 0; k < n; k++) for (const r of this.play(m.trials, m.state, option, k, all)) sum += (1 + trialScore(r)) / 2;
+      return sum / (n * all.length);
     };
-    const base = pact(m.ends);
-    const factor = (option: TrialOption): number => (base <= 0 ? 1 : pact(this.ends(m.trials, m.state, option, m.route, n)) / base);
+    const base = readiness(null);
+    const factor = (option: TrialOption): number => (base <= 0 ? 1 : readiness(option) / base);
     const can = gainsOn(walk);
     const relics = can.relic ? this.eliteRelics(m) : [];
     const picks = can.study ? studyPicks(this.game, m.state, this.o) : [];
     const relic = relics.length === 0 ? 1 : relics.reduce((a, r) => a + factor({ t: "gain", relics: [r] }), 0) / relics.length;
     const study = picks.length === 0 ? 1 : factor({ t: "gain", tiers: picks });
-    this.worth = { act: obs.run.act, relic, study, serves: actsAfter(this.game, act) + 0.5 };
+    this.worth = { act: obs.run.act, relic, study, serves: actsAfter(this.game, m.state.run.act) + 0.5 };
     return this.worth;
   }
 
