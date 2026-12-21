@@ -512,7 +512,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_portal: actThing({
     name: "The Portal", act: 3, height: 1.0, noun: "portal",
     kind: "the portal SCP-3125's spider entities come through, a tear in the air",
-    look: "A tall, ragged tear in the air the height of a door, its edges pale and soft with no ink line, curling like burnt paper, and through it nothing but a flat pale grey that is hard to look at. It is read by its silhouette: a tall ragged pale tear standing in the air",
+    look: "A tall five-pointed rip in the air, the height of the Beast. The scorched edges peel back in glossy violet curls. Jagged layers of white and lilac light slide against one another as it breathes. Something with five hooked legs and a red eye is moving in the dark behind them",
     caged: "the same tear in the air; it is never caged",
   }),
 };

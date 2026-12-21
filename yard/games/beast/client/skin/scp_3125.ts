@@ -135,6 +135,94 @@ const part: Build = ({ body, joint, move, turn }) => {
   });
 };
 
+// “It shows a portal; the tooltip says that 'something will rip through the fabric of reality next turn'”
+// (2026-12-21). A tall star tears through the wall, breathing in and out over something stirring in its depths.
+const portal: Build = ({ body, joint, move, turn }) => {
+  turn(.07);
+  const corners: [number, number][] = [[5,57], [9,18], [34,24], [14,-2], [25,-48], [-2,-23], [-23,-38], [-15,-4], [-34,12], [-11,14]];
+  const border: [number, number][] = [];
+  for (let i = 0; i < corners.length; i++) {
+    const [x,y] = corners[i]!, [u,v] = corners[(i + 1) % 10]!;
+    const dx = u - x, dy = v - y;
+    for (let j = 0; j < 9; j++) {
+      const cut = j ? (sin(51 * i + j * 2.7) + .42 * cos(j * 4.8)) * .044 : 0;
+      border.push([x + dx * j / 9 - dy * cut, y + dy * j / 9 + dx * cut]);
+    }
+  }
+  const filmLight = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const films = [0x8e38ff, 0xffaeeb, bone, 0xb3fdff, 0x8468ff, 0x5130ac, 0x321667, 0x140c31];
+  films.forEach((color, k) => {
+    const layer = joint(body, 0, 0, k - 6);
+    shard(layer, color, 0, border);
+    layer.finish(filmLight);
+    move(t => {
+      const scale = [1, .96, .92, .84, .79, .73, .66, .6][k]!;
+      layer.scale.set(scale * (1 + .05 * sin(t * 2 - .32*k)), scale, 1);
+      layer.rotation.z = sin(t * 1.7 + k * .4) * .027;
+      layer.position.x = sin(t * 2 + k * .46) * k * .34;
+    });
+  });
+  const radiance = joint(body, 0, 0, -7);
+  for (let i = 0; i < 5; i++) {
+    const spill = 1 + (i + 1) * .022;
+    shard(radiance, lilac, i * .05, border.map(([x,y]) => [x * spill, y * spill]));
+  }
+  radiance.finish(new THREE.MeshBasicMaterial({ color: 0xcb85ff, opacity: .055, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  move(t => { radiance.scale.x = 1 + .05 * sin(t * 2); });
+  const shadow = joint(body, 0, 0, 3);
+
+  for (let i = 0; i < 5; i++) {
+    const leg = joint(shadow);
+    leg.rotation.z = i * fifth;
+    leg.cord(0xad7ce3, 1.7, [0,2,0], [-2,10,0], [0,15,0], [6,16,0]);
+    leg.tuft(bone, 7, 14, 0, 1.1, 7, PI - .4);
+  }
+  pentagon(shadow, violet, 7.4, 1);
+  pentagon(shadow, voidInk, 6.4, 2);
+  shadow.ball(flare, -1, 0, 3, 2.3, 3.7, 1);
+  move(t => {
+    shadow.rotation.z = sin(t * 1.6) * .21;
+    shadow.scale.setScalar(.73 + .18 * cos(t*2));
+    shadow.position.x = sin(t * 2) * 2;
+    shadow.position.y = cos(t * 2) * 3;
+  });
+  // Peel alternate lips of the tear back toward the viewer, curling them round their long axes.
+  const rolled = new THREE.MeshStandardMaterial({ color: 0x8155bf, side: THREE.DoubleSide, roughness: .27 });
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = corners[2*i]!, [u, v] = corners[2*i+1]!;
+    const dx = x - u, dy = y - v;
+    const strip = joint(body, u, v, -2);
+    strip.rotation.z = Math.atan2(-dx, dy);
+    const length = Math.hypot(dx, dy);
+    const film = new THREE.PlaneGeometry(1, 1, 16, 16);
+    const p = film.getAttribute('position');
+    for (let k = 0; k < p.count; k++) {
+      const t = p.getY(k) + .5, a = (p.getX(k) + .5) * (4.7 - t * 1.9);
+      const radius = 2.8 * sin(PI * t) ** .65;
+      p.setXYZ(k, (sin(a) - .16) * radius, t * length, (1 - cos(a)) * radius);
+    }
+    film.computeVertexNormals();
+    strip.shape(0x8545d9, film, 0, 0, 0);
+    const lip = joint(strip);
+    shard(lip, lilac, .2, [[-1,length*.43],[6,length*.72],[2,length*.63],[2,length*.82]]);
+    shard(lip, bone, .4, [[0,length*.14],[7,length*.4],[1,length*.34]]);
+    const cinders = joint(body, 0, 0, 5);
+    for (let j = 0; j < 5; j++) {
+      const a = (i + j/5) * fifth, r = 10 + 6 * sin(j * 7 + i);
+      cinders.ball(j ? lilac : white, sin(a) * r, cos(a) * r * 1.55, 0, .21 + .14 * (j%3));
+    }
+    move(t => {
+      const drift = (t * .36 + i/5) % 1;
+      cinders.scale.setScalar(.18 + .85 * drift);
+      cinders.rotation.z = .4 * drift;
+      cinders.visible = drift > .2;
+    });
+    strip.finish(rolled);
+    move(t => { strip.rotation.y = .16 + .38 * sin(t * 2 + i); });
+  }
+
+};
+
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  scp_3125: part,
+  scp_3125: part, a3_portal: portal,
 };
