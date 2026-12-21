@@ -174,6 +174,8 @@ export const facts: FactsTable<Shape> = {
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
+      // A loose thing's remaining nerve is its health in the encounter.
+      if (x.hp > 0) t[VALUE.frightLeft(fig)] = x.hp;
     }
     const cage = cageOf(o);
     if (cage !== null) {

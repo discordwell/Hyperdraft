@@ -36,7 +36,7 @@ import { dropKey } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { DROP, thingFigure } from "../shape.tsx";
+import { DROP, VALUE, thingFigure } from "../shape.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -199,6 +199,28 @@ function boxOf(markup: string, selector: string): Rect {
 
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
+it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
+  const s = fightOf("moths", ["hello", "duck"]);
+  const [first, second] = encOf(s).enemies;
+  first!.hp = 4;
+  second!.hp = 2;
+  const r = engine.step(s, `play:${cardIn(s, "hello")}` as ActionKey);
+  if (!r.ok) throw new Error("could not play Hello, Everybody!");
+  const t = table(r.state);
+  const duck = cardIn(r.state, "duck");
+  const turn = engine.observe(r.state).turn!;
+  const inside = turn.cage.things.filter((x) => x.inCage);
+  expect(inside.map((x) => x.panic)).toEqual([0, 2]);
+  press(t.draw(), handCard(duck), MOUSE);
+  const held = t.draw();
+  for (const x of inside) {
+    const kept = turn.previews[`play:${duck}`]!.things[x.uid]!.panic;
+    const field = VALUE.panicAfter(thingFigure(x.uid));
+    expect(held).toContain(`data-value-of="${field}">${kept}<`);
+    expect(pathTo(held, `[data-value-of="${field}"]`)!.some((tag) => tag.includes(`data-tip="${kept} panic left"`))).toBe(true);
+  }
+});
+
 // ---- the card that takes a thing ---------------------------------------------------------------------------------------------------
 
 describe("a card that takes a thing, with one thing standing (LN503)", () => {
@@ -230,6 +252,21 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(path!.at(-2), "inside the plate").toContain(`data-plate-of="${thingFigure(moth!)}"`);
     expect(path!.at(-1)).toMatch(/style="position:absolute;inset:0;/);
     press(page, control, MOUSE);
+    expect(t.acts()).toEqual([playOn(card, moth!)]);
+  });
+
+  it("explains the exact break on the button covering the mark and still plays there", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    encOf(s).enemies[0]!.hp = 6;
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    const control = `[data-plate-play="${thingFigure(moth!)}"]`;
+    expect(held).toContain('data-glyph="exact"');
+    expect(pathTo(held, control)!.at(-1)).toMatch(/data-tip="Exact break"[^>]*without panic/);
+    press(held, control, MOUSE);
     expect(t.acts()).toEqual([playOn(card, moth!)]);
   });
 
