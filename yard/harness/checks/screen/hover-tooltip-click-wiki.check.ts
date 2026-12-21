@@ -7,7 +7,7 @@
 // run, each meaning (a word by its term, a thing by its page) taken once on the first frame that draws it:
 //
 // - by the mouse (1440 by 900): resting on each `[data-term]` and `[data-thing]` shows its explanation
-//   (`screen.tip-unshown`); a click on one that does nothing else opens its page where the build's wiki file holds it,
+//   (`screen.tip-unshown`), which stays while the mouse rests there (`screen.tip-closes`); a click on one that does nothing else opens its page where the build's wiki file holds it,
 //   and nothing where it does not (`screen.click-no-wiki`, `screen.click-wiki-unasked`), and plays nothing
 //   (`screen.click-acted`) (packages/shell/gfx/explain.ts `hoverShows`, GRAMMAR rules 1 and 6);
 // - by a finger in Chromium and in WebKit (the phone's first size for a game drawn in the phone form, a touch desk
@@ -29,7 +29,11 @@
 //   where its name names a page the file holds (a card face's id mistyped: its click and its Wiki control reach nothing),
 //   is `screen.wiki-page-missing`; one whose name names no page of the file (a thing of the client alone, as the
 //   bench's Bench Bell) is listed once, `screen.thing-page-absent`, a plain finding. A game cannot pass by marking
-//   nothing: one whose pages mark no word and no thing at all is `screen.nothing-marked`.
+//   nothing: one whose pages mark no word and no thing at all is `screen.nothing-marked`;
+// - each mark drawn on frames at rest that no way walked, as no frame has it in reach: in sight there under what draws
+//   nothing and takes the pointer (a clear layer over it) is `screen.mark-unreached`; under what is drawn over it, or
+//   past the window's edge, on every frame, is listed, `screen.mark-unwalked`, a plain finding (the run never shows it in
+//   reach; the holds, going in and the upgrades say so too).
 //
 // A game that names no terms says so once (`wiki.no-registry`, a plain finding); its things are read as any game's.
 
@@ -39,7 +43,7 @@ import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Game } from "../types.ts";
 import { termsFor } from "../wiki/terms-read.ts";
 import { tally } from "./facts.ts";
-import { explainVerdict, noExplain, note, openExplain, spotsOf, walkFaults, walkedSaid } from "./explain.ts";
+import { explainVerdict, noExplain, note, openExplain, spotsOf, unreachedMarks, unreachedNote, walkFaults, walkedSaid } from "./explain.ts";
 
 const ROW = "LN496";
 
@@ -168,7 +172,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "an explanation or a wiki page out of reach; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked", "screen.page-missing", "screen.tip-dead"],
+  plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked", "screen.page-missing", "screen.tip-dead", "screen.tip-flickers", "screen.mark-covered"],
   reads: ["facts"],
   needs: "a client that marks each thing it draws with its wiki page (data-thing through useThing or useTip's page, a card face's id) and its terms (GameWords.terms), so each shows its explanation on a hover, a tap or a hold and opens its page",
   async run(game, ctx) {
@@ -191,7 +195,16 @@ const check: Check = {
     // What a game marks: its words and things (a card offered and an anchor with no mark are no mark of their own).
     const marked = index.frames.reduce((n, f) => n + f.marks.spots.filter((s) => s.kind === "word" || s.kind === "thing").length, 0);
     const none: Fault[] = marked === 0 ? [{ code: "screen.nothing-marked", path: got.set.dir, message: `no page of the ${index.frames.length} read marks a word or a thing (data-term, data-thing): nothing on screen explains itself or reaches the wiki`, row: ROW, fix: "draw the game's words through <Words> with its terms, and mark each thing with its page (useThing, a card face's id)" }] : [];
-    const faults = [...none, ...walked, ...census.faults, ...missing.faults];
+    // A mark no way walked, as no frame has it in reach: a fault where it is in sight under what draws nothing and takes
+    // the pointer (a player sees it and cannot reach it), else a plain finding (drawn over, or past the window's edge,
+    // on every frame: the run's frames never show it in reach).
+    const unreached = unreachedMarks(index);
+    const kindOf = new Map(index.frames.map((f) => [f.frame, f.kind]));
+    const blocked: Fault[] = unreached
+      .filter((u) => u.clear.length > 0)
+      .map((u) => ({ code: "screen.mark-unreached", path: `${u.clear[0]!.frame} (${kindOf.get(u.clear[0]!.frame) ?? "a page"})`, message: `${u.kind} "${u.name}"${u.page === null ? "" : ` (${u.page})`} is in sight on ${u.clear.length} of the ${u.frames.length} frames at rest that draw it, under ${u.clear[0]!.under}, which draws nothing there and takes the pointer, and in reach on none: no hover, tap or click reaches it, so neither its explanation nor its page opens`, row: ROW, fix: "take what lies over it out of the pointer's way (pointer-events: none) or off it" }));
+    notes.push(...unreachedNote(unreached.filter((u) => u.clear.length === 0), got.set.dir, "walked", ROW));
+    const faults = [...none, ...blocked, ...walked, ...census.faults, ...missing.faults];
     const said = [
       walkedSaid(index.ways, ["show", "wiki", "tip"]),
       `the census read ${index.frames.length} frames: ${census.faults.length} things with no mark and no way to their page, ${census.alone.length} anchors of words with no page in the wiki`,

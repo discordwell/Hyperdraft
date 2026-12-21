@@ -4,9 +4,10 @@
 // no word inside an explanation, no symbol, no offer, a page of faces with no pick, a click that does not pick.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Sentence } from "../../../../packages/shell/gfx/marks.ts";
 import { symbolClashes, symbolMeaning } from "../../../../packages/shell/gfx/marks.ts";
 import type { Check, Plant } from "../../types.ts";
-import { PACK_GAME, plantExplainRoot } from "../../../plants/screen/explain-base.ts";
+import { FIGHT, PACK_GAME, plantExplainRoot } from "../../../plants/screen/explain-base.ts";
 import keywordMarked from "../keyword-marked.check.ts";
 import hoverWiki, { missingPages, pageNamed, unmarkedThings } from "../hover-tooltip-click-wiki.check.ts";
 import holds from "../right-click-holds-the-explanation.check.ts";
@@ -31,6 +32,11 @@ import faceDiffers from "../../../plants/screen/upgrade-face-differs.plant.ts";
 import holdPicks from "../../../plants/screen/hold-picks-card.plant.ts";
 import twoGlyphs from "../../../plants/screen/term-two-glyphs.plant.ts";
 import oneGlyph from "../../../plants/screen/glyph-two-meanings.plant.ts";
+import tipFlickers from "../../../plants/screen/tip-flickers.plant.ts";
+import markCovered from "../../../plants/screen/mark-covered.plant.ts";
+import nestedHidesOuter from "../../../plants/screen/nested-hides-outer.plant.ts";
+import keywordPartMarked from "../../../plants/screen/keyword-part-marked.plant.ts";
+import keywordPlainSmallDesk from "../../../plants/screen/keyword-plain-small-desk.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, testRoot } from "./ctx.ts";
 
@@ -87,6 +93,14 @@ describe("each plant", () => {
     [upgrades, holdPicks, "screen.upgrades-hold-picks"],
     [symbols, twoGlyphs, "screen.symbol-two-drawings"],
     [symbols, oneGlyph, "screen.symbol-two-meanings"],
+    // Regressions (harness-words verify r3): H12, a tooltip that closes by itself under the resting mouse; H9, a thing in
+    // sight under a clear layer on every frame, walked by no way; N4, level 1 hidden as level 2 opens on a desk; K6, a
+    // term marked on its first letter alone; K5, a term drawn plain at a smaller desk size.
+    [hoverWiki, tipFlickers, "screen.tip-closes"],
+    [hoverWiki, markCovered, "screen.mark-unreached"],
+    [nested, nestedHidesOuter, "screen.nested-hidden"],
+    [keywordMarked, keywordPartMarked, "screen.keyword-part-marked"],
+    [keywordMarked, keywordPlainSmallDesk, "screen.keyword-unmarked"],
   ];
   for (const [check, plant, code] of cases)
     it(`${plant.id} fails ${check.id} on ${code}`, async () => {
@@ -98,7 +112,7 @@ describe("each plant", () => {
     });
 
   it("each fails only its own check", async () => {
-    for (const plant of [keywordPlain, keywordPlainInside, chipUnmarked, pageMissing, tipDead, holdLetsGo, nestedFourth, faceDiffers, twoGlyphs]) {
+    for (const plant of [keywordPlain, keywordPlainInside, chipUnmarked, pageMissing, tipDead, holdLetsGo, nestedFourth, faceDiffers, twoGlyphs, tipFlickers, markCovered, nestedHidesOuter, keywordPartMarked, keywordPlainSmallDesk]) {
       const made = await plant.make(NO_GAME, t.ctx);
       const failing: string[] = [];
       for (const c of CHECKS) if ((await c.run(PACK_GAME, made.ctx)).state === "fail") failing.push(c.id);
@@ -210,6 +224,59 @@ describe("the edges", () => {
   });
 });
 
+// Regression (harness-words verify r3, its plant H9): a mark no frame at rest has in reach was walked by no way, and no
+// check said so.
+describe("a mark no way walked", () => {
+  const horn = (more: Record<string, unknown>) => ({ key: "thing:r:horn", kind: "thing" as const, page: "r:horn", name: "Horn", hid: true as const, ...more });
+  it("fails it in sight under a clear layer, and lists it in the holds, going in and the upgrades", async () => {
+    const made = await markCovered.make(NO_GAME, t.ctx);
+    const v = await hoverWiki.run(NO_GAME, made.ctx);
+    expect(v.faults![0]!.message).toMatch(/^thing "Horn" \(r:horn\) is in sight on 2 of the 2 frames at rest that draw it, under div\[data-region="veil"\], which draws nothing there/);
+    for (const c of [holds, nested]) {
+      const w = await c.run(PACK_GAME, made.ctx);
+      expect(w.state, c.id).toBe("pass");
+      expect(codes(w.faults), c.id).toEqual(["screen.mark-unwalked"]);
+    }
+    expect((await upgrades.run(PACK_GAME, made.ctx)).faults).toEqual([]);
+  });
+
+  it("lists one under what is drawn over it or past the window's edge, a plain finding", async () => {
+    const v = await hoverWiki.run(NO_GAME, plantExplainRoot(t.ctx, "drawn-over", (x) => {
+      x.frames[0]!.marks.spots.push(horn({ under: "img[alt=\"scene\"]" }));
+      x.frames[1]!.marks.spots.push(horn({ under: "the window's edge" }));
+      x.pages.push("r:horn");
+    }));
+    expect(v.state).toBe("pass");
+    expect(codes(v.faults)).toEqual(["screen.mark-unwalked"]);
+    expect(v.faults![0]!.message).toMatch(/1 marks are drawn on frames at rest only out of reach .*: thing "Horn" \(r:horn\), under img\[alt="scene"\] on 2 frames/);
+  });
+
+  it("says nothing of one in reach on some frame, one a way walked, or one on a frame held mid-play alone", async () => {
+    const v = await hoverWiki.run(NO_GAME, plantExplainRoot(t.ctx, "reached", (x) => {
+      x.frames[0]!.marks.spots.push(horn({ clear: true, under: "div" }));
+      x.frames[1]!.marks.spots.push({ key: "thing:r:horn", kind: "thing", page: "r:horn", name: "Horn" });
+      x.frames[1]!.marks.spots.push({ key: "thing:r:bell", kind: "thing", page: "r:bell", name: "Bell", hid: true, under: "div", clear: true });
+      x.frames.push({ ...x.frames[1]!, frame: "plant/moment", tags: ["moment:hit"], marks: { ...x.frames[1]!.marks, spots: [horn({ key: "thing:r:gong", page: "r:gong", name: "Gong", clear: true, under: "div" })] } });
+      x.pages.push("r:horn", "r:gong");
+    }));
+    expect(v.state).toBe("pass");
+    expect(faultsOf(v)).toEqual([]);
+  });
+});
+
+describe("the list of faults", () => {
+  // Regression (harness-words verify r3): beast's 758 keyword faults showed as 150, with no word of the 608 past them.
+  it("says how many faults past the cap it leaves out, and of what", async () => {
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "many", (x) => {
+      for (let i = 0; i < 160; i++) x.frames[0]!.marks.sentences.push({ text: `Gain ${i} Block now.`, marks: [], within: `r:x${i}`, region: "hand" });
+    }));
+    expect(v.faults!.filter((f) => f.code === "screen.keyword-unmarked")).toHaveLength(150);
+    const left = v.faults!.find((f) => f.code === "screen.faults-unlisted")!;
+    expect(left.message).toMatch(/^10 more faults past the 150 listed are not listed here: by code screen\.keyword-unmarked \(10\); at 1 of the places read$/);
+    expect(v.evidence).toMatch(/160 faults, the first 150 listed and 10 not/);
+  });
+});
+
 describe("the words inside, and the pages", () => {
   it("reads the words inside each explanation and wiki page the walks opened, a term's own excused", async () => {
     const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "inside"));
@@ -228,17 +295,31 @@ describe("the words inside, and the pages", () => {
     expect(v.faults![0]!.message).toMatch(/"Gain 4 Block\.": "Block" \(the term Block\) is marked as the term draw/);
   });
 
-  // Regression (harness-words verify r2, its plant K3): every term at rest drawn plain in the phone form alone, marked on
-  // the desk, passed: only the desk's words at rest were read.
-  it("reads the words of every frame at rest at a phone's size, where the game is drawn in the phone form", async () => {
-    const plain = { text: "Gain 5 Block.", marks: [], within: null, region: "hand" };
-    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "phone-plain", (x) => void (x.phone = { size: "844x390", frames: [{ frame: x.frames[0]!.frame, sentences: [plain] }] })));
+  // Regressions (harness-words verify r2 and r3, their plants K3 and K5): every term at rest drawn plain in the phone form
+  // alone, or on a desk under 1300 px wide, marked at 1440 by 900, passed: the desk's full size (and the first phone
+  // size) alone were read.
+  it("reads the words of every frame at rest at each other size read, desk and phone", async () => {
+    const plain: Sentence = { text: "Gain 5 Block.", marks: [], within: null, region: "hand" };
+    const at = (size: string, form: "desk" | "phone", sentences: readonly Sentence[]) => ({ size, form, frames: [{ frame: FIGHT, sentences }] });
+    const v = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "phone-plain", (x) => void (x.words = [at("844x390", "phone", [plain])])));
     expect(v.state).toBe("fail");
     expect(codes(v.faults)).toEqual(["screen.keyword-unmarked"]);
     expect(v.faults![0]!.path).toMatch(/\(phone at 844x390\)$/);
-    const marked = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "phone-marked", (x) => void (x.phone = { size: "844x390", frames: [{ frame: x.frames[0]!.frame, sentences: [{ ...plain, marks: [{ from: 7, to: 12, term: "block" }] }] }] })));
+    const desk = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "desk-plain", (x) => void (x.words = [at("1920x1080", "desk", [{ ...plain, marks: [{ from: 7, to: 12, term: "block" }] }]), at("1024x768", "desk", [plain])])));
+    expect(desk.faults!.map((f) => f.path)).toEqual([`${FIGHT} (desk at 1024x768)`]);
+    const marked = await keywordMarked.run(NO_GAME, plantExplainRoot(t.ctx, "sizes-marked", (x) => void (x.words = ["1024x768", "1280x720", "1920x1080", "2560x1440"].map((z) => at(z, "desk", [{ ...plain, marks: [{ from: 7, to: 12, term: "block" }] }])).concat([at("844x390", "phone", [{ ...plain, marks: [{ from: 7, to: 12, term: "block" }] }])]))));
     expect(marked.state).toBe("pass");
-    expect(marked.evidence).toMatch(/on 1 at 844x390/);
+    expect(marked.evidence).toMatch(/at 1440x900 and again at desk 1024x768, desk 1280x720, desk 1920x1080, desk 2560x1440, phone 844x390/);
+  });
+
+  // Regression (harness-words verify r3, on beast): its bonus "Read the notice on the door" read "Read" as the term Read.
+  it("reads a fight's bonus names before the terms, the core's and a module's", async () => {
+    const ctx = plantExplainRoot(t.ctx, "bonus-name", (x) => {
+      x.frames[0]!.marks.sentences.push({ text: "Bonus: Block the door", marks: [], within: null, region: "fight" }, { text: "Bonus: Block the gate", marks: [], within: null, region: "fight" });
+    });
+    expect((await keywordMarked.run(NO_GAME, ctx)).faults!.length).toBe(2);
+    const v = await keywordMarked.run({ content: { cases: { a: { optional: { name: "Block the door" } }, b: { mech: { gate: { step: { name: "Block the gate" } } } } } } } as never, ctx);
+    expect(v.state).toBe("pass");
   });
 
   // Regression (harness-words verify r2, on beast): "Act 1: The Deep Cells" read Cells as the term, the registry naming no act.

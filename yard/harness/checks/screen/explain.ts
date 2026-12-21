@@ -10,10 +10,12 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ExplainFault } from "../../../packages/shell/gfx/explain.ts";
+import { spotKey } from "../../../packages/shell/gfx/explain.ts";
 import type { WalkFault } from "../../../packages/shell/gfx/explain-finger.ts";
 import type { ExplainIndex, Walk, WalkedSpot, WayRead } from "../../../packages/shell/gfx/marks.ts";
+import { MOMENT_TAG, NAMES_TAG, STAGING_TAG } from "../../../packages/shell/src/page.ts";
 import type { Check, Ctx, Fault, RowId, Verdict } from "../types.ts";
-import { MAX_FAULTS, clientOfGame, openFacts, underYard } from "./facts.ts";
+import { MAX_FAULTS, clientOfGame, openFacts, tally, underYard } from "./facts.ts";
 
 export type ExplainSet = { readonly dir: string; readonly index: ExplainIndex };
 export type ExplainOpen = { readonly set: ExplainSet } | { readonly state: "blind" | "untrusted"; readonly why: string };
@@ -57,13 +59,18 @@ export function readSaid(index: ExplainIndex): string {
 export function explainVerdict(check: Check, ctx: Ctx, set: ExplainSet, examined: number, faults: readonly Fault[], notes: readonly Fault[], said: readonly string[], ways: readonly WayRead[] = set.index.ways): Verdict {
   const blind = ways.filter((w) => w.blind !== null).map((w): Fault => ({ code: "screen.explain-way-blind", path: set.dir, message: `the ${w.way} way walked nothing: ${w.blind}`, row: null, fix: `run \`pnpm gfx --game ${ctx.gameId}\` on a machine where the browser starts` }));
   const all = [...blind, ...faults];
-  const evidence = [readSaid(set.index), all.length === 0 ? "no fault" : `${all.length} faults${all.length > MAX_FAULTS ? `, the first ${MAX_FAULTS} listed` : ""}`, ...said, ...notes.map((n) => n.message)].join("; ");
-  return { check: check.id, state: all.length === 0 ? "pass" : "fail", examined, stamp: ctx.stamp, faults: [...all.slice(0, MAX_FAULTS), ...notes], evidence };
+  // What the list leaves out is said, by how many and of what. Regression (harness-words verify r3): beast's 758 keyword
+  // faults showed as 150, with no word of the 608 past them.
+  const left = all.slice(MAX_FAULTS);
+  const unlisted: Fault[] = left.length === 0 ? [] : [note("screen.faults-unlisted", set.dir, `${left.length} more faults past the ${MAX_FAULTS} listed are not listed here: by code ${tally(left.map((f) => f.code))}; at ${new Set(left.map((f) => f.path)).size} of the places read`, null, "mend the listed ones and run the check again: the rest come into the list")];
+  const evidence = [readSaid(set.index), all.length === 0 ? "no fault" : `${all.length} faults${all.length > MAX_FAULTS ? `, the first ${MAX_FAULTS} listed and ${left.length} not` : ""}`, ...said, ...notes.map((n) => n.message)].join("; ");
+  return { check: check.id, state: all.length === 0 ? "pass" : "fail", examined, stamp: ctx.stamp, faults: [...all.slice(0, MAX_FAULTS), ...unlisted, ...notes], evidence };
 }
 
 /** The codes the mouse's walks' faults are filed under, by walk, by what each says (explain.ts names none). */
 const SHOW: readonly (readonly [RegExp, string])[] = [
   [/showed no explanation/, "screen.tip-unshown"],
+  [/closed by itself/, "screen.tip-closes"],
   [/opened no wiki page/, "screen.click-no-wiki"],
   [/opened the wiki/, "screen.click-wiki-unasked"],
   [/acted/, "screen.click-acted"],
@@ -92,6 +99,8 @@ const CODES: Readonly<Record<Walk, readonly (readonly [RegExp, string])[]>> = {
   ],
   nested: [
     [/fourth/, "screen.nested-fourth"],
+    [/closed by itself/, "screen.nested-closes"],
+    [/closed as level|went out of sight as level/, "screen.nested-hidden"],
     [/opened no explanation beside it/, "screen.nested-unopened"],
     [/covers level/, "screen.nested-covers"],
     [/past the window's edge/, "screen.nested-outside"],
@@ -120,6 +129,8 @@ export function codeOf(walk: Walk, f: ExplainFault | WalkFault): string {
 
 /** The fixes, by code's family. */
 const FIX: readonly (readonly [RegExp, string])[] = [
+  [/^screen\.(tip|nested)-closes$/, "keep an explanation open while the pointer rests on its anchor or in it: a re-render under a still pointer, or a leave the page sends, must not close it (packages/shell/src/ui/Tip.tsx)"],
+  [/^screen\.nested-hidden$/, "open a word's explanation beside the one it stands in, on a desk, and leave that one in sight (packages/shell/src/ui/Tip.tsx draws the chain)"],
   [/^screen\.(tip|click)-/, "draw it through the shell's anchors (useTip, useThing, <Words>, packages/shell/src/ui/Tip.tsx), which show its explanation on a hover, a tap and a hold, and open its page on a click where it does nothing else"],
   [/^screen\.wiki-/, "give it its page (data-thing, a term's data-term) and leave the way there to the shell: a click where it does nothing else, else its held explanation's Wiki control; the wiki opens over the game and closes back to it"],
   [/^screen\.(hold|close|keys)-/, "leave the right click, the hold and the keys to the shell's anchors (packages/shell/src/ui/Tip.tsx); a game's own right-click or press handler must not close, replace or act on the held explanation"],
@@ -151,3 +162,48 @@ export function walkedSaid(ways: readonly WayRead[], walks: readonly Walk[]): st
 
 /** The spots of `walks` over every way. */
 export const spotsOf = (ways: readonly WayRead[], walks: readonly Walk[]): WalkedSpot[] => ways.flatMap((w) => w.spots.filter((s) => walks.includes(s.walk)));
+
+/** A mark drawn on frames at rest and walked by no way: none of those frames has it in reach (`SpotSeen.hid`). */
+export type Unreached = {
+  readonly kind: string;
+  readonly name: string;
+  readonly page: string | null;
+  /** The frames that draw it. */
+  readonly frames: readonly string[];
+  /** Those where it stands in sight under something that draws nothing and takes the pointer, with what that is. */
+  readonly clear: readonly { readonly frame: string; readonly under: string }[];
+  /** What stands over it, or keeps it out of the window, on the first frame. */
+  readonly under: string;
+};
+
+/**
+ * The marks (a word, a thing, a card offered) the pass read on frames at rest and no way walked, because no frame has
+ * one in reach: each under something on every frame that draws it, or past the window's edge. Regression (harness-words
+ * verify r3, its plant H9): Bench Bell under a clear layer on every frame was walked by none, and no check said so.
+ */
+export function unreachedMarks(index: Pick<ExplainIndex, "frames" | "ways">): Unreached[] {
+  const walked = new Set(index.ways.flatMap((w) => w.spots.map((s) => spotKey(s.spot))));
+  const by = new Map<string, { kind: string; name: string; page: string | null; frames: string[]; reached: boolean; clear: { frame: string; under: string }[]; under: string }>();
+  for (const f of index.frames) {
+    if (f.tags.some(MID_TAG)) continue;
+    for (const s of f.marks.spots) {
+      if (s.kind === "tip") continue;
+      const e = by.get(s.key) ?? { kind: s.kind, name: s.name, page: s.page, frames: [], reached: false, clear: [], under: s.under ?? "something over it" };
+      by.set(s.key, e);
+      e.frames.push(f.frame);
+      if (s.hid !== true) e.reached = true;
+      else if (s.clear === true) e.clear.push({ frame: f.frame, under: s.under ?? "something over it" });
+    }
+  }
+  return [...by.entries()].filter(([key, e]) => !e.reached && !walked.has(key)).map(([, e]) => ({ kind: e.kind, name: e.name, page: e.page, frames: e.frames, clear: e.clear, under: e.under }));
+}
+
+/** A frame held mid-play or drawn with Names on: no walk takes it (loops/explain-facts.ts `MID`). */
+const MID_TAG = (t: string): boolean => t === STAGING_TAG || t.startsWith(`${MOMENT_TAG}:`) || t.startsWith(`${NAMES_TAG}:`);
+
+/** The marks no way walked, in a plain finding for a check that walks them (`said`: what the check would have done). */
+export function unreachedNote(list: readonly Unreached[], dir: string, said: string, row: RowId): Fault[] {
+  if (list.length === 0) return [];
+  const named = list.slice(0, 8).map((u) => `${u.kind} "${u.name}"${u.page === null ? "" : ` (${u.page})`}, under ${u.under} on ${u.frames.length} frames`);
+  return [note("screen.mark-unwalked", dir, `${list.length} marks are drawn on frames at rest only out of reach (under something drawn over them or past the window's edge), so no way ${said} them: ${named.join("; ")}${list.length > 8 ? ` and ${list.length - 8} more` : ""}`, row, "give the run a frame at rest with each in reach (the layer over it gone), or draw nothing over it")];
+}

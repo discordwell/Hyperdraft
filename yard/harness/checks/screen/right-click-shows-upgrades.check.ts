@@ -21,13 +21,14 @@
 //   page, none marked as a pick, is `screen.pick-unmarked`.
 //
 // A card's tier is read from the face as drawn (upgraded or not): a game of several tiers is held from the first tier
-// above an unupgraded card. A run that offers no card passes with a plain finding (`screen.no-offer`).
+// above an unupgraded card. A run that offers no card passes with a plain finding (`screen.no-offer`); a card offered
+// no frame at rest has in reach, so no way held it, is listed (`screen.mark-unwalked`, a plain finding).
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
 import type { MarksFrame, UpgradesDrawn, WayRead } from "../../../packages/shell/gfx/marks.ts";
 import type { Check, Fault, Game } from "../types.ts";
 import { tally } from "./facts.ts";
-import { explainVerdict, noExplain, note, openExplain, spotsOf, walkFaults, walkedSaid } from "./explain.ts";
+import { explainVerdict, noExplain, note, openExplain, spotsOf, unreachedMarks, unreachedNote, walkFaults, walkedSaid } from "./explain.ts";
 
 const ROW = "LN528";
 
@@ -122,7 +123,10 @@ const check: Check = {
     const picks = index.ways.flatMap((w) => w.picks.filter((p) => !p.picked).map((p): Fault => ({ code: "screen.pick-does-nothing", path: `${p.frame} (${w.way} at ${w.size})`, message: `a plain ${w.way === "mouse" ? "click" : "tap"} on the card offered "${p.card}" on the ${p.kind} page did not pick it`, row: ROW, fix: "a plain click or tap on a card offered takes it (GRAMMAR rule 6); the right click and the hold alone read it" })));
     const census = unpickedPages(index.frames);
     const faults = [...walked, ...pack.faults, ...picks, ...census];
-    const notes = spots.length === 0 && census.length === 0 ? [note("screen.no-offer", got.set.dir, "no frame at rest of the run offers a card (data-pick), so no upgrade is read", ROW)] : [];
+    const notes = [
+      ...(spots.length === 0 && census.length === 0 ? [note("screen.no-offer", got.set.dir, "no frame at rest of the run offers a card (data-pick), so no upgrade is read", ROW)] : []),
+      ...unreachedNote(unreachedMarks(index).filter((u) => u.kind === "pick"), got.set.dir, "held for its upgrades", ROW),
+    ];
     const said = [
       walkedSaid(index.ways, ["upgrades"]),
       game.content?.cards === undefined ? "the pack was not read (no game given)" : `${pack.held} cards held to the pack's faces${pack.unknown.length === 0 ? "" : `; not in the pack: ${[...new Set(pack.unknown)].slice(0, 6).join(", ")}`}`,

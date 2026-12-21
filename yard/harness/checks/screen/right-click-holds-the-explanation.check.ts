@@ -17,11 +17,13 @@
 //   is closes the chain (`screen.close-left-open`) and does nothing else (`screen.close-acted`), after a tap on a word, a
 //   thing or a card offered, and on a few anchors of words with no mark (a `tip`) a way.
 //
-// A game none of whose words, things or cards offered was held (a tip's close holds nothing) is `screen.hold-unread`.
+// A game none of whose words, things or cards offered was held (a tip's close holds nothing) is `screen.hold-unread`. A
+// mark no frame at rest has in reach, so no way held it, is listed (`screen.mark-unwalked`, a plain finding; where it is
+// in sight under a clear layer, screen.hover-tooltip-click-wiki fails it).
 
 import type { Check, Fault } from "../types.ts";
 import { tally } from "./facts.ts";
-import { explainVerdict, noExplain, openExplain, spotsOf, walkFaults, walkedSaid } from "./explain.ts";
+import { explainVerdict, noExplain, openExplain, spotsOf, unreachedMarks, unreachedNote, walkFaults, walkedSaid } from "./explain.ts";
 
 const ROW = "LN536";
 
@@ -47,7 +49,7 @@ const check: Check = {
     // nothing passed, its plain tooltips' closing taps counted as holds.
     if (spots.filter((s) => s.walk === "hold" && s.spot.kind !== "tip").length === 0) faults.unshift({ code: "screen.hold-unread", path: got.set.dir, message: "no word, thing or card offered was held on any frame: nothing here is known to hold", row: ROW, fix: "mark the game's words and things (data-term, data-thing) so the pass has something to hold" });
     const said = [`the sample: ${index.rule}`, walkedSaid(index.ways, [...walks]), ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`])];
-    return explainVerdict(check, ctx, got.set, spots.length, faults, [], said);
+    return explainVerdict(check, ctx, got.set, spots.length, faults, unreachedNote(unreachedMarks(index), got.set.dir, "held", ROW), said);
   },
 };
 
