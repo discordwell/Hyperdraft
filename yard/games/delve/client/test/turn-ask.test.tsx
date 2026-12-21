@@ -21,9 +21,12 @@ afterEach(() => {
   (globalThis as { window?: unknown }).window = was;
 });
 
-/** The window the app reads (shell app/viewport.ts), as a phone reports it. */
+/**
+ * The window the app reads (shell app/viewport.ts), as a phone reports it: a finger can touch it (shell theme/touch.ts
+ * `fingerCanTouch`, which the shell's ask reads since shell-mend: a desk's tall window asks for landscape instead).
+ */
 function windowAt(w: number, h: number): void {
-  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3 };
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: () => ({ matches: true }) };
 }
 
 /** A stage that says it is drawn, in place of the voxel theatre (no WebGL in Node). */
