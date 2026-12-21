@@ -178,6 +178,16 @@ describe("trials", () => {
     expect(s.run.map!.stops.at(-1)!.kind).toBe(LAST_STOP);
   });
 
+  it("hold a map's stops ahead whose cases the run has met before: a map binds its cases as the act starts", () => {
+    // Pelagic, act 2 day 7 (dev seed 1000003, run search): every plain stop ahead showed the marks of a case fought
+    // already, the set held no plain trial, and the route chain met a fight with nothing to price it by.
+    const s = board(plan);
+    const met = { ...s, run: { ...s.run, closed: Object.keys(plan.content.cases) as typeof s.run.closed } };
+    const roles = (st: GameState) => trialSet(plan, st).trials.map((x) => x.role);
+    expect(roles(s).filter((r) => r === "plain" || r === "hard").length).toBeGreaterThan(0);
+    expect(roles(met)).toEqual(roles(s));
+  });
+
   it("take a gain the route ahead would give, as the run would hold it, and key it apart in the cache", () => {
     const s = board(plan);
     const set = trialSet(plan, s);

@@ -56,13 +56,19 @@ type Ends = ReadonlyMap<CaseId, readonly FightEnd[]>;
 /** The state the route's trials start from, what it rests on, and its trials. */
 type Anchor = { readonly key: string; readonly state: GameState; readonly trials: Trials; readonly route: readonly Trial[] };
 
-/** One decision's reading of the anchor's trials: each case's ends, and the boss's cost by the stops walked past, as the chain asks. */
-type Measured = Anchor & { readonly ends: Map<CaseId, FightEnd[]>; readonly bosses: Map<string, LossDist> };
+/**
+ * One decision's reading of the anchor's trials: each case's ends; and as the chain asks, the boss's cost by the stops
+ * walked past, and the cases played for a kind of fight whose tier the set holds no trial of (a hidden stop's).
+ */
+type Measured = Anchor & { readonly ends: Map<CaseId, FightEnd[]>; readonly bosses: Map<string, LossDist>; readonly kinds: Map<string, readonly CaseId[]> };
 
 /** The act's gain factors (F's, relative to the deck as it stands) and how many acts a gain serves. */
 type Worth = { readonly act: ActNo; readonly relic: number; readonly study: number; readonly serves: number };
 
 const endOf = (r: TrialResult): FightEnd => (r.end === "won" ? r.hpLost : "lost");
+
+/** Cases played for a kind of fight the set holds no trial of. */
+const DRAWN = 2;
 
 const passedKey = (passed: readonly Passed[]): string => passed.map((p) => `${p.kind}:${p.case ?? ""}`).join(",");
 
@@ -84,11 +90,10 @@ function anchorKey(game: Game, s: GameState): string {
 
 /**
  * A fight's cost from measured ends: its case's where the chain names one, else the trials of its tier (those of its
- * kind's pool where any is among them), else every fight on the way's; the boss its own. A sample past `upTo` is left
- * out, so a deck with a gain is read against the deck's same samples.
+ * kind's pool where any is among them); the boss its own.
  */
-function lossFrom(game: Game, ends: Ends, route: readonly Trial[], act: ActNo, f: FightAt, upTo = Infinity): LossDist {
-  const of = (c: CaseId): readonly FightEnd[] => (ends.get(c) ?? []).slice(0, upTo);
+function lossFrom(game: Game, ends: Ends, route: readonly Trial[], act: ActNo, f: FightAt): LossDist {
+  const of = (c: CaseId): readonly FightEnd[] => ends.get(c) ?? [];
   if (f.tier === "boss") return lossDist(route.filter((t) => t.role === "boss").flatMap((t) => of(t.caseId)));
   if (f.case !== undefined && ends.has(f.case)) return lossDist(of(f.case));
   const role = f.tier === "normal" ? "plain" : "hard";
@@ -96,9 +101,7 @@ function lossFrom(game: Game, ends: Ends, route: readonly Trial[], act: ActNo, f
   const pool = new Set(rules === undefined ? [] : (kindPools(game, act, rules).get(f.kind) ?? []));
   const tier = route.filter((t) => t.role === role);
   const kind = tier.filter((t) => pool.has(t.caseId));
-  const way = route.filter((t) => t.role === "plain" || t.role === "hard");
-  const from = kind.length > 0 ? kind : tier.length > 0 ? tier : way;
-  return lossDist(from.flatMap((t) => of(t.caseId)));
+  return lossDist((kind.length > 0 ? kind : tier).flatMap((t) => of(t.caseId)));
 }
 
 /** Whether a walk can gain a relic, and a Study, on any way it holds. */
@@ -175,7 +178,7 @@ export class RunSearchBot implements Bot {
     const walk = this.routeWalk(obs);
     if (walk === null) return this.fights.decide(obs, model);
     const a = this.anchorAt(model.sample(0));
-    const m: Measured = { ...a, ends: this.ends(a.trials, a.state, null, a.route, this.p.samples), bosses: new Map() };
+    const m: Measured = { ...a, ends: this.ends(a.trials, a.state, null, a.route, this.p.samples), bosses: new Map(), kinds: new Map() };
     const worth = this.worthOf(obs, m, walk);
     const chain = routeChain(this.inputs(obs, (f) => this.loss(m, f), (g) => worth.relic ** (g.relics * worth.serves) * worth.study ** (g.studies * worth.serves)));
     const at = startAt(obs.run.hp);
@@ -242,14 +245,36 @@ export class RunSearchBot implements Bot {
     return this.anchor;
   }
 
-  /** A fight's cost to the deck: a case not among the trials, and the boss with walked-past stops' flags, are played as asked. */
+  /**
+   * A fight's cost to the deck. Played as asked: a case not among the trials, the boss with walked-past stops' flags, and
+   * a kind of fight whose tier the set holds no trial of (a hidden stop's, the only fights ahead), on DRAWN of its pool.
+   */
   private loss(m: Measured, f: FightAt): LossDist {
-    if (f.tier === "boss" && f.passed.length > 0) return this.passedBoss(m, f.passed);
-    if (f.tier !== "boss" && f.case !== undefined && !m.ends.has(f.case)) {
-      const trial: Trial = { role: f.tier === "normal" ? "plain" : "hard", caseId: f.case };
-      m.ends.set(f.case, this.ends(m.trials, m.state, null, [trial], this.p.samples).get(f.case)!);
+    if (f.tier === "boss") return f.passed.length > 0 ? this.passedBoss(m, f.passed) : lossFrom(this.game, m.ends, m.route, m.state.run.act, f);
+    const role = f.tier === "normal" ? "plain" : "hard";
+    if (f.case !== undefined && !m.ends.has(f.case)) m.ends.set(f.case, this.ends(m.trials, m.state, null, [{ role, caseId: f.case }], this.p.samples).get(f.case)!);
+    if (f.case !== undefined || m.route.some((t) => t.role === role)) return lossFrom(this.game, m.ends, m.route, m.state.run.act, f);
+    let cases = m.kinds.get(f.kind);
+    if (cases === undefined) {
+      cases = this.drawnFor(m, f.kind, f.tier);
+      const trials = cases.map((caseId): Trial => ({ role, caseId }));
+      for (const [c, e] of this.ends(m.trials, m.state, null, trials, this.p.samples)) m.ends.set(c, e);
+      m.kinds.set(f.kind, cases);
     }
-    return lossFrom(this.game, m.ends, m.route, m.state.run.act, f);
+    return lossDist(cases.flatMap((c) => m.ends.get(c)!));
+  }
+
+  /** DRAWN cases of a kind of fight, by the set's key: its pool on a map, else the act's cases of its tier. */
+  private drawnFor(m: Measured, kind: string, tier: "normal" | "elite"): CaseId[] {
+    const act = m.state.run.act;
+    const rules = this.game.content.map;
+    const pool = rules === undefined ? [] : (kindPools(this.game, act, rules).get(kind) ?? []);
+    const from = pool.length > 0 ? pool : Object.values(this.game.content.cases).filter((c) => c.act === act && c.tier === tier).map((c) => c.id);
+    if (from.length === 0) throw new Error(`the route meets a ${tier} fight (${kind}) with no case to try`);
+    const key = m.trials.set.key;
+    return [...from]
+      .sort((a, b) => mix(key, mixString(a)) - mix(key, mixString(b)) || (a < b ? -1 : 1))
+      .slice(0, DRAWN);
   }
 
   /**

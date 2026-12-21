@@ -10,6 +10,7 @@ import type { Bot, BotSpec, Decision, PublicModel } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, playMeasuredRun, publicModel } from "../src/index.ts";
 import type { RunSearchTally } from "../src/run-search.ts";
 import { RunSearchBot } from "../src/run-search.ts";
+import { trialSet } from "../src/trials.ts";
 import { SCAFFOLD_PREFIX, game as stub } from "../../../games/stub-map/content/index.ts";
 import { game as plan } from "../../../games/stub-map/content/plan.ts";
 
@@ -85,6 +86,21 @@ describe("--bot rs: the route by the route chain on the deck's trials", () => {
     };
     playMeasuredRun(either, 4, both, newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
     expect(off).toBeGreaterThan(50);
+  });
+
+  it("prices a fight whose tier the trials hold none of, by its kind's pool", () => {
+    // Two hidden stops, each a fight dealt as it is entered, and the last fight: the set holds the boss alone.
+    const stop = (sid: string, col: number, kind: string, to: string[], row = 0): MapStop => ({ id: sid, row, col, kind, case: null, to });
+    const s = newRun(plan, { seed: seed(5), difficulty: "regular" });
+    const stops = [stop("1a", 0, "odd", ["2a"]), stop("1b", 1, "odd", ["2a"]), stop("2a", 0, LAST_STOP, [], 1)];
+    const fork: GameState = { ...s, screen: { screen: "board" }, run: { ...s.run, map: { act: 1, stops, at: null, taken: [], passed: [] } } };
+    expect(trialSet(plan, fork).trials.filter((x) => x.role === "plain" || x.role === "hard")).toEqual([]);
+    const bot = rsOf(plan);
+    bot.reset();
+    const d = bot.decide(observe(plan, fork), publicModel(plan, fork));
+    expect(bot.last!.ways.map((w) => w.key)).toEqual(["travel:1a", "travel:1b"]);
+    expect(d.key).toBe("travel:1a");
+    expect(bot.last!.ways[0]!.w).toBeGreaterThan(0);
   });
 
   it("goes the way whose fights the trials measure cheaper", () => {
