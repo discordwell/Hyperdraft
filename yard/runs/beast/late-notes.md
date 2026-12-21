@@ -1445,3 +1445,61 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For LN704 and LN717 together: a thing breaking out breaks at most as many bars as its attack, bars beyond that stay up, and only the part of its attack the broken bars did not take reaches the player; the preview shows the bars that will break and the damage that will land, and equals the fight.
 - placed: A4
+
+## LN720
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: Start a workflow that reads his played runs of the game and thinks about its balance.
+- quote: oh and while you're doing all that go ahead and start a workflow to look at my gameplay traces and think about balance.
+- mark: direction, kept
+
+## LN721
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: In a game with no energy, where every drawn card can be played, card draw is worth more than usual and is priced for that.
+- quote: card draw is stronger than usual because there's no energy; when I finally started winning I got a lot more aggressive about drawing
+- mark: guideline, loose
+- placed: A3
+
+## LN722
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: The calm on the starting Defends may be too strong and is to be tried weaker, so that big Fright followed by a calm is a build a player has to find calming cards for, and bringing a thing to the point where it breaks without terrifying it is a state worth steering for, not solved by keeping a Defend for the end of every turn.
+- quote: the "calm creatures in cage" as part of the initial defends may be a bit strong; maybe it should be a weaker calming. Trying to get enemies to the point where they break but aren't terrified seems like an okay mechanic to make players use. As of now, since they can play in order you usually want to save a calming card, probably a defend, until the end of the turn. / so if you want to do the "big damage and calm" you have to actually find the calming cards
+- mark: guideline, loose
+- placed: A5
+
+## LN723
+
+- at: 2026-12-21T02:58:02.505Z
+- by: owner
+- rule: A spider entity arrives at the start of T7 too, so five arrive in all, one at the start of each of T3 to T7, and SCP-3125 keeps a theme of five wherever its fight needs a count; this corrects LN711 where it said none arrives at T7, and what stops at T7 is the portal alone.
+- quote: a spider appears on T7, so 5 spiders in total (scp 3125 has a '5' theme going so we should try to continue that!)
+- mark: instruction, kept
+- placed: T2
+
+## LN724
+
+- at: 2026-12-21T02:58:22.115Z
+- by: owner
+- rule: Each spider entity of the SCP-3125 fight starts from his example numbers (125 health, an attack of 25 that grows by 5 each turn, 55 to cage), every number a five where the fight allows, and its sizes are changed on evidence so that five of them over five turns are survivable by a deck built for it and not by any deck.
+- quote: maybe each spider has 125 health, does 25 damage (increasing by 5 each tick), and has 55 anomaly cage strength?
+- mark: example, loose
+- placed: A4
+
+## LN725
+
+- at: 2026-12-21T02:58:25.426Z
+- by: maintainer
+- rule: LN723 corrects LN711 and LN715: five spiders arrive in all, one at the start of each of T3 to T7, and what stops at T7 is the portal alone, since nothing comes on T8; keep SCP-3125's theme of five wherever its fight needs a count, starting from the spider sizes of LN724 and saying what you changed.
+- placed: A4
+
+## LN726
+
+- at: 2026-12-21T02:58:27.396Z
+- by: maintainer
+- rule: LN721 and LN722 are readings from play to be tested, and the Mac is reading the played runs now (LN720) and sends a paper for this stage: do not change the worth of card draw or the starting Defends' calm in this stage before that paper arrives, and when it does, test each reading and report what the numbers say, a weak card being data.
+- placed: A5
