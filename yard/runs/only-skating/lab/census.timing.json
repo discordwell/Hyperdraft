@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:census",
  "game": "only-skating",
- "at": "2026-12-20T18:48:43.163Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 4847.036,
+ "at": "2026-12-21T06:35:48.277Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 4437.565,
  "chunks": {
-  "total": 228,
-  "played": 228,
+  "total": 512,
+  "played": 512,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 14427.553526722002,
+ "threadSeconds": 14415.681824035999,
  "perChunk": {
-  "mean": 63.278743538254396,
-  "q1": 51.377949445750104,
-  "median": 64.57134750999975,
-  "q3": 72.85082492599997,
-  "max": 139.35737952499997
+  "mean": 28.15562856257031,
+  "q1": 22.1493461045,
+  "median": 26.524059062499987,
+  "q3": 32.6485674479999,
+  "max": 69.61851616699994
  }
 }
