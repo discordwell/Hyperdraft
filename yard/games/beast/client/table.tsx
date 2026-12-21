@@ -300,7 +300,8 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
   const size = { scale: figureScale(key), reach: figureReach(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
   if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "alone" };
-  return enemy === "beast_a3_scp_3125" ? { ...size, place: "alone" } : size;
+  // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
+  return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
 }
 
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */

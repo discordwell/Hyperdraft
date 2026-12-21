@@ -29,6 +29,25 @@ describe("inside SCP-3125's room", () => {
     }
   });
 
+  // Regression (the figure pass, 2026-12-21): his first form's cell stood at that form's whole width, its door's too, so it
+  // was taller than anyone on the stage and hid the gate behind it.
+  it("gives the Doorman's second form the stage, with the cell of his first small at the side", () => {
+    for (const size of [{ w: 1728, h: 934 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT]) {
+      const phone = size.w < 1024;
+      const result = boxFor(size, phone ? "phone" : "desk");
+      if (!result.ok) throw new Error("no fight box");
+      const roster = [1, 2];
+      const input: LayoutInput = {
+        box: result.box, framed: null, roster, sizes: new Map([[1, sizeOf("beast_a3_gate_one")], [2, sizeOf("beast_a3_gate_two")]]),
+        stands: new Map([[1, "shut"]]), cells: [[1]], fallen: [],
+      };
+      const l = phone ? phoneFightLayout(input) : layoutFrom(input);
+      const first = l.stands.get(thingFigure(1))!, second = l.stands.get(thingFigure(2))!;
+      expect(first.height, `${size.w} by ${size.h}`).toBeLessThan(second.height / 2);
+      expect(meets(l.things.find((t) => t.uid === 1)!.box, l.things.find((t) => t.uid === 2)!.box)).toBe(false);
+    }
+  });
+
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
     const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
