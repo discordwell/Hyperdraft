@@ -28,7 +28,7 @@ import { inkGiven, inkRefused } from "../ink/bill.ts";
 import { inkOf } from "../state.ts";
 import { doClauses, sinkNow, triggersOf } from "./cardop.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
-import { foePowerOf, gulpOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
+import { foePowerOf, gulpMore, gulpOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -51,7 +51,7 @@ export function keepsake<K extends KeepsakeRule["k"]>(es: EncSim, k: K): Extract
 
 /** Followers in the order they joined: eaters eat, strikers strike and triggers fire in it. */
 /** A held rule's `n`, or 0 when it is not held (the slice's ten that add to a number). */
-export const keepsakeN = (es: EncSim, k: "tendMore" | "deathsFeed" | "fryAtStart" | "twoColours" | "gulpMore" | "inkedVent" | "eatMore" | "ventKin"): number => keepsake(es, k)?.n ?? 0;
+export const keepsakeN = (es: EncSim, k: "tendMore" | "deathsFeed" | "fryAtStart" | "twoColours" | "inkedVent" | "eatMore" | "ventKin"): number => keepsake(es, k)?.n ?? 0;
 
 export const byJoined = (fs: readonly Follower[]): Follower[] => [...fs].sort((a, b) => a.joined - b.joined);
 
@@ -219,7 +219,7 @@ function strike(es: EncSim, s: FallState, orders: readonly Order[]): void {
   const blocks = kinBlocks(es, s, orders);
   for (const f of strikers) {
     const gulp = gulpOf(es, f);
-    if (gulp > 0) eatNow(es, s, f, gulp + keepsakeN(es, "gulpMore"), FALL_EV.gulp);
+    if (gulp > 0) eatNow(es, s, f, gulp + gulpMore(es), FALL_EV.gulp);
   }
   const shoal = strikers.filter((f) => hasKeyword(game, f, "shoal"));
   for (const f of strikers) {

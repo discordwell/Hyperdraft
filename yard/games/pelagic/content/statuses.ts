@@ -11,13 +11,8 @@
 
 import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
+import { grownWords } from "../mechanics/fall/words.ts";
 import { STATUS, STATUSES_SHOWN } from "./keys.ts";
-
-/** Grown's note under the built tuning: what a foe ate, and for the hunter its Grow and a long fight's growth. */
-const GROWN_NOTE =
-  FALL_TUNING.late === null
-    ? "How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends."
-    : `How much this one has eaten this fight, and for the hunter its Grow and ${FALL_TUNING.late.grow} a turn from turn ${FALL_TUNING.late.from} too: that much bigger till the fight ends.`;
 
 /** Where each status of 8.4 stands: on a chassis unit (the table's), or in the fall's own state (its view's). */
 export type ShownOn = "chassis" | "fall";
@@ -30,7 +25,7 @@ const bonus = (id: string, name: string, note: string): StatusDef => ({ id, beha
  * growth) is Grown. Dazzled and Grabbed last the round: they drop as the hunt's side ends its turn.
  */
 export const STATUSES: StatusTable = [
-  bonus(STATUS.grown, "Grown", GROWN_NOTE),
+  bonus(STATUS.grown, "Grown", grownWords(FALL_TUNING)),
   mark(STATUS.dazzled, "Dazzled", "sideEnd", "This kin cannot block this round."),
   mark(STATUS.grabbed, "Grabbed", "sideEnd", "This kin neither acts nor blocks this round."),
   mark(STATUS.inked, "Inked", "never", "How many times Maren has inked this fight: her cards that count inks read it, and so does the next bill."),

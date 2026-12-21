@@ -171,7 +171,7 @@ function heldOut(g: Game): { readonly grown: readonly number[]; readonly shown: 
 }
 
 describe("a fight that runs long", () => {
-  it("promise 13: from its turn the hunter's strikes grow as each of her turns starts, shown in the strike it shows, and a fight held without striking ends", () => {
+  it("promise 13: from its turn the hunter Grows as each of her turns starts, shown in the strike it shows, and a wall that held it breaks", () => {
     const late = fallTuning(game).late!;
     const r = heldOut(game);
     const want = (turn: number): number => Math.max(0, turn - late.from + 1) * late.grow;
@@ -182,14 +182,17 @@ describe("a fight that runs long", () => {
     expect(r.health).toBe(0);
   });
 
-  it("promise 13: from its turn the hunter's strikes go Through: a guard it kills no longer stops the rest", () => {
+  // Regression (2026-12-21): from the tuning's turn the hunter's strikes also went Through, and its intent showed no
+  // Through: a guard set against a strike the screen said it would stop let the rest reach her.
+  it("promise 13: a long fight changes only the number a strike shows: a strike that shows no Through is stopped by its guard", () => {
     const late = fallTuning(game).late!;
-    // A fresh Lanternfish (1/1) guards the hunter's Strike 2 on the turn before and on the tuning's turn.
-    const lost = (turn: number): number => {
+    for (const turn of [late.from - 1, late.from, late.from + 5]) {
       const s = withFloor(game, edit(game, fightOf(game, testKey("plain"), DECK, { hp: 80 }), (es) => (es.enc.turn = turn)), ["lanternfish"], undefined, true);
-      return hp(game, s) - hp(game, endTurn(game, s, "1:g>h").state);
-    };
-    expect([lost(late.from - 1), lost(late.from)]).toEqual([0, 2 - 1]);
+      const shown = shownStrikes(read(game, s)).find((x) => x.ref === "h")!;
+      expect(shown.flags).not.toContain("through");
+      expect(hp(game, s) - hp(game, endTurn(game, s, "1:g>h").state), `turn ${turn}, guarded`).toBe(0);
+      expect(hp(game, s) - hp(game, endTurn(game, s, "").state), `turn ${turn}, unguarded`).toBe(shown.amount);
+    }
   });
 
   it("break: no growth (a game with no such rule), caught by promise 13's example: the wall holds to turn 40 untouched", () => {

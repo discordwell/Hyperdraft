@@ -178,7 +178,7 @@ export type KeepsakeRule =
   | { readonly k: "squirt"; readonly n: number } // ink: when you ink, each kin takes n for each ink this fight
   | { readonly k: "combOfLight"; readonly n: number } // a fight starts with n in the fall for each colour among her sources
   | { readonly k: "firstStrikerThrough" } // Shark Tooth: each turn
-  | { readonly k: "hollowStone"; readonly gulp: number; readonly huntTimes: number } // every follower of hers has Gulp `gulp`
+  | { readonly k: "hollowStone"; readonly gulp: number } // every follower of hers has Gulp `gulp`
   | { readonly k: "ventMore"; readonly n: number } // Warm Stone
   | { readonly k: "shoalMore"; readonly n: number } // Lantern Shard
   | { readonly k: "blot" } // on an inked turn the hunt does not eat
@@ -405,7 +405,7 @@ export function parsePayload(s: string): FallPayload | { readonly refused: strin
 export const FALL_EV = {
   spend: "spend", // a card spent at the hand's limit (6.0); n: the card's uid
   eat: "eat", // a follower eats; n: bites; about.block: its id
-  gulp: "gulp", // a Gulp follower eats as it strikes; n: bites
+  gulp: "gulp", // a follower gulps: a Gulp follower as it strikes, or by a card; n: bites
   block: "block", // a kin blocks a striker; n: the striker's id
   strike: "strike", // a striker wounds the hunter; n: damage
   sink: "sink", // a death sinks; n: food put in
@@ -413,7 +413,7 @@ export const FALL_EV = {
   vent: "vent", // n: food vented
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   huntEats: "hunt-eats", // the hunt eats; n: bites; about.foe
-  late: "late", // a fight that runs long: the hunter's strikes grow; n: the growth; about.foe
+  late: "late", // a fight that runs long: the hunter Grows; n: by how much; about.foe
   join: "join", // a follower joins; n: its id
   flee: "flee", // the kin flee as the hunter falls; n: how many
   dealt: "dealt", // the opening six dealt again
@@ -466,8 +466,7 @@ export type FallTuning = {
   readonly hunterFeed: { readonly form: "grows" | "heals"; readonly heal: number };
   /**
    * A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from her turn `from`, the
-   * hunter's strikes go Through and grow `grow` as each of her turns starts, shown in its Grown and in every strike it
-   * shows; null, none.
+   * hunter Grows `grow` as each of her turns starts, shown in its Grown and in every strike it shows; null, none.
    */
   readonly late: { readonly from: number; readonly grow: number } | null;
   /** F5 `eel`: the Pelican Eel's form (8.1): `gulp` (built), `doubled` (round 1's), `grows` (+1/+1 a food put down). */
@@ -488,7 +487,7 @@ export type FallTuning = {
   readonly practice: "forms" | "numbers";
   /** F11 `opening`: six cards and a draw on turn one; seven and a limit of seven; or no draw on turn one. */
   readonly opening: "six" | "seven" | "noDraw";
-  /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
+  /** F14 `keeps-place`: Lantern Shard as written (`cost`), or off (`free`). */
   readonly keepsPlace: "cost" | "free";
   /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with what it eats, never a turn count). */
   readonly foe: "hunt" | "rival";

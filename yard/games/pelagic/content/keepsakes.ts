@@ -10,10 +10,10 @@
 // | Keepsake      | Rule            | Read where                                                                    |
 // |---------------|-----------------|-------------------------------------------------------------------------------|
 // | Cracked Jar   | `tendMore`      | round.ts, a tend: the follower's Tend and n more                              |
-// | Picked Bones  | `deathsFeed`    | floor.ts `followerDies`: each of her followers has Rich n (the larger Rich) |
+// | Picked Bones  | `deathsFeed`    | floor.ts `followerDies`: each of her followers has n more Rich                |
 // | Bright Pebble | `fryAtStart`    | turn.ts `fallTurnStart` on turn 1: n fry join                                 |
 // | Pearl Shell   | `twoColours`    | turn.ts `fallTurnStart`: two or more colours among her sources, put n in      |
-// | Jawbone       | `gulpMore`      | round.ts `strike`: a striker with Gulp eats up to n more                      |
+// | Jawbone       | `gulpMore`      | floor.ts `gulpMore`: every gulp takes up to n more, a strike's or a card's    |
 // | Sea Glass     | `shoalVent`     | round.ts, beside the `shoalStrike` triggers: `least` or more struck, Vent n   |
 // | Crab Claw     | `theirDeadMine` | floor.ts `foeSinks`: a foe's death is put down by her                         |
 // | Cuttlebone    | `inkedVent`     | round.ts `fallTurnEnd`, after the floor's own: a turn she inks (flag taken, or given), Vent n |
@@ -74,9 +74,10 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   squirt: { name: "Squirt", rarity: "uncommon", data: { [INK]: { k: "squirt", n: 1 } } },
   "comb-of-light": { name: "Comb of Light", rarity: "uncommon", data: fallRule({ k: "combOfLight", n: 1 }) },
   "shark-tooth": { name: "Shark Tooth", rarity: "uncommon", data: fallRule({ k: "firstStrikerThrough" }) },
-  // The owner, 2026-12-21: "All followers gain Gulp 2." (it once spelled Gulp out: eating did not rest, and strikers and
-  // guards ate up to 2 as they acted).
-  "hollow-stone": { name: "Hollow Stone", rarity: "rare", data: fallRule({ k: "hollowStone", gulp: 2, huntTimes: 2 }) },
+  // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence. It once spelled Gulp out (eating did not
+  // rest, and strikers and guards ate up to 2 as they acted) and doubled the hunt's Eats; with the keyword alone the
+  // doubled Eats left it worth nothing over 400 Hard fights, so they went too.
+  "hollow-stone": { name: "Hollow Stone", rarity: "rare", data: fallRule({ k: "hollowStone", gulp: 2 }) },
   "warm-stone": { name: "Warm Stone", rarity: "rare", data: fallRule({ k: "ventMore", n: 1 }) },
   "lantern-shard": { name: "Lantern Shard", rarity: "rare", data: fallRule({ k: "shoalMore", n: 2 }) },
   blot: { name: "Blot", rarity: "rare", data: fallRule({ k: "blot" }) },

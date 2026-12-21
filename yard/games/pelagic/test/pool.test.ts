@@ -358,7 +358,7 @@ const kept: Game = { ...slice, content: { ...slice.content, relics: { ...slice.c
 /** Each new keepsake as the game words it under the built tuning (eat 2), for words.ts `keepsakeText`. */
 const KEEPSAKE_SAID: Readonly<Record<string, string>> = {
   "cracked-jar": "Each tend puts 1 more into the fall.",
-  "picked-bones": "All followers gain Rich 1.",
+  "picked-bones": "All followers gain +1 Rich.",
   "bright-pebble": "Each fight starts with a fry on your floor.",
   "pearl-shell": "At the start of your turn, if your sources give two or more colours, put 1 into the fall.",
   jawbone: "Gulp eats up to 1 more.",
@@ -416,7 +416,7 @@ describe("each new keepsake at work", () => {
     expect([tend([]), tend(["cracked-jar"])]).toEqual([1, 2]);
   });
 
-  it("promise 14: Picked Bones: each of her dead has Rich 1, put down by her, and a follower with more Rich keeps its own", () => {
+  it("promise 14: Picked Bones: each of her dead has +1 Rich, put down by her, added to the Rich it has", () => {
     const dies = (held: readonly string[], kinds: readonly string[] = ["rockfish", "rockfish"]): number[] => {
       const s = edit(kept, holding(held, HUNT.alone, ["nip"], kinds, 0), (es) => {
         const f = fallOf(es)!;
@@ -427,8 +427,8 @@ describe("each new keepsake at work", () => {
     };
     // Two Rockfish (2/2) leave 2 each; with the Bones, 3 each.
     expect([dies([]), dies(["picked-bones"])]).toEqual([[4, 4], [6, 6]]);
-    // A Slime Eel (1/1, Rich 2) leaves 3 with the Bones or without: Rich 1 given, Rich 2 its own, the larger kept.
-    expect([dies([], ["slime-eel"]), dies(["picked-bones"], ["slime-eel"])]).toEqual([[3, 3], [3, 3]]);
+    // A Slime Eel (1/1, Rich 2) leaves 3; with the Bones, 4.
+    expect([dies([], ["slime-eel"]), dies(["picked-bones"], ["slime-eel"])]).toEqual([[3, 3], [4, 4]]);
   });
 
   it("Bright Pebble: the fight opens with a fry on her floor", () => {
@@ -454,6 +454,17 @@ describe("each new keepsake at work", () => {
     const gulps = (held: readonly string[], kind = "basket-star"): number => fallIn(kept, roundAlone(holding(held, HUNT.alone, ["nip"], [kind], 6), "1:s")).followers[0]!.bites;
     expect([gulps([]), gulps(["jawbone"])]).toEqual([2, 3]);
     expect([gulps([], "rockfish"), gulps(["hollow-stone"], "rockfish"), gulps(["hollow-stone", "jawbone"], "rockfish")]).toEqual([0, 2, 3]);
+  });
+
+  // Regression (2026-12-21): a card's eat was worded "gulps", and Jawbone ("Gulp eats up to 1 more") added nothing to it.
+  it("Jawbone: a follower a card makes gulp eats 1 more too: Gobble's now, and Curl Up practised's as her next turn starts (promise 14)", () => {
+    const gobbled = (held: readonly string[]): number => {
+      const s = holding(held, HUNT.alone, ["gobble"], ["rockfish"], 6);
+      return fallIn(kept, play(kept, s, first(kept, s, "gobble")).state).followers[0]!.bites;
+    };
+    const lived = (held: readonly string[]): number => fallIn(kept, startAlone(holding(held, HUNT.alone, ["nip"], ["rockfish"], 6), (f) => void (f.followers[0]!.eatsIfLives = 1))).followers[0]!.bites;
+    expect([gobbled([]), gobbled(["jawbone"])]).toEqual([3, 4]);
+    expect([lived([]), lived(["jawbone"])]).toEqual([1, 2]);
   });
 
   it("Sea Glass: three Shoal strikers vent 1, two do not", () => {

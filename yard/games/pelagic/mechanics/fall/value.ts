@@ -306,7 +306,7 @@ function ruleWorth(game: Game, k: KeepsakeRule): number {
     case "firstStrikerThrough":
       return TURNS * 0.25 * STRIKES * 0.5;
     case "hollowStone":
-      return k.gulp * STRIKES * FOOD - (t.keepsPlace === "cost" ? (k.huntTimes - 1) * FALL_TYPICAL * FOOD : 0);
+      return k.gulp * STRIKES * FOOD;
     case "ventMore":
       return k.n * FALL_TYPICAL;
     case "shoalMore":

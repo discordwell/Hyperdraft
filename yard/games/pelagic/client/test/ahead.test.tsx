@@ -7,8 +7,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { actionKey, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
+import { actionKey, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, ShellState } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
@@ -18,6 +17,7 @@ import { layerOf } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { viewsOf } from "../views.tsx";
+import { walk } from "./runs.ts";
 
 const r = boxOf({ w: 1440, h: 900 }, ["desk", "phone"]);
 if (!r.ok) throw new Error("no desk box");
@@ -35,20 +35,9 @@ function modelOf(s: GameState): Model {
   };
 }
 
-/** The boards of one run that offer two ways on or more, played by the greedy player and healed after each step. */
-function boards(n: number): Model[] {
-  const r0 = rand(1);
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  const out: Model[] = [];
-  for (let i = 0; i < 6000 && s.screen.screen !== "over"; i++) {
-    const legal = legalActions(game, s);
-    if (s.screen.screen === "board" && legal.filter((l) => l.action.t === "travel").length >= 2) out.push(modelOf(s));
-    const next = step(game, s, greedyPolicy(r0, legal, s, game).action, { events: false });
-    if (!next.ok) break;
-    s = { ...next.state, run: { ...next.state.run, hp: next.state.run.maxHp } };
-  }
-  return out;
-}
+/** The boards of one run that offer two ways on or more. */
+const boards = (n: number): Model[] =>
+  [...walk(n)].filter((s) => s.screen.screen === "board" && legalActions(game, s).filter((l) => l.action.t === "travel").length >= 2).map(modelOf);
 
 const BOARDS = boards(7);
 const runPage = (m: Model): string => render(testStore().store, createElement(BoxContext.Provider, { value: DESK }, createElement(viewsOf(null).run, { model: m, box: DESK, send: (() => undefined) as Send<Shape> })));

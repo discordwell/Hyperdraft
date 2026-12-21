@@ -92,7 +92,7 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
       const { lead, tail } = amountParts(c.n);
       const head = c.to === "hunter" ? `the hunter takes ${lead}${tail}` : `${lead} damage to a ${said.aim}${tail}`;
       const more: string[] = [];
-      if (c.rich !== undefined && c.rich > 0) more.push(`a foe it kills has Rich ${c.rich}`);
+      if (c.rich !== undefined && c.rich > 0) more.push(`a foe it kills has +${c.rich} Rich`);
       // Black Water practised (11.6): the ink chosen this turn is made after the card, so it is dealt as her next turn starts.
       if (c.chosen === true && typeof c.n !== "number") more.push(`if you ink this turn, ${c.to === "hunter" ? "it" : "that foe"} takes ${c.n.each} more as your next turn starts`);
       return [head, ...more];
@@ -311,14 +311,11 @@ export function fallCardText(game: Game, card: CardDef, tier: number, held?: rea
 
 // ---- keepsakes --------------------------------------------------------------------------------------------------------
 
-/** "twice", "3 times". */
-const timesWord = (n: number): string => (n === 2 ? "twice" : `${n} times`);
-
 /** A keepsake's rule in words (8.3), under the tuning's F14 arm. Every rule the fall or the ink reads has its words here. */
 export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
   switch (rule.k) {
     case "firstDeathFeeds":
-      return `Your first follower to die each fight has Rich ${rule.n}.`;
+      return `Your first follower to die each fight has +${rule.n} Rich.`;
     case "mostHealth":
       return `+${rule.n} most health.`;
     case "oldShell":
@@ -329,12 +326,9 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
       return `Each fight starts with ${rule.n} in the fall for each colour among your sources.`;
     case "firstStrikerThrough":
       return "Your first striker each turn has Through.";
-    case "hollowStone": {
+    case "hollowStone":
       // The owner's words, 2026-12-21: "All followers gain Gulp 2."
-      const free = `All followers gain Gulp ${rule.gulp}.`;
-      // F14 `keeps-place` (foes.ts `eatTimes`): the built arm's cost, or none.
-      return t.keepsPlace === "cost" ? `${free} The hunt's Eats take ${timesWord(rule.huntTimes)} as much.` : free;
-    }
+      return `All followers gain Gulp ${rule.gulp}.`;
     case "ventMore":
       return `Vent deals ${rule.n} more for each food.`;
     case "shoalMore":
@@ -350,7 +344,7 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
     case "tendMore":
       return `Each tend puts ${rule.n} more into the fall.`;
     case "deathsFeed":
-      return `All followers gain Rich ${rule.n}.`;
+      return `All followers gain +${rule.n} Rich.`;
     case "fryAtStart":
       return rule.n === 1 ? "Each fight starts with a fry on your floor." : `Each fight starts with ${numberWord(rule.n)} fry on your floor.`;
     case "twoColours":
@@ -384,6 +378,10 @@ export function fallTierWord(tier: number): string {
 
 // ---- the rules ----------------------------------------------------------------------------------------------------------
 
+/** Grown's one line, on a foe's mark and as its term: what it holds, and why the hunter's rises late in a fight. */
+export const grownWords = (t: FallTuning): string =>
+  `How much this one has eaten this fight, and for the hunter its Grow too: that much bigger till the fight ends.${t.late === null ? "" : ` From turn ${t.late.from}, the hunter Grows ${t.late.grow} each turn.`}`;
+
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
 /** The rule lines the wiki and the text game print, as the tuning plays them: one rule a line, each a sentence or two. */
@@ -416,7 +414,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("round", "A round is your turn and the hunt's turn after it; what lasts this round lasts until your next turn starts."),
     // The fall (4; promises 6, 7, 22, 23).
     rule("sink", `Whatever dies in a fight, on either side, puts its printed toughness into the fall, at most ${t.deathMost}.`),
-    rule("rich", "A body with Rich puts that much more into the fall when it dies; given Rich by a keepsake or a card, it keeps the larger Rich."),
+    rule("rich", "A body with Rich puts that much more into the fall when it dies, and +1 Rich adds to the Rich it has."),
     rule("eat", `An eater rests and takes up to ${t.eat} from the fall.`),
     rule("eat-order", "Eaters eat in the order they joined, before anything dies that round."),
     rule("grown", "Each bite a follower eats is +1/+1 until the fight ends."),
@@ -451,9 +449,9 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
       "hunter-feeds",
       t.hunterFeed.form === "heals" ? `The hunter heals ${t.hunterFeed.heal} for each bite it eats.` : "The hunter's strikes grow 1 for each bite it eats, and nothing heals in a fight.",
     ),
-    rule("grow", "A Grow adds to the hunter's Grown, and every later strike of the hunter's is that much bigger."),
+    rule("grow", "When the hunter Grows, its Grown rises by that much and every later strike of its is that much bigger."),
     // A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?").
-    ...(t.late === null ? [] : [rule("late", `From turn ${t.late.from}, the hunter's strikes go Through and grow ${t.late.grow} as each of your turns starts.`)]),
+    ...(t.late === null ? [] : [rule("long-fight", `From turn ${t.late.from} of a fight, the hunter Grows ${t.late.grow} as each of your turns starts.`)]),
     rule("glow", "Laying a Glow source or playing a Glow card makes the floor glow this round."),
     rule("dark", "A dark hunter's strike shows its number only while the floor glows."),
     // The end (promises 12, 18).

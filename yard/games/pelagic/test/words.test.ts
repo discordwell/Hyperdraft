@@ -51,7 +51,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   goatfish: ["When it joins, look at the top card of your deck; you may put it on the bottom.", "When it joins or eats, look at the top card of your deck; you may put it on the bottom."],
   rockfish: ["A 2/2 follower.", "It may strike or eat the turn it joins."],
   "curl-up": ["Your biggest follower gets +0/+3 this round.", "Your biggest follower gets +0/+3 this round. If it lives through the hunt's turn, it gulps up to 1."],
-  nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills has Rich 1."],
+  nip: ["2 damage to a foe.", "2 damage to a foe. A foe it kills has +1 Rich."],
   "source-glow": ["Gives Glow mana. When it is laid, the floor glows this round."],
   "source-drift": ["Gives Drift mana."],
   "source-heat": ["Gives Heat mana."],
@@ -91,7 +91,7 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
   "black-water": ["The hunter takes 3 for each ink this fight.", "The hunter takes 3 for each ink this fight. If you ink this turn, it takes 3 more as your next turn starts."],
   "jet-away": ["Maren is Away this round.", "Maren is Away this round. When Away stops a hit, draw a card."],
   "out-of-the-cloud": ["This round your followers get +1/+0 for each ink this fight.", "This round your followers get +1/+0 for each ink this fight. Maren is Away this round."],
-  "long-jet": ["2 damage to a kin, and 1 more for each ink this fight.", "2 damage to a kin, and 1 more for each ink this fight. A foe it kills has Rich 1."],
+  "long-jet": ["2 damage to a kin, and 1 more for each ink this fight.", "2 damage to a kin, and 1 more for each ink this fight. A foe it kills has +1 Rich."],
   "pick-through": ["Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card.", "Look at the top three cards of your deck; put any of them on the bottom. If you looked at your deck already this turn, draw a card. Add one mana of any colour."],
   krill: ["Shoal. Rich 1.", "Shoal. Rich 1. It may strike or eat the turn it joins."],
   "flashlight-fish": ["When it joins, two fry (1/1, Shoal) join.", "When it joins, two fry (1/1, Shoal) join. When it dies, a fry joins."],
@@ -115,13 +115,13 @@ const SAID: Readonly<Record<string, readonly [string] | readonly [string, string
 
 /** 8.3's keepsakes as the fall and the ink word them, by name. */
 const KEPT: Readonly<Record<string, string>> = {
-  "Glass Bottle": "Your first follower to die each fight has Rich 3.",
+  "Glass Bottle": "Your first follower to die each fight has +3 Rich.",
   "Mussel Shell": "+6 most health.",
   "Old Shell": "An ink's bill takes half the health, rounded down.",
   Squirt: "When you ink, each kin takes 1 for each ink this fight.",
   "Comb of Light": "Each fight starts with 1 in the fall for each colour among your sources.",
   "Shark Tooth": "Your first striker each turn has Through.",
-  "Hollow Stone": "All followers gain Gulp 2. The hunt's Eats take twice as much.",
+  "Hollow Stone": "All followers gain Gulp 2.",
   "Warm Stone": "Vent deals 1 more for each food.",
   "Lantern Shard": "Shoal gives +2 for each other Shoal striker, not +1.",
   Blot: "On an inked turn the hunt does not eat.",
@@ -189,11 +189,9 @@ describe("the keepsakes' words (8.3)", () => {
     expect(Object.fromEntries(KEEPSAKE_RELICS.map((r) => [r.name, relicText(tc, r)]))).toEqual(KEPT);
   });
 
-  it("F14's free arm words Hollow Stone with no cost and Lantern Shard as it then plays", () => {
+  it("F14's free arm words Lantern Shard as it then plays", () => {
     const g = tuned(game, { keepsPlace: "free" });
-    const said = (name: string): string => relicText({ game: g, combat: null }, KEEPSAKE_RELICS.find((r) => r.name === name)!);
-    expect(said("Hollow Stone")).toBe("All followers gain Gulp 2.");
-    expect(said("Lantern Shard")).toBe("It does nothing in this game.");
+    expect(relicText({ game: g, combat: null }, KEEPSAKE_RELICS.find((r) => r.name === "Lantern Shard")!)).toBe("It does nothing in this game.");
   });
 });
 
