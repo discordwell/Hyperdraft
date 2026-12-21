@@ -12,6 +12,7 @@ import { serve } from "../serve.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "yard-serve-"));
 writeFileSync(join(dir, "index.html"), "<!doctype html><title>x</title>");
+writeFileSync(join(dir, "manifest.webmanifest"), '{"name":"x"}');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the input specs' web server", () => {
@@ -21,6 +22,18 @@ describe("the input specs' web server", () => {
       expect(s.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
       expect(s.url).not.toMatch(/:0\//);
       expect((await fetch(`${s.url}index.html`)).status).toBe(200);
+    } finally {
+      s.close();
+    }
+  });
+
+  // Regression (the YARD kit, harness-phone, 2026-12-19): the page's manifest was served as application/octet-stream.
+  it("serves the page's manifest as a manifest", async () => {
+    const s = await serve(0, dir);
+    try {
+      const r = await fetch(`${s.url}manifest.webmanifest`);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toBe("application/manifest+json");
     } finally {
       s.close();
     }

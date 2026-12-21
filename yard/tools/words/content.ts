@@ -130,11 +130,13 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   const idx = content.acts.indexOf(act);
   const actStory = story.acts.find((a) => a.act === n);
 
-  // The run's opening plays before Act 1's first case: black (no words since W3), the intro panels and the act card. A
-  // later act's card stands in the seam before it, between the closing and the opening cutscenes.
+  // The run's opening plays before Act 1's first case: black with Augie's line, the hook (every run since the owner's
+  // 2026-12-20), the intro panels and the act card. A later act's card stands in the seam before it, between the closing
+  // and the opening cutscenes.
   const body = n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : PHASE.act3;
   ctx.rows.phase = n === 1 ? PHASE.opening : n === 2 ? PHASE.seam12 : PHASE.seam23;
   if (n === 1) {
+    row({ key: "noirStory.opening.line", text: story.opening.line, kind: "black line", screen: "black at the start of every run, a line beside its speaker's face", who: speakerName(ctx, story.opening.by), when: "every run", picture: null, act: 1 });
     story.intro.forEach((p, i) => {
       const at = { kind: "intro panel", when: "once a profile (until a run shows the last panel)", picture: ctx.pics.of(p.panel), act: 1 } as const;
       if (p.line !== undefined) row({ key: `noirStory.intro[${i}].line`, text: p.line, screen: "the intro, a painted panel with a line under it beside its speaker's face", who: p.by !== undefined ? speakerName(ctx, p.by) : "Augie (narration)", ...at });

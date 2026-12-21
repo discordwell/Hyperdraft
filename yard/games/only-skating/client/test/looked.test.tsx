@@ -22,7 +22,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, foldEvents, initialRun, legalAction, makeMap, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Log, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -35,7 +35,9 @@ import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { firstsOf } from "../../content/act1.ts";
 import { FOES, STARTER, fight } from "../../content/keys.ts";
+import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
@@ -333,12 +335,50 @@ describe("the pages between fights", () => {
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
-  it("draw the ending over the act's place, with Wheels's line on a loss", () => {
+  // T2 r3 (2026-12-19): the story keeps no line for a lost run (story 8.5; LN494: the build's "She got further than
+  // most." is cut), so this holds the picture on both endings, and a line of Wheels's on a loss only where the bible
+  // holds one. It no longer asks the bible for a line: it failed T2's end on the line the story cut.
+  it("draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one", () => {
     const lost = page(frame("ending-lost"));
-    expect(tagsWith(lost, "data-region").map((t) => t.value)).toContain("ending-picture");
-    expect(LOSS_LINE).not.toBeNull();
-    expect(words(lost)).toContain(LOSS_LINE!);
-    expect(words(page(frame("ending-won")))).not.toContain(LOSS_LINE!);
+    const won = page(frame("ending-won"));
+    const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
+    expect(regions(lost)).toContain("ending-picture");
+    expect(regions(won)).toContain("ending-picture");
+    expect(regions(won)).not.toContain("captions");
+    expect(LOSS_LINE).toBe(story.strings?.find((x) => x.path === "loss/line")?.text ?? null);
+    if (LOSS_LINE === null) expect(regions(lost)).not.toContain("captions");
+    else {
+      expect(words(lost)).toContain(LOSS_LINE);
+      expect(words(won)).not.toContain(LOSS_LINE);
+    }
+  });
+
+  // T2 round 5 (2026-12-20; `story.seams`, story 8.2 and 8.3): Acts 2 and 3 open on their page, with each of the act's
+  // first fights a stop to set out for. The page had never been drawn before its first stop was taken, since every act
+  // went straight on to its one first fight.
+  it("draw the page of Acts 2 and 3 as the act starts, with both first fights open and Scuff on no stop yet", () => {
+    for (const from of [1, 2] as const) {
+      const run = initialRun(game, { seed: seed(SEED), difficulty: "regular" });
+      run.act = from;
+      const made = makeMap(game, run, from);
+      const boss = made.stops.find((x) => x.kind === LAST_STOP)!;
+      run.map = { ...made, at: boss.id, taken: [boss.id] };
+      run.day = MAP.rows + 1;
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+      endDay({ game, state, log: createLog(false) });
+      const at = `the seam from act ${from}`;
+      expect(state.run.act, at).toBe(from + 1);
+      const m = page(state);
+      expect(tagsWith(m, "data-region").map((t) => t.value), at).toContain("map");
+      const stops = tagsWith(m, "data-stop");
+      const open = stops.filter((t) => /data-stop-been="next"/.test(t.tag));
+      const firsts = state.run.map!.stops.filter((x) => x.row === 0);
+      expect(open.map((t) => t.value).sort(), at).toEqual(firsts.map((x) => x.id).sort());
+      expect(firsts.map((x) => x.case).sort(), at).toEqual([...firstsOf((from + 1) as 2 | 3)].sort());
+      for (const t of open) expect(t.tag, at).toMatch(/^<button/);
+      expect(m, at).not.toMatch(/aria-current="location"/);
+      expect(stops.length, at).toBe(state.run.map!.stops.length);
+    }
   });
 
   // Screen 4: the key named Fight by a star most fights do not wear.
@@ -349,15 +389,20 @@ describe("the pages between fights", () => {
     expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 
-  // Rules 9: the gods' answers were written and never shown.
-  it("say the gods' answer to a gift taken while their offer still stands", () => {
+  // Rules 9: the gods' answers were written and never shown. T2 round 4 (LN624) keys the answer to a gift taken by its
+  // god's kind of trick (`gods/taken/<kind>`), which the client does not read yet (ask T2-gods-answer), so this holds
+  // the answer the client can show: the act's refusal, and the act's answer to a gift only where the bible keeps one.
+  it("say the gods' answer to their offer while it still stands", () => {
     // The stash: since T5 (finding 15) the first fight's card screen holds no offer.
     const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
-    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${m.obs!.run.act}`)!.text;
-    expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
-    expect(words(view(store, client.views.reward, m))).not.toContain(taken);
+    const act = m.obs!.run.act;
+    const refused = story.strings!.find((x) => x.path === `gods/refused/act-${act}`)!.text;
+    expect(words(view(store, client.views.reward, { ...m, answer: "refused" }))).toContain(refused);
+    expect(words(view(store, client.views.reward, m))).not.toContain(refused);
+    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${act}`)?.text;
+    if (taken !== undefined) expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
     expect(answerOf({ t: "mech", id: "debt", payload: "take:speed" } as never, HUB.take("speed"))).toBe("taken");
     expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toBe("refused");
     expect(answerOf({ t: "endTurn", payload: "" } as never, "endTurn:")).toBeNull();

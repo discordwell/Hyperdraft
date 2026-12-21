@@ -13,7 +13,7 @@ import { statusTerms, termsOf } from "../src/game-terms.ts";
 import { termsShapeFaults } from "../src/load-terms.ts";
 import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
-import { compileTerms, findTerms, pageOf, statusRow, termsUsed, withStatusRows } from "../src/registry.ts";
+import { compileTerms, findTerms, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
 import type { MadeBy } from "../src/roles.ts";
 import { coreRoles, makerLineOf, makerLines, rolesOf } from "../src/roles.ts";
 
@@ -97,6 +97,31 @@ describe("finding a game's terms", () => {
     expect(findTerms(stub, "It is Stubborn. Stub is the game.").map((h) => h.term.id)).toEqual(["stubborn"]);
     const her = compileTerms({ game: "noir", terms: [term({ id: "mark", name: "Mark" }), term({ id: "markets", name: "Her Markets" })] }, "Her Mark");
     expect(findTerms(her, "Her Mark: a Mark. Her Markets.").map((h) => h.term.id)).toEqual(["mark", "markets"]);
+  });
+
+  // The wiki-data verifier of 2026-12-19: a term's word inside a thing's name was marked as the term ("Behind the Wall"
+  // gave wall, "Hype Man" gave hype). A name is read first, whole and as written, and is no term.
+  it("reads a thing's name first, whole and as written, and marks no term inside it", () => {
+    const named = compileTerms({ game: "g", terms: [term({ id: "wall", name: "wall", forms: ["walls?"] }), term({ id: "hype", name: "Hype" }), term({ id: "guard", name: "Guard" })], names: ["Behind the Wall", "Hype Man", "Guard"] });
+    const said = (text: string) => findTerms(named, text).map((h) => `${text.slice(h.start, h.end)}=${h.term.id}`);
+    expect(said("Lay Behind the Wall on a wall.")).toEqual(["wall=wall"]);
+    expect(said("Hype Man gives 2 Hype.")).toEqual(["Hype=hype"]);
+    // As written only: the words of a name in another case are words, and a term's.
+    expect(said("hype man, behind the wall")).toEqual(["wall=wall"]);
+    // A name that is a term's word whole is the term.
+    expect(said("Gain 5 Guard.")).toEqual(["Guard=guard"]);
+    // Unnamed, the same words are the terms' (the names are what changes it).
+    expect(findTerms(compileTerms({ game: "g", terms: named.terms }), "Lay Behind the Wall.").map((h) => h.term.id)).toEqual(["wall"]);
+    // Names ride the terms over the status rows, and a caller may give them.
+    expect(withStatusRows([], { game: "g", terms: [], names: ["Hype Man"] }).names).toEqual(["Hype Man"]);
+    expect(findTerms(compileTerms({ game: "g", terms: named.terms }, undefined, ["Hype Man"]), "Hype Man").map((h) => h.term.id)).toEqual([]);
+  });
+
+  it("names a game's things from its content: cards, trophies, foes and places", () => {
+    const names = thingNames(scaffold);
+    expect(names).toContain(Object.values(scaffold.content.cards)[0]!.name);
+    expect(names).toContain(Object.values(scaffold.content.enemies)[0]!.name);
+    expect(names.length).toBe(Object.keys(scaffold.content.cards).length + Object.keys(scaffold.content.relics).length + Object.keys(scaffold.content.enemies).length + Object.keys(scaffold.content.cases).length);
   });
 
   it("refuses two terms of one id and an id that is no page's address", () => {
