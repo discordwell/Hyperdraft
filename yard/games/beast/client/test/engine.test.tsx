@@ -361,10 +361,10 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
       ["endTurn:press", "burst", 0],
       ["endTurn:hold", "shut", 4],
     ]);
-    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck calms the moth back to its
-    // nerve, and the 6 bars then hold its push of 4.
+    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
+    // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
     const duck = o.turn!.previews[playKey(s, "duck")]!;
-    expect(duck.things[String(moth)]).toEqual({ fright: 8, panic: 0, push: 4, inCage: true });
+    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true });
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
 

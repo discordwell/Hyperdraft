@@ -38,6 +38,7 @@ import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGr
 import type { BonusOffered } from "../views.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
+import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
@@ -417,20 +418,25 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
  * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
  * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
  * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
+ * The row says two cells' squares, what up to four cells paid, or how many paid (`PAID_ROW`), so the pay itself always
+ * stands in the column. Regression (2026-12-21): three cells' squares were wider than the column, which cut the first
+ * cell's mark and the whole of the pay.
  */
+const PAID_ROW = { squares: 2, pays: 4 } as const;
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const n = p.cells.length;
+  const short = n > PAID_ROW.squares;
   const cells = (
     <>
-      {p.cells.map((c, i) => (
+      {short && <Glyph name="shut" size={14} />}
+      {n > PAID_ROW.pays && <span data-paid-cells={n}>×{n}</span>}
+      {(n > PAID_ROW.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          {i > 0 && <span style={{ marginRight: 4 }}>+</span>}
-          <Glyph name="shut" size={14} />
-          <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
-          </span>
+          {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
+          {!short && <Glyph name="shut" size={14} />}
+          <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
       ))}
       <span>=</span>
@@ -439,7 +445,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       </span>
     </>
   );
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(p.tier === undefined ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
       {p.tier === undefined ? (
@@ -745,7 +751,7 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
       style={{ ...box(props.r), touchAction: "pan-y" }}
     >
       <UiButton control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={props.picked} disabled={c.k === null} tip={tip} attrs={{ "data-card-uid": String(c.uid), ...(props.why === null ? {} : { "data-kept": "" }) }} onClick={props.pick} style={{ position: "absolute", left: 0, top: 0, width: props.r.w, height: props.r.h, ...TAB, ...(props.why === null ? {} : { opacity: 0.5 }) }}>
-        <TabBody face={face} card={c.card} o={props.o} />
+        <TabBody face={face} card={c.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>
   );
@@ -754,21 +760,14 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
 /** A tab's look: a card's paper, its name over its numbers. */
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null }) {
-  const nums = cardNumbers(props.o, props.card).slice(0, 3);
+/** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <span aria-hidden="true" style={{ display: "flex", gap: 6, fontSize: 11, lineHeight: 1 }}>
-        {nums.map((x, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Glyph name={x.glyph} size={11} />
-            {x.n}
-          </span>
-        ))}
-      </span>
+      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -838,7 +837,7 @@ function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly ca
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} Click it to see it made better.` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
-      <TabBody face={props.face} card={props.card} o={props.o} />
+      <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
     </UiButton>
   );
 }
@@ -872,7 +871,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
           ×{props.n}

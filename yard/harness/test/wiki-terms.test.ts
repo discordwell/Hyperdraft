@@ -8,7 +8,7 @@ import { terms as scaffoldTerms } from "../scaffold/wiki/terms.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { GameTerms } from "../../packages/wiki/src/registry.ts";
 import { makerLines, rolesOf } from "../../packages/wiki/src/roles.ts";
-import { statusTableOf } from "../../packages/core/src/index.ts";
+import { goldText, statusTableOf } from "../../packages/core/src/index.ts";
 import { seedsOf } from "../../packages/sim/src/index.ts";
 import termUnused from "../checks/wiki/term-unused.check.ts";
 import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.check.ts";
@@ -121,6 +121,15 @@ describe("wiki.term-figures", () => {
   it("passes a figure the thing its sentence names says, and fails a figure in a sentence that rests on nothing", async () => {
     expect(codes(await termFigures.run(game, withLine("block", "A Scaffold Guard gains 5 of it, 8 raised.")))).toEqual([]);
     expect(codes(await termFigures.run(game, withLine("block", "A hit takes 5 of it.")))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  // 2026-12-21: the Beast's prize money says what a Hard fight and a boss pay, read from its `economy.gold`; no rule does.
+  it("passes what a fight pays on the money's own term, read from the pack, and fails it on another's or typed wrong", async () => {
+    const paid = (id: string, forms: readonly string[], line: string) => withLine(id, line, { forms });
+    const { elite } = scaffoldGame.content.economy.gold;
+    expect(codes(await termFigures.run(game, paid("block", ["gold"], `A Hard fight pays ${goldText(elite)}.`)))).toEqual([]);
+    expect(codes(await termFigures.run(game, paid("block", ["gold"], "A Hard fight pays 31.")))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("block", `A Hard fight pays ${goldText(elite)}.`)))).toEqual(["wiki.figure-unheld"]);
   });
 
   it("fails a rule, card, trophy or foe a term names that the game has none of", async () => {

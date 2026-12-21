@@ -151,6 +151,29 @@ test("the Rules control opens the wiki from the keys: each term a button to its 
   expect(await moment(page)).toEqual(before);
 });
 
+// Regression (2026-12-21): two games draw the run bar on their endings, and the page's own Rules control (ui/RunBar.tsx
+// `PageRules`, for a page with no bar) stood over the bar's Rules and Settings controls. A game whose ending draws no
+// bar is given one here, at the page's top.
+test("an ending has one Rules control: the run bar's where it draws the bar, else the page's own", async ({ page }) => {
+  await opened(page);
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.id.startsWith("ending")).map((f) => f.save!));
+  test.skip(saves.length === 0, "the game has no scripted ending");
+  const rules = () => page.evaluate(() => [...document.querySelectorAll('[data-control="rules"]')].filter((e) => e.checkVisibility()).map((e) => (e.closest("[data-region=run-bar]") === null ? "page" : "bar")));
+  for (const save of saves) {
+    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    expect(await page.evaluate(() => document.body.getAttribute("data-page-kind"))).toBe("ending");
+    const drawn = await page.evaluate(() => document.querySelector("[data-region=run-bar]") !== null);
+    test.skip(!drawn && (await rules()).length === 0, "the game gives no terms");
+    if (!drawn) {
+      expect(await rules()).toEqual(["page"]);
+      await page.evaluate(() => document.querySelector("[data-region=page-rules]")!.insertAdjacentHTML("beforebegin", '<div data-region="run-bar"><button data-control="rules">?</button></div>'));
+    }
+    expect(await rules()).toEqual(["bar"]);
+    if (!drawn) await page.evaluate(() => document.querySelector("[data-region=run-bar]")!.remove());
+  }
+});
+
 test("the ask box answers from the wiki with no model, in plain words, with the pages it rests on", async ({ page }) => {
   const t = await termFight(page);
   await page.mouse.move(t.x - 3, t.y);

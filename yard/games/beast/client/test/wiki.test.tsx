@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, goldText, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -95,6 +95,14 @@ describe("the beast's terms where its pages draw them", () => {
           }
     }
     expect(missed).toEqual([]);
+  });
+
+  // Regression (2026-12-21): asked "what does a Hard fight pay?", the wiki said it does not cover it: no page named it.
+  it("says on prize money's page what a Hard fight and a floor's boss pay on top of the cells", () => {
+    const page = terms.terms.find((t) => t.id === "prize-money")!.page.join(" ");
+    const { elite, boss } = game.content.economy.gold;
+    expect(page).toContain(`A Hard fight pays ${goldText(elite)} more`);
+    expect(page).toContain(`the boss of each floor but the last ${goldText(boss)} more`);
   });
 
   it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {

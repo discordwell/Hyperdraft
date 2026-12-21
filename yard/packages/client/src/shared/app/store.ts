@@ -615,7 +615,8 @@ export class Store {
   /**
    * BUILD-WORDS W3: the case on screen's name over its fight's first frame, for a moment as the hand is dealt: it goes
    * after CASE_NAME_MS on the client's clock, unless a later showing or a screen has taken it off first. The fight is
-   * live under it: nothing waits for it.
+   * live under it: nothing waits for it, and the first card picked up takes it off. Regression (2026-12-21, looked at
+   * at 750 by 340): a card picked up in that moment was raised under the name, which covered its rules.
    */
   private nameTheCase(): void {
     const named = this.caseNameNow();
@@ -1314,11 +1315,13 @@ export class Store {
   select(uid: CardUid | null): void {
     this.selected = this.selected === uid ? null : uid;
     this.aiming = null;
+    if (this.selected !== null) this.caseName = null;
     this.emit();
   }
 
   aim(uid: CardUid): void {
     this.selected = uid;
+    this.caseName = null;
     this.aiming = uid;
     this.aimAt = null;
     this.emit();

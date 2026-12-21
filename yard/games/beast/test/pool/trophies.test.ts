@@ -24,7 +24,7 @@ import { cageRelicWorth } from "../../mechanics/cage/value.ts";
 import type { Cell, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../../mechanics/types.ts";
 import { STARTER_DECK, cageIn, edit, endTurn, fightOf, putIn, read } from "../helpers/cage-fixture.ts";
-import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
+import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import type { RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { cardFaults, plays, relicsMissing, says, trophyRuleFaults, trophiesOf, wordsOf } from "./kit.ts";
 
@@ -301,10 +301,12 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.hype).toBe(2 * TROPHY_NUMBERS.catch_release.hype);
   });
 
-  it("Laugh Track: a calm gives 1 Hype for every 2 panic it takes off, rounded down", () => {
+  it("Laugh Track: a calm gives 1 Hype for each point of panic it takes off, Duck's for the half it takes", () => {
     const r = room(["laugh_track"], [{ ...MOTH, fright: 13 }], { inside: [1] });
+    playKind(r, "duck");
+    expect([r.s.panic, r.s.hype]).toEqual([{ "1": 2 }, 3]);
     applyCardEv(r.s, r.port, "calm", 0, null, r.ctx);
-    expect(r.s.hype).toBe(2);
+    expect([r.s.panic, r.s.hype]).toEqual([{}, 5]);
   });
 
   it("Gaffer Tape: a thing's cut takes half the bars it would, rounded down", () => {

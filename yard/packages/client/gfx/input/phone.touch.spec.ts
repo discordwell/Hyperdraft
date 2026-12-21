@@ -17,6 +17,9 @@ import { expect, test } from "@playwright/test";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
+import { legalActions, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { endingState } from "../../src/shared/hooks/fixtures.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
 import { frame, frameObs, loadFrame } from "./frames.ts";
 
@@ -621,6 +624,9 @@ test.describe("the fight on a phone", () => {
     await page.setViewportSize({ width: 750, height: 340 });
     await open(page, { example: "client-scry-owner", at: 1 });
     const f = await finger(page, browserName);
+    // Regression (2026-12-21): the panel's line of what to do was cut there: "Drag to order: 1 i…".
+    const cut = await page.locator("[data-choice-line]").evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+    expect(Math.max(...cut), "px of the scry's line cut").toBeLessThanOrEqual(1);
     const cards = await page.locator("[data-scry-card]").evaluateAll((els) => els.map((e) => e.getAttribute("data-scry-card")!));
     expect(cards.length).toBeGreaterThanOrEqual(2);
     for (const c of cards.slice(0, 2)) {
@@ -637,6 +643,30 @@ test.describe("the fight on a phone", () => {
     const pending = await page.evaluate(() => (window as unknown as { __yard: { observation(): { screen: { pending?: { choice: string } | null } } } }).__yard.observation().screen.pending?.choice ?? "none");
     expect(pending, "DONE closed the scry").not.toBe("scryPlace");
   });
+});
+
+// Regression (2026-12-21, looked at at 750 by 340): "−7 +5" ran over both edges of its day's tile on the run's end.
+test("a day's tile on the run's end holds what the case cost and what its close healed", async ({ page }) => {
+  await page.setViewportSize({ width: 750, height: 340 });
+  await open(page, { ending: { hp: 30 } });
+  const state = endingState(noir, 30);
+  const blow = legalActions(noir, state).find((l) => {
+    const r = step(noir, structuredClone(state), l.action);
+    return r.ok && r.state.screen.screen === "over";
+  });
+  await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<void> } }).__yard.act(k), blow!.key);
+  await settle(page);
+  for (let i = 0; i < 12 && (await page.locator("[data-region=cutscene]").count()) > 0; i++) await page.keyboard.press("Escape").then(() => settle(page));
+  await expect(page.locator(".day-case").first()).toBeVisible();
+  const over = await page.locator(".day-case").first().evaluate((tile) => {
+    // The figures a long fight leaves, on the page's own tile.
+    const hp = tile.querySelector(".day-hp")!;
+    while (hp.children.length < 2) hp.append(hp.children[0]!.cloneNode(true));
+    [...hp.children].forEach((f, i) => (f.querySelector(".fact-n")!.textContent = i === 0 ? "−23" : "+5"));
+    const r = tile.getBoundingClientRect();
+    return [...hp.children].map((f) => f.getBoundingClientRect()).map((f) => Math.round(Math.max(r.left - f.left, f.right - r.right)));
+  });
+  expect(Math.max(...over), `px past the tile's edge: ${over.join(", ")}`).toBeLessThanOrEqual(0);
 });
 
 test("the phone turned upright asks to be turned back over the page, and the fight comes back as it was", async ({ page, browserName }) => {

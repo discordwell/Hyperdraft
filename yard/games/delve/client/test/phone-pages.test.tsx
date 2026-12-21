@@ -547,8 +547,8 @@ describe("what the second touch player left open (delve-merge)", () => {
           const words = offerWords(r);
           const note = /<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup);
           expect(note, `${id} ${at(size)} ${r.card.name}: no note in its sheet`).not.toBeNull();
-          expect(note![1], `${id} ${at(size)}`).toContain(html(words.title));
-          expect(note![1], `${id} ${at(size)}`).toContain(html(words.line));
+          expect(textOf(note![1]!), `${id} ${at(size)}`).toContain(html(words.title));
+          expect(textOf(note![1]!), `${id} ${at(size)}`).toContain(html(words.line));
           held++;
         }
     }
