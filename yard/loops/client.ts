@@ -354,11 +354,14 @@ export function planLines(p: LoopPlan): string[] {
 /** How a step ended: it passed, it failed, or it ran past its own budget and was stopped. */
 export type StepEnd = "passed" | "failed" | "stopped";
 
+/** Given a quiet step's output when it ends, passed or failed (a gate reads what its screens tool said: run/records.ts). */
+export type StepSaid = (out: string) => void;
+
 /**
  * Runs a step to its end from yard/; a quiet one prints its output only when it fails. A step with a budget of its own
  * is noted as the loop's waiting while it runs (a stage's end does not count it), and is stopped past its budget.
  */
-export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
+export function runLoopStep(loop: string, s: LoopStep, said?: StepSaid): Promise<StepEnd> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(s.cmd, s.args, { cwd: YARD, stdio: s.quiet === true ? "pipe" : "inherit", env: { ...process.env, ...s.env } });
@@ -383,9 +386,10 @@ export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
       const late = end === "failed" && s.quiet === true && s.alone !== true && isVitest(s.cmd) ? timedOutOnly(out) : null;
       if (late !== null) {
         console.log(`${loop}: ${s.label}: ${late.join(", ")} timed out after ${((performance.now() - t0) / 1000).toFixed(1)} s; run again alone`);
-        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }));
+        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }, said));
         return;
       }
+      if (s.quiet === true) said?.(out);
       if (end === "failed" && s.quiet === true) process.stderr.write(out);
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       console.log(`${loop}: ${s.label} ${end === "passed" ? "" : end === "failed" ? "FAILED " : `stopped at its own budget of ${Math.round(s.own!.budgetMs / 1000)} s after `}${secs} s`);
@@ -407,14 +411,14 @@ type Run = { short: boolean };
  * Runs a lane's steps one after another; a gate that fails stops the lane. A step that reads the frames is not run once
  * their record was stopped at its own budget. Whether every step it ran passed, and whether it stopped.
  */
-async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
+async function runLane(loop: string, steps: readonly LoopStep[], run: Run, said?: StepSaid): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
   let ok = true;
   for (const s of steps) {
     if (s.needsFrames === true && run.short) {
       console.log(`${loop}: not run ${s.label}: the frames record did not finish within its own budget (its rounds are kept, and the next loop resumes it)`);
       continue;
     }
-    const end = await runLoopStep(loop, s);
+    const end = await runLoopStep(loop, s, said);
     if (end === "stopped") {
       run.short = true;
       continue;
@@ -427,15 +431,16 @@ async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Prom
 
 /**
  * Runs a plan: `first` one after another, then the lanes side by side. Every part runs to its end, so a failing unit
- * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed.
+ * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed. `said`
+ * is given each quiet step's output.
  */
-export async function runPlan(loop: string, p: LoopPlan): Promise<boolean> {
+export async function runPlan(loop: string, p: LoopPlan, said?: StepSaid): Promise<boolean> {
   const kept = (p.keeps ?? []).flatMap((f) => (existsSync(f) ? [[f, readFileSync(f)] as const] : []));
   try {
     const run: Run = { short: false };
-    const first = await runLane(loop, p.first, run);
+    const first = await runLane(loop, p.first, run, said);
     if (first.stopped) return false;
-    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run)));
+    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run, said)));
     if (run.short) console.log(`${loop}: what reads the recorded frames was not run: the record resumes on the next loop`);
     return first.ok && lanes.every((l) => l.ok);
   } finally {

@@ -366,9 +366,9 @@ const waysBack = async (page: Page, ways: WaysBack): Promise<{ readonly at: numb
  * drawn over it, whose press then closes what the last press opened and no more (a drawer's one BACK, a step back at
  * each press: the kit verifier of harness-via, round 1, 2026-12-20). Each way back closes what its press opened and
  * takes no action: once the page is still and LATE_MS has passed, the revision, the legal actions and what the player
- * sees are as they were, and a control of the way is drawn again. A press outside what opened may close it for a player
- * too; the harness holds a game to the marked control. Throws by name; returns what it saw, in words. The page is left
- * as it was.
+ * sees are as they were, and a control of the `via` is drawn again (one the press drew may close past where the way
+ * started; the way is then opened again to there). A press outside what opened may close it for a player too; the
+ * harness holds a game to the marked control. Throws by name; returns what it saw, in words. The page is left as it was.
  */
 export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, at = 0): Promise<string> {
   const way = await wayOf(page, key);
@@ -389,7 +389,7 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, a
     // draws, shows or marks so (an opener that turns into BACK) counts. Each layer's own is found as it opens, so the
     // one above can be told to be its, kept.
     for (let d = 0; d <= depth; d++) {
-      await waysBack(page, { sel: back, mode: "keep", layer: d });
+      await waysBack(page, { sel: back, mode: "keep", layer: d, pressed: way.rest[d]! });
       await step(page, key, way, d, by, pick(d));
       if (d < depth) await waysBack(page, ask(d));
     }
@@ -401,12 +401,12 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, a
       const { at: which, stepBack } = await waysBack(page, ask(d));
       if (which < 0) throw new Error(`${key}: once what ${shutName(d + 1)} opened was closed, what pressing ${shut} opened has no way back drawn: mark the control that closes it ${back}`);
       await press(page, back, by, `${key}: the way back,`, which);
-      // Closed: what the press opened is gone, and a control of the way up to it is drawn again: for the way back of the
-      // part under, any control of the `via`, even one before where the way started, so one that closes more than its
-      // part is named for it below (the kit verifier of harness-via, round 2, 2026-12-21: from a frame with a part open,
-      // it waited 20 s and said the control was not drawn again).
-      const gone = (c: ControlsRead["controls"][number] | null) =>
-        c !== null && !brought(way, d, c) && (stepBack ? (c.via ?? []).slice(0, way.from + d + 1).some((v) => v.drawn.length > 0) : way.rest.slice(0, d + 1).some((_, j) => drawnAt(way, j, c)));
+      // Closed: what the press opened is gone, and a control of the `via` up to it is drawn again, even one before where
+      // the way started: a way back the press drew may close more than its part, and one of the part under that does is
+      // named for it below (the kit verifier of harness-via, round 2, 2026-12-21: from a frame with a part open, a
+      // drawer's one BACK that shut it whole waited 20 s and was said not to bring the control back; round 3: so was a
+      // dialog's own BACK that shut every dialog).
+      const gone = (c: ControlsRead["controls"][number] | null) => c !== null && !brought(way, d, c) && (c.via ?? []).slice(0, way.from + d + 1).some((v) => v.drawn.length > 0);
       const closed = await until(page, async () => gone(await controlOf(page, key)) || (await gameNow(page)).revision !== before.revision, ACT_MS);
       after = await calmNow(page, LATE_MS);
       if (after.revision !== before.revision) throw new Error(`${key}: its way back ${back} took an action (the game moved from revision ${before.revision} to ${after.revision}): backing out changes nothing`);
@@ -421,6 +421,12 @@ export async function backOut(page: Page, key: string, by: By = DESK, nth = 0, a
       d = way.rest.slice(0, d + 1).findLastIndex((_, j) => drawnAt(way, j, c)) - 1;
     }
     if (after.legal !== before.legal || after.here !== before.here) throw new Error(`${key}: after its way back ${back} the game is not as it was (${after.legal !== before.legal ? `legal ${before.legal} became ${after.legal}` : "what the player sees changed"})`);
+    // Closed past where the way started (a frame with a part open): opened again to there, each press held as on the way
+    // in, so the next part, and what comes after, start where the page stood.
+    if (way.from > 0 && !drawnAt(way, 0, await controlOf(page, key))) {
+      const there = await wayOf(page, key);
+      for (let j = 0; j < way.from - there.from; j++) await step(page, key, there, j, by);
+    }
     said.push(`${shutName(depth)} opened ${nextOf(way, depth)}, and ${back} closed it with nothing changed`);
   }
   return `${key}: ${said.join("; ")}`;

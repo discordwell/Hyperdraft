@@ -7,12 +7,17 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { encounterTag } from "../../../../packages/shell/src/page.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, bedFor } from "../../audio/cues.ts";
 import { game } from "../../content/index.ts";
-import { audio, bedAt } from "../audio.ts";
+import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
-import type { BeastObs } from "../shape.tsx";
+import type { BeastObs, Shape } from "../shape.tsx";
 
 const arrived = (def: string): GameEvent => ({ e: "arrived", enemy: 7, def, hp: 30, cast: null, from: null }) as unknown as GameEvent;
 
@@ -44,5 +49,63 @@ describe("the client's sound", () => {
     expect(new Set(counting.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 1, boss: true, bed: "boss" })]));
     expect(new Set(director.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 2, boss: true, bed: "boss" })]));
     expect(new Set(gate.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 3, boss: true, bed: "gate" })]));
+  });
+});
+
+// LN673 (the Mac's browser check of the hosted build, 2026-12-20): the first press downloaded all seven beds, about
+// 15 MB. The shell makes every file bed's element on the press that unlocks sound unless the game's beds load as they
+// are wanted (`GameAudio.loads`, block world's since ADDENDUM-15 item 2), and a browser fetches a bed's file as its
+// element is made. Each bed's file is asked for here as the shell's recording world makes its element.
+describe("the beds the Beast asks the browser for", () => {
+  const BUILT = Object.fromEntries(BEDS.flatMap((b) => [`../audio/built/${b.file}.webm`, `../audio/built/${b.file}.m4a`].map((p) => [p, `/assets/${p.slice(p.lastIndexOf("/") + 1)}`])));
+  const heard = { ...client, audio: audioOf(bedsOf(BUILT)) };
+
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  function title() {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: heard, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    const world = new RecordingWorld();
+    let press: (() => void) | null = null;
+    installAudio(store, world, (fn) => ((press = fn), () => undefined));
+    const asked = () => world.elements.map((e) => e.src.slice(e.src.lastIndexOf("/") + 1, e.src.lastIndexOf(".")));
+    return { store, world, press: () => press!(), asked };
+  }
+
+  /** A run started and gone on through its first pages until its act's bed is asked for. */
+  function intoRun(p: ReturnType<typeof title>) {
+    p.store.newRun("regular", { seed: 1 });
+    p.store.settleNow();
+    for (let i = 0; i < 12 && !p.asked().includes("deep-cells"); i++) {
+      p.store.send({ kind: "continue" });
+      p.store.settleNow();
+    }
+  }
+
+  it("asks for no bed before the first press, the title's alone on it, and the run's when a run starts", async () => {
+    const p = title();
+    expect(p.store.getSnapshot().shell.screen).toBe("title");
+    expect(p.asked()).toEqual([]);
+    p.press();
+    await flush();
+    expect(p.asked()).toEqual(["cell"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
+    intoRun(p);
+    await flush();
+    expect(p.asked()).toEqual(["cell", "deep-cells"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/deep-cells.webm"]);
+  });
+
+  it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
+    const p = title();
+    p.press();
+    intoRun(p);
+    p.store.toTitle();
+    p.store.settleNow();
+    await flush();
+    expect(p.asked()).toEqual(["cell", "deep-cells"]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
   });
 });

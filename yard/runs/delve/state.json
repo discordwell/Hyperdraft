@@ -917,20 +917,20 @@
       ]
     },
     "A5": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "role": "get-good",
+      "why": "the certificate fails: content.fire-census fail",
       "work": [
         "job",
         "solo"
       ],
-      "run": "wf_63aade45-ec7",
-      "started": "2026-12-20T21:37:53.133Z",
-      "progress": "2026-12-20T23:07:15.906Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_d43902a1-9da",
+      "started": "2026-12-21T05:40:19.346Z",
+      "progress": "2026-12-21T14:47:17.682Z",
+      "merged": "c940b7fb82ab1fd81597458fedbe1676ab3ba0b0",
+      "outcome": "degraded",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -942,21 +942,23 @@
         "redo": 0,
         "amended": false,
         "band": 0,
-        "good": 0,
+        "good": 2,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-20T21:37:53.133Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "A6": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -964,15 +966,15 @@
       "work": [
         "tune-round"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d7a475c8-1cd",
+      "started": "2026-12-21T15:21:58.503Z",
+      "progress": "2026-12-21T15:21:58.503Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1237,9 +1239,9 @@
       }
     },
     "W1": {
-      "status": "ready",
+      "status": "done",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
@@ -1247,10 +1249,10 @@
         "look-fix"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-21T05:41:02.044Z",
+      "progress": "2026-12-21T10:35:32.509Z",
+      "merged": "35f8331cb6c858feb22180d9a6b115f38f2208e3",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1265,15 +1267,32 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-21T05:41:02.044Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "44 delve cards with no code model show the stock picture on their wiki pages; the generator draws a card's face glyph as soon as the client gives GameClient.wiki.cardFace (waits on ask W1-card-face)",
+          "48 keepsakes share 12 pictures, and some cards share pictures too (waits on ask W1-keepsake-looks)",
+          "Every fight's plate is the same meadow; each fight needs its own picture (waits on ask W1-case-plate)",
+          "Rules 9 and 10 say the Fold counts itself; the engine does not (waits on ask W1-fold-count)",
+          "Rule text uses workshop words: 'scaler', an undefined 'step', 'Work fires', 'the first morning's', 'a set-down light' (waits on ask W1-rule-words)",
+          "Rules 5 and 30 and the example titles say 'reaches' where they mean 'comes to' (waits on ask W1-reach-word)",
+          "The bucket clause on all five of the King's moves makes his enemy-page sentence 173 words long (waits on ask W1-king-mends)",
+          "Drive Home's line 'You find Cairns among the rewards.' is not an effect (waits on ask W1-drive-home-line)",
+          "A card and a foe are both called Standing Stone (waits on ask W1-stone-names)",
+          "The wild sheep and Tansy's mule are not drawn anywhere, so the People page has no pictures for them (waits on ask W1-people-drawn)",
+          "The text game prints 'delve-probe' as its title (waits on ask W1-play-title)",
+          "The text game never shows a keepsake's words (waits on ask W1-play-keepsake)",
+          "The text game prints chassis lines 'The Shop:' and 'Not in the fight: Marl.' (waits on ask W1-play-chassis-lines)",
+          "The text game names a hidden intent's next move (waits on ask W1-hidden-intent)"
+        ],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "J1": {
       "status": "pending",
@@ -1293,7 +1312,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, W1",
+      "hold": "needs A7, G4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1696,7 +1715,11 @@
     }
   },
   "trust": {
-    "closed": false
+    "closed": true,
+    "since": "A5",
+    "round": 2,
+    "why": "the certificate still fails after its loop: the certificate fails: content.fire-census fail",
+    "at": "2026-12-21T14:47:17.682Z"
   },
   "goLine": null,
   "steps": {},

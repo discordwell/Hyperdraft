@@ -15,7 +15,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { loadShellClient } from "../../../packages/shell/node/load.ts";
 import { RunRecord } from "../../../packages/shell/src/session/record.ts";
-import { type BalanceRead, type RunRead, balanceParts, balanceText, readBalance, walkStep } from "../balance.ts";
+import { type BalanceRead, type RunRead, balanceGlance, balanceParts, balanceText, readBalance, strongestOf, walkStep } from "../balance.ts";
 import { renderStopPage } from "../page.ts";
 import { writeStopPage } from "../write.ts";
 import { main as balanceMain } from "../../cmd/balance.ts";
@@ -136,11 +136,19 @@ describe("the balance read of a scratch game", () => {
     expect(text).toMatch(/^Scaffold \w+ dealt \d+% of all your damage, and \d+% in run \d\./m);
   });
 
-  it("plays the reference from each run's own start", () => {
-    for (const r of read.runs) expect("reach" in r.reference).toBe(true);
-    expect(read.reference).not.toBeNull();
-    const text = balanceParts(read, { ids: false }).find((p) => p.title === "Against the reference player, on your own starts")!;
-    expect(text.lines[0]).toMatch(/^On the starts of your two runs, the reference player won (none|one|two);/);
+  // BRIEF 5.78: the build's own test players each play from each run's own start (the shipped expert, the census's
+  // player, the ladder's search), and his runs are set beside the strongest of them, named.
+  it("plays the build's test players from each run's own start, and compares with the strongest, named", () => {
+    expect(read.players.map((p) => p.name)).toEqual(["the shipped expert", "the census's player", "the search"]);
+    expect(read.tried).toBe(2);
+    for (const r of read.runs) {
+      expect("reach" in r.reference).toBe(true);
+      expect(r.players.map((p) => p.player)).toEqual(read.players.map((p) => p.name));
+    }
+    expect(read.reference).toBe(strongestOf(read.players)!.name);
+    const text = balanceParts(read, { ids: false }).find((p) => p.title === "Against the strongest test player, on your own starts")!;
+    expect(text.lines[0]).toMatch(new RegExp(`^On the starts of your two runs, the strongest test player \\(${read.reference}\\) won (none|one|two);`));
+    expect(text.lines[1]).toMatch(/^On the same starts, /);
   });
 
   it("counts the turns ended with a foe's move hidden, and says when nothing lifted one", async () => {
@@ -168,6 +176,9 @@ describe("the balance read of a scratch game", () => {
       expect(part("your-play")).toMatch(/^<section id="your-play"><h2>Your play<\/h2><p>Two runs on Hard: /);
       expect(part("your-play")).toContain("<details><summary>The rest, run by run</summary><h3>How far each run got</h3>");
       expect(part("your-play")).toContain("<h3>Where your damage came from</h3>");
+      expect(part("your-play")).toMatch(/<p>The strongest test player \((the shipped expert|the census's player|the search)\) won \w+ of your two starts; /);
+      expect(part("your-play")).toContain("<h3>Against the strongest test player, on your own starts</h3>");
+      expect(part("maintainer")).toMatch(/The strongest test player: [^<]+ \(--bot /);
       expect(part("your-play")).not.toContain("r-balance-");
       expect(part("your-play")).not.toContain("hard.beatable");
       expect(part("maintainer")).toContain("r-balance-000002");
@@ -175,6 +186,63 @@ describe("the balance read of a scratch game", () => {
     } finally {
       f.remove();
     }
+  }, 300_000);
+});
+
+describe("the strongest test player (BRIEF 5.78)", () => {
+  // The owner's Pelagic runs were set beside the ladder's search, which won 1 of his 11 starts, where the shipped expert
+  // won 8: the reading compared him with a weak player and did not say which. Here the players tried are given (the
+  // command never gives them): random play first, the search after it, and the search again with its flags reordered.
+  const dir = mkdtempSync(join(tmpdir(), "yard-balance-strongest-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const players = [
+    { name: "random play", flags: ["--bot", "random"] },
+    { name: "the search", flags: ["--bot", "t2", "--policy", "prior"] },
+    { name: "the search again", flags: ["--policy", "prior", "--bot", "t2"] },
+  ];
+  let read: BalanceRead;
+  beforeAll(async () => {
+    const m = manifestOf("plain");
+    writeFileSync(join(dir, "r-balance-000007.jsonl"), await record(m, { seed: 11, startedAt: "2026-12-10T10:00:00.000Z", take: false, n: 7 }));
+    writeFileSync(join(dir, "r-balance-000008.jsonl"), await record(m, { seed: 12, startedAt: "2026-12-10T11:00:00.000Z", take: true, n: 8 }));
+    read = (await readBalance({ manifest: m, folders: [dir], shown, commit: null, players }))!;
+  }, 300_000);
+
+  it("compares his runs with the later-listed player where it won more of his starts, and names it", () => {
+    const [random, search] = read.players;
+    expect(search!.won).toBeGreaterThan(random!.won);
+    expect(read.reference).toBe("the search");
+    for (const r of read.runs) expect(r.reference).toEqual(r.players.find((p) => p.player === "the search")!.line);
+    const part = balanceParts(read, { ids: false }).find((p) => p.title === "Against the strongest test player, on your own starts")!;
+    expect(part.lines[0]).toMatch(/^On the starts of your two runs, the strongest test player \(the search\) won (one|two);/);
+    for (const l of part.lines.slice(2)) expect(l).toMatch(/^Run \d: you .+; the search (won|lost|stopped)/);
+    expect(balanceText(read, { ids: false })).not.toContain("reference");
+  });
+
+  it("holds the other players' results, and says them, so no number is read as another player's", () => {
+    const random = read.players.find((p) => p.name === "random play")!;
+    expect(random).toMatchObject({ flags: "--bot random", starts: 2 });
+    for (const r of read.runs) expect(r.players.map((p) => p.player)).toEqual(["random play", "the search"]);
+    const part = balanceParts(read, { ids: false }).find((p) => p.title === "Against the strongest test player, on your own starts")!;
+    const won = random.won === 0 ? "none" : random.won === 1 ? "one" : "two";
+    expect(part.lines[1]).toBe(`On the same starts, random play won ${won}.`);
+    const search = read.players.find((p) => p.name === "the search")!;
+    expect(balanceGlance(read)[1]).toBe(`The strongest test player (the search) won ${search.won === 1 ? "one" : "two"} of your two starts; random play won ${won}.`);
+    expect(balanceParts(read, { ids: true }).flatMap((p) => p.lines).join("\n")).toContain("(random play: --bot random)");
+  });
+
+  it("plays two players that make the same bot once, as the first listed", () => {
+    expect(read.players.map((p) => p.name)).toEqual(["random play", "the search"]);
+  });
+
+  it("past the newest starts tried, plays the strongest alone and says so", async () => {
+    const b = (await readBalance({ manifest: manifestOf("plain"), folders: [dir], shown, commit: null, players: players.slice(0, 2), starts: 1 }))!;
+    expect(b.tried).toBe(1);
+    expect(b.runs.map((r) => r.players.map((p) => p.player))).toEqual([["random play", "the search"], [b.reference]]);
+    expect(b.players.every((p) => p.starts === 1)).toBe(true);
+    const part = balanceParts(b, { ids: false }).find((p) => p.title === "Against the strongest test player, on your own starts")!;
+    expect(part.lines[1]).toMatch(/^The other test players played only your most recent start: there the search won one; random play won none\.$/);
+    expect(balanceGlance(b)[1]).toBe("The strongest test player (the search) won your most recent start; random play won none.");
   }, 300_000);
 });
 
@@ -283,8 +351,8 @@ describe("damage a module's event names by share", () => {
 });
 
 describe("the words for a lifted move", () => {
-  const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" }, readOn: null });
-  const words = (r: RunRead): string => balanceParts({ game: "g", title: "G", runs: [r], refused: [], reference: null, departures: [], folders: [] }, { ids: false }).find((p) => p.title === "Moves hidden from you")!.lines[1]!;
+  const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" }, players: [], readOn: null });
+  const words = (r: RunRead): string => balanceParts({ game: "g", title: "G", runs: [r], refused: [], reference: null, players: [], tried: 0, unmade: [], departures: [], folders: [] }, { ids: false }).find((p) => p.title === "Moves hidden from you")!.lines[1]!;
   it("names a card tied to the lifts where no foe fell, never one in every turn", () => {
     expect(words(run({ steps: 4, fell: 1, ends: 10, cards: [{ name: "Lantern", lifts: 3, ends: 3 }, { name: "Strike", lifts: 3, ends: 10 }] }))).toBe("A hidden move came into view 4 times: 1 of them as a foe fell, and 3 of the others while Lantern was in play (it was in play at 30% of all your turn ends).");
     expect(words(run({ steps: 3, fell: 3, ends: 10, cards: [] }))).toBe("A hidden move came into view 3 times: each time as a foe fell.");

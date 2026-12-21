@@ -44,13 +44,18 @@ export type ControlsRead = {
  * close what the last press opened and no more (the kit verifier of harness-via, round 1, 2026-12-20: a drawer of one
  * part at a time under one BACK, kept across the parts, a step back at each press). That part's way back is the one
  * found for the layer under, or one in its place (made anew there, or drawn over it, as a stack of screens draws each
- * screen's BACK over the last), or, where it is gone and none stands in its place, the nearest with its words (made anew
- * and moved); with none found for the layer under, the last drawn of those kept; in each, the first a player can press.
- * Without `under`, a way back made anew where one stood is taken last. -1 for none. `layer` (0 when absent) keeps them
- * apart for each control of a `via` pressed in turn: the ways back kept before the `layer`th press, so each layer's own
- * is told from the ones the layers under it drew. A keep at layer 0 starts a way afresh.
+ * screen's BACK over the last), or, where it is gone and none stands in its place, the nearest with its words made anew
+ * and moved: moved a little (its box still meets the box it stood in), or anywhere on a page that made the part under
+ * anew (the control `pressed`, kept with the ways back, is no longer in the page, and one it names is drawn); with none
+ * found for the layer under, the last drawn of those kept; in each, the first a player can press. A way back that comes
+ * up in a spot of its own on a page that keeps its elements is the press's own, though the one it stood over is gone
+ * (the kit verifier of harness-via, round 3, 2026-12-21: a sheet that puts each screen in place of the last, each
+ * screen's BACK in a corner of its own, each shutting the sheet, was failed, the top screen's own BACK taken for the one
+ * under, moved). Without `under`, a way back made anew where one stood is taken last. -1 for none. `layer` (0 when
+ * absent) keeps them apart for each control of a `via` pressed in turn: the ways back kept before the `layer`th press,
+ * so each layer's own is told from the ones the layers under it drew. A keep at layer 0 starts a way afresh.
  */
-export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number; readonly under?: boolean };
+export type WaysBack = { readonly sel: string; readonly mode: "keep" | "new"; readonly layer?: number; readonly under?: boolean; readonly pressed?: string };
 
 /** Run in the page (`page.evaluate(controlsRead)`, or `page.evaluate(controlsRead, ways)`): self-contained. */
 export function controlsRead(ways: WaysBack | void): ControlsRead {
@@ -193,32 +198,43 @@ export function controlsRead(ways: WaysBack | void): ControlsRead {
     };
     const at = (a: Place, b: Place): boolean => a.words === b.words && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1;
     const apart = (a: Place, b: Place): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+    /** The two boxes share some of the page. */
+    const meets = (a: Place, b: Place): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     /** A way back as it stood: its element and its place. */
     type Stood = { readonly el: Element; readonly place: Place };
-    const w = window as unknown as { __yardBack?: { kept: (readonly Stood[])[]; own: (Stood | null)[] } };
+    /** What a keep holds for each layer: the ways back drawn, and the elements the control about to be pressed names. */
+    type Book = { kept: (readonly Stood[])[]; own: (Stood | null)[]; pressed: ({ readonly sel: string; readonly els: readonly Element[] } | null)[] };
+    const w = window as unknown as { __yardBack?: Book };
     const all = [...document.querySelectorAll(ways.sel)];
     const layer = ways.layer ?? 0;
     const under = ways.under === true;
-    if (ways.mode === "keep" && layer === 0) w.__yardBack = { kept: [], own: [] };
-    const book = (w.__yardBack ??= { kept: [], own: [] });
+    if (ways.mode === "keep" && layer === 0) w.__yardBack = { kept: [], own: [], pressed: [] };
+    const book = (w.__yardBack ??= { kept: [], own: [], pressed: [] });
     const now = all.filter(drawn);
     const places = new Map(now.map((el) => [el, placeOf(el)] as const));
     const placed = (el: Element): Place => places.get(el)!;
-    if (ways.mode === "keep") book.kept[layer] = now.map((el) => ({ el, place: placed(el) }));
-    else {
+    if (ways.mode === "keep") {
+      book.kept[layer] = now.map((el) => ({ el, place: placed(el) }));
+      book.pressed[layer] = ways.pressed === undefined ? null : { sel: ways.pressed, els: [...document.querySelectorAll(ways.pressed)] };
+    } else {
       const k = book.kept[layer] ?? [];
       const keptEl = (el: Element): boolean => k.some((e) => e.el === el);
       const keptAt = (el: Element): boolean => k.some((e) => at(e.place, placed(el)));
+      // The page made the part under anew: none of the elements the control pressed named is in it now, and one it names is drawn.
+      const p = book.pressed[layer] ?? null;
+      const remade = p !== null && p.els.every((el) => !el.isConnected) && [...document.querySelectorAll(p.sel)].some(drawn);
       // Past the first part, a way back kept that is gone from the page, with none made anew in its place, was made anew
-      // and moved: it is the nearest drawn with its words that is no other (the kit verifier of harness-via, round 2,
-      // 2026-12-21: a page that makes its elements anew at each draw moved column 1's BACK 3 px once column 2 opened, and
-      // column 2's missing BACK passed).
+      // and moved: it is the nearest drawn with its words that is no other, moved a little or on a page made anew (the
+      // kit verifier of harness-via, round 2, 2026-12-21: a page that makes its elements anew at each draw moved column
+      // 1's BACK 3 px once column 2 opened, and column 2's missing BACK passed; round 3: on a page that keeps its
+      // elements, a screen put in place of the last drew its own BACK in a corner of its own, and it was taken for the
+      // last screen's, moved).
       const moved = new Map<Element, Stood>();
       if (under)
         for (const e of k) {
           if (places.has(e.el) || now.some((el) => at(e.place, placed(el)))) continue;
           const near = now
-            .filter((el) => !keptEl(el) && !keptAt(el) && !moved.has(el) && placed(el).words === e.place.words)
+            .filter((el) => !keptEl(el) && !keptAt(el) && !moved.has(el) && placed(el).words === e.place.words && (remade || meets(e.place, placed(el))))
             .sort((a, b) => apart(e.place, placed(a)) - apart(e.place, placed(b)))[0];
           if (near !== undefined) moved.set(near, e);
         }

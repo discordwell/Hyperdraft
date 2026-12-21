@@ -60,6 +60,17 @@ function footRoom(el: HTMLElement, given: number): number {
 }
 
 /**
+ * The room a list gives up at its foot after a read, `given` the room it held before it: `footRoom`'s while the strip is
+ * drawn (`strip`), since the room is the strip's margin, and none while it is not. Regression (delve-wiki, 2026-12-21): a
+ * drawer whose cards scroll in a box of their own never overflows, so it draws no strip; a card crossing its foot gave it
+ * room no page drew, measured from there again on the next render, and the room went round 20, 40, 0 until React stopped
+ * the page (error 185, a blank page: the deck's drawer in a fight at 932x430 with Names on).
+ */
+export function footGiven(el: HTMLElement, given: number, strip: boolean): number {
+  return strip ? footRoom(el, given) : 0;
+}
+
+/**
  * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
@@ -79,7 +90,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   const read = (el: HTMLElement) => {
     setMore(moreBelow(el));
     setStrip((s) => overflows(el, s, h + (props.foot === true ? given : 0)));
-    if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footRoom(el, g));
+    if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footGiven(el, g, strip));
   };
   const latest = useRef(read);
   useLayoutEffect(() => {

@@ -9086,5 +9086,165 @@
       "observation": "changes.tsv rows on its paths, which head the change list"
     },
     "proposed": []
+  },
+  {
+    "id": "LN727",
+    "date": "2026-12-21",
+    "quote": "actually let's keep Ruth as Ruth. I don't need her to be Jean",
+    "rule": "Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own cast and its last fight's script",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN729",
+    "date": "2026-12-21",
+    "quote": "so in the Beast let's have one elite before the midpoint choke / then 2 after",
+    "rule": "Each act's map plan places one elite room before the midpoint row every path runs through and two elite rooms after it, with each stop's kind still visible ahead so a route can be planned around or through an elite where the plan offers a way round.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own map plan",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Each act's map plan places one elite room before the midpoint row every path runs through and two elite rooms after it, with each stop's kind still visible ahead so a route can be planned around or through an elite where the plan offers a way round."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN730",
+    "date": "2026-12-21",
+    "quote": "maybe like 1-2 steps before",
+    "rule": "The elite before the midpoint sits near it, one or two rows before as his example of how near, and its row is changed on evidence.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the Beast's own map plan",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN731",
+    "date": "2026-12-21",
+    "quote": "inconsistency in loudness. It's like sometimes loudness is a good thing, sometimes it isn't / Sometimes you want to play cards and you don't want to put people in the pen",
+    "rule": "A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own loudness and pen",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.loudness-one-meaning-census",
+      "told": "A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN732",
+    "date": "2026-12-21",
+    "quote": "I guess it's fine that loud cards get louder and soft cards get softer but it does seem somewhat weak to have that be an upgrade",
+    "rule": "The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own loudness on its cards' upgrades",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.louder-or-softer-is-not-a-whole-upgrade-census",
+      "told": "The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN733",
+    "date": "2026-12-21",
+    "quote": "Generally for card upgrades, I like it to be something that affects a multiple",
+    "rule": "A card's upgrade changes something that multiplies, such as the count its effect scales by, a second firing or a condition removed, rather than one flat number.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A3's fixer, A5's seat and A6's mid-check read their stage's result against it, row by row",
+      "told": "A card's upgrade changes something that multiplies, such as the count its effect scales by, a second firing or a condition removed, rather than one flat number."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN734",
+    "date": "2026-12-21",
+    "quote": "Something like Live Stream that gives +1 hype--yeah, giving +2 hype would be a bit powerful",
+    "rule": "Live Stream's upgrade of +1 Hype is his example of the right kind and size of upgrade, one step of a multiplier, and two steps is his example of too strong.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the Beast's own Hype and its Live Stream card",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN735",
+    "date": "2026-12-21",
+    "quote": "an upgrade where the card has a primary effect and a secondary one, like it deals some damage, and then the upgrade just bumps that a bit isn't very exciting",
+    "rule": "An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A3's fixer, A5's seat and A6's mid-check read their stage's result against it, row by row",
+      "told": "An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6001",
+    "date": "2026-12-21",
+    "quote": "we don't need a \"like and subscribe\" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the \"new run\" button",
+    "rule": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6002",
+    "date": "2026-12-21",
+    "quote": "The end-turn button should look like the next video symbol",
+    "rule": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own video-site dress",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A5's seat reads its stage's result against it",
+      "told": "The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged."
+    },
+    "proposed": []
   }
 ]

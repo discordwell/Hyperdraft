@@ -49,10 +49,16 @@ svg.g { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16
 .masthead-inner { max-width: 1400px; margin: 0 auto; padding: 12px 16px 6px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; }
 .brand { color: var(--yellow); text-decoration: none; display: inline-flex; align-items: baseline; gap: 12px; }
 .brand:hover { color: var(--yellow); }
+/* A game that asks for its title as its manifest writes it gets it so, not in capitals (own.ts titleAsWritten; W1 r1
+   p1, looker-screen 3; delve's LN672: "Delve!"). */
 .brand-name { font: 44px/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 3px 3px 0 var(--charcoal); }
+.brand-name.as-written { text-transform: none; }
 .brand-tag { font: 13px var(--mono); color: var(--cream); text-transform: uppercase; letter-spacing: 0.14em; }
-.sitenav { max-width: 1400px; margin: 0 auto; padding: 0 16px 8px; display: flex; gap: 2px 18px; font: 20px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.03em; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-.sitenav a { color: var(--cream); text-decoration: none; padding: 2px 0; border-bottom: 3px solid transparent; }
+/* The nav wraps to a second row where its links do not fit, never scrolling them out of sight (W1 r1 p1, looker-screen
+   11: with the web fonts blocked, Manual was out of view at 1024). Its labels and the type line, stamp and kinds are
+   13px at least (looker-screen 12). */
+.sitenav { max-width: 1400px; margin: 0 auto; padding: 0 16px 8px; display: flex; flex-wrap: wrap; gap: 2px 18px; font: 20px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.sitenav a { color: var(--cream); text-decoration: none; padding: 2px 0; border-bottom: 3px solid transparent; white-space: nowrap; }
 .sitenav a:hover, .sitenav a[aria-current="page"] { color: var(--yellow); border-bottom-color: var(--yellow); }
 .search { position: relative; flex: 1 1 240px; max-width: 420px; }
 .search input { width: 100%; font: 15px var(--mono); padding: 8px 10px; background: var(--cream); color: var(--ink); border: 2px solid var(--charcoal); border-radius: 0; box-shadow: 3px 3px 0 var(--charcoal); }
@@ -60,7 +66,7 @@ svg.g { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16
 .results { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 6px 0 0; padding: 0; list-style: none; background: var(--paper); color: var(--ink); border: 2px solid var(--charcoal); box-shadow: 5px 5px 0 var(--charcoal); max-height: 70vh; overflow: auto; }
 .results li a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
 .results li a:hover, .results li a:focus, .results li.active a { background: #f2d03c55; outline: none; }
-.results .r-kind { display: block; font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.results .r-kind { display: block; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .results .r-snip { display: block; font-size: 14px; color: var(--muted); }
 .results .r-none { padding: 8px 12px; color: var(--muted); font-style: italic; }
 
@@ -70,6 +76,9 @@ main.wide { max-width: 1400px; }
 .starter-card { list-style: none; }
 .starter-card .copies { margin: 0 0 4px; font: 20px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .starter-card .small { margin: 6px 0 0; }
+/* The face keeps its own height here: a gallery's full-height face pushed the counts under it onto the next row's card
+   and the page's sentences (W1 r1 p1, looker-screen 2). */
+.starter-card .faces { height: auto; }
 
 /* A wide screen gives the galleries more columns (W1 r2, looker-screen 12: a column of about 1,070 px at 2560). */
 @media (min-width: 1920px) { main.wide, .masthead-inner, .sitenav { max-width: 1760px; } main { max-width: 1240px; } }
@@ -77,6 +86,7 @@ main.wide { max-width: 1400px; }
 .crumbs a { color: var(--muted); }
 .kind { margin: 12px 0 0; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--red); }
 h1 { font: clamp(40px, 7vw, 64px)/0.98 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 4px 0 12px; text-shadow: 3px 3px 0 var(--yellow); letter-spacing: 0.01em; }
+h1.as-written { text-transform: none; }
 h1.h1-long { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.02; }
 h2 { font: 30px/1.05 var(--display); text-transform: uppercase; color: var(--red); margin: 30px 0 10px; padding-top: 8px; border-top: 3px solid var(--slate-dark); letter-spacing: 0.02em; }
 h3 { font: 23px/1.1 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 20px 0 6px; }
@@ -101,7 +111,7 @@ a.kw-symbol svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0
 .tip.held { border-color: var(--red); box-shadow: 5px 5px 0 var(--red); }
 #tip:not(.held) { pointer-events: none; }
 .tip[id^="tip-"] { z-index: 51; }
-.tip .tip-k { display: block; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
+.tip .tip-k { display: block; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
 .tip .tip-n { display: flex; align-items: center; gap: 6px; font: 24px/1.05 var(--display); text-transform: uppercase; color: var(--slate-dark); margin: 2px 0 4px; }
 .tip .tip-n svg { width: 22px; height: 22px; fill: currentColor; }
 .tip p { margin: 0; }
@@ -138,7 +148,7 @@ a.cf-title:hover { color: var(--yellow); }
 .cf-up .cf-cost { background: var(--yellow); }
 .cf-up .cf-title::after { content: ""; }
 .cf-art { aspect-ratio: 5 / 3; border-top: 2px solid var(--slate-dark); border-bottom: 2px solid var(--slate-dark); }
-.cf-type { font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--slate); text-align: center; padding-top: 4px; }
+.cf-type { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--slate); text-align: center; padding-top: 4px; }
 .cf-text { flex: 1; margin: 0; padding: 4px 12px 6px; font: 15px/1.4 var(--serif); text-align: center; }
 .cf-syms { display: flex; justify-content: center; gap: 6px; padding: 0 8px 10px; min-height: 12px; }
 .cf-syms .sym { width: 30px; height: 30px; font-size: 20px; }
@@ -174,7 +184,7 @@ a.cf-title:hover { color: var(--yellow); }
 
 /* Galleries. */
 .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; padding: 12px 14px; margin: 8px 0 18px; background: var(--slate-dark); color: var(--cream); box-shadow: 4px 4px 0 var(--charcoal); position: sticky; top: 0; z-index: 20; }
-.filters .f { display: flex; flex-direction: column; gap: 2px; font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
+.filters .f { display: flex; flex-direction: column; gap: 2px; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
 .filters select, .filters input[type=search] { font: 15px var(--serif); padding: 5px 6px; border: 2px solid var(--charcoal); background: var(--cream); color: var(--ink); border-radius: 0; min-width: 7em; }
 .filters .f-q input { min-width: 12em; }
 .filters .f-check { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; font-size: 13px; }
@@ -197,7 +207,7 @@ ul.gallery { list-style: none; padding: 0; margin: 0; display: grid; gap: 22px 1
 .rm-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rm-name { font: 23px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); text-decoration: none; }
 a.rm-name:hover { color: var(--red); }
-.rm-rarity { font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
+.rm-rarity { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); }
 .rm-text { margin: 4px 0 0; font-size: 15px; line-height: 1.4; }
 .rm-boss { border-color: var(--red); }
 .rm-rare .rm-rarity, .rm-boss .rm-rarity { font-weight: 700; }
@@ -205,7 +215,7 @@ a.rm-name:hover { color: var(--red); }
 .tile-enemy { display: flex; flex-direction: column; height: 100%; background: var(--slate-dark); color: var(--cream); text-decoration: none; border: 3px solid var(--charcoal); box-shadow: 4px 4px 0 var(--charcoal); }
 .tile-enemy:hover { color: var(--cream); border-color: var(--yellow); }
 .te-name { font: 24px/1 var(--display); text-transform: uppercase; color: var(--yellow); padding: 8px 10px 0; }
-.te-meta { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 6px; color: var(--cream); }
+.te-meta { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 6px; color: var(--cream); }
 /* The chips sit at the tile's foot, so a meta line that wraps leaves a row's chips level (W1 r2, looker-screen 13). */
 .te-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 8px 10px; margin-top: auto; }
 
@@ -215,7 +225,7 @@ a.rm-name:hover { color: var(--red); }
 .chip svg.g { width: 20px; height: 20px; vertical-align: 0; }
 .chip b { font-weight: 400; }
 /* A glyph the game gives no drawing: its name, small, where the drawing would stand. */
-.chip-word { font: 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 3px 0 2px; }
+.chip-word { font: 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 3px 0 2px; }
 .chip-harm, a.chip-harm:hover, a.chip-harm:focus { background: var(--chip-red); color: var(--cream); border-color: var(--cream); --cut: var(--chip-red); }
 .chip-self, a.chip-self:hover, a.chip-self:focus { background: var(--slate); color: var(--cream); border-color: var(--cream); --cut: var(--slate); }
 .chip-board, a.chip-board:hover, a.chip-board:focus { background: var(--paper); color: var(--ink); border-color: var(--ink); --cut: var(--paper); }
@@ -244,7 +254,7 @@ ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; p
 .tile-case { display: flex; flex-direction: column; text-decoration: none; color: var(--cream); background: var(--slate-dark); border: 3px solid var(--charcoal); box-shadow: 4px 4px 0 var(--charcoal); height: 100%; }
 .tile-case:hover { border-color: var(--yellow); color: var(--cream); }
 .tc-name { font: 23px/1.05 var(--display); text-transform: uppercase; color: var(--yellow); padding: 8px 10px 0; }
-.tc-meta { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 10px; }
+.tc-meta { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 10px; }
 .place { border: 3px solid var(--slate-dark); box-shadow: 5px 5px 0 var(--charcoal); }
 .hero.hero-place { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
 
@@ -279,14 +289,14 @@ dl.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill,
 .gl-entry:target { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
 .gl-entry dt { display: flex; align-items: center; gap: 8px; }
 .gl-name { font: 26px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
-.gl-kind { font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin-left: auto; }
+.gl-kind { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin-left: auto; }
 .gl-chip { box-shadow: none; padding: 2px 4px; }
 svg.gl-g { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
 .gl-entry dd { margin: 6px 0 0; }
 .gl-entry dd p { margin: 0; }
 .gl-meta { margin-top: 6px !important; font-size: 14px; color: var(--muted); }
 .gl-meta .fam { font-style: italic; }
-.gl-meta .own { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
+.gl-meta .own { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
 .gl-more { display: block; margin-top: 2px; }
 dl.glossary dt[id] { scroll-margin-top: 16px; }
 /* A flag: its name over its lines, in one entry (W1 r2, looker-screen 10: each name stood 17 px over its sentence). */
@@ -305,9 +315,9 @@ ul.standard li { margin: 4px 0; }
 .next { font-size: 19px; margin-top: 24px; }
 
 /* Rules. */
-.badge { display: inline-block; font: 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 6px; vertical-align: 0.12em; }
+.badge { display: inline-block; font: 13px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 6px; vertical-align: 0.12em; }
 .badge-order { background: var(--slate-dark); color: var(--yellow); }
-.stamp { display: inline-block; font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 6px; border: 2px solid var(--red); color: var(--red); font-weight: 700; transform: rotate(-2deg); }
+.stamp { display: inline-block; font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 6px; border: 2px solid var(--red); color: var(--red); font-weight: 700; transform: rotate(-2deg); }
 ol.rules { list-style: none; padding: 0; margin: 12px 0; }
 .rule { display: grid; grid-template-columns: 2.6em 1fr; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .rule:target { background: #f2d03c40; }
@@ -364,7 +374,7 @@ ol.steps li { margin: 6px 0; }
 
 /* Examples. */
 ol.script { padding-left: 1.4em; }
-.ex-label { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
+.ex-label { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }
 .ex-action { font-weight: 700; margin: 8px 0 2px; }
 ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
 .caption { font-size: 18px; }
@@ -589,14 +599,21 @@ export const JS = `
       // A nested explanation stands clear of the one it came from, so every word of that one stays readable and in
       // reach (W1 r2, looker-screen 4: at its word's edge it lay over a quarter of its parent): to its right, else its
       // left, else below it, else above it; only where none of these fits does it stand beside its word.
+      // It stands clear of every explanation under it, not its parent alone (W1 r1 p1, looker-screen 9: at 1024 a third
+      // lay over the first): beside its parent first, then beside all of them; where none is clear, the first that fits.
       var p = stack[level - 1].box.getBoundingClientRect();
+      var under = stack.slice(0, level).map(function (s) { return s.box.getBoundingClientRect(); });
       var top = Math.min(Math.max(8, r.top - 8), vh - h - 8);
       var mid = Math.min(Math.max(8, r.left), vw - w - 8);
-      if (p.right + 8 + w <= vw - 8) { x = p.right + 8; y = top; }
-      else if (p.left - 8 - w >= 8) { x = p.left - 8 - w; y = top; }
-      else if (p.bottom + 8 + h <= vh - 8) { x = mid; y = p.bottom + 8; }
-      else if (p.top - 8 - h >= 8) { x = mid; y = p.top - 8 - h; }
-      else { x = Math.min(Math.max(8, r.right + 12), vw - w - 8); y = top; }
+      var R = Math.max.apply(null, under.map(function (b) { return b.right; }));
+      var L = Math.min.apply(null, under.map(function (b) { return b.left; }));
+      var B = Math.max.apply(null, under.map(function (b) { return b.bottom; }));
+      var T = Math.min.apply(null, under.map(function (b) { return b.top; }));
+      var tries = [[p.right + 8, top], [p.left - 8 - w, top], [mid, p.bottom + 8], [mid, p.top - 8 - h], [R + 8, top], [L - 8 - w, top], [mid, B + 8], [mid, T - 8 - h]];
+      var fits = function (c) { return c[0] >= 8 && c[1] >= 8 && c[0] + w <= vw - 8 && c[1] + h <= vh - 8; };
+      var clear = function (c) { return under.every(function (b) { return c[0] + w <= b.left || c[0] >= b.right || c[1] + h <= b.top || c[1] >= b.bottom; }); };
+      var pick = tries.filter(function (c) { return fits(c) && clear(c); })[0] || tries.filter(fits)[0] || [Math.min(Math.max(8, r.right + 12), vw - w - 8), top];
+      x = pick[0]; y = pick[1];
     }
     // In the page, not the window: the box keeps its place by its word as the page scrolls.
     box.style.left = x + (window.scrollX || 0) + "px";

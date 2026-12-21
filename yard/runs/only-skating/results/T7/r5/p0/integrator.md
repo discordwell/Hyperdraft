@@ -9,8 +9,8 @@ from the lane's root (`yard/...`, `docs/...`, `art-runs/...`) or the run folder 
 The seven units' work is joined in one change on the lane, with the trunk merged in. The slice plays in the kept
 `vigil` look on the 3D stage, on the desk and on a phone. Every rule word and every thing with a meaning explains itself,
 and holds and nests its explanation. A card's upgrades show in its held explanation. The join found eight faults, and
-I fixed each one with a regression test. What is left: the phone form's polish (three phone gates), the look's band,
-and three harness readings, each filed as an ask.
+I fixed each one with a regression test. What is left: the phone form's polish (three phone gates), the look's band, the cold read's list,
+and four harness gaps, each filed as an ask.
 
 ## What I joined
 
@@ -117,7 +117,21 @@ and 7 fail. The runner's gate makes its own records again after its merge; this 
 
 ## The cold read
 
-COLD
+`node harness/readers/stage.ts --game only-skating --question words`, last: three readers seated and trusted
+(claude-opus, codex, claude-sonnet). The route holds 442 lines. This run asked 120 of them, its bound, so 360 answers
+are filed and 321 lines are left for the next runs. Every entry of `words.cold-read-list` is in
+`run/results/T7/r5/p0/integrator-cold-read-list.txt`: 388 entries, of which 321 answered the line as it stands. The rest
+are the fixer's:
+
+- **Would cut (54):** mostly control tooltips that say what the control is ("Deck 10", "Map", "Close"), which row
+  B5.4-tip-every-control requires (ask `T7-tip-cut`, open). Also the act's place on the bar, the blessing names "More"
+  and "Again", and the DON'T scrawled on the gift, which a reader reads as words.
+- **Does not read cold (12):** the stash's parts and blessings use "grind", "bar", "symbols" and "debt" before the
+  player knows them; "Walk on, for take no more" (core's own control words); the map key's kinds "Hands" and "Flip".
+- **A finding of the join:** "Nice line down the steps." reached the readers as "Nice", "line" and "down the steps.",
+  each one cut. The terms (`wiki/terms.ts`) mark "line" as a rule word inside Velvet's speech, so the shell draws it as
+  a rule word in small capitals mid-sentence, and the route reads the parts apart. A spoken line should not mark rule
+  words: the fixer narrows the terms' forms, or the harness keeps story captions unmarked.
 
 ## Carried and dropped
 

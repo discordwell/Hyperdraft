@@ -269,7 +269,7 @@ describe("beast's cue table on the cage", () => {
 
   it("locks A Hundred Days' one with no slam, holds the fight's last cell before the cut, and sits a boss down as a boss", () => {
     const { view, obs } = handOpen();
-    const boss = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: "beast_counting", intent: null }] } } as unknown as BeastObs;
+    const boss = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: "beast_grey", intent: null }] } } as unknown as BeastObs;
     const reward = { ...obs, screen: { view: "reward" } } as unknown as BeastObs;
     const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
     const laid = layOut(view, log, reward, boss);

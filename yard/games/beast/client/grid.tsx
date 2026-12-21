@@ -35,8 +35,8 @@
 
 import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
-import type { Game, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, caseSlots, mulBps } from "../../../packages/core/src/index.ts";
+import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -52,7 +52,9 @@ import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
-type Pays = NonNullable<MapStopFacts["pays"]>;
+/** A stop of the run's plan with its pay as the core gives it (`LeadPay`: with the tier's range, where its gold is one). */
+type PlanStop = Omit<MapStopFacts, "pays"> & { readonly pays?: LeadPay };
+type Pays = LeadPay;
 
 /** The glyphs of what a route left behind (packet section 4): his chalk arrow up the sheet, and the count where it waits. */
 export const MARKS = { left: "left", waits: "waits" } as const satisfies Readonly<Record<"left" | "waits", GlyphName>>;
@@ -107,10 +109,15 @@ export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
 const word = numberWord;
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
-/** What a stop pays, in the game's words: prize money, a trophy, a card (the core says "gold" and "a relic": asks T4-money-words, T4-relic-words). */
+/**
+ * What a stop pays, in the game's words: prize money, a trophy, a card (the core says "gold" and "a relic": asks
+ * T4-money-words, T4-relic-words). Prize money a range rolls is said as the range, "5 to 7 prize money" (core
+ * `goldText`; LN540): the fight draws its number as it closes. Regression (A5): the plan said the range's middle as if
+ * it were the pay.
+ */
 function payWords(p: Pays | undefined): string[] {
   if (p === undefined) return [];
-  return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${p.gold} prize money`] : [])];
+  return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
 /** How many things stand in a fight of a kind's rooms, fewest and most, by its cases' slots (a slot read only by a flag left out). */
@@ -141,7 +148,7 @@ export function unknownSays(g: Game = game): string {
  * What a stop ahead holds and pays, in the game's words, for its tooltip after its kind's word ("Hard fight: win a
  * trophy and a card"). A stop taken or walked past says only its kind; its name, where the map gives one, says the rest.
  */
-export function stopSays(o: Observation, s: MapStopFacts, g: Game = gameAt(o)): string {
+export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
   if (s.kind === LAST_STOP) {
@@ -339,22 +346,14 @@ export function bossOf(g: Game, act: number): { readonly name: string; readonly 
   return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
 }
 
-/** The boss's page of an act, pinned beside `room`: its title (the gate's number in the gate's act) and its drawing. */
+/**
+ * The boss's page of an act, pinned beside `room`: its title and its drawing. A4 r3 (2026-12-21, LN696, LN697): the
+ * gate's page named SCP-3125 by its number; the Doorman is Act 3's boss now, in the Porter's place, and SCP-3125 is
+ * behind the door of its room after him, so the gate's page names him as every act's names its boss.
+ */
 export function bossPage(g: Game, act: number, room: Room): BossPage {
   const boss = bossOf(g, act);
-  return { room, title: act === GATE_ACT ? (gateNumber(g, act) ?? boss?.name ?? null) : (boss?.name ?? null), figure: boss?.figure ?? null };
-}
-
-/**
- * The number the gate's page carries where its name should be (story 6.1, 7.3: "This one's got a number where its name
- * should be. SCP-3125."): the thing the act's last fight brings by no flag whose name is a number, by its fixed cast name
- * or its enemy's, in any of the last fight's cases; null where none is.
- */
-export function gateNumber(g: Game, act: number): string | null {
-  const boss = g.content.acts.find((a) => a.act === act)?.boss;
-  const cases = boss === undefined ? [] : [...boss.variants.map((v) => v.case), boss.fallback].flatMap((id) => (g.content.cases[id] === undefined ? [] : [g.content.cases[id]!]));
-  const names = cases.flatMap((c) => caseSlots(c).filter((slot) => slot.ifFlag === undefined).map((slot) => (slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""))));
-  return names.find((n) => /^SCP-\d+$/.test(n)) ?? null;
+  return { room, title: boss?.name ?? null, figure: boss?.figure ?? null };
 }
 
 /**

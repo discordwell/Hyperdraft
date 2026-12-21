@@ -1,6 +1,6 @@
 // The title page as his video's cover (packet section 2, "The cover"; story 9, the title's mark; LN17, LN18, LN26): his
 // block's hall with his wall of tallies whole and the camera on its bracket, the Beast waving, the title, "Like & shut
-// the door" in his chalk, and the play disc that starts a new run. The shell's own title page (a dark page, the title,
+// the door" in his chalk, the play disc and his arrow at New Run. The shell's own title page (a dark page, the title,
 // NEW RUN, SETTINGS) read as no video at all (the verifier, 2026-12-11). Over the picture, the code-built 3D Site and
 // the Beast (skin/theatre.tsx `Broadcast`, LN367), where the browser draws it; the painted hall and the Beast stand
 // under it for a browser that cannot.
@@ -23,7 +23,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { DiscFace } from "./dress.tsx";
+import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { DiscFace, SubscribeJoke } from "./dress.tsx";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
@@ -73,6 +74,21 @@ export function Cover(props: ViewProps<Shape>) {
   const boxW = Math.round(him * HERO_ASPECT);
   // He stands clear of the cover's card, on the hall's floor.
   const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, edge + cardW + 20 + boxW * HERO_SPAN));
+  const saved = save.kind === "ok";
+  // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper
+  // into the bottom margin by the same amount as the space under the row, keeping every control in place.
+  const chalkRoom = saved ? 0 : 36;
+  const newRun = (
+    <div style={{ position: "relative", display: "grid" }}>
+      <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={saved ? undefined : DISC_BUTTON}>
+        {!saved && <DiscFace size={COVER_DISC} mark="play" />}
+        <span className="display" style={saved ? undefined : CHIP}>
+          NEW RUN
+        </span>
+      </TipButton>
+      <SubscribeJoke beside={saved} />
+    </div>
+  );
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -85,9 +101,9 @@ export function Cover(props: ViewProps<Shape>) {
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
         <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
       </div>
-      <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06), width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
-        {/* On one line: the display face's capitals run about 0.6 of their size wide. */}
-        <h1 className="display" style={{ margin: 0, fontSize: `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.6))}px)`, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
+        {/* Allow for the wider Arial fallback and the display face's letter spacing on this one line. */}
+        <h1 className="display" style={{ margin: 0, fontSize: `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.66))}px)`, lineHeight: 1, whiteSpace: "nowrap" }}>
           {words.title}
         </h1>
         <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, fontSize: "var(--fs-lg)" }}>
@@ -101,28 +117,17 @@ export function Cover(props: ViewProps<Shape>) {
         {/* The play disc takes up the run a save holds, and starts one where there is none; the other is a plain button.
             Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and
             CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 4 }}>
-          {save.kind === "ok" ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 4, marginBottom: chalkRoom }}>
+          {saved ? (
             <TipButton words={COVER_TIPS.continue} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
+              <DiscFace size={COVER_DISC} mark="play" />
               <span className="display" style={CHIP}>
                 CONTINUE
               </span>
             </TipButton>
-          ) : (
-            <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={DISC_BUTTON}>
-              <DiscFace size={COVER_DISC} />
-              <span className="display" style={CHIP}>
-                NEW RUN
-              </span>
-            </TipButton>
-          )}
+          ) : newRun}
           <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 180 }}>
-            {save.kind === "ok" && (
-              <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
-                NEW RUN
-              </TipButton>
-            )}
+            {saved && newRun}
             <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
               SETTINGS
             </TipButton>
@@ -146,11 +151,7 @@ export function Cover(props: ViewProps<Shape>) {
             )}
           </div>
         </div>
-        {save.kind === "stale" && (
-          <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-            Save not loaded: {save.why}.
-          </p>
-        )}
+        {save.kind === "stale" && <SaveRefused save={save} />}
       </div>
     </div>
   );

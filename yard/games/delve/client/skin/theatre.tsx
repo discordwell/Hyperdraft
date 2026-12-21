@@ -3,6 +3,8 @@ import type { StageProps, StageProbe } from "../../../../packages/shell/src/game
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
@@ -43,9 +45,19 @@ const solid = cached(12, ink => {
   return surface(r);
 });
 
-function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
-  const ratio = stageResolution(devicePixelRatio || 1, scale);
-  const width = Math.max(1, Math.round(w*ratio)), height = Math.max(1, Math.round(h*ratio));
+/**
+ * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
+ * phone cap for a stage the harness reads as 3D (a canvas[data-cinema], packages/shell/gfx/resize.ts), so the four places
+ * that compute it agree (the YARD kit, delve-merge, 2026-12-20: it took the desk's cap, two pixels a point on a phone of
+ * three). The desk keeps the lane's own call, as it was.
+ */
+export function bufferSize(w: number, h: number, scale: number, form: Form, dpr: number): { readonly width: number; readonly height: number } {
+  const ratio = form === "phone" ? stageResolution(dpr || 1, scale, "phone", "three", w) : stageResolution(dpr || 1, scale);
+  return { width: Math.max(1, Math.round(w*ratio)), height: Math.max(1, Math.round(h*ratio)) };
+}
+
+function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, form: Form = "desk") {
+  const { width, height } = bufferSize(w, h, scale, form, devicePixelRatio);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
@@ -114,12 +126,13 @@ function sceneRaster(scene: Scene, w: number, h: number, clear: number) {
 
 function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!;
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      size(el, w, h, 1);
+      size(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
       ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -135,7 +148,7 @@ function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear]);
+  }, [scene, clear, form]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
 }
 
@@ -185,7 +198,7 @@ export function Theatre(props: StageProps) {
       const level = levelOf(p.motion()), reduced = level === "off";
       const now = time.now();
       const { w, h } = p.scene.rect;
-      size(el, w, h, p.scale);
+      size(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
       const unit = unitOf(p.scene.rect);
       const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit);
@@ -274,4 +287,24 @@ export const mineStyle = `
   .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
   .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
   .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
+`;
+
+/**
+ * The title's style on a phone (views.tsx `AtTheEntrance`): the desk's, its buttons lit by a hover only where a pointer
+ * rests (a finger's tap left one lit), and its words and buttons at a phone's sizes. The desk's is the lane's own,
+ * unchanged. Regression (delve-merge, 2026-12-20): the phone's rules were written into the desk's style too, and the
+ * desk's title markup was no longer the lane's.
+ */
+export const minePhoneStyle = mineStyle.replace(
+  `  .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}\n`,
+  `  .mine-title button:focus-visible{background:${I.oak}!important}
+  @media (hover:hover){.mine-title button:hover{background:${I.oak}!important}}
+`,
+) + `  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
+  [data-form="phone"] .mine-title h2{font-size:26px!important;letter-spacing:.02em;text-shadow:0 2px ${I.bark}}
+  [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
+  [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
+  [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
+  [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
+  [data-form="phone"] .mine-title button{min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
 `;

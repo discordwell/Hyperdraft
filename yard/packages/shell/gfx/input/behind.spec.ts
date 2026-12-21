@@ -8,8 +8,8 @@
 // each way a game can break it fails, named, never by a hang. A removal two and three presses away (input/behind-page.ts
 // `chainPage`): pressed through from where the way starts, each part backed out of by its own way back (a drawer's one
 // BACK kept across its parts counts where each press of it is a step back; a sheet's screens each over the last, each
-// BACK in one spot, the one a player can press), each element of each control of the way backed out of and pressed
-// twice. The same by a finger: input/phone-behind.touch.spec.ts.
+// BACK in one spot, the one a player can press; a BACK the press drew, in a spot of its own, may close more than its
+// part, from any frame), each element of each control of the way backed out of and pressed twice. The same by a finger: input/phone-behind.touch.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -320,6 +320,42 @@ test.describe("a removal more than one press away", () => {
     expect(await revision(page)).toBe(0);
   });
 
+  // The kit verifier of harness-via, round 3, 2026-12-21: a sheet that puts each screen in place of the last, each
+  // screen's BACK in a spot of its own, each BACK shutting the sheet, failed the proof ("the way back of what was open
+  // under it, closed more than that"): the top screen's own BACK, drawn by the press, was taken for the BACK of the
+  // screen it took the place of, made anew and moved, and held to a step back. From a frame with a part of the way open,
+  // a BACK the press drew that closed past where the way started waited 20 s ("is not drawn on the page again").
+  test("a sheet that puts each screen in place of the last, each BACK in a spot of its own and shutting the sheet: backed out of, from each frame, and proved", async ({ page }) => {
+    test.setTimeout(420_000);
+    const apart: ChainBreaks = { chain: 3, stack: "hide", apart: true, shutsSheet: true };
+    await chain(page, apart);
+    expect(await backOut(page, "removeCard:2")).toBe(backedOut("removeCard:2", wayOf(3), removal(2)));
+    expect(await revision(page)).toBe(0);
+    await chain(page, apart);
+    await page.evaluate(() => (window as unknown as Win).__yard.loadSave({ open: 1 }));
+    expect(await backOut(page, "removeCard:2")).toBe(backedOut("removeCard:2", [CARDS, OPENER], removal(2)));
+    // Shut past where the way started, and opened again to there.
+    await expect(page.locator(CARDS)).toHaveCount(1);
+    await chain(page, apart);
+    expect(await proveBehind(page, DESK)).toEqual([
+      expect.stringMatching(new RegExp(`^service \\(frame shop\\): ${esc(backedOut("removeCard:1", wayOf(3), removal(1)))}(; removeCard:1: a second press where .* took nothing){3}; opened again, removeCard:1 taken$`)),
+      expect.stringMatching(new RegExp(`^service \\(frame shop-open\\): ${esc(backedOut("removeCard:1", [CARDS, OPENER], removal(1)))}(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$`)),
+    ]);
+  });
+
+  // The kit verifier of harness-via, round 3, 2026-12-21: from a frame with a part of the way open, a way back the press
+  // drew that closes the whole way waited 20 s and was named as closing nothing, though the same from the frame with
+  // nothing open passed.
+  test("from a frame with a part of the way open, a deck whose way back closes the whole way at once is backed out of, and the way opened again to where it started", async ({ page }) => {
+    test.setTimeout(120_000);
+    await chain(page, { backAll: true });
+    await page.evaluate(() => (window as unknown as Win).__yard.loadSave({ open: 1 }));
+    expect(await backOut(page, "removeCard:1")).toBe(backedOut("removeCard:1", [OPENER], removal(1)));
+    await expect(page.locator(OPENER)).toHaveCount(1);
+    await expect(page.locator(SERVICES)).toHaveCount(0);
+    expect(await revision(page)).toBe(0);
+  });
+
   test.describe("each way a game breaks it fails, named", () => {
     test("a part of the way that opens with no way back, first or in the middle", async ({ page }) => {
       test.setTimeout(180_000);
@@ -353,10 +389,13 @@ test.describe("a removal more than one press away", () => {
     // way back of its own passed where the BACK under it was made anew and moved 3 px, and where a second CARDS opened
     // it: past the way in, the proof backed out only through the first element a control names.
     test("a part with no way back of its own, the BACK under it made anew and moved, or opened by a second of its control", async ({ page }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(300_000);
       const more = `; ${BACK}, the way back of what was open under it, closed more than that: ${CARDS} is not drawn on the page again)`;
-      await chain(page, { chain: 3, noBackAt: 1, recreate: true, shiftsBack: 3, oneFrame: true });
-      await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK} (the harness holds a game to that control; a press outside what opened is not enough${more}`);
+      // Moved a little (its box still meets the one it stood in), or far on a page made anew (round 3's mend keeps both).
+      for (const shiftsBack of [3, 60]) {
+        await chain(page, { chain: 3, noBackAt: 1, recreate: true, shiftsBack, oneFrame: true });
+        await expect(proveBehind(page, DESK), String(shiftsBack)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} opened has no way back: mark the control that closes it ${BACK} (the harness holds a game to that control; a press outside what opened is not enough${more}`);
+      }
       await chain(page, { chain: 3, dupNoBackAt: 1, oneFrame: true });
       await expect(proveBehind(page, DESK)).rejects.toThrow(`removeCard:1: what pressing ${CARDS} (the 2nd drawn) opened has no way back: mark the control that closes it ${BACK} (the harness holds a game to that control; a press outside what opened is not enough${more}`);
     });

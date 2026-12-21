@@ -1,0 +1,39 @@
+# T5 r7 p1 player-first-timer-a notes
+
+- Started 2026-12-20. Read worker.md, the brief, run/late-notes.md (LN257 to LN669, 239 rows at first read). Lane: the only-skating gameplay lane. Lens: a first-timer who has read only the front page.
+- Run 1: default build, Hard, dev seed 1029480 (dev pool index 4211). Session folder in my scratch (run1).
+  - Front page = the intro the session prints: four lines of story, nothing on how to play. The run opens straight into a fight.
+  - Starter: 5 Ollie (+6), 4 Brace (5 Block), 1 Boneless (+4, 4 Block), Pebble. No trick card in it (LN661 not built yet; LN669 puts it in this stage's first fix round).
+  - Fight 1: learned by doing that a landing hits one foe and spills the rest onto the next; that riding with 0 incoming is free; closing in doubles (2, 4) by turns since landing.
+  - Read twice: "mends Wright 5" (which Wright? both mended Wright 1). "Land on the 2 standing to win the fight" (means: fell both).
+  - Session quirk: "Land on Wright" (one foe left, the action's own name) is rejected as an unknown command; the number works.
+  - Stash after fight 1: three parts plus two gifts ("It wakes when the debt is paid"). No price shown for a gift, no way shown to pay. Refused (the intro says say no).
+  - Double Flip landed as 20 flat (Shrine Nose +4). "The bar: two flips" shown; what the bar does is not said.
+  - Act 1 won on Hard at 34/70 (Pay Wagon in 6 turns). Route: 1a, 2c, 3c, 4c, 5c shop, 6b, 7c Provost (hard), 8b stash, 9a rest, boss.
+  - Spin is the only kind that multiplies: x1.25 one spin, x1.33 one spin on ledges or a gap, x1.67 two spins on a gap. Flips, grinds, Hands add flat. LN665's kinds bonus not built yet (first fix round).
+  - Decay: found only by riding at the boss that it takes symbols off the bar and keeps the line's points. Before that "Decay takes two flips" next to a bar of a spin, a Hands and two flips read as noise.
+  - Closing in fell to 1, then 0, once I held Grip on a gap: never said why.
+  - Bayonet's "whatever your Block doesn't stop, you lose in coin" reads as coin instead of health; it takes both.
+  - Same Troopers-and-Sergeant line-up four fights in five (Pressed Men, Bell Tower, Pressed Men Again; Pay Wagon calls one). Offers: 9 cards over 3 fights showed 5 different cards.
+  - Hard fight The Provost cost me 3 health; the plain Pressed Men fights cost 4 to 15.
+  - Gods: offered at the first stash and at the last rest. Never said what a debt costs or how it is paid. Refused both times.
+  - Shop: parts listed at 150 and 250 with no buy action when coin is short (no "cannot buy" note). The shop left by itself after my second buy.
+  - Act 2 won at 64/66: every fight in one or two turns, both hard fights (Huntsman 120 in 2 turns, Teeming Grown in 1) and Suet (120) in 2. No damage taken after Act 1's boss.
+  - The engine I fell into by taking whatever spun: 540 + Bell-Metal Bearings = four spins off one 2-energy card, a 720 (x4) on turn 1. Riding is free while Kicktail/Toe Caps/Wire Pads Block covers the hit, so a 900 rode a turn and landed 213 on the Huntsman.
+  - New words met with no explanation: "Spins lead", "Signature line, a fifth more".
+  - Took Regrowth at the Act 2 rest to learn the debt. Header said "owes 1: the Scab". The Bailiff came at the boss (60 health, hit doubles). Felled him with a 720: "out for this fight", debt still owed. After the boss: "takes 4 of your most health for the debt you left unpaid". Nothing on screen ever said what pays a debt; Velvet's "show them something good, like a seven-twenty" did not hold for a 720 landed on the Bailiff.
+  - Gift line typo: "There. you won't feel the next one." (lower-case after the stop).
+  - Story: "I'll make you one out of a door." (Wheels, Act 2 day 2) answers nothing said before it.
+  - Act 3: the unpaid Scab debt brought a 120-health Bailiff into every fight (hit 8, 16, 32, 64) and took 4 most health after each: 70 to 42 most health over the run. At "The Bailiffs" his 32-hit took me to 15/50. The Act 3 rest finally showed "Hand back Regrowth: the debt goes with it". Handed back, rested, beat Lord Alabaster (125) in 2 turns: one free ride on a 900, then Carve for 186.
+  - RUN 1 WON on Hard, blind, 247 actions, 27/42 at the end. Deck 31, all spin-led.
+  - Session quirk again: "Land on The Scab's Bailiff" rejected as unknown (single-foe action names).
+  - Varial and Body Varial are the same card: +5, a spin and a flip, 1 energy, common.
+  - Rest heals 30 percent of most health, so the debt's lost most health also shrank every rest (21, then 13, then 12).
+  - Forks (read bible/forks.json after the run): played session / lead / three / tricks, the defaults.
+- Run 2: bargain:codex, Hard, dev seed 1029487 (dev pool index 4212). Played to Act 1 day 4 (3 fights, 45 actions), stopped there: what the arm shows a newcomer was clear by then.
+  - The codex offer names its price: "Echo (a debt to the Kick, 6 health and 6 most health)". Paid at once (53/64). The fight then shows "Land 3 more to clear the debt" and "Your blessings: Echo." Far clearer than the session arm. But "3 more" never says of what (a third kind).
+  - Echo did nothing: "Land on Wright 1: 7 x 1.13 + 12 + 10 for 1 in a row = 29", dealt 29. The "+10 for 1 in a row" is the codex arm's own length bonus (mechanics/line/landing.ts), not Echo's +12. A grep of the game's mechanics, content, client and players finds no reader for 10 of the codex arm's 12 blessings (hunger, spite, nerve, shelter, bone, luck, echo, thorns, air, silk, wings: no hit outside their own data; frenzy is read). No open ask covers this.
+  - With the judge line unbuilt (ask T3-judge-line), the codex debt costs nothing after the price, so "Land 1 more to clear the debt" offers nothing. I landed instead of riding 14 health for it.
+  - Codex arm's length bonus, "+28 for 2 in a row" on a Hands and two flips, makes a non-spin line hit hard: 12 + 4 + 28 = 44.
+  - The full action text "Land on Wright: 0 + 24 = 24. Fells Wright." is accepted; "Land on Wright" is not.
+- Report written: run/results/T5/r7/p1/player-first-timer-a.md. Ask filed: T5-land-unnumbered. Late notes re-read at finish: 239 rows.

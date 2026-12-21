@@ -309,7 +309,9 @@ const rowSaid = (row: number): number => row + 1;
 
 /**
  * Every way to reach a case on a game's map (core MapRules): the kind of stop that deals it, where that kind stands, the
- * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop.
+ * lowest row it may be dealt on, the case it follows, what going past it does, and the act's boss at the last stop. A
+ * fight no stop deals says so: a pack may keep one for its tests and its worked examples (the Beast's two Hard fights of
+ * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
   const rules = game.content.map!;
@@ -346,6 +348,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
 
@@ -539,6 +542,13 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const effect of [c.optional?.reward ?? [], c.rival?.result ?? []]) if (readsIn(effect).includes(f.id)) mark(changes, `a reward in ${c.name}`);
     }
     for (const e of Object.values(content.enemies)) {
+      // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
+      // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
+      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      if (reads.length > 0) {
+        changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
       for (const sw of e.pattern.swaps) {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;
@@ -598,7 +608,8 @@ export function paysText(game: Game, c: CaseDef): string {
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
     return `${[...money(eco.gold.boss), ...heal, `1 of ${n} boss ${relics}`, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
-  const relicOffer = c.tier === "elite" ? [`a choice of ${eco.eliteRelicOffer} ${relics}`] : [];
+  // One relic offered is one relic, not a choice of one.
+  const relicOffer = c.tier !== "elite" ? [] : eco.eliteRelicOffer === 1 ? [`1 ${relicWord(w)}`] : [`a choice of ${eco.eliteRelicOffer} ${relics}`];
   // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
   // it joins the case's own card reward as one choice (the one tuning, 2026-12-08, BRIEF 5.19): the take's first two
   // cards, then the offer at elite odds (core run/economy.ts offerSlots).

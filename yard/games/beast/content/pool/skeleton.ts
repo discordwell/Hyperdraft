@@ -19,14 +19,15 @@ import type { Part } from "../../mechanics/cage/ops/family.ts";
 export type OpWord = Exclude<CageCardEv, "aimed" | "loud"> | "block" | "topdeck" | "scry" | "giveAway" | "bet";
 
 /** The pool file a card is written in (mechanics/cage/pool/<file>.ts). */
-export type PoolFile = "starter" | "plain" | "marks" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dares";
+export type PoolFile = "starter" | "plain" | "marks" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dares" | "nan";
 
 /**
  * A card of the pool. `group` is its archetype tag; `route` and `role` a route card's (types.ts `RouteRole`, the fixer's
  * F2); `aimed`, `usedUp` (core `exhaust`), `power` (its act lasts the fight; used up too), `pocket` (it stays in hand),
  * `kept` (Nan never takes its last copy) its kind; `base` and `better` its faces' operations in order; `reads` the count
  * its `scales` names (LN14), if any; `probe` whether the probe pack holds it already (then its part rewrites it to this
- * shape); `draft` the synthesis's faces with their numbers and Loud ("q" is quiet).
+ * shape); `draft` the synthesis's faces with their numbers and Loud ("q" is quiet). `fenceOnly`: only Nan's own shelf
+ * sells it (core `fenceOnly`; LN538, 2026-12-19), never a fight.
  */
 export type CardSkel = {
   readonly name: string;
@@ -41,6 +42,7 @@ export type CardSkel = {
   readonly power: boolean;
   readonly pocket: boolean;
   readonly kept: boolean;
+  readonly fenceOnly?: true;
   readonly base: readonly OpWord[];
   readonly better: readonly OpWord[];
   readonly reads: ScalesCount | null;
@@ -197,6 +199,12 @@ export const CARDS = {
   winner_takes: { name: "Winner Takes All", part: "P-dares", file: "dares", group: "dare", rarity: "uncommon", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "creepLoose"], better: ["dared", "bet", "creepLoose"], reads: null, probe: false, draft: "base `dared, bet 3, *creepLoose 3`, better `dared, bet 3, *creepLoose 5`, Loud 1/1" },
   triple_dog: { name: "Triple Dog Dare", part: "P-dares", file: "dares", group: "dare", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "draw", "topdeck"], better: ["dared", "bet", "draw", "topdeck"], reads: null, probe: false, draft: "base `dared, bet 4, draw 3, topdeck 1`, better `dared, bet 4, draw 4, topdeck 1`, Loud 2/2" },
   trick_or_treat: { name: "Trick or Treat", part: "P-marks", file: "marks", group: "variety", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["spookLoose", "creepLoose"], better: ["spookLoose", "creepLoose"], reads: null, probe: false, draft: "base `*spookLoose, *creepLoose 2`, better `*spookLoose, *creepLoose 3`, Loud 2/1" },
+  // Nan's own shelf (LN538, LN541; the owner, 2026-12-19: a shop's cards "a wider and different selection worth paying
+  // for"): four cards no fight offers, each joining two routes no card joined yet (mechanics/cage/pool/nan.ts).
+  lights_low: { name: "Lights Down Low", part: "P-trophies", file: "nan", group: "dread", route: "dread", role: "maker", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, fenceOnly: true, base: ["hype", "creepLoose"], better: ["hype", "creepLoose"], reads: null, probe: false, draft: "base `hype 2, creepLoose 2`, better `hype 3, creepLoose 3`, Loud 1/1 (A5, the Dread and the Show)" },
+  knitted: { name: "Knitted for You", part: "P-trophies", file: "nan", group: "dread", route: "dread", role: "maker", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, fenceOnly: true, base: ["creep", "guest"], better: ["creep", "guest"], reads: null, probe: false, draft: "base `creep 3, guest 1`, better `creep 5, guest 1`, Loud 1/1 (A5, the Dread and the Crowd)" },
+  jumble_sale: { name: "Jumble Sale", part: "P-trophies", file: "nan", group: "giveaway", route: "giveaway", role: "maker", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, fenceOnly: true, base: ["giveAway", "draw"], better: ["giveAway", "draw"], reads: null, probe: false, draft: "base `giveAway 2, draw 2`, better `giveAway 2, draw 3`, Loud 3/3 (A5, the Giveaway and the Volume)" },
+  dinner_gong: { name: "The Dinner Gong", part: "P-trophies", file: "nan", group: "volume", route: "volume", role: "maker", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, fenceOnly: true, base: ["scareLoose", "runAll"], better: ["scareLoose", "runAll"], reads: null, probe: false, draft: "base `scareLoose 3, runAll`, better `scareLoose 5, runAll`, Loud 4/4, used up (A5, the Volume and the Crowd)" },
 } as const satisfies Readonly<Record<string, CardSkel>>;
 
 /** The decided pool's cards that wait on an ask to the harness (bible/plan.ts `WAITING`): written by no part until the ask lands. */
@@ -387,5 +395,5 @@ export const PARTS: Readonly<Record<Part, PartSkel>> = {
   "P-build": { paths: family("build", "build"), builds: "the Build's cards (5.8) and words: Measure Twice, Brace Yourself, Not You (F7), Carry the Set (F2), Cage Match, Deluxe Cage, Final Round (9.12)" },
   "P-giveaway": { paths: family("giveaway", "giveaway"), builds: "the Giveaway's cards (5.9) and words, the used-up count on the screen (9.8); Gift Bag, Donation Box, The Prize Wheel, Clearance Sale" },
   "P-dares": { paths: [`${G}/mechanics/cage/pool/dares.ts`, `${G}/mechanics/dare/**`, `${G}/test/dare.test.ts`, `${G}/test/helpers/dare-fixture.ts`, `${G}/test/pool/dares.test.ts`], builds: "the dares (5.10), each opening with its bet; Stunt Mat (no first), Double or Nothing, Poker Chip, Prize Budget (the dare's halves in mechanics/dare/index.ts, the cage's in mechanics/dare/cage-side.ts)" },
-  "P-trophies": { paths: [`${G}/content/relics.ts`, `${G}/mechanics/cage/trophies.ts`, `${G}/test/pool/trophies.test.ts`], builds: "every trophy's relic (names, rarities with boss and Nan's shelf, core passives for Snack Bag, Clipboard, Sticky Note and Reading Glasses); the rules, words and worth of the trophies on the cage's shared counts (`TROPHIES` builder P-trophies)" },
+  "P-trophies": { paths: [`${G}/content/relics.ts`, `${G}/mechanics/cage/trophies.ts`, `${G}/test/pool/trophies.test.ts`, `${G}/mechanics/cage/pool/nan.ts`, `${G}/test/pool/nan.test.ts`], builds: "Nan's own cards (A5, LN538); every trophy's relic (names, rarities with boss and Nan's shelf, core passives for Snack Bag, Clipboard, Sticky Note and Reading Glasses); the rules, words and worth of the trophies on the cage's shared counts (`TROPHIES` builder P-trophies)" },
 };

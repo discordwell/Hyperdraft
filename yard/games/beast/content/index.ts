@@ -77,15 +77,22 @@ const economy: Economy = {
   // 2026-12-20, LN540 and LN541 (the owner, every game: "Giving a flat 15 gold per fight and 30 for an elite fight is
   // kinda meh; we should be like spire and be a bit random"; a fight's gold is "more for an elite and more again for a
   // boss"). Before this, a Hard fight paid less than a plain one (greedy, 80 dev runs: Act 1's a median 2 against 4)
-  // and a boss about a plain fight's (5). The cells still make each fight's pay vary; a range for the tier waits on
-  // core's (Economy.gold as { min, max }), which is not in this lane yet. Draft numbers: A6 tunes them.
-  gold: { normal: 0, elite: 6, boss: 20 },
+  // and a boss about a plain fight's (5). Since A5 each tier's pay is a range (core's `Gold`), each whole number in it as
+  // likely, rolled once a fight: 5 to 7 and 19 to 21, Spire's at a fifth. Draft numbers: A6 tunes them.
+  gold: { normal: 0, elite: { min: 5, max: 7 }, boss: { min: 19, max: 21 } },
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },
   // Nan's hatch sells cards and trophies and takes one off his hands (12.2: "Nan's stock: prize money"). Two trophies a
-  // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81).
-  fence: { cards: 5, relics: 2, halfPrice: 0 },
+  // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81); three since A5, as Spire's
+  // shop holds three relics (LN541, 2026-12-19).
+  // 2026-12-19, LN538 and LN541 (the owner: "Shops should offer more cards in general; a problem with these games is that
+  // the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight
+  // but you're also paying money"; "doing everything spirelike when it comes to eco is fine"): beside the five a fight
+  // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
+  // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
+  // price, as Spire's shop puts one card on sale (the same notes).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -216,6 +223,9 @@ const words: Partial<Words> = {
   relic: "trophy",
   outFirst: "it is shut in first",
   hits: "reached",
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN719): a thing breaking out spends its hit on the bars first, a bar a
+  // point, so the log says that share as the bars' (cage/index.ts `beforeBlock`).
+  takenBeforeBlock: "into the bars",
   statusEnds: "ends",
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",

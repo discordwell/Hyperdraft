@@ -65,6 +65,8 @@ const tagsWith = (markup: string, attrs: Readonly<Record<string, string>>): stri
   [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => Object.entries(attrs).every(([k, v]) => t.includes(`${k}="${v}"`)));
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+/** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /**
  * The first fight of the seed the fight page's tests were written on (seed 1 before A1 r2): its first hand the Drystone
@@ -1515,10 +1517,10 @@ describe("the page after a fight won", () => {
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
     expect(p).toContain('data-region="forge"');
-    expect(p).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
-    expect(p2).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
     for (const page of [p, p2]) expect(page).not.toContain("You have");
   });
@@ -1532,7 +1534,7 @@ describe("the page after a fight won", () => {
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(before).toContain(html(FORGE_LINE));
+    expect(textOf(before)).toContain(html(FORGE_LINE));
     expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
@@ -1541,8 +1543,8 @@ describe("the page after a fight won", () => {
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
     expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(page).toContain(html("A raise here takes 3 bluesilver ore."));
-    expect(page).not.toContain(html(FORGE_LINE));
+    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });
 

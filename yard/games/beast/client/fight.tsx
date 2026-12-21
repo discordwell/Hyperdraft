@@ -3,7 +3,7 @@
 // the room, drawn over what stands in it, with its plate under it (bars over push); under each thing's home its line (its
 // nerve bar that Fright fills and panic runs past, its class and push, Cornered and the cage's marks); its intent over
 // its head; each shut thing down in its cell; his plate, the counts a card brings, his dares; the fallen's hovers; the
-// hand along the bottom with each card's Loud number; the piles; and the ends of the turn by the play disc (cage.tsx).
+// hand along the bottom with each card's Loud number; the piles; and the ends of the turn by the next-video disc (cage.tsx).
 // Synthesis 2.4 to 2.9 and the asks T3-cage-screen and T3-noise-count say what is read at a glance; every sentence is
 // behind a hover (L74), and no timer is drawn.
 //
@@ -12,7 +12,7 @@
 // it can go to, its figure or its plate, each outlined while the card is held or dragged; a card is dragged onto a
 // loose thing, or anywhere into the room when it takes no thing or has one thing to go to; and Enter plays a focused card
 // with one play at once, LN503), then one of the pack's ends of the turn, each its
-// own control: the play disc presses (`endTurn:press`), and while the cage is short a second control holds the door
+// own control: the next-video disc presses (`endTurn:press`), and while the cage is short a second control holds the door
 // (`endTurn:hold`). While a card is held, dragged or pointed at, the lines, the cage's plate and his Block show what it
 // would make their numbers (`CageTurn.previews`: the push a thing will have is on the screen before the play that pushes
 // it past its nerve, 2.4).
@@ -20,6 +20,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
+import { goldText } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -51,13 +52,13 @@ import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
+import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, traitsLine, turnShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -81,7 +82,7 @@ export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === payload)?.key ?? null;
 }
 
-/** The play disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
+/** The next-video disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
 export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "press");
 
 /**
@@ -168,9 +169,9 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
  */
 // G2 r2 p0 (the looker-rules 1, 2026-12-17): "more the more it holds" never named the square that makes a crowd in one
 // cell pay; the line says the rule (cage run close, dare `pays`).
-// A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540); the
-// last floor's boss ends the run and pays none.
-export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${game.content.economy.gold.elite} more, and the boss of each floor but the last ${game.content.economy.gold.boss} more. A dare won pays what it names. Spend it at a shop.`;
+// A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
+// a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
+export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more. A dare won pays what it names. Spend it at a shop.`;
 export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
@@ -404,18 +405,45 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
  */
 export const RESTED_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 12px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)" };
 
+/** What a heal off a fight says (`healedWords`): its glyph, the line under it, the control's words, and its chip's. */
+export type HealWords = {
+  readonly glyph: GlyphName;
+  readonly said: string;
+  label(heal: number): string;
+  line(heal: number): string;
+  /** The heal's own words where a page draws it as a chip (the run page, a fight's note). */
+  chip(heal: number): string;
+  readonly note: string;
+  noteLine(heal: number): string;
+};
+
 /**
- * A Rest the step passed on its way to this page (slice.tsx): what it healed. The run page draws its own; a reward, a
- * shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
+ * What a heal off a fight says over the page it came to, by what healed him (slice.tsx `healedOf`), and the way on. Only
+ * the Rest room's sleep says he slept; a bonus says its name. Regression (LN674, the Mac's browser check of the hosted
+ * build, 2026-12-20): after Fetch it a blanket, a bonus taken on its room's reward page, the page said "YOU SLEPT.".
+ */
+export function healedWords(by: Healer): HealWords {
+  if (by === "rest") return { glyph: "rest", said: "You slept.", label: (n) => `You slept and healed ${n}. Go on`, line: (n) => `You slept in the Rest room and healed ${n}. Go on to what comes next.`, chip: (n) => `Slept, and healed ${n}`, note: "You slept", noteLine: (n) => `You passed a bunk room on the way and slept: +${n} health.` };
+  if (by === "acts") return { glyph: "health", said: "You healed between acts.", label: (n) => `You healed ${n} between acts. Go on`, line: (n) => `You healed ${n} between acts. Go on to what comes next.`, chip: (n) => `Healed ${n} between acts`, note: "Between acts", noteLine: (n) => `You healed ${n} between acts.` };
+  if (by === "other") return { glyph: "health", said: "You healed.", label: (n) => `You healed ${n}. Go on`, line: (n) => `You healed ${n}. Go on to what comes next.`, chip: (n) => `Healed ${n}`, note: "Healed", noteLine: (n) => `You healed ${n}.` };
+  const name = by.bonus;
+  return { glyph: "liked", said: `Bonus: ${name}`, label: (n) => `${name}: you healed ${n}. Go on`, line: (n) => `You took the bonus, ${name}, and healed ${n}. Go on to what comes next.`, chip: (n) => `${name}: healed ${n}`, note: `Bonus: ${name}`, noteLine: (n) => `You took the bonus and healed ${n}.` };
+}
+
+/**
+ * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much. The run page draws
+ * its own; a reward, a shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
  * 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on any page.
  */
-export function RestedNote(props: { readonly heal: number | null; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: "You slept", line: `You passed a bunk room on the way and slept: +${props.heal ?? 0} health.` });
+export function RestedNote(props: { readonly heal: Healed | null; readonly style?: CSSProperties }) {
+  const words = healedWords(props.heal?.by ?? "other");
+  const n = props.heal?.heal ?? 0;
+  const tip = useTip({ title: words.note, line: words.noteLine(n) });
   if (props.heal === null) return null;
   return (
-    <span {...tip} data-rested={String(props.heal)} role="img" aria-label={`Slept, and healed ${props.heal}`} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
-      <Glyph name="rest" size={26} />
-      <span>+{props.heal}</span>
+    <span {...tip} data-rested={String(n)} role="img" aria-label={words.chip(n)} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
+      <Glyph name={words.glyph} size={26} />
+      <span>+{n}</span>
     </span>
   );
 }
@@ -1590,15 +1618,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
+        // Then what its kind is, its traits (LN746: the gate's things say what A Hundred Days does to them).
         const moves = movesLine(e.enemy as string, played);
-        const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
+        const traits = traitsLine(e.enemy as string, played);
+        const line = [figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), moves, traits].filter((w) => w !== null).join(" ");
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
-            <RestedNote heal={m.rest?.heal ?? null} />
+            <RestedNote heal={m.rest} />
             <ForfeitNote landed={landed} />
           </span>
         </div>
@@ -1776,19 +1806,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt &&
-        shownTurn !== null && (
-          <>
-            {/* The dress by the play disc, outside it (LN27; dress.tsx `byEndTurn`): over the disc's own column, which
-                is the ends' right half while the held door stands beside it (cage.tsx `Ends`). */}
-            {dress?.byEndTurn !== undefined && (
-              <div data-region="by-end-turn" style={{ ...at(endsNow(shownTurn, m.legal).some((x) => x.payload === "hold") ? { ...l.beside, x: l.beside.x + Math.round(l.beside.w * 0.48), w: Math.round(l.beside.w * 0.52) } : l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
-                {dress.byEndTurn}
-              </div>
-            )}
-            <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
-          </>
-        )
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer
@@ -1802,7 +1820,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
 }
 
 /**
- * The fight's keys: E presses the play disc, H holds the door while the pack offers it; each key is named in its
+ * The fight's keys: E presses the next-video disc, H holds the door while the pack offers it; each key is named in its
  * control's tooltip (cage.tsx `Ends`). Never while the run's introduction stands over the fight.
  */
 export const fightKeys: Keys = (e, m, send) => {

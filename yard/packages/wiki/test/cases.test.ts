@@ -187,4 +187,12 @@ describe("what a case pays", () => {
     expect(at("elite")).toMatch(/^25 to 35 gold; /);
     expect(at("boss")).toMatch(/^95 to 105 gold; /);
   });
+
+  // Regression (the fourth game's W1, 2026-12-21): a Hard fight that offers one keepsake said "a choice of 1 keepsakes".
+  it("says an elite's one relic as one, not a choice of one", () => {
+    const single: Game = { ...noir, content: { ...noir.content, economy: { ...eco, eliteRelicOffer: 1 } } };
+    const elite = paysText(single, Object.values(noir.content.cases).find((c) => c.tier === "elite" && c.act === 1)!);
+    expect(elite).toContain("; 1 relic; ");
+    expect(elite).not.toContain("a choice of 1");
+  });
 });

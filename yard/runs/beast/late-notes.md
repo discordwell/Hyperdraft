@@ -1503,3 +1503,184 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN721 and LN722 are readings from play to be tested, and the Mac is reading the played runs now (LN720) and sends a paper for this stage: do not change the worth of card draw or the starting Defends' calm in this stage before that paper arrives, and when it does, test each reading and report what the numbers say, a weak card being data.
 - placed: A5
+
+## LN727
+
+- at: 2026-12-21T03:14:10.651Z
+- by: owner
+- rule: Ruth keeps her name everywhere with no rename, and in the SCP-3125 fight's script the girl written as Jean is Ruth, who enters with the player, reaches the computer, says her lines and has her finger on enter, while every other word of the script stands as written.
+- quote: actually let's keep Ruth as Ruth. I don't need her to be Jean
+- mark: instruction, kept
+- placed: A4
+
+## LN728
+
+- at: 2026-12-21T03:14:18.640Z
+- by: maintainer
+- rule: LN727 corrects LN700 and the name in LN699 and LN711: nobody is renamed, the girl of the last fight's script is Ruth, and where a quoted line of the script names Jean the acts stage writes Ruth in that one word and keeps every other word as written, with the dated comment naming LN727
+- placed: A4
+
+## LN729
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: Each act's map plan places one elite room before the midpoint row every path runs through and two elite rooms after it, with each stop's kind still visible ahead so a route can be planned around or through an elite where the plan offers a way round.
+- quote: so in the Beast let's have one elite before the midpoint choke / then 2 after
+- mark: instruction, kept
+- placed: A4
+
+## LN730
+
+- at: 2026-12-21T04:14:37.267Z
+- by: owner
+- rule: The elite before the midpoint sits near it, one or two rows before as his example of how near, and its row is changed on evidence.
+- quote: maybe like 1-2 steps before
+- mark: example, loose
+- placed: A4
+
+## LN731
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that.
+- quote: inconsistency in loudness. It's like sometimes loudness is a good thing, sometimes it isn't / Sometimes you want to play cards and you don't want to put people in the pen
+- mark: complaint, kept
+- placed: A4
+
+## LN736
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: A card's loudness means one thing a player can say in a sentence, or the screen shows before the play what this card's noise will do now and that preview equals the fight, so that a player who wants to play cards without sending a thing to the pen can tell which cards do that. (from LN731).
+- placed: A4
+
+## LN732
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that.
+- quote: I guess it's fine that loud cards get louder and soft cards get softer but it does seem somewhat weak to have that be an upgrade
+- mark: complaint, kept
+- placed: A5
+
+## LN737
+
+- at: 2026-12-21T04:14:39.663Z
+- by: maintainer
+- rule: Fix the instance the owner named: The rule that loud cards grow louder and soft cards softer may stay, but no card's upgrade is only that. (from LN732).
+- placed: A5
+
+## LN733
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: A card's upgrade changes something that multiplies, such as the count its effect scales by, a second firing or a condition removed, rather than one flat number.
+- quote: Generally for card upgrades, I like it to be something that affects a multiple
+- mark: guideline, loose
+- placed: A3
+
+## LN734
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: Live Stream's upgrade of +1 Hype is his example of the right kind and size of upgrade, one step of a multiplier, and two steps is his example of too strong.
+- quote: Something like Live Stream that gives +1 hype--yeah, giving +2 hype would be a bit powerful
+- mark: example, loose
+- placed: A5
+
+## LN735
+
+- at: 2026-12-21T04:14:39.663Z
+- by: owner
+- rule: An upgrade that only raises one number a little on a card with a main effect and a second effect is replaced by one a player would be glad to choose.
+- quote: an upgrade where the card has a primary effect and a secondary one, like it deals some damage, and then the upgrade just bumps that a bit isn't very exciting
+- mark: guideline, loose
+- placed: A3
+
+## LN738
+
+- at: 2026-12-21T04:14:50.516Z
+- by: maintainer
+- rule: By LN729 with LN703 each act has three elite places, one before the midpoint row and two after, so the acts stage names in its report which famous SCP stands in which place by act, and keeps each stop's kind visible ahead on the map
+- placed: A4
+
+## LN739
+
+- at: 2026-12-21T04:14:51.801Z
+- by: maintainer
+- rule: For LN731 the acts round checks that Loud and Quiet each do one job a player can say in a sentence and that the card's preview shows what its noise will do now, and it changes no card's upgrade, since LN732 to LN735 are for the tuning stages
+- placed: A4
+
+## LN740
+
+- at: 2026-12-21T04:14:53.126Z
+- by: maintainer
+- rule: For LN732 to LN735 the first tuning stage writes a census of every card's upgrade by kind (multiplier, second firing, condition removed, flat bump, louder or softer alone) with how often the strongest player took each when offered, and the stage that tunes on Hard replaces the flat bumps and the loudness-only ones and says why each was weak
+- placed: A5
+
+## LN741
+
+- at: 2026-12-21T04:23:07.962Z
+- by: maintainer
+- rule: So that no part of this round falls between its seats: the author of act one writes the Grey Man and act one's three elite places, the author of act two the rename to O-5 and act two's three elite places, the author of act three the Doorman in his two forms, act three's three elite places and the optional SCP-3125 fight with its script and close, and the integrator the shared rules and files (the antimemetic field as one rule with two strengths, the cage's breakout rule of LN704 with LN717 and its preview, the check of LN731, the foes' ids and shapes of LN710, and the amendments to the story and mechanic documents)
+- placed: A4
+
+## LN742
+
+- at: 2026-12-21T10:33:30.189Z
+- by: maintainer
+- rule: The balance paper at run/notes/balance-paper-2026-12-21.md is this stage's tuning data and ends the wait of LN726: do its proposal 2 first, reading every comparison with a player that takes every draw card offered beside the measuring player and then refitting the drafter (pnpm sim:fit --game beast) until the refit player wins at least as often as the drawing player on the same seeds, because no change to draw can be read without it
+- placed: A5
+
+## LN743
+
+- at: 2026-12-21T10:33:31.617Z
+- by: maintainer
+- rule: For LN722 do the paper's proposal 3, both faces of Duck calming the cage halfway so each thing keeps half its panic rounded down while the found calms keep the whole calm and promise 4 with its tests changes with it, and with it proposals 5 (each loose thing shows the Fright that breaks it exactly, a preview landing exactly on the nerve gets its own mark, a Loud card's preview shows the panic it adds in the cage) and 6 (Bump in the Night calms what its own Fright runs in, and each found calm pays by the panic it takes off at under one bar a point), each measured as the paper says
+- placed: A5
+
+## LN744
+
+- at: 2026-12-21T10:33:33.023Z
+- by: maintainer
+- rule: For LN721 build nothing of the paper's proposal 1, a bar for every second card drawn, until a later note says so, because it is a new rule on the build that won and the question is out; where it is cheap, measure the new bosses and the spiders both without it and with the probe switch DRAW_DOOR_EVERY=2 as the branch probe/beast-balance has it, a branch that is read and never merged
+- placed: A5
+
+## LN745
+
+- at: 2026-12-21T10:33:34.438Z
+- by: maintainer
+- rule: The paper's proposals 4, 7, 8 and 9 stand as written: probe how much of Running Commentary's draw comes from its own added Loud before changing the card and add the regression test the paper names if the probe bears it out, read the money with the drawing player on the new shop before touching what a won dare pays, leave Act 1's ordinary things alone until Acts 2 and 3 ask something, and keep the cards that draw one and the three readers as they are
+- placed: A5
+
+## LN746
+
+- at: 2026-12-21T10:33:35.772Z
+- by: maintainer
+- rule: From the paper's section for the builders of the new bosses (run/notes/balance-paper-2026-12-21.md), at rough numbers in this stage and sized in the Hard tuning stage: O-5 still stands after a first turn of about 190 Fright with 60 bars up or acts before it, an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright, and the Doorman's two forms, SCP-3125's part and every spider each say in the rules and on the screen what the card A Hundred Days does to them, since one copy shut the last boss on its second turn in a played run
+- placed: A4
+
+## LN747
+
+- at: 2026-12-21T10:33:37.243Z
+- by: maintainer
+- rule: Size the spiders of LN724 after the question of the paper's proposal 1 is settled, because a price on draw and the spiders spend the same bars, and tune every new fight on Hard against the stronger of the drawing player and the refit measuring player, named in the report with its rate
+- placed: A6
+
+## LN6001
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The like-and-subscribe joke leaves the fight screen and stands once, on the title page, with an arrow that points at the New Run button, and nowhere else.
+- quote: we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the "new run" button
+- mark: instruction, kept
+- placed: A5
+
+## LN6002
+
+- at: 2026-12-21T19:49:25.039Z
+- by: owner
+- rule: The Beast's end-turn control is drawn as a video player's next-video symbol, the triangle with a bar after it, with its place, size, label, tooltip, accessible name and key unchanged.
+- quote: The end-turn button should look like the next video symbol
+- mark: instruction, kept
+- placed: A5

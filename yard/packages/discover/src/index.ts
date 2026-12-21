@@ -39,3 +39,5 @@ export * from "./breadth.ts";
 export * from "./code-stamp.ts";
 export * from "./cause.ts";
 export * from "./cause-job.ts";
+export * from "./draft.ts";
+export * from "./strategy.ts";

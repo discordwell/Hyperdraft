@@ -5,7 +5,8 @@
 // nothing changed; two taps where the opener was take nothing; a list with no way back, a deck drawn where the opener
 // stood, and a way back whose action lands a moment late named; a removal two and three presses away tapped through,
 // each part backed out of by its own way back (in a drawer, its one BACK a step back at each tap), each control tapped
-// twice (a sheet of screens each over the last, the ones under covered, a screen at a time). The mouse's, with every
+// twice (a sheet of screens each over the last, the ones under covered, a screen at a time; a sheet that puts each
+// screen in place of the last, each BACK in a spot of its own and shutting the sheet). The mouse's, with every
 // break: input/behind.spec.ts.
 // Run in the phone run (loops/client.ts `phoneRun`).
 
@@ -124,4 +125,18 @@ test("by a finger: a part of the way with no way back, and a second control of t
   await expect(pressAgain(page, "removeCard:1", by, 0, 1)).rejects.toThrow(`removeCard:1: a second press where ${OPENER} was pressed, once it had opened ${removal(1)}, met control remove-card "REMOVE A CARD" and took an action`);
   await openChain(page, { foldedFirst: true });
   await expect(perform(page, "removeCard:1", by)).rejects.toThrow(`removeCard:1 is legal and neither its control ${removal(1)} nor any of ${SERVICES}, then ${OPENER}, which open the way to it, is drawn`);
+});
+
+// The kit verifier of harness-via, round 3, 2026-12-21: a sheet that puts each screen in place of the last, each BACK in
+// a spot of its own and shutting the sheet, failed ("closed more than that"): the top screen's own BACK was taken for
+// the one under it, moved. From a frame with a part of the way open, such a BACK waited 20 s.
+test("by a finger: a sheet that puts each screen in place of the last, each BACK in a spot of its own and shutting the sheet, proved from each frame", async ({ page, browserName }) => {
+  test.setTimeout(300_000);
+  const f = await finger(page, browserName);
+  const by = { kind: "touch", finger: f } as const;
+  await openChain(page, { chain: 3, stack: "hide", apart: true, shutsSheet: true });
+  expect(await proveBehind(page, by)).toEqual([
+    expect.stringMatching(/^service \(frame shop\): removeCard:1: (.* closed it with nothing changed; ){2}.* closed it with nothing changed(; removeCard:1: a second press where .* took nothing){3}; opened again, removeCard:1 taken$/),
+    expect.stringMatching(/^service \(frame shop-open\): removeCard:1: (.* closed it with nothing changed; ).* closed it with nothing changed(; removeCard:1: a second press where .* took nothing){2}; opened again, removeCard:1 taken$/),
+  ]);
 });

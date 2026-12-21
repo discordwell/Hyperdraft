@@ -52,7 +52,8 @@ export const PROMISES = [
   "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
-  "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
+  "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
   "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
@@ -143,9 +144,10 @@ export const WAITING = {
  * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
  * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
  * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
- * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
+ * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250). A5
+ * (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 125, relics: 62, scalers: 57 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 57 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -169,13 +171,19 @@ export const plan: Plan = {
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
     // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
     // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
-    // (content/act1, act2 and act3, joined in content/fights.ts).
+    // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
+    // three SCPs of its Hard rooms and SCP-1048's bear beside its six) and 28 rooms (the three Hard rooms beside the 25;
+    // the probe's two Hard fights stay cases, never dealt). A4 r3, the act-three author: Act 3's nineteen kinds (the
+    // van, the tall thing and the fog gone; SCP-079, SCP-035 and SCP-682, the Doorman's two forms, SCP-3125's part, the
+    // spider entity, and the three figures that stand aside: the open door, the terminal and the portal) in its 17 rooms.
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
     marks: 7,
-    enemies: 8 + 6 + 15 + 13,
-    encounters: 25 + 19 + 17,
+    // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
+    // its fifteen), counted here so the plan and the pack agree.
+    enemies: 8 + 10 + 16 + 19,
+    encounters: 28 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

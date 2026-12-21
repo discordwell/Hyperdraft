@@ -1049,19 +1049,19 @@
       ]
     },
     "A4": {
-      "status": "done",
-      "round": 2,
+      "status": "running",
+      "round": 3,
       "part": 0,
-      "role": "band",
-      "why": "bands open: content.core-share 19.53 out, content.counts-explained 4 out",
+      "role": "again",
+      "why": "the owner sent the run back here (LN696, LN697, LN698, LN699, LN701, LN702, LN703, LN704, LN705, LN711, LN717, LN723, LN724, LN727, LN729, LN730, LN731): his new ending for the Beast: three renamed or replaced bosses, the optional last fight and its script, famous elites in three places an act, the cage's breakout rule and what a card's noise will do are the acts stage's files; nothing before it is faulted",
       "work": [
         "author"
       ],
-      "run": null,
-      "started": "2026-12-19T22:03:40.535Z",
-      "progress": "2026-12-20T15:04:53.042Z",
-      "merged": "2fed09d51d70387861ebcadc80741caba1d46bf4",
-      "outcome": "listed",
+      "run": "wf_b8f4296e-67a",
+      "started": "2026-12-21T04:23:23.547Z",
+      "progress": "2026-12-21T04:23:23.547Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1072,23 +1072,19 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 1,
+        "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-19T04:27:43.098Z",
-        "cost": "due",
-        "read": 1
+        "since": null,
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": [
-          "research.names-list (10)",
-          "story.seams (6)",
-          "words.cold-read-list"
-        ]
+        "advisories": []
       },
       "measured": {
         "full": 1,
@@ -1170,7 +1166,7 @@
       ]
     },
     "A5": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1187,7 +1183,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1225,7 +1221,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5",
+      "hold": "needs A5, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1430,7 +1426,7 @@
       ]
     },
     "G3": {
-      "status": "ready",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1446,7 +1442,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1546,25 +1542,26 @@
       }
     },
     "W1": {
-      "status": "gating",
-      "round": 2,
+      "status": "pending",
+      "round": 3,
       "part": 0,
-      "role": "look-fix",
-      "why": "open items name what is not there: Frames with no final stay empty (120 of 123 cards, every trophy, 37 of 42 things), and wiki.pages still passes a frame with no source. Also, in a checkout without the LFS art pulled, even the 25 filled finals drop to the drawn ground. (names band wiki.pages, which is not a band check at this stage); The credits page shows the client's CC BY-SA 3.0 setting line beside the wiki's 4.0 Licence part. (names band page.credits-shown, which is not a band check at this stage)",
+      "role": "following",
+      "why": "follows A4, which the owner sent back (LN696, LN697, LN698, LN699, LN701, LN702, LN703, LN704, LN705, LN711, LN717, LN723, LN724, LN727, LN729, LN730, LN731)",
       "work": [
+        "solo",
         "look-fix"
       ],
       "run": null,
-      "started": "2026-12-20T22:01:18.183Z",
-      "progress": "2026-12-21T00:42:14.292Z",
+      "started": null,
+      "progress": "2026-12-21T04:18:08.018Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1573,9 +1570,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-20T18:12:01.102Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -2026,5 +2023,28 @@
     }
   ],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "A4",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|A4|keep:|LN696,LN697,LN698,LN699,LN701,LN702,LN703,LN704,LN705,LN711,LN717,LN723,LN724,LN727,LN729,LN730,LN731"
+      ]
+    },
+    {
+      "id": "W1",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|A4|keep:|LN696,LN697,LN698,LN699,LN701,LN702,LN703,LN704,LN705,LN711,LN717,LN723,LN724,LN727,LN729,LN730,LN731"
+      ]
+    }
+  ]
 }

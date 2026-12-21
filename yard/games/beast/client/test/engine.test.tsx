@@ -295,8 +295,10 @@ function afterPlay(a: Act) {
     push: view.push,
     door: view.door,
     block: a.after.screen.block,
-    hype: view.hype,
+    // His Hype as the cage holds it, read by a card of the deck or not (LN675).
+    hype: a.after.hype ?? null,
     noise: view.noise,
+    chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
     things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage }])),
   };
@@ -562,7 +564,7 @@ describe("the slice", () => {
     const a = act(there.state, sleep.key);
     expect(a.after.run.hp).toBeGreaterThan(40);
     const local = slice.onStep!({ key: a.key, action: sleep.action, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
-    expect(local.rest).toEqual({ heal: a.after.run.hp - 40 });
+    expect(local.rest).toEqual({ heal: a.after.run.hp - 40, by: "rest" });
     const on = slice.onStep!({ key: "endTurn:press" as ActionKey, action: { t: "endTurn", payload: "press" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
     expect(on).toEqual({ aim: null, rest: null, scene: 0, told: null });
   });

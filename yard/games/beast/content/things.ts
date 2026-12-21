@@ -5,24 +5,29 @@
 //
 // Two things say a word to the cage beside their hit. The night guard's second move cuts 2 bars (12.1: "a guard's Cut
 // the Bars takes bars off the cage"), under section 9's line: no move cuts more bars a turn than the starter's three
-// Put Up Bars put up. The Counting Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
+// Put Up Bars put up. The Grey Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
 // turn's start, for every move of the turn before, a move a prize took included (LN249; types.ts `ThingData`). So no
 // move of his carries a count operation, which core's `hesitate` would skip with the move.
 //
-// None of the eight hides by its own data: a room's hiders are its case's (content/fights.ts). None is the Porter or
+// None of the eight hides by its own data: a room's hiders are its case's (content/fights.ts). None is the Doorman or
 // SCP-3125: those and their words (`open`, `forget`) are A4's. Round 1's pen numbers and the Counting Man's v0.5 ramp
 // are under the tag beast-v0.5 (LN186).
 //
+// The boss (A4 r3, the act-one author): the Grey Man of There Is No Antimemetics Division (credited in bible/story.ts
+// `strings`) in the Counting Man's place, at his size as it stood (LN716, LN432: 68 and 23, Keter, 6, 8, 4 twice and 14,
+// counting 1), his moves renamed. His field, every second card played discards one from the hand at random (LN701), is
+// the cage's one antimemetic rule at its weaker strength (LN741; mechanics/cage/field.ts), with its words as his trait.
+//
 // Names are the story's (story 7.1, 12; bible/story.ts); keys are keys.ts's, with no word of the title (LN12). Three
 // moves are renamed from round 1: the Hall Monitor's heaviest is Detention (round 1's "Shut the Door" named the cage's
-// own door, which no move of his touches now, beside the card Slam the Door), and the Office Chair's Swivel and the
-// Counting Man's Here I Come replace "Ram" and "Ready or Not", which are SCP Wiki entry titles (`titles.py check` on
-// docs/yard/beast/research; LN12 (2)).
+// own door, which no move of his touches now, beside the card Slam the Door), and the Office Chair's Swivel replaces
+// "Ram", an SCP Wiki entry title (`titles.py check` on docs/yard/beast/research; LN12 (2)).
 
-import type { ActionDef, EnemyDef, HowDone, NonEmpty, Op } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, HowDone, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { FIELD_NAME, fieldSays } from "../mechanics/cage/field-words.ts";
 import type { ThingKey } from "./keys.ts";
 import { PREFIX, THING_KEYS, thingId } from "./keys.ts";
 
@@ -51,13 +56,15 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 7, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
-  counting: {
-    name: "The Counting Man",
+  grey: {
+    // 2026-12-21, beast LN701, the owner: "I would like the Act 1 boss to be the Grey Man (also from there is no
+    // anti-memetics division)." His size is the Counting Man's (LN716).
+    name: "The Grey Man",
     role: "boss",
     nerve: 68,
     push: 23,
     cls: "keter",
-    moves: [move("Here I Come", "reach", 6), move("Seek", "reach", 8), move("Peek", "reach", 4, 2), move("One, Two", "reach", 14)],
+    moves: [move("Don't Mind Me", "reach", 6), move("Slip Past", "reach", 8), move("Grey Hands", "reach", 4, 2), move("Wipe It Clean", "reach", 14)],
     counts: 1,
   },
 };
@@ -74,6 +81,13 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
   return xs as NonEmpty<T>;
 }
 
+/**
+ * The antimemetic field's strength by kind, as content/act3/things.ts `ACT_THREE_FIELDS` writes SCP-3125's (LN698,
+ * LN701; the one rule with two strengths, LN741: mechanics/cage/field.ts): the cards played in a turn to each card the
+ * field discards from the hand at random. The Grey Man's is the weaker: every second card (2).
+ */
+export const FIELDS: Readonly<Partial<Record<ThingKey, number>>> = { grey: 2 };
+
 /** The enemy definition a thing makes: `beast_<key>`, Act 1's, its moves cycling in the simulation's order. */
 export function thingDefOf(key: ThingKey): EnemyDef {
   const t = THINGS[key];
@@ -81,7 +95,10 @@ export function thingDefOf(key: ThingKey): EnemyDef {
     t.moves.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m), how: m.how })),
     `${key}'s moves`,
   );
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  // A4 r3 (the integrator; LN701, LN741): the field's strength on its data, and its words as a trait on the thing.
+  const field = FIELDS[key];
+  const data: ThingData = { push: t.push, cls: t.cls, ...(t.counts === undefined ? {} : { counts: t.counts }), ...(field === undefined ? {} : { field }) };
+  const traits: TraitDef[] = field === undefined ? [] : [{ id: `${PREFIX}${key}_field`, name: FIELD_NAME, says: fieldSays(field, "he") }];
   return {
     id: thingId(key),
     name: t.name,
@@ -91,6 +108,7 @@ export function thingDefOf(key: ThingKey): EnemyDef {
     pattern: { actions, opener: [], then: { kind: "cycle", order: nonEmpty(actions.map((a) => a.id), `${key}'s order`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
+    ...(traits.length === 0 ? {} : { traits }),
   };
 }
 

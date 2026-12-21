@@ -15,7 +15,7 @@ import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
-import type { Finals } from "./pictures.ts";
+import type { Draw, Finals } from "./pictures.ts";
 import { fillPictures, pointersNote } from "./pictures.ts";
 
 /**
@@ -41,6 +41,8 @@ export type WikiGame = {
   readonly finals?: Finals;
   /** The names of the art run's finals that are Git LFS pointers, not pictures (pictures.ts `pointersIn`): the report names them. */
   readonly pointers?: readonly string[];
+  /** The game's drawings made in code, which fill the pictures no final fills (pictures.ts); none: those stay empty. */
+  readonly draw?: Draw;
 };
 
 export type BuildOptions = {
@@ -83,7 +85,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   checks.push(checkManual(model, manual, md));
   const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
-  const art = fillPictures(files, game.finals ?? new Map());
+  const art = fillPictures(files, game.finals ?? new Map(), game.draw);
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);

@@ -12,7 +12,7 @@
 // facing him, the first listed nearest. "Together": every thing is on the board from the first turn. "In order": a
 // second wave comes in by the way named once the first is shut in, never on a turn's number (promise 25). A call: the
 // first move of the thing that calls, which the screen shows before it comes (mechanics/cage/index.ts `call`), brings
-// one more in. Ruth stands behind him until the middle room, where the Director has her held; from there to the act's
+// one more in. Ruth stands behind him until the middle room, where O-5 has her held; from there to the act's
 // close no picture shows her (story 7.2), and no pool room shows her, since a pool room can stand past the middle.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Offices.
 //
@@ -46,10 +46,11 @@ const RUTH = personOf("keeper");
 const RUNNER = personOf("runner");
 
 /**
- * The bible's speakers that are things of the act. The Director stays a person when she speaks in a scene (she is on
- * the speakers, or in her cell), as act one has her: the boss on the board is the thing `director`.
+ * The bible's speakers that are things of the act. O-5 stays a person when she speaks in a scene (she is on the
+ * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
+ * speaks as the thing he is in his fight.
  */
-const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "choir" };
+const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "scp_049" };
 
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player") return HERO;
@@ -118,17 +119,19 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
   // The men in masks by the burned cage.
   { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["masked", "masked"] },
-  // The Hard rooms. The copier with its first wrong copy; it prints two more, one at a time.
-  { key: "a2_copier", scene: "a2-copier", kind: "hard", things: ["copier", "copy"], calls: ["copy", "copy"] },
-  // The thing behind every warning (it hides by its own data), and the guard on its door in front of it.
-  { key: "a2_choir", scene: "a2-choir", kind: "hard", things: ["choir", "security"] },
-  // The burn team: their captain, and two of his men.
-  { key: "a2_burn_team", scene: "a2-burn-team", kind: "hard", things: ["captain", "masked", "masked"] },
+  // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
+  // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
+  { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
+  // SCP-106, alone, rotting the bars off the cage.
+  { key: "a2_rot", scene: "a2-rot", kind: "hard", things: ["scp_106"] },
   // The middle room, the hall outside the shelters: two guards come to hold Ruth, who stands behind him.
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "security"], people: [RUTH_BEHIND] },
   // The last guard post: her guards three deep, the Thing from the Bottom hiding behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security", "security"], people: [RUNNER_HIDING] },
-  // The lift to the yard: the Director and the guard holding its door; her first move calls one more guard to the lift.
+  // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"] },
 ];
 
@@ -225,7 +228,8 @@ const FLAGS: readonly FlagDef[] = [
     const what = ACT_TWO_THINGS[p.things[0]].name;
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
   }),
-  { id: RUTH_HELD, name: "Ruth, held", meaning: "the Director had Ruth held in a cell, from the middle of the Offices to their end." },
+  // 2026-12-21, LN702: the site director's name is O-5.
+  { id: RUTH_HELD, name: "Ruth, held", meaning: "O-5 had Ruth held in a cell, from the middle of the Offices to their end." },
 ];
 
 // ---- the plan's rows ------------------------------------------------------------------------------------------------------
@@ -279,7 +283,7 @@ function afterTheFight(s: Scene): StoryLine[] {
 }
 
 /**
- * The scenes played as he comes to a row, whatever room he takes there: the Director's microphone and his block, busier
+ * The scenes played as he comes to a row, whatever room he takes there: O-5's microphone and his block, busier
  * (row 1, before the cold open); the cold opens' sign-off after the first fight (row 2; LN17: either cold open's, the
  * same line); the middle room's way in (row 6) and its after-the-fight talk with Ruth (row 7, the row after it); the last
  * guard post's way in (row 10) and the smudge on his lens at the glass (row 11, the Rest under the lift).
@@ -304,16 +308,16 @@ const SCENES: readonly RowScene[] = [
 
 // ---- the act's opening and closing ------------------------------------------------------------------------------------
 
-/** The act's opening (core `ActDef.opening`; story 8, `a2-open`), after its card: the Director's order on the speakers. */
+/** The act's opening (core `ActDef.opening`; story 8, `a2-open`), after its card: O-5's order on the speakers. */
 const OPENING: readonly EndingSlot[] = panelsOf("a2-open", sceneOf("a2-open").lines ?? []);
-/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and the Director in. */
+/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O-5 in. */
 const CLOSING: readonly EndingSlot[] = panelsOf("a2-close", sceneOf("a2-close").lines ?? []);
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------------
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them: Ruth,
- * Nan, Gus, the Director (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
+ * Nan, Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
@@ -362,7 +366,10 @@ const ACT_DEF: ActDef = {
 
 // ---- the act, as the pack's shared files join it --------------------------------------------------------------------------
 
-/** Each map kind's pool of Act 2's cases (content/map.ts `PLAN.kinds`): the plain Fight kind takes the rest of its plain cases. */
+/**
+ * Each map kind's pool of Act 2's cases (content/map.ts `PLAN.kinds`): the plain Fight kind takes the rest of its plain
+ * cases. `hard` is all three Hard rooms; the plan puts one before the middle row and two after it by their own rows.
+ */
 const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post", readonly CaseId[]>> = {
   open: COLD_OPENS,
   odd: actTwoCasesOf("odd"),

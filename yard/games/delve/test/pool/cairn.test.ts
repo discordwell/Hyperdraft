@@ -192,10 +192,11 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(total(f.calls, 4)).toBe((1 + 3) * magnitudeAt(COURSE_TUNING, 5));
   });
 
-  it("Read the Stones lifts the next card a tier for each Cairn standing", () => {
+  it("Read the Stones lifts every card to its right a tier, and the next card a tier more for each Cairn standing", () => {
     const { f } = workOnce([lay(2, "readstones", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0)] } });
-    // One Cairn: a tier from the Cairn and a tier from Read the Stones.
-    expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(3);
+    // One Cairn: a tier from the Cairn, a tier from Read the Stones for the Cairn, and (A6 r1, 2026-12-21; LN749) its own
+    // tier to every card to its right.
+    expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(4);
   });
 
   it("Stand Behind the Stones gives Guard M times one and the rise of the Cairns standing", () => {

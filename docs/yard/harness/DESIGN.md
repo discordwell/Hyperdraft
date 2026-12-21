@@ -257,7 +257,7 @@ lacks is said in its place. Then, in this order.
 | Part | Theme | Act 1 | Finished |
 |---|---|---|---|
 | **Play** | One encounter in the browser in the picked style. Each contested rule as two or three playable variants. The text game on the probe pack. | The whole run on Hard: intro, home, map, Act 1 in full, Acts 2 and 3 rough and marked so. `base` and `bold-1`. | The whole run, `base` and `bold-1`, and the asked step and one beyond where a direction is open. The hosted build proven in a local container, at any grade. |
-| **Your play** | The balance read of the owner's recorded runs of the game since the stop before (BRIEF 5.23, 5.24; `harness/stop/balance.ts`; `pnpm yard balance --game <id>` prints it the moment he says he played): how far each run got and where it ended; the cards and choices he took most and never; the one line of play that did most of his damage, with its share; how often a foe's move was hidden as he ended his turn, and whether a step of his showed one again (as a foe fell, or with a card tied to it); the reference player from each run's own start; what departs from the targets. A reading, never a gate. A record this build cannot replay is said so, with what it says of itself. | The same. | The same. |
+| **Your play** | The balance read of the owner's recorded runs of the game since the stop before (BRIEF 5.23, 5.24; `harness/stop/balance.ts`; `pnpm yard balance --game <id>` prints it the moment he says he played): how far each run got and where it ended; the cards and choices he took most and never; the one line of play that did most of his damage, with its share; how often a foe's move was hidden as he ended his turn, and whether a step of his showed one again (as a foe fell, or with a card tied to it); the strongest test player from each run's own start, chosen by play there and named, with how the other test players did (BRIEF 5.78); what departs from the targets. A reading, never a gate. A record this build cannot replay is said so, with what it says of itself. | The same. | The same. |
 | **The grade** | n/a | The grade so far (2.8), the source of each core band, and every open band ranked by how far out it is. | The final grade, first line, with the sources. |
 | **Changes** | n/a | Every change since the last stop that moved player power or an owner example, cuts first, each with its reason and measurement (L81, L127). Caps removed and caps kept (5.5). The easing ledger (5.3). | The same. |
 | **Read as** | Every row made from an owner sentence since the last stop: the quote, the mark, kept or loose, the holder, this game or every game. One word changes it. | The same. | The same. |
@@ -795,8 +795,12 @@ The trunk is `main`. There is no long-lived branch.
   reads. After the gate's merge the gate builds the client from the lane's
   tree and makes again each record that is not of that build or of the tree's
   facts module, and its log says which and why (`yard check --record`,
-  `harness/run/records.ts`). A step that fails is run once more. A record it
-  still cannot make holds the stage at its gate, a band's as a gate's. A
+  `harness/run/records.ts`). A step that fails is run once more. A screens
+  tool that fails after writing every file of the folder anew has made them:
+  the gate files them as of the build, and what the tool found fails
+  `art.screens` in the tool's words, so the stage's own round takes it. A
+  record it still cannot make holds the stage at its gate, a band's as a
+  gate's. A
   client that does not build is the stage's defect, a gate of its own
   (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
