@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
-import { ALONE_TIMEOUT_TIMES, MACHINE_EXIT, aloneArgs, failedFiles, finish, fromYard, rerunFailures, rerunTimeouts, rerunUnderLoad, runStep, timedOutOnly, timeoutIn, workerSignals } from "./steps.ts";
+import { ALONE_TIMEOUT_TIMES, MACHINE_EXIT, aloneArgs, finish, fromYard, rerunTimeouts, rerunUnderLoad, runStep, timedOutOnly, timeoutIn, workerSignals } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 let dir = "";
@@ -100,38 +100,6 @@ describe("a test that times out under load", () => {
     expect(aloneArgs(["run", "--testTimeout=5000", "--maxWorkers=4"], ["a.test.ts", "b.test.ts"], out)).toEqual(["run", "--maxWorkers=1", `--testTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, `--hookTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, "a.test.ts", "b.test.ts"]);
     // With no output given, the step's own arguments stand.
     expect(aloneArgs(["run", "--maxWorkers=4"], ["a.test.ts"])).toEqual(["run", "--maxWorkers=1", "a.test.ts"]);
-  });
-});
-
-// Regression (harness unit HW): `yard new`'s proof ran the loop once at a load of 78 on 16 cores and failed two steps
-// whose failures were not timeouts; both passed alone, and the game started only when the command was run again by
-// hand. The loop runs again alone only a step whose every failure is a timeout (above); the proof runs again alone every
-// failed step (`rerunFailures`, `pnpm game --rerun-failed-alone`), and a step that fails alone too stays failed.
-describe("yard new's proof: every failed step run again alone", () => {
-  const failed = (file: string) => ` FAIL  |game| ${file} > keeps its order\nAssertionError: expected 3 to be 4\n`;
-  const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--project", "game*", "--maxWorkers=4"], slots: { hold: 4 } };
-
-  it("runs a vitest step's failed files alone, whatever failed them, and a step that is not vitest's whole", async () => {
-    const ran: Step[] = [];
-    const run = async (s: Step) => (ran.push(s), { step: s, ok: true, seconds: 2, output: "" });
-    const [v, other, green] = await rerunFailures([{ step, ok: false, seconds: 90, output: `${failed("packages/sim/test/a.test.ts")}${failed("packages/sim/test/b.test.ts")}` }, { step: { name: "art tool tests", cmd: "node", args: ["x.ts"] }, ok: false, seconds: 3, output: "exit 1" }, { step, ok: true, seconds: 1, output: "" }], run);
-    expect([v!.ok, other!.ok, green!.ok]).toEqual([true, true, true]);
-    expect(ran.map((s) => [s.name, s.args, s.slots ?? null])).toEqual([
-      ["fast tests: packages/sim/test/a.test.ts, packages/sim/test/b.test.ts failed under load, run again alone", ["run", "--project", "game*", "--maxWorkers=1", "packages/sim/test/a.test.ts", "packages/sim/test/b.test.ts"], { hold: 1 }],
-      ["art tool tests: failed under load, run again alone", ["x.ts"], null],
-    ]);
-    expect(v!.output).toContain("passed alone in 2.0 s");
-    // The loop's own rule leaves the same assertion failure failed, and runs nothing.
-    ran.length = 0;
-    expect((await rerunTimeouts([{ step, ok: false, seconds: 90, output: failed("a.test.ts") }], run))[0]!.ok).toBe(false);
-    expect(ran).toEqual([]);
-  });
-
-  it("leaves failed a step that fails alone too", async () => {
-    const [d] = await rerunFailures([{ step, ok: false, seconds: 1, output: failed("a.test.ts") }], async (s) => ({ step: s, ok: false, seconds: 1, output: failed("a.test.ts") }));
-    expect(d!.ok).toBe(false);
-    expect(d!.output).toContain("failed alone too");
-    expect(failedFiles("Unhandled Rejection: boom\n FAIL  a.test.ts > x\n")).toBeNull();
   });
 });
 

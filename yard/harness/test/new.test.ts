@@ -90,13 +90,11 @@ function options(t: ReturnType<typeof toyRepo>, over: Partial<NewOptions> = {}):
     lanes: t.lanes,
     trunk: "main",
     now: "2026-12-07T12:00:00.000Z",
-    workers: 1,
-    skipLoop: false,
     volume: testVolume(t.root, 100 * GiB),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },
-      { what: "pnpm game passes", ok: true, evidence: "a stand-in" },
+      { what: "the game can be played through", ok: true, evidence: "a stand-in" },
     ],
     say: (l) => void said.push(l),
     said,
@@ -170,7 +168,7 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(o.said.join("\n")).toMatch(/^the disk plan for lighthouse:$/m);
     // T0's result names each item of its gate.
     const result = JSON.parse(readFileSync(join(dir, "results", "T0", "r1", "p0.json"), "utf8")) as { gate: { item: string; ok: boolean | null }[] };
-    expect(result.gate.map((x) => x.item)).toEqual(["selftest at data level", "the pack compiles", "the pack plays in the text game", "pnpm game passes", "the disk plan fits", "a test picture is an LFS pointer", "the theme read against every-game rows"]);
+    expect(result.gate.map((x) => x.item)).toEqual(["selftest at data level", "the pack compiles", "the pack plays in the text game", "the game can be played through", "the disk plan fits", "a test picture is an LFS pointer", "the theme read against every-game rows"]);
     // One commit on the trunk holds it all; nothing is left uncommitted; no tracked file names a folder of this machine.
     expect(git(t.repo, "status", "--porcelain")).toBe("");
     expect(git(t.repo, "log", "-1", "--format=%s").trim()).toBe("yard(lighthouse): start the game (T0, yard new)");

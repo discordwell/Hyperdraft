@@ -35,7 +35,7 @@ export type Done = {
 
 /**
  * `pnpm game`'s exit when every step that failed failed for the machine alone (a test worker killed by a signal, again
- * when run alone): a stage's end reads it as the machine's fault, holds the stage and opens no round (harness unit HX).
+ * when run alone): a landed commit's reading says it was not read, and accuses nobody (harness unit HX).
  */
 export const MACHINE_EXIT = 75;
 
@@ -104,25 +104,6 @@ export function timedOutOnly(output: string): string[] | null {
   return [...timedOut.values()].every(Boolean) ? [...timedOut.keys()] : null;
 }
 
-/**
- * The test files of a vitest run that failed, whatever the failure (an assertion, a timeout, a hook), or null when an
- * error outside a test is reported or no failure names its file. What `yard new`'s proof runs again alone
- * (`rerunFailures`): under load a test that waits on the machine fails in ways other than a timeout.
- */
-export function failedFiles(output: string): string[] | null {
-  const text = output.replace(/\x1b\[[0-9;]*m/g, "");
-  if (/Unhandled (?:Error|Rejection)/.test(text)) return null;
-  const blocks = text.split(/^ FAIL /m).slice(1);
-  if (blocks.length === 0) return null;
-  const files = new Set<string>();
-  for (const b of blocks) {
-    const file = /^\s*(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)\b/.exec(b.split("\n")[0]!)?.[1];
-    if (file === undefined) return null;
-    files.add(file);
-  }
-  return [...files];
-}
-
 /** Whether a step runs vitest. */
 export const isVitest = (cmd: string): boolean => /(?:^|\/)vitest$/.test(cmd);
 
@@ -166,31 +147,6 @@ export async function rerunTimeouts(done: readonly Done[], run: (s: Step) => Pro
       continue;
     }
     const again = await run({ ...d.step, name: `${d.step.name}: ${files.join(", ")} timed out under load, run again alone`, args: aloneArgs(d.step.args, files, d.output), slots: { hold: 1 } });
-    out.push(again.ok ? { ...d, ok: true, output: `${d.output}\n${again.step.name}: passed alone in ${again.seconds.toFixed(1)} s\n` } : { ...d, output: `${d.output}\n${again.step.name}: failed alone too\n${again.output}` });
-  }
-  return out;
-}
-
-/**
- * `yard new`'s proof (harness/cmd/new.ts): every failed step is run again alone before the proof calls it failed, not
- * only one whose failures are all timeouts (`rerunTimeouts`, which every loop does). A vitest step runs its failed files
- * alone, on one worker, with four times a timeout it named; any other step, or a vitest step whose failure names no
- * file, runs again whole on one slot. It passes when the run alone passes, and says so. The last game's proof at a load
- * of 78 on 16 cores failed two vitest steps on failures that were not timeouts, and both passed alone (harness unit HW).
- */
-export async function rerunFailures(done: readonly Done[], run: (s: Step) => Promise<Done> = runStep): Promise<Done[]> {
-  const out: Done[] = [];
-  for (const d of done) {
-    if (d.ok) {
-      out.push(d);
-      continue;
-    }
-    const files = isVitest(d.step.cmd) ? failedFiles(d.output) : null;
-    const alone: Step =
-      files === null
-        ? { ...d.step, name: `${d.step.name}: failed under load, run again alone`, args: isVitest(d.step.cmd) ? aloneArgs(d.step.args, [], d.output) : d.step.args, ...(d.step.slots ? { slots: { hold: 1 } } : {}) }
-        : { ...d.step, name: `${d.step.name}: ${files.join(", ")} failed under load, run again alone`, args: aloneArgs(d.step.args, files, d.output), slots: { hold: 1 } };
-    const again = await run(alone);
     out.push(again.ok ? { ...d, ok: true, output: `${d.output}\n${again.step.name}: passed alone in ${again.seconds.toFixed(1)} s\n` } : { ...d, output: `${d.output}\n${again.step.name}: failed alone too\n${again.output}` });
   }
   return out;
