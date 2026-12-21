@@ -398,12 +398,13 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a2_director: actThing({
     // 2026-12-21, LN702: the site director's name is O-5.
-    name: "O-5", act: 2, height: 0.74, noun: "woman",
+    name: "O-5", act: 2, height: 0.96, noun: "woman",
     kind: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
-    look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face. A long plain coat buttoned to the throat over a blouse, and a heavy old steel key on a cord round her neck. It is read by its silhouette: a tall straight woman in a long coat with a key at her throat",
-    caged: "standing very straight in the cage with her coat still buttoned and her key held in one hand, looking out past the bars, sulking",
+    look: "A tall, severe woman in her sixties, iron-grey hair swept into a high bun, mouth turned down. Cold light catches her pointed glasses and the rest of her upper face is in shadow. A long dark coat swept back from her shoulders like a cape, with a high winged collar and a wine-red lining. A heavy old brass key hangs at her throat. Three red-eyed security cameras peer over her shoulders on long curved black stalks",
+    idle: `perfectly still with one gloved forefinger raised. The key swings gently and the three cameras turn this way and that, each watching a different part of the room; ${LEFT}`,
+    caged: "standing very straight in the cage, one hand on her key, the three cameras folded down at her sides, looking out past the bars, sulking",
     fits: TALL_CAGE,
-    contact: `the instant her order lands: one arm thrust out straight toward screen-left with the flat of her hand raised like a stop sign, her other hand holding up her steel key, her face calm and certain; ${LEFT}`,
+    contact: `one arm thrown out straight toward screen-left with the flat of her hand raised like a stop sign. Her cape flares, the key swings out and all three cameras turn on the same spot; ${LEFT}`,
   }),
   // Act 3 (story 7.3).
   beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, its long grin turned down, one ear flopped over its eye, sulking", TALL_CAGE) } },
@@ -810,7 +811,7 @@ export const art: GameArt = {
       // 2026-12-21, LN702: the site director's name is O-5.
       who: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
       act: 2,
-      look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face that does not joke. A long plain coat of deep slate blue buttoned to the throat over a cream blouse, and a heavy old steel key on a cord round her neck. Nothing on her is pink",
+      look: "A tall, straight-backed woman in her sixties with iron-grey hair swept up into a high bun. Cold light in pointed glasses, the upper half of her face in shadow and her mouth set in a hard line. A dark coat with a high winged collar and a heavy old brass key at her throat",
     },
     // The acts' other people, each one face (A4, the acts rough, 2026-12-19), for the redo: Gus (story 7.1 and 7.3, his
     // arm in a sling by Act 3), the tenant of The Tenant (eleven years in his cell, reading the paper), the Thing from the
