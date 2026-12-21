@@ -141,10 +141,10 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Gin Rickey", "Apply 3 Bleeding. Drink.", "Apply 3 Bleeding to all enemies. Drink."],
     ["Hot Toddy", "Gain 1 energy. Next turn, gain 8 Block. Drink.", "Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink."],
     ["Chaser", "Your spend limit is 1 higher this turn. Drink.", "Your spend limit is 1 higher this turn. If your Drunk is 3 or more, Fill 1. Drink."],
-    ["Bender", "Deal 4 damage once, plus once for each Drink card you played this turn. Drink.", "Deal 4 damage twice, plus once for each Drink card you played this turn. Drink."],
-    ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink."],
+    ["Bender", "Deal 4 damage once, plus once for each Drink card you played this turn. Drink.", "Deal 6 damage once, plus once for each Drink card you played this turn. Drink."],
+    ["Firewater", "Exhaust up to 2 cards from your hand. Gain 2 energy. Drink 2.", "Exhaust up to 2 cards from your hand. Gain 3 energy. Drink 2."],
     ["Last Call", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink. Exhaust.", "Gain 1 energy, plus 1 for each Drink card you played this turn. Drink."],
-    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 2 cards. Drink. Exhaust."],
+    ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Gain energy equal to your Drunk. Draw 3 cards. Drink 2. Exhaust."],
     ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
     ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. Exhaust up to 1 card from your hand. Exhaust."],
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
@@ -618,15 +618,16 @@ describe("the doubled pool's drinks", () => {
     expect(caseShape(play(game, setDrunk(begin("n_post", ["chaser"]), 3), 1))).toEqual(["0/40"]);
   });
 
-  it("Bender hits 4 once, plus once for each Drink card played before it this turn, never itself; upgraded, twice plus", () => {
+  // The doubled pool's review (2026-12-20): upgraded it was 4 twice plus once a Drink card, Needle Beer from sober.
+  it("Bender hits 4 once, plus once for each Drink card played before it this turn, never itself; upgraded, 6 a hit", () => {
     expect(hitsOf(begin("n_post", ["bender"]), 1, 1)).toEqual([[1, 4]]);
     // A card played before it that is not a Drink card adds no hit.
     expect(hitsOf(play(game, begin("n_post", ["n_book", "bender"]), 1), 2, 1)).toEqual([[1, 4]]);
     const afterTwo = play(game, play(game, begin("n_post", ["bourbon", "applejack", "bender"]), 1), 2);
     expect(hitsOf(afterTwo, 3, 1)).toEqual([[1, 4], [1, 4], [1, 4]]);
-    expect(hitsOf(begin("n_post", [up("bender")]), 1, 1)).toEqual([[1, 4], [1, 4]]);
+    expect(hitsOf(begin("n_post", [up("bender")]), 1, 1)).toEqual([[1, 6]]);
     const upAfterOne = play(game, begin("n_post", ["bourbon", up("bender")]), 1);
-    expect(hitsOf(upAfterOne, 2, 1)).toEqual([[1, 4], [1, 4], [1, 4]]);
+    expect(hitsOf(upAfterOne, 2, 1)).toEqual([[1, 6], [1, 6]]);
   });
 
   it("Bender's later hits land on the next enemy once its target is down (F0), each with Grit", () => {
@@ -634,15 +635,16 @@ describe("the doubled pool's drinks", () => {
     expect(hitsOf(s, 3, 1)).toEqual([[1, 5], [2, 5], [2, 5]]);
   });
 
-  it("Firewater Exhausts up to 2 chosen cards, gains 2 energy and adds 2 Drunk; upgraded, 1 Drunk", () => {
+  // The doubled pool's review (2026-12-20): upgraded it was Drink 1, a Drunk fewer for the payoffs this pool added.
+  it("Firewater Exhausts up to 2 chosen cards, gains 2 energy and adds 2 Drunk; upgraded, 3 energy and still 2 Drunk", () => {
     let s = play(game, begin("n_post", ["firewater", "n_lips", "n_key"]), 1);
     expect(e(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });
     s = choose(s, 2, 3);
     expect([e(s).pending, e(s).piles.exhausted, me(s).energy, me(s).drunk]).toEqual([null, [2, 3], 5, 2]);
     const u = choose(play(game, begin("n_post", [up("firewater"), "n_lips", "n_key"]), 1), 2, 3);
-    expect([e(u).pending, e(u).piles.exhausted, me(u).energy, me(u).drunk]).toEqual([null, [2, 3], 5, 1]);
+    expect([e(u).pending, e(u).piles.exhausted, me(u).energy, me(u).drunk]).toEqual([null, [2, 3], 6, 2]);
     const none = done(play(game, begin("n_post", [up("firewater")]), 1));
-    expect([e(none).piles.exhausted, me(none).energy, me(none).drunk]).toEqual([[], 5, 1]);
+    expect([e(none).piles.exhausted, me(none).energy, me(none).drunk]).toEqual([[], 6, 2]);
   });
 
   it("Last Call gains 1 energy, plus 1 for each Drink card played before it this turn, and Exhausts; upgraded, it stays", () => {
@@ -659,12 +661,13 @@ describe("the doubled pool's drinks", () => {
     expect([me(second).energy, me(second).drunk, e(second).piles.exhausted]).toEqual([3 + 2 + 2, 2, []]);
   });
 
-  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, Drink 1", () => {
+  // The doubled pool's review (2026-12-20): upgraded it was Drink 1, a Drunk fewer for its own energy and the payoffs.
+  it("Moonshine gains energy equal to your Drunk before its own Drink 2, draws 2 and Exhausts; upgraded, draws 3", () => {
     const s = play(game, setDrunk(begin("n_post", ["moonshine"]), 4), 1);
     expect([me(s).energy, handSize(s), me(s).drunk, e(s).piles.exhausted]).toEqual([3 + 4, 4 + 2, 6, [1]]);
     expect(me(play(game, begin("n_post", ["moonshine"]), 1)).energy).toBe(3);
     const u = play(game, setDrunk(begin("n_post", [up("moonshine")]), 4), 1);
-    expect([me(u).energy, me(u).drunk, e(u).piles.exhausted]).toEqual([7, 5, [1]]);
+    expect([me(u).energy, handSize(u), me(u).drunk, e(u).piles.exhausted]).toEqual([7, 4 + 3, 6, [1]]);
   });
 });
 

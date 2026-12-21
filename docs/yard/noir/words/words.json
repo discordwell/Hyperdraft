@@ -15158,9 +15158,9 @@
    "section": "chrome"
   },
   {
-   "key": "content.cards[shell_game].name",
-   "old": "Shell Game",
-   "new": "Shell Game",
+   "key": "content.cards[three_card_monte].name",
+   "old": "Three-Card Monte",
+   "new": "Three-Card Monte",
    "why": "passes: a name a newcomer reads, beside the card's picture and text",
    "section": "chrome"
   },

@@ -383,7 +383,7 @@ describe("bridges", () => {
 // prints it (T4), each played for its own effect and for what its upgrade changes.
 
 const NEW_SCHOLAR = ["shorthand", "weed_out", "by_the_book", "see_through_him", "the_big_picture", "public_record", "breakthrough", "blue_pencil", "midnight_oil", "jack_of_all_trades", "private_collection", "closing_argument", "the_whole_story"];
-const NEW_BRIDGES = ["called_shot", "mean_streak", "knock_heads", "shake_him_down", "stool_pigeon", "spotter", "cast_a_wide_net", "shell_game", "get_it_in_writing", "double_entry"];
+const NEW_BRIDGES = ["called_shot", "mean_streak", "knock_heads", "shake_him_down", "stool_pigeon", "spotter", "cast_a_wide_net", "three_card_monte", "get_it_in_writing", "double_entry"];
 
 describe("the doubled pool: printed card lines (the renderer's print)", () => {
   it.each<[string, string, number, string, string[], string, string]>([
@@ -432,9 +432,9 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     ["Stool Pigeon", "uncommon", 1, "skill", ["lens", "lips"], "Scry 2. If your window holds 3 or more cards, apply 4 Bleeding.", "Scry 2. If your window holds 3 or more cards, apply 4 Bleeding to all enemies."],
-    ["Spotter", "uncommon", 0, "skill", ["lens", "key"], "Scry 1. Paired: scry 4 instead.", "Scry 1. Paired: scry 4 instead. Put a card from your hand on top of your draw pile."],
-    ["Cast a Wide Net", "uncommon", 1, "skill", ["lens", "book"], "Scry 1, plus 1 for each different symbol among the other cards in your hand.", "Scry 2 for each different symbol among the other cards in your hand."],
-    ["Shell Game", "uncommon", 1, "skill", ["lips", "key"], "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.", "Apply 3 Bleeding. Paired: apply 3 Bleeding and 1 Exposed to all enemies."],
+    ["Spotter", "uncommon", 0, "skill", ["lens", "key"], "Scry 1. Paired: scry 4 instead.", "Scry 2. Paired: scry 5 instead."],
+    ["Cast a Wide Net", "uncommon", 1, "skill", ["lens", "book"], "Scry 1, plus 1 for each different symbol among the other cards in your hand.", "Scry 1, plus 2 for each different symbol among the other cards in your hand."],
+    ["Three-Card Monte", "uncommon", 1, "skill", ["lips", "key"], "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.", "Apply 3 Bleeding. Paired: apply 3 Bleeding and 1 Exposed to all enemies."],
     [
       "Get It in Writing", "uncommon", 1, "skill", ["lips", "book"],
       "Draw 1 card. If the target has 2 or more different statuses, Fill 1.", "Apply 1 Shaken. Draw 1 card. If the target has 2 or more different statuses, Fill 1.",
@@ -700,20 +700,22 @@ describe("bridges, the doubled pool", () => {
     expect([enc(r).pending, enc(r).piles.window.length]).toEqual([null, n]);
   });
 
-  it("Spotter upgraded, after its scry, puts a chosen card from the hand on top of the draw pile, drawn first next turn", () => {
-    let s = scryAll(play(G, begin(["spotter", "s_boot", "s_lens", "s_lips", "s_key"], { up: true }), 1));
-    expect(enc(s).pending?.choice).toEqual({ choice: "topdeck", remaining: 1 });
-    s = choose(s, 4);
-    expect([enc(s).pending, enc(s).piles.window[0], hand(s)]).toEqual([null, 4, [2, 3, 5]]);
-    expect(hand(end(G, s))[0]).toBe(4);
-    // The base stops for nothing after its scry.
-    expect(enc(scryAll(play(G, begin(["spotter", "s_boot"]), 1))).pending).toBeNull();
+  // The doubled pool's review (2026-12-20): the upgrade put a card back, a step the base did not have and could not be
+  // declined. Now it scries one more, and stops for nothing after.
+  it.each([[false, 2], [true, 5]])("Spotter upgraded scries 2; Paired (%s), 5 instead: it reveals %i, and nothing waits after", (isPaired, n) => {
+    const s = play(G, setHand(begin(["spotter", "s_key"], { up: true }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1);
+    expect([energy(s), scryShows(s).length]).toEqual([3, n]);
+    const r = scryAll(s);
+    expect([enc(r).pending, enc(r).piles.window.length, hand(r).length]).toEqual([null, n, 4]);
   });
 
-  it.each([[false, 5, 2], [true, 8, 2]])("Cast a Wide Net (upgraded %s): four different symbols among the other cards scry %i, books alone %i", (up, wide, narrow) => {
+  // The doubled pool's review (2026-12-20): upgraded it was 2 for each other symbol and nothing more, the base's number
+  // at one symbol and less at none.
+  it.each([[false, 5, 2, 1], [true, 9, 3, 1]])("Cast a Wide Net (upgraded %s): four different symbols among the other cards scry %i, books alone %i, wilds alone %i", (up, wide, narrow, none) => {
     const w = play(G, begin(["cast_a_wide_net", "s_boot", "s_lens", "s_lips", "s_key"], { up }), 1);
     expect([scryShows(w).length, energy(w)]).toEqual([wide, 2]);
     expect(scryShows(play(G, begin(["cast_a_wide_net", "s_book", "s_book", "s_wild", "s_book"], { up }), 1)).length).toBe(narrow);
+    expect(scryShows(play(G, begin(["cast_a_wide_net", "s_wild", "s_wild", "s_wild", "s_wild"], { up }), 1)).length).toBe(none);
   });
 
   it.each([
@@ -721,8 +723,8 @@ describe("bridges, the doubled pool", () => {
     [false, true, [6, 3], [0, 0]],
     [true, false, [3, 0], [0, 0]],
     [true, true, [6, 3], [1, 1]],
-  ])("Shell Game (upgraded %s, Paired %s): Bleeding on the target and the other %j, Exposed %j", (up, isPaired, bleeding, exposed) => {
-    const s = play(G, setHand(begin(["shell_game", "s_key"], { up }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1, 2);
+  ])("Three-Card Monte (upgraded %s, Paired %s): Bleeding on the target and the other %j, Exposed %j", (up, isPaired, bleeding, exposed) => {
+    const s = play(G, setHand(begin(["three_card_monte", "s_key"], { up }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1, 2);
     expect([statusOn(s, 2, "bleeding"), statusOn(s, 1, "bleeding")]).toEqual(bleeding);
     expect([statusOn(s, 2, "exposed"), statusOn(s, 1, "exposed")]).toEqual(exposed);
     expect(energy(s)).toBe(2);

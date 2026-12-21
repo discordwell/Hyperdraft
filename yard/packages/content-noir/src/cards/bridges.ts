@@ -111,15 +111,19 @@ export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("spotter"), name: "Spotter", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "key"],
     base: face(0, [ifPaired([scry(4)], [scry(1)])]),
-    upgraded: face(0, [ifPaired([scry(4)], [scry(1)]), { op: "topdeck", n: 1 }]),
+    // The doubled pool's review (2026-12-20): the upgrade's put-back was a step the base did not have and could not be
+    // declined. It scries more instead; a draw would make it more than replace itself beside Long Way Round (lint 12).
+    upgraded: face(0, [ifPaired([scry(5)], [scry(2)])]),
   },
   {
     id: cardId("cast_a_wide_net"), name: "Cast a Wide Net", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
     base: face(1, [scry({ base: 1, per: 1, of: otherCards })]),
-    upgraded: face(1, [scry({ base: 0, per: 2, of: otherCards })]),
+    // The doubled pool's review (2026-12-20): {base 0, per 2} was the base at one other symbol and less at none.
+    upgraded: face(1, [scry({ base: 1, per: 2, of: otherCards })]),
   },
   {
-    id: cardId("shell_game"), name: "Shell Game", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
+    // The doubled pool's review (2026-12-20): renamed from Shell Game, the name of a street case (The Shell Game).
+    id: cardId("three_card_monte"), name: "Three-Card Monte", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
     base: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies)])]),
     upgraded: face(1, [apply("bleeding", 3), ifPaired([apply("bleeding", 3, allEnemies), apply("exposed", 1, allEnemies)])]),
   },

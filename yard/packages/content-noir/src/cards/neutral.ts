@@ -229,12 +229,16 @@ export const neutralCards: readonly CardDef[] = [
     // Form F0: a hit aimed at an enemy that is gone lands on the next one. It never counts itself (V2).
     id: cardId("bender"), name: "Bender", rarity: "uncommon", archetype: "drink", type: "attack", symbols: ["boot"],
     base: face(0, [damage(4, { times: per(drinksPlayed, 1, 1) }), drink()]),
-    upgraded: face(0, [damage(4, { times: per(drinksPlayed, 1, 2) }), drink()]),
+    // The doubled pool's review (2026-12-20): 4 twice, plus once a Drink card, was Needle Beer on any turn begun sober;
+    // the upgrade hits harder once a Drink card instead.
+    upgraded: face(0, [damage(6, { times: per(drinksPlayed, 1, 1) }), drink()]),
   },
   {
     id: cardId("firewater"), name: "Firewater", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
     base: face(0, [exhaustFromHand(2), gainEnergy(2), drink(2)]),
-    upgraded: face(0, [exhaustFromHand(2), gainEnergy(2), drink()]),
+    // The doubled pool's review (2026-12-20): Drink 2 to Drink took a Drunk from the payoffs this pool added (Bar Napkin,
+    // Moonshine, Hot Toddy, Chaser, Red Eye); the upgrade keeps the bill and gives more for it.
+    upgraded: face(0, [exhaustFromHand(2), gainEnergy(3), drink(2)]),
   },
   {
     id: cardId("last_call"), name: "Last Call", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
@@ -244,7 +248,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("moonshine"), name: "Moonshine", rarity: "rare", archetype: "drink", type: "skill", symbols: ["wild"],
     base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(per(drunk)), draw(2), drink()], ["exhaust"]),
+    // The doubled pool's review (2026-12-20): as Firewater, the upgrade keeps its Drink 2 and draws one more.
+    upgraded: face(0, [gainEnergy(per(drunk)), draw(3), drink(2)], ["exhaust"]),
   },
   // The doubled pool's 17 others (U12).
   {
