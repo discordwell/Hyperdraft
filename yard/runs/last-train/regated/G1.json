@@ -1,0 +1,8 @@
+[
+  {
+    "round": 3,
+    "why": "The stage end merged the remote's trunk into the lane but read the lane's diff against the local trunk, so boat's pushed commits were counted as G1's edits (93 path.outside, 2 check-file); the local trunk now holds the remote's (ef459c5a8) and the lane's diff is its own 69 files",
+    "at": "2026-12-20T23:00:20.980Z",
+    "trunk": "ef459c5a8e9264a84b0ebb1b80429a99e5dfe70f"
+  }
+]

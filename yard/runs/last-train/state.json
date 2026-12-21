@@ -993,25 +993,25 @@
       }
     },
     "G1": {
-      "status": "running",
-      "round": 2,
+      "status": "done",
+      "round": 3,
       "part": 0,
-      "role": "band",
-      "why": "bands open: art.outline 6 out, art.screens 7 out, art.vibrancy-and-busyness 1 out",
+      "role": "amend-packet",
+      "why": "the gate failed: run.stage-end (fail: is outside G1's declared paths (the graphics lane)); carried, not this round's work: art.outline, art.screens, art.vibrancy-and-busyness",
       "work": [
         "art-batch"
       ],
-      "run": "wf_2b4e6a9b-e17",
-      "started": "2026-12-20T20:15:56.707Z",
-      "progress": "2026-12-20T20:15:56.707Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-20T22:21:18.875Z",
+      "progress": "2026-12-20T23:00:20.980Z",
+      "merged": "bb1f09596973ce9df17aabe614918ba23ce0b85b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1025,14 +1025,44 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.outline: 3 out, carried to G3",
+          "art.screens: 1 out, carried to G3",
+          "art.vibrancy-and-busyness: 1 out, carried to G3"
+        ],
         "defects": [],
         "pictures": [],
         "advisories": [
           "art.likeness (4)"
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "art.outline",
+          "cls": "band",
+          "round": 2,
+          "what": "a figure loses its outline on its ground: 14.6% of its edge under 10, over 11.9%",
+          "to": "G3",
+          "note": "LN684"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide: 6.0 points where the figures stand (rows 430 to 699), 6.7 under their feet (rows 699 to 880)",
+          "to": "G3",
+          "note": "LN685"
+        },
+        {
+          "check": "art.vibrancy-and-busyness",
+          "cls": "band",
+          "round": 2,
+          "what": "mean chroma 20.0 is outside the references' 6.0 to 19.1",
+          "to": "G3",
+          "note": "LN686"
+        }
+      ]
     },
     "G2": {
       "status": "pending",
@@ -1052,7 +1082,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1090,7 +1120,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,

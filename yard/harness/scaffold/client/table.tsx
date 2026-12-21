@@ -115,7 +115,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
-  return { hand, draw: v.unseen.length, discard: v.discard.length };
+  // The draw pile holds the cards put back on top (core's window: a look's kept cards) and the unseen ones. Regression
+  // (Beast's look, 2026-12-20): a count of the unseen alone read 0 with five cards kept on the pile.
+  return { hand, draw: v.window.length + v.unseen.length, discard: v.discard.length };
 }
 
 /** How heavy an enemy moves, by its role. */
