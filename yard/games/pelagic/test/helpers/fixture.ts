@@ -22,7 +22,7 @@ import { fall } from "../../mechanics/fall/index.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { ink } from "../../mechanics/ink/index.ts";
 import { INK_TUNING } from "../../mechanics/ink/tuning.ts";
-import type { FallCase, FallFoe, FallState, KeepsakeData, PelagicTuning } from "../../mechanics/types.ts";
+import type { FallCase, FallFoe, FallState, FallTuning, KeepsakeData, PelagicTuning } from "../../mechanics/types.ts";
 import { FALL, INK } from "../../mechanics/types.ts";
 
 /** Every key of the fixture's own foes, fights and leads starts so (a content id: no hyphen; data.ts `idOf`). */
@@ -162,7 +162,13 @@ const STATUSES: StatusTable = [
 const base = scaffold.content;
 const junk = Object.values(base.cards).filter((c) => c.type === "junk");
 
-const tuning: PelagicTuning = { ...base.tuning, spendLimit: 0, draw: 1, exposedBps: 10000, shakenBps: 10000, mech: { [FALL]: FALL_TUNING, [INK]: INK_TUNING } };
+/**
+ * The fixture deals as the draw was first built (F15's `redeal`: six to open, one a turn), so a test of another rule
+ * names the seven cards its turn one holds; test/draw.test.ts plays each form of the draw and the pack's own.
+ */
+export const FIXTURE_DRAW: Pick<FallTuning, "hand" | "draw"> = { hand: { ...FALL_TUNING.hand, opening: 6 }, draw: { form: "redeal", perTurn: 1, shown: 3 } };
+
+const tuning: PelagicTuning = { ...base.tuning, spendLimit: 0, draw: 1, exposedBps: 10000, shakenBps: 10000, mech: { [FALL]: { ...FALL_TUNING, ...FIXTURE_DRAW }, [INK]: INK_TUNING } };
 
 const content: Content = {
   ...base,

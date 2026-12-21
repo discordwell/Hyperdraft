@@ -10,7 +10,7 @@ export const FALL_TUNING: FallTuning = {
   // 3.2 step 4, 3.5, 16 #26, LN2083: six followers a side.
   floor: 6,
   // 3.2 step 6, promise 3, 12: eight, seven from Act 3 (Maren's arms); six to open (3.2, "Before the first turn").
-  hand: { limit: 8, late: 7, lateAct: 3, opening: 6 },
+  hand: { limit: 8, late: 7, lateAct: 3, opening: 4 },
   eat: 2,
   deathMost: 3,
   // 4, 16 #7, LN2075: Vent pays 4 a food; fork F6's other arm is 2.
@@ -30,7 +30,7 @@ export const FALL_TUNING: FallTuning = {
   practice: "forms",
   opening: "six",
   // F15, the draw (2026-12-21, the owner asked for a fixed draw or a pick of three; hand.ts says each form).
-  draw: { form: "redeal", perTurn: 1, shown: 3 },
+  draw: { form: "even", perTurn: 2, shown: 3, sources: [2, 3] },
   keepsPlace: "cost",
   foe: "hunt",
   // LN2068a: a flat figure a fight until the trunk's ranges by tier land (11.5's 10 to 20, 25 to 35, 95 to 105 are the

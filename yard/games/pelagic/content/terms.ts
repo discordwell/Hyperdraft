@@ -25,7 +25,7 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
-import type { Clause, FallAmount, FallCount, FallFace, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
+import type { Clause, FallAmount, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
 import { STATUS } from "./keys.ts";
 import { game } from "./index.ts";
@@ -93,6 +93,7 @@ export const TERM = {
   spent: "spent-pile",
   handLimit: "hand-limit",
   dealtAgain: "dealt-again",
+  draw: "the-draw",
   practised: "practised",
   catch: "catch",
   keepsake: "keepsake",
@@ -288,6 +289,37 @@ export const reading: RoleReading = {
 // ---- the rows (13) -------------------------------------------------------------------------------------------------------
 
 /** The rows of section 13, worded from the game's tuning, with what makes and reads each read from its data. */
+/** "two cards", "one card". */
+const cardsOf = (n: number): string => `${numberWord(n)} ${n === 1 ? "card" : "cards"}`;
+
+/** The opening's size as the tuning plays it (F11 `seven` opens on seven). */
+const openingOf = (t: FallTuning): number => (t.opening === "seven" ? 7 : t.hand.opening);
+
+/** The draw's popout sentence (F15). */
+function drawShort(t: FallTuning): string {
+  if (t.draw.form === "pick") return `Each turn you see the top ${numberWord(t.draw.shown)} cards of your deck and take one; the others go to the bottom.`;
+  const deal = `${numberWord(openingOf(t))} cards to open, and ${cardsOf(t.draw.perTurn)} drawn each turn`;
+  return t.draw.form === "even" ? `${deal}; your sources are spread evenly through your deck.` : `${deal}.`;
+}
+
+/** The draw's page, one rule a sentence, each naming the draw (F15). */
+function drawPage(t: FallTuning): readonly string[] {
+  const first = t.opening === "noDraw" ? "brings none as the first turn starts" : t.draw.form === "pick" ? "starts the first turn with a pick" : `brings ${t.draw.perTurn === 1 ? "one more" : `${numberWord(t.draw.perTurn)} more`} as the first turn starts`;
+  const opens = `The draw opens a fight on ${cardsOf(openingOf(t))}, and ${first}.`;
+  if (t.draw.form === "pick") {
+    return [
+      opens,
+      `The draw shows you the top ${numberWord(t.draw.shown)} cards of your deck as each turn starts, and you take one into your hand.`,
+      "The draw puts the cards you do not take at the bottom of your deck.",
+    ];
+  }
+  return [
+    opens,
+    `The draw brings ${cardsOf(t.draw.perTurn)} as each later turn starts.`,
+    ...(t.draw.form === "even" ? ["The draw spreads your sources evenly through your deck each time it is shuffled, so they come at a steady pace."] : []),
+  ];
+}
+
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
   const it = inkTuning(g);
@@ -474,6 +506,8 @@ export function termsOf(g: Game): GameTerms {
       `The hand's limit is ${limit} cards${limit === late ? "" : `, and ${late} from act ${t.hand.lateAct}`}.`,
       "Above the hand's limit, the extra are spent at the end of your turn: the ones you pick, then the newest.",
     ], [f("hand-limit"), f("hand")]),
+    // F15, the draw (2026-12-21: the owner asked the game to fix the draw), as the tuning plays it.
+    row(TERM.draw, "The draw", "term", ["the draw"], drawShort(t), drawPage(t), [f("opening"), f("draw"), ...(t.draw.form === "even" ? [f("even")] : [])]),
     row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")]),
     row(TERM.practised, "Practised", "term", ["practised", "practise"], "A card practised at a Rest does something more, said on its card.", ["A practised card does something its plain form does not.", "A practised card says what it does on its card."], []),
     // ---- between fights: the run's words (no rule of the fall's) ---------------------------------------------------------------

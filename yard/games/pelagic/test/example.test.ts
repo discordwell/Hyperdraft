@@ -215,14 +215,24 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [INK]: { ...t.mech[INK], ...change } as unknown as Json } } as PelagicTuning } };
 }
 
+/**
+ * The pack dealing as the page's draw does: six to open and one a turn, F15's first-built form (2026-12-21: the pack's
+ * standing draw is the owner's fixed draw, and the page's trace names one card a turn).
+ */
+function asPage(g: Game): Game {
+  const t = g.content.tuning as PelagicTuning;
+  const fall = { ...t.mech[FALL], hand: { ...t.mech[FALL].hand, opening: 6 }, draw: { form: "redeal", perTurn: 1, shown: 3 } } as const;
+  return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [FALL]: fall } } as PelagicTuning } };
+}
+
 describe("section 9's example fight: the Blue Shark", () => {
   it("plays turn by turn as the page traces it, and is won on turn 8 at 44 health", () => {
-    expect(sharkFight(game)).toEqual([]);
+    expect(sharkFight(asPage(game))).toEqual([]);
   });
 
   it("break: a first ink that is not given caught by the example's first turn", () => {
     // The planted pack makes her choose the first ink: turn 1's strike lands whole, 5 and not 2.
-    const faults = sharkFight(withInk(game, { first: "chosen" }));
+    const faults = sharkFight(withInk(asPage(game), { first: "chosen" }));
     expect(faults.find((f) => f.startsWith("turn 1:"))).toContain('"struck":5');
   });
 });

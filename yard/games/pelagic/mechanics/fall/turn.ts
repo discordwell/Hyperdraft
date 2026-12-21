@@ -14,7 +14,7 @@ import { joinKit, sinkNow } from "./cardop.ts";
 import { drawHunt } from "./foes.ts";
 import { join, putIn, setAway, theHunter } from "./floor.ts";
 import { refillMana } from "./mana.ts";
-import { spreadNow, storePick } from "./hand.ts";
+import { spreadNow, storePick, sureDraw } from "./hand.ts";
 import { FRY } from "../../content/keys.ts";
 import { byJoined, eatNow, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
@@ -63,7 +63,8 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   if (es.enc.turn === 1) for (let i = 0; i < keepsakeN(es, "fryAtStart"); i++) join(es, s, FRY, null, 0);
   // The hunt's intents as the turn starts: an Eat over an empty fall shows the next act (fall-hunt).
   drawHunt(es, s);
-  // F15: the deck as the turn's draw meets it (`even` spreads a shuffle's sources; `pick` stores the turn's pick).
+  // F15: the deck as the turn's draw meets it (`even` spreads a shuffle's sources, `sure` fixes the draw, `pick` stores the turn's pick).
   spreadNow(es, s);
+  sureDraw(es, s);
   storePick(es, s);
 }

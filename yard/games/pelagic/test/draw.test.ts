@@ -19,11 +19,16 @@ import { inkNarrate } from "../mechanics/ink/observe.ts";
 import { termsOf } from "../content/terms.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import { HUNT, deal, game as fixture } from "./helpers/fixture.ts";
+import { fightOf } from "./helpers/fight.ts";
+import { game as pack } from "../content/index.ts";
+import { FIGHTS } from "../content/keys.ts";
+import { fall } from "../mechanics/fall/index.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
 
 /** The fixture's game with the draw's form and numbers set. */
 function drawing(form: DrawForm, more: Partial<FallTuning["draw"]> = {}): Game {
   const t = fixture.content.tuning as PelagicTuning;
-  const fall: FallTuning = { ...FALL_TUNING, draw: { ...FALL_TUNING.draw, form, ...more } };
+  const fall: FallTuning = { ...t.mech.fall, draw: { ...t.mech.fall.draw, form, ...more } };
   const tuning: PelagicTuning = { ...t, mech: { ...t.mech, fall } };
   return { ...fixture, content: { ...fixture.content, tuning } };
 }
@@ -39,6 +44,31 @@ const pending = (g: Game, s: GameState) => read(g, s).enc.pending;
 const hand = (g: Game, s: GameState): number[] => read(g, s).enc.piles.hand.map((h) => h.uid as number);
 /** A deck of the starter and more spells: 28 cards, six of them sources. */
 const BIG = [...STARTER, ...STARTER.filter((k) => !Object.values(BASIC).includes(k)), ...STARTER.filter((k) => !Object.values(BASIC).includes(k)).slice(0, 6)];
+
+describe("F15's standing arm on the pack (2026-12-21, the owner asked the game to fix the draw): four to open, two a turn, the sources spread", () => {
+  it("opens on four and draws two on turn one and each later turn, the turn after the given ink one, and its rule lines say so", () => {
+    expect(fallTuning(pack).draw).toEqual({ form: "even", perTurn: 2, shown: 3 });
+    const s = fightOf(pack, idOf(FIGHTS[0]!.key), STARTER.map(idOf), { seed: 11 });
+    expect(hand(pack, s)).toHaveLength(6);
+    const t2 = endTurn(pack, s).state;
+    expect(hand(pack, t2)).toHaveLength(7);
+    const t3 = endTurn(pack, t2).state;
+    expect(hand(pack, t3)).toHaveLength(9);
+    const said = (id: string) => fall.rulesAt?.(pack).find((r) => r.id === `fall.${id}`)?.text;
+    expect(said("opening")).toBe("A fight opens on 4 cards, and you draw two more as your first turn starts.");
+    expect(said("draw")).toBe("You draw two cards as each later turn starts.");
+    expect(said("even")).toBe("Each time your deck is shuffled, its sources are spread evenly through it, so they come at a steady pace.");
+  });
+
+  it("spreads the starter's sources: its first six cards hold two or three of its five sources on every seed", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const deck = STARTER.filter((k, i) => !(k === BASIC.drift && i === STARTER.indexOf(BASIC.drift))).map(idOf);
+      const s = fightOf(pack, idOf(FIGHTS[0]!.key), deck, { seed });
+      const held = hand(pack, s).filter((u) => isSource(pack, s, u)).length;
+      expect([seed, held >= 2 && held <= 3]).toEqual([seed, true]);
+    }
+  });
+});
 
 describe("F15 even: every shuffle spreads her sources one to a stretch of her deck", () => {
   const g = drawing("even");

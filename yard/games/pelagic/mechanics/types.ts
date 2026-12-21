@@ -503,11 +503,13 @@ export type FallTuning = {
    * F15 `draw` (2026-12-21, the owner: a large opening and a one-card draw favour tiny decks; screw and flood are no
    * fun; "fixing the player's draw, and 'mulliganing' for them", or "show them the next 3 cards and then let them pick
    * one"): how her deck deals. `form`: `redeal` (an opening with no source or only sources dealt again once; the draw
-   * as dealt), `even` (every shuffle spreads her sources evenly through the deck, so they come at a steady pace), or
-   * `pick` (each turn's draw shows the top `shown` and she takes one; the others go to the bottom). `perTurn`: the cards
-   * a turn's draw brings under `redeal` and `even`; `hand.opening` is the opening's size.
+   * as dealt), `even` (every shuffle spreads her sources evenly through the deck, so they come at a steady pace), `sure`
+   * (turn one's hand holds `sources[0]` to `sources[1]` sources, and no later turn starts without a source to lay or a
+   * card to play while the deck holds one), or `pick` (each turn's draw shows the top `shown` and she takes one; the
+   * others go to the bottom). `perTurn`: the cards a turn's draw brings under every form but `pick`; `hand.opening` is
+   * the opening's size, before turn one's own draw.
    */
-  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly shown: number };
+  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly shown: number; readonly sources: readonly [number, number] };
   /** F14 `keeps-place`: Hollow Stone's cost (the hunt's Eats doubled) and Lantern Shard as written, or the other arm. */
   readonly keepsPlace: "cost" | "free";
   /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with Bold, never a turn count). */
@@ -521,8 +523,8 @@ export type FallTuning = {
 };
 
 /** F15's forms (FallTuning.draw). */
-export type DrawForm = "redeal" | "even" | "pick";
-export const DRAW_FORMS: readonly DrawForm[] = ["redeal", "even", "pick"];
+export type DrawForm = "redeal" | "even" | "sure" | "pick";
+export const DRAW_FORMS: readonly DrawForm[] = ["redeal", "even", "sure", "pick"];
 
 /** A little and some health, a little and some catch, and a little healing, as an Unknown's way costs or gives them. */
 export type UnknownAmounts = { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };

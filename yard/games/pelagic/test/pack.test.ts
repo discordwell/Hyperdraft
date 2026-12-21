@@ -90,13 +90,20 @@ describe("Pelagic's pack", () => {
   // joins, ...", and its cost showed only once it could not be paid ("[cannot play: 1 Glow short]"). The game has no
   // energy for core's cost to say; the fall's `cardHead` says the cost, the kind and a follower's body by its name.
   it("the text game's hand names each card's cost and kind, and a follower's body, by its name", () => {
-    const start = newRun(game, { seed: seed(3), difficulty: "regular" });
-    const obs = observe(game, start);
-    const go = parseCommand("1", actionNames(obs), obs);
-    if (!go.ok) throw new Error(go.error);
-    const r = step(game, start, go.legal.action);
-    if (!r.ok) throw new Error(r.rejected.reason);
-    const hand = renderObservation(observe(game, r.state)).split("\n").filter((l) => /^ {2}\S.* #\d+ /.test(l));
+    // The first fight's hand on the first dev-style seed whose turn one holds the four kinds of card read here (the
+    // pack's draw deals a turn one of six, F15).
+    const handOf = (n: number): string[] => {
+      const start = newRun(game, { seed: seed(n), difficulty: "regular" });
+      const obs = observe(game, start);
+      const go = parseCommand("1", actionNames(obs), obs);
+      if (!go.ok) throw new Error(go.error);
+      const r = step(game, start, go.legal.action);
+      if (!r.ok) throw new Error(r.rejected.reason);
+      return renderObservation(observe(game, r.state)).split("\n").filter((l) => /^ {2}\S.* #\d+ /.test(l));
+    };
+    const names = ["Whisk", "Bosun", "Nip", "Drift Source"];
+    const holds = (h: readonly string[]) => names.every((name) => h.some((l) => l.startsWith(`  ${name} (plain) #`)));
+    const hand = Array.from({ length: 40 }, (_, i) => handOf(i + 3)).find(holds) ?? [];
     expect(hand.length).toBeGreaterThan(0);
     const said = (name: string) => hand.find((l) => l.startsWith(`  ${name} (plain) #`));
     expect(said("Whisk")).toMatch(/ #\d+ \(1 Glow, 1\/2 follower\): When it joins/);

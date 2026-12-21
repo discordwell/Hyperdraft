@@ -250,6 +250,8 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     about: "whole runs, three acts; each fight where Hollow Stone or Lantern Shard is held played again without it, and the first fight after a card is taken played again without that card",
     units: (seeds) => base(seeds, ["without"]),
   },
+  // F15, the draw (2026-12-21).
+  draw: { about: "whole runs, three acts", units: (seeds) => base(seeds) },
 };
 
 // ---- playing the units ------------------------------------------------------------------------------------------------
