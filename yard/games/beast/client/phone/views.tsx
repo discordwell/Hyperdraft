@@ -417,20 +417,25 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
  * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
  * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
  * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
+ * The row says two cells' squares, what up to four cells paid, or how many paid (`PAID_ROW`), so the pay itself always
+ * stands in the column. Regression (2026-12-21): three cells' squares were wider than the column, which cut the first
+ * cell's mark and the whole of the pay.
  */
+const PAID_ROW = { squares: 2, pays: 4 } as const;
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const n = p.cells.length;
+  const short = n > PAID_ROW.squares;
   const cells = (
     <>
-      {p.cells.map((c, i) => (
+      {short && <Glyph name="shut" size={14} />}
+      {n > PAID_ROW.pays && <span data-paid-cells={n}>×{n}</span>}
+      {(n > PAID_ROW.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          {i > 0 && <span style={{ marginRight: 4 }}>+</span>}
-          <Glyph name="shut" size={14} />
-          <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
-          </span>
+          {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
+          {!short && <Glyph name="shut" size={14} />}
+          <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
       ))}
       <span>=</span>
@@ -439,7 +444,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       </span>
     </>
   );
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(p.tier === undefined ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
       {p.tier === undefined ? (

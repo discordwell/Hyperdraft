@@ -33,7 +33,7 @@ const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
 
 /** The room's fight on a run's plan, won with every thing it holds behind one door: its reward page follows. */
-function wonIn(key: string): GameState {
+function wonIn(key: string, heads?: readonly number[]): GameState {
   const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
   const map = state.run.map!;
   const first = map.stops.find((x) => x.row === 0)!;
@@ -45,7 +45,7 @@ function wonIn(key: string): GameState {
   const es = encSim({ game, state, log: createLog(false) });
   const s = es.enc.mech![CAGE] as unknown as CageState;
   const kinds = es.enc.enemies.map((e) => e.enemy as string);
-  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
+  s.cells = (heads ?? [kinds.length]).map((n) => ({ heads: n, kinds: kinds.slice(0, 1), classes: ["safe" as const], row: 1, hundred: false }));
   s.cornered = {};
   es.enc.outcome = "victory";
   finishEncounter(es);
@@ -79,6 +79,24 @@ describe("the phone's reward page after a Hard fight", () => {
       expect(markup, `${size.w}x${size.h}`).toContain('data-paid-tier="elite"');
       expect(markup, `${size.w}x${size.h}`).toContain(`data-value-of="${VALUE.paidTier}">${paid.tier!.n}<`);
       expect(markup, `${size.w}x${size.h}`).toContain(`aria-label="${attr(paidTitle(paid))}"`);
+    }
+  });
+});
+
+// Regression (2026-12-21): after a Hard fight three cells' squares ran past the phone's column at both ends, so the row
+// ended at "=" and the coins, and the pay was not on the page.
+describe("the phone's pay row, by how many cells paid", () => {
+  const said = (heads: readonly number[], size: Size): string => {
+    const markup = phonePage(wonIn("eyes", heads), size);
+    const row = markup.slice(markup.indexOf('data-paid=""'), markup.indexOf("data-paid-tier"));
+    return row.slice(row.indexOf(">") + 1, row.lastIndexOf("<")).replace(/<title>.*?<\/title>/g, "").replace(/<[^>]*>/g, "");
+  };
+  it("says two cells' squares, what up to four paid, and past that how many paid, and always the pay", () => {
+    for (const size of PHONE_SIZES) {
+      expect(said([2, 1], size)).toBe("2×2+1×1=+5");
+      expect(said([1, 1, 1], size)).toBe("1+1+1=+3");
+      expect(said([3, 2, 1, 1], size)).toBe("9+4+1+1=+15");
+      expect(said([1, 1, 1, 1, 1, 1], size)).toBe("×6=+6");
     }
   });
 });

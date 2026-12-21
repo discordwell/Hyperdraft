@@ -12,6 +12,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
@@ -117,7 +118,11 @@ export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords 
 /** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
 export const listsAttrs = (rows: readonly Listed[]): Readonly<Record<string, string>> => (rows.length === 0 ? {} : { "data-lists": rows.map((x) => x.title).join(" | ") });
 
-/** The rows a popout lists, each a glyph, its name and its words; a row that opens something holds its button. */
+/**
+ * The rows a popout lists, each a glyph, its name and its words with their terms marked; a row that opens something
+ * holds its button. Regression (2026-12-21): the words were plain text, so a held foe, block or pile named Guard, a
+ * cairn or the front foe with no way on to what they are (the owner's ask for keywords: every one opens its words).
+ */
 export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNode {
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
@@ -132,7 +137,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
           )}
           <span>
             <b>{x.n === undefined || x.n === null ? x.title : `${x.title} ${x.n}`}</b>
-            {x.line === "" ? null : ` ${x.line}`}
+            {x.line === "" ? null : <> <Words text={x.line} /></>}
             {x.go !== undefined && (
               <button
                 type="button"
