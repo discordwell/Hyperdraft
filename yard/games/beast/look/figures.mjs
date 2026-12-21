@@ -239,16 +239,22 @@ async function shoot(browser, enemy, url, dir, name) {
   await load();
   const hit = await page.evaluate(async (id) => {
     const y = window.__yard;
-    const key = y.legal().map((l) => l.key).find((k) => k.startsWith("play:") && k.endsWith(`:${id}`));
-    if (key === undefined || !(await y.press(key)).ok) return false;
-    let struck = false;
-    for (let i = 0; i < 300; i++) {
-      await y.clock.advance(struck ? 16 : 32);
-      const now = y.stage().figures.find((g) => g.id === id);
-      struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
-      if (struck && now?.flash !== true) { for (let k = 0; k < 4; k++) await y.clock.advance(32); return true; }
+    // A card aimed at it, or in a hand without one, a card that strikes the whole room.
+    const plays = y.legal().map((l) => l.key).filter((k) => k.startsWith("play:"));
+    const aimed = plays.filter((k) => k.endsWith(`:${id}`)), open = plays.filter((k) => !/:e\d+$/.test(k));
+    for (const key of aimed.length > 0 ? aimed.slice(0, 1) : open) {
+      if (!(await y.press(key)).ok) continue;
+      let struck = false;
+      for (let i = 0; i < 300; i++) {
+        await y.clock.advance(struck ? 16 : 32);
+        const now = y.stage().figures.find((g) => g.id === id);
+        struck ||= ["hit", "stagger", "guard"].includes(now?.pose);
+        if (struck && now?.flash !== true) { for (let k = 0; k < 4; k++) await y.clock.advance(32); return true; }
+        if (!struck && y.idle()) break;
+      }
+      if (struck) return true;
     }
-    return struck;
+    return false;
   }, at.id);
   if (hit) { await page.screenshot({ path: file("hit") }); shots.push({ pose: "struck", file: file("hit"), x: await nowAt() }); }
   await page.close();
