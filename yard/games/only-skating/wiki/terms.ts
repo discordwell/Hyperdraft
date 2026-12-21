@@ -320,9 +320,9 @@ export function termsFor(g: Game): GameTerms {
     return list(groups.map((g) => `${g.feats} in ${actsWords(g.acts)}`));
   };
 
-  /** Spin's god trick is a landing, the 720; the other kinds' are what a ride gets as the fork plays them (line/words.ts `godTrickRules`). */
+  /** Spin's god trick is a landing, the 720; the other kinds' are what a ride gets when that kind leads the bar (line/words.ts `godTrickRules`; fork god-tricks closed on `lead` at T5 r7). */
   const riding = (["grind", "hands", "flip"] as const).filter((k) => has(GOD_TRICK_RULE[k]));
-  const ridingWords = riding.length === 0 ? "" : t.godTricks === "lead" ? ` A ride gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")} when ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} lead the bar.` : ` A landing of four or more ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")}.`;
+  const ridingWords = riding.length === 0 ? "" : ` A ride gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")} when ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} lead the bar.`;
 
   /** A mark of the line's rules (`line.marks`): its sentence, after its own name. */
   const mark = (id: string, name: string): Draft => {
