@@ -64,7 +64,7 @@ describe("wiki.maker-excused", () => {
 
   it("proves no maker by a table outside any test, or by a word that only holds its id", async () => {
     const table = 'const SOUNDS = { scare: ["megaphone", "fright.panic"] };\ndescribe("sounds", () => {\n  it("each sound differs", () => expect(differ(SOUNDS)).toBe(true));\n});';
-    const a = await run([{ ref: { kind: "card", id: "megaphone" }, term: "panic", why: "x" }], [{ path: "games/beast/audio/audio.test.ts", text: table }], "stub", [term("panic", "panic")]);
+    const a = await run([{ ref: { kind: "card", id: "megaphone" }, term: "panic", why: "x" }], [{ path: "games/pound/audio/audio.test.ts", text: table }], "stub", [term("panic", "panic")]);
     expect(a.state).toBe("fail");
     const pickaxe = 'it("a pickaxe digs", () => expect(dig("pickaxe")).toBe(1));\nit("Cracks spread", () => expect(spread("cracks")).toBe(2));';
     const b = await run([{ ref: { kind: "card", id: "pick" }, term: "cracks", why: "x" }], [{ path: "games/x/test/a.test.ts", text: pickaxe }], "stub", [term("cracks", "Cracks")]);
@@ -81,16 +81,16 @@ describe("wiki.maker-excused", () => {
     ].join("\n");
     const v = await run(
       [
-        { ref: { kind: "card", id: "beast_bargain_bin" }, term: "used-up", why: "x" },
-        { ref: { kind: "card", id: "beast_bargain_bin" }, term: "fright", why: "x" },
+        { ref: { kind: "card", id: "pound_bargain_bin" }, term: "used-up", why: "x" },
+        { ref: { kind: "card", id: "pound_bargain_bin" }, term: "fright", why: "x" },
       ],
-      [{ path: "games/beast/test/pool/giveaway.test.ts", text: giveaway }],
-      "beast",
+      [{ path: "games/pound/test/pool/giveaway.test.ts", text: giveaway }],
+      "pound",
       [term("used-up", "Used up"), term("fright", "Fright")],
     );
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/card beast_bargain_bin makes used-up: proved by games\/beast\/test\/pool\/giveaway\.test\.ts:2 "the spike/);
-    expect(v.evidence).toMatch(/card beast_bargain_bin makes fright: proved by games\/beast\/test\/pool\/giveaway\.test\.ts:2/);
+    expect(v.evidence).toMatch(/card pound_bargain_bin makes used-up: proved by games\/pound\/test\/pool\/giveaway\.test\.ts:2 "the spike/);
+    expect(v.evidence).toMatch(/card pound_bargain_bin makes fright: proved by games\/pound\/test\/pool\/giveaway\.test\.ts:2/);
   });
 
   it("reads each test whole and alone: strings, comments and expressions inside it do not end it", () => {
