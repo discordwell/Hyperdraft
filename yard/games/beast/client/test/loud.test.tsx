@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, encSim } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
@@ -71,7 +71,7 @@ describe("Loud and Quiet (LN731)", () => {
         for (const l of o.legal) {
           if (l.action.t !== "play") continue;
           const pv = t.previews[l.key as string];
-          const r = engine.step(s, l.key);
+          const r = engine.step(s, l.key as string as ActionKey);
           if (!r.ok || r.state.screen.screen !== "encounter") continue;
           expect(pv, `${k}${upgraded ? "+" : ""} ${l.key} has a preview`).toBeDefined();
           const went = inCage(r.state).filter((u) => !was.has(u));

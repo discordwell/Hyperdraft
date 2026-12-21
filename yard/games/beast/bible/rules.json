@@ -201,7 +201,7 @@
     {
       "id": "cage.field",
       "by": "cage",
-      "text": "An antimemetic field shows on the thing that has it. While that thing is on the board, a card you play can discard a random card from your hand once it is done: under SCP-3125's field every card, under the Grey Man's every second card you play in a turn. A field ends when its thing is shut in.",
+      "text": "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in.",
       "kind": "exact",
       "examples": [
         "field-grey"

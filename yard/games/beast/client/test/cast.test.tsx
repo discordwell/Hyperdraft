@@ -60,7 +60,7 @@ describe("the 3D cast", () => {
     // Each awaiting one is a foe of the pack with its words in the art tables, for the Mac to build from (LN710).
     for (const who of AWAITING_FIGURE) {
       expect(ENEMIES, who).toContain(who);
-      expect(art.cast[who]?.look, who).toBeTruthy();
+      expect(art.cast?.[who]?.look, who).toBeTruthy();
     }
   });
 
