@@ -8,6 +8,7 @@
 //                  door, else keep to a way with no hard stop; after a hard fight, the fewest fights to a rest. Each
 //                  travel to a hard stop logs the rule's verdict at the door (`door`), a forced one included.
 // --x floor=20 --x q90=A1,A2,A3 --x plain=A1,A2,A3   the rule's numbers, by act.
+// --x restway=0    the door's price alone: no steering to a rest after a hard fight.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { Action, CaseId, GameState, Observation } from "@yard/core";
@@ -28,6 +29,7 @@ const seeds = seedsOf(flags.pool, Number(nS), Number(fromS));
 
 if (X["route"] !== undefined && X["route"] !== "seek") throw new Error(`route=${X["route"]}`);
 const routing = X["route"] === "seek";
+const restWay = X["restway"] !== "0";
 const byAct = (k: string): number[] => (X[k] ?? "").split(",").map(Number);
 const prices: Prices = { floor: Number(X["floor"] ?? 20), q90: byAct("q90"), plain: byAct("plain") };
 if (routing && (prices.q90.length !== 3 || prices.plain.length !== 3 || [...prices.q90, ...prices.plain].some((v) => !Number.isFinite(v)))) throw new Error("route needs q90=A1,A2,A3 and plain=A1,A2,A3");
@@ -44,7 +46,7 @@ function routed(obs: Observation, d: Decision, route: Route): { stop: string; wh
   const ranked = runChoice(game, obs, opts.run, opts.variant).flatMap((s) => (s.legal.action.t === "travel" ? [s.legal.action.stop] : []));
   const pick = (ok: (id: string) => boolean): string | null => (own !== null && ok(own) ? own : (ranked.find(ok) ?? null));
   const go = (stop: string | null, why: string) => (stop === null || stop === own ? null : { stop, why });
-  if (recovering(route, map)) {
+  if (restWay && recovering(route, map)) {
     const cost = (id: string) => (route.role(id) === "hard" ? Infinity : route.fightsFrom(id));
     const best = Math.min(...ids.map(cost));
     if (Number.isFinite(best)) return go(pick((id) => cost(id) === best), "rest-way");
