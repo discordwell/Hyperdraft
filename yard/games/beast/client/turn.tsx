@@ -9,9 +9,10 @@ import type { Game, GameState, LegalAction, MechEvent, Observation } from "../..
 import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
-import { CAGE, DARE, PAYLOADS } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
-import type { CageTurn, CageView, DareView, DoorPayload, EndOffer, PlayPreview, TurnOf } from "./shape.tsx";
+import type { CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
+import { END_PAYLOADS } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -36,7 +37,7 @@ const said = (mech: readonly MechEvent[], by: string, ev: string): number[] => m
  * under The Old Padlock; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2,
  * 2026-12-15): with The Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
  */
-export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
+export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload): number {
   const copy = cloneState(state);
   runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
   return cageStateOf(copy)?.bars ?? 0;
@@ -62,8 +63,8 @@ export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: {
  * end now.
  */
 export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction, cage: CageView): EndOffer | null {
-  if (l.action.t !== "endTurn" || !(PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
-  const payload = l.action.payload as DoorPayload;
+  if (l.action.t !== "endTurn" || !(END_PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
+  const payload = l.action.payload as EndPayload;
   const p = endTurnPlan(game, state, payload);
   if (p === null) return null;
   const mech = p.mech ?? [];
@@ -109,7 +110,7 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
     const offer = offerOf(game, state, o, l, cage);
     return offer === null ? [] : [offer];
   });
-  return ends.sort((a, b) => PAYLOADS.indexOf(a.payload) - PAYLOADS.indexOf(b.payload));
+  return ends.sort((a, b) => END_PAYLOADS.indexOf(a.payload) - END_PAYLOADS.indexOf(b.payload));
 }
 
 /**

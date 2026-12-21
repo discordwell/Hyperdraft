@@ -35,6 +35,10 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
+import type { ScriptLine } from "../content/act3/script.ts";
+import { CAGE } from "../mechanics/types.ts";
+import type { GateStage } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -290,7 +294,7 @@ export function beatsOf(by: string, text: string): readonly (readonly Said[])[] 
 /**
  * A sentence's captions a beat, where they stand in CAPTION_LINES at once; a sentence of more is said in runs of whole
  * clauses, as many to a beat as stand in it, as a video's subtitles go on over the next frame. Regression (the G2 fixer,
- * 2026-12-17): the meeting room's way in and the gate's ("The Porter's standing in the open gate with the town's lights
+ * 2026-12-17): the meeting room's way in and the gate's ("The Doorman's standing in the open gate with the town's lights
  * behind him, and everything still loose in the Site is coming across the yard.") are one sentence of four captions
  * each, and stood four at once over the stage.
  */
@@ -400,10 +404,51 @@ export function closing(o: BeastObs | null): Named | null {
 export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  const gate = gateCaptions(o);
+  if (gate !== null) return gate;
   const turn = m.view?.encounter?.turn ?? 0;
   const beats = FIGHT_LINES.get(o.screen.case.id) ?? [];
   if (turn < 1 || beats.length === 0) return [];
   return beats[Math.min(turn, beats.length) - 1]!;
+}
+
+// ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
+
+/**
+ * The gate's scene's lines by its chain's stage (bible a3-boss): under the Doorman's first form, the way in and lines 0
+ * to 2; as he lets himself out, his line (LN696) and the Beast's; at the open door of SCP-3125's room, Ruth's; once in,
+ * the rest. A beat a turn of the stage, the last held.
+ */
+const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
+  const scene = sceneOf("a3-boss");
+  const l = scene.lines ?? [];
+  const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
+  return { one: beats([scene.opening, l[0], l[1], l[2]]), two: beats([l[3], l[4]]), door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+})();
+
+/** Who says a script line, by its caption's name: Claude in the terminal, the screen, or the cast. */
+const scriptBy = (l: ScriptLine): string => (l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : speakerName(l.by));
+
+/**
+ * A script turn's captions (content/act3/script.ts `SCRIPT`): the turn's lines whole where they stand in CAPTION_LINES at
+ * once, else the first line's first beat (every line is said whole in the log: words.ts `scriptSaid`).
+ */
+function scriptCaptions(turn: number): readonly Said[] {
+  const lines = SCRIPT[Math.min(turn, LAST_TURN)] ?? [];
+  const whole = lines.flatMap((l) => captionsOf(scriptBy(l), l.text).map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text })));
+  if (whole.length <= CAPTION_LINES) return whole;
+  const first = lines[0];
+  return first === undefined ? [] : (beatsOf(scriptBy(first), first.text)[0] ?? []);
+}
+
+/** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
+function gateCaptions(o: BeastObs): readonly Said[] | null {
+  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
+  const g = cage?.gate;
+  if (g === undefined || g.turn < 1) return g === undefined ? null : [];
+  if (g.stage === "script") return scriptCaptions(g.turn);
+  const beats = GATE_BEATS[g.stage] ?? [];
+  return beats.length === 0 ? [] : beats[Math.min(g.turn, beats.length) - 1]!;
 }
 
 // ---- the end-turn control's drawing, and the joke by it -----------------------------------------------------------------

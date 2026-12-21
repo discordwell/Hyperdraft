@@ -29,6 +29,14 @@ import type { DoorPayload, ThingClass } from "../mechanics/types.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
 
+/**
+ * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
+ * going in (A4 r3, the act-three author; mechanics/cage/gate.ts `GATE_ENTER`, LN697).
+ */
+export type EndPayload = DoorPayload | "enter";
+/** The page's ends in the order it lays them: the press first, then the held door, then going in. */
+export const END_PAYLOADS: readonly EndPayload[] = ["press", "hold", "enter"];
+
 // ---- the state, the actions and the events (engine.tsx) ---------------------------------------------------------------
 
 /**
@@ -49,7 +57,7 @@ export type BeastEvent = GameEvent;
  * is what happens: the frames runner and `screen.truth` hold every number here to the step.
  */
 export type EndOffer = {
-  readonly payload: DoorPayload;
+  readonly payload: EndPayload;
   /** The pack's legal key: `endTurn:press`, `endTurn:hold`. */
   readonly key: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
@@ -324,7 +332,10 @@ export type Shape = {
 export const HERO: FigureId = "hero";
 export const thingFigure = (uid: number): FigureId => `e${uid}`;
 export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
-/** The case's Scene that acts, standing in the picture: the front gate's Porter (table.tsx `sceneFigureOf`). */
+/**
+ * The case's Scene that acts, standing in the picture (table.tsx `sceneFigureOf`): the front gate's Porter until A4 r3;
+ * none since (LN696).
+ */
 export const SCENE_FIGURE: FigureId = "scene";
 
 /** Card zones (`data-zone`): a card drawn flies from its pile, a card played to `played`, the rest to the discard. */
@@ -359,6 +370,8 @@ export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" }
 export const CONTROL = {
   endTurn: "end-turn",
   holdDoor: "hold-door",
+  /** A4 r3: at the open door of SCP-3125's room, the end that goes in (LN697). */
+  goIn: "go-in",
   deck: "deck",
   map: "map",
   toTitle: "to-title",
@@ -410,8 +423,8 @@ export const VALUE = {
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
   /** An end of the turn, by its payload: the health it takes, the things it lets out. */
-  takes: (p: DoorPayload) => `takes:${p}`,
-  lets: (p: DoorPayload) => `lets:${p}`,
+  takes: (p: EndPayload) => `takes:${p}`,
+  lets: (p: EndPayload) => `lets:${p}`,
   /** An open dare, by its place in the dare's list: its bet, its forfeit and its pay. */
   dareBet: (i: number) => `dare-bet:${i}`,
   dareForfeit: (i: number) => `dare-forfeit:${i}`,
@@ -449,6 +462,8 @@ export const GLYPHS = [
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
+  // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
+  "fade",
   // a dare: its bet and its forfeit
   "dare", "forfeit",
   // his block between fights: a cell, its days (his chalk tally: days held, packet "What the mechanic may rely on")
@@ -480,7 +495,9 @@ export const THING_ART = {
   rats: "beast_rats",
   eyes: "beast_eyes",
   monitor: "beast_monitor",
-  counting: "beast_counting",
+  // A4 r3: the Grey Man in the Counting Man's place (LN701); he has no picture yet, and draws as the stand-in until the
+  // Mac builds his figure (LN710).
+  grey: "beast_grey",
 } as const;
 export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 

@@ -931,8 +931,8 @@ export function script(variant: string | null = null): { readonly frames: readon
   // Act 3 from its start with two Hard rooms of Act 1 walked past, their things waiting at the gate (story 6.2): its plan
   // and its rows' scenes, walked to the front gate by the way past the fewest Hard rooms of Act 3, the scene of the gate's
   // row over its fight; then the gate's fight entered from the plan as the act's first room left it, as every fight of
-  // the pack is entered (`enter`), and won (`gateWon`): Day One and the end card. Entered there, the gate holds SCP-3125
-  // and two things of the yard, the two things walked past waiting in its queue.
+  // the pack is entered (`enter`), and won (`gateWon`): Day One and the end card. Entered there, the gate holds the
+  // Doorman alone (A4 r3, LN696), the two things walked past waiting in its queue.
   laterRuns("Act 3", (base) => {
     const gate = BOSSES_LATER.cases.gate as string;
     let plan: S | null = null;
@@ -1186,7 +1186,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     let s = enter(fight("boss"), { variant, seed: RUN_SEED });
     push("boss", s, [composeTag("boss")]);
     s = turnBy(s);
-    if (!inFight(s)) throw new Missed("the Counting Man's room ended in a turn");
+    if (!inFight(s)) throw new Missed("the Grey Man's room ended in a turn");
     push("boss-2", s);
   });
 
@@ -1321,7 +1321,7 @@ function atLastStop(s: S): S {
  */
 export function endingWon(variant: string | null): S {
   const counted = fightOut(enter(fight("boss"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
-  if (counted.screen.screen !== "reward") throw new Missed(`the Counting Man's room ended on ${counted.screen.screen}`);
+  if (counted.screen.screen !== "reward") throw new Missed(`the Grey Man's room ended on ${counted.screen.screen}`);
   const s = gateWon(atLastStop(atAct(counted, 3)));
   if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate ended on ${s.screen.screen}`);
   return s;

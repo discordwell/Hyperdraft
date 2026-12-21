@@ -6,16 +6,15 @@
 // the bible's scene it plays (the fight's captions, client/dress.tsx), `ACT_THREE_CAST` the art plan's list, and
 // act3/steps.ts the rooms' optional steps as data for the cage to judge.
 //
-// The front gate (story 6.2; synthesis 12.4; asks G2-gate-crowd, G2-gate-row, T5-walked-hard). SCP-3125 stands at the
-// gate with two things of the yard. Behind them waits the queue: every Hard room of the run walked past, in all three
-// acts, sends its thing ahead to the gate (each act's `passed` flag). The cage reads the queue as the fight starts
-// (`mech.cage.queue`; mechanics/cage/index.ts), shows it, and lets it in: the Porter is the room's Scene (core
-// `SceneDef.pattern`), never in the fight and never caged, as the bible's close has him "standing alone in the gateway,
-// still holding the gate". His After you lets the next in line through while fewer than three things are on the board,
-// and he never says it twice running (Holds the Gate between). A gate cleared with things still waiting brings the next
-// three in, as often as it must. So the board holds at most three things at once, and every thing marked for the gate
-// is fought: none disappears. How hard the gate is grows with the Hard rooms walked past, and taking a Hard room is how
-// a run makes its gate smaller.
+// The front gate (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711; mechanics/cage/gate.ts). The
+// Doorman, in the Porter's place, is the act's boss and the first fight is him alone. Shut in, he unlocks his own cell
+// and changes: his second form calls in things of the yard and lets through what the run walked past (the queue: every
+// Hard room of the run walked past, in all three acts, sends its thing ahead to the gate, each act's `passed` flag;
+// `mech.cage.queue`). Shut him in again and it is over for good. Then the door of SCP-3125's room stands open, and the
+// turn's end is the choice: walk away, a whole ending, or go in, to SCP-3125's part and the owner's script (the
+// terminal, the portal, five spider entities, the close). Both are wins of this one case; the act's ending reads the
+// script's flag (`WON`) and whether a spider is in a cell (`KEPT`). How hard his second form is grows with the Hard rooms
+// walked past, and taking a Hard room is how a run makes its gate smaller.
 //
 // Staging. A fight has no steps: it is won by caging the last thing (promise 11), so its stages are its waves. The Beast
 // stands at the left facing right, the open cage before him; the things stand at his right facing him, the first listed
@@ -32,11 +31,10 @@
 // said too: the middle room's "Nobody leaves early." with its close, and the gate's page (the act's turn, 7.5) on the
 // Rest row's scene, before One at a Time.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, PatternDef, Person, PersonDef, PersonId, RowScene, SceneDef, Speaker, Way } from "../../../../packages/core/src/index.ts";
-import { HERO, actionId, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import { OPEN_MOST } from "../../mechanics/cage/data.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
@@ -56,18 +54,19 @@ export const foeName = (k: Foe): string => ACT_THREE_THINGS[k].name;
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
 
 const RUTH = personOf("keeper");
-const PORTER = personOf("villain");
 
 /**
- * The bible's speakers that are things of the fight: SCP-3125, the Thing from the Bottom (Act 3 cages it), the two old
- * things of the yard that answer him, and the Counting Man through his cell door at home (Act 1's thing).
+ * The bible's speakers that are things of the fight: SCP-3125, the Thing from the Bottom (Act 3 cages it), SCP-035 and
+ * the thing up the flagpole that answer him, and the Grey Man through his cell door at home (Act 1's thing). The Doorman
+ * stays a person where he speaks in a scene: on the board he is the thing `gate_one`, then `gate_two`.
  */
 const SPEAKING_THINGS: Readonly<Record<string, EnemyId>> = {
   "boss-3": foeId("scp_3125"),
   runner: foeId("runner"),
-  "dread-5": foeId("tall"),
+  // 2026-12-21, LN703: Act 3's Hard room after the middle, SCP-035, speaks as the mask it is.
+  "dread-5": foeId("scp_035"),
   "dread-6": foeId("pole"),
-  "boss-1": thingId("counting"),
+  "boss-1": thingId("grey"),
 };
 
 /** The bible's speaker as the content's: the Beast is the hero; a thing of the pack speaks as itself; the rest are people. */
@@ -102,12 +101,12 @@ export type Piece = {
   readonly hides?: readonly Foe[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
+  /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
+  readonly calls?: readonly Foe[];
 };
 
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
-/** The Porter in the open gateway at the back of the picture, holding the gate (story 7.3, *The Front Gate*). */
-const PORTER_AT_GATE: Person = { who: PORTER, at: { x: 0.93, lift: 0.08 } };
 
 /** The ways the later waves come in by: the fence's top wire, a floodlight pole, the kennel run, the drain grate, the gatehouse door, the gate itself. */
 const FENCE: Way = { id: wayId("fence"), at: { x: 0.92, lift: 0.2 } };
@@ -139,8 +138,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "storm_arm", "storm_arm"], then: [{ things: ["storm_arm", "crawler"], via: GRATE }], people: [RUTH_BEHIND] },
   // The last guards, a fourth out of the gatehouse door.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "gate_guard", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
-  // Hard: the van, and the crawlers from under it.
-  { key: "a3_motor_pool", scene: "a3-motor-pool", kind: "hard", things: ["van", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
+  // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
+  { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], people: [RUTH_BEHIND] },
 
   // Row 5. The extra dog, after the kennels: two dogs sit with it, a third comes down the run.
   { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
@@ -152,11 +152,12 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The flagpole: the thing at the top, moths round the lights, one more off the pole once they are in.
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
 
-  // Row 7. Hard: the tall thing between two floodlight poles, keeping very still (it hides by its own data), moths at the lights.
-  { key: "a3_still", scene: "a3-still", kind: "hard", things: ["tall", "big_moth", "big_moth"], people: [RUTH_BEHIND] },
+  // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
+  // another, each called in once.
+  { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
 
-  // Row 8. Hard: the fog, and two crawlers that hide in it.
-  { key: "a3_fog", scene: "a3-fog", kind: "hard", things: ["fog", "crawler", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
+  // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two dogs with it.
+  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], people: [RUTH_BEHIND] },
 
   // Row 10: the last guard post, the queue at the gate: three at the front, two more, then the last one.
   {
@@ -171,8 +172,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
     people: [RUTH_BEHIND],
   },
 
-  // Row 12: the front gate. SCP-3125 and two things of the yard; the queue behind them (`GATE_DATA`); the Porter at the gate.
-  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["scp_3125", "fence_walker", "kennel_dog"], people: [RUTH_BEHIND, PORTER_AT_GATE] },
+  // Row 12: the front gate. The Doorman alone (LN696); his second form calls a guard and a walker, and lets the queue
+  // through; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
+  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -198,22 +200,28 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 
 // ---- the front gate ---------------------------------------------------------------------------------------------------
 
+/** The script's flags (mechanics/cage/gate.ts): it was survived; a spider entity is in a cell as it ends (LN715). */
+const WON = flagId(`${PREFIX}a3_script_won`);
+const KEPT = flagId(`${PREFIX}a3_spider_kept`);
+
 /**
- * The Porter (story 6.2; synthesis 12.4): the gate's Scene, who acts after the things each turn and is never in the
- * fight. After you lets the next thing in line through while fewer than `OPEN_MOST` (three) are on the board; Holds the
- * Gate does nothing; he never says After you twice running.
+ * The gate holds the run's queue (mechanics/types.ts `CaseData.queue`), which the Doorman's second form lets through,
+ * and his chain (`CaseData.gate`; mechanics/cage/gate.ts): his second form, the open door of SCP-3125's room, its part,
+ * the terminal, the portal and the spider entity, and the flags the script sets.
  */
-const PORTER_PATTERN: PatternDef = ((): PatternDef => {
-  const after = { id: actionId(`${PREFIX}a3_porter_1`), name: "After You", effect: [{ op: "mech" as const, id: CAGE, ev: "open", n: OPEN_MOST }] };
-  const holds = { id: actionId(`${PREFIX}a3_porter_2`), name: "Holds the Gate", effect: [] };
-  return { actions: [after, holds], opener: [], then: { kind: "cycle", order: [after.id, holds.id] }, swaps: [] };
-})();
+const GATE_CHAIN = {
+  risen: foeId("gate_two"),
+  door: foeId("door"),
+  part: foeId("scp_3125"),
+  terminal: foeId("terminal"),
+  portal: foeId("portal"),
+  spider: foeId("spider"),
+  won: WON,
+  kept: KEPT,
+} as const;
 
-/** The gate's Scene: the Porter, standing in the gateway at the back of the picture. */
-const GATE_SCENE: SceneDef = { name: "The Porter", pattern: PORTER_PATTERN, at: { x: 0.93, lift: 0.08 } };
-
-/** The gate holds the run's queue (mechanics/types.ts `CaseData.queue`). */
-const GATE_DATA: CaseData = { queue: true };
+/** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
+const GATE_CHAIN_KINDS: readonly EnemyId[] = [GATE_CHAIN.risen, GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
 
 // ---- the cases ----------------------------------------------------------------------------------------------------------
 
@@ -245,8 +253,13 @@ function caseOf(p: Piece): CaseDef {
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
-  const own: CaseData = { ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }), ...(step === undefined ? {} : { step: cageStep(step, foeId) }) };
-  const data: CaseData | null = p.kind === "boss" ? GATE_DATA : Object.keys(own).length === 0 ? null : own;
+  const own: CaseData = {
+    ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
+    ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
+    ...(p.kind === "boss" ? { queue: true as const, gate: GATE_CHAIN } : {}),
+  };
+  const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
   const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map(slot), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {
@@ -261,7 +274,7 @@ function caseOf(p: Piece): CaseDef {
     people: p.people ?? [],
     enemies: p.things.map(slot),
     waves,
-    scene: p.kind === "boss" ? GATE_SCENE : { name: s.title, pattern: null },
+    scene: { name: s.title, pattern: null },
     beats: [],
     optional: null,
     rival: null,
@@ -290,10 +303,14 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
  * The flags' words: the player reads `meaning` and `name`, so each names the thing his plan showed on the stop (`marks`)
  * and says where it went, which the gate's queue then shows (ask T5-walked-hard).
  */
-const FLAGS: readonly FlagDef[] = ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
-  const what = foeName(p.things[0]);
-  return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
-});
+const FLAGS: readonly FlagDef[] = [
+  ...ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
+    const what = foeName(p.things[0]);
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
+  }),
+  { id: WON, name: "SCP-3125, out of everybody's mind", meaning: "you went into SCP-3125's room after the Doorman and lasted until the proof went out." },
+  { id: KEPT, name: "A spider entity, in a cell", meaning: "a spider entity was shut in a cell before the rest faded out of this world." },
+];
 
 // ---- the plan's rows -------------------------------------------------------------------------------------------------
 
@@ -368,22 +385,42 @@ const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];
 const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
 
 /**
- * The game's ending (story 8, `a3-end`, Day One): eleven pictures, as the bible gives them. The first three are LN197's
- * (his camera on the cage, every screen in the Site, "You're famous") a line each; the room by the gatehouse; the walk
- * down; at his own cell door, "After you." and his whisper together; the Porter's "After you."; "I'm not going
- * anywhere."; "He's still waiting."; Ruth's two lines in the morning together; and "Day one." up at the camera.
+ * The game's ending (story 8, `a3-end`, Day One), as the run's flags choose its pictures (core `EndingSlot`; A4 r3,
+ * LN697: walking away from SCP-3125's room is a whole ending). After the script (`WON`): LN197's three (his camera on the
+ * cage, every screen in the Site, "You're famous") a line each, and the room by the gatehouse. Walked away: his line at
+ * the room's open door in their place. Where a spider entity is in a cell (`KEPT`, LN715), his line at its door. Then
+ * every run's: the walk down; at his own cell door, "After you." and his whisper together; the Doorman's "After you.";
+ * "I'm not going anywhere."; "He's still waiting."; Ruth's two lines in the morning together; and "Day one." up at the
+ * camera.
  */
 const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
-const ENDING_GROUPS: readonly (readonly number[])[] = [[0], [1], [2], [3], [4], [5, 6], [7], [8], [9], [10, 11], [12]];
-const ENDING: readonly EndingSlot[] = picturesOf(
-  "a3-end",
-  ENDING_GROUPS.map((g) => g.map((i) => ENDING_LINES[i]!)),
-);
-if (ENDING_GROUPS.flat().length !== ENDING_LINES.length) throw new Error(`content/act3: the ending's pictures hold ${ENDING_GROUPS.flat().length} of a3-end's ${ENDING_LINES.length} lines`);
+const WON_SET: Condition = { cond: "flag", flag: WON, set: true };
+const KEPT_SET: Condition = { cond: "flag", flag: KEPT, set: true };
+/** Each picture as its choices, first that holds: the lines of a3-end by their place, and the flags each needs. */
+const ENDING_CHOICES: readonly (readonly { readonly lines: readonly number[]; readonly when: readonly Condition[] }[])[] = [
+  [{ lines: [0], when: [WON_SET] }, { lines: [4], when: [] }],
+  [{ lines: [1], when: [WON_SET] }],
+  [{ lines: [2], when: [WON_SET] }],
+  [{ lines: [3], when: [WON_SET] }],
+  [{ lines: [5], when: [KEPT_SET] }],
+  [{ lines: [6], when: [] }],
+  [{ lines: [7, 8], when: [] }],
+  [{ lines: [9], when: [] }],
+  [{ lines: [10], when: [] }],
+  [{ lines: [11], when: [] }],
+  [{ lines: [12, 13], when: [] }],
+  [{ lines: [14], when: [] }],
+];
+const ENDING: readonly EndingSlot[] = ENDING_CHOICES.map((choices) => {
+  const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: "scene/a3-end", says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
+  return [first!, ...rest];
+});
+const endingUsed = new Set(ENDING_CHOICES.flat().flatMap((c) => c.lines));
+if (endingUsed.size !== ENDING_LINES.length || ENDING_LINES.some((_, i) => !endingUsed.has(i))) throw new Error(`content/act3: the ending's pictures hold ${endingUsed.size} of a3-end's ${ENDING_LINES.length} lines`);
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
-/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Porter, Nan and Gus. */
+/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman, Nan and Gus. */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "villain"]);
   for (const l of [...SCENE_SOURCES.flatMap(([, , lines]) => lines), ...OPENING_LINES, ...ENDING_LINES]) roles.add(l.by);
@@ -428,7 +465,11 @@ const ACT: ActDef = {
 
 // ---- the act, as the pack's shared files join it ----------------------------------------------------------------------
 
-/** Each map kind's pool of Act 3's cases (content/map.ts `PLAN.kinds`): the plain Fight kind takes the rest of the act's plain cases. */
+/**
+ * Each map kind's pool of Act 3's cases (content/map.ts `PLAN.kinds`): the plain Fight kind takes the rest of the act's
+ * plain cases. `hard` is all three Hard rooms, each dealt from its own row (`caseRows`: the bible's day less one), so
+ * SCP-079's stands before the middle room and the other two after it (LN729, LN730; content/map.ts `counts.hard.before`).
+ */
 const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post", readonly CaseId[]>> = {
   open: COLD_OPENS,
   odd: actThreeCasesOf("odd"),
@@ -465,13 +506,20 @@ export const ACT_THREE: {
   pieces: ACT_THREE_PIECES,
 };
 
+/** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), and at the gate the chain (`GATE_CHAIN`). */
+function roomCalls(c: CaseDef): readonly EnemyId[] {
+  const piece = ACT_THREE_PIECES.find((p) => pieceCaseId(p) === c.id);
+  return [...(piece?.calls ?? []).map(foeId), ...(piece?.kind === "boss" ? GATE_CHAIN_KINDS : [])];
+}
+
 /** For the art plan: every thing and person the act shows, with the rooms it is in (`ACT_THREE.enemies` are all new kinds). */
 export const ACT_THREE_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
   ...ACT_THREE_ENEMIES.map((e) => ({
     id: e.id as string,
     name: e.name,
     kind: "thing" as const,
-    rooms: ACT_THREE_CASES.filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => s.enemy === e.id)).map((c) => c.name),
+    // A thing a room's boss or elite calls in, or the gate's chain brings, is in that room too.
+    rooms: ACT_THREE_CASES.filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
   })),
   ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_THREE_CASES.filter((c) => c.people.some((x) => x.who === p.id)).map((c) => c.name) })),
 ];

@@ -170,13 +170,19 @@ export const plan: Plan = {
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
     // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
     // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
-    // (content/act1, act2 and act3, joined in content/fights.ts).
+    // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
+    // three SCPs of its Hard rooms and SCP-1048's bear beside its six) and 28 rooms (the three Hard rooms beside the 25;
+    // the probe's two Hard fights stay cases, never dealt). A4 r3, the act-three author: Act 3's nineteen kinds (the
+    // van, the tall thing and the fog gone; SCP-079, SCP-035 and SCP-682, the Doorman's two forms, SCP-3125's part, the
+    // spider entity, and the three figures that stand aside: the open door, the terminal and the portal) in its 17 rooms.
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
     marks: 7,
-    enemies: 8 + 6 + 15 + 13,
-    encounters: 25 + 19 + 17,
+    // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
+    // its fifteen), counted here so the plan and the pack agree.
+    enemies: 8 + 10 + 16 + 19,
+    encounters: 28 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

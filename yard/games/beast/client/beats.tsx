@@ -499,6 +499,19 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
   },
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move as a prize's thing does, under the
+  // same stamp; SCP-096's rising count is the chassis's status event, stamped under its glyph, so its own holds a moment.
+  watched: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
+  },
+  faced: (_e, _cue, at) => [hold(HOLD.power, at)],
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
+  // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.
+  unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
+  entered: (_e, _cue, at) => [hold(HOLD.door, at)],
+  script: (_e, _cue, at) => [hold(HOLD.power, at)],
+  derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.

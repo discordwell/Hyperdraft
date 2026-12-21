@@ -314,36 +314,47 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     look: "A round, soft, grey thing like a big felt cushion standing on end, with no eyes, one huge round ear on top like a satellite dish, and a wide, soft mouth across its middle, closed. It is read by its silhouette: a round soft cushion of a thing with one huge ear",
     caged: "sitting at the back of the cage with its huge ear folded flat over itself, its mouth shut tight, sulking",
   }),
-  beast_a2_copier: actThing({
-    name: "The Copier", act: 2, height: 0.7, noun: "copier", wide: true,
-    kind: "an office photocopier that runs on its own and prints wrong copies of things",
-    look: "A big, boxy office photocopier on castors, its glass lid flapping open and shut like a mouth with a bar of hot light inside, sheets of paper flying out of its output tray, a paper tray hanging open like a tongue. It has no face but its lid. It is read by its silhouette: a big box with a flapping lid and flying paper",
-    caged: "jammed in the cage with a sheet of crumpled paper hanging out of its lid and a thin wisp of smoke rising from it, sulking",
+  // A4 r3, the act-two author (2026-12-21; LN703, LN709, LN710): Act 2's Hard rooms are famous SCPs, each a figure of our
+  // own from the wiki's words and no picture of the wiki's, drawn by the fallback figure until its figure is built.
+  beast_a2_scp_914: actThing({
+    name: "SCP-914", act: 2, height: 0.9, noun: "machine", wide: true,
+    kind: "SCP-914, a huge clockwork machine with a dial of five settings that refines whatever is put in it",
+    look: "A huge machine of brass gears, belts, pulleys and copper springs filling the frame like a room, with two small booths on its front joined by a copper panel: the left booth's door marked Intake, the right one's marked Output. On the panel a big brass knob turns an arrow across five settings in plain letters: Rough, Coarse, 1:1, Fine, Very Fine. It has no face. It is read by its silhouette: a wall of gears with two booths and a big dial between them",
+    caged: "jammed in the cage with its gears stopped, the arrow of its dial stuck on Rough and a little steam rising from its booths, sulking",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a2_copy: actThing({
     name: "Wrong Copy", act: 2, height: 0.95, noun: "copy",
-    kind: "a wrong copy of the Beast, printed by the copier, which gets everything about him a little wrong",
+    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which gets everything about him a little wrong",
     look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged and a little crooked: its grin is on upside down, its boilersuit is buttoned up on the wrong side, and one of its small round eyes is higher than the other. It is plainly a bad photocopy and not the real one. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
     caged: "sitting in the cage with its arms folded and its upside-down grin turned down at the corners, sulking",
   }),
-  beast_a2_choir: actThing({
-    name: "The Thing Behind Every Warning", act: 2, height: 1.0, noun: "thing",
-    kind: "the thing kept behind a door with every warning on it, which sings like a whole choir",
-    look: "A tall, soft, pale thing like a column of folded sheets, a head taller than a man, with no eyes and no head, and rows of small round open mouths down its whole front, like a choir in rows, each mouth singing. It is read by its silhouette: a tall pale column covered in rows of small round mouths",
-    idle: `shrinking back toward screen-right, every one of its many mouths shut tight, its whole tall body bent away from screen-left, frightened of him; ${LEFT}`,
-    caged: "standing hunched in the cage with every one of its many mouths shut, humming to itself, sulking",
+  beast_a2_scp_049: actThing({
+    name: "SCP-049", act: 2, height: 0.78, noun: "doctor",
+    kind: "SCP-049, a tall figure in a plague doctor's dress who believes he cures people of the Pestilence",
+    look: "A tall, thin figure in a long heavy black robe to the floor and a wide-brimmed black hat, his face a pale ceramic bird mask with a long curved beak and two round dark glass eyes. Black leather gloves, and a black doctor's bag in one hand. It is read by its silhouette: a tall black robe, a wide hat and a long curved beak",
+    idle: `standing stiffly upright but leaning back toward screen-right, his bag held up before him like a shield, his beak turned away from screen-left, afraid of him; ${LEFT}`,
+    caged: "standing very straight in the cage with his bag at his feet, washing his gloved hands over and over, sulking",
     fits: TALL_CAGE,
   }),
-  beast_a2_captain: actThing({
-    name: "The Captain", act: 2, height: 0.8, noun: "man",
-    kind: "the captain of the site's burn team, a man in a fire suit and gas mask",
-    look: "A big, broad man in a heavy fire suit, thick gloves and boots, his face hidden by a gas mask with two round glass eyepieces, a captain's peaked cap on over the mask's straps. He carries a flamethrower with its fuel tank on his back. It is read by its silhouette: a big man in a peaked cap and a gas mask with a flamethrower",
-    caged: "sitting on the cage's floor with his peaked cap knocked askew, his flamethrower out of fuel beside him, his arms folded, sulking",
+  beast_a2_patient: actThing({
+    name: "Cured Patient", act: 2, height: 0.72, noun: "man",
+    kind: "one of the office staff SCP-049 says he has cured, up and walking about",
+    look: "A man of the office staff in a grey cardigan and a white shirt with a loosened tie, grey in the face, his eyes shut, a hospital wristband on one wrist, walking with his arms out in front of him. It is read by its silhouette: a man in a cardigan shambling with his arms out",
+    caged: "lying very still on the cage's floor with his arms folded on his chest, eyes shut, sulking",
+  }),
+  beast_a2_scp_106: actThing({
+    name: "SCP-106", act: 2, height: 0.76, noun: "old man",
+    kind: "SCP-106, an old man in the shape of a person whose touch rots everything, who walks through walls",
+    look: "An old, bent, bald man-shaped thing, very thin, its skin black and wet and wrinkled like rotting leather, with a wide grin and small pale eyes, black slime dripping from its long fingers, and a dark stain of rot spreading round its feet. It is read by its silhouette: a thin bent old man dripping black, half sunk into a stain on the floor",
+    idle: `half sunk into the floor, leaning away toward screen-right, its long fingers raised in front of its grin, afraid of him; ${LEFT}`,
+    caged: "sitting in a cage of steel bars already spotted black with rot, trying to sink into its floor, sulking",
+    fits: TALL_CAGE,
   }),
   beast_a2_director: actThing({
-    name: "The Director", act: 2, height: 0.74, noun: "woman",
-    kind: "the Director, the head of the site for thirty years, a woman in her sixties",
+    // 2026-12-21, LN702: the site director's name is O-5.
+    name: "O-5", act: 2, height: 0.74, noun: "woman",
+    kind: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
     look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face. A long plain coat buttoned to the throat over a blouse, and a heavy old steel key on a cord round her neck. It is read by its silhouette: a tall straight woman in a long coat with a key at her throat",
     caged: "standing very straight in the cage with her coat still buttoned and her key held in one hand, looking out past the bars, sulking",
     fits: TALL_CAGE,
@@ -704,7 +715,8 @@ export const art: GameArt = {
       look: "A tiny old woman with white hair in a neat bun, round spectacles over pale, flat, unblinking eyes, a small sharp nose and a pleasant closed-mouth smile. A soft lavender-grey cardigan buttoned to the neck over a sage-green dress, and behind her the faded teal velvet wing of her armchair. Something about her is not quite right",
     },
     beast_boss_2: {
-      who: "the Director, the head of the site for thirty years, a woman in her sixties",
+      // 2026-12-21, LN702: the site director's name is O-5.
+      who: "O-5, the site director, the head of the site for thirty years, a woman in her sixties",
       act: 2,
       look: "A tall, straight-backed woman in her sixties with short, neat iron-grey hair and a calm, tired, unsmiling face that does not joke. A long plain coat of deep slate blue buttoned to the throat over a cream blouse, and a heavy old steel key on a cord round her neck. Nothing on her is pink",
     },

@@ -532,14 +532,15 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
     expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
     expect(at("scene/a2-late")).toMatch(/data-who-painted="runner"/);
-    // The Director over the speakers, and the Porter over her open microphone: heard, not seen.
+    // The Director over the speakers, and the Doorman over her open microphone: heard, not seen.
     expect(who(at("scene/a2-call"))).toEqual(["player", "speaker"]);
     // At the close of Act 2 she is in her cell: her own drawing, the shut cell over her.
     const close = at("scene/a2-close");
     expect(who(close)).toEqual(["boss-2", "keeper", "player"]);
     expect(close).toMatch(/data-who="boss-2"><g data-who-drawn="beast_director"/);
     expect(close).toContain("data-lock");
-    expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "speaker", "villain"]);
+    // A4 r3 (LN696, LN697): at the gate the Doorman, fought there; SCP-3125 speaks in its room, not over the speakers.
+    expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "villain"]);
     expect(at("scene/a3-boss")).toMatch(/data-who-painted="villain"/);
   });
 

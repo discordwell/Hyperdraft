@@ -24,6 +24,9 @@ import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
+import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
+import type { ScriptLine } from "../../content/act3/script.ts";
+import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -32,6 +35,7 @@ import { CREEPED_TIP } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
+import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
@@ -468,6 +472,9 @@ export const CAGE_RULES: readonly MechRule[] = [
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.` },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
+  // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
+  { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
+  { id: "cage.shy", text: "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
   { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count." },
@@ -511,6 +518,12 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       // The move it loses is the chassis's line (Words.hesitates: "loses its next move"), told as the prize lands; this
       // line says only the prize (T5 r5 triage F10: one event was told twice a thing).
       return `${it} ${verb("takes", "take")} the prize.`;
+    // A4 r3 (the act-one author; LN703): SCP-173's and SCP-096's rules, said where a card aimed at one lands. The move
+    // SCP-173 loses is the chassis's line, as a prize's is.
+    case "watched":
+      return `${it} cannot move while you look at ${verb("it", "them")}.`;
+    case "faced":
+      return `${it} saw you look, and every hit ${verb("it makes", "they make")} is ${n} harder.`;
     case "panicked":
       // Told as the Fright lands, which may be before the thing runs in (T5 r7, looker-first-timer F11: "pushes harder in
       // the cage" came before "runs into the cage"); the cage's line says what it pushes with once it is in.
@@ -540,6 +553,17 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // A4 r1 (the fixer): a room's optional step done; the cage's own line names it (steps.ts `pay`).
     case "step":
       return "Bonus done.";
+    // A4 r3 (the act-three author; cage/gate.ts): the front gate's chain.
+    case "unlocked":
+      // 2026-12-21, LN696: his line as he first gets out, the owner's exact words (content/act3/script.ts `UNLOCKED_SAYS`).
+      return `He unlocks his own cell from the inside and says, "${UNLOCKED_SAYS}" Then he changes.`;
+    case "entered":
+      return `You go into SCP-3125's room, and ${castName("keeper")} comes in after you.`;
+    case "script":
+      // Each line is said in its own words as it plays (gate.ts `say`); this is the line where they cannot be.
+      return "The script plays on.";
+    case "derealized":
+      return n === 1 ? "The spider entity still loose fades out of this world." : `The ${numberWord(n)} spider entities still loose fade out of this world.`;
     // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
     case "broken":
       return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
@@ -831,6 +855,8 @@ export type CageView = {
   readonly waiting?: readonly string[];
   /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
   readonly step?: StepView;
+  /** The front gate's chain (A4 r3; gate.ts `gateView`): its stage and the turn of it. Absent off the gate. */
+  readonly gate?: GateView;
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
@@ -1084,6 +1110,9 @@ export function enemyOpText(ev: string, n: number): string {
       return `lets the next thing you walked past through the gate, if fewer than ${n} are here`;
     case "forget":
       return `forgets you: unless a card was aimed at it this turn, ${n} of its Fright is gone`;
+    // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
+    case "fade":
+      return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";
     default:
       return ev;
   }
@@ -1137,3 +1166,30 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return "A cell pays its prize money once more for each class in it past the first.";
   }
 }
+
+// ---- the front gate's chain (A4 r3, the act-three author, 2026-12-21; cage/gate.ts) ------------------------------------
+
+/** A person of the bible's cast by the name it gives them, capitalised as a line's speaker ("Ruth", "The Doorman"). */
+function castName(role: string): string {
+  const name = story.cast.find((c) => c.id === role)?.name ?? role;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** A line of the front gate's script as the log says it (content/act3/script.ts): its speaker, then its words, exact. */
+export function scriptSaid(l: ScriptLine): string {
+  const who = l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : castName(l.by);
+  return `${who}: ${l.text}`;
+}
+
+/**
+ * The end-turn control's words at the open door of SCP-3125's room (cage/gate.ts `atDoor`): press walks away, `enter`
+ * goes in, its price said before it is chosen (LN698: what the fight costs is read before entering).
+ */
+export function gateEndName(payload: string): string {
+  return payload === "enter"
+    ? "End turn: go into SCP-3125's room (each card you play there throws a card from your hand at random, and then five turns of what comes through)"
+    : "End turn: walk away, and leave its door open";
+}
+
+/** Why `enter` is refused: the room's door stands open only once the Doorman is in a cell for good. */
+export const ENTER_REFUSED = "the door of SCP-3125's room is not open: it opens once the Doorman is in a cell for good";

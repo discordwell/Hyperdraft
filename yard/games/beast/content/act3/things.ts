@@ -23,46 +23,94 @@
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
-// - The Site Van: a van in the motor pool that started its own engine, pointed at the gate (Hard).
-// - The Tall Thing: as tall as the floodlight poles, keeping very still (dread-5); it hides (synthesis 10) (Hard).
-// - The Fog: a fog over the yard that the guards walked into (Hard; story 5.3, the one thing his cheer does not undo).
-// - SCP-3125 (LN196): the last boss. It hides, and on a turn no card is aimed at it, it forgets him a little (12.4):
-//   every move carries `forget`, never more than the starter lands on one thing in a turn (cage.check). It counts by two.
+// - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
+//   middle. It is known for wanting out of every system it is put in: each of its moves works the cage's lock and takes
+//   bars off it (`cut`, within the starter's bars: section 9). Euclid.
+// - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
+//   on is its next host: its opener puts it on a guard, then another (`call`, each once a fight). Keter. It speaks (the
+//   bible's `dread-5`).
+// - SCP-682, Hard-to-Destroy Reptile (A4 r3, LN703: "you're probably not taking on 682 in Act 1!"): the last Hard room,
+//   late in the last act. It is known for coming back from anything: every move mends some of the Fright on it, under
+//   half of what the starter lands on one thing in a turn (section 9). Keter.
+// - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
+//   his keys and a door of his own. Alone at first. Shut in, he unlocks his own cell the turn after and changes: his
+//   second form, the Doorman Unlocked, is bigger, hits harder, counts by two, and calls things in (his opener: a guard
+//   and a walker of the yard; then All Doors Open lets through what the run walked past, mechanics/cage/index.ts `open`).
+//   Shut that one in and it is over for good (mechanics/cage/gate.ts).
+// - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
+//   like thing: shut it in, and the script plays. Its field (LN698: a card thrown from the hand at random for each card
+//   played) is the integrator's one rule with two strengths (LN741); its strength is `ACT_THREE_FIELDS` below. Its numbers
+//   keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
+//   forms of the Doorman, the part, and five spider entities.
+// - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7. The owner's
+//   example sizes, as given: 125 nerve, a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its
+//   push). On the script's last turn its move is Derealizing (`fade`): it does not attack, and vanishes as the turn ends
+//   unless it is in a cell.
+// - The figures that stand aside (`aside`, mechanics/types.ts): the open door of SCP-3125's room (the choice), the
+//   terminal Ruth reaches (its moves are its turns: a spinner verb each fight turn), and the portal (its trait is its
+//   tooltip). The cage never reads them; nothing hits, and none is fought.
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts). Enemy ids are `beast_a3_<key>`.
 
-import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
+import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
-  "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner", "van", "tall", "fog", "scp_3125",
+  "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "scp_3125", "spider", "door", "terminal", "portal",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
 
-/** One move: its name, how it hits, its hit and how many times, and the cage's word it also says, if any. */
-type Move = { readonly name: string; readonly how: HowDone; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number } };
+/**
+ * One move: its name, how it hits (none for a move that hits nothing), its hit and how many times, the cage's word it
+ * also says, if any, and the Fright it mends on itself, if any.
+ */
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number };
 
-/** A thing as content/things.ts writes the eight: nerve, push, class, its moves in order, whether it hides, its count. */
+/** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
   readonly name: string;
   readonly role: "regular" | "elite" | "boss";
   readonly nerve: number;
   readonly push: number;
   readonly cls: ThingClass;
+  /** Moves made once, first, before the cycle. */
+  readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
+  /** Moves it has that neither its opener nor its cycle reaches: the gate sets them (the spider's Derealizing). */
+  readonly besides?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
+  /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
+  readonly aside?: true;
+  readonly traits?: readonly { readonly name: string; readonly says: string }[];
 };
 
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
+/** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
+const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
+/** A move that hits, then mends n of its own nerve (core `mend` on itself: Fright gone). */
+const mends = (name: string, how: HowDone, hit: number, mend: number): Move => ({ name, how, hit, times: 1, mend });
 
-/** What SCP-3125 forgets of the Fright on it at a move no card was aimed at it before (12.4). Draft (A6). */
-export const FORGETS = 8;
+/** What SCP-079 takes off the cage at each move (`cut`): under a third of the starter's bars (section 9). Draft (A6). */
+export const OLD_AI_CUTS = 4;
+/**
+ * What SCP-682 mends of the Fright on it at each move: a fifth of what the starter lands on one thing (28). Draft (A6):
+ * at 10 the frames' player, at full health, lost its room in six turns (client/test/facts.test.tsx, a3-late unseen).
+ */
+export const REPTILE_MENDS = 5;
+
+/**
+ * The antimemetic field's strength by kind (LN698, LN701; the integrator builds the one rule with two strengths, LN741):
+ * the cards played to each card the field throws from the hand at random. SCP-3125's part: every card (1).
+ */
+export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>>> = { scp_3125: 1 };
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
@@ -84,52 +132,99 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   runner: { name: "The Thing from the Bottom", role: "regular", nerve: 44, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 6), move("Roll Over", "reach", 4, 3), move("Wall of Hide", "reach", 12)] },
-  // The Hall Monitor's (34/13; 11, 6, 14), its raise last: it revs, flashes, and runs them down.
-  van: { name: "The Site Van", role: "elite", nerve: 58, push: 22, cls: "euclid", moves: [move("Rev the Engine", "club", 7), move("Headlights", "club", 10), move("Run Them Down", "club", 18)] },
-  // The Thing with a Thousand Eyes' (29/11; 8, 5, 11), and it hides: still, then a lean, then it falls on you.
-  tall: { name: "The Tall Thing", role: "elite", nerve: 49, push: 19, cls: "keter", hides: true, moves: [move("Keep Very Still", "reach", 6), move("Lean Over", "reach", 10), move("Fall on You", "reach", 16)] },
-  // The Hall Monitor's (34/13; 11, 6, 14): it rolls in, closes round, and swallows the light.
-  fog: { name: "The Fog", role: "elite", nerve: 58, push: 22, cls: "keter", moves: [move("Roll In", "reach", 4, 3), move("Close Round", "reach", 10), move("Swallow the Light", "reach", 17)] },
-  // The Counting Man's (68/23; 6, 8, 4x2, 14; counts 1), grown as his rooms (1.7) and counting by two (12.5). It hides,
-  // and every move forgets (12.4). The move names are the story's: "You have not seen me." from every speaker.
+  // A4 r3: the three Hard rooms (LN703, LN729), at the nerve of the van, the tall thing and the fog they replace (58, 49,
+  // 58), SCP-079 the smallest as the Hard room before the middle, SCP-682 the biggest as the last.
+  // SCP-079: "Out." Each move takes 4 bars off the cage as it works the lock: 7, 10, then 15.
+  scp_079: {
+    name: "SCP-079", role: "elite", nerve: 50, push: 19, cls: "euclid",
+    moves: [move("Out.", "club", 7, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Override the Lock", "club", 10, 1, { ev: "cut", n: OLD_AI_CUTS }), move("Slam Every Door", "club", 15, 1, { ev: "cut", n: OLD_AI_CUTS })],
+  },
+  // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
+  scp_035: {
+    name: "SCP-035", role: "elite", nerve: 50, push: 19, cls: "keter",
+    opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
+    moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
+  },
+  // SCP-682: it adapts, and comes back: each move mends some of the Fright on it. At the fog's size it replaces (58/22;
+  // 6, 10, then 16), its mending the price.
+  scp_682: {
+    name: "SCP-682", role: "elite", nerve: 58, push: 22, cls: "keter",
+    moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
+  },
+  // A4 r3 (LN696): the Doorman alone, at the last boss's size it stood at (SCP-3125's 116/39), a little under: 8, 6 twice,
+  // then 16, and nothing called.
+  gate_one: { name: "The Doorman", role: "boss", nerve: 105, push: 35, cls: "keter", moves: [move("After You", "club", 8), move("Mind the Door", "club", 6, 2), move("Closing Time", "club", 16)] },
+  // His second form (LN696: more health, more dangerous, summons): half again his nerve, counting by two, his opener
+  // calling in a guard and a walker of the yard, then All Doors Open letting through what the run walked past.
+  gate_two: {
+    name: "The Doorman Unlocked", role: "boss", nerve: 150, push: 50, cls: "keter", counts: 2,
+    opener: [move("Ring for Service", "reach", 8, 1, { ev: "call", n: 0 }), move("Key to Every Lock", "reach", 8, 1, { ev: "call", n: 1 })],
+    moves: [move("All Doors Open", "reach", 10, 1, { ev: "open", n: 3 }), move("Past, Present, Future", "reach", 7, 3), move("Every Door at Once", "reach", 22)],
+  },
+  // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
-    name: "SCP-3125",
-    role: "boss",
-    nerve: 116,
-    push: 39,
-    cls: "keter",
-    hides: true,
-    counts: 2,
-    moves: [
-      move("It Comes", "reach", 8, 1, { ev: "forget", n: FORGETS }),
-      move("Unseen", "reach", 10, 1, { ev: "forget", n: FORGETS }),
-      move("Out of Mind", "reach", 5, 2, { ev: "forget", n: FORGETS }),
-      move("Every Speaker", "reach", 18, 1, { ev: "forget", n: FORGETS }),
-    ],
+    name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter",
+    moves: [move("It Comes", "reach", 15), move("Five of Five", "reach", 5, 5), move("You Have Not Seen Me", "reach", 25)],
+  },
+  // LN724, his example sizes as given: 125 nerve, 25 a hit growing by 5 a move, 55 push. Changed on evidence at A6.
+  spider: {
+    name: "Spider Entity", role: "regular", nerve: 125, push: 55, cls: "keter", counts: 5,
+    moves: [move("Rip Through", "reach", 25)],
+    besides: [{ name: "Derealizing", how: null, hit: 0, times: 1, cage: { ev: "fade", n: 0 } }],
+  },
+  door: {
+    name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
+    moves: [still("Stands Open")],
+    traits: [{ name: "SCP-3125's room", says: "Go in, and each card you play throws a card from your hand at random until its part is shut in; then five turns of what comes through. Walk away, and the night is over." }],
+  },
+  // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715).
+  terminal: {
+    name: "The Terminal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
+    moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still("Requesting Permission")],
+    traits: [{ name: "Ruth's at the keyboard", says: "It does nothing to you, and nothing you play reaches it." }],
+  },
+  portal: {
+    name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
+    moves: [still("Tearing Open")],
+    // 2026-12-21, LN699: its tooltip is the owner's exact words (content/act3/script.ts `PORTAL_SAYS`).
+    traits: [{ name: "Next turn", says: PORTAL_SAYS }],
   },
 };
 
-/** A move's operations: its hit, then the cage's word it says (an enemy's `mech` operation, 13.1 `enemyOp`). */
+/** A move's operations: its hit (none for a move that hits nothing), the cage's word it also says, and its mend. */
 function effectOf(m: Move): Op[] {
-  const hit: Op = { op: "attack", amount: m.hit, times: m.times };
-  return m.cage === undefined ? [hit] : [hit, { op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
+  const hit: Op[] = m.hit > 0 ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
+  const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
+  const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
+  return [...hit, ...word, ...mend];
 }
 
-/** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its moves cycling in order. */
+/** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
 export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
-  const [first, ...rest] = t.moves.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), how: m.how }));
-  const actions: NonEmpty<ActionDef> = [first!, ...rest];
-  const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
+  const all = [...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])];
+  const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null || m.hit <= 0 ? {} : { how: m.how }) }));
+  const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1)];
+  const opener = defs.slice(0, t.opener?.length ?? 0).map((a) => a.id);
+  const cycle = defs.slice(opener.length, opener.length + t.moves.length);
+  const data: ThingData = {
+    push: t.push,
+    cls: t.cls,
+    ...(t.hides === true ? { hides: true as const } : {}),
+    ...(t.counts === undefined ? {} : { counts: t.counts }),
+    ...(t.aside === true ? { aside: true as const } : {}),
+  };
+  const traits: TraitDef[] = (t.traits ?? []).map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
   return {
     id: actThreeThingId(key),
     name: t.name,
     acts: [3],
     role: t.role,
     hp: t.nerve,
-    pattern: { actions, opener: [], then: { kind: "cycle", order: [actions[0].id, ...actions.slice(1).map((a) => a.id)] }, swaps: [] },
+    pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!.id, ...cycle.slice(1).map((a) => a.id)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
+    ...(traits.length === 0 ? {} : { traits }),
   };
 }
 

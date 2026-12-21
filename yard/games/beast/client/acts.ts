@@ -14,13 +14,16 @@ import { game } from "../content/index.ts";
 
 export { RUTH_HELD };
 
-/** The later acts' bosses a frame asks for by name: the Director's room and the front gate, and the two bosses' things. */
+/**
+ * The later acts' bosses a frame asks for by name: the Director's room and the front gate, and the bosses' things. A4 r3
+ * (LN696, LN697): the gate's fight opens on the Doorman alone; SCP-3125 is behind the door of its room, after him.
+ */
 export const BOSSES_LATER: {
   readonly cases: { readonly director: CaseId; readonly gate: CaseId };
-  readonly enemies: { readonly director: EnemyId; readonly scp3125: EnemyId };
+  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly scp3125: EnemyId };
 } = {
   cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback },
-  enemies: { director: actTwoThingId("director"), scp3125: actThreeThingId("scp_3125") },
+  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), scp3125: actThreeThingId("scp_3125") },
 };
 
 /**

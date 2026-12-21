@@ -173,6 +173,16 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
+  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
+  unlocked: "keys.jingle",
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
+  // looked at is its count rising, heard as the status it puts on.
+  watched: "thing.prized",
+  faced: null,
+  entered: null,
+  script: null,
+  derealized: null,
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

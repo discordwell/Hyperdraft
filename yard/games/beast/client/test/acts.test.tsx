@@ -113,7 +113,9 @@ describe("a run of the pack", () => {
     expect(game.content.acts[1]!.boss.fallback).toBe(BOSSES_LATER.cases.director);
     expect(game.content.acts[2]!.boss.fallback).toBe(BOSSES_LATER.cases.gate);
     expect(game.content.cases[BOSSES_LATER.cases.director]!.enemies.map((e) => e.enemy)).toContain(BOSSES_LATER.enemies.director);
-    expect(game.content.cases[BOSSES_LATER.cases.gate]!.enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.scp3125);
+    // A4 r3 (LN696): the gate's fight opens on the Doorman alone; SCP-3125 is behind its room's door (LN697).
+    expect(game.content.cases[BOSSES_LATER.cases.gate]!.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
+    expect(game.content.enemies[BOSSES_LATER.enemies.scp3125]).toBeDefined();
   });
 });
 
@@ -207,12 +209,12 @@ describe("Ruth", () => {
 // ---- the front gate ----------------------------------------------------------------------------------------------------------
 
 describe("the front gate", () => {
-  it("holds SCP-3125 at the gate and queues the thing of each Hard room walked past, by the flag its room set, in order", () => {
+  it("holds the Doorman at the gate and queues the thing of each Hard room walked past, by the flag its room set, in order", () => {
     const s0 = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const walked of [0, 2, 5]) {
       const gate = atLast(atAct(s0, 3, walked));
       expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
-      expect(encOf(gate).enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.scp3125);
+      expect(encOf(gate).enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.doorman);
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
       expect(cageIn(gate).waiting ?? []).toEqual(rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy));
     }
@@ -236,11 +238,18 @@ describe("the front gate", () => {
     expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
   });
 
-  it("won ends the run, with Day One's pictures", () => {
+  // A4 r3 (LN697, LN715): walked away, Day One opens on the room's open door; through the script, on his camera on
+  // SCP-3125, with the kept spider's line where one is in a cell. Every run's pictures follow either way.
+  it("won ends the run, with Day One's pictures as the run's flags choose them", () => {
     const gate = atLast(atAct(packRun({ seed: 8, difficulty: "hard", variant: null }), 3, 2));
+    const all = linesOf("a3-end");
     const { state, events: told } = won(gate);
     expect(state.screen).toEqual({ screen: "over", result: "won" });
-    expect(saidIn(panelsOf(told, "ending"))).toEqual(linesOf("a3-end"));
+    expect(saidIn(panelsOf(told, "ending"))).toEqual(all.filter((_, i) => i === 4 || i >= 6));
     expect(told.some((e) => e.e === "runEnded" && e.result === "won")).toBe(true);
+    const chain = (game.content.cases[BOSSES_LATER.cases.gate]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
+    const through = cloneState(gate);
+    through.run.flags = [...through.run.flags, chain.won, chain.kept] as typeof through.run.flags;
+    expect(saidIn(panelsOf(won(through).events, "ending"))).toEqual(all.filter((_, i) => i !== 4));
   });
 });

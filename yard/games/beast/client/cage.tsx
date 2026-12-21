@@ -107,6 +107,8 @@ export const LOCK_ONE = kindNamed("lockOne");
 /** The keys that press and hold (fight.tsx `fightKeys` reads them), named in each control's tooltip. */
 export const PRESS_KEY = "E";
 export const HOLD_KEY = "H";
+/** A4 r3: going into SCP-3125's room, at its open door. */
+export const GO_IN_KEY = "G";
 
 // ---- the inks --------------------------------------------------------------------------------------------------------------
 
@@ -587,6 +589,8 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
 export const END_TURN_WORDS = "END TURN";
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
+/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in; END TURN beside it walks away. */
+export const GO_IN_WORDS = "GO IN";
 
 const LABEL_H = 28;
 const UNDER_H = 26;
@@ -603,19 +607,39 @@ const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", jus
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
+  // A4 r3: going in stands where the held door does; the cage is empty at the open door, so the two never stand together.
+  const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true };
   // A short cage's hold not offered because it would end the run: the play disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;
-  if (press === null && hold === null) return null;
-  const discW = hold === null ? b.w : Math.round((b.w - GAP) * 0.52);
+  if (press === null && hold === null && enter === null) return null;
+  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.52);
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <PlayDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
+    </div>
+  );
+}
+
+/** A4 r3 (LN697, LN698): going into SCP-3125's room; its name says the cost, and its hover says it again. */
+function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly disabled: boolean }) {
+  const o = props.o;
+  const tip = useTip({ title: o.name, line: "", key: GO_IN_KEY });
+  const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+  return (
+    <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="go-in" control={CONTROL.goIn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+        <Glyph name="gate" size={icon} />
+        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 6px" }}>
+          {GO_IN_WORDS}
+        </span>
+      </ActionButton>
     </div>
   );
 }

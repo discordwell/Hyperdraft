@@ -167,7 +167,7 @@ describe("the lines said over a fight", () => {
   });
   it("say a line too long for one caption in captions stacked at once, its speaker named on the first", () => {
     const room = FIGHT_LINES.get(pieceCaseId({ key: "fire_door" }))!;
-    expect(room.at(-1)!.map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
+    expect(room.at(-1)!.map((l) => l.text)).toEqual(["We kept the Doorman in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
     expect(room.at(-1)!.map((l) => l.by)).toEqual(["Ruth", null, null]);
     // A line of more captions than stand at once is said a sentence a turn.
     const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
@@ -211,17 +211,19 @@ describe("the lines said over a fight", () => {
   });
   it("play the room's way in, then its exchange, one line a turn, and hold the last (LN19)", () => {
     const boss = inRoom(opening(), "boss");
-    const way = FIGHT_LINES.get(boss.screen.view === "encounter" ? (boss.screen.case.id as string) : "")!.length - 3;
+    // A4 r3: the Grey Man's exchange (LN701), four lines.
+    const way = FIGHT_LINES.get(boss.screen.view === "encounter" ? (boss.screen.case.id as string) : "")!.length - 4;
     expect(way).toBeGreaterThan(0);
-    expect([1, 2, 3].map((t) => captions(at(boss, way + t)))).toEqual([
-      [{ by: "The Counting Man", text: "Ninety-nine." }],
-      [{ by: "The Beast", text: "One hundred! Found you!" }],
-      [{ by: "The Counting Man", text: "No. You're meant to hide." }],
+    expect([1, 2, 3, 4].map((t) => captions(at(boss, way + t)))).toEqual([
+      [{ by: "The Grey Man", text: "Don't mind me." }],
+      [{ by: "The Beast", text: "I do mind! You're out of your cell!" }],
+      [{ by: "The Grey Man", text: "You won't remember I was here." }],
+      [{ by: "The Beast", text: "I won't have to. It's all on camera." }],
     ]);
-    expect(captions(at(boss, way + 9))).toEqual([{ by: "The Counting Man", text: "No. You're meant to hide." }]);
+    expect(captions(at(boss, way + 9))).toEqual([{ by: "The Beast", text: "I won't have to. It's all on camera." }]);
     // The way in is said whole on the first turn.
     // A4 r1: the way in names the two moths the room deals (test/story.test.ts, "a room's lines").
-    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("It's at the end of the block with its face to the wall, nearly done. Two moths are hiding in the light.");
+    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("The Grey Man is at the end of the block, and I keep forgetting he's there. Two moths are hiding in the light.");
     expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
     // By the guards' own room: which first fight a seed deals is the core's draw (the trunk's merge, T7 r5, dealt seed 7 the moths).
     const first = inRoom(opening(), "guards");
@@ -248,7 +250,7 @@ describe("the lines said over a fight", () => {
   // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
   // which stood four at once over the stage.
   it("say a sentence too long for the captions that stand at once in runs of its whole clauses, a run a turn", () => {
-    const gate = "The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard.";
+    const gate = "The Doorman's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard.";
     const beats = beatsOf("The Beast", gate);
     expect(beats.length).toBe(2);
     for (const b of beats) expect(b.length).toBeLessThanOrEqual(CAPTION_LINES);
@@ -260,6 +262,28 @@ describe("the lines said over a fight", () => {
     expect(beats[0]!.at(-1)!.text).toMatch(new RegExp(`${CARRIED}$`));
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
+  // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
+  // fight's turn: the Doorman's line as he lets himself out (LN696), Ruth's at the room's open door, and the script's
+  // lines by its own turn (LN699), the terminal's spinner verb among them.
+  it("say the front gate's lines by its chain's stage and the script's turn", () => {
+    const o = opening();
+    if (o.screen.view !== "encounter") throw new Error("not a fight");
+    const gate = (stage: string, turn: number): BeastObs => {
+      if (o.screen.view !== "encounter") throw new Error("not a fight");
+      const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage, turn } } };
+      return { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech } } as BeastObs;
+    };
+    const text = (b: BeastObs, turn = 9) => captions(at(b, turn)).map((l) => l.text).join(" ");
+    const boss = sceneOf("a3-boss");
+    expect(text(gate("one", 1))).toBe(beatsOf("The Beast", boss.opening!.text)[0]!.map((l) => l.text).join(" "));
+    expect(text(gate("two", 1))).toContain("I am the key and guardian of the gate.");
+    expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
+    expect(text(gate("script", 1))).toBe(["claude --dangerously-skip-permissions", "/fast", "/ultracode"].join(" "));
+    expect(text(gate("script", 3))).toContain("Cogitating…");
+    expect(captions(at(gate("script", 3), 1)).length).toBeLessThanOrEqual(CAPTION_LINES);
+    expect(captions(at(gate("one", 0), 1))).toEqual([]);
+  });
+
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
     const o = opening();
     expect(captions(at(o, 0))).toEqual([]);
