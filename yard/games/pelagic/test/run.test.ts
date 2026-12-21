@@ -63,8 +63,8 @@ function withCase(g: Game, key: string, data: FallCase, as?: string): Game {
 }
 
 /**
- * Promise 18's example, for any game: a fight won with food in the fall, a grown follower, a grown hunter, Bold risen
- * and two inks leaves the run nothing of them, the next fight opens clean, and a fight won on turn 25 pays what one won
+ * Promise 18's example, for any game: a fight won with food in the fall, a grown follower, a grown hunter and two inks
+ * leaves the run nothing of them, the next fight opens clean, and a fight won on turn 25 pays what one won
  * on turn 5 pays.
  */
 function nothingCarried(g: Game): void {
@@ -73,8 +73,6 @@ function nothingCarried(g: Game): void {
       f.fall = 5;
       body(f, "fry", 3);
       f.grown[String(es.enc.enemies[0]!.uid)] = 2;
-      f.bold = 2;
-      f.boldSum = 3;
       const ink = inkOf(es);
       if (ink !== null) ink.inks = 2;
       es.enc.turn = turn;
@@ -83,23 +81,21 @@ function nothingCarried(g: Game): void {
   const goldBefore = early.run.gold;
   const wonEarly = win(g, early);
   const wonLate = win(g, planted(25));
-  // The run state is the kit alone: no fall, no grown body, no Bold, no ink.
+  // The run state is the kit alone: no fall, no grown body, no ink.
   expect(wonEarly.run.mech?.[FALL]).toEqual({ kit: [] });
   // Nothing pays for a fight's length.
   expect(wonLate.run.gold - goldBefore).toBe(wonEarly.run.gold - goldBefore);
-  // The next fight opens on its own fall, with no follower, no Bold and no ink.
+  // The next fight opens on its own fall, with no follower and no ink.
   const next = nextFight(g, wonEarly, HUNT.alone);
   const f = fallIn(g, next);
   expect(f.fall).toBe(0);
   expect(f.followers).toEqual([]);
-  expect(f.bold).toBe(0);
-  expect(f.boldSum).toBe(0);
   expect(Object.values(f.grown).every((n) => n === 0)).toBe(true);
   expect(inkIn(g, next).inks).toBe(0);
 }
 
 describe("the fall between fights", () => {
-  it("promise 18: the fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length", () => {
+  it("promise 18: the fall, every grown body and the inks are gone when the fight ends, and nothing pays for a fight's length", () => {
     nothingCarried(game);
   });
 
@@ -159,9 +155,8 @@ describe("the fall between fights", () => {
     const hit = endTurn(g, opened, "").state;
     expect(read(g, hit).run.hp).toBeLessThan(read(g, opened).run.hp);
     expect(fallIn(g, hit).touched).toBe(true);
-    // Away stops it, and the Bite's price is no hit: she is not touched.
-    const away = endTurn(g, withFall(g, opened, (f) => (f.away = true)), ";bite").state;
-    expect(read(g, away).run.hp).toBeLessThan(read(g, opened).run.hp);
+    // Away stops it: she is not touched.
+    const away = endTurn(g, withFall(g, opened, (f) => (f.away = true)), "").state;
     expect(fallIn(g, away).touched).toBe(false);
     const catchOf = (s: GameState) => win(g, oneFromWinning(g, s)).run.gold;
     expect(catchOf(away) - catchOf(hit)).toBe(pays);

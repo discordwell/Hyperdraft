@@ -1,7 +1,7 @@
 // The turn as the page sets it (../turn.tsx): the outcome the page shows before END TURN is core's end-turn plan of the
 // draft and what the step then does (LN2061d, `page.says-true`); each order a ring offers is one the module takes, and
 // each it refuses carries the module's own words; a follower that joined this turn is offered a guard or a wait alone;
-// the ink and the Bite toggle as the module allows; the spend step opens at END TURN with the hand over its limit, marks
+// the ink toggles as the module allows; the spend step opens at END TURN with the hand over its limit, marks
 // the newest, takes a pick, backs out with nothing spent, and DONE spends what is marked; the basic sources and the
 // button are offered between fights, each by its key, with what it stands at (the T7 engine unit, round 1, 2026-12-20).
 //
@@ -68,7 +68,7 @@ describe("the outcome before END TURN", () => {
     let n = 0;
     for (const s of turns) {
       const t = engine.observe(s).turn!;
-      const drafts = [t.draft, ...(t.bite.key !== null ? [{ ...t.draft, bite: !t.draft.bite }] : []), ...(t.ink.key !== null ? [{ ...t.draft, ink: !t.draft.ink }] : [])];
+      const drafts = [t.draft, ...(t.ink.key !== null ? [{ ...t.draft, ink: !t.draft.ink }] : [])];
       for (const d of drafts) {
         const plan = endTurnPlan(played(s.inner), s.inner, payloadText(d));
         const o = outcomeOf(s.inner, d);
@@ -105,9 +105,9 @@ describe("the outcome before END TURN", () => {
     expect(hit).toBeGreaterThan(10);
   });
 
-  it("names what the hunt's turn after it does too, as END TURN's step does it: each follower that dies, Bold's rise and what the hunt eats", () => {
+  it("names what the hunt's turn after it does too, as END TURN's step does it: each follower that dies and what the hunt eats", () => {
     // Regression (the slice's p1 lookers, 2026-12-20): the outcome read only Maren's end of the turn, so a guard the
-    // hunt's strike killed, Bold rising there and the kin eating from the fall were never said before END TURN.
+    // hunt's strike killed and the kin eating from the fall were never said before END TURN.
     const blocks = (log: Log<GameEvent>, names: readonly string[]): GameEvent[] => {
       const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
       return (log as readonly LogEntry[]).flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
@@ -122,7 +122,6 @@ describe("the outcome before END TURN", () => {
       const fall = blocks(r.log, ["endTurn", "enemyTurn"]).flatMap((e) => asMech(e) ?? []).filter((e) => e.by === FALL);
       const of = (ev: string) => fall.filter((e) => e.ev === ev);
       expect([...t.outcome.dies.followers].sort()).toEqual(of(FALL_EV.sink).flatMap((e) => (e.about?.block === undefined ? [] : [e.about.block])).sort());
-      expect(t.outcome.bold).toBe(of(FALL_EV.bold).reduce((m, e) => m + e.n, 0));
       expect(t.outcome.huntEats).toBe(of(FALL_EV.huntEats).reduce((m, e) => m + e.n, 0));
       n++;
       const early = t.outcome.events.filter((e) => e.by === FALL && e.ev === FALL_EV.sink && e.about?.block !== undefined).length;
@@ -198,7 +197,7 @@ describe("a follower's orders", () => {
   });
 });
 
-describe("the ink and the Bite", () => {
+describe("the ink", () => {
   it("toggle as the module allows, each refusal in its words; the fight's first ink is the game's, on, with no toggle", () => {
     let toggled = 0;
     let given = 0;
@@ -210,14 +209,12 @@ describe("the ink and the Bite", () => {
         expect(t.ink).toEqual({ on: true, key: null, why: null });
         given++;
       }
-      for (const [part, key] of [["ink", t.ink.key], ["bite", t.bite.key]] as const) {
-        if (key === null) continue;
-        const after = go(s, key).state;
-        expect(after.draft![part]).toBe(!t.draft[part]);
-        expect(engine.observe(after).turn![part].key).toBe(part === "ink" ? KEY.ink(t.draft.ink) : KEY.bite(t.draft.bite));
+      if (t.ink.key !== null) {
+        const after = go(s, t.ink.key).state;
+        expect(after.draft!.ink).toBe(!t.draft.ink);
+        expect(engine.observe(after).turn!.ink.key).toBe(KEY.ink(t.draft.ink));
         toggled++;
       }
-      expect(t.bite.price).toBe(mechOf(o)!.fall.bitePrice);
     }
     expect(toggled).toBeGreaterThan(50);
     expect(given).toBeGreaterThan(0);
@@ -300,7 +297,7 @@ describe("the basic sources and the button between fights", () => {
 
 describe("a draft's order", () => {
   it("is written once a follower, as the payload writes it", () => {
-    const d = { orders: [{ follower: 4, kind: "s" as const }], ink: false, bite: false, spend: [] };
+    const d = { orders: [{ follower: 4, kind: "s" as const }], ink: false, spend: [] };
     const g: OrderChoice = { kind: "g", guards: "h" };
     expect(withOrder(withOrder(d, 2, g), 4, { kind: "e" })).toEqual({ ...d, orders: [{ follower: 2, kind: "g", guards: "h" }, { follower: 4, kind: "e" }] });
   });

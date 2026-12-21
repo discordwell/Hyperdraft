@@ -1,8 +1,8 @@
 // The hunt's strikes meeting the floor (T4 unit fall-round; 6.1 `beforeBlock`, promises 10 and 11). A foe's strike goes
 // to the guards set against it (`orders`), smallest first by size; with nobody set, Beckon pulls the smallest free
 // follower in front of it. It deals its damage to them, killing what it can: Shell lowers what each takes, and Gape
-// swallows a guard it kills, which leaves nothing in the fall (promise 6). Through, and a Bold hunter's strikes under
-// F3's `rising` arm, carry what the guards do not stop to Maren; without it a strike that met a guard stops there. Each
+// swallows a guard it kills, which leaves nothing in the fall (promise 6). Through carries what the guards do not stop
+// to Maren; without it a strike that met a guard stops there. Each
 // guard deals its power back to a kin that struck it, and never to the hunter. Away then stops the first hit that
 // still reaches her this round and draws its `awayDraws`. An At glow strike does nothing while the floor is not
 // Glowing. It lowers and routes, never raises; the ink's halving is the ink's own `beforeBlock`, after this one.
@@ -17,7 +17,13 @@ import { followerDies, powerOf, setAway, sizeOf } from "./floor.ts";
 import { FALL_SOURCE, emitFall, followerById, keywordN, smallest, toughLeft } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
-/** A strike the hunt shows this turn, as it would land now before the fall's step (its Grown and Bold included). */
+/** Whether the fight has run long (the tuning's `late`): from its turn, the hunter's strikes grow and go Through. */
+export function lateNow(es: EncSim): boolean {
+  const late = fallTuning(es.game).late;
+  return late !== null && es.enc.turn >= late.from;
+}
+
+/** A strike the hunt shows this turn, as it would land now before the fall's step (its Grown included). */
 export type ShownStrike = { readonly ref: StrikeRef; readonly foe: EnemyUid; readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
 /** The strike ref a foe's strike is guarded by: the hunter's `h`, a kin's uid. */
@@ -61,7 +67,9 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     const free = smallest(es, s, s.followers.filter((f) => !guarding.has(f.id)));
     if (free !== undefined) guards = [free];
   }
-  const through = hit.flags.includes("through") || (ref === "h" && s.bold > 0 && fallTuning(es.game).bold === "rising");
+  // A fight that runs long: from the tuning's turn the hunter's strikes go Through as well as growing, so a guard set
+  // to take a strike it cannot hold no longer stops all of it (the turn.ts growth alone left a chump each turn holding).
+  const through = hit.flags.includes("through") || (ref === "h" && lateNow(es));
   // Every guard's power is read before the strike lands on any of them: they meet it together.
   const back = guards.map((g) => powerOf(es, s, g));
   let left = hit.amount;

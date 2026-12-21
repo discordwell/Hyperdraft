@@ -70,14 +70,15 @@ export const POOL_CARDS: Readonly<Record<string, NamedCard>> = {
       body(cost(3, G), 2, 3, { triggers: [{ when: "joins", does: [fry(2)] }, { when: "dies", does: [fry(1)] }] }),
     ),
   },
-  // Shoal's second payoff beside Lantern Shark (11.4): a card for each turn three or more Shoal followers strike.
+  // Shoal's second payoff beside Lantern Shark (11.4): a card for each turn with three or more Shoal strikers.
   barreleye: {
     name: "Barreleye",
     rarity: "rare",
     line: "glow",
     data: follower(
-      body(cost(2, { glow: 2 }), 2, 4, { triggers: [{ when: "shoalStrike", least: 3, does: [draw(1)] }] }),
-      body(cost(2, { glow: 2 }), 2, 4, { triggers: [{ when: "joins", does: [dazzleBiggest] }, { when: "shoalStrike", least: 3, does: [draw(1)] }] }),
+      // Shoal on its payoff (the owner, 2026-12-21).
+      body(cost(2, { glow: 2 }), 2, 4, { keywords: [shoal], triggers: [{ when: "shoalStrike", least: 3, does: [draw(1)] }] }),
+      body(cost(2, { glow: 2 }), 2, 4, { keywords: [shoal], triggers: [{ when: "joins", does: [dazzleBiggest] }, { when: "shoalStrike", least: 3, does: [draw(1)] }] }),
     ),
   },
   // Glow's payoff trick: the wide floor strikes harder this round.

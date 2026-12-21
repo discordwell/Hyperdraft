@@ -1,13 +1,12 @@
 // The round at the turn's end (T4 unit fall-round; 3.2 step 6, promises 5 to 7, 9, 13, 14, 22, 23). `fallTurnEnd` is
 // the module's `hooks.turnEnd`. In order:
 //   the hand's spend step (`spendExtra`, fall-play), then
-//   6a eating, eaters in the order they joined (promise 7); under Hollow Stone guards eat here too and nobody rests;
-//   6b Maren's Bite (promise 14); a Vent Keeper with `ventFirst` vents here, before the strikes;
-//   6c strikes and the kin's blocks, by `kinBlocks` as drawn before End turn (promise 9): Gulp (and Hollow Stone's
-//      eat) before damage, then each striker's `strikes` triggers, then the damage of every pair at once, read before
+//   6a eating, eaters in the order they joined (promise 7);
+//   6b a Vent Keeper with `ventFirst` vents here, before the strikes;
+//   6c strikes and the kin's blocks, by `kinBlocks` as drawn before End turn (promise 9): Gulp (Hollow Stone's too,
+//      floor.ts `gulpOf`) before damage, then each striker's `strikes` triggers, then the damage of every pair at once, read before
 //      any of it lands: Shoal's bonus (promise 23), Lantern Shark's, Through, a kin's power back on its striker;
-//   6d tending, then each follower's end-of-turn triggers and Lantern Shark's `shoalStrike`;
-//   6e Bold (promise 13), or the game's Bite in its place under F13's `byRule` arm.
+//   6d tending, then each follower's end-of-turn triggers and Lantern Shark's `shoalStrike`.
 // Each step emits its event (types.ts `FALL_EV`) with its `about`, and `sinkTheDead` runs after every hit. The orders
 // are kept in `orders` for the hunt's turn (`beforeBlock`). The mana is emptied and `putDown` set to 0 last.
 //
@@ -16,13 +15,12 @@
 //   the first to join), so the block rule names one striker for each kin;
 // - under Lantern Shard (`shoalMore n`) Shoal gives n, not 1, for each other Shoal striker: its words' "+2 for each
 //   other Shoal striker" is n 2 (Warm Stone's `ventMore` adds to Vent's 4; the Shard's n is Shoal's whole number);
-// - a striker under Hollow Stone eats the larger of its Gulp and the Stone's eat as it strikes, never both;
-// - a Vent Keeper with `ventFirst` vents before the strikes every turn (11.6's "may" is no choice the payload holds);
-// - under F13 `byRule` the payload carries no Bite: on a turn Bold would rise, the game bites at the first price,
-//   while her health is above it, and Bold does not rise.
+// - Hollow Stone gives every follower of hers Gulp 2, and one with a larger Gulp of its own keeps the larger (floor.ts
+//   `gulpOf`; the owner, 2026-12-21: "All followers gain Gulp 2.");
+// - a Vent Keeper with `ventFirst` vents before the strikes every turn (11.6's "may" is no choice the payload holds).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, Game, MechAbout, PayloadFire, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, emitMech, enemyByUid, intentHidden, loseHp, opsIn, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, dealHit, emitMech, enemyByUid, intentHidden, opsIn, patternOf } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import type { Clause, FallPayload, FallState, FallTuning, Follower, KeepsakeRule, KinBlock, Order } from "../types.ts";
 import { FALL, FALL_EV, parsePayload } from "../types.ts";
@@ -30,7 +28,7 @@ import { inkGiven, inkRefused } from "../ink/bill.ts";
 import { inkOf } from "../state.ts";
 import { doClauses, sinkNow, triggersOf } from "./cardop.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
-import { foePowerOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
+import { foePowerOf, gulpOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -112,7 +110,7 @@ function shoalEach(es: EncSim, t: FallTuning): number {
   return Math.max(1, ...fallKeepsakes(es.game, es.run).flatMap((k) => (k.k === "shoalMore" ? [k.n] : [])));
 }
 
-/** A striker's power as it strikes: `powerOf` and Shoal's +1 for each other Shoal follower striking with it, and Lantern Shark's. */
+/** A striker's power as it strikes: `powerOf` and Shoal's +1 for each other Shoal striker, and Lantern Shark's. */
 export function strikePower(es: EncSim, s: FallState, f: Follower, strikers: readonly Follower[]): number {
   const { game } = es;
   let p = powerOf(es, s, f);
@@ -163,12 +161,6 @@ export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): r
   return out;
 }
 
-/** The Bite's price in her health now (F13 `bite-price`): 2 and 1 more each Bite this fight; flat 2; by rule, flat 2. */
-export function bitePrice(game: Game, s: FallState): number {
-  const b = fallTuning(game).bite;
-  return b.form === "rising" ? b.price + b.step * s.bites : b.price;
-}
-
 // ---- events and triggers -----------------------------------------------------------------------------------------
 
 const aboutFollower = (f: Follower, more: Omit<MechAbout, "block" | "card"> = {}): MechAbout => (f.card === null ? { block: f.id, ...more } : { block: f.id, card: f.card as CardUid, ...more });
@@ -215,32 +207,19 @@ export function eatNow(es: EncSim, s: FallState, f: Follower, n: number, ev: str
   return took;
 }
 
-/** Maren's Bite: her health for 1 of the hunter's, past every kin (promise 14). */
-function biteNow(es: EncSim, s: FallState, price: number): void {
-  const hunter = theHunter(es);
-  if (hunter === null) return;
-  loseHp(es, { unit: "player" }, price, FALL_SOURCE);
-  loseHp(es, { unit: "enemy", uid: hunter }, 1, FALL_SOURCE);
-  s.bites += 1;
-  emitFall(es, FALL_EV.bite, price, { foe: hunter });
-  sinkNow(es, s);
-}
-
 // ---- the round ---------------------------------------------------------------------------------------------------
 
-const NONE: FallPayload = { orders: [], ink: false, bite: false, spend: [] };
+const NONE: FallPayload = { orders: [], ink: false, spend: [] };
 
 /** 6c: Gulp before damage, `strikes` triggers, then every pair's damage at once, read before any lands; the dead sink. */
-function strike(es: EncSim, s: FallState, orders: readonly Order[], ate: Set<number>): void {
+function strike(es: EncSim, s: FallState, orders: readonly Order[]): void {
   const { game } = es;
   const strikers = strikersOf(es, s, orders);
   if (strikers.length === 0) return;
   const blocks = kinBlocks(es, s, orders);
-  const hollow = keepsake(es, "hollowStone");
   for (const f of strikers) {
-    const gulp = keywordN(game, f, "gulp");
-    const n = Math.max(gulp > 0 ? gulp + keepsakeN(es, "gulpMore") : 0, hollow?.eat ?? 0);
-    if (n > 0 && eatNow(es, s, f, n, FALL_EV.gulp) > 0) ate.add(f.id);
+    const gulp = gulpOf(es, f);
+    if (gulp > 0) eatNow(es, s, f, gulp + keepsakeN(es, "gulpMore"), FALL_EV.gulp);
   }
   const shoal = strikers.filter((f) => hasKeyword(game, f, "shoal"));
   for (const f of strikers) {
@@ -278,23 +257,6 @@ function strike(es: EncSim, s: FallState, orders: readonly Order[], ate: Set<num
   sinkNow(es, s);
 }
 
-/** 6e: Bold, when the hunter lost no health this turn while a follower that could have struck did not eat (3.4). */
-function readBold(es: EncSim, s: FallState, t: FallTuning, couldStrike: readonly number[], ate: ReadonlySet<number>): void {
-  const hunter = theHunter(es);
-  const e = hunter === null ? null : enemyByUid(es, hunter);
-  if (e === null || hunter === null || e.hp < s.hunterAtStart) return;
-  if (!couldStrike.some((id) => !ate.has(id))) return;
-  if (t.bite.form === "byRule") {
-    const price = bitePrice(es.game, s);
-    if (es.run.hp > price) return biteNow(es, s, price);
-  }
-  const rise = t.bold === "rising" ? s.bold + 1 : 1;
-  s.bold += 1;
-  s.boldSum += rise;
-  changeStacks(es, { unit: "enemy", uid: hunter }, STATUS.bold, rise);
-  emitFall(es, FALL_EV.bold, rise, { foe: hunter });
-}
-
 /** The module's `hooks.turnEnd`: the round of 3.2 step 6, in order (the header). */
 export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   sinkNow(es, s);
@@ -304,31 +266,23 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const t = fallTuning(es.game);
   const orders = ordersTaken(es, s, p.orders);
   const kindOf = (f: Follower) => orders.find((o) => o.follower === f.id)?.kind;
-  // Bold reads who could have struck as the round began: a follower that joined before this turn (3.4).
-  const couldStrike = s.followers.filter((f) => !f.isNew && !f.rested).map((f) => f.id);
-  const ate = new Set<number>();
-  const hollow = keepsake(es, "hollowStone");
 
-  // 6a: eaters in the order they joined; under Hollow Stone guards eat as they act and nobody rests.
+  // 6a: eaters in the order they joined; each rests.
   for (const f of byJoined(s.followers)) {
-    const kind = kindOf(f);
-    if (kind === "e") {
-      if (eatNow(es, s, f, t.eat + keepsakeN(es, "eatMore"), FALL_EV.eat) > 0) ate.add(f.id);
-      if (hollow === undefined) f.rested = true;
-    } else if (kind === "g" && hollow !== undefined && eatNow(es, s, f, hollow.eat, FALL_EV.eat) > 0) ate.add(f.id);
+    if (kindOf(f) !== "e") continue;
+    eatNow(es, s, f, t.eat + keepsakeN(es, "eatMore"), FALL_EV.eat);
+    f.rested = true;
     if (es.enc.outcome !== null) return;
   }
 
-  // 6b: the Bite, while her health is above its price (problem refuses the rest), and a Keeper that vents first.
-  if (p.bite && t.bite.form !== "byRule" && es.run.hp > bitePrice(es.game, s)) biteNow(es, s, bitePrice(es.game, s));
-  if (es.enc.outcome !== null) return;
+  // 6b: a Keeper that vents first.
   const ventsFirst = (f: Follower) => staticsOfFollower(es.game, f).some((st) => st.st === "ventFirst");
   for (const f of byJoined(s.followers.filter(ventsFirst))) fireOwn(es, s, f, "turnEnd");
   if (es.enc.outcome !== null) return;
 
   // 6c
   const shoalStruck = strikersOf(es, s, orders).filter((f) => hasKeyword(es.game, f, "shoal")).length;
-  strike(es, s, orders, ate);
+  strike(es, s, orders);
   if (es.enc.outcome !== null) return;
 
   // 6d: tenders, then the floor's own at the end of the turn.
@@ -346,10 +300,6 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   }
   const glass = keepsake(es, "shoalVent");
   if (glass !== undefined && shoalStruck >= glass.least && es.enc.outcome === null) doClauses(es, s, [{ do: "vent", n: glass.n }], { card: null, target: null, self: null });
-  if (es.enc.outcome !== null) return;
-
-  // 6e
-  readBold(es, s, t, couldStrike, ate);
   if (es.enc.outcome !== null) return;
 
   // Cuttlebone: when she inks (her flag and the ink takes it, or the fight's first given), Vent before the ink bills.

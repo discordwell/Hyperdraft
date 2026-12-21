@@ -2,7 +2,7 @@
 // players play whole runs through the bridge and every key they are given is one the page offers and the engine takes;
 // every key the page offers steps; END TURN is the pack's own end of the draft and the only end of the turn offered; an
 // order the player set stays through a play of the turn and a new turn starts from the fall's proposal; undo takes an
-// order back; a run with orders, ink, a Bite and the spend step is recorded by the shell and replays from its record to
+// order back; a run with orders, ink and the spend step is recorded by the shell and replays from its record to
 // the same final state; the pack's own turn, routed, lands where the pack's step lands; a change of the draft replays
 // nothing and is told in the log (the T7 engine unit, round 1, 2026-12-20).
 //
@@ -94,10 +94,9 @@ describe("the sim's players through the bridge", () => {
       for (const { state, key } of run) expect(keysOf(state)).toContain(key);
       expect(run.length).toBeGreaterThan(20);
     }
-    // The client's own keys were met: orders by their rings, a Bite or an ink, and the spend step.
+    // The client's own keys were met: orders by their rings, an ink, and the spend step.
     const taken = played.flat().map((x) => readKey(x.key)?.t ?? null);
-    for (const t of ["ring", "order", "spendOpen"] as const) expect(taken).toContain(t);
-    expect(taken.some((t) => t === "ink" || t === "bite")).toBe(true);
+    for (const t of ["ring", "order", "spendOpen", "ink"] as const) expect(taken).toContain(t);
   });
 
   it("make the turn the pack's own step makes: the routed keys land the pack's state where the pack's key lands it", () => {
@@ -233,7 +232,7 @@ describe("a change of the draft", () => {
 });
 
 describe("a run's record", () => {
-  it("of orders, inks, Bites and the spend step replays from its keys to the run's final state", () => {
+  it("of orders, inks and the spend step replays from its keys to the run's final state", () => {
     const posted: unknown[] = [];
     const transport: Transport = { post: (_u, body) => (posted.push(JSON.parse(body)), Promise.resolve(200)), beacon: () => true };
     let now = 1_700_000_000_000;
@@ -269,7 +268,7 @@ describe("a run's record", () => {
     const lines = session.recordLines()!;
     const keys = lines.flatMap((l) => (l.t === "act" ? [l.key] : []));
     for (const t of ["order", "spendOpen"] as const) expect(keys.map((k) => readKey(k)?.t)).toContain(t);
-    expect(keys.some((k) => k.startsWith("ink:") || k.startsWith("bite:"))).toBe(true);
+    expect(keys.some((k) => k.startsWith("ink:"))).toBe(true);
     const log = readRunLog(lines.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
     const replayed = replayShellRun(GAME, log, null);
     if (!replayed.ok) throw new Error(refusalText(replayed.refusal));

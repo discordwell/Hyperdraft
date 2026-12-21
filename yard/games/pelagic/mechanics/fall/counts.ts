@@ -1,12 +1,11 @@
-// The fall's counts (T4 unit fall-value; the architect's header, 2026-12-19; 14.4's table is the spec, LN2078). Five
-// of the plan's six (the sixth, inks, is the ink's): each with `read`, `set`, `says` (14.4's words) and the claims,
+// The fall's counts (T4 unit fall-value; the architect's header, 2026-12-19; 14.4's table is the spec, LN2078). Four
+// of the plan's five (the fifth, inks, is the ink's): each with `read`, `set`, `says` (14.4's words) and the claims,
 // corrected where play does not show them. In short:
 //   mana      on fight; `mechanic: "mana"`; `play` at `card`; `empties: "turn-end"` (promise 1);
 //   fall      on fight; `mechanic: "the fall"`; `hurts` at `turn-end` and at `card`, `count` at `foes`, and (corrected)
 //             `play` and `objective` at `turn-end`;
 //   grown     on foe;   `mechanic: "the fall"`; `costs` at `foes`, `keeps` at `turn-end`;
-//   put-down  on fight; `mechanic: "the fall"`; `hurts` and `out` at `turn-end`; `empties: "turn-end"`; (corrected) raised by a card only;
-//   bold      on foe;   no core mechanic; `costs` at `foes`.
+//   put-down  on fight; `mechanic: "the fall"`; `hurts` and `out` at `turn-end`; `empties: "turn-end"`; (corrected) raised by a card only.
 // `lands` where a count lands at a known size (X4-contract's CountDef). No count names a core mechanic "ink" (LN2078).
 //
 // Corrections to 14.4, each read from play (test/counts.test.ts; and the sim's reading of whole runs on the tests'
@@ -29,14 +28,12 @@ import { STATUS } from "../../content/keys.ts";
 import type { FallState, Source } from "../types.ts";
 import { COLOURS } from "../types.ts";
 import { isKin } from "./round.ts";
-import { theHunter } from "./floor.ts";
-import { fallTuning } from "./tuning.ts";
 
-/** The core mechanics the counts belong to, by the plan's words (LN2078: mana and the fall; Bold and the inks none). */
+/** The core mechanics the counts belong to, by the plan's words (LN2078: mana and the fall; the inks none). */
 export const CORE_MECHANICS = ["mana", "the fall"] as const;
 
 /** The counts' ids, in 14.4's order. */
-export const FALL_COUNT_IDS = ["mana", "fall", "grown", "put-down", "bold"] as const;
+export const FALL_COUNT_IDS = ["mana", "fall", "grown", "put-down"] as const;
 
 /** The sources whose mana is not in the pool: a seam stands ready until a cost spends it (mana.ts). */
 const openSeams = (s: FallState): Source[] => s.sources.filter((x) => !x.rested && x.colours.length > 1);
@@ -94,25 +91,6 @@ function setGrown(es: EncSim, s: FallState, n: number, foe: EnemyUid): void {
     (e as { maxHp: number }).maxHp = Math.max(1, e.maxHp + delta);
     e.hp = Math.max(1, Math.min(e.maxHp, e.hp + delta));
   }
-}
-
-/** The rises of Bold whose sum is `n`: under `rising` the k-th rise is k, so the most k with k(k+1)/2 at most `n`; under `flat`, `n`. */
-export function boldTimes(rising: boolean, n: number): number {
-  if (!rising) return Math.max(0, n);
-  let k = 0;
-  while (((k + 1) * (k + 2)) / 2 <= n) k += 1;
-  return k;
-}
-
-/** The hunter's Bold set to `n`, the sum of its rises: its strikes by the status, and the rises it took to come to it. */
-function setBold(es: EncSim, s: FallState, n: number, foe: EnemyUid): void {
-  if (theHunter(es) !== foe) return;
-  const to = Math.max(0, n);
-  const delta = to - s.boldSum;
-  if (delta === 0) return;
-  s.boldSum = to;
-  s.bold = boldTimes(fallTuning(es.game).bold === "rising", to);
-  changeStacks(es, { unit: "enemy", uid: foe }, STATUS.bold, delta);
 }
 
 const COUNTS: readonly CountDef<FallState>[] = [
@@ -180,20 +158,6 @@ const COUNTS: readonly CountDef<FallState>[] = [
     claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }, { move: "out", when: "turn-end" }] },
     mechanic: "the fall",
     empties: "turn-end",
-  },
-  {
-    id: "bold",
-    name: "Bold",
-    on: "foe",
-    read: (es, s) => {
-      const hunter = theHunter(es);
-      return hunter === null ? {} : { [hunter as number]: s.boldSum };
-    },
-    set: (es, s, n, foe) => {
-      if (foe !== undefined) setBold(es, s, n, foe);
-    },
-    says: "A turn that costs it no health, while one of mine that could strike did not eat, makes it braver, and braver faster each time.",
-    claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "costs", when: "foes" }] },
   },
 ];
 

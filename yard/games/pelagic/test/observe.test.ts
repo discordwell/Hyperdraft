@@ -7,14 +7,13 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState, MechEvent } from "../../../packages/core/src/index.ts";
 import { endTurnThroughEnemyTurn, observe, wordsOf } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import { fallCounts } from "../mechanics/fall/counts.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { join, theHunter } from "../mechanics/fall/floor.ts";
+import { join } from "../mechanics/fall/floor.ts";
 import { handLimit } from "../mechanics/fall/hand.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { FALL_CAUSE, fallAmountNow, fallNarrate, fallTell, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn, followerName } from "../mechanics/fall/payload.ts";
-import { bitePrice, kinBlocks } from "../mechanics/fall/round.ts";
+import { kinBlocks } from "../mechanics/fall/round.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState, Follower } from "../mechanics/types.ts";
@@ -28,7 +27,7 @@ const DECK = ["source-drift", "rockfish"];
 const MAKERS = ["source-heat", "source-heat", "source-drift", "source-drift", "settle", "spout", "vent-shrimp", "glass-shrimp", "vent-keeper", "grouper", "rockfish", "hot-plume"];
 
 /** The view's fields and a follower's: what the graphics lane draws, no more and no fewer. */
-const VIEW_KEYS = ["away", "bitePrice", "blocks", "bold", "boldThrough", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "rivalSources", "sources"];
+const VIEW_KEYS = ["away", "blocks", "dealtAgain", "fall", "floor", "followers", "glowNext", "glowing", "grown", "handLimit", "kitWaiting", "mana", "manaNow", "proposed", "putDown", "rivalHand", "rivalSources", "sources"];
 const FOLLOWER_KEYS = ["bites", "card", "damage", "guards", "id", "isNew", "kind", "name", "now", "order", "place", "printed", "pump", "rested", "row", "tier"];
 
 const fallIn = (s: GameState): FallState => fallOf(read(game, s))!;
@@ -45,7 +44,7 @@ function ready(es: EncSim, f: FallState, kind: string, bites = 0): Follower {
 /**
  * The hunter and two kin; her floor a Rockfish that ate 2, a Glass Shrimp with 1 damage, a fry and a new Moray; a Drift/Heat
  * seam ready and a Glow/Heat seam rested; the pool 1 Glow, 2 Heat and 1 of any colour; a fall of 3 with 1 put down this
- * turn; the first kin Grown 1, the hunter Bold 3.
+ * turn; the first kin Grown 1.
  */
 const TABLE = withFall(game, deal(game, HUNT.pack, DECK, { hp: 60 }), (f, es) => {
   ready(es, f, "rockfish", 2);
@@ -57,7 +56,6 @@ const TABLE = withFall(game, deal(game, HUNT.pack, DECK, { hp: 60 }), (f, es) =>
   f.fall = 3;
   f.putDown = 1;
   f.grown[String(es.enc.enemies[1]!.uid)] = 1;
-  fallCounts().find((c) => c.id === "bold")!.set(es, f, 3, theHunter(es)!);
 });
 
 describe("FallView: the screen's contract with the graphics lane", () => {
@@ -71,7 +69,7 @@ describe("FallView: the screen's contract with the graphics lane", () => {
     expect(v).toEqual(fallView(read(game, TABLE), fallIn(TABLE)));
   });
 
-  it("reads each number from the rules' readers: the floor in two rows of three, the mana she may spend, Grown, Bold, the Bite's price, the hand's limit", () => {
+  it("reads each number from the rules' readers: the floor in two rows of three, the mana she may spend, Grown, the hand's limit", () => {
     const v = viewIn(TABLE);
     const es = read(game, TABLE);
     const f = fallIn(TABLE);
@@ -93,8 +91,7 @@ describe("FallView: the screen's contract with the graphics lane", () => {
     expect([v.mana, v.manaNow]).toEqual([{ glow: 1, drift: 0, heat: 2, any: 1 }, 5]);
     expect([v.fall, v.putDown]).toEqual([3, 1]);
     expect(v.grown).toEqual({ [es.enc.enemies[1]!.uid]: 1, ...f.grown });
-    expect([v.bold, v.boldThrough]).toEqual([3, fallTuning(game).bold === "rising"]);
-    expect([v.bitePrice, v.handLimit]).toEqual([bitePrice(game, f), handLimit(game, es.run)]);
+    expect(v.handLimit).toEqual(handLimit(game, es.run));
     expect([v.glowing, v.glowNext, v.away, v.kitWaiting, v.dealtAgain]).toEqual([f.glowing, f.glowNext, f.away, [], false]);
   });
 
@@ -167,15 +164,12 @@ describe("the text game's lines", () => {
     manaNow: 5,
     fall: 3,
     putDown: 1,
-    bold: 3,
-    boldThrough: true,
     glowing: false,
     glowNext: true,
     away: true,
     handLimit: 7,
     blocks: [{ kin: 5, striker: 1, kinName: "Squid", strikerName: "Rockfish" }],
     grown: {},
-    bitePrice: 2,
     proposed: "1:s,2:g>h",
     kitWaiting: ["Bosun"],
     dealtAgain: true,
@@ -194,22 +188,21 @@ describe("the text game's lines", () => {
       "  3. Moray 3/2 (new)",
       "  4. Vent Shrimp 1/2 (rested)",
       "Squid will block Rockfish (1).",
-      "The hunter is Bold: its strikes are 3 bigger and go Through.",
       "Your floor glows next round.",
       "Away: the next hit on you this round is stopped.",
-      "The Bite costs 2 health. Hand limit: 7.",
+      "Hand limit: 7.",
       "Waiting for a place: Bosun.",
       "Your opening hand was dealt again.",
       "The hunter's hand: Strike 5, Eat 3.",
       "The hunter's sources: 2.",
     ]);
-    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], bold: 0, glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null, rivalSources: null };
-    expect(fallNarrate(empty as never, wordsOf(game))).toEqual(["The fall: 3.", "Mana: none.", "Your floor, 0 of 6: empty.", "The Bite costs 2 health. Hand limit: 7."]);
+    const empty: FallView = { ...view, followers: [], sources: [], mana: { glow: 0, drift: 0, heat: 0, any: 0 }, manaNow: 0, putDown: 0, blocks: [], glowNext: false, away: false, kitWaiting: [], dealtAgain: false, rivalHand: null, rivalSources: null };
+    expect(fallNarrate(empty as never, wordsOf(game))).toEqual(["The fall: 3.", "Mana: none.", "Your floor, 0 of 6: empty.", "Hand limit: 7."]);
   });
 
   it("the screen's text says the fight's fall as the view holds it", () => {
     const lines = linesIn(TABLE);
-    expect(lines).toEqual(expect.arrayContaining(["The fall: 3 (1 put down by you this turn).", "Mana: 1 Glow, 2 Heat, 1 of any colour, 1 from a seam.", "Your floor, 4 of 6:", "The hunter is Bold: its strikes are 3 bigger and go Through."]));
+    expect(lines).toEqual(expect.arrayContaining(["The fall: 3 (1 put down by you this turn).", "Mana: 1 Glow, 2 Heat, 1 of any colour, 1 from a seam.", "Your floor, 4 of 6:"]));
     expect(lines).toEqual(expect.arrayContaining(fallNarrate(viewIn(TABLE) as never, wordsOf(game)) as string[]));
   });
 
@@ -222,11 +215,11 @@ describe("the text game's lines", () => {
     }
     expect(fallTell(ev(FALL_EV.eat, 2, 2), words)).toBe("Follower 2 eats 2.");
     expect(fallTell(ev(FALL_EV.eat, 2), words)).toBe("A follower eats 2.");
-    expect(fallTell(ev(FALL_EV.bite, 2), words)).toBe(`${words.hero} bites the hunter for 1, at 2 of her health.`);
     expect(fallTell(ev(FALL_EV.flee, 1), words)).toBe("A kin flees.");
     expect(fallTell(ev(FALL_EV.flee, 3), words)).toBe("3 kin flee.");
     expect(fallTell(ev(FALL_EV.look, 1), words)).toBe("You look at the top card of your deck.");
     expect(fallTell(ev(FALL_EV.vent, 0), words)).toBeNull();
+    expect(fallTell(ev(FALL_EV.late, 1), words)).toBe("The fight runs long: the hunter's strikes grow 1.");
     expect(fallTell(ev("not the fall's", 1), words)).toBeNull();
   });
 

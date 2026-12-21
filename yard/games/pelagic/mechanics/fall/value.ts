@@ -1,6 +1,6 @@
 // The fall's worth (T4 unit fall-value; the architect's headers, 2026-12-19; 6.1 `value`, `progress`). In health, sized
 // from the game's own rules and never fitted to a win rate: the hunter's health left; kin power; each follower's power
-// and toughness over the turns the hunt has left; the fall by who eats next; Bold. A won leaf (`wonValue`) carries only
+// and toughness over the turns the hunt has left; the fall by who eats next. A won leaf (`wonValue`) carries only
 // what the run keeps: the fall's state is gone when the fight ends (promise 18), so it is 0 but the catch's deeds.
 // `runWorth` prices the run's resource, a card's worth to a deck by its colours against the deck's sources, at the
 // game's `tuning.runWorth`, as a multiple of the module's own price. Reads and writes nothing else.
@@ -8,7 +8,7 @@
 // The leaf is the chassis's (sim eval.ts `evaluate`), read after the hunt's turn and before her next turn's start: it
 // already counts her health at 1, each foe's health at FOE_HP and 4 for each foe standing. The fall adds only what the
 // chassis cannot see, in its unit, after the leaf the T3 simulation played (synthesis 15; its searching player won 90%
-// of J4 with it): the hunter's health at HUNTER_PRICE in all; the hunt's growth (Grown and Bold on the hunter, a kin's
+// of J4 with it): the hunter's health at HUNTER_PRICE in all; the hunt's growth (Grown on the hunter, a kin's
 // power) as the hits to come; each follower's lasting power over the turns the hunt has left (power times the turns it
 // would take her floor to fell the hunter, at most HORIZON, at DISC), its toughness, and its body; Tend, Gulp and the
 // Vent Keeper's engines; the fall for her when she can eat it or vent it, and against her when a foe eats; her hand and
@@ -24,7 +24,7 @@ import { opsIn, patternOf } from "../../../../packages/core/src/index.ts";
 import type { Clause, FallAmount, FallFace, FallState, Follower, KeepsakeRule, Keyword, Static, Trigger } from "../types.ts";
 import { FALL } from "../types.ts";
 import { cardOf, caseOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
-import { FRY_FACE, faceOfFollower, foePowerOf, pumpOf, staticsOfFollower, theHunter, toughnessOf } from "./floor.ts";
+import { FRY_FACE, faceOfFollower, foePowerOf, gulpOf, pumpOf, staticsOfFollower, theHunter, toughnessOf } from "./floor.ts";
 import { ventEach } from "./observe.ts";
 import { isKin, keywordN, strikePower } from "./round.ts";
 import { deedDone } from "./run.ts";
@@ -36,7 +36,7 @@ import { fallTuning } from "./tuning.ts";
 export const FOE_HP = 0.6;
 /** The fall's price of a point of the hunter's health (the simulation's 0.9): its fall ends the fight and every kin flees. */
 export const HUNTER_PRICE = 0.9;
-/** A point of the hunter's strike, Grown or Bold, over the hits it has left (the simulation's 3). */
+/** A point of the hunter's strike Grown, over the hits it has left (the simulation's 3). */
 export const HUNTER_GROWN = 3;
 /** A point of a kin's power: what it deals her side each turn it stands (the simulation's 1.4). */
 export const KIN_POWER = 1.4;
@@ -94,7 +94,7 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
   const hunterUid = theHunter(es);
   const hunter = hunterUid === null ? null : es.enc.enemies.find((e) => e.uid === hunterUid) ?? null;
   const H = hunter === null ? 0 : Math.max(0, hunter.hp);
-  const hunterGrown = hunterUid === null ? 0 : (s.grown[String(hunterUid)] ?? 0) + s.boldSum;
+  const hunterGrown = hunterUid === null ? 0 : (s.grown[String(hunterUid)] ?? 0);
   let hunterPart = -(HUNTER_PRICE - FOE_HP) * H - HUNTER_GROWN * hunterGrown;
 
   let kinPart = 0;
@@ -117,7 +117,7 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
   for (const f of all) {
     const tough = Math.max(0, toughnessOf(es, s, f) - pumpOf(s, f).toughness);
     followers += lasting(f) * perPower + tough * TOUGH + BODY;
-    followers += keywordN(game, f, "gulp") * GULP + keywordN(game, f, "tend") * fallWorth;
+    followers += gulpOf(es, f) * GULP + keywordN(game, f, "tend") * fallWorth;
     if (keepers.includes(f)) followers += Math.min(KEEPER_FEED, tendAll) * ventEach(es) * perPower * DISC;
     // The Pelican Eel: its next bites are bigger than +1/+1 (the simulation's 2 toughness and a power ahead).
     if (staticsOfFollower(game, f).some((st) => st.st === "gulpBites")) followers += 2 * TOUGH + perPower;
@@ -306,7 +306,7 @@ function ruleWorth(game: Game, k: KeepsakeRule): number {
     case "firstStrikerThrough":
       return TURNS * 0.25 * STRIKES * 0.5;
     case "hollowStone":
-      return k.eat * STRIKES * FOOD - (t.keepsPlace === "cost" ? (k.huntTimes - 1) * FALL_TYPICAL * FOOD : 0);
+      return k.gulp * STRIKES * FOOD - (t.keepsPlace === "cost" ? (k.huntTimes - 1) * FALL_TYPICAL * FOOD : 0);
     case "ventMore":
       return k.n * FALL_TYPICAL;
     case "shoalMore":

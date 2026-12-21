@@ -5,8 +5,8 @@
 // The view is the table a Magic player knows (the Combat screen's row): each follower with its printed and present
 // numbers, what it ate, its damage this round and the order the game proposes for it (or, once her turn has ended, the
 // order it took, which the hunt's turn reads); the sources with their colours and whether they are rested; the mana she
-// may spend; the fall and what her side put down this turn; Grown on each foe; Bold, and whether it sends the hunter's
-// strikes Through; the kin's blocks for the proposed orders (promise 9, the rule on the screen); the Bite's price; the
+// may spend; the fall and what her side put down this turn; Grown on each foe; the kin's blocks for the proposed orders
+// (promise 9, the rule on the screen); the
 // hand's limit. Every number is read from the rules' own readers (floor.ts, round.ts), never worked out again here.
 
 import type { CardUid, EncSim, EnemyUid, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
@@ -20,7 +20,7 @@ import { faceOfFollower, powerOf, pumpOf, theHunter, toughnessOf } from "./floor
 import { handLimit } from "./hand.ts";
 import { fallEndTurn, followerName } from "./payload.ts";
 import { rivalHand, rivalLaid } from "./rival.ts";
-import { bitePrice, byJoined, kinBlocks } from "./round.ts";
+import { byJoined, kinBlocks } from "./round.ts";
 import { kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -62,10 +62,6 @@ export type FallView = {
   readonly manaNow: number;
   readonly fall: number;
   readonly putDown: number;
-  /** Bold's sum: the hunter's strikes are that much bigger (the Bold status's stacks). */
-  readonly bold: number;
-  /** Whether Bold sends the hunter's strikes Through, past every guard (3.4, under `rising`). */
-  readonly boldThrough: boolean;
   readonly glowing: boolean;
   readonly glowNext: boolean;
   readonly away: boolean;
@@ -73,7 +69,6 @@ export type FallView = {
   readonly blocks: readonly BlockView[];
   /** Grown on each foe, by uid. */
   readonly grown: Readonly<Record<string, number>>;
-  readonly bitePrice: number;
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
   /** Kit pieces waiting for a place on a full floor, by name (promise 30). */
@@ -135,15 +130,12 @@ export function fallView(es: EncSim, s: FallState): FallView {
     manaNow: manaNow(es, s),
     fall: s.fall,
     putDown: s.putDown,
-    bold: s.boldSum,
-    boldThrough: s.bold > 0 && t.bold === "rising",
     glowing: s.glowing,
     glowNext: s.glowNext,
     away: s.away,
     handLimit: handLimit(game, es.run),
     blocks,
     grown: { ...s.grown },
-    bitePrice: bitePrice(game, s),
     proposed,
     kitWaiting: s.kitWaiting.map((k) => kitName(game, k)),
     dealtAgain: s.dealtAgain,
@@ -198,11 +190,10 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   lines.push(`Your floor, ${v.followers.length} of ${v.floor}:${v.followers.length === 0 ? " empty." : ""}`);
   for (const f of v.followers) lines.push(followerLine(f));
   for (const b of v.blocks) lines.push(`${b.kinName} will block ${b.strikerName} (${b.striker}).`);
-  if (v.bold > 0) lines.push(`The hunter is Bold: its strikes are ${v.bold} bigger${v.boldThrough ? " and go Through" : ""}.`);
   if (v.glowing) lines.push("Your floor glows this round.");
   else if (v.glowNext) lines.push("Your floor glows next round.");
   if (v.away) lines.push("Away: the next hit on you this round is stopped.");
-  lines.push(`The Bite costs ${v.bitePrice} health. Hand limit: ${v.handLimit}.`);
+  lines.push(`Hand limit: ${v.handLimit}.`);
   if (v.kitWaiting.length > 0) lines.push(`Waiting for a place: ${v.kitWaiting.join(", ")}.`);
   if (v.dealtAgain) lines.push("Your opening hand was dealt again.");
   if (v.rivalHand !== null) lines.push(`The hunter's hand: ${v.rivalHand.length === 0 ? "empty" : v.rivalHand.join(", ")}.`);
@@ -220,8 +211,6 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
       return `${who} eats ${ev.n}.`;
     case FALL_EV.gulp:
       return `${who} gulps ${ev.n} as it strikes.`;
-    case FALL_EV.bite:
-      return `${words.hero} bites the hunter for 1, at ${ev.n} of her health.`;
     case FALL_EV.block:
       return `A kin blocks follower ${ev.n}.`;
     case FALL_EV.strike:
@@ -232,12 +221,12 @@ export function fallTell(ev: MechEvent, words: Words): string | null {
       return `${who} tends: ${ev.n} into the fall.`;
     case FALL_EV.vent:
       return ev.n > 0 ? `${ev.n} vented from the fall.` : null;
-    case FALL_EV.bold:
-      return `The hunter grows Bold: its strikes are ${ev.n} bigger.`;
     case FALL_EV.guard:
       return `${who} guards and takes ${ev.n}.`;
     case FALL_EV.huntEats:
       return `The hunt eats ${ev.n}.`;
+    case FALL_EV.late:
+      return `The fight runs long: the hunter's strikes grow ${ev.n}.`;
     case FALL_EV.join:
       return `Follower ${ev.n} joins your floor.`;
     case FALL_EV.flee:

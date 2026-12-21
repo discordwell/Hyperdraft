@@ -16,7 +16,6 @@ describe("the client's own keys", () => {
     expect(readKey(KEY.ringOff)).toEqual({ t: "ring", follower: null });
     expect(readKey(KEY.ink(true))).toEqual({ t: "ink", on: true });
     expect(readKey(KEY.ink(false))).toEqual({ t: "ink", on: false });
-    expect(readKey(KEY.bite(true))).toEqual({ t: "bite", on: true });
     expect(readKey(KEY.spend(17))).toEqual({ t: "spend", card: 17 });
     expect(readKey(KEY.spendOpen)).toEqual({ t: "spendOpen" });
     expect(readKey(KEY.spendBack)).toEqual({ t: "spendBack" });
@@ -29,7 +28,7 @@ describe("the client's own keys", () => {
 
 describe("a draft", () => {
   it("makes the pack's own end of the turn, which the module reads back as the same draft", () => {
-    const d: FallPayload = { orders: [{ follower: 3, kind: "s" }, { follower: 5, kind: "g", guards: "h" }, { follower: 6, kind: "e" }], ink: true, bite: false, spend: [12, 17] };
+    const d: FallPayload = { orders: [{ follower: 3, kind: "s" }, { follower: 5, kind: "g", guards: "h" }, { follower: 6, kind: "e" }], ink: true, spend: [12, 17] };
     const key = KEY.endTurn(d);
     expect(key.startsWith("endTurn:")).toBe(true);
     expect(draftOf(key.slice("endTurn:".length))).toEqual(d);

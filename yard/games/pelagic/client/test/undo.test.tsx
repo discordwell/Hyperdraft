@@ -1,7 +1,7 @@
 // UNDO (the owner, 2026-12-21: "also, undo button!"; "I like how Beast did undo, where when you draw a card (something
 // that you couldn't know beforehand) you can't do that and then undo"). Every step of a turn that shows nothing hidden
 // is taken back by one press, each kind of it played here: a card played (a source laid, a follower, a trick), a look's
-// answer, an order given by its ring or by a drag, the ink and the Bite, the spend step's marks; a step that drew or
+// answer, an order given by its ring or by a drag, the ink, the spend step's marks; a step that drew or
 // showed a card is not, and then UNDO says so on its face. It stands by the hand and END TURN, says its word, and is a
 // finger's size on a phone. Every card, foe and number is read from the pack. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/undo.test.tsx
@@ -115,7 +115,7 @@ describe("UNDO takes back", () => {
         met.set(kind, (met.get(kind) ?? 0) + 1);
       }
     }
-    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "ring", "order (ring)", "order (drag)", "ink", "bite", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
+    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "ring", "order (ring)", "order (drag)", "ink", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
     // What stays is what showed a card or a move: no step that showed nothing is kept.
     expect([...kept.keys()].every((k) => !k.endsWith(": step")), [...kept.keys()].join("; ")).toBe(true);
   });
@@ -243,7 +243,7 @@ describe("UNDO on the page", () => {
           expect(l.ink.y - (u.box.y + u.box.h), `${at}: over the ink`).toBeLessThan(12);
           expect(Math.min(u.box.w, u.box.h), at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["bite", l.bite], ["sources", l.sources], ["outcome", l.outcome], ["stage", l.stage]] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
+        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["sources", l.sources], ["outcome", l.outcome], ["stage", l.stage]] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
       }
   });
 

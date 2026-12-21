@@ -2,7 +2,7 @@
 // kin are chassis foes whose intents are core ops: a strike is `attack` with its hit words (`HitFlag` in `flags`), a
 // Call is `summon` (six stand at most), and Eat, Grow and Guard are `{ op: "mech", id: "fall", ev, n }` (`FoeEv`). The
 // hunt eats after her (promise 8): a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite (F4 `hunter-feed`'s
-// other arm heals it); nothing else heals. Grown and Bold are also chassis `hitBonus` statuses on the foe (the pack's
+// other arm heals it); nothing else heals. Grown is also a chassis `hitBonus` status on the foe (the pack's
 // statuses.ts), so the strike an intent shows is the strike that comes. An Eat over an empty fall is skipped as the
 // intents are drawn; Blot stops the hunt eating on an inked turn (`inkedNow`).
 //
@@ -79,7 +79,7 @@ function huntEats(es: EncSim, s: FallState, n: number, by: EnemyUid): void {
 }
 
 /** A Grow: the hunter's Grown rises by `n`, so every later strike of its is bigger. */
-function huntGrows(es: EncSim, s: FallState, n: number): void {
+export function huntGrows(es: EncSim, s: FallState, n: number): void {
   const hunter = theHunter(es);
   if (hunter === null || n <= 0) return;
   s.grown[String(hunter)] = (s.grown[String(hunter)] ?? 0) + n;

@@ -78,11 +78,11 @@ describe("the terms (13)", () => {
     const t = termsOf(inkless);
     const known = new Set(modulesOf(inkless).flatMap((m) => rulesOf(inkless, m).map((r) => r.id)));
     for (const term of t.terms) for (const id of term.rules) expect([term.id, id, known.has(id)]).toEqual([term.id, id, true]);
-    for (const id of [TERM.fall, TERM.eat, TERM.vent, TERM.bite, TERM.bold, TERM.handLimit]) expect(t.terms.find((x) => x.id === id)!.rules.length).toBeGreaterThan(0);
+    for (const id of [TERM.fall, TERM.eat, TERM.vent, TERM.handLimit]) expect(t.terms.find((x) => x.id === id)!.rules.length).toBeGreaterThan(0);
   });
 
   it("every figure a fall's term gives is one its rules say (wiki.term-figures), under each arm that changes one", async () => {
-    const arms: readonly Partial<FallTuning>[] = [{}, { opening: "seven" }, { bite: { ...FALL_TUNING.bite, form: "byRule" } }, { bite: { ...FALL_TUNING.bite, form: "flat" } }, { hunterFeed: { ...FALL_TUNING.hunterFeed, form: "heals" } }, { bold: "flat" }];
+    const arms: readonly Partial<FallTuning>[] = [{}, { opening: "seven" }, { hunterFeed: { ...FALL_TUNING.hunterFeed, form: "heals" } }, { late: null }, { late: { from: 12, grow: 2 } }];
     for (const arm of arms) {
       const g = tuned(inkless, arm);
       const { misses, unknown } = await figureMisses(g, termsOf(g), TITLE);

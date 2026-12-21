@@ -97,7 +97,7 @@ describe("the orders", () => {
     const es = read(game, s);
     const p = payloadsOf(game);
     const seeds = p.search.seeds(es, true);
-    const offered = [...new Set([...seeds, ...seeds.flatMap((x) => p.search.grow?.(es, x) ?? []), "1:s,2:g>h;ink;bite;spend:7.9"])];
+    const offered = [...new Set([...seeds, ...seeds.flatMap((x) => p.search.grow?.(es, x) ?? []), "1:s,2:g>h;ink;spend:7.9"])];
     const named = (uid: number): string => `Card #${uid}`;
     const card = (text: string) => {
       const m = /^Card #(\d+)$/.exec(text);

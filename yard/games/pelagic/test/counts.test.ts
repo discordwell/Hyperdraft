@@ -10,7 +10,7 @@ import { COUNT_GATES, COUNT_MOVES, actionId, legalAction, observe, payloadsOf, s
 import type { CountRef } from "../../../packages/sim/src/index.ts";
 import { countRefs, makeBot, movesOf, publicModel, readCount, withCount } from "../../../packages/sim/src/index.ts";
 import { STATUS } from "../content/keys.ts";
-import { CORE_MECHANICS, FALL_COUNT_IDS, boldTimes, fallCounts } from "../mechanics/fall/counts.ts";
+import { CORE_MECHANICS, FALL_COUNT_IDS, fallCounts } from "../mechanics/fall/counts.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
@@ -127,13 +127,6 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     // The same vent of 8 at a hunter with 8 left fells it: taken away, the hunter stands.
     () => ({ s: scene(HUNT.alone, DECK, (f, es) => (ready(es, f, "vent-keeper"), (f.putDown = 2), (f.fall = 2), (es.enc.enemies[0]!.hp = 8))), key: "endTurn:", shows: "out at turn-end" }),
   ],
-  bold: [
-    // The hunter Bold 3 strikes 3: she takes the 3 more.
-    () => {
-      const s = scene(HUNT.alone, DECK);
-      return { s: withFall(game, s, (f, es) => setCount(es, f, "bold", 3, hunterOf(s))), key: "endTurn:", shows: "costs at foes" };
-    },
-  ],
 };
 
 /** The greedy player's fights, each step's state before it is taken. */
@@ -155,7 +148,7 @@ function greedySteps(): { readonly before: GameState; readonly key: string; read
 const GREEDY = greedySteps();
 
 describe("the fall's counts: one for each count a fight shows (14.4)", () => {
-  it("five counts in 14.4's order, each with the sentence a player would say, claims in core's terms, and the plan's core mechanics: mana and the fall; Bold none; no count of the fall names the ink (LN2078)", () => {
+  it("four counts in 14.4's order, each with the sentence a player would say, claims in core's terms, and the plan's core mechanics: mana and the fall; no count of the fall names the ink (LN2078)", () => {
     expect(fallCounts().map((c) => c.id)).toEqual([...FALL_COUNT_IDS]);
     expect(game.rules.mechanics.defining.counts!.map((c) => c.id)).toEqual([...FALL_COUNT_IDS]);
     for (const c of fallCounts()) {
@@ -166,11 +159,10 @@ describe("the fall's counts: one for each count a fight shows (14.4)", () => {
         expect(COUNT_MOVES).toContain(d.move);
         expect(COUNT_GATES).toContain(d.when);
       }
-      if (c.id === "bold") expect(c.mechanic).toBeUndefined();
-      else expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
+      expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
       expect(c.mechanic).not.toBe("ink");
     }
-    expect(Object.fromEntries(fallCounts().map((c) => [c.id, c.on]))).toEqual({ mana: "fight", fall: "fight", grown: "foe", "put-down": "fight", bold: "foe" });
+    expect(Object.fromEntries(fallCounts().map((c) => [c.id, c.on]))).toEqual({ mana: "fight", fall: "fight", grown: "foe", "put-down": "fight" });
     expect(fallCounts().filter((c) => c.empties === "turn-end").map((c) => c.id)).toEqual(["mana", "put-down"]);
   });
 
@@ -186,8 +178,6 @@ describe("the fall's counts: one for each count a fight shows (14.4)", () => {
       expect(count(s, "put-down")).toBe(view.putDown);
       const standing = es.enc.enemies.filter((e) => e.hp > 0);
       expect(value(s, "grown")).toEqual(Object.fromEntries(standing.map((e) => [e.uid, view.grown[String(e.uid)] ?? 0])));
-      const hunter = theHunter(es);
-      expect(value(s, "bold")).toEqual(hunter === null ? {} : { [hunter]: view.bold });
       seen++;
     }
     expect(seen).toBeGreaterThan(40);
@@ -217,14 +207,6 @@ describe("the fall's counts: one for each count a fight shows (14.4)", () => {
     const back = read(game, withFall(game, grownKin, (f, es) => setCount(es, f, "grown", 0, kin.uid))).enc.enemies[1]!;
     expect([back.hp, back.maxHp, (back.statuses as Readonly<Record<string, number>>)[STATUS.grown] ?? 0]).toEqual([kin.hp, kin.maxHp, 0]);
     expect(value(set("grown", 3, hunterOf(s)), "grown")).toMatchObject({ [hunterOf(s)]: 3 });
-    // Bold on the hunter: the sum of its rises, and the rises it took (rising: 1, 2, 3 ... so a sum of 6 is three).
-    const bold = set("bold", 6, hunterOf(s));
-    expect(value(bold, "bold")).toEqual({ [hunterOf(s)]: 6 });
-    expect([fallIn(bold).bold, fallIn(bold).boldSum]).toEqual([3, 6]);
-    expect((read(game, bold).enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[STATUS.bold]).toBe(6);
-    expect([boldTimes(true, 0), boldTimes(true, 1), boldTimes(true, 2), boldTimes(true, 3), boldTimes(true, 5), boldTimes(false, 4)]).toEqual([0, 1, 1, 2, 2, 4]);
-    // Set on a foe it is not on, nothing changes.
-    expect(value(set("bold", 2, kin.uid), "bold")).toEqual({ [hunterOf(s)]: 0 });
   });
 
   it("each sentence claims exactly the sources play shows raising its count (and lowering it), no more and no fewer", () => {
@@ -263,8 +245,6 @@ describe("the fall's counts: one for each count a fight shows (14.4)", () => {
     // Put down: Settle puts it down; the turn's end empties it.
     note("put-down", settle, `play:${uidOf(settle, "settle")}`);
     note("put-down", act(game, settle, `play:${uidOf(settle, "settle")}`).state, "endTurn:");
-    // Bold: a turn that cost the hunter nothing while a follower that could strike waited.
-    note("bold", scene(HUNT.alone, DECK, (f, es) => void ready(es, f, "rockfish")), "endTurn:1:w");
     // And every step of the greedy player's fights.
     for (const { before, key, after } of GREEDY) for (const id of FALL_COUNT_IDS) note(id, before, key, after);
     for (const c of fallCounts()) {

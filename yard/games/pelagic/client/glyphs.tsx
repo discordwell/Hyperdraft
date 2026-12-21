@@ -5,7 +5,7 @@ import { GLYPHS, type GlyphName } from "./shape.tsx";
 
 const names = new Map<string, string>(terms.terms.map(t => [t.id, t.name]));
 const term: Partial<Record<GlyphName, string>> = {
-  hidden: "dark", bite: "marens-bite", fall: "the-fall", gang: "gang-page", tend: "tend-order",
+  hidden: "dark", fall: "the-fall", gang: "gang-page", tend: "tend-order",
 };
 const words: Partial<Record<GlyphName, string>> = {
   generic: "Any mana", health: "Health", depth: "Depth", map: "Map", block: "Block", dies: "Dies",

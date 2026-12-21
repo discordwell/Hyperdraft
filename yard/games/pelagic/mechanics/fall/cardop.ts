@@ -117,7 +117,7 @@ function vent(es: EncSim, s: FallState, at: ClauseAt, n: number): void {
   if (kin > 0 && es.enc.outcome === null) for (const e of es.enc.enemies.filter((x) => foeOf(es.game, x.enemy)?.role === "kin")) hitFoe(es, s, at, e.uid, kin);
 }
 
-/** One follower eats up to `n` now and does not rest (Gobble, Settle practised): each bite +1/+1 till the fight ends. */
+/** One follower gulps up to `n` now: it eats and does not rest (Gobble, Settle practised); each bite +1/+1 till the fight ends. */
 function eatNow(es: EncSim, s: FallState, f: Follower, n: number): void {
   const taken = takeOut(s, n);
   if (taken === 0) return;

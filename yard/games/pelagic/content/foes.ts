@@ -109,36 +109,42 @@ const kinFoe = (key: Kin): EnemyDef => {
 type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: true; readonly moves: Moves };
 
 /**
+ * The rules unit, 2026-12-21: with Bold and Maren's Bite removed the expert won 49 of 60 Hard runs against 30 of the
+ * same 60 before, so the hunters strike harder: Act 1's three hard fights and its boss 1 more on each strike, its
+ * first three fights 1 more on their bigger strike, Act 2's hunters 1 more and Act 3's 2 more on each strike (the
+ * losses had moved out of Act 3 and back into Act 1 when every hunter struck 1 more). Section 9's Blue Shark keeps its
+ * numbers as the example fight plays them.
+ *
  * Each fight's hunter: its name, its health, whether it is dark (a lure's or the eye's: its strike shows its number only
  * while the floor glows, promise 24), and its moves in order. Names are the animals the story's scenes show.
  */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue ----
-  "a1-first-stragglers": { name: "Pack Squid", hp: 10, moves: [call("kin-squid"), reach(2), reach(3)] },
-  "a1-first-threads": { name: "Jelly", hp: 11, moves: [reach(2), eat(2), reach(2)] },
+  "a1-first-stragglers": { name: "Pack Squid", hp: 10, moves: [call("kin-squid"), reach(2), reach(4)] },
+  "a1-first-threads": { name: "Jelly", hp: 11, moves: [reach(2), eat(2), reach(3)] },
   // "A long silver fish with a tall sail on its back" (the story's opening).
-  "a1-first-fangs": { name: "Lancetfish", hp: 12, moves: [strike(3, "through"), strike(3), eat(2)] },
-  "a1-long": { name: "The Long One", hp: 19, moves: [reach(3), call("kin-thread"), reach(4)] },
+  "a1-first-fangs": { name: "Lancetfish", hp: 12, moves: [strike(3, "through"), strike(4), eat(2)] },
+  "a1-long": { name: "The Long One", hp: 19, moves: [reach(4), call("kin-thread"), reach(5)] },
   // Section 9's example fight.
   "a1-shark": { name: "Blue Shark", hp: 24, moves: [strike(5, "through"), eat(3), strike(7, "through")] },
-  "a1-biggest": { name: "Carmine's Biggest", hp: 21, moves: [reach(5), call("kin-squid"), reach(5)] },
-  "boss-1": { name: "Broadbill", hp: 32, moves: [strike(4, "through"), twice(3), grow(1), strike(5, "through")] },
+  "a1-biggest": { name: "Carmine's Biggest", hp: 21, moves: [reach(6), call("kin-squid"), reach(6)] },
+  "boss-1": { name: "Broadbill", hp: 32, moves: [strike(5, "through"), twice(4), grow(1), strike(6, "through")] },
   // ---- Act 2, the Sparks ----
-  "a2-first-lamp": { name: "Dragonfish", hp: 18, dark: true, moves: [strike(3, "beckon"), strike(4), eat(2)] },
-  "a2-first-teeth": { name: "Daggertooth", hp: 19, moves: [strike(4, "gape"), eat(3), strike(3)] },
-  "a2-first-cold": { name: "Cold Squid", hp: 16, moves: [reach(3), call("kin-squid"), reach(3)] },
-  "a2-fangtooth": { name: "Fangtooth", hp: 29, moves: [strike(6, "gape"), strike(5, "through"), eat(3)] },
-  "a2-red": { name: "Stoplight Loosejaw", hp: 27, dark: true, moves: [strike(6, "beckon"), strike(6), call("kin-light")] },
-  "a2-giant": { name: "The Long Arms", hp: 35, dark: true, moves: [reach(9, "atGlow"), reach(3, "through"), reach(7, "atGlow"), grow(1)] },
-  "boss-2": { name: "Auntie Glim", hp: 56, moves: [strike(7, "beckon"), call("kin-drawn"), strike(8, "gape"), eat(3)] },
+  "a2-first-lamp": { name: "Dragonfish", hp: 18, dark: true, moves: [strike(4, "beckon"), strike(5), eat(2)] },
+  "a2-first-teeth": { name: "Daggertooth", hp: 19, moves: [strike(5, "gape"), eat(3), strike(4)] },
+  "a2-first-cold": { name: "Cold Squid", hp: 16, moves: [reach(4), call("kin-squid"), reach(4)] },
+  "a2-fangtooth": { name: "Fangtooth", hp: 29, moves: [strike(7, "gape"), strike(6, "through"), eat(3)] },
+  "a2-red": { name: "Stoplight Loosejaw", hp: 27, dark: true, moves: [strike(7, "beckon"), strike(7), call("kin-light")] },
+  "a2-giant": { name: "The Long Arms", hp: 35, dark: true, moves: [reach(10, "atGlow"), reach(4, "through"), reach(8, "atGlow"), grow(1)] },
+  "boss-2": { name: "Auntie Glim", hp: 56, moves: [strike(8, "beckon"), call("kin-drawn"), strike(9, "gape"), eat(3)] },
   // ---- Act 3, the Bottom ----
-  "a3-first-slime": { name: "Hagfish Knot", hp: 16, moves: [eat(4), strike(4), eat(3)] },
-  "a3-first-shells": { name: "Giant Isopod", hp: 24, moves: [strike(4), eat(3), strike(4)] },
-  "a3-first-frozen": { name: "Frozen Squid", hp: 19, moves: [reach(3), call("kin-squid"), reach(4)] },
-  "a3-unfed": { name: "The One That Hasn't Eaten", hp: 40, moves: [strike(7, "gape"), eat(6), strike(8)] },
-  "a3-spider": { name: "Long Legs", hp: 35, moves: [reach(6, "through"), reach(6), eat(3)] },
+  "a3-first-slime": { name: "Hagfish Knot", hp: 16, moves: [eat(4), strike(6), eat(3)] },
+  "a3-first-shells": { name: "Giant Isopod", hp: 24, moves: [strike(6), eat(3), strike(6)] },
+  "a3-first-frozen": { name: "Frozen Squid", hp: 19, moves: [reach(5), call("kin-squid"), reach(6)] },
+  "a3-unfed": { name: "The One That Hasn't Eaten", hp: 40, moves: [strike(9, "gape"), eat(6), strike(10)] },
+  "a3-spider": { name: "Long Legs", hp: 35, moves: [reach(8, "through"), reach(8), eat(3)] },
   // On the whale: he Calls his ring first, then strikes, Eats, strikes.
-  "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(6), eat(4), reach(8)] },
+  "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(8), eat(4), reach(10)] },
 };
 
 const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;

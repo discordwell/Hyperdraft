@@ -153,7 +153,6 @@ function draftsAt(s: PgState): FallPayload[] {
   const es = quiet(s.inner);
   const out: FallPayload[] = [t.draft];
   for (const [id, cs] of Object.entries(t.choices)) for (const c of cs) if (c.key !== null && (c.order.kind !== orderOf(t.draft, Number(id)).kind || c.order.guards !== orderOf(t.draft, Number(id)).guards)) out.push(withOrder(t.draft, Number(id), c.order));
-  if (t.bite.key !== null) out.push({ ...t.draft, bite: !t.draft.bite });
   if (t.ink.key !== null) out.push({ ...t.draft, ink: !t.draft.ink });
   return out.filter((d) => problemIn(es, d) === null);
 }

@@ -24,7 +24,7 @@ const DECK = [...Array.from({ length: 4 }, () => idOf(BASIC.drift)), ...Array.fr
 
 /**
  * The fight's floor as given: these followers, ids from 1 in this order, ready (joined before this turn) or, `fresh`,
- * joined this turn (they may guard and cannot strike, so Bold does not count them).
+ * joined this turn (they may guard and cannot strike).
  */
 function withFloor(g: Game, s: GameState, kinds: readonly string[], change: (es: EncSim, f: FallState) => void = () => {}, fresh = false): GameState {
   return edit(g, s, (es) => {
@@ -143,7 +143,7 @@ describe("the kin's blocks", () => {
 
 /**
  * Promise 10's example: who meets a strike, in what order, what passes to Maren, and what is dealt back. The guards
- * joined this turn, so no follower that could strike waits and Bold (promise 13) leaves the hunter's strikes as shown.
+ * joined this turn.
  */
 function guardsHold(g: Game): string[] {
   const faults: string[] = [];

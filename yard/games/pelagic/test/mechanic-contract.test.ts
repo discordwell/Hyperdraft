@@ -130,10 +130,10 @@ function planCore(): string[] {
 }
 
 describe("every count of 14.4 is a CountDef core can read (R3; looker-screen 8)", () => {
-  it("names six counts, each claim a value of core's types", () => {
+  it("names five counts, each claim a value of core's types (Bold's dropped, 2026-12-21)", () => {
     const counts = countRows();
     const core = planCore();
-    expect(counts.length).toBe(6);
+    expect(counts.length).toBe(5);
     const wrong = counts.flatMap((c) => {
       const bad: string[] = [];
       if (c.on.length !== 1 || !["fight", "foe"].includes(c.on[0]!)) bad.push(`on ${c.on.join(",")}`);
@@ -316,6 +316,6 @@ describe("the screen reads the floor through members core has (looker-screen 4, 
     expect(membersNamed(inkTable).some((m) => m.member === "observe")).toBe(true);
     const endTurn = membersNamed(fallTable).find((m) => m.member === "endTurn");
     expect(endTurn?.says).toMatch(/`endTurnPlan`/);
-    expect(endTurn?.says).toMatch(/Bold/);
+    expect(endTurn?.says).toMatch(/what dies/);
   });
 });

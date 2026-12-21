@@ -11,9 +11,8 @@
 //   draw is rolled as it is made, from the run's seed, so a searching player's sample (core `publicSample` gives it a seed
 //   of its own) reads the hand and never the next draw.
 // - It lays at most one source a turn from its hand, as she does, and can pay one for each source it has laid, so its
-//   mana rises only as it draws them (synthesis 10). Nothing of it grows with the turn's number (L75): its strikes grow
-//   with Bold and with what it eats, as a hunt's do (the pack's Grown and Bold; LN2081). The T4 verifier's finding 4: it
-//   paid with Bold's rises alone, so a player who kept Bold at 0 held it to its smallest strike all fight.
+//   mana rises only as it draws them (synthesis 10). Its strikes grow with what it eats, as a hunt's do (the pack's
+//   Grown; LN2081).
 // - A strike costs one for each smaller strike in its deck, so its smallest strike costs 0. A Grow N costs N. An Eat, a
 //   Call and every other play cost 0.
 // - Its play: an Eat while the fall holds food (the one that takes the most), or else the dearest card it can pay for,

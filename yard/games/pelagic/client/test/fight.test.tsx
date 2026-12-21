@@ -245,7 +245,6 @@ describe("the fight page", () => {
         expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
         const t = obs.turn;
         if (t !== null) {
-          expect(v.get(VALUE.bitePrice), at).toBe(String(t.bite.price));
           expect(v.get(VALUE.inks), at).toBe(ink === null ? undefined : String(ink.inks));
           if (t.outcome !== null) {
             expect(v.get(VALUE.hunterLoses), at).toBe(String(t.outcome.hunter));
@@ -293,11 +292,11 @@ describe("the fight page", () => {
           expect(r.x + r.w, `${at}: ${what}`).toBeLessThanOrEqual(box.size.w + 0.5);
           expect(r.y + r.h, `${at}: ${what}`).toBeLessThanOrEqual(box.size.h + 0.5);
         };
-        for (const [what, r] of [["stage", l.stage], ["fall", l.fall], ["sources", l.sources], ["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["bite", l.bite], ["outcome", l.outcome]] as const) inside(r, what);
+        for (const [what, r] of [["stage", l.stage], ["fall", l.fall], ["sources", l.sources], ["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["outcome", l.outcome]] as const) inside(r, what);
         const tallest = Math.max(l.hero.height, l.hunter.height, ...l.kin.map((k) => k.height), ...l.floor.flat().map((r) => r.h));
         expect(tallest / box.size.h, `${at}: the tallest figure`).toBeGreaterThanOrEqual(FIGURE_LEAST);
         if (form === "phone") {
-          for (const [what, r] of [["end turn", l.endTurn], ["ink", l.ink], ["bite", l.bite]] as const) {
+          for (const [what, r] of [["end turn", l.endTurn], ["ink", l.ink]] as const) {
             expect(r.w, `${at}: ${what}`).toBeGreaterThanOrEqual(PHONE.tap);
             expect(r.h, `${at}: ${what}`).toBeGreaterThanOrEqual(PHONE.tap);
           }
@@ -367,8 +366,8 @@ describe("the fight page", () => {
           expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
           expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
         }
-        // Outside the spend step (which draws no Bite and no ink), each of the fight's own things has its page.
-        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:marens-bite", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
+        // Outside the spend step (which draws no ink), each of the fight's own things has its page.
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
     expect(named).toBeGreaterThan(0);
   });
@@ -845,23 +844,21 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
       }
   });
 
-  it("marks and says before END TURN the Bite's price, the ink's bill, each follower that dies, Bold's rise and the hunt's meal (synthesis 3.2 step 5)", () => {
+  it("marks and says before END TURN the ink's bill, each follower that dies and the hunt's meal (synthesis 3.2 step 5)", () => {
     // Regression (looker-rules, looker-first-timer): the strip said what the hunter loses and what reaches Maren, and
-    // nothing else; guards died, Bold rose and the kin grew with no word.
+    // nothing else; guards died and the kin grew with no word.
     const { joined } = withFollower(firstFight());
     const o = engine.observe(joined);
     const t = o.turn!;
     const f = mechOf(o)!.fall.followers[0]!;
     const ink = { ...mechOf(o)!.ink, next: { draw: true, health: 2 } };
-    const quiet = { ...t, bite: { ...t.bite, on: false }, ink: { ...t.ink, on: false }, outcome: { ...t.outcome!, dies: { followers: [], foes: [] }, bold: 0, huntEats: 0 } };
+    const quiet = { ...t, ink: { ...t.ink, on: false }, outcome: { ...t.outcome!, dies: { followers: [], foes: [] }, huntEats: 0 } };
     expect(outcomeMarks(quiet, ink)).toEqual([]);
-    const loud = { ...t, bite: { ...t.bite, on: true, price: 3 }, ink: { ...t.ink, on: true }, outcome: { ...t.outcome!, dies: { followers: [f.id], foes: [] }, bold: 1, huntEats: 2 } };
-    expect(outcomeMarks(loud, ink).map((x) => [x.part, x.glyph, x.n])).toEqual([["bite", "bite", 3], ["bill", "ink", 2], ["dies", "dies", 1], ["bold", "bold", 1], ["eats", "eat", 2]]);
+    const loud = { ...t, ink: { ...t.ink, on: true }, outcome: { ...t.outcome!, dies: { followers: [f.id], foes: [] }, huntEats: 2 } };
+    expect(outcomeMarks(loud, ink).map((x) => [x.part, x.glyph, x.n])).toEqual([["bill", "ink", 2], ["dies", "dies", 1], ["eats", "eat", 2]]);
     const line = outcomeLine(loud, ink, (id) => (id === f.id ? f.name : "?"));
     expect(line).toContain(`${f.name} dies.`);
-    expect(line).toContain("The Bite costs you 3 health.");
     expect(line).toContain("2 health, and you draw no card");
-    expect(line).toContain("Bold rises by 1");
     expect(line).toContain("eats 2 from the fall");
   });
 

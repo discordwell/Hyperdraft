@@ -33,7 +33,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   role: "defining",
   secondWay: false,
   // Its own state and the hand's limit; the chassis through core's verbs only: a Call (`addEnemy`), a kin's damage
-  // worn off (`healEnemy`), hits (`dealHit`), the Bite (`loseHp`), the kin fleeing (`defeatEnemies`), Grown, Bold,
+  // worn off (`healEnemy`), hits (`dealHit`), the kin fleeing (`defeatEnemies`), Grown,
   // Dazzled and Grabbed (statuses), the hand's extra and a dead follower's card (`toDiscard`), the deed's catch. A
   // laid source's card and a follower's go to the exhausted pile by their faces' `exhaust` (data.ts).
   writes: [FALL, "hand", "piles", "enemies", "statuses", "hp", "gold"],

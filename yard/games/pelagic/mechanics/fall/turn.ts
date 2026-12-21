@@ -2,20 +2,20 @@
 // the ink's bill (core runs the risk module first). In order: `sinkTheDead`; what lived through the hunt's turn (Curl Up
 // practised eats its `eatsIfLives`; `survives` triggers, from turn 2); Away and Glowing end (Glowing again if
 // `glowNext`, or always under Scrap of Glim's light); followers ready and no longer new, pumps gone; damage on followers
-// and kin worn off (kin by `healEnemy`), the hunter's wounds kept, and its health kept in `hunterAtStart`; sources
+// and kin worn off (kin by `healEnemy`), the hunter's wounds kept; sources
 // ready, none laid this turn, mana from them; looks, `struckThisTurn` and `putDown` reset; a waiting kit piece joins
 // where a place is open, new as any follower that joins (promise 30); last, the hunt's intents (`drawHunt`, fall-hunt).
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, healEnemy } from "../../../../packages/core/src/index.ts";
+import { healEnemy } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { joinKit, sinkNow } from "./cardop.ts";
-import { drawHunt } from "./foes.ts";
+import { drawHunt, huntGrows } from "./foes.ts";
 import { join, putIn, setAway, theHunter } from "./floor.ts";
 import { refillMana } from "./mana.ts";
 import { FRY } from "../../content/keys.ts";
-import { byJoined, eatNow, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
+import { byJoined, eatNow, emitFall, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 export function fallTurnStart(es: EncSim, s: FallState): void {
@@ -42,9 +42,6 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   }
   s.floorPump = { power: 0, toughness: 0 };
   for (const e of es.enc.enemies) if (isKin(es, e) && e.hp < e.maxHp) healEnemy(es, e.uid, e.maxHp - e.hp);
-  const hunter = theHunter(es);
-  const h = hunter === null ? null : enemyByUid(es, hunter);
-  s.hunterAtStart = h === null ? 0 : h.hp;
 
   s.laid = false;
   refillMana(s);
@@ -60,6 +57,14 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   }
   // Bright Pebble: the fight's first turn opens with fry on her floor, after the kit.
   if (es.enc.turn === 1) for (let i = 0; i < keepsakeN(es, "fryAtStart"); i++) join(es, s, FRY, null, 0);
+  // A fight that runs long: from the tuning's turn, the hunter's strikes grow as each of her turns starts, before its
+  // intents are shown, so the strike it shows is the strike that comes.
+  const late = fallTuning(es.game).late;
+  const hunter = theHunter(es);
+  if (late !== null && es.enc.turn >= late.from && hunter !== null) {
+    huntGrows(es, s, late.grow);
+    emitFall(es, FALL_EV.late, late.grow, { foe: hunter });
+  }
   // The hunt's intents as the turn starts: an Eat over an empty fall shows the next act (fall-hunt).
   drawHunt(es, s);
 }

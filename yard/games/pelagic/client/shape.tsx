@@ -7,9 +7,9 @@
 //
 // The shape in one paragraph. The client is the shell (packages/shell/src/game.ts) over the chassis with Pelagic's
 // pack (../content/index.ts), as the client template is. Its engine wraps the pack's state (`PgState.inner`) with the
-// end of the turn being set (`draft`: each follower's order, ink, the Bite, the cards spent) and the follower whose
+// end of the turn being set (`draft`: each follower's order, ink, the cards spent) and the follower whose
 // orders are open (`ring`), as Last Train's and delve's clients wrap theirs with the cards marked to lay. Every change
-// of the draft is a key of the client's own (`ring:`, `order:`, `ink:`, `bite:`, `spend:`), so each has a control on
+// of the draft is a key of the client's own (`ring:`, `order:`, `ink:`, `spend:`), so each has a control on
 // the page drawn now (the frames runner's rule, packages/shell/gfx/run.ts `controlsMissing`), undo takes it back, and
 // the run's record replays it. END TURN is the pack's own `endTurn:<payload>` of the draft (mechanics/types.ts
 // `payloadText`). The observation adds the turn as the screen draws it (`PgObs.turn`): the draft, what each follower
@@ -42,7 +42,6 @@ export const KEY = {
   /** Sets one follower's order in the draft, and shuts the ring: `order:3:s`, `order:5:g>h`, `order:5:g>12`. */
   order: (follower: number, o: OrderChoice) => `order:${follower}:${o.kind}${o.kind === "g" && o.guards !== undefined ? `>${o.guards}` : ""}` as ActionKey,
   ink: (on: boolean) => (on ? "ink:on" : "ink:off") as ActionKey,
-  bite: (on: boolean) => (on ? "bite:on" : "bite:off") as ActionKey,
   /** Opens the spend step (the hand above its limit as END TURN is pressed, 3.2 step 6), and backs out of it. */
   spendOpen: "spend:open" as ActionKey,
   spendBack: "spend:back" as ActionKey,
@@ -56,7 +55,6 @@ export type ClientKey =
   | { readonly t: "ring"; readonly follower: number | null }
   | { readonly t: "order"; readonly follower: number; readonly order: OrderChoice }
   | { readonly t: "ink"; readonly on: boolean }
-  | { readonly t: "bite"; readonly on: boolean }
   | { readonly t: "spendOpen" }
   | { readonly t: "spendBack" }
   | { readonly t: "spend"; readonly card: number };
@@ -67,7 +65,6 @@ export function readKey(key: string): ClientKey | null {
   if (key === KEY.spendOpen) return { t: "spendOpen" };
   if (key === KEY.spendBack) return { t: "spendBack" };
   if (key === "ink:on" || key === "ink:off") return { t: "ink", on: key === "ink:on" };
-  if (key === "bite:on" || key === "bite:off") return { t: "bite", on: key === "bite:on" };
   const ring = /^ring:([0-9]+)$/.exec(key);
   if (ring !== null) return { t: "ring", follower: Number(ring[1]) };
   const spend = /^spend:([0-9]+)$/.exec(key);
@@ -122,15 +119,13 @@ export type Outcome = {
   readonly eats: readonly { readonly follower: number; readonly bites: number }[];
   /** The kin's blocks (`block`): kin uid against striker id. */
   readonly blocks: readonly { readonly kin: number; readonly striker: number }[];
-  /** What the hunter loses in her turn: strikes that reach it and the Bite (`strike`, `bite`). */
+  /** What the hunter loses in her turn: strikes that reach it (`strike`). */
   readonly hunter: number;
   /**
    * What dies and sinks (`sink`): followers by id, foes by uid, at the turn's end and in the hunt's turn after it (a guard
    * a strike kills dies there; the slice's p1 fixer, 2026-12-20: guards died with no word before END TURN).
    */
   readonly dies: { readonly followers: readonly number[]; readonly foes: readonly number[] };
-  /** Bold's rise (`bold`) at the turn's end and in the hunt's turn, or 0. */
-  readonly bold: number;
   /** What the hunt eats from the fall in its turn (`hunt-eats`), in bites, or 0: each bite a kin's +1/+1. */
   readonly huntEats: number;
   /**
@@ -199,8 +194,8 @@ export type HuntStrike = { readonly foe: number; readonly hits: number; readonly
 export type RingChoice = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };
 
 /**
- * The turn as the fight page draws it, while `draft` is set: the draft, the ring, each follower's choices, the ink's and
- * the Bite's controls, the spend step, END TURN's key and the outcome. `why` strings are the module's own words
+ * The turn as the fight page draws it, while `draft` is set: the draft, the ring, each follower's choices, the ink's
+ * control, the spend step, END TURN's key and the outcome. `why` strings are the module's own words
  * (its `problem` for the payload with that change), never the client's.
  */
 export type TurnView = {
@@ -209,7 +204,6 @@ export type TurnView = {
   /** Each follower's choices, by follower id: those of the open ring are its controls; the rest are read for drags. */
   readonly choices: Readonly<Record<number, readonly RingChoice[]>>;
   readonly ink: { readonly on: boolean; readonly key: ActionKey | null; readonly why: string | null };
-  readonly bite: { readonly on: boolean; readonly price: number; readonly key: ActionKey | null; readonly why: string | null };
   /** The spend step: open, how many must go, and the cards marked (the newest first unless she picks). Null: none needed. */
   readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[] } | null;
   /** What END TURN sends now: `spend:open` while the hand is above its limit and the step is shut, else the pack's end. */
@@ -431,7 +425,6 @@ export const DROP = { stage: "stage", foe: (uid: number) => `e${uid}`, fall: "fa
 export const CONTROL = {
   endTurn: "end-turn",
   ink: "ink",
-  bite: "bite",
   follower: (id: number) => `follower:${id}`,
   order: (kind: OrderKind) => `order:${kind}`,
   guard: (s: StrikeRef) => `guard:${s}`,
@@ -453,11 +446,9 @@ export const VALUE = {
   hp: "hp",
   fall: "fall",
   putDown: "putDown",
-  bold: "bold",
   mana: (c: Colour) => `mana:${c}`,
   manaNow: "manaNow",
   inks: "inks",
-  bitePrice: "bitePrice",
   handLimit: "handLimit",
   power: (follower: number) => `f${follower}:power`,
   toughness: (follower: number) => `f${follower}:toughness`,
@@ -489,14 +480,14 @@ export const VALUE = {
 
 /**
  * Every glyph name the client draws, a closed list. A colour of mana has one mark wherever it shows: a card's cost, a
- * source, a tip, the wiki; so has each order, the fall, ink, the Bite and Bold. A second mark for the same thing is a
+ * source, a tip, the wiki; so has each order, the fall and ink. A second mark for the same thing is a
  * finding (LN2088). Drift's mark is not Magic's colourless mark (LN2054): glyphs.tsx says how it differs.
  */
 export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "bite", "bold", "block", "dies",
+  "strike", "guard", "eat", "tend", "wait", "fall", "ink", "block", "dies",
   // the hunt's intents and marks (3.2 step 3)
   "call", "grow", "through", "beckon", "gape", "twice", "at-glow", "hidden",
   // statuses (8.4)
@@ -550,10 +541,9 @@ export type FightLayout = {
   readonly hand: Rect;
   readonly endTurn: Rect;
   readonly ink: Rect;
-  readonly bite: Rect;
   /**
    * UNDO, where the turn is planned: on a desk over END TURN, at the outcome strip's right end; on a phone in the rail
-   * over the ink and the Bite (the owner, 2026-12-21: he never found the undo at the stage's corner).
+   * over the ink (the owner, 2026-12-21: he never found the undo at the stage's corner).
    */
   readonly undo: Rect;
   /** Where the outcome's strip stands before END TURN (3.2 step 5): clear of the hand and of every figure's plate. */
