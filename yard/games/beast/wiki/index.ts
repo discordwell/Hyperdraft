@@ -167,7 +167,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: the bars are gone, and everything in it gets out at half its nerve, Cornered. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half its nerve, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {

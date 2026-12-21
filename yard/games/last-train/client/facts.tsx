@@ -350,6 +350,9 @@ function fightUntil(variant: string | null, caseId: string, wanted: (s: GameStat
   return null;
 }
 
+/** A frame of the shop with Daisy's deck open (`removing`): `frames.place` opens it. */
+export const REMOVING_TAG = "removing";
+
 /** The frames of each variant, made once: the shell, the loops and the sweep each ask for them many times. */
 const made = new Map<string | null, readonly FrameRecord[]>();
 
@@ -451,6 +454,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         // A water stop that runs straight into a fight (the next day's fixed) is its own frame: its note over the fight.
         const straight = what === "rest" ? straightBy(t.events as Log<LtEvent>) : null;
         push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`, ...(straight === null ? [] : [straightTag(straight)])] : []);
+        // The shop with Daisy's deck open to take a card off her hands (LN539: it opens only on a press of its control).
+        if (what === "fence") push("shop-remove", lt(t.s), [REMOVING_TAG]);
       }
       // The chart with a Berth's card to pick under it (the Second Berth held, no card in it yet).
       if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
@@ -589,7 +594,8 @@ export const frames: FrameSource<Shape> = {
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
   // `rest:<n>` opens the water tower's page a stop that healed n opens (its note over the fight, where the stop ran
   // straight into one); `seam:<n>` goes on from n pictures of the act seam the step played; `aim:<uid>` picks up that
-  // card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set.
+  // card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set; `removing`
+  // opens the shop's deck to take a card off Daisy's hands.
   place: (tags, send) => {
     const rest = tagValue(tags, "rest");
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", rest: { heal: Number(rest), straight: straightOfTag(tagValue(tags, "straight")) } } });
@@ -600,5 +606,6 @@ export const frames: FrameSource<Shape> = {
     if (won !== null) send({ kind: "local", msg: { t: "won", won } });
     const berthed = berthOfTag(tagValue(tags, "berthed"));
     if (berthed !== null) send({ kind: "local", msg: { t: "berthed", berthed } });
+    if (tags.includes(REMOVING_TAG)) send({ kind: "local", msg: { t: "removing", open: true } });
   },
 };

@@ -114,6 +114,11 @@ export type TurnForecast = {
   /** What of those hits gets past your Block as it stands when each one lands. */
   readonly pastBlock: number;
   /**
+   * What the modules' steps before Block (ask T3-contract 1) took of those hits, so it is neither Block's nor past it:
+   * the beast's bars a thing breaks getting out (A4 r3; beast LN704, LN719). 0 where none took any.
+   */
+  readonly taken: number;
+  /**
    * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
    * the turn after it starts with if that turn drinks nothing and no enemy
    * adds more (`then`); null when the encounter ends before your next turn.
@@ -176,6 +181,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   let scene: Entry = now({ actor: "scene" }, es.enc.scene.intent);
   let hits = 0;
   let pastBlock = 0;
+  let taken = 0;
   let drunk: TurnForecast["drunk"] = null;
   const comes: EnemyId[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
@@ -209,6 +215,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
           pastBlock += past;
+          taken += e.taken ?? 0;
           acting.hits += e.amount;
           acting.pastBlock += past;
           const who = acting.actor.actor === "scene" ? null : acting.actor.uid;
@@ -326,6 +333,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     scene: shown(scene),
     hits,
     pastBlock,
+    taken,
     drunk,
     comes,
     bySource,

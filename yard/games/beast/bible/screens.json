@@ -28,7 +28,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat",
       "mark": "ours",
-      "why": "The turn is the mechanic's (T3). Intents as a symbol and a number, statuses as chips under each body, text on hover (L74). The piles open. The end-turn control is the video's play triangle, and it says End turn in its label, its tooltip and its accessible name (2026-12-10, LN17, the owner's example, built first as given; LN24). No timer (L75): the hundred days are T3's, built both ways. A cage is drawn as a frame and a few thick bars, never mesh across a figure. Comic shots far, dread close: his camera is set down across the room while he works."
+      "why": "The turn is the mechanic's (T3). Intents as a symbol and a number, statuses as chips under each body, text on hover (L74). The piles open. The end-turn control is the next-video symbol (a triangle followed by a bar) and says End turn in its label, its tooltip and its accessible name (LN6002, LN24). No timer (L75): the hundred days are T3's, built both ways. A cage is drawn as a frame and a few thick bars, never mesh across a figure. Comic shots far, dread close: his camera is set down across the room while he works."
     },
     {
       "table": "yard/harness/reference/parity.json",

@@ -67,7 +67,8 @@ describe("act one's encounters", () => {
 describe("a Hard room walked past", () => {
   // Ask T5-walked-hard: "The Hall Monitor, loose ahead" named a room the map called only "Hard fight".
   it("names on its stop the thing its flag later says is loose", () => {
-    const hard = ACT_ONE.cases.filter((c) => c.tier === "elite");
+    // The Hard rooms the plan deals (A4 r3: the probe's two Hard fights are elite cases no map deals).
+    const hard = ACT_ONE.cases.filter((c) => ACT_ONE.kinds.hard.includes(c.id));
     expect(hard.length).toBeGreaterThan(0);
     for (const c of hard) {
       const flag = ACT_ONE.flags.find((f) => f.id === ACT_ONE.passed[c.id])!;

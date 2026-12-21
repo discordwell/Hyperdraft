@@ -230,6 +230,13 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     const cond = conditionText(tcOf(game), { cond: "piece", kind: kind as PieceKind, held: true });
     sentences.push([capitalize(cond), " when the fight starts, ", ...each(clauses), " for the whole fight."]);
   }
+
+  // A move the pattern holds and never picks is one the fight itself sets (a game module: the Beast's spiders on the
+  // last turn of SCP-3125's script). No odds or place in an order can be claimed for it, so it is only named.
+  // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
+  const swapped = new Set(pattern.swaps.map((w) => w.to));
+  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
+  if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack };
 }
 
