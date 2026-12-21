@@ -460,7 +460,7 @@ function draw(s: CageState, port: CagePort, n: number): number {
 // copy reads only the cards drawn since the last). DRAW_PROBE=door: each card a card draws costs DOOR_PRICE bars this
 // turn (the turn's debt is forgotten as the next turn starts). Unset, or any other value: as written.
 const DRAW_PROBE: string = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_PROBE"] ?? "base";
-const DOOR_PRICE = 2;
+const DOOR_PRICE: number = Number((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.["DRAW_DOOR_PRICE"] ?? "2");
 const drawDebtOf = (s: CageState): number => (s as unknown as { drawDebt?: number }).drawDebt ?? 0;
 const setDrawDebt = (s: CageState, v: number): void => {
   if (v > 0) (s as unknown as { drawDebt?: number }).drawDebt = v;
