@@ -24,9 +24,6 @@ const gilt = coat(0xd8d9a2, .2, .13);
 const giltShade = coat(0xaebc9d, .15, .06);
 const oldSkin = coat(0xb4c2bb, .07, .03);
 const goldVerdigris = coat(0x1d6266, .16, .05);
-const twinGrey = coat(0x91a6af, .1, .04);
-const twinLight = coat(0xa8bbc0, .07, .06);
-const twinDark = coat(0x617783, .16, .03);
 const ash = coat(0xb8c1c4, .05, .04);
 const ashDark = coat(0x82969c, .08, .03);
 const wingIndigo = coat(0x4b3d7c, .14, .05);
@@ -332,61 +329,6 @@ const gold: Build = kit => {
   });
 };
 
-/** The Same Thing — a tall thin blank-faced grey figure standing inside an open steel cell-door frame.
- * Idle sways in its doorway; attack leans far out and reaches; hit pulls back as the upright frame shudders. */
-const twin: Build = kit => {
-  kit.turn(.22);
-  const frame = kit.joint(kit.body, 0, 0, 0);
-  frame.box(navy, -26, 4, 0, 7, 100, 8);
-  frame.box(navy, 26, 4, 0, 7, 100, 8);
-  frame.box(slate, 0, 51, 0, 59, 8, 9);
-  frame.box(steel, 0, 48, 5, 51, 2, 2);
-  frame.box(navy, 0, -45, 0, 58, 5, 9);
-  for (const left of [-26, 26]) {
-    for (const up of [-35, -10, 15, 40]) frame.ball(steel, left, up, 5, 1.8, 2.1, 1.4);
-  }
-  const door = kit.joint(frame, 27, 4, -8);
-  door.box(navy, 1, 0, 0, 45, 94, 5);
-  door.box(slate, -1, 0, 3, 39, 88, 4);
-  door.box(steel, -20, 0, 5, 2, 84, 1.5);
-
-  const figure = kit.joint(kit.body, 0, -1, 4);
-  figure.box(twinDark, 0, -5, 0, 18, 39, 12);
-  figure.box(twinGrey, 0, -4, 5, 14, 36, 11);
-  figure.cord(twinGrey, 3.2, [-5, -22, 0], [-6, -35, 1], [-7, -45, 2]);
-  figure.cord(twinGrey, 3.2, [5, -22, 0], [6, -35, 1], [7, -45, 2]);
-  const head = kit.joint(figure, -1, 27, 2);
-  head.ball(twinGrey, 0, 0, 0, 16, 22, 12);
-  head.ball(twinLight, 0, 1, 5, 14, 19, 10);
-
-  const arms = [-1, 1].map(side => {
-    const arm = kit.joint(figure, side * 7, 14, 2);
-    arm.cord(twinGrey, 2.4, [0, 0, 0], [side * .8, -21, 1], [side * 1.2, -37, 2]);
-    const palm = kit.hand(arm, [side * 1.2, -40, 3], .5, twinGrey, side, 5);
-    palm.rotation.z = PI;
-    return { arm, palm, side };
-  });
-
-  kit.move((time, attack, hit) => {
-    const sway = .045 * sin(time * 1.45);
-    frame.rotation.z = .015 * sin(time * 2.4) + hit * sin(time * 24) * .045;
-    door.rotation.y = .58;
-    figure.position.x = sway * 2 - attack * 5 + hit * 4;
-    figure.position.y = hit * 2;
-    figure.rotation.z = -.025 + sway + attack * .34 - hit * .2;
-    figure.rotation.y = attack * .08;
-    head.rotation.z = .04 * sin(time * 1.2) + attack * .1 - hit * .14;
-    for (const { arm, palm, side } of arms) {
-      const reaching = side < 0 ? 9 : 3;
-      arm.position.x = side * 7 - attack * reaching + hit * (-side * 2);
-      arm.position.y = 14 + attack * (side < 0 ? 4 : 1) + hit * 3;
-      arm.rotation.z = side * .025 + (side < 0 ? -.06 : -.015) * attack + hit * side * .24;
-      palm.rotation.z = PI + side * .08 - attack * (side < 0 ? .25 : .05) + hit * side * .2;
-      palm.rotation.x = attack * (side < 0 ? .8 : .3) + hit * .5;
-    }
-  });
-};
-
 /** The Thing in the Old Wing — a bent ash-grey tree-shape with a small-eyed head and seven root-fingered arms.
  * Idle arms sway like branches; attack pitches forward into a chest-high indigo grab; hit draws them round the trunk. */
 const oldWing: Build = kit => {
@@ -460,6 +402,5 @@ export const ACT_ONE_FIGURES: Readonly<Record<string, Build>> = {
   shoes,
   tapper,
   gold,
-  twin,
   old_wing: oldWing,
 };

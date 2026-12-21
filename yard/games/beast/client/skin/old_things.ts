@@ -182,6 +182,125 @@ function whiteRoom(kit: Kit) {
   });
 }
 
+const voidBlue = coat(0x08061b, .09, .015), dawn = coat(0xffe88f, 0, 1.22);
+
+function keyhole(on: Piece, x: number, y: number, z: number, size: number) {
+  const bevel = coat(0xfa842d, .48, .26);
+  on.ball(bevel, x, y + size * 1.7, z - .51 * size, size * 3.72, size * 3.72, size);
+  on.shape(bevel, new THREE.CylinderGeometry(1.56, 3.35, 7, 16).scale(size, size, size * .5), x, y - 2.87 * size, z - .46 * size);
+  on.ball(dawn, x, y + size * 1.7, z, size * 3, size * 3, size);
+  on.shape(dawn, new THREE.CylinderGeometry(1, 2.5, 6.4, 16).scale(size, size, size * .5),
+    x, y - 2.7 * size, z);
+}
+
+// A length of shadow with both ends pinned while its middle bows.
+function reach(kit: Kit, parent: Piece, start: Piece, end: Piece, width: number, bend: number) {
+  const arm = kit.joint(parent);
+  sweep(arm, voidBlue, [[0, 0, 0, width * 1.45], [bend * .64, 0, 9, width], [bend, 0, 16, width * .8],
+    [bend * .47, 0, 23, width * .72], [0, 0, 30, width * .68]], 14);
+  const axis = new THREE.Vector3(0, 0, 1), delta = new THREE.Vector3();
+  kit.move(() => {
+    arm.position.copy(start.position);
+    delta.subVectors(end.position, start.position);
+    arm.scale.z = delta.length() / 30;
+    arm.quaternion.setFromUnitVectors(axis, delta.normalize());
+  });
+}
+
+// The Same Thing steps out of a rectangle of light in two places at once.
+// Both doors keep the same time, right down to the tilt of the head.
+function sameThing(kit: Kit) {
+  const { body, joint, move } = kit;
+  kit.turn(.15);
+  const frame = joint(body);
+  const amber = coat(0xff9534, .21, .46), dusk = 0x242851;
+  frame.box(amber, 0, 50, -5, 55, 96, 3);
+  frame.box(coat(0xffb83f, 0, .76), 0, 50, -3.4, 48, 91, 1);
+  frame.box(dawn, 0, 50, -2.8, 40, 85, 1);
+  const light = joint(frame, 0, 50, -2.1);
+  light.box(coat(0xfff9c7, .01, 1), 0, 0, 0, 29, 78, .8);
+  move((time, attack, hit) => { light.scale.x = .78 + .21 * sin(time * 3.14) + .31 * attack - .5 * hit; });
+  for (const s of sides) {
+    frame.box(dusk, 28 * s, 50, 0, 8, 100, 11);
+    frame.box(slate, 28 * s, 50, 5, 6, 96, 2);
+    frame.box(steel, 25.5 * s, 50, 6, 1, 93, 1);
+    frame.box(navy, 0, 50 + 48 * s, 0, 65, 7, 13);
+    frame.box(steel, 0, 50 + 46 * s, 6.2, 59, 1.2, 1.3);
+    for (const h of [10, 35, 65, 90]) {
+      frame.ball(dusk, 28 * s, h, 6, 1.72, 1.72, .84);
+      frame.ball(steel, 28 * s, h, 6.6, 1.1, 1.1, .66);
+    }
+    for (const h of [19, 81]) {
+      frame.box(dusk, 31 * s, h, 3, 5, 13, 9);
+      frame.box(steel, 32 * s, h, 6, 3, 7, 4);
+    }
+    for (const i of [0, 1, 2]) frame.box(amber, s * (22 - i * 5), 98, 6.6, 2.5, 5, 1, -.45);
+  }
+  frame.box(dusk, 0, 98, 7, 15, 8, 3);
+  frame.box(navy, 0, 2, 6, 63, 4, 5);
+  for (let i = -2; i <= 2; i++) frame.box(dawn, i * 7, 2, 8.7, 4, .75, 1);
+  frame.box(steel, 0, 3.5, 8.5, 52, 1.4, 1);
+  for (const s of sides) frame.box(dawn, s * 2, 98, 9, 2, 5, 1);
+  frame.ball(voidBlue, 10, 5.5, 4, 14, 2.1, 6);
+  const shade = joint(frame, 14, 5, 5);
+  sweep(shade, voidBlue, [[0, 0, 0, 4.3], [-6, 22, 1, 3.4], [-2, 38, 2, 7], [1, 53, 4, 10],
+    [-5, 61, 5, 9], [-14, 64, 7, 6], [-25, 65, 8, 4]], 20, 35);
+  const step = joint(shade, -1, 38, 2);
+  sweep(step, voidBlue, [[0, 0, 0, 6], [-16, -11, 2, 4.3], [-19, -18, 4, 3.9], [-17, -35, 10, 2.8]]);
+  step.ball(voidBlue, -21, -36, 12, 7.6, 3.8, 5);
+  for (const i of [-1, 0, 1]) step.ball(voidBlue, -26 + i, -36.5, 12 + 3 * i, 4, 2.5, 1.8);
+  move((time, attack, hit) => {
+    step.rotation.z = -.38 * attack - .04 * sin(time * 1.57) + .13 * hit;
+    step.rotation.x = -.31 * attack;
+  });
+  const head = joint(shade, -30, 65, 9);
+  head.ball(voidBlue, 0, 0, 0, 14, 16.6, 11);
+  keyhole(head, -1, -1, 10.9, 1.4);
+  const far = joint(frame, 23, 97, 4);
+  far.ball(voidBlue, 0, 0, 0, 7, 6, 6);
+  for (let i = -1.5; i < 2; i++) {
+    const x = i * 3.7, h = i * i * 2 - 11;
+    const hook = joint(far, x, 1, 1);
+    move((time, attack, hit) => {
+      hook.rotation.x = -.07 * (1 + sin(time * 3 + i)) - .1 * attack;
+      hook.rotation.z = .035 * sin(time * 3 + i) + .04 * i * hit;
+    });
+    sweep(hook, voidBlue, [[0, 0, 0, 2.1], [0, 4, 4, 2.1], [0, 2, 7, 2], [0, -6, 8, 1.8], [-1, h - 1, 7, 1.4], [-1, h - 2.4, 7, 0]]);
+  }
+  const palm = joint(frame, -31, 38, 10);
+  palm.ball(voidBlue, 0, 3, 0, 6.7, 8, 4);
+  keyhole(palm, 0, 3, 3.9, .66);
+  for (let i = -1.5; i < 2; i++) {
+    const x = i * 3.5, h = 21 - i * i * 2;
+    const finger = joint(palm, x, 7, 0);
+    sweep(finger, voidBlue, [[0, -2, 0, 1.95], [x * .12, 4, 0, 1.89], [x * .28, h - 9, 1, 1.55],
+      [x * .22, h - 6, 3, 1.18], [x * .18, h - 5, 3.7, 0]]);
+    move((time, attack, hit) => {
+      finger.rotation.z = -.1 * i + .08 * sin(3 * time + i) - .24 * i * attack;
+      finger.rotation.x = .23 + .2 * sin(3 * time + i) - .51 * attack + .8 * hit;
+    });
+  }
+  sweep(palm, voidBlue, [[-4, 0, 0, 2.7], [-9, 4, 0, 2.4], [-11, 9, 2, 1.65], [-11, 10, 3, 0]]);
+  const front = joint(frame), rear = joint(frame);
+  move((time, attack, hit) => {
+    const peek = Math.tanh(5 * sin(time * 1.57));
+    frame.rotation.z = -.08 * attack + .06 * hit * sin(30 * time);
+    frame.position.x = 8 * attack;
+    shade.scale.y = 1 + .09 * attack - .16 * hit;
+    head.rotation.z = .36 + .49 * peek * (1 - attack) - 2.24 * attack + .45 * hit;
+    head.rotation.y = -.17 * sin(time * 1.57) + .26 * attack;
+    shade.rotation.z = .06 * peek + .29 * attack - .47 * hit;
+    palm.position.set(-30 - 6 * attack + 36 * hit, 41 + 3 * peek - 13 * attack + 23 * hit, 12 + 16 * attack);
+    palm.rotation.z = 2.72 + .17 * sin(2 * time) - 1.44 * Math.min(1, attack * 1.42) - 1.5 * hit;
+    palm.scale.setScalar(1.03 + .32 * attack);
+    front.position.set(-5, 54, 6).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
+    rear.position.set(1, 54, 5).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
+  });
+  reach(kit, frame, front, palm, 4.3, 6);
+  reach(kit, frame, rear, far, 3.7, 6);
+}
+
 export const OLD_THINGS: Readonly<Record<string, Build>> = {
   a2_white: whiteRoom,
+  twin: sameThing,
 };

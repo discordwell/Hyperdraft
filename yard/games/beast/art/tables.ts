@@ -238,8 +238,10 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_twin: actThing({
     name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
     kind: "one thing that stands in two doorways at once, so two of it are always seen",
-    look: "A tall, thin, grey thing in the shape of a man, standing inside the frame of an open slate-blue steel cell door that it carries with it. Its face is a smooth, blank oval with no eyes and no mouth; its long arms hang to its knees, and it leans a little out of its doorway. It is read by its silhouette: a tall thin grey figure in a door frame",
-    caged: "standing very straight in the cage with its long arms at its sides and its blank face to the bars, as if it were its own doorway, sulking",
+    look: "A long black hole in the light of an open cell door. It has slipped one foot over the sill and hooked four fingers over the top of the steel frame. The light shines through a keyhole in its face and a little one in the palm of its dangling hand. Two bars of light above the door, the very same two above the door next to it",
+    idle: `craning out to one side, tipping its head at exactly the same instant as the thing next door, ${LEFT}`,
+    contact: `stepping out and turning its head like a key as the long fingers of its near hand spread wide, ${LEFT}`,
+    caged: "drawn back into its doorway in the cage, with its keyhole turned to the bars, sulking",
     fits: TALL_CAGE,
   }),
   beast_old_wing: actThing({
