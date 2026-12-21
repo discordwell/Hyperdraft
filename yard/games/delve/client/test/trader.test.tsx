@@ -342,10 +342,11 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
 
   it("finds words in the paper ink on paper, and words on a scene too light for them", () => {
     const words = (markup: string, behind: string[] = []) => faint(wordsOn(markup, css, behind));
-    expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual(["Pick a card: 1 < 4.5 (#ECF6F5 on #ECF6F5)", "75: 1 < 4.5 (#ECF6F5 on #ECF6F5)"]);
+    // The skin's inks by name: a colour written here fails the shell's theme test, which keeps every literal in a skin file.
+    expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual([`Pick a card: 1 < 4.5 (${INK.paper} on ${INK.paper})`, `75: 1 < 4.5 (${INK.paper} on ${INK.paper})`]);
     expect(words('<div style="background:var(--paper);color:var(--on-paper)"><span>75</span></div>')).toEqual([]);
     expect(words("<span>75</span>")).toEqual([]);
-    expect(words("<span>75</span>", [INK.stone])).toEqual(["75: 2.27 < 4.5 (#ECF6F5 on #94A7AB)"]);
+    expect(words("<span>75</span>", [INK.stone])).toEqual([`75: 2.27 < 4.5 (${INK.paper} on ${INK.stone})`]);
     expect(words('<span style="background:var(--paper);color:var(--on-paper)">75</span>', [INK.stone])).toEqual([]);
     expect(words('<div style="opacity:0.5"><span>75</span></div>')).toHaveLength(1);
     expect(wordsOn('<button disabled="" style="opacity:0.2">Buy</button>', css)[0]!.off).toBe(true);
