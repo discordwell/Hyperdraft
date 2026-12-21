@@ -334,11 +334,13 @@ describe("a landing's ring on a phone (looker-screen 11)", () => {
 // ---- looker-screen 12: short names fanned on a phone spine with no name -----------------------------------------------------
 
 describe("a fanned spine on a phone (looker-screen 12)", () => {
-  it("keeps a short name across a spine narrower than the widest name, and drops a long one", () => {
+  // T7 r6 (looker-screen 8): a long word now breaks at a syllable on a phone too, so "Handplant" shows as HAND-PLANT;
+  // a spine too narrow even for a syllable still drops its name.
+  it("keeps a short name across a spine narrower than the widest name, and drops one too long even at a syllable", () => {
     const spine = { spine: true, inSight: 90 };
     expect(nameNeeds("540")).toBeLessThan(90);
     expect(nameInSight(spine, "540")).toBe(90);
-    expect(nameInSight(spine, "Handplant")).toBe(0);
+    expect(nameInSight({ spine: true, inSight: 60 }, "Handplant")).toBe(0);
     expect(nameInSight(spine)).toBe(0);
     expect(nameInSight({ spine: false, inSight: 90 }, "Boardslide")).toBe(90);
   });
@@ -347,8 +349,11 @@ describe("a fanned spine on a phone (looker-screen 12)", () => {
 // ---- looker-screen 13: the phone's key stood over the map's foot ---------------------------------------------------------
 
 describe("the map's key on a phone (looker-screen 13)", () => {
-  it("draws each kind of stop as a glyph a tap across with its words behind it, so the key keeps two rows", () => {
-    expect(KEY_APART_H).toBeGreaterThanOrEqual(2 * PHONE.tap);
+  // T7 r6 (looker-screen 1): the key is one row of the kinds of stop on a phone, its kinds-of-trick row gone, so the map's
+  // box keeps a tap's height more.
+  it("draws each kind of stop as a glyph a tap across with its words behind it, in one row", () => {
+    expect(KEY_APART_H).toBeGreaterThanOrEqual(PHONE.tap);
+    expect(KEY_APART_H).toBeLessThan(2 * PHONE.tap);
     const html = pageOf(frameOf("run").save as GameState, phoneBox(750, 340));
     const stops = [...html.matchAll(/<span[^>]*data-key-stop="([^"]+)"[^>]*>([\s\S]*?)<\/span><\/span>/g)];
     expect(stops.length).toBeGreaterThan(0);

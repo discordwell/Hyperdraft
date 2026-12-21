@@ -308,7 +308,7 @@ export function session(s:Stage) {
   for(let i=0;i<5;i++) {
     const x=.95+i*.654;
     const guard=player(s,i===0?'sergeant':'levy',x,1.12,-3.38,.954,'idle',.14,false,i);
-    joint(guard,'weapon').rotation.z=1.27;
+    if(i!==0) joint(guard,'weapon').rotation.z=1.27;
     sitDown(guard,.954);
     emptySack(p,x+.21,1.08,-2.93,.55);
   }

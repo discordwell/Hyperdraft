@@ -25,7 +25,8 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
-import { DEBT } from "../mechanics/types.ts";
+import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
+import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName } from "./offer.tsx";
@@ -421,20 +422,23 @@ export function nameInSight(slot: { readonly spine: boolean; readonly inSight: n
   return nameNeeds(name, form) <= slot.inSight + NAME_SLACK ? slot.inSight : 0;
 }
 
-/** Where a hand card's name is fitted: the phone's title floor is 11 px, words whole; the desk's goes to 9 px, a long word broken at a syllable. */
+/** Where a hand card's name is fitted: the phone's title floor is 11 px, the desk's 9 px; on both a long word breaks at a syllable. */
 export type NameForm = "desk" | "phone";
 
 /**
  * The width a card's name needs across its spine: the spine's cost and glyph down its left edge, and the name's longest
- * piece that cannot break at its smallest step (a name breaks between its words and at a hyphen; on the desk a word of
- * seven letters or more also at a syllable, the shell's name.ts `syllables`). `CARD_W_LEAST` is the phone's for the
+ * piece that cannot break at its smallest step (a name breaks between its words, at a hyphen, and a long word at a
+ * syllable, the shell's name.ts `syllables`). `CARD_W_LEAST` is the phone's for the
  * pool's widest, "Boardslide". The desk's figures are read off the fanned nine-card hand at 1024 by 768: "Kickflip" kept
  * its 74 px spine whole and "Handplant" was cut.
  */
 export function nameNeeds(name: string, form: NameForm = "phone"): number {
   if (name === "") return Number.POSITIVE_INFINITY;
   const f = NAME_FIT[form];
-  const pieces = name.split(/[\s-]+/).flatMap((w) => (form === "desk" ? syllables(w).split(SOFT_HYPHEN).map((p, i, all) => p + (i < all.length - 1 ? "-" : "")) : [w]));
+  // Both forms break a long word at a syllable: the phone's name steps end on whole words broken at syllables at its 11 px
+  // floor too (the shell's name.ts `phoneNameSteps`). T7 r6 (looker-screen 8): at 750 by 340 "Boneless" showed no name
+  // beside four named Ollies, and could not be told from a Brace, both wearing the shield.
+  const pieces = name.split(/[\s-]+/).flatMap((w) => syllables(w).split(SOFT_HYPHEN).map((p, i, all) => p + (i < all.length - 1 ? "-" : "")));
   return f.marks + Math.max(...pieces.map((p) => p.length)) * f.char;
 }
 /** The spine's cost and glyph, and a letter of a name at the smallest step (the phone's 11 px: 61.4 px for "Boardslide"'s ten). */
@@ -669,8 +673,22 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   ];
 }
 
-/** Her plate: health, Block, the game's statuses, her marks and the debts she owes. */
-export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods): PlateModel {
+/**
+ * On a phone, what hangs over her and the sand in her eyes stand on her plate as her marks do (L74: a status is a chip
+ * under its owner); the desk draws them in the line's row. T7 r6 (looker-screen 2): on a phone they were two more cells
+ * a tap wide each, the line's one row wrapped to a second, and the second covered Scuff to her knees.
+ */
+export function phoneLineChips(mech: FightMech | null): StatusChip[] {
+  if (mech === null) return [];
+  const l = mech.line;
+  return [
+    ...(l.held > 0 ? [{ glyph: "held", n: l.held, tip: `Hanging: ${GOD_TRICK_NAME[GOD_TRICK_OF.hands]} has ${l.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.` }] : []),
+    ...(l.marks.sand > 0 ? [{ glyph: "sand", n: l.marks.sand, tip: `Sand: your next landing deals ${l.marks.sand} less.` }] : []),
+  ];
+}
+
+/** Her plate: health, Block, the game's statuses, her marks and the debts she owes; on a phone, the line's held and sand too. */
+export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, phone = false): PlateModel {
   const p = v?.encounter ?? null;
   const debt = debtChip(gods);
   return {
@@ -679,7 +697,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: View | null, me
     maxHp: o.run.maxHp,
     block: p?.block ?? enc.block,
     owner: "hero",
-    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(debt === null ? [] : [debt])],
+    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(phone ? phoneLineChips(mech) : []), ...(debt === null ? [] : [debt])],
     intent: null,
     tip: `Health ${v?.hp ?? o.run.hp} of ${o.run.maxHp}. At 0 the run is over.`,
     page: HERO_PAGE,

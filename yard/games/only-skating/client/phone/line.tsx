@@ -20,10 +20,8 @@ import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.t
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
-import { GOD_TRICK_NAME } from "../../mechanics/line/words.ts";
-import { GOD_TRICK_OF } from "../../mechanics/types.ts";
 import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_UID, SPOT_WORDS, ULTIMATE, landingAt, landings, pointsOf } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, pointsOf } from "../line.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
 import { LINE_CELL, LINE_H } from "./table.ts";
@@ -165,7 +163,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       data-zone={ZONE.line}
       role="group"
       aria-label={open ? `Your line: ${points}` : "Your line"}
-      style={{ ...at(r, { height: undefined, minHeight: r.h }), zIndex: "var(--z-live)", display: "flex", flexWrap: "wrap", alignItems: "center", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6, userSelect: "none", willChange: "transform" }}
+      style={{ ...at(r, { height: undefined, minHeight: r.h }), zIndex: "var(--z-live)", display: "flex", flexWrap: "nowrap", alignItems: "center", boxSizing: "border-box", whiteSpace: "nowrap", ...LINE_LOOK, borderRadius: 6, userSelect: "none", willChange: "transform" }}
     >
       <SpotCell line={v} />
       {/* The line's points are the line: the control a finger holds to read it and drags onto a foe to land it. Every other
@@ -179,7 +177,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         role="img"
         aria-label={open ? `Your line: ${points}` : "Your line"}
         className="display"
-        style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--ink)", borderRight: "var(--stroke-hair) solid var(--ink)" })}
+        style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", borderRight: "var(--stroke-hair) solid var(--game-iron-edge)" })}
       >
         {props.dealt && <Glyph name="line" size={18} />}
         {props.dealt && (
@@ -192,9 +190,9 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         <KindCell key={k} line={v} kind={k} />
       ))}
       <Cell glyph="grip" n={v.grip} valueOf={VALUE.grip} term={TERM.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
-      <Cell glyph="closing" n={v.closing.next} valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={`If you ride on, they close in and hit you for ${v.closing.next} more. It doubles every turn you don't land, and a landing sets it back.`} />
-      {v.held > 0 && <Cell glyph="held" n={v.held} valueOf={VALUE.held} term={TERM.godTrick.hands} title="Hanging" line={`${GOD_TRICK_NAME[GOD_TRICK_OF.hands]} has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
-      {v.marks.sand > 0 && <Cell glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} term={null} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
+      <Cell glyph="closing" n={v.closing.next} valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing.next)} />
+      {/* What hangs over her and the sand stand on her plate on a phone (table.tsx `phoneLineChips`): the row stays one
+          row (T7 r6, looker-screen 2). */}
     </div>
   );
 }

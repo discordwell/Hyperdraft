@@ -1,9 +1,10 @@
 import * as T from 'three';
 import type { Stage } from './stage.ts';
 import { P, random } from './palette.ts';
-import { box, canvas, egg, group, mesh, rgb, rod, v as point } from './materials.ts';
+import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
-import { bendLeg, contact, joint, player, reach, stand, wallShadow } from './blocking.ts';
+import { bendLeg, contact, hover, joint, player, reach, stand, wallShadow } from './blocking.ts';
+import { makeCast } from './cast.ts';
 import { symbols } from './signs.ts';
 import { surface } from './collection.ts';
 
@@ -120,7 +121,7 @@ export function down(s:Stage) {
 
 // As the four cuts close, only smoke and an unlit impression of each
 // sign remain. A few flecks of the last lip are still lifting off Hands.
-function closing(s:Stage) {
+function closing(s:Stage,spent=false) {
   const {root}=ground(s,'bg.park.last');
   root.traverse(o=>{
     if(o instanceof T.Mesh && o.material.defines?.['CONCRETE']) o.material.defines['CLOSING']=1;
@@ -128,6 +129,7 @@ function closing(s:Stage) {
   const r=random(170);
   for(const kind of ['spin','grind','flip','hands'] as const) {
     const cut=joint(root,'sign:'+kind);
+    if(spent) { cut.visible=false; continue; }
     const c=canvas(384,384);
     c.translate(192,192);
     c.scale(10,10);
@@ -197,4 +199,151 @@ export function free(s:Stage) {
   poolOfLight(s.actors,P.arc,.2,1.16,-5,5.31,3.6,.49);
   poolOfLight(s.actors,P.violet,.24,.41,-1.54,2.64,.74,.24);
   for(const a of [scuff,v]) underSheet(a);
+}
+
+function changedScuff(s:Stage,x:number,y:number,h:number) {
+  const a=s.place('hero',x,y,h,'roll',.54,0,true,['spin','grind','flip','hands']);
+  underSheet(a);
+  return a;
+}
+
+// The two wheel tracks braid through the spin. After the turn they
+// straighten into a single cut of light under the rear truck.
+function wake(s:Stage,deck:T.Group) {
+  const heel=deck.localToWorld(point([-22,-8,6]));
+  const route=new T.CatmullRomCurve3([
+    [-4.7,.32,-1],[-3.42,1.48,-1],[-2.34,1.72,-1],[-1.83,1.19,-1],
+    [-2.42,.7,-1],[-3.09,1.12,-1],[-2.45,1.57,-1],[-1.23,1.02,-1],
+    [-.35,.26,-1],[heel.x-.36,heel.y-.16,-.48],heel.toArray()
+  ].map(p=>new T.Vector3(...p)));
+  const r=random(773);
+  for(const d of [-1,1]) {
+    const path=new T.CatmullRomCurve3(Array.from({length:131},(_,i)=>{
+      const t=i/130, a=route.getPoint(t), dir=route.getTangent(t);
+      const k=d*(1-t)*(.055+.18*Math.sin(13*t));
+      return a.add(new T.Vector3(-dir.y*k,dir.x*k,0));
+    }));
+    for(const width of [.008,.038,.14]) {
+      const m=new T.ShaderMaterial({
+        transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+        uniforms:{power:{value:width<.01?.85:width<.1?.23:.05}},
+        vertexShader:`
+          varying float travel;
+          void main(){
+            travel=uv.x;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          }`,
+        fragmentShader:`
+          varying float travel;
+          uniform float power;
+          void main(){
+            gl_FragColor=vec4(mix(vec3(.53,.31,1.),vec3(.91,.87,1.),travel),
+              power*(.08+.92*travel));
+          }`
+      });
+      mesh(s.actors,m,new T.TubeGeometry(path,220,width,7));
+    }
+    for(let i=0;i<125;i++) {
+      const t=r(),a=path.getPoint(t),dir=path.getTangent(t);
+      a.y+=(r()-.5)*.38*r();
+      a.x+=(r()-.5)*.16;
+      const b=a.clone().addScaledVector(dir,.008+r()**4*.11);
+      rod(s.actors,i%4?P.violet:P.arc,a.toArray(),b.toArray(),.002+.005*r(),.001,4);
+    }
+  }
+  poolOfLight(s.actors,P.arc,heel.x,heel.y,heel.z+.02,.85,.41,.77);
+  for(let j=0;j<72;j++) {
+    const t=r(),a=heel.clone().add(point([-t*.85,t*(r()-.61)*.39,r()*.09]));
+    rod(s.actors,j%2?P.ice:P.violet,a.toArray(),[a.x-.18*r(),a.y-.024,a.z],.003+r()*.008,.001);
+  }
+}
+
+export function air(s:Stage) {
+  closing(s,true);
+  apron(s,false);
+  const scuff=changedScuff(s,-.63,-1.27,1.93);
+  scuff.position.z=1.56;
+  hover(scuff,-1.27,0);
+  const gaze=joint(scuff,'crown');
+  gaze.quaternion.copy(gaze.parent!.getWorldQuaternion(new T.Quaternion()).invert())
+    .multiply(new T.Quaternion().setFromEuler(new T.Euler(0,1.16,.44,'ZYX')));
+  contact(s,-.64,-1.27,.93,1.84);
+
+  // Coming out of the turn, trailing hand under the heel edge. The knees
+  // fold in opposite directions over the trucks, coat still flying left.
+  const v=player(s,'velvet',1.17,.08,.62,2.38,'hang');
+  const head=joint(v,'crown'),body=head.parent!;
+  body.position.set(-4,44,0);
+  body.rotation.set(.33,.18,-.91,'ZXY');
+  body.updateMatrix();
+  for(const d of [-1,1]) {
+    joint(v,'sleeve'+d).position.set(7.82*d,24,0).applyMatrix4(body.matrix);
+    joint(v,'leg'+d).position.set(6*d,0,0).applyMatrix4(body.matrix);
+  }
+  head.rotation.set(-.17,.93,.63);
+  head.position.set(0,36,4);
+  const board=joint(v,'board');
+  board.position.set(5,18,0);
+  board.rotation.set(-.27,-.22,.44,'ZYX');
+  board.updateMatrix();
+  const onDeck=(x:number,y:number,z:number)=>point([x,y,z]).applyMatrix4(board.matrix).toArray();
+  bendLeg(v,-1,[1,34,16],onDeck(-17,5,0)).rotation.set(0,.47,.44,'ZXY');
+  bendLeg(v,1,[29,52,12],onDeck(21,5,0)).rotation.set(0,1.05,.44,'ZXY');
+  reach(v,-1,[4,43,19],onDeck(-7,4,11));
+  joint(v,'fist-1').rotation.z=-.17;
+  reach(v,1,[40,54,2],[57,67,-3]);
+  joint(v,'fist1').rotation.z=2.06;
+  underSheet(v);
+  wake(s,board);
+  poolOfLight(s.actors,P.fill,1.86,1.39,-1.8,4.34,3.07,.51);
+  poolOfLight(s.actors,P.violet,1.16,.48,-1.88,3.44,1.53,.42);
+  poolOfLight(s.actors,0x212135,1.58,-1.11,-1.04,2.48,.32,.64,true);
+}
+
+// Locate the lips in the actual heads, independently of the bank of the
+// bodies. Slightly different turns put one nose just past the other.
+function profile(a:T.Group,yaw:number,tilt:number,z:number) {
+  const face=joint(a,'crown');
+  const parent=face.parent!.getWorldQuaternion(new T.Quaternion());
+  face.quaternion.copy(parent.invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt,'ZYX')));
+  a.position.add(new T.Vector3(0,.67,z).sub(face.localToWorld(point([0,-4.93,6.25]))));
+}
+
+function embrace(a:T.Group,d:number,elbow:Pt,palm:Pt,angle:number) {
+  const stance=joint(a,'stance');
+  const local=(p:Pt)=>stance.worldToLocal(point(p)).toArray();
+  reach(a,d,local(elbow),local(palm));
+  joint(a,'fist'+d).quaternion.copy(stance.getWorldQuaternion(new T.Quaternion()).invert())
+    .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),angle));
+}
+
+export function kiss(s:Stage) {
+  closing(s,true);
+  s.sea.setViewOffset(s.w,s.h,0,-115,s.w,s.h);
+  poolOfLight(s.actors,P.fill,.06,.86,-4,7.3,5.24,.72);
+  poolOfLight(s.actors,P.arc,0,.78,-3.9,3.79,3.41,.74);
+  poolOfLight(s.actors,P.ice,0,.65,-3.8,2.54,1.38,.68);
+  const rig=makeCast('hero',0,s.step,true,['spin','grind','flip','hands'],true);
+  rig.pose('roll',.54);
+  const scuff=rig.root, v=makeCast('velvet',0,s.step,true,[],true).root;
+  scuff.scale.setScalar(8.2);
+  v.scale.setScalar(8.34);
+  s.actors.add(scuff,v);
+  underSheet(scuff);
+  underSheet(v);
+  scuff.rotation.y=.72;
+  v.rotation.y=-1.39;
+  profile(scuff,1.14,.354,-.06);
+  const light=joint(scuff,'change:flip');
+  light.scale.y=.08;
+  light.position.z=-.54;
+  light.position.y=-.45;
+  profile(v,-1.46,-.245,.06);
+  embrace(scuff,1,[-.46,-1.7,-.62],[.91,-.68,-.36],1.34);
+  embrace(v,-1,[.15,-1.63,-.71],[-1.06,-.38,-.63],-1.83);
+  embrace(scuff,-1,[-.76,-1.56,1.19],[.63,-.81,1.13],.92);
+  embrace(v,1,[1.32,-1.06,1.68],[-.43,.2,.92],-2.47);
+  joint(scuff,'fist-1').rotateY(.72);
+  if('updateChanges' in rig) rig.updateChanges?.();
+  for(const a of [scuff,v]) a.position.x+=.32;
 }

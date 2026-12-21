@@ -1131,7 +1131,9 @@ export const MAP_SKY = 0.15;
  * 12, 2026-12-15).
  */
 export function mapPage(act: number, w = 1600, h = 1000): string {
-  return zinePage(w, h, `map-${act}`, `<g opacity="0.92">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g>`);
+  // The skyline is the act's place seen through the night's soot: a dim silhouette, never the page's brightest part (T7
+  // r6, looker-screen 5 and first-timer 5: at full strength its pale spires and green needles read as a flat cartoon).
+  return zinePage(w, h, `map-${act}`, `<g opacity="0.42">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g><rect width="${w}" height="${n(h * MAP_SKY)}" fill="${P.burn}" opacity="0.25"/>`);
 }
 
 /** A card's picture: Scuff doing the trick's kind over the act's inks. */
