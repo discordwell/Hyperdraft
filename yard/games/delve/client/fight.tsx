@@ -46,7 +46,7 @@ import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed } from "./phone/hand.tsx";
-import { columnOf, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
+import { columnOf, headFootLeast, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -276,8 +276,11 @@ export const afterDigits = (a: After): number =>
  */
 export const stageWordsInk = (_place: Place): string | undefined => undefined;
 
+/** What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, and the place's stage. */
+type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place };
+
 /** A foe's head: its intent's chips, or the unread stamp. */
-function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place }) {
+function FoeHead(props: HeadProps) {
   const phone = useForm() === "phone";
   return (
     <div data-head-of={props.figure} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
@@ -343,12 +346,28 @@ export function onFoot(r: Rect): CSSProperties {
   return { position: "absolute", left: r.x, top: r.y + r.h, width: "max-content", maxWidth: r.w, transform: "translateY(-100%)" };
 }
 
+/** The room between a foe's intent and its line's top on a phone. */
+export const HEAD_OVER_LINE = LINE_GAP;
+
+/**
+ * Where a foe's intent stands on a phone, in its line's room (`onFoot` of `r`, as tall as the line's rows are drawn): its
+ * chips' foot at `head`, over the figure's head, or over the line's top where the line's rows reach that high, `gap`
+ * clear of them, up to `highest` (phone/fight.tsx `headFootLeast`: its press under the run bar), where it is drawn over
+ * the line's top row. CSS's `bottom` takes its percentage of the room's height, the rows' as the browser lays them, so a
+ * row more than reckoned lifts the intent with it. Regression (delve-merge verify-r2, blocking): the intent stood at its
+ * figure's head alone, and a crawler's line of three rows at 750 by 340 lay over its "3x8", which read "x8".
+ */
+export function headOver(r: Rect, head: { readonly x: number; readonly y: number }, highest: number, gap = HEAD_OVER_LINE): CSSProperties {
+  const foot = r.y + r.h;
+  return { position: "absolute", left: head.x - r.x, bottom: `max(${foot - head.y}px, min(calc(100% + ${gap}px), ${foot - highest}px))`, width: 0, height: 0, pointerEvents: "auto" };
+}
+
 /**
  * A foe's status line, in its plate under its health: its statuses, then its marks on the course (the front one, lit or
  * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
  * `lineScale`). The plate itself is drawn with no statuses.
  */
-function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean; readonly tag?: After | null }) {
+function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean; readonly tag?: After | null; readonly head?: HeadProps }) {
   const arrived = useArrived(props.figure);
   const line = statusLine(props.plate);
   // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
@@ -363,24 +382,44 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   // forecast's tag (`tag`, drawn over the right; phone/fight.tsx `phoneFoeLine`), its rows growing up.
   // A row is a name's line taller where Names prints one in it: under every status, under a mark only where it is named.
   const printed = names && (props.statuses.length > 0 || props.marks.some((k) => props.named(k.glyph)));
-  const over = phone ? phoneFoeLine(props.plate, foeLineItems(props.statuses, props.marks, null, names, props.named).map((f) => f(u)), chipHeight(u) + (printed ? chipNamePx(u) + 1 : 0), props.tag == null ? 0 : chipItem(afterDigits(props.tag))(0.8), LINE_GAP) : null;
-  if (phone && over === null) return null;
+  const rowH = chipHeight(u) + (printed ? chipNamePx(u) + 1 : 0);
+  const over = phone ? phoneFoeLine(props.plate, foeLineItems(props.statuses, props.marks, null, names, props.named).map((f) => f(u)), rowH, props.tag == null ? 0 : chipItem(afterDigits(props.tag))(0.8), LINE_GAP) : null;
+  // A phone's foe with nothing on its line keeps its intent over its figure's head.
+  if (phone && over === null) return props.head === undefined ? null : <FoeHead {...props.head} />;
+  const items = (
+    <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
+      {props.statuses.map((c) => (
+        <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
+      ))}
+      {props.marks.map((k) => (
+        <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
+      ))}
+      {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} clears={props.clears} justIn={props.justIn} />}
+    </span>
+  );
+  // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of what
+  // holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
+  // The line takes no pointer itself, only its chips do: over the plate's lower half it stood between the pointer and the
+  // plate, so wherever no chip stood a hover there showed nothing (T7 r5 fixer, 2026-12-09, looker-screen 1).
+  if (over === null)
+    return (
+      <div data-marks-of={props.figure} style={{ ...at(line), ...ON_PLATE, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) }}>
+        {items}
+      </div>
+    );
+  // On a phone the line stands on its room's foot (`onFoot`), its rows first at the foot and growing up, and the foe's
+  // intent stands in that room over the line's top wherever the rows reach its figure's head (`headOver`), drawn after
+  // the line, so where the run bar stops it the intent is over the line's top row, not under it.
   return (
-    // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of
-    // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
-    // The line takes no pointer itself, only its chips do: over the plate's lower half it stood between the pointer and
-    // the plate, so wherever no chip stood a hover there showed nothing (T7 r5 fixer, 2026-12-09, looker-screen 1).
-    // On a phone the line stands on its room's foot (`onFoot`), its rows first at the foot and growing up.
-    <div data-marks-of={props.figure} aria-hidden={phone || undefined} style={over === null ? { ...at(line), ...ON_PLATE, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) } : { ...onFoot(over), ...ON_PLATE, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", background: "var(--plate)", borderRadius: 5, ...arrivedStyle(arrived) }}>
-      <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
-        {props.statuses.map((c) => (
-          <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
-        ))}
-        {props.marks.map((k) => (
-          <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
-        ))}
-        {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} clears={props.clears} justIn={props.justIn} />}
-      </span>
+    <div data-line-room={props.figure} style={{ ...onFoot(over), zIndex: "var(--z-live)", pointerEvents: "none" }}>
+      <div data-marks-of={props.figure} aria-hidden style={{ ...ON_PLATE, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", background: "var(--plate)", borderRadius: 5, ...arrivedStyle(arrived) }}>
+        {items}
+      </div>
+      {props.head !== undefined && (
+        <div data-head-room={props.figure} style={headOver(over, props.head.p, headFootLeast(names))}>
+          <FoeHead {...props.head} p={{ x: 0, y: 0 }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1055,11 +1094,12 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} />
             )}
-            <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
+            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />}
             <Plate plate={{ ...plate, statuses: [] }} name={called} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
-                it wrapped under the plate, past the column and over the course's marks (verify-r1). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phone === null ? null : foeAfter} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
+                it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
+                the line's room, over its rows (verify-r2). */}
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phone === null ? null : foeAfter} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place } })} />
             {phone !== null && foeAfter !== null && <AfterTag figure={fig} after={foeAfter} r={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />}
           </FoeParts>
         );

@@ -79,6 +79,12 @@ export const INTENT_NAMED_H = TAP;
 export const INTENT_PRESS_TOP = (26 + TAP) / 2;
 /** The room over a foe's head its intent takes, by Names: its press under the run bar. */
 export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_H + 2 : INTENT_PRESS_TOP);
+/**
+ * The highest a foe's intent's foot stands on a phone, by Names: its press under the run bar. Lifted over its line's rows
+ * (fight.tsx `headOver`), it stops here, drawn over the line's top where the rows reach higher (712 by 300, a crawler's
+ * three rows beside its forecast's tag).
+ */
+export const headFootLeast = (names: boolean): number => BAR_H + intentRoom(names) - 4;
 /** The rim of the light at the stage's right: room for a told arrival a person can make out at 660 px. */
 export const RIM_LEAST = 64;
 /** Each later told arrival's chip stands this much higher (a chip at 0.64, with no name under it on a phone). */
@@ -296,6 +302,10 @@ export function rowsOf(widths: readonly number[], w: number, gap: number): numbe
  * estimate grows up over the figure's feet, never down. Regression (delve-merge verify-r1): the line's box was the
  * estimate's, as wide as its chips were reckoned; chips drawn wider wrapped into a row more, and the line's reversed rows
  * spilled it down over the plate's health ("50/50" under Ravenous 3 in both browsers at every phone size).
+ *
+ * `w` is the room the rows were reckoned in, rounded up (under a pixel into the pad or the gap before the tag): rounded
+ * down to 64 at 750 by 340, a crawler's line the reckoning stood in two rows took three in both browsers, as it had
+ * two at 65 before (verify-r2). Whatever rows the browser lays, the foe's intent stands over them (fight.tsx `headOver`).
  */
 export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: number, tagW: number, gap: number): Rect | null {
   if (widths.length === 0) return null;
@@ -306,7 +316,7 @@ export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: numbe
   const rows = rowsOf(widths, w, gap);
   const h = rows * rowH + (rows - 1) * gap;
   const bottom = plate.y - 2 - (beside ? 0 : AFTER_ROOM);
-  return { x: plate.x + pad, y: bottom - h, w: Math.floor(w), h };
+  return { x: plate.x + pad, y: bottom - h, w: Math.ceil(w), h };
 }
 
 /**

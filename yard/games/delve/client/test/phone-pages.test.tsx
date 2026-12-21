@@ -24,8 +24,8 @@ import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, HERO } from "../shape.tsx";
-import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
+import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
+import { INTENT_PRESS_TOP, PHONE_CHIP_U, SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
@@ -105,6 +105,32 @@ const footOf = (tag: string): { readonly x: number; readonly foot: number; reado
   const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
   return { x: n("left"), foot: n("top"), w: n("max-width") };
 };
+
+/** A foe line's room on a phone page (fight.tsx `onFoot`, `data-line-room`), or null where it has none. */
+const roomOf = (markup: string, fig: string): ReturnType<typeof footOf> | null => {
+  const t = tagsWith(markup, { "data-line-room": fig })[0];
+  return t === undefined ? null : footOf(t);
+};
+
+/** The figure a tag carrying `attr` is of. */
+const figOf = (tag: string, attr: string): string => new RegExp(`${attr}="([^"]*)"`).exec(tag)![1]!;
+
+/**
+ * Where a foe's intent's foot stands on a phone page, and its centre, when its line (`room`, the line's room on its foot)
+ * is `h` tall as the browser lays it: in the room over the line's rows (fight.tsx `headOver`: `bottom` the most of its
+ * figure's head and the rows' top, the rows' top no higher than its press under the run bar allows), or alone where its
+ * own style stands it.
+ */
+function headFoot(markup: string, fig: string, room: { readonly x: number; readonly foot: number } | null, h: number): { readonly x: number; readonly foot: number } {
+  const held = tagsWith(markup, { "data-head-room": fig })[0];
+  if (held !== undefined && room !== null) {
+    const m = /bottom:max\((-?[\d.]+)px, min\(calc\(100% \+ ([\d.]+)px\), (-?[\d.]+)px\)\)/.exec(held);
+    if (m === null) throw new Error(`${fig}: no bottom in ${held}`);
+    return { x: room.x + Number(/left:(-?[\d.]+)/.exec(held)![1]), foot: room.foot - Math.max(Number(m[1]), Math.min(h + Number(m[2]), Number(m[3]))) };
+  }
+  const own = tagsWith(markup, { "data-head-of": fig })[0]!;
+  return { x: Number(/left:(-?[\d.]+)/.exec(own)![1]), foot: Number(/top:(-?[\d.]+)/.exec(own)![1]) };
+}
 
 /** The inner markup of the div whose opening tag starts at `from`. */
 const innerDiv = (markup: string, from: number): string => {
@@ -573,10 +599,11 @@ describe("what the second touch player left open (delve-merge)", () => {
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
         for (const t of tagsWith(markup, { "data-marks-of": null })) {
-          const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
+          const fig = figOf(t, "data-marks-of");
           const plate = l.figures.find((f) => f.id === fig)!.plate;
-          // The line stands on its foot (fight.tsx `onFoot`): `top` is its foot, `max-width` the most it stands across.
-          const r = footOf(t);
+          // The line stands on its foot (fight.tsx `onFoot`), in its room with its foe's intent (verify-r2): `top` is its
+          // foot, `max-width` the most it stands across.
+          const r = roomOf(markup, fig) ?? footOf(t);
           expect(r.foot, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
           expect(r.foot, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
           expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBe(true);
@@ -772,7 +799,8 @@ describe("a foe's intent as a finger presses it (delve-merge, the phone checks)"
     let rows = 0;
     for (const s of PHONES) {
       const { markup } = onPhone(frame("encounter-delve_a2_ravine"), s);
-      const heads = tagsWith(markup, { "data-head-of": null }).map((t) => ({ id: /data-head-of="(\w+)"/.exec(t)![1]!, x: Number(/left:([\d.]+)px/.exec(t)![1]) }));
+      // A head stands alone, or in its line's room (fight.tsx `headOver`, verify-r2): its centre either way.
+      const heads = tagsWith(markup, { "data-head-of": null }).map((t) => figOf(t, "data-head-of")).map((id) => ({ id, x: headFoot(markup, id, roomOf(markup, id), 0).x }));
       expect(heads.length, at(s)).toBeGreaterThan(1);
       const chips = (id: string): number => (markup.split(`data-intent-of="${id}"`)[1]!.split("</div>")[0]!.match(/data-chip-glyph=/g) ?? []).length;
       for (const row of tagsWith(markup, { "data-intent-of": null })) {
@@ -867,15 +895,18 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
         const { markup, model, box } = onPhone(frame(id), s);
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
-        for (const t of tagsWith(markup, { "data-marks-of": null })) {
-          const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
+        for (const line of tagsWith(markup, { "data-marks-of": null })) {
+          const fig = figOf(line, "data-marks-of");
           const plate = l.figures.find((f) => f.id === fig)!.plate;
+          // The line stands on its foot (fight.tsx `onFoot`), in its room with its foe's intent since verify-r2.
+          const t = tagsWith(markup, { "data-line-room": fig })[0] ?? line;
           // No height of its own: the box is its chips' rows, as many as the browser lays.
           expect(t, `${id} ${at(s)} ${fig}`).not.toMatch(/[;"]height:/);
+          expect(line, `${id} ${at(s)} ${fig}`).not.toMatch(/[;"]height:/);
           // Its foot over the plate's top, and its rows growing up from there.
           expect(t, `${id} ${at(s)} ${fig}`).toContain("transform:translateY(-100%)");
           expect(t, `${id} ${at(s)} ${fig}`).toContain("width:max-content");
-          expect(t, `${id} ${at(s)} ${fig}`).toContain("flex-wrap:wrap-reverse");
+          expect(line, `${id} ${at(s)} ${fig}`).toContain("flex-wrap:wrap-reverse");
           const r = footOf(t);
           expect(r.foot, `${id} ${at(s)} ${fig}`).toBeLessThanOrEqual(plate.y);
           expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: ${JSON.stringify(r)} in ${JSON.stringify(plate)}`).toBe(true);
@@ -883,6 +914,51 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
         }
       }
     expect(lines).toBeGreaterThan(10);
+  });
+
+  // Regression (verify-r2, blocking): the intent stood at its figure's head alone, and the line's rows, growing up from
+  // the line's foot, reached it. At 750 by 340 a crawler's line took three rows in its 64 px and lay over its intent's
+  // "3x8": a player read "x8", one hit of 8 where three were coming.
+  it("stands each foe's intent clear over its line's top, however many rows the browser lays the line's chips in", () => {
+    const rowH = chipHeight(PHONE_CHIP_U);
+    let heads = 0;
+    let lifted = 0;
+    let stopped = 0;
+    for (const id of ["salt-crawlers", "salt-row", "salt-shore", "salt-serpent", "fell-broken"])
+      for (const s of PHONES) {
+        const { markup } = onPhone(frame(id), s);
+        for (const t of tagsWith(markup, { "data-marks-of": null })) {
+          const fig = figOf(t, "data-marks-of");
+          // The line's room: its own tag where it stands alone (before verify-r2), its room's where the intent stands in it.
+          const room = roomOf(markup, fig) ?? footOf(t);
+          if (tagsWith(markup, { "data-head-of": fig }).length === 0 || !markup.includes(`data-intent-of="${fig}"`)) continue;
+          const natural = headFoot(markup, fig, room, 0).foot;
+          // As many rows as the line has chips, at most: each row a chip's height, a gap between.
+          const chips = (innerDiv(markup, markup.indexOf(t)).match(/ data-(status|mark)="/g) ?? []).length;
+          for (let rows = 1; rows <= chips; rows++) {
+            const h = rows * rowH + (rows - 1) * LINE_GAP;
+            const top = room.foot - h;
+            const head = headFoot(markup, fig, room, h);
+            const what = `${id} ${at(s)} ${fig}: ${rows} rows of the line (${h} px) from ${room.foot}, its top at ${top}; the intent's foot at ${head.foot}, ${natural} at its figure's head`;
+            // Never into the run bar: its press under the bar.
+            expect(head.foot - INTENT_PRESS_TOP, what).toBeGreaterThanOrEqual(BAR_H - 0.01);
+            if (top - 2 - INTENT_PRESS_TOP >= BAR_H) {
+              // Room over the rows: the intent's foot over the line's top.
+              expect(head.foot, what).toBeLessThanOrEqual(top - 2);
+            } else {
+              // None: as high as its press allows, drawn after the line in its room, over its top row.
+              expect(head.foot - INTENT_PRESS_TOP, what).toBeLessThanOrEqual(BAR_H + 0.01);
+              expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-head-room"), what).toBeGreaterThan(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-marks-of"));
+              stopped++;
+            }
+            if (head.foot < natural) lifted++;
+          }
+          heads++;
+        }
+      }
+    expect(heads).toBeGreaterThan(20);
+    expect(lifted).toBeGreaterThan(0);
+    expect(stopped).toBeGreaterThan(0);
   });
 
   // Regression (verify-r1, blocking): her deck's heading kept the phone page's paper ink on the deck's paper, 1 to 1:
