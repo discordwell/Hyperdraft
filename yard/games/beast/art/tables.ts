@@ -265,7 +265,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_scp_173: actThing({
     name: "SCP-173", act: 1, height: 0.72, noun: "statue",
     kind: "SCP-173, a statue that moves only while nobody is looking at it",
-    look: "A rough statue of our own: a squat, lumpy figure cast in grey concrete and steel rebar, the rebar showing through at its elbows and knees, its round head daubed with a crude face in flaking red and green spray paint, two big round eyes and a straight line of a mouth. Its arms hang stiff at its sides. It is not the statue of any photograph. It is read by its silhouette: a squat concrete figure with a daubed round head",
+    look: "A squat concrete statue with a heavy, crooked head. Bent rusty rebar breaks through its chipped crown, elbows and knees. The formwork left seams and pits. Two rough green rings and a rust-red slash drip down its flat face. Its fingers curl into hooks and reddish brown grime cakes its feet.",
+    idle: `stock still, facing us, a puff of dust at its feet the only sign that it has taken a step, ${LEFT}`,
+    contact: `suddenly right up close with one hand above the other at neck height, its painted face still staring straight at us, ${LEFT}`,
     caged: "standing stiff and still in the cage, its daubed face turned to the bars, a little concrete dust on the cage's floor, sulking",
   }),
   beast_scp_096: actThing({
