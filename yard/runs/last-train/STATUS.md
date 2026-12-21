@@ -1,6 +1,6 @@
 # last-train: waiting
 
-Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 4 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 11 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 6 out, carried to A6; bands open at T7: art.screens: 33 out, carried to G1; bands open at G1: art.outline: 3 out, carried to G3; art.screens: 1 out, carried to G3; art.vibrancy-and-busyness: 1 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-23T01:27:12.133Z.
@@ -22,7 +22,7 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 | T5 | done, listed | 3 | fix |  |  | carried content.counts-explained to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | gating | 1 | first | 8.3 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read before finishing: 67 rows, last LN686. No browser or server started; no backgro |
+| A1 | running | 2 | fix |  |  |  | - Late notes re-read before finishing: 67 rows, last LN686. No browser or server started; no backgro |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
@@ -46,14 +46,10 @@ Lanes: gameplay held by A1, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- A1's gate's measures (round 1) (process 98747, since 2026-12-21T02:48:35.091Z; its log jobs/A1/r1/gate/f6ea43245520.log)
-  job:A1: 0 of 1 chunks done; FAILED: 0 of 1 chunks done when this start ended
-
 ## Measured gates
 
 - T5 measured round 2 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 109 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood), round 3 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 112 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood)
+- A1 measured round 1 in full (fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 
