@@ -99,6 +99,34 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   expect(await moment(page)).toEqual(before);
 });
 
+/** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
+const thingInSight = (): (Point & { readonly id: string }) | null => {
+  const ACTS = "button, a[href], [role=button], [data-card]";
+  for (const el of document.querySelectorAll<HTMLElement>('[data-thing^="e:"], [data-thing^="r:"]')) {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (at !== null && at.closest("[data-thing]") === el && at.closest(ACTS) === null) return { id: el.getAttribute("data-thing")!, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return null;
+};
+
+// Regression (2026-12-21): the wiki file was read when an explanation was first held, so in a fresh session a click on a
+// thing (a foe, a relic) opened nothing until then. The owner (LN496): "clicking should bring up the wiki".
+test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
+  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 15_000 }).catch(() => null);
+  await opened(page);
+  const thing = await fightWhere(page, thingInSight).catch(() => null);
+  const read = await reads;
+  if (read === null) test.skip(!(await page.evaluate(async () => (await fetch("wiki/ask.json")).ok)), "no wiki file stands beside the page");
+  expect(read?.status(), "the wiki file is read with nothing held").toBe(200);
+  const pages = ((await read!.json()) as { pages: { id: string }[] }).pages.map((p) => p.id);
+  test.skip(thing === null || !pages.includes(thing.id), "no foe or relic with a page stands on its fights where a click does nothing else");
+  await page.mouse.move(thing!.x - 2, thing!.y);
+  await page.mouse.move(thing!.x, thing!.y);
+  await page.mouse.click(thing!.x, thing!.y);
+  await expect.poll(() => wikiPage(page)).toBe(thing!.id);
+});
+
 test("the Rules control opens the wiki from the keys: each term a button to its page, a way back, and the focus back on close", async ({ page }) => {
   await termFight(page);
   const before = await moment(page);

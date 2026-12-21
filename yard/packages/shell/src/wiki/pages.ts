@@ -1,5 +1,5 @@
 // The wiki pages the game's build holds, for an explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx):
-// the ids of `wiki/ask.json` once it is read (wiki/ask.ts `askFile`, asked for when an explanation is first held), and
+// the ids of `wiki/ask.json` once it is read (wiki/ask.ts `askFile`, asked for soon after the page draws), and
 // before that, or where no file stands beside the page, the pages of the game's terms (wiki/search.ts `termPages`), the
 // pages the panel draws then. A thing or a word whose page is not among them has no Wiki control and a click inside its
 // explanation does nothing: never a dead link or an empty page. One for the page, as the tooltips' store is.
@@ -41,9 +41,12 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
-/** Reads the wiki file if it is not read yet (once; a read lost on the way is asked again next time). */
+/**
+ * Reads the wiki file if it is not read yet (once; a read lost on the way is asked again next time). A game that gives no
+ * terms has no file beside its page (packages/shell/bin/build.ts `writeShellAsk`), so none is asked for.
+ */
 export function wantPages(): void {
-  if (file !== null || asking || typeof fetch !== "function") return;
+  if (file !== null || asking || terms === undefined || typeof fetch !== "function") return;
   asking = true;
   void askFile().then((f) => {
     asking = false;
