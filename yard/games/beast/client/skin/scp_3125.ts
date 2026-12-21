@@ -405,6 +405,103 @@ const terminal: Build = ({ body, joint, move, turn }) => {
   });
 };
 
+// “The final boss is SCP 3125; he's optional (you can choose whether or not to enter the containment area). He's
+// significantly harder” (2026-12-21). The door to the room swings loose, with a warning stuck to the steel.
+const door: Build = ({ body, joint, move, turn }) => {
+  turn(.18);
+  const frost = coat(0xb7f0ff, .12, .52);
+  body.box(navy, 0, 0, 0, 59, 100, 9);
+  body.box(steel, 0, 0, 3.7, 55, 97, 3);
+  body.box(0x8bd2f6, 0, -1, 5, 51, 95, 2);
+  body.box(frost, 0, -2, 6, 48, 93, 1);
+  body.box(navy, 0, -49, 3, 60, 3, 16);
+  body.box(steel, 0, -47, 6, 57, 1, 11);
+  for (const s of sides) {
+    body.box(slate, s*27, 0, 4.5, 5.5, 98, 4);
+    for (const y of [-44, 0, 44]) body.ball(steel, s*27, y, 6, .88);
+  }
+  // Soft penumbra on the frame and a widening trapezoid of light out along the floor.
+  const radiance = new THREE.MeshBasicMaterial({ color: 0xcffffa, transparent: true, depthWrite: false,
+    vertexColors: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  for (const floor of [false, true]) {
+    const beam = new THREE.PlaneGeometry(1, 1, 32, 32);
+    const p = beam.getAttribute('position'), colors = [];
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k)*2, y = p.getY(k)*2, d = (1-y)/2;
+      if (floor) p.setXYZ(k, x * (25 + d*19) - d*13, -46, 8 + d*57);
+      else p.setXYZ(k, x * 38, y * 55, 7);
+      const falloff = floor ? (1-d)**2 * Math.min(1, (1-Math.abs(x))*10)
+        : .65 * Math.max(0, 1 - x*x - y**6) ** 2;
+      colors.push(falloff, falloff, falloff);
+    }
+    beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    body.add(new THREE.Mesh(beam, radiance));
+  }
+  const leaf = joint(body, 25, -1.7, 8);
+  for (let i = 0; i < 5; i++) {
+    const mote = joint(body, 0, 0, 10);
+    mote.ball(frost, 0, 0, 0, .52);
+    move(t => {
+      const progress = (i/5 + .19*t) % 1;
+      mote.position.set(-23 - 7 * sin(PI * progress) - 4 * sin(i), -39 + 78 * progress, 10);
+      mote.scale.setScalar(1.8 * sin(PI * progress));
+    });
+  }
+  leaf.box(navy, -24, 0, 0, 48, 92, 6);
+  leaf.box(steel, -24, 0, -2.6, 46, 90, 1.5);
+  leaf.box(slate, -24, 0, -3.6, 44, 88, 1.5);
+  for (const y of [-34, 0, 34]) {
+    leaf.shape(steel, new THREE.CylinderGeometry(1.9, 1.9, 11, 16), 0, y, 0);
+    leaf.ring(navy, 0, y, 0, 1.91, .48, PI/2);
+  }
+  const handle = joint(leaf, -40, -7, -5);
+  handle.box(navy, 0, -3, 0, 7, 16, 2);
+  handle.ball(steel, 0, 0, -2, 3.2);
+  handle.cord(steel, 1.5, [0,0,-2], [0,0,-6], [3,0,-7], [12,0,-7]);
+  handle.ball(steel, 12, 0, -7, 1.5);
+  const sign = joint(leaf, -24, 16, -4.6);
+  sign.rotation.set(0, PI, -.12);
+  sign.box(cream, 0, 0, 0, 34, 22, .6);
+  lettering(sign, 33, 21, .45, c => {
+    c.fillStyle = '#fff1bd';
+    c.fillRect(0,0,512,320);
+    const letters: Record<string, number[][]> = {
+      D: [[0,1,0,10,3,10,5,8,5,3,3,1,0,1]], O: [[2,1,0,3,0,8,2,10,4,10,5,8,5,3,4,1,2,1]],
+      N: [[0,10,0,1,5,10,5,1]], T: [[0,1,6,1],[3,1,2,10]], R: [[0,10,0,1,4,1,5,3,4,5,0,6,5,10]],
+      E: [[5,1,0,1,0,10,5,10],[0,5,4,5]], M: [[0,10,0,1,3,6,6,1,6,10]],
+      B: [[0,10,0,1,4,1,5,3,3,5,0,5,4,5,5,7,4,10,0,10]],
+    };
+    c.strokeStyle = '#2b2038';
+    c.lineWidth = 1.38;
+    c.lineCap = c.lineJoin = 'round';
+    for (const [row, words] of ['DO NOT','REMEMBER'].entries()) {
+      [...words].forEach((letter, i) => {
+        c.save();
+        c.translate((row ? 13 : 41) + i * (row ? 61 : 73), (row ? 160 : 37) + 4 * sin(i*4));
+        c.scale(row ? 7 : 8, 11);
+        c.rotate(.055 * sin(i*2));
+        c.transform(1, 0, -.06, 1, 0, 0);
+        for (const stroke of letters[letter] ?? []) {
+          c.beginPath();
+          for (let j = 0; j < stroke.length; j += 2) c.lineTo(stroke[j]!, stroke[j+1]!);
+          c.stroke();
+        }
+        c.restore();
+      });
+    }
+    c.strokeStyle = '#db3950';
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(112, 153); c.lineTo(469, 146); c.stroke();
+  });
+  sign.box(0xd89952, 0, 11, 1, 15, 4, .65, .14);
+  move(t => {
+    body.rotation.x = .21;
+    radiance.opacity = .85 + .13 * cos(t*3);
+    leaf.rotation.y = 2.49 + .15*cos(t*1.34);
+  });
+};
+
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal,
+  scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal, a3_door: door,
 };

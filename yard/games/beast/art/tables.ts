@@ -502,7 +502,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_door: actThing({
     name: "The Open Door", act: 3, height: 0.9, noun: "door",
     kind: "the open door of SCP-3125's room, standing in the empty gateway once the Doorman is shut in",
-    look: "A plain slate-blue steel cell door standing open on its own in a steel frame with no wall round it, a soft pale light coming out of the doorway, and a small handwritten paper sign taped to it that says DO NOT REMEMBER. It is read by its silhouette: a free-standing open door with light coming through",
+    look: "A slate-blue steel door swung open in a freestanding frame. Pale light pours out across the floor and five specks of light rise at the threshold. A handwritten sign taped above the handle says DO NOT REMEMBER, underlined in red",
     caged: "the same open door, standing; it is never caged",
   }),
   beast_a3_terminal: actThing({
