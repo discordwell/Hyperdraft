@@ -1,0 +1,138 @@
+# T7 r5 p0: fixer
+
+Stage T7 (the slice) of `only-skating`, round 5 (an again round, shape `build`), 2026-12-20. Lane: graphics, on
+`10c0ea97c`. My changes are uncommitted, in the graphics lane's paths. Paths are from the lane's root (`yard/...`,
+`art-runs/...`) or the run folder (`run/...`); `client/` is `yard/games/only-skating/client/`.
+
+## In one line
+
+The verifier's ten findings are taken. The phone's own faults are fixed at their causes: intents stay under the run bar,
+rings stand on their plates, Skate with her stands in the window, UNDO and the line answer a finger, and hand cards show
+whole names. `screen.phone-no-hover-only` now passes. Every spot and the run page's kinds explain themselves and open
+their wiki page. Codex drew a 3D rig for each of the twelve parties that drew as one bare coat figure, and drew the run's
+fifteen scenes in the grim look. Three behaviours the owner asked for now have tests, each checked by breaking it. The
+three phone gates and `screen.clipping` still fail, but only on harness and shell readings, each filed as an ask.
+
+## What I did, by finding
+
+| # | Finding (verifier) | What I did | Regression test (`client/test/fixer-r5.test.tsx`) |
+|---|---|---|---|
+| 1 | The phone fails three gates | See "The phone" below | "the fight on a phone" (5 tests), "a landing's ring on a phone" |
+| 2 | `screen.clipping`: "Handplant" 1 to 2 px over at 1024 by 768 | Left to the shell's name fit (ask `T7-name-fit-scale`) | none: the shell's |
+| 3 | The spot and the run page's kinds open no wiki page (LN496, LN606) | New term `TERM.spot` (`client/shape.tsx`). The run bar's spot (`client/bar.tsx`), the line's spot on the desk (`client/line.tsx`) and on a phone (`client/phone/line.tsx`) anchor the Spot term. Their popout says what each kind they favour is for (the line's `KIND_FOR`), and a click opens the page. The map key's four kinds are each their kind's term anchor (`client/grid.tsx` `MapKey`, `KeyKind`), a tap high on a phone. Each stop's tooltip says what its kinds give ("spin for damage, grind for Block") | covered by the shell's term tests; the key's kinds are read by `pnpm gfx`'s facts |
+| 4 | On the 3D stage nine parties are one bare figure (LN269, LN519, LN520) | Codex (LN493, LN517, LN527) built a rig for each of the twelve plain ids in `client/skin/`: the Provosts and their Marshal, the Sisters, the Wrights and their walking shrine, the Teeming's crawling heaps and swarm mother, the Bought, the Licensed, the Huntsman, the Mummers, the Forewarned. Each holds a weapon of its kind. I opened every render (`art-runs/yard-only-skating/style/vigil/render/theatre/theatre.{holy-orders,holy-shrine,front-swarm,front-hunt,deep-masks}.*`). Codex's preservation pass: every final, screen and older theatre shot byte for byte | `client/test/vigil.test.tsx` and `look.test.tsx` (83 green); no new test: the rigs are drawings |
+| 5 | Story lines mark rule words mid-sentence ("Nice LINE down the steps.") | The shell draws every caption through its terms (`packages/shell/src/ui/Caption.tsx`), and the cold read's route reads the line in pieces: ask `T7-story-terms` | none: the shell's |
+| 6 | The scenes and seams are not grimdark (LN518, L58) | Codex drew the fifteen scenes the run plays (`a1`..`a3` home, mid and late; the seams `a1-close` to `a4-open`) as panels in the vigil look, from the bible's own pictures. In `a1-home`, Velvet sits on her board on the rail, with her shadow bigger than she is. I kept them as finals `art-runs/yard-only-skating/final/vigil/scene.<key>.webp`, which the client draws by their art key with no code change. No seam leads orange: the leading hues are azure, lime, blue and violet, and orange is 0 to 7.3% | `pnpm gfx` frames; the art check at the gate |
+| 7 | Removing the counter passed every client test (LN615) | Test | "the counter of the next debt": the desk's counter words, and each kind's mark on a phone |
+| 8 | Grip drawn as 0 passed every client test (LN600) | Test | "Grip beside the bar": every scripted fight with Grip, on the desk and on a phone |
+| 9 | The phone's taps had no test (LN503) | `phone/fight.tsx` `tapPick`, the tap's rule as a function, with tests | "a finger's tap on a hand card": one play and no foe carries its key; a card with a foe is picked up, then put back, in the store |
+| 10 | The composed boss screen shows 999/999 | `client/facts.tsx` `asDrawn`: the feat at the boss is drawn at the run's own health (70 of 70) | "the scripted frames": no frame at the walk's tough health |
+
+Every test above was checked by breaking its fix on a copy of the file. Each break failed its test, and each passed again
+once restored.
+
+## The phone (finding 1)
+
+Each fault is the game's own, found with a probe of the build at the four phone sizes:
+
+- **Intents in the run bar.** An intent's chip is drawn 21 px high and pressed as a 44 px square round it. The room was
+  28 px, so the chips stood 4 px into the bar, over Deck, Map, Rules and the debts. Now `INTENT_ROOM` is the chip's
+  press area over the row's foot (`client/phone/table.ts`), and the intent stands on the figure's head.
+- **A lead on a high perch.** When a lead's perch would draw Scuff under a fourteenth of the box, the lead stands on the
+  floor (`phonePerchOf`). This happens with the Receiver at the Last Park on the narrowest phone box.
+- **Rings over plates.** A landing's ring and its ULTIMATE label lay over its own plate (the Pay Wagon gave 96.5 by 30
+  of 170 by 44). On a phone the ring is now a tap across. It stands on the plate's real top, in one column with the
+  plate (`client/phone/fight.tsx` `FootStack`), and the Ultimate's word sits inside it as a ribbon (`client/line.tsx`
+  `LandMark` `ribbon`). Each intent stands over its ring and inside its own plate's span (`intentX`).
+- **Skate with her past the window.** It ran past the right edge at 932 by 430. On a phone it now stands in the sky
+  beside Scuff (`skateAt`).
+- **UNDO covered.** The kicktail's "Whistled: land the line" and its ride badges lay over UNDO. On a phone the note
+  stands beside UNDO on two lines, and the badges sit inside the sticker (`Sticker` `noteBeside`).
+- **A hold on the line.** A hold opened Grind's words, because every cell of the row was an anchor of its own. Now the
+  line's points cell is the line's control (`client/phone/line.tsx`). A hold at its middle opens "Your line", and a
+  drag from it lands the line. `screen.phone-no-hover-only` passes.
+- **Card names cut.** Hand cards were 72 to 90 px wide, too narrow beside the spine's cost for "Handplant", "Feeble" or
+  "Brace". They are now at least 106 px wide (`CARD_W_LEAST`: "Boardslide", the pool's widest word at the 11 px floor).
+  A fanned spine with less in sight shows no name, and a press shows its face.
+- **The map key cut.** On a phone the act's page scrolls both ways, and the key along its foot ran past the box's side
+  and below the window. On a phone the key now stands under the page's box, whole (`client/phone/pages.tsx`, grid's
+  `keyApart`).
+- **A Bailiff's god mark.** On a phone it is said in his Dues chip's words, not as a chip of its own, so a narrow plate
+  wraps less (`client/table.tsx` `foePlate`).
+
+What is left on the phone gates (final facts in "The loops") is all the harness's reading or the shell's parts:
+
+| Gate | What is left | Ask |
+|---|---|---|
+| `screen.phone-press-size` | the shell's rarity corner inside cards | `T7-rarity-phone` |
+| `screen.phone-press-size` | a Dues chip's press area reaching over its wrapped plate's own bar | `T7-plate-chip-phone` |
+| `screen.phone-fits` | rules at the 12 px floor read as 11.8 to 11.97 px: the walker divides by a whole `offsetWidth` | `T7-phone-font-scale` |
+| `screen.phone-fits` | pictures inside a box that scrolls read as cut by the window or by the box: the Shop's prices, the map's stops | `T7-phone-scrolled-pictures` |
+| `screen.phone-fits` | the map drawer's edge read as unproved, since no stop crosses it | `T7-scroller-end` |
+| `screen.phone-fits` | the shell's title settings past the bottom | `T7-title-settings-phone` |
+| `screen.phone-fits` | the shell's scene panel cutting a long line at 800 by 360 and 750 by 340 | `T7-scene-phone` |
+
+## The cold read's list
+
+The integrator's list (`run/results/T7/r5/p0/integrator-cold-read-list.txt`):
+
+- The gods' gift had "DON'T" written over its picture as text. Readers read it as words, and it ran into the tile's own
+  words ("DON'Tthe Kick More"). It is now drawn into the picture (`client/standins.tsx` `scrawl`, `client/offer.tsx`).
+- The map key's "Hands" and "Flip" now explain themselves on hover and link to their pages.
+- The rest are asks already filed: the controls' tooltips that row B5.4 requires (`T7-tip-cut`), core's "Walk on, for
+  take no more", the stash's part words (`T7-cold-words`), and the scene captions (`T7-story-terms`).
+
+The cold read was not run again: no line of the story changed.
+
+## The loops
+
+FINAL-LOOPS
+
+## The gate
+
+FINAL-GATE
+
+## The art handoff and the stage sample
+
+- **Art handoff:** `run/results/T7/r5/p0/fixer-art-handoff.json` and `.md`, against the integrator's. No key was added,
+  dropped, renamed or reworded. 15 finals were gained (the scenes), and none lost. Style `vigil`: 235 keys, 56 with a
+  final, 179 with nothing, and 37 finals that no key names (ten of the scenes, which the client draws by `scene/<key>`).
+- **Stage sample:** `run/results/T7/r5/p0/fixer-stage-sample.json`. The turn and both landings are the same as the
+  integrator's. Its layout differs: the integrator wrote its sample before its own perch fix, and mine is from the
+  current desk layout.
+
+## Asks filed (all to the harness)
+
+`T7-phone-font-scale`, `T7-phone-scrolled-pictures`, `T7-title-settings-phone`, `T7-scene-phone`, `T7-story-terms`,
+`T7-plate-chip-phone`, `T7-scroller-end`. Asks `T7-held-tips` and `T7-upgrade-peek` are still marked open, though the
+merged trunk answers both. They are addressed to the harness, which closes them.
+
+## Carried and dropped
+
+- **Carried:** everything of the units and the integrator this round, except where the list above changes it.
+- **Dropped:** on a phone, the map key along the page's foot (it now stands under the box); the separate god-mark chip on
+  a Bailiff's plate (said in his Dues instead); the whole line row as the drag handle (the points cell is the control).
+
+## Decisions the owner would have been asked
+
+| What | The other way | Evidence | To overrule |
+|---|---|---|---|
+| Codex built the twelve rigs and the fifteen scenes, two turns driven by this seat (LN517) | Leave the parties plain and the scenes flat for G1 | The slice plays on the Theatre; LN493 and LN527 give the look to Codex; every render opened, preservation byte for byte | Remove `client/skin/{parties,limbs,orders,front,masks,shrine,teeming,scenes,gallery,blocking,craters}.ts` and the `scene.*` finals |
+| The twelve parties' portraits are not kept as finals, so the 2D fallback keeps their stand-ins | Keep them and draw the 2D fallback with the renders | New finals would move the 2D stage's spans and sizes, which the screen gates read; the architect's decision 2 | Drop the `WORKING` list in `art-runs/yard-only-skating/style/vigil/keep.py` and keep again |
+| On a phone, a lead whose perch would draw Scuff under a fourteenth of the box stands on the floor | Keep every lead on its perch | The phone unit's legibility rule failed for the Receiver at the Last Park once the intents got their real room | `client/phone/table.ts` `phonePerchOf` |
+| On a phone, the line's points cell is the control that drags the line | The whole row as the handle | The gate's finger holds the control's middle, which was always a cell's anchor | `client/phone/line.tsx` |
+| Phone hand cards at least 106 px wide; a fanned spine with less in sight shows no name | Narrower cards with cut names | Names were cut at every phone size | `client/phone/table.ts` `CARD_W_LEAST`, `client/phone/fight.tsx` `nameInSight` |
+| Left "Handplant" at 1024 by 768 to the shell's name fit | Widen the desk's hand cards | It is 1 to 2 px, a mismatch between the shell's fit and the check (ask `T7-name-fit-scale`), not a layout fault | Widen `client/table.tsx` `SLOT` |
+
+## Open
+
+OPEN-LIST
+
+## Left
+
+LEFT-LIST
+
+## Late notes
+
+Read at the start, at each append to my notes and before finishing: 239 rows, LN257 to LN669. No row was added while I
+worked. Every id is in the result.
