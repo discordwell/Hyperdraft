@@ -4113,3 +4113,20 @@ Read as:
   Stone is either "Gulp 2 when defending" for all, or two keepsakes:
   all followers gain Gulp 2; and Gulp triggers on any act, strikers
   eating first.
+
+### 5.86 Pelagic: the eating words may need one vocabulary (2026-12-21)
+
+Said about 17:45 UTC, after 5.85's "Keep gulp as-is":
+
+> or maybe we need to kinda refactor it, because there are a lot of
+> "when it lives through the hunt" Gulp cards!
+
+Read as:
+
+- Gulp on a strike is one of several ways a follower eats without
+  resting: some eat when they live through the hunt's turn, a trick
+  makes one eat now, the Hollow Stone made guards eat. Each is said
+  in its own spelled-out words today. He leaves open whether Gulp
+  stays as it is or the family is refactored into one vocabulary
+  (a keyword for each time of eating, or one keyword with its time
+  named). Mine to design, with 5.83's rule: one job, one word.
