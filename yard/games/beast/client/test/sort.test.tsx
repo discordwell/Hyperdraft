@@ -23,11 +23,11 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import client from "../index.tsx";
+import client, { LOOK_LINE } from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { fightLayout } from "../table.tsx";
+import { fightLayout, pileCards, presentedHand } from "../table.tsx";
 
-type Enc = { piles: { hand: { uid: number }[]; window: number[]; unseen: number[]; discard: number[] }; pending: unknown };
+type Enc = { piles: { hand: { uid: number }[]; window: number[]; unseen: number[]; discard: number[]; exhausted: number[] }; pending: unknown };
 const encOf = (s: BeastState): Enc => (s.screen as unknown as { enc: Enc }).enc;
 
 /** A fight of the moths with Sneak Peek (at a tier) in hand among the starter's cards, the rest of the deck unseen. */
@@ -86,7 +86,7 @@ describe("Sneak Peek through the shared look", () => {
     expect(look?.cards.map((c) => c.uid)).toEqual(encOf(s).pending === null ? [] : (encOf(s).pending as { choice: { revealed: number[] } }).choice.revealed);
     const markup = markupOf(store);
     expect(panelOrder(markup)).toEqual(look!.cards.map((c) => c.uid));
-    expect(markup).toContain(SORT_WORDS.line);
+    expect(markup).toContain(LOOK_LINE(3));
     // DONE answers with the cards as shown: the engine's first listed answer.
     const first = store.getSnapshot().legal[0]!.key as string;
     expect(onPage(markup, `${sortSel.done}[data-action-key="${first}"]`)).toBe(true);
@@ -137,6 +137,64 @@ describe("Sneak Peek through the shared look", () => {
     expect(e.piles.hand.map((h) => h.uid)).not.toContain(c);
     // The page has the turn's end back and no look.
     expect(onPage(markupOf(store), sortSel.done)).toBe(false);
+  });
+
+  // Regression (the check of the look, 2026-12-20): the draw pile's count and drawer read the unseen cards alone, so the
+  // cards a look kept on top were counted nowhere: after Sneak Peek kept three the pile read 1 while it held 4, and after
+  // Sneak Peek+ kept all five of a five-card pile it read 0.
+  it("counts the cards kept on top in the draw pile and lists them in its drawer", () => {
+    const s0 = withPeek(1);
+    // A pile of exactly five and nothing to shuffle in: one unseen card used up.
+    const p0 = encOf(s0).piles;
+    p0.exhausted.push(p0.unseen.pop()!);
+    expect(p0.unseen).toHaveLength(5);
+    expect(p0.discard).toHaveLength(0);
+    const s = press(s0, `play:${peekUid(s0)}`);
+    const store = storeAt(s);
+    const shown = sortChoiceOf(store.obs())!.cards.map((c) => c.uid);
+    expect(shown).toHaveLength(5);
+    const key = sortKey(shown, new Set());
+    expect(store.press(key)).toBeNull();
+    store.settleNow();
+    const e = encOf(press(s, key));
+    expect(e.piles.window).toEqual(shown);
+    const model = store.getSnapshot().model as Model;
+    expect(presentedHand(model)!.draw).toBe(5);
+    expect(pileCards(model, "draw").map((c) => c.uid).sort((a, b) => a - b)).toEqual([...shown].sort((a, b) => a - b));
+    // The page's count says so too.
+    expect(markupOf(store)).toMatch(/data-value-of="draw"[^>]*>5</);
+    // The plain look: three kept on a bigger pile, all three counted with the cards under them.
+    const t0 = withPeek(0);
+    const t = press(t0, `play:${peekUid(t0)}`);
+    const st = storeAt(t);
+    const three = sortChoiceOf(st.obs())!.cards.map((c) => c.uid);
+    expect(st.press(sortKey(three, new Set()))).toBeNull();
+    st.settleNow();
+    const te = encOf(press(t, sortKey(three, new Set())));
+    expect(presentedHand(st.getSnapshot().model as Model)!.draw).toBe(te.piles.window.length + te.piles.unseen.length);
+    expect(te.piles.window).toEqual(three);
+  });
+
+  // Regression (the check of the look, 2026-12-20): the line said "The card on the left is drawn first.", and Sneak
+  // Peek's own draw right after the look took a card from under the kept ones, as a card put back waits (cage.put-back).
+  // The line says what happens: the kept cards wait for the next hand, the left one first; with one card, no left.
+  it("says the cards kept wait for the next hand, the left one first, and the next hand starts with them in that order", () => {
+    const s0 = withPeek(0);
+    const s = press(s0, `play:${peekUid(s0)}`);
+    const store = storeAt(s);
+    const markup = markupOf(store);
+    expect(markup).toContain(LOOK_LINE(3));
+    expect(markup).not.toContain(SORT_WORDS.line(3));
+    const shown = sortChoiceOf(store.obs())!.cards.map((c) => c.uid);
+    const order = moveTo(shown, shown[2]!, 0);
+    const after = press(s, sortKey(order, new Set()));
+    // This turn's draw (Sneak Peek's) took none of them.
+    for (const u of order) expect(encOf(after).piles.hand.map((h) => h.uid)).not.toContain(u);
+    const next = press(after, "endTurn:press");
+    expect(encOf(next).piles.hand.map((h) => h.uid).slice(0, 3)).toEqual(order);
+    // One card: the line names no left.
+    expect(LOOK_LINE(1)).not.toMatch(/left/);
+    expect(SORT_WORDS.line(1)).not.toMatch(/left/);
   });
 
   it("upgraded, it shows five, and a look saved and loaded mid-way opens again where it was", () => {

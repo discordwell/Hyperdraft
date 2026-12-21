@@ -16,7 +16,7 @@ import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
-import { pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
+import { pendingChoice, resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
 import type { EncSim, GameState } from "@yard/core";
 
 export type C3Params = {
@@ -111,12 +111,19 @@ export class EncounterSearchBot implements Bot {
     const result = searchTurn(this.game, sample, this.o.t2, counter);
     const candidates: Plan[] = [];
     const firsts = new Set<string>();
-    for (const plan of result.plans) {
+    const add = (plan: Plan): void => {
       const first = actionKey(planActions(plan)[0]!);
-      if (firsts.has(first)) continue;
+      if (firsts.has(first) || candidates.length >= this.p.width) return;
       firsts.add(first);
       candidates.push(plan);
-      if (candidates.length >= this.p.width) break;
+    };
+    for (const plan of result.plans) add(plan);
+    // A turn that is one end and no play (a module that lays its cards as the turn ends: the second game's course) gives
+    // one plan, so C3 had one candidate and played every turn as T2 (A5 r1, block world: its rollouts rung and the
+    // reference played the same 300 Hard runs, every health curve alike). Its other best ends are the candidates.
+    const lone = result.plans[0]!;
+    if (candidates.length < this.p.width && lone.plays.length === 0 && !lone.chance && lone.end !== null) {
+      for (const alt of topPayloads(this.game, sample, this.o.t2.weights, counter, this.p.width, this.o.t2.beam)) add({ plays: [], end: alt.payload, value: alt.value, chance: false, kind: "" });
     }
     const until = es.enc.turn + 1 + this.p.horizon;
     let best: { plan: Plan; value: number } | null = null;

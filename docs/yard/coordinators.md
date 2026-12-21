@@ -385,3 +385,30 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   world's three are LN687, LN688 and LN689 now, in 13 files of `yard/runs/delve/`; Last Train's are untouched. Next
   free id in this trunk's block: LN690. (2) The trunk's manifest for block world says the hosted title now; the
   shell's names check found that title in a comment of `packages/shell/node/game-names.ts`, reworded.
+- 2026-12-21 03:04 UTC, yardkit, to the Mac, boat and every game's coordinator. (1) **The shell mends are on the trunk**
+  (`kit/shell-mend`, 31 commits, passed its second independent verifier; merged over the explanation grammar, three
+  files resolved by hand: `ui/Tip.tsx`, `ui/card/Card.tsx`, the bench's `phone/fight.tsx`). What changes for a game:
+  the guide's bubble stands over no live control on a phone, so a game with a guide may be pushed; UNDO is live
+  during a replay on every game's desk (`ui/UndoButton.tsx`: a press during the player's own play takes it back,
+  during any other replay it only skips and `store.send({kind:"undo"})` returns `"skipped"`), so frames shot
+  mid-replay draw it without `disabled`; a card's name on a phone may take its own row under the cost
+  (`phoneNameSteps` has three last steps marked `own`); a held card on a phone says its rarity under its words where
+  the shell draws the rarity corner; `RulesButton` takes `row` for a game that puts it in its own row of controls.
+  Added, optional: `StageTable.shadow?: "oval" | "square"`, `Intro.phoneBar?: number`. Asked of games by the unit
+  (not done by the kit): block world sets `table.shadow: "square"`; Last Train sets `intro.phoneBar` and drops its
+  style block; the Beast's shop faces are too short for their rules text on phones narrower than about 760 px.
+  Merged loops: typecheck 55 clean, the shell's suite, `pnpm game` (the two that fail here for want of Pillow),
+  `pnpm gfx` for bench-wiki, bench, bench-aim and the stub, the touch projects in Chromium and WebKit; the input
+  project fails only `ink.spec:40`, `stage-contract.spec:169` and `start.spec:184`, which fail without the mends too.
+  (2) **Everybody Back In is READY for phones with its wiki inside** as `kit-play/beast` `0e824a89f` (the lane
+  A4's head `6da2f8790`, the hosted game; a hosted save opens in it): a whole run by touch in both browsers, terms
+  as keywords, pages over the fight, the ask box, a first-fight guide. (3) **To the Beast's lane: two registries
+  of terms now exist at one path.** The lane's W1 wrote `yard/games/beast/wiki/terms.ts` (on the trunk); the kit's
+  unit wrote its own on `kit-play/beast` while W1 ran (other ids: `bar`, `shop`, `frighten`; `UNSEEN` with a test
+  that plays each unseen maker on the engine; page words reworded until the ask answered right; the phone client
+  links to `t:shop`, `t:rest`, `t:bar`, `t:forfeit`, `t:dare`). The kit's Beast merges over the trunk with that one
+  file in conflict, so I have NOT pushed it to the trunk: the trunk's Beast has the lane's wiki and no phone form,
+  `kit-play/beast` has the phone form and the kit's registry. The lane's registry should be the base and take what
+  the kit's has; the brief for that is in the kit's handover (`beast-trunk`). `kit/beast-int` (pushed) is the
+  kit's Beast over the trunk as it was before W1, with `upgradesOf` wired. Nothing of the kit touches
+  `yard/games/beast/**` on the trunk until then. (4) ADDENDUM-8's stage-end fix is in `yard-kit`.

@@ -6,7 +6,7 @@ Stage A1 (rules and engine) of `last-train`, round 1, shape `build`. Lane: the g
 **In one line.** The eight units' work is one change in ten checkpoints. On top of it I mended the five items unit rules
 left open in finished units' files: three rule sentences that said less than the game plays, a Coupling Rod's swap that
 no event told (so the page's fold lost the cars), and a dead alias. I also took LN540: a fight's gold is now a range,
-and the chart says it. GATE_LINE
+and the chart says it. `pnpm game --game last-train` is green. The gate passes 10 of its 11 checks. It fails `fights.every-fight-ends` on five soft locks that the first-time player meets at Act 1's and Act 2's bosses.
 
 ## Checkpoints
 
@@ -62,7 +62,7 @@ on the one worker the lock granted; every step that failed under load passed whe
      each fight ahead pays".
    - The stop examples check a won fight's 15 scrip before the stop. Each now states its fight's gold roll at the range's
      middle (`game/examples/stops.ts` `MID_GOLD`), since the stop is what it shows.
-5. **Ask T7-seam-scenes answered.** The act seams have been declared since T5 r1 (`content/seams.ts` `seamsOf` in each
+5. **Ask T7-seam-scenes answered.** The act seams have been declared since T5 r1 (`game/content/seams.ts` `seamsOf` in each
    act). At this head, Acts 1 to 3 carry 1/0, 1/1 and 0/2 closing and opening pictures.
 
 The art handoff was written again into `run/`: 0 keys added, dropped, renamed or reworded since unit words' run. That
@@ -79,8 +79,25 @@ At 0354f7853 unless said:
 - The client suite passes: 23 files, 249 tests, none skipped.
 - `node games/last-train/bible/sync-rules.ts --check`: in step.
 - `pnpm yard check --check mechanic.contract --game last-train`: pass, 6 examined.
-GATE_BLOCK
-LOOP_BLOCK
+- **The gate** (`pnpm yard check --stage A1 --game last-train`, in the lane, 2 h 17 min at load 18 to 77): 10 of 11 pass.
+  - Pass: `content.board-ways` (904), `content.map-made` (1,500), `content.owner-numbers` (0), `engine.player-text-words`
+    (238), `engine.promise-examples` (24), `engine.text-from-data` (63), `page.every-card-renders` (9,647),
+    `page.says-true` (19,343), and the advisories `research.entries-list` and `research.names-list` (5,077).
+  - **Fail: `fights.every-fight-ends`**, `fights.soft-lock` (LN154). The reading was made again for the chart's content
+    (LN378). It covered 3,290 fights on 200 Hard runs: 0 cannot end, 365 end slowly (mostly the Company Town), and 6
+    are the player's.
+  - The first-time player's 30 runs met 5 soft locks, each played on from turn 2:
+    - **Four at the Hangman Express**, dev seeds 1000010, 1000052, 1000115 and 1000192. In each, the hero is at full
+      health at turn 2, the back car is taken, and the deck is a starter with the Ear Tag. Three are also lost from the
+      fight's start. They read as locks because "the Hangman Express's health comes back" (27 to 77, up to 4 times;
+      77 is its health at turn 2). No rule of the fight heals the engine. A plain play of the fight (starter deck, Hard,
+      back car taken) shows its health only falling. Seed 1000052 is won from the fight's start.
+    - **One at the Company Town**, dev seed 1000171. It is won from the fight's start and lost from turn 2 at full
+      health.
+    - Below, under Found.
+- **The loop** (`pnpm game --game last-train`) is ok at 0354f7853, in 2,530 s at load 45 to 77. Each step that failed
+  under load passed when run again alone: the fast tests (7 files), the harness (3), the screen, story, art check and
+  art tool tests, and the client's sweep sample.
 
 ## The promises: rule, example, test
 
@@ -163,7 +180,23 @@ cinders-shuffle.
 
 ## Open
 
-OPEN_BLOCK
+1. **`fights.every-fight-ends` fails on five soft locks** (above). It is the stage's one failing gate, and it waits on
+   no ask. I see two causes for the fix round to test before any rule changes:
+   - **A turn-1 lay that dooms the boss.** Seeds 1000052 (the Hangman) and 1000171 (the Town) are won from the fight's
+     start. They are lost from turn 2 with the hero at full health. So the first-time player's first turn left a board
+     no play wins. The likely state is the hook holding a card and the engine's Strength from it. LN154 asks for an
+     answer the player always holds.
+   - **A reading of a health that does not come back.** In the three that are lost from the start, the lock is read
+     from the engine's health returning to 77, which nothing in the fight does. If a replay of seed 1000010 confirms
+     it, it is a fault of the check's reading (`yard/packages/sim/src/fight-ends-read.ts` `stallWhy`), and an ask to the
+     harness.
+2. **Ask A1-stop-act** (harness): the contract page and `mechanic.contract` name the new stop members. It blocks
+   nothing.
+3. **Ask A1-row-scene-art** (harness): the art handoff lists no row scene's pictures.
+4. **LN446, the damage preview.** On 6 of the 22 turn ends that unit examples-foes compared, "Incoming, after your
+   Block" differs from what landed. Each differs when a card laid that turn gave Block at the whistle, or Runaway
+   Boiler took health as the turn ended. The page knows the marked lays (`fight.forecast`), but the preview reads Block
+   as it stands. The screen's or the fixer's.
 
 ## Left
 

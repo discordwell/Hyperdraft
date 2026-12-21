@@ -19,16 +19,19 @@ afterEach(() => {
   (globalThis as { window?: unknown }).window = was;
 });
 
-/** The window the app reads (app/viewport.ts), as a phone or a desk's would report it. */
-function windowAt(w: number, h: number): void {
-  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3 };
+/**
+ * The window the app reads (app/viewport.ts), as a phone or a desk's would report it: `finger`, whether a finger can
+ * touch it (theme/touch.ts `fingerCanTouch`), a phone's by default.
+ */
+function windowAt(w: number, h: number, finger = true): void {
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: (q: string) => ({ matches: finger && q === "(any-pointer: coarse)" }) };
 }
 
 /** A stage that says it is drawn. */
 const StandIn = (props: StageProps) => createElement("div", { "data-standin-stage": props.form ?? "desk" });
 
-function appAt(store: Store<GameShape>, w: number, h: number): string {
-  windowAt(w, h);
+function appAt(store: Store<GameShape>, w: number, h: number, finger = true): string {
+  windowAt(w, h, finger);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(PartsContext.Provider, { value: { Stage: StandIn } }, createElement(App))));
 }
 
@@ -43,6 +46,19 @@ function inFight(forms: typeof tiny.forms) {
 }
 
 describe("the window's asks", () => {
+  // Regression (shell-mend, 2026-12-20): a phone-form game in a narrow tall desk window said "Turn the phone.".
+  it("asks a desk's window a finger cannot touch, held tall, in the desk's shipped words, and a phone to turn", () => {
+    const store = inFight(["desk", "phone"]);
+    const desk = appAt(store, 600, 1000, false);
+    expect(tagsWith(desk, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(desk).toContain(ASK_WORDS.landscape);
+    expect(ASK_WORDS.landscape).toBe("Turn the device to landscape, or widen the window.");
+    expect(desk).not.toContain(ASK_WORDS.turn);
+    const phone = appAt(store, 390, 844, true);
+    expect(tagsWith(phone, { "data-region": "turn", "data-ask": "turn" })).toHaveLength(1);
+    expect(phone).toContain(ASK_WORDS.turn);
+  });
+
   it("keeps a phone-form game's fight, its stage and its open drawer drawn under the turn ask while the phone is upright", () => {
     const store = inFight(["desk", "phone"]);
     const flat = appAt(store, 844, 390);
