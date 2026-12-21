@@ -38,7 +38,7 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
-import { cardFace, tutorial, why } from "./wiki.tsx";
+import { cardFace, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -181,6 +181,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
   // fight's guide (wiki.tsx).
   wiki: { cardFace, why },
+  // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
+  upgradesOf: (face) => upgradesFor(face),
   tutorial,
   engine,
   skin: skins,
