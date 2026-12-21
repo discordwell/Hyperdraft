@@ -165,7 +165,9 @@ describe("examples (defects 8 and 13)", () => {
       const page = html(`examples/${slugOf(v.example.id)}.html`);
       expect(page, v.example.id).not.toMatch(/\*\w+\*/);
       expect(page, v.example.id).not.toMatch(/Rolls not stated|seed \d/);
-      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)![1]!;
+      // An example that plays nothing before its result shows no Play section (W1 r1, looker-screen 14).
+      expect(page, v.example.id).not.toMatch(/<h2>Play<\/h2>\s*<ol class="script">\s*<\/ol>/);
+      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)?.[1] ?? "";
       const text = (h: string) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
       const result = text(/<p class="caption">([\s\S]*?)<\/p>/.exec(page)![1]!).trim();
       // The last thing played is never the result's own check: that check is the Result.

@@ -95,6 +95,29 @@ describe("which stages go round, and how", () => {
     expect([f.finished, f.stops["3"].reached]).toEqual([null, null]);
   });
 
+  // Regression (the third game, 2026-12-21): the acts stage was sent back while the tuning stage, which needs it and
+  // works in the same lane, stood ready with its launch not taken. It stayed ready, a ready stage holds its lane's turn,
+  // and the stage sent back was held behind it for good ("lane gameplay (A5)").
+  it("a stage that stood ready, not launched, waits again when a stage it needs is sent back, and does not hold the lane", () => {
+    const s = readState(dir);
+    s.stops["1"] = { reached: AT, left: AT, visits: 1, page: "stops/1/index.html" };
+    for (const id of ["A1", "A2", "A3", "A4"]) Object.assign(s.stages[id]!, { status: "done", hold: null, started: AT, outcome: "passed" });
+    expect(readyStages(s)).toContain("A5");
+    sendIt(s, ["A4"]);
+    expect(s.stages["A5"]!.status).toBe("ready");
+    const ready = readyStages(s);
+    expect(ready).toContain("A4");
+    expect(ready).not.toContain("A5");
+    expect([s.stages["A5"]!.status, s.stages["A5"]!.hold]).toEqual(["pending", "needs A4"]);
+    // A ready stage whose launch was taken is at work: it is not moved.
+    Object.assign(s.stages["A4"]!, { status: "done" });
+    readyStages(s);
+    Object.assign(s.stages["A5"]!, { status: "ready", run: "wf_x", started: LATER });
+    Object.assign(s.stages["A4"]!, { status: "pending" });
+    readyStages(s);
+    expect(s.stages["A5"]!.status).toBe("ready");
+  });
+
   it("the step-back bounds do not bind the owner, and his send-back counts against none", () => {
     const s = readState(dir);
     s.steps = { "class:to-story:theme": 1, "edge:T3>T2": 1, "class:to-mechanic": 1 };

@@ -53,7 +53,7 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
-      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.window.length + e.unseenCount, discard: e.discard.length });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
     }

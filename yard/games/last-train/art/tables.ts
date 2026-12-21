@@ -25,7 +25,8 @@
 import type { GameArt, TableCtx } from "../../../tools/art/catalog.ts";
 import { tablesFromData } from "../../../tools/art/catalog.ts";
 import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
-import { SIZE, cardPicture, isSkip, relicPicture } from "../../../tools/art/jobs.ts";
+import { SIZE, cap, cardPicture, isSkip, relicPicture, sentence } from "../../../tools/art/jobs.ts";
+import { personBust } from "../../../tools/art/people.ts";
 
 const WORLD = "a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train";
 const LEFT = "three-quarter view facing screen-left";
@@ -78,12 +79,36 @@ const PAINT = {
   ash: "a soft pale smoke lilac, the colour of the cars that burn Cinders",
 } as const;
 
+/** A paint's colour in one word, for "no other part of the car is painted <colour>". */
+const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac" } as const satisfies Record<keyof typeof PAINT, string>;
+
 type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
 
-/** A car whose machine stands on the bare flatcar, its machine and its deck's rail in its card's paint. */
+/**
+ * The machine on the bare flatcar's deck, and where the paint goes. G1 r3, the amend-packet round (2026-12-20; the
+ * packet, "How an installed card is seen"): the words asked for "the rail along the top of the flatcar's sides", which
+ * the bare flatcar does not have, so every picture of Codex's first pass on it (44) came with a painted bar floating
+ * over the deck and a slit of background under it, 412 to 2,532 clear pixels, the outline fault of Headbutt's car on
+ * Over the Moon's pale rim. The paint is now the flatcar's own top plank, flush on the deck, and the machine rests on
+ * the planks.
+ */
+const ON_DECK =
+  "The machine rests on the flatcar's deck, its foot flat on the planks with no gap under it: no background shows between the machine and the deck, or between the deck and the top plank of its sides, which lies flush along the deck's edge and is not a separate rail above it.";
+
+/**
+ * A car's paint is a band, never its whole machine (G1 r3, 2026-12-20; art.vibrancy, L57): painted whole in lemon,
+ * azure, jade or ash, the 22 cars of a strong paint read chroma 24.8 on average, and the cast 20.0, over the references'
+ * band. A bone car stays wholly bone, which is pale.
+ */
+const flatcarPaint = (paint: keyof typeof PAINT): string =>
+  paint === "bone"
+    ? `${ON_DECK} The machine and the top plank of the flatcar's sides are freshly painted ${PAINT.bone}.`
+    : `${ON_DECK} The top plank of the flatcar's sides and one broad band round the machine are freshly painted ${PAINT[paint]}; the rest of the machine is muted slate-blue iron and pale steel, and no other part of the car is painted ${COLOUR[paint]}.`;
+
+/** A car whose machine stands on the bare flatcar, its deck's top plank and one band of the machine in its card's paint. */
 const onFlatcar = (name: string, machine: string, paint: keyof typeof PAINT, firing?: string): Car => ({
   name,
-  what: `${machine} The machine and the rail along the top of the flatcar's sides are freshly painted ${PAINT[paint]}.`,
+  what: `${machine} ${flatcarPaint(paint)}`,
   ...(firing === undefined ? {} : { firing }),
   flatcar: true,
 });
@@ -100,6 +125,11 @@ const deadCar = (name: string, load: string): Car => ({
  * bone white works the train itself, ash burns the Cinders. The first six are draft-1's pictures, carried; the four
  * after them are the style's; the rest are Codex's first pass (LN375), each on the bare flatcar, their words written
  * from the finals. A card whose car fires has its car at work too (the pose plan's `pieces`, LN357).
+ *
+ * One car, one paint (G1 r3, 2026-12-20; the packet, "How an installed card is seen"): a boss, a grip, a base or a seal
+ * is pale steel, slate or plum, never another paint. Asked in lemon, those small solid parts came out gold, which the
+ * core block forbids, and put Heat's paint on cars that strike, bring cards or burn Cinders. Lemon-white light (a lamp,
+ * a flame's heart, a flash) is light, not paint.
  */
 const CARS: Readonly<Record<string, Car>> = {
   car_empty: { name: "A free carriage", what: "A plain empty flatcar: a low flat bed of pale ash-grey planks with low plank sides, nothing on it." },
@@ -107,29 +137,39 @@ const CARS: Readonly<Record<string, Car>> = {
     name: "The caboose",
     what: "A caboose, the last car of the train: a short wooden car with a small raised cupola on its roof, pale ash-grey wooden sides with jade lining, small square windows lit lemon-white, a little railed platform at each end and a lemon-white tail lamp at the back.",
   },
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its sides wholly lemon, it read chroma 31 to 33
+  // where the cast's mean is 20, and the three lemon cars carried the cast over the references' 19.1.
   car_coal_shovel: {
     name: "Coal Shovel's car",
-    what: "A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat.",
+    what: "A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are a muted slate-blue iron, with one broad band along their top rail freshly painted a bright lemon yellow, the colour of the cars that make Heat; the rest of the car is not yellow.",
     firing: "the whole heap of coal blazing lemon-white from within, far brighter than at rest, with a fountain of lemon-white embers leaping up from it and the shovel tossed up above the heap, scattering glowing coals",
   },
+  // To be painted again from these words (G1 r3, 2026-12-20, art.vibrancy, L57): its girders and sides wholly azure, it
+  // read chroma 26 to 28; the paint is now a band, as on every car (`flatcarPaint`).
   car_steam_hammer: {
     name: "Steam Hammer's car",
-    what: "A steam-hammer car: a flatcar carrying a tall pale steel steam-hammer frame like a pile driver, two upright girders with a heavy iron hammer head raised between them, a small boiler and pipes at its foot. Its girders and its flatcar's sides are freshly painted a bright azure blue, the colour of the cars that strike.",
+    what: `A steam-hammer car: a flatcar carrying a tall pale steel steam-hammer frame like a pile driver, two upright girders with a heavy iron hammer head raised between them, a small boiler and pipes at its foot. The girders are pale steel with one broad band round each near its top, and that band and the top plank of the flatcar's sides are freshly painted ${PAINT.azure}; no other part of the car is painted blue.`,
     firing: "the heavy hammer head slammed all the way down onto its anvil block, with a burst of lemon-white sparks flying out sideways from the blow and two jets of white steam shooting from its cylinder",
   },
+  // To be painted again from these words (G1 r3, 2026-12-20, art.vibrancy, L57): its shed and sides wholly jade, it
+  // read chroma 23 to 24; the paint is now a band.
   car_salvage_crew: {
     name: "Salvage Crew's car",
-    what: "A salvage car: a flatcar with a small wooden tool shed at one end, a hanging lantern glowing lemon-white, and a pile of salvaged scrap iron, spare wheels and rail ends lashed down with rope. Its tool shed and its flatcar's sides are freshly painted a bright jade green, the colour of the cars that bring cards and energy.",
+    what: `A salvage car: a flatcar with a small wooden tool shed at one end, a hanging lantern glowing lemon-white, and a pile of salvaged scrap iron, spare wheels and rail ends lashed down with rope. The shed's planks are a muted slate blue under a slate roof; one broad band under its roof and the top plank of the flatcar's sides are freshly painted ${PAINT.jade}; no other part of the car is painted green.`,
     firing: "the tool shed's door flung wide open with bright lemon-white light pouring out of it, the lantern swinging, and one salvaged cogwheel tossed up into the air above the scrap pile, the ropes snapped loose",
   },
+  // To be painted again from these words (G1 r3, 2026-12-20, art.vibrancy, L57): its sides wholly jade, its picture at
+  // work read chroma 28; the paint is now a band.
   car_dining_car: {
     name: "Dining Car's car",
-    what: "A short dining car: a closed passenger car with a gently curved roof, its wooden sides freshly painted a bright jade green, the colour of the cars that bring cards and energy, and a row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them; nobody inside.",
+    what: `A short dining car: a closed passenger car with a gently curved roof and a row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them; nobody inside. Its wooden sides are a muted slate blue, with one broad band below the windows freshly painted ${PAINT.jade}; no other part of the car is painted green.`,
     firing: "every window blazing far brighter lemon-white than at rest, the end door standing open with light spilling out, and three small puffs of white steam rising from the roof vents",
   },
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its tank and sides wholly lemon, it read chroma 42
+  // to 43, the cast's brightest by far, where the cast's mean is 20.
   car_runaway_boiler: {
     name: "Runaway Boiler's car",
-    what: "A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank and its flatcar's sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat, with pale steel bands round the tank.",
+    what: "A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank is pale steel grey with two broad bands round it freshly painted a bright lemon yellow, the colour of the cars that make Heat, and the top plank of its flatcar's sides, flush along the deck's edge and not a separate rail above it, is the same lemon; the rest of the car is not yellow.",
     firing: "big clouds of white steam bursting from the safety valve, the gauge's needle swung hard over, and lemon-white sparks crackling round the tank",
   },
   car_double_shift: {
@@ -149,7 +189,7 @@ const CARS: Readonly<Record<string, Car>> = {
   },
   car_armour_plate: onFlatcar(
     "Armour Plate's car",
-    "An armour car: a flatcar carrying four tall armour plates standing on edge in a leaning row along its deck, each crossed by one slate iron band with a round lemon boss.",
+    "An armour car: a flatcar carrying four tall armour plates standing on edge in a leaning row along its deck, each crossed by one slate iron band with a round pale steel boss.",
     "bone",
     "the four plates snapped bolt upright side by side into one solid wall, lemon-white glints flashing off their faces",
   ),
@@ -159,12 +199,15 @@ const CARS: Readonly<Record<string, Car>> = {
     "ash",
     "the hopper tipped forward on its pivot, pouring its cinders over its front lip, small pale blue flames licking up from them",
   ),
-  car_bellows: onFlatcar(
-    "Bellows' car",
-    "A bellows car: a flatcar carrying a huge pair of forge bellows lying lengthwise, its folded leather sides in bands of the paint and deep plum, a round pale steel nozzle at its front end toward screen-left.",
-    "lemon",
-    "the bellows squeezed flat, two round puffs of pale blue air blasting from its nozzle",
-  ),
+  // To be painted again from these words (G1 r2, art.vibrancy, L57): its bellows in bands of lemon, it read chroma 29 to
+  // 32 where the cast's mean is 20.
+  // G1 r3 (2026-12-20): its words asked for a rail the bare flatcar does not have (`ON_DECK`).
+  car_bellows: {
+    name: "Bellows' car",
+    what: `A bellows car: a flatcar carrying a huge pair of forge bellows lying lengthwise, its folded leather sides deep plum, its two wooden boards slate grey, a round pale steel nozzle at its front end toward screen-left. ${ON_DECK} Only the top plank of the flatcar's sides and one band round the bellows' nozzle are freshly painted ${PAINT.lemon}; the rest of the car is not yellow.`,
+    firing: "the bellows squeezed flat, two round puffs of pale blue air blasting from its nozzle",
+    flatcar: true,
+  },
   car_blowdown: onFlatcar(
     "Blowdown's car",
     "A blowdown car: a flatcar carrying a small round boiler drum with a round pressure gauge on its side and a short stack on top, and a long pale steel blowdown pipe angled up off its front with a valve at its end.",
@@ -173,7 +216,7 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_brace: onFlatcar(
     "Brace's car",
-    "A brace car: a flatcar carrying three tall braced plates standing on edge side by side, each crossed by one slate iron band with a round lemon boss.",
+    "A brace car: a flatcar carrying three tall braced plates standing on edge side by side, each crossed by one slate iron band with a round pale steel boss.",
     "bone",
     "the three plates swung out into a fan, lemon-white glints flashing off them",
   ),
@@ -209,7 +252,7 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_headbutt: onFlatcar(
     "Headbutt's car",
-    "A butting car: a flatcar carrying a short ram, a block at the front with one curved bone-white horn rising from it, driven by a pale steel piston from a square block at the back with a round lemon boss.",
+    "A butting car: a flatcar carrying a short ram, a block at the front with one curved bone-white horn rising from it, driven by a pale steel piston from a square block at the back with a round pale steel boss.",
     "azure",
     "the piston thrust out so the horned block butts forward toward screen-left, a lemon-white flash at its front",
   ),
@@ -221,7 +264,7 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_mail_car: onFlatcar(
     "Mail Car's car",
-    "A mail car: a flatcar carrying a giant sealed envelope standing on its long edge, its flap in the paint and its body bone white, closed with a round lemon seal.",
+    "A mail car: a flatcar carrying a giant sealed envelope standing on its long edge, bone white, closed with a round deep plum seal; its band is a mail band round the envelope.",
     "jade",
     "the envelope tipped up on one corner and flying open, a small sealed letter shooting out of it",
   ),
@@ -239,13 +282,13 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_ram: onFlatcar(
     "Steer Into It's car",
-    "A battering-ram car: a flatcar carrying a heavy ram, a square block at the back driving a thick pale steel piston into a square head at the front with a round lemon boss.",
+    "A battering-ram car: a flatcar carrying a heavy ram, a square block at the back driving a thick pale steel piston into a square head at the front with a round pale steel boss.",
     "azure",
     "the ram shoved hard forward toward screen-left, a lemon-white flash at its front",
   ),
   car_rivet_gun: onFlatcar(
     "Rivet Gun's car",
-    "A rivet-gun car: a flatcar carrying a giant rivet gun on a slate cradle, its long pale steel barrel pointing toward screen-left and a lemon grip at its back.",
+    "A rivet-gun car: a flatcar carrying a giant rivet gun on a slate cradle, its long pale steel barrel pointing toward screen-left and a pale steel grip at its back.",
     "azure",
     "a lemon-white flash at the muzzle as it fires",
   ),
@@ -265,7 +308,7 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_spark_shower: onFlatcar(
     "Spark Shower's car",
-    "A spark-thrower car: a flatcar carrying a low housing with a lemon band and, over it, a half-round fan of slate iron vanes.",
+    "A spark-thrower car: a flatcar carrying a low slate housing and, over it, a half-round fan of slate iron vanes.",
     "ash",
     "pale blue flames spraying up between the fanned vanes",
   ),
@@ -277,7 +320,7 @@ const CARS: Readonly<Record<string, Car>> = {
   ),
   car_whistle_stop: onFlatcar(
     "Whistle Stop's car",
-    "A whistle car: a flatcar carrying three tall whistle chimes of different heights side by side on one long lemon base.",
+    "A whistle car: a flatcar carrying three tall whistle chimes of different heights side by side on one long slate base.",
     "azure",
     "a puff of pale blue steam blowing from the chime at the back",
   ),
@@ -462,6 +505,20 @@ export const art: GameArt = {
       Object.entries(CARS).map(([id, c]) => [id, { name: c.name, kind: "a railway car", look: c.what, from: "idle" as const, wide: true, facing: "left" as const, height: 0.9, poses: { idle: "at rest on the line, side-on", ...(c.firing === undefined ? {} : { attack: `at work: ${c.firing}` }) } }]),
     ),
   },
+  // The two who speak at the act seams (content/seams.ts PEOPLE), each with a face of their own (B5.14-skin). G1 r3
+  // (2026-12-20): with no words here, `bust.ox` and `bust.stoker` waited for words in every handoff, and coverage failed
+  // on both each round. Buck is drawn as the act-close panels draw him; Clinker's bust is painted from his figure
+  // (`artTables`), so he is one face.
+  people: {
+    ox: {
+      who: "Buck, an old working ox who laid the Devil's railway track and now rides the stolen train",
+      look: "An old ox with a broad, heavy head, long curved horns of pale bone, heavy-lidded patient dark eyes and a grizzled face going grey round his muzzle and eyes. His coat is a deep cool cocoa brown, like strong coffee, never reddish, gold or orange. On his neck he still wears a broken half of a plain wooden yoke, weathered silver-grey. He is plainly a real animal drawn in a painted style: no clothes, no hands, no smile",
+    },
+    stoker: {
+      who: "Clinker, the stoker of the Devil's own engine, a small imp",
+      look: "A small round-bellied imp with a big round head, two stubby horns, big round eyes and a wide mouth. His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges; his big round eyes are lemon-white and the inside of his mouth soft greyish pink. He wears a jade-green neckerchief, and the top of his long shovel's pale ash-wood handle shows at his shoulder. He looks up, unimpressed",
+    },
+  },
   places: {
     // The three acts' places (story 5.2). Each is painted into `raw/<style>/painted/`;
     // `art-runs/yard-last-train/style/night-line/compose/plates.py` puts its horizon on the rail's row and draws the
@@ -644,17 +701,18 @@ const DEVIL_RIDER_REFERENCE =
 /**
  * The card pictures the tables give words to, where `art/subjects/cards.json` gives none: the style's own two, and the
  * four carried from draft-1, which showed no car of the train (LN279, T6 referee finding 8, 2026-12-15): each shows its
- * card's car, side-on and large, as the train carries it, and is to be painted again from these words.
+ * card's car, side-on and large, as the train carries it, and is to be painted again from these words. The four cars
+ * carry their paint as a band, as the train does (G1 r3, 2026-12-20).
  */
 const CARD_WORDS: Readonly<Record<string, string>> = {
   coal_shovel:
-    "Coal Shovel's car, side-on and large, filling the picture: a low open wagon with bright lemon-yellow sides, heaped high with coal, lemon-white embers glowing between the lumps and a big iron coal shovel stuck upright in the heap, lemon-white sparks streaming back from it as the train rushes along. Behind it a violet Low Country night, pale blue branding fires on the far horizon. Only the one car is in the picture: no locomotive, no animals and no people",
+    "Coal Shovel's car, side-on and large, filling the picture: a low open wagon with muted slate-blue sides, one broad band along their top painted bright lemon yellow, heaped high with coal, lemon-white embers glowing between the lumps and a big iron coal shovel stuck upright in the heap, lemon-white sparks streaming back from it as the train rushes along. Behind it a violet Low Country night, pale blue branding fires on the far horizon. Only the one car is in the picture: no locomotive, no animals and no people",
   steam_hammer:
-    "Steam Hammer's car, side-on and large, filling the picture: a flatcar with bright azure-blue sides carrying a tall pale steel steam-hammer frame of two girders painted azure, its heavy iron hammer head slamming down onto its anvil block in a burst of lemon-white sparks, white steam jetting from its cylinder. Behind it an iron-blue night, foundry chimneys in silhouette and white steam. Only the one car is in the picture: no locomotive, no animals and no people",
+    "Steam Hammer's car, side-on and large, filling the picture: a flatcar carrying a tall pale steel steam-hammer frame of two girders, each with one broad bright azure-blue band near its top and the top plank of the flatcar's sides the same azure, its heavy iron hammer head slamming down onto its anvil block in a burst of lemon-white sparks, white steam jetting from its cylinder. Behind it an iron-blue night, foundry chimneys in silhouette and white steam. Only the one car is in the picture: no locomotive, no animals and no people",
   dining_car:
-    "Dining Car's car, side-on and large, filling the picture: a short closed passenger car with a gently curved roof and bright jade-green wooden sides, its row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them, and nobody at any window. Behind it an iron-blue night with white steam. Only the one car is in the picture: no locomotive, no animals and no people",
+    "Dining Car's car, side-on and large, filling the picture: a short closed passenger car with a gently curved roof and muted slate-blue wooden sides with one broad bright jade-green band below its windows, its row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them, and nobody at any window. Behind it an iron-blue night with white steam. Only the one car is in the picture: no locomotive, no animals and no people",
   runaway_boiler:
-    "Runaway Boiler's car, side-on and large, filling the picture: a flatcar with bright lemon-yellow sides carrying one fat riveted lemon-yellow boiler tank in pale steel bands, its seams glowing lemon-white, its safety valve screaming white steam and its gauge's needle hard over, as the train crosses a burning wooden trestle high over a violet canyon under a deep bottle-green sky. Only the one car is in the picture: no locomotive, no animals and no people",
+    "Runaway Boiler's car, side-on and large, filling the picture: a flatcar carrying one fat riveted pale steel boiler tank with two broad bright lemon-yellow bands round it, the top plank of the flatcar's sides the same lemon, its seams glowing lemon-white, its safety valve screaming white steam and its gauge's needle hard over, as the train crosses a burning wooden trestle high over a violet canyon under a deep bottle-green sky. Only the one car is in the picture: no locomotive, no animals and no people",
   coupling_rod:
     "seen side-on at night, two railway cars of a moving train swap places in mid-air over the track: a bright azure-blue steam-hammer car and a bright lemon-yellow coal car arc past each other, lifted on one long pale steel coupling rod that turns like the hand of a clock, lemon-white sparks flying from its two hooks. Behind them a deep bottle-green night sky and far violet canyon rims. Only the two cars and the rod are in the picture: no locomotive, no driver, no animals and no people",
   double_shift:
@@ -747,13 +805,32 @@ function rider(ctx: TableCtx, id: "devil" | "devil_rider"): readonly Picture[] {
   ];
 }
 
+/** Clinker's bust, painted from his figure (`char.stoker.idle`, draft-1's), so the stoker on the footplate and the face at the seams are one imp (B5.14-skin; G1 r3, 2026-12-20). */
+function clinkerBust(ctx: TableCtx): Picture {
+  const p = art.people!["stoker"]!;
+  return personBust(
+    {
+      key: "bust/stoker",
+      file: "bust.stoker",
+      lines: [sentence(cap(p.who)), p.look],
+      act: 1,
+      accent: "one small detail of their clothes",
+      ref: {
+        sentence: "The reference image is a full-length figure of this small imp. Paint the same imp, matching his face, eyes, horns, colours and neckerchief exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.",
+        from: { raw: "char.stoker.idle.png" },
+      },
+    },
+    ctx.recipe,
+  );
+}
+
 /** The data's tables, with the vehicles in their own words, the rider, every place through the style's plates, and the card pictures the tables give words to. */
 export function artTables(ctx: TableCtx): ArtTables {
   const t = tablesFromData(ctx, art);
   const cards = Object.entries(CARD_WORDS)
     .filter(([id]) => id in ctx.content.cards)
     .map(([id, subject]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject, game: art.game }, ctx.recipe));
-  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards];
+  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards, clinkerBust(ctx)];
   const mine = new Map(own.map((p) => [p.key, p]));
   // Every place is painted into `painted/`, where `compose/plates.py` puts its horizon on the rail's row and its roadbed.
   const plated = (p: Picture | Skip): Picture | Skip => (!isSkip(p) && p.kind === "place" ? { ...p, out: `painted/${p.file}.png` } : p);

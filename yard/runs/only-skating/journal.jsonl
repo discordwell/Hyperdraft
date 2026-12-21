@@ -1300,3 +1300,37 @@
 {"at":"2026-12-20T17:25:37.862Z","key":"started|T7|r5|p0|wf_9c31b2d9-570","event":"started","stage":"T7","round":5,"part":0,"work":"build","run":"wf_9c31b2d9-570"}
 {"at":"2026-12-20T17:25:42.742Z","key":"note|LN669","event":"note","row":"LN669","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
 {"at":"2026-12-20T17:25:47.076Z","key":"started|T5|r7|p0|job","event":"started","stage":"T5","round":7,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-20T18:19:07.167Z","key":"ask|T3-park-bailiffs|declined","event":"ask","ask":"T3-park-bailiffs","to":"graphics","status":"declined","by":"T7 r5 unit-1-story","how":"T3 r5 decided reading 9 of LN633: two Bailiffs sit on the Last Park's rails on every run on Velvet's account, beside any for Scuff's own debts (mechanic synthesis 2.10; DEBT_TUNING.park.bailiffs 'rails'), and its synthesis says this ask can be declined. The story now names no account: bible/story.ts a4-boss's note and comment, parties.collectors, and story synthesis 5.3, 7.4, 12 and 15 say whom they collect for is the rules' fork, so the bible reads true under either arm; held by test/story.test.ts 'puts Bailiffs on the Last Park's rails without saying whom they collect for'. To take the other arm: set park.bailiffs to 'own'; the story needs no change."}
+{"at":"2026-12-20T18:19:10.210Z","key":"ask|T3-page-adds|declined","event":"ask","ask":"T3-page-adds","to":"graphics","status":"declined","by":"T7 r5 unit-1-story","how":"None can go into bible/story.ts alone: a page line with no room stops the pack loading (content/act1.ts actPackOf, 'rooms missing'), and a sixteenth party fails test/acts.test.ts's count of fifteen and client/glyphs.tsx's face for every party. The exact lines (both hard fights' scenes and page lines, the Lantern Men's party, cast and ways in) are in ask T7-page-adds to gameplay, to go in with their rooms and foes at T4 in one change. Story synthesis 5.3, 12 and 16 say so."}
+{"at":"2026-12-20T23:11:19.618Z","key":"ask|T7-park-place|closed","event":"ask","ask":"T7-park-place","to":"graphics","status":"closed","by":"T7 r5 integrator","how":"client/shape.tsx placeOfFight compares the case id with its dashes put back, so ART.plate, look.backdrop and the layout read the Last Park right; table.tsx placeIn's workaround is gone; held by client/test/shape.test.tsx 'stands the Last Park's case in the Last Park by the id core deals it under'."}
+{"at":"2026-12-20T23:11:20.004Z","key":"ask|T2-client-pins|closed","event":"ask","ask":"T2-client-pins","to":"graphics","status":"closed","by":"T7 r5 integrator","how":"Part 1: client/test/looked.test.tsx holds a lost run's page by act with no loss/line (pages unit; views.tsx lossLine). Part 2: the stand-ins and frames follow the bible as T2 r2 wrote it: the Attendants hold a staff with a lit blade (standins.tsx), Velvet is 'She' at home (looked-r2.test.tsx), the gods' strings are read as the bible holds them, and no client test pins a cut line."}
+{"at":"2026-12-20T23:28:30.901Z","key":"result|T5|r7|p0","event":"result","stage":"T5","round":7,"part":0,"work":"job","result":"results/T5/r7/p0.json"}
+{"at":"2026-12-20T23:28:30.901Z","key":"hours|T5|r7|p0","event":"agent-hours","stage":"T5","round":7,"hours":0,"from":"no agents"}
+{"at":"2026-12-20T23:28:30.901Z","key":"ready|T5|r7|p1","event":"ready","stage":"T5","round":7,"part":1,"work":"play","role":"again"}
+{"at":"2026-12-20T23:28:30.901Z","key":"trunk|T5|r7|p1|launch","event":"trunk","stage":"T5","round":7,"part":1,"when":"launch","from":"b970a9691bf5d2819a8bcee82efde3cf6a88420e","to":"aea93f0b5e0583195d5e790ace08df205a8dd757"}
+{"at":"2026-12-20T23:29:04.788Z","key":"started|T5|r7|p1|wf_9a1a5be6-370","event":"started","stage":"T5","round":7,"part":1,"work":"play","run":"wf_9a1a5be6-370"}
+{"at":"2026-12-21T03:27:33.264Z","key":"result|T5|r7|p1","event":"result","stage":"T5","round":7,"part":1,"work":"play","result":"results/T5/r7/p1.json"}
+{"at":"2026-12-21T03:27:33.264Z","key":"hours|T5|r7|p1","event":"agent-hours","stage":"T5","round":7,"hours":3.974234722222222,"from":"the workflow's wall time"}
+{"at":"2026-12-21T03:27:33.264Z","key":"model-runs|T5|r7|p1","event":"model-runs","stage":"T5","round":7,"runs":8}
+{"at":"2026-12-21T03:27:33.264Z","key":"trunk|T5|r7|gate","event":"trunk","stage":"T5","round":7,"when":"gate","from":"becadbf092c7c5eae69ec1db67ac191eec5e3c61","to":"6f310b00618b064159e0f7283407ffc398e2b20e"}
+{"at":"2026-12-21T03:27:33.264Z","key":"measures|T5|r7|1df9d39239a4|1","event":"gate","stage":"T5","round":7,"pid":74217,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN654","event":"note","row":"LN654","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN655","event":"note","row":"LN655","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN657","event":"note","row":"LN657","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN659","event":"note","row":"LN659","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN660","event":"note","row":"LN660","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN661","event":"note","row":"LN661","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN662","event":"note","row":"LN662","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN663","event":"note","row":"LN663","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN664","event":"note","row":"LN664","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN665","event":"note","row":"LN665","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN666","event":"note","row":"LN666","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T03:27:33.264Z","key":"note-taken|LN669","event":"note","row":"LN669","state":"taken","by":["T5 r7 p1"]}
+{"at":"2026-12-21T04:38:20.754Z","key":"result|T7|r5|p0","event":"result","stage":"T7","round":5,"part":0,"work":"build","result":"results/T7/r5/p0.json"}
+{"at":"2026-12-21T04:38:20.754Z","key":"hours|T7|r5|p0","event":"agent-hours","stage":"T7","round":5,"hours":11.211690277777778,"from":"the workflow's wall time"}
+{"at":"2026-12-21T04:38:20.754Z","key":"model-runs|T7|r5|p0","event":"model-runs","stage":"T7","round":5,"runs":3}
+{"at":"2026-12-21T04:38:20.754Z","key":"ready|T7|r5|p1","event":"ready","stage":"T7","round":5,"part":1,"work":"look-fix","role":"again"}
+{"at":"2026-12-21T04:38:20.754Z","key":"bill|T7|r5","event":"bill","stage":"T7","round":5,"hours":26.445374444444447,"plan":8.928571428571429,"then":"at twice its plan: its next round is a premise attack"}
+{"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN631","event":"note","row":"LN631","state":"taken","by":["T7 r5 p0"]}
+{"at":"2026-12-21T04:38:20.754Z","key":"note-taken|LN639","event":"note","row":"LN639","state":"taken","by":["T7 r5 p0"]}
+{"at":"2026-12-21T04:39:00.472Z","key":"started|T7|r5|p1|wf_83d37088-af7","event":"started","stage":"T7","round":5,"part":1,"work":"look-fix","run":"wf_83d37088-af7"}

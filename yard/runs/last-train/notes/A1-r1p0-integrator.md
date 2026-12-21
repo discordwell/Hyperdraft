@@ -23,3 +23,6 @@
 - Late notes re-read: 64 rows, unchanged.
 - Gate: sim:ends still running at 1 h 40 min (6 workers, 390-590% CPU); the six fast gates pass. Late notes: 64, unchanged.
 - page.says-true pass (19,343) and page.every-card-renders pass (9,647), each run alone by --check at 0354f7853. Late notes: 67 (LN684-686 added, placed G3).
+- Gate at 0354f7853 (2 h 17 min; the fights reading 8,167 s wall): 10 of 11 pass. FAIL fights.every-fight-ends: fights.soft-lock on a1_hangman (4 first-time traps: seeds 1000010, 1000052, 1000115, 1000192) and one on a2_town (1000171). 0 fights cannot end; 365 end slowly (Company Town mostly). Three of the Hangman traps are lost from the fight's start too and are read as locks by "the Hangman Express's health comes back" (to 77, the turn-2 value); a plain probe of the fight (starter deck, Hard, back car taken) shows the engine's health only falls. Two (1000052, 1000171) are won from the start and lost from turn 2 at full health. Left to the fix round as the stage's one failing gate.
+- Late notes re-read: 67 rows (LN684-686 new, placed G3).
+- Report written: run/results/A1/r1/p0/integrator.md. Lane clean at 0354f7853; no process of mine left in the lane. Late notes at last read: 67 rows.
