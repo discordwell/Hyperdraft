@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
-import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
+import { coat, cream, navy, sides, slate, steel, white } from './kit.ts';
 
 // The owner, 2026-12-21: "too many of the enemies are the generic monster guy".
 const { sin, cos, PI } = Math;
@@ -448,8 +448,171 @@ function oldWing(kit: Kit) {
   });
 }
 
+const fleece = 0xe6c5de, felt = 0xac83bf, piping = 0x603969;
+const rose = 0xde7496, peach = 0xffb599, wine = 0x6b2f5a, silence = coat(0x09061b, 0, .02);
+
+// A flared ear trumpet. The bell widens at the top and folds back into a smaller ear.
+function trumpet(ear: Piece, s: number) {
+  function shell(color: number, ...profile: [number, number][]) {
+    const horn = new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), 36).rotateX(PI / 2);
+    const p = horn.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      p.setXYZ(i, p.getX(i) * (.92 + y * .009) + s * y * .19, y * 1.35, p.getZ(i));
+    }
+    horn.computeVertexNormals();
+    ear.shape(color, horn, s * 5, 30, 0);
+  }
+  shell(felt, [0, -20], [9, -18], [17, -13], [23, -5], [26, 2], [26, 7], [25, 11]);
+  shell(fleece, [25, 11], [23, 14], [20, 15], [17, 14], [15, 11]);
+  shell(rose, [15, 11], [14, 9], [13, 6], [11, 3], [9, 0]);
+  shell(wine, [9, 0], [6, -3], [0, -6]);
+  ear.ball(silence, 4 * s, 24, 2, 7, 9, 3);
+  ear.ball(wine, 4 * s, 24, 3.9, 4.5, 6, 1.8);
+  sweep(ear, peach, [[0, 12, 9, 5], [10 * s, 25, 9, 4.5], [17 * s, 43, 10, 4.6], [9 * s, 49, 9, 4.1],
+    [0, 43, 10, 3], [0, 36, 9, 2.7], [5 * s, 35, 9, 2.26], [7 * s, 39, 8, .3]], 14, 55);
+  ear.ball(fleece, -4 * s, 17, 12, 6.8, 10, 6, -s * .42);
+  ear.ball(rose, 0, 26, 10, 4, 6, 4, s * .6);
+  for (let i = -4; i <= 4; i++) {
+    const a = i * .19 + .38;
+    const x = (r: number) => s * (5 + r * (sin(a) * (.92 + .009 * r * cos(a)) + .19 * cos(a)));
+    ear.cord(cream, .65, [x(24.6), 30 + 33.2 * cos(a), 11.4], [x(21), 30 + 28.35 * cos(a), 15.15], [x(19), 30 + 25.65 * cos(a), 15]);
+  }
+}
+
+// The Quiet Thing, all velvet ears and a sewn-up mouth. It cups its ears,
+// opens once to swallow the noise and folds down under a blow.
+function quietThing(kit: Kit) {
+  kit.turn(.16);
+  const { body, joint, move } = kit;
+  const bundle = joint(body);
+  let gape = 0;
+  move((time, attack) => { gape = THREE.MathUtils.smoothstep(attack, .13, .83); });
+  bundle.ball(piping, 0, 10, 0, 40, 11, 28);
+  bundle.ball(felt, 0, 17, 1, 43, 16, 32, -.05);
+  bundle.ball(0xab86bf, 0, 35, 1, 40, 32, 29.3);
+  bundle.ball(0xc8a2d0, 0, 38, 3, 40, 31, 30);
+  // The lower folds of the velvet drag on the floor.
+  sweep(bundle, 0x865294, [[-37, 16, 5, 4], [-31, 12, 19, 10], [-14, 11, 25, 9], [7, 11, 25, 8.5], [27, 15, 21, 9], [37, 19, 10, 5]], 16, 32);
+  sweep(bundle, felt, [[-39, 19, 5, 1], [-31, 17, 20, 8], [-9, 16, 27, 7.6], [12, 17, 26, 8.9], [32, 22, 17, 10], [39, 24, 7, 2]], 16, 32);
+  sweep(bundle, fleece, [[7, 2, 26, 0], [13, 7, 33, 1], [20, 12, 33.2, 1.1], [27, 18, 29, .9], [34, 19, 22, 0]], 8, 33);
+  for (let i = -2; i <= 2; i++) {
+    const x = 19 + 3.3 * i, y = 11.5 + 2.24 * i, z = 34 - .76 * i - .31 * i * i;
+    bundle.cord(cream, .68, [x - 2, y + 2, z], [x, y, z + .54], [x + 2, y - 2, z - .44]);
+  }
+  for (const s of sides) {
+    const ear = joint(bundle, 13 * s, 51, -2);
+    trumpet(ear, s);
+    const small = s < 0;
+    const arm = joint(bundle, 27 * s, 24, 4);
+    arm.ball(piping, 3 * s, 0, 0, 11, 10, 11);
+    arm.ball(felt, 8 * s, 3, 5, 12, 11, 12);
+    arm.ball(piping, 11 * s, 6, 10, 10, 9, 9);
+    const hand = joint(arm, 13 * s, 10, 16);
+    hand.ball(fleece, 0, 2, 0, 9, 10, 6);
+    hand.ball(0xeaa1b5, 0, 1, 4.6, 5.6, 5.8, 2);
+    hand.ball(rose, 0, 1, 5.3, 4.2, 4.1, 1.6);
+    for (const i of [-1, 0, 1]) {
+      hand.ball(fleece, i * 5, 10 - i * i * 2, 0, 3.5, 7, 4, -i * .34);
+      hand.ball(0xeaa1b5, i * 5.4, 12 - i * i * 2, 3.2, 1.87, 2.65, 1.1, -i * .34);
+    }
+    hand.ball(fleece, -8 * s, 4, 3, 4.2, 6.3, 4, s * .69);
+    move((time, attack, hit) => {
+      const tilt = sin(time * 1.78 + s);
+      ear.rotation.set(.03 + .18 * tilt, -.18 + .24 * tilt, -s * ((small ? .8 : -.12) + .13 * tilt + (small ? -.6 : .45) * gape + .26 * hit));
+      arm.position.y = 26 + 4 * sin(2 * time + s) + 4 * gape + 29 * hit;
+      arm.position.x = s * (30 + 1.5 * gape - 5 * hit);
+      hand.rotation.z = s * (.33 - .96 * gape + .58 * hit);
+      hand.rotation.y = -s * (.38 + .27 * tilt - .33 * gape);
+      ear.scale.setScalar((small ? .77 : 1.12) * (1 - .21 * hit));
+      arm.rotation.z = -s * (.23 + .28 * sin(time * 2.4 + s) - .06 * gape + .14 * hit);
+    });
+  }
+  // Stitches drawn in halves part along the seam. Successively darker folds lead into the throat.
+  const lip = joint(bundle, 0, 33, 0);
+  const throat = joint(lip);
+  const seam = joint(lip);
+  for (const s of [-1, 0, 1]) {
+    const y = 3.7 * s;
+    sweep(seam, s === 0 ? silence : 0x80527e,
+      [[-33, y - 9, 19, 0], [-28, y - 6, 24, 3.4], [-15, y + 1, 32, 3.7], [0, y + 4, 35, 4], [15, y + 1, 32, 3.7], [28, y - 6, 24, 3.4], [33, y - 9, 19, 0]], 14, 32);
+  }
+  function fold(color: number, ...rows: [number, number][]) {
+    const shape = new THREE.LatheGeometry(rows.map(([r, z]) => new THREE.Vector2(r, z)), 48).rotateX(PI / 2);
+    const p = shape.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - .014 * p.getX(i) ** 2);
+    shape.computeVertexNormals();
+    throat.shape(color, shape, 0, 0, 0);
+  }
+  fold(piping, [37, 24], [36, 35], [33, 39], [30, 40], [28, 38]);
+  fold(wine, [28, 38], [26, 37], [25, 38], [24, 37]);
+  fold(0x301e43, [24, 37], [21, 35], [20, 36], [19, 36], [18, 35]);
+  fold(0x271635, [18, 35], [16, 35.5], [14, 34.3]);
+  fold(silence, [14, 34.3], [10, 34], [0, 34]);
+  const sound = coat(0x63cbd1, 0, .25);
+  for (let i = 0; i < 3; i++) {
+    const echo = joint(throat);
+    const curl: Section[] = [];
+    for (let k = 0; k <= 14; k++) {
+      const angle = k * .37, r = 13 - k * .38;
+      curl.push([r * sin(angle), r * cos(angle), 0, 1.5 * sin(k * PI / 14)]);
+    }
+    sweep(echo, sound, curl, 8, 32);
+    move((time, attack) => {
+      const pulse = (time * .83 + attack * .5 + i / 3) % 1;
+      echo.rotation.z = time * 3 - pulse * 4.4;
+      echo.position.z = 35.4;
+      echo.scale.setScalar(gape * (1 - pulse));
+    });
+  }
+  for (const s of sides) {
+    const edge = joint(lip);
+    const arc: Section[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const x = 32 * cos(i * PI / 14), y = sin(i * PI / 14);
+      arc.push([x, s * 20 * y, 36 - .014 * x * x, 3.9 + y]);
+    }
+    sweep(edge, 0x835188, arc, 12, 36);
+    edge.ball(piping, s * 31, 0, 22, 5.8, 6, 5);
+    move(() => {
+      edge.position.y = s * 1.65;
+      edge.position.z = -19 + 20 * Math.min(1, gape * 6);
+      edge.scale.y = .28 + .78 * gape;
+    });
+  }
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 7.7, y = Math.sqrt(1 - (x / 32) ** 2);
+    for (const s of sides) {
+      const thread = joint(lip, x, 0, 39 - .014 * x * x);
+      thread.ball(0x472245, 0, 0, -.6, 2.35, 2.35, 2.2);
+      thread.ball(cream, 0, 0, 1.25, 1.19);
+      for (const sign of sides) {
+        thread.cord(cream, 1.06, [0, 0, 1.25], [1.4 * sign, -2 * s, 2], [3.88 * sign, -5.46 * s, 1.9 - x * sign * .1]);
+      }
+      move(() => {
+        thread.position.y = (4 - i * i * .81) * (1 - gape) + s * (4.68 + (21 * y - 1.44) * gape);
+        thread.position.z = 38.3 - .014 * x * x + 3.2 * Math.min(1, gape * 5);
+        thread.rotation.z = -s * i * .18 * gape;
+        thread.scale.y = 1 - .18 * gape;
+      });
+    }
+  }
+  move((time, attack, hit) => {
+    throat.scale.y = .26 + .55 * gape;
+    throat.position.z = -20 + 22 * Math.min(1, gape * 6);
+    seam.position.z = -9 * Math.min(1, Math.max(0, gape - .08) * 8);
+    lip.scale.set(1 + .03 * gape, 1 + .13 * gape, 1);
+    lip.position.y = 33 + 2 * gape;
+    bundle.scale.y = 1 + .025 * sin(time * 2) - hit * .32;
+    bundle.rotation.z = .052 * sin(time * 2.14) + .052 * gape;
+    bundle.rotation.y = -.14 * gape;
+    bundle.scale.x = 1 - .025 * sin(time * 2) + .025 * hit - .04 * gape;
+  });
+}
+
 export const OLD_THINGS: Readonly<Record<string, Build>> = {
   a2_white: whiteRoom,
+  a2_quiet: quietThing,
   old_wing: oldWing,
   twin: sameThing,
 };

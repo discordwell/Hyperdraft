@@ -931,70 +931,6 @@ function headOfTable(kit: Kit) {
   }
 }
 
-const felt = coat(0xb3aec4, 0, .06), piping = 0x827d9e, thread = 0xe6dfed;
-
-// The Quiet Thing — stitched grey-lilac cushion with a single enormous teal dish ear and two soft mittens.
-// Breathes and swivels its ear, leans in with mouth wide and mittens up, squashes and clasps the ear shut.
-function quietThing(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.29);
-  const cushion = joint(body, 0, -16);
-  cushion.ball(piping, 0, 0, -3, 36.5, 34, 22.5);
-  cushion.ball(felt, 0, 0, 0, 36, 34, 24);
-  cushion.shape(piping, new THREE.TorusGeometry(1, .026, 8, 64).scale(31, 29.25, 34), 0, 0, 12.2);
-  // Blanket stitches cross the welt just inside the front edge.
-  for (let i = 0; i < 30; i++) {
-    const a = 2 * PI * i / 30;
-    cushion.cord(thread, .66, [29.8 * sin(a), 28 * cos(a), 14],
-      [31 * sin(a), 29.25 * cos(a), 13.1], [32.3 * sin(a), 30.6 * cos(a), 10.4]);
-  }
-  const mouth = joint(cushion, 0, -1);
-  mouth.ball(0x233551, 0, 0, 16.3, 28, 14.6, 11);
-  const lip = new THREE.TorusGeometry(1, .146, 10, 48).scale(26, 12.7, 21);
-  const rim = lip.getAttribute('position');
-  for (let i = 0; i < rim.count; i++) {
-    rim.setZ(i, rim.getZ(i) - .009 * rim.getX(i) ** 2);
-  }
-  lip.computeVertexNormals();
-  mouth.shape(0x948aa9, lip, 0, 0, 23.5);
-
-  const ear = joint(cushion, 0, 46, 1);
-  ear.shape(felt, lathe([0, -12], [10, -11], [18, -8], [23, -3], [25, 2], [25, 6],
-    [23, 9], [20, 10], [18, 8]).rotateX(PI / 2), 0, 0, 0);
-  ear.shape(teal, lathe([18.5, 8.5], [17, 6], [15, 2], [11, -2], [6, -4], [0, -5])
-    .rotateX(PI / 2), 0, 0, 0);
-  ear.ring(piping, 0, 0, 3, 24.8, 1.2);
-  ear.ring(0xcfc7da, 0, 0, 8.8, 20.6, 1.85);
-  ear.ball(0x10545d, -4, -4, -2.4, 7, 8, 2.6, -.46);
-  ear.cord(0x299b92, 2.6, [-10, 9, 2], [-1, 13, 2], [9, 9, 2], [11, 0, 1],
-    [5, -5, -.8], [2, 1, -2.5], [-4, 3, -3]);
-  ear.ball(felt, -12, -11.5, 5, 6.2, 8, 5, -.65);
-  move((time, attack, hit) => {
-    const breath = sin(time * 1.87);
-    const height = 1 + .022 * breath - .32 * hit;
-    cushion.position.set(-6 * attack + 4 * hit, -50 + 34 * height, 0);
-    cushion.scale.set(1 - .012 * breath + .19 * hit, height, 1 + .025 * breath);
-    cushion.rotation.z = .022 * sin(time * 1.36) + .22 * attack + .081 * hit;
-    ear.rotation.set(-.19 + .1 * breath, (.49 * sin(time * 1.45) - .17) * (1 - hit), -.12 + .16 * breath);
-    mouth.scale.y = .082 + 1.1 * attack;
-  });
-  for (const side of sides) {
-    const mitten = kit.hand(cushion, [0, 0, 0], .81, felt, -side);
-    mitten.scale.y = .69;
-    mitten.ball(felt, 0, 12, 1.7, 11.2, 11.6, 7.6);
-    mitten.ball(piping, 0, -3.5, 0, 8.8, 3, 6.1);
-    move((time, attack, hit) => {
-      const wave = sin(time * 2.2 + side);
-      const reach = 40 + 3 * attack + 10 * sin(PI * hit);
-      mitten.position.set(side * (reach * (1 - hit) + 12 * hit),
-        (-8 + wave + 24 * attack) * (1 - hit) + 40 * hit, 10 + 5 * attack + 7 * hit);
-      mitten.rotation.z = side * ((-2.21 + .12 * wave + 1.95 * attack) * (1 - hit) + .46 * hit);
-    });
-    const arm = span(kit, cushion, [side * 29, 5, 4], mitten, [0, 0, 0], 24);
-    arm.cord(felt, 5.3, [0, 0, 0], [side * 9, 0, 12], [0, 0, 24]);
-  }
-}
-
 const linen = 0xfff6da, fold = 0xbeb5d7, lipLilac = 0xdfc9ed;
 const singingBlue = coat(0x2436ab, 0, .14);
 
@@ -1104,6 +1040,5 @@ export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
   a2_specimen: specimen,
   a2_vents: vents,
   a2_head: headOfTable,
-  a2_quiet: quietThing,
   a2_choir: choir,
 };
