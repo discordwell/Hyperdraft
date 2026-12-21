@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Piece } from './kit.ts';
-import { coat, white } from './kit.ts';
+import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -299,6 +299,112 @@ const spider: Build = ({ body, joint, move, turn }) => {
   });
 };
 
+// A painted face keeps the same place and size in the headless cast.
+function lettering(p: Piece, w: number, h: number, z: number, paint: (c: CanvasRenderingContext2D) => void) {
+  const screen = new THREE.MeshBasicMaterial({ color: white });
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 320;
+    const c = canvas.getContext('2d');
+    if (c) {
+      paint(c);
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      screen.map = map;
+    }
+  }
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screen);
+  panel.position.z = z;
+  p.add(panel);
+}
+
+// “on the terminal you see the claude code logo” (2026-12-21). Ruth's laptop on a steel desk, with a warm
+// coral starburst beside the name and a cursor waiting for her.
+const terminal: Build = ({ body, joint, move, turn }) => {
+  turn(.14);
+  const warm = coat(0xff996d, .16, .61), enamel = coat(0xff7755, .15, .34);
+  body.box(navy, 0, -2, 0, 86, 7, 45);
+  body.box(steel, 0, .5, 0, 89, 4, 48);
+  body.box(0xf0b48b, 0, 2.5, 0, 86, .7, 46);
+  for (const s of sides) {
+    body.box(navy, 36*s, -14, 0, 7, 27, 36);
+    body.box(slate, 36*s, -14, 18, 8, 26, 4);
+    body.box(steel, 36*s, -25, 0, 10, 5, 40);
+  }
+  body.box(slate, 0, -11, -12, 70, 15, 4);
+  body.box(slate, 0, -7, 5, 62, 9, 29);
+  body.box(navy, 0, -7, 19, 58, 7, 3);
+  body.box(steel, 0, -7, 21, 18, 2, 3);
+  body.box(warm, 0, -.9, 23, 73, .85, 1.7);
+  body.cord(ink, 1.3, [-39,6,-12], [-46,4,-11], [-48,-14,-11], [-40,-21,-11], [-35,-16,-11]);
+  const laptop = joint(body, -6, 3);
+  laptop.box(ink, 0, 1.7, 1, 68, 3.5, 38);
+  laptop.box(steel, 0, 3, 1, 68, 2.4, 38);
+  laptop.box(slate, 0, 4.2, 11, 24, .45, 10);
+  for (let j = 0; j < 5; j++) for (let i = -6; i <= 6; i++) {
+    if (j === 4 && Math.abs(i) <= 2) continue;
+    laptop.box(i === 6 && j === 3 ? warm : ink, i * 4.68, 4.6, j * 4 - 12, 4.16, 1, 3.25);
+  }
+  laptop.box(ink, 0, 4.6, 4, 23, 1, 3.25);
+  laptop.box(pool, 29, 2, 20.3, 4, .7, .4);
+  const lid = joint(laptop, 0, 26, -17);
+  lid.box(steel, 0, 0, -1, 68, 46, 3.4);
+  lid.box(ink, 0, 0, 0, 67, 45, 3);
+  lettering(lid, 63, 40, 1.6, c => {
+    c.fillStyle = '#171426';
+    c.fillRect(0, 0, 512, 320);
+    c.fillStyle = '#ff9068';
+    c.save();
+    c.translate(48, 56);
+    for (let i = 0; i < 10; i++) {
+      c.rotate(PI/5);
+      c.beginPath();
+      c.moveTo(-7, 0);
+      c.lineTo(0, i%2 ? 30 : 41);
+      c.lineTo(7, 0);
+      c.fill();
+    }
+    c.restore();
+    c.fillStyle = '#fff3d2';
+    c.font = 'bold 64px sans-serif';
+    c.fillText('Claude Code', 96, 78, 403);
+    c.font = 'bold 26px monospace';
+    c.fillStyle = '#fa9568';
+    c.fillText('> containment', 22, 143);
+    c.fillStyle = '#c1ece4';
+    c.fillText('  inspecting SCP-3125', 22, 184);
+    c.fillText('  tracing pattern', 22, 223);
+    c.fillStyle = '#fff6de';
+    c.fillText('>', 22, 284);
+  });
+  const keys = joint(laptop, 0, 5.2, -5);
+  const lit = new THREE.PlaneGeometry(62, 25, 12, 5).rotateX(-PI/2);
+  const glow = [], pos = lit.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const intensity = Math.max(0, 1 - (pos.getZ(i)+12.5)/25 - .4 * (pos.getX(i)/31)**2);
+    glow.push(intensity, intensity*.21, intensity*.05);
+  }
+  lit.setAttribute('color', new THREE.Float32BufferAttribute(glow, 3));
+  const light = new THREE.MeshBasicMaterial({ color: white, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  keys.add(new THREE.Mesh(lit, light));
+  const cursor = joint(lid, -24, -14, 2);
+  cursor.box(warm, 0, 0, 0, 2.6, 4, .4);
+  const mug = joint(body, 35, 3, 8);
+  mug.shape(enamel, new THREE.CylinderGeometry(5.6, 5, 12, 24), 0, 6, 0);
+  mug.ring(cream, 0, 12, 0, 5.25, .55, PI/2);
+  mug.ring(enamel, 5.6, 7, 0, 3.7, 1.28);
+  mug.ball(0x6d322a, 0, 12.1, 0, 4.93, .24, 4.93);
+  mug.cord(cream, .2, [-.4,12.5,4], [1.4,12.8,5], [2.5,7,5.6]);
+  mug.box(cream, 2.5, 6, 5.5, 3, 3.5, .42, -.2);
+  move(t => {
+    body.rotation.x = .34;
+    lid.rotation.x = -.23;
+    cursor.visible = t % .8 < .47;
+    light.opacity = .28 + (cursor.visible ? .08 : 0);
+  });
+};
+
 export const SCP_3125_FIGURES: Readonly<Record<string, Build>> = {
-  scp_3125: part, a3_portal: portal, a3_spider: spider,
+  scp_3125: part, a3_portal: portal, a3_spider: spider, a3_terminal: terminal,
 };

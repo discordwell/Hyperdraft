@@ -508,7 +508,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_terminal: actThing({
     name: "The Terminal", act: 3, height: 0.6, noun: "terminal",
     kind: "the terminal Ruth sits at in SCP-3125's room, running Claude Code against it",
-    look: "A laptop open on a plain steel desk, its screen a dark terminal window with lines of pale text, a blinking cursor, and at the top the coding tool's own small coral starburst logo beside its name, Claude Code; a mug of cold tea beside it. It is read by its silhouette: an open laptop on a desk with a glowing screen",
+    look: "An open laptop on a short steel desk, with its power cable looped over one side and a coral mug of tea beside it. A coral starburst and the name Claude Code sit above rows of pale text on its dark screen. The cursor blinks and warm light falls across the keys",
     caged: "the same laptop on its desk, its screen still glowing; it is never caged",
   }),
   beast_a3_portal: actThing({
