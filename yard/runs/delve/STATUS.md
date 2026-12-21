@@ -5,10 +5,10 @@ Play now: `pnpm yard play --game delve` serves the copy kept before the owner se
 Grade so far: complete, untuned (the reference level is closed since A5 round 2 (2.7): the certificate still fails after its loop: the certificate fails: content.fire-census fail; bands open at A3: content.core-share: 6.7 out, carried to A6; content.counts-explained: 3 out, carried to A6; bold.spike-proved: 1.8 out, carried to A6; balance.pool-seen: 1 out, carried to A6; balance.growth-pays: no change may be made from its reading, carried to A6; balance.no-cruise: no change may be made from its reading, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at A4: content.counts-explained: 1 out, carried to A6; content.core-share: 0.02 out, carried to A6; content.boss-threatens: no change may be made from its reading, carried to F3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 142.4 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
+Bill: 145 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 257 rows; 225 taken, 32 placed, 0 open, 0 red.
+Late notes: 257 rows; 242 taken, 15 placed, 0 open, 0 red.
 Lanes: gameplay held by A6, graphics held by G3, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -27,7 +27,7 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | done, listed | 4 | fix |  |  | carried content.act-seams to F1, content.core-share to A6, content.counts-explained to A6, content.boss-threatens to F3, story.seams to A6, words.cold-read-list to A6 | - Report written: run/results/A4/r4/p0/integrator.md. Late notes re-read before finishing: 246 rows, |
 | A5 | done, degraded | 2 | get-good |  |  |  | - Late notes read again at 14:45: 256 rows, unchanged. |
-| A6 | running | 1 | first | 8.2 h (over 3 h) | revive wf_d7a475c8-1cd |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
+| A6 | gating | 1 | first | 8.2 h | its gate's measures: a job makes them before its checks read them |  | - Report done: run/results/A6/r1/p0/refuter.md. No process of mine left running; the worker lock hol |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
 | G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
@@ -45,6 +45,11 @@ Lanes: gameplay held by A6, graphics held by G3, words free, harness not made ye
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- A6's gate's measures (round 1) (process 18925, since 2026-12-21T23:34:32.603Z; its log jobs/A6/r1/gate/2464583c6eb8.log)
+  no progress file yet
 
 ## Measured gates
 
