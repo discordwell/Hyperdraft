@@ -4,9 +4,9 @@
 //
 //   node runner.ts OUT FROM N [--x key=val ...] -- <sim flags>
 //
-// --x route=seek|veto   the route-priced rule (route-price.ts). seek: travel toward the nearest hard stop that passes
-//                       at its door, else keep to a way with no hard stop. veto: the bot's own route, a failing hard
-//                       stop replaced by its next-best stop. Both: after a hard fight, the fewest fights to a rest.
+// --x route=seek   the route-priced rule (route-price.ts): travel toward the nearest hard stop that passes at its
+//                  door, else keep to a way with no hard stop; after a hard fight, the fewest fights to a rest. Each
+//                  travel to a hard stop logs the rule's verdict at the door (`door`), a forced one included.
 // --x floor=20 --x q90=A1,A2,A3 --x plain=A1,A2,A3   the rule's numbers, by act.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -26,21 +26,20 @@ const game = applyOverrides(await loadGame(flags.game), flags.overrides);
 const opts = botOptions(flags.spec);
 const seeds = seedsOf(flags.pool, Number(nS), Number(fromS));
 
-type Mode = "seek" | "veto";
-const mode: Mode | null = X["route"] === undefined ? null : X["route"] === "seek" || X["route"] === "veto" ? X["route"] : (() => { throw new Error(`route=${X["route"]}`); })();
+if (X["route"] !== undefined && X["route"] !== "seek") throw new Error(`route=${X["route"]}`);
+const routing = X["route"] === "seek";
 const byAct = (k: string): number[] => (X[k] ?? "").split(",").map(Number);
 const prices: Prices = { floor: Number(X["floor"] ?? 20), q90: byAct("q90"), plain: byAct("plain") };
-if (mode !== null && (prices.q90.length !== 3 || prices.plain.length !== 3 || [...prices.q90, ...prices.plain].some((v) => !Number.isFinite(v)))) throw new Error("route needs q90=A1,A2,A3 and plain=A1,A2,A3");
+if (routing && (prices.q90.length !== 3 || prices.plain.length !== 3 || [...prices.q90, ...prices.plain].some((v) => !Number.isFinite(v)))) throw new Error("route needs q90=A1,A2,A3 and plain=A1,A2,A3");
 
-type Steered = Decision & { readonly steered?: string };
+type Steered = Decision & { readonly steered?: string; readonly door?: "pass" | "fail" };
 
 /** The stop the route rule sends the run to instead of the bot's, with why; null to keep the bot's. */
-function routed(obs: Observation, d: Decision, m: Mode): { stop: string; why: string } | null {
+function routed(obs: Observation, d: Decision, route: Route): { stop: string; why: string } | null {
   const run = obs.run;
-  const map = run.map;
+  const map = run.map!;
   const ids = obs.legal.flatMap((l) => (l.action.t === "travel" ? [l.action.stop] : []));
-  if (map === undefined || ids.length < 2) return null;
-  const route = new Route(game, map);
+  if (ids.length < 2) return null;
   const own = d.key.startsWith("travel:") ? d.key.slice("travel:".length) : null;
   const ranked = runChoice(game, obs, opts.run, opts.variant).flatMap((s) => (s.legal.action.t === "travel" ? [s.legal.action.stop] : []));
   const pick = (ok: (id: string) => boolean): string | null => (own !== null && ok(own) ? own : (ranked.find(ok) ?? null));
@@ -50,32 +49,32 @@ function routed(obs: Observation, d: Decision, m: Mode): { stop: string; why: st
     const best = Math.min(...ids.map(cost));
     if (Number.isFinite(best)) return go(pick((id) => cost(id) === best), "rest-way");
   }
-  if (m === "seek") {
-    const heal = Math.floor((run.maxHp * game.content.economy.restHeal) / 10000);
-    const dist = new Map(ids.map((id) => [id, route.nearestAffordable(id, run.hp, run.maxHp, heal, run.act, prices)]));
-    const near = Math.min(...ids.flatMap((id) => (dist.get(id) === null ? [] : [dist.get(id)!])));
-    if (Number.isFinite(near)) return go(pick((id) => dist.get(id) === near), "seek");
-    return go(pick((id) => route.hardFree(id)) ?? pick((id) => route.role(id) !== "hard"), "avoid");
-  }
-  const fails = (id: string) => route.role(id) === "hard" && !route.affordable(id, run.hp, run.act, prices);
-  if (own === null || !fails(own)) return null;
-  return go(pick((id) => !fails(id) && route.hardFree(id)) ?? pick((id) => !fails(id)), "veto");
+  const heal = Math.floor((run.maxHp * game.content.economy.restHeal) / 10000);
+  const dist = new Map(ids.map((id) => [id, route.nearestAffordable(id, run.hp, run.maxHp, heal, run.act, prices)]));
+  const near = Math.min(...ids.flatMap((id) => (dist.get(id) === null ? [] : [dist.get(id)!])));
+  if (Number.isFinite(near)) return go(pick((id) => dist.get(id) === near), "seek");
+  return go(pick((id) => route.hardFree(id)) ?? pick((id) => route.role(id) !== "hard"), "avoid");
 }
 
-function wrap(inner: Bot, m: Mode): Bot {
+function wrap(inner: Bot): Bot {
   return {
     name: "routed",
     reset: () => inner.reset(),
     decide(obs: Observation, model: PublicModel): Steered {
       const d = inner.decide(obs, model);
-      const r = routed(obs, d, m);
-      return r === null ? d : { ...d, key: actionKey({ t: "travel", stop: r.stop }), steered: r.why };
+      const map = obs.run.map;
+      if (map === undefined || !obs.legal.some((l) => l.action.t === "travel")) return d;
+      const route = new Route(game, map);
+      const r = routed(obs, d, route);
+      const stop = r === null ? d.key.slice("travel:".length) : r.stop;
+      const door = route.role(stop) === "hard" ? { door: route.affordable(stop, obs.run.hp, obs.run.act, prices) ? ("pass" as const) : ("fail" as const) } : {};
+      return { ...d, ...(r === null ? {} : { key: actionKey({ t: "travel", stop: r.stop }), steered: r.why }), ...door };
     },
   };
 }
 
 const inner = makeBot(game, flags.spec);
-const bot = mode === null ? inner : wrap(inner, mode);
+const bot = routing ? wrap(inner) : inner;
 const done = new Set(existsSync(out) ? readFileSync(out, "utf8").split("\n").filter((l) => l.trim() !== "").map((l) => (JSON.parse(l) as { seed: number }).seed) : []);
 const tierOf = (id: CaseId): string => game.content.cases[id]?.tier ?? "?";
 
@@ -94,8 +93,9 @@ for (const seed of seeds) {
     const inA = a.screen.screen === "encounter";
     if (!inB) {
       const e: Record<string, unknown> = { k: key, act: b.run.act, day: b.run.day, hp: b.run.hp, max: b.run.maxHp, gold: b.run.gold };
-      const steered = (st.decision as Steered).steered;
+      const { steered, door } = st.decision as Steered;
       if (steered !== undefined) e["steered"] = steered;
+      if (door !== undefined) e["door"] = door;
       if (key.startsWith("travel:")) e["stop"] = b.run.map?.stops.find((s) => s.id === key.slice("travel:".length))?.kind;
       const act: Action = st.action;
       if (act.t === "upgrade" || act.t === "removeCard") e["card"] = b.run.deck[act.card]?.card;

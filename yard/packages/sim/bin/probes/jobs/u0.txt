@@ -1,0 +1,119 @@
+# U0 probes, in the order they decide: 2, then 1, then 4 and 3. Outputs in ../out/u0N/, each resumable.
+# U0-2: the route-priced arm on dev[0..200); X0 and ENEV extended to 200 (dev[0..150) and dev[0..100) are the Pelagic probe's rows).
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.0.jsonl 0 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.10.jsonl 10 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.20.jsonl 20 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.30.jsonl 30 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.40.jsonl 40 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.50.jsonl 50 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.60.jsonl 60 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.70.jsonl 70 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.80.jsonl 80 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.90.jsonl 90 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/X0.150.jsonl 150 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/X0.160.jsonl 160 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/X0.170.jsonl 170 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/X0.180.jsonl 180 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/X0.190.jsonl 190 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.100.jsonl 100 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.110.jsonl 110 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.120.jsonl 120 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.130.jsonl 130 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.140.jsonl 140 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.150.jsonl 150 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.160.jsonl 160 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.170.jsonl 170 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.180.jsonl 180 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/ENEV.190.jsonl 190 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --run elite=-1000
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.100.jsonl 100 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.110.jsonl 110 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.120.jsonl 120 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.130.jsonl 130 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.140.jsonl 140 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.150.jsonl 150 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.160.jsonl 160 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.170.jsonl 170 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.180.jsonl 180 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/runner.ts ../out/u02/RPS.190.jsonl 190 10 --x route=seek --x floor=20 --x q90=33,24,31 --x plain=11.3,9.8,14.3 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+# U0-1: S3's 36 rewards (dev[100..109), 4 a run, K 8); the cheap pilot's rows are S3's own (reproduced exactly).
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.100 100 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.100 100 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.100 100 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.100 100 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.100 100 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.101 101 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.101 101 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.101 101 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.101 101 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.101 101 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.102 102 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.102 102 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.102 102 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.102 102 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.102 102 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.103 103 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.103 103 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.103 103 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.103 103 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.103 103 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.104 104 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.104 104 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.104 104 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.104 104 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.104 104 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.105 105 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.105 105 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.105 105 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.105 105 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.105 105 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.106 106 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.106 106 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.106 106 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.106 106 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.106 106 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.107 107 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.107 107 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.107 107 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.107 107 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.107 107 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/full.jsonl.108 108 1 4 8 full -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4.jsonl.108 108 1 4 8 beam=4,nodes=6,chance=0 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/beam4w.jsonl.108 108 1 4 8 beam=4 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread2.jsonl.108 108 1 4 8 beam=2,nodes=6,chance=0,eps=2 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+node packages/sim/bin/probes/bench-pilots.ts ../out/u01/spread5.jsonl.108 108 1 4 8 beam=2,nodes=6,chance=0,eps=5 -- --game pelagic --bot t2 --policy prior --beam 4 --hard
+# U0-4: the fight leaf's HP weight on the expert, dev[0..100) (X0's rows are the Pelagic probe's).
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.0.jsonl 0 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.0.jsonl 0 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.10.jsonl 10 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.10.jsonl 10 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.20.jsonl 20 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.20.jsonl 20 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.30.jsonl 30 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.30.jsonl 30 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.40.jsonl 40 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.40.jsonl 40 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.50.jsonl 50 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.50.jsonl 50 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.60.jsonl 60 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.60.jsonl 60 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.70.jsonl 70 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.70.jsonl 70 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.80.jsonl 80 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.80.jsonl 80 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+node packages/sim/bin/probes/runner.ts ../out/u04/HP05.90.jsonl 90 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=0.5
+node packages/sim/bin/probes/runner.ts ../out/u04/HP2.90.jsonl 90 10 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4 --eval hp=2
+# U0-3: every other Act-1 reward of the expert on dev[0..14), skip and the prior's two best, K 6, to the run's end.
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.0.jsonl 0 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.1.jsonl 1 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.2.jsonl 2 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.3.jsonl 3 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.4.jsonl 4 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.5.jsonl 5 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.6.jsonl 6 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.7.jsonl 7 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.8.jsonl 8 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.9.jsonl 9 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.10.jsonl 10 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.11.jsonl 11 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.12.jsonl 12 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
+node packages/sim/bin/probes/horizon.ts ../out/u03/H.13.jsonl 13 1 6 -- --game pelagic --hard --seeds dev --bot t2 --boss-c3 4,6,4
