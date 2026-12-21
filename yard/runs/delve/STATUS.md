@@ -34,7 +34,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 | G3 | ready | 1 | first |  |  |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
 | G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | ready | 1 | first |  |  |  | - late notes re-read: 255 rows, LN1..LN689, none new. |
+| W1 | running | 1 | first | 1.3 h |  |  | - late notes re-read: 255 rows, LN1..LN689, none new. |
 | J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
@@ -49,7 +49,7 @@ Lanes: gameplay held by A5, graphics held by G3, words held by W1, harness not m
 ## Measures running
 
 - A5's job (round 2) (process 3443886, since 2026-12-21T05:40:19.346Z; its log results/A5/r2/p0.job.log)
-  job:A5: 25 of 30 chunks done; oldest running rollouts-50 (rollouts-50, seeds 50 to 99) for 19 min
+  job:A5: 25 of 30 chunks done; oldest running rollouts-50 (rollouts-50, seeds 50 to 99) for 20 min
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
