@@ -522,12 +522,19 @@ export function collectPhone(): PhoneRead {
     if (el.closest("[data-card]") !== null) return "cards";
     return "screen";
   };
+  /** The drawn scale around an element, as facts.ts `scaleOf` reads it: on the widest box that shares it. */
   const scaleOf = (el: Element): number => {
+    let widest: { readonly w: number; readonly k: number } | null = null;
     for (let e: Element | null = el; e !== null; e = e.parentElement) {
       const h = e as HTMLElement;
-      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
+      const s = getComputedStyle(e);
+      // A transform that only moves the box (a centring translate) leaves the scale it shares with the boxes round it.
+      const m = /^matrix(3d)?\(([^)]*)\)$/.exec(s.transform)?.[2]?.split(",").map(Number) ?? null;
+      const moves = m !== null && (m.length === 6 ? m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 : m[0] === 1 && m[1] === 0 && m[4] === 0 && m[5] === 1 && m[10] === 1);
+      if ((s.transform !== "none" && !moves) || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
-    return 1;
+    return widest?.k ?? 1;
   };
   const scrolledWords: { text: string; kind: string; font: number; in: string }[] = [];
   const runs = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

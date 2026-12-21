@@ -319,6 +319,11 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.undo() ? null : "nothing to undo";
       case "cancel":
         this.cancel();
@@ -427,6 +432,21 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    this.inertUntil = 0;
+    this.emit();
+  }
+
+  /**
+   * A finger's tap on a control during a replay the player did not start (App.tsx): the replay jumps to its end, and
+   * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
+   */
+  skipToEnd(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.emit();
+  }
+
+  /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
+  goOn(): void {
     this.inertUntil = 0;
     this.emit();
   }
