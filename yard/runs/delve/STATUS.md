@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 142.4 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, A4 14.9 of 8.9, T5 12.2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 256 rows; 225 taken, 31 placed, 0 open, 0 red.
+Late notes: 257 rows; 225 taken, 32 placed, 0 open, 0 red.
 Lanes: gameplay held by A6, graphics held by G3, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |

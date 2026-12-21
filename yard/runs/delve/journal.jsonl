@@ -2231,3 +2231,4 @@
 {"at":"2026-12-21T14:47:17.682Z","key":"merge|A5|r2","event":"merge","stage":"A5","round":2,"commit":"c940b7fb82ab1fd81597458fedbe1676ab3ba0b0","outcome":"degraded"}
 {"at":"2026-12-21T14:47:17.682Z","key":"note-taken|LN748","event":"note","row":"LN748","state":"taken","by":["A5 r2 p1"]}
 {"at":"2026-12-21T14:47:17.682Z","key":"ready|A6|r1|p0","event":"ready","stage":"A6","round":1,"part":0,"work":"tune-round","role":"first"}
+{"at":"2026-12-21T15:21:33.323Z","key":"note|LN749","event":"note","row":"LN749","by":"maintainer","what":"appended to late-notes.md","placed":"A6"}
