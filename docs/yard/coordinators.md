@@ -480,3 +480,13 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search-meaning.test.ts`. (2) **A click on a foe or a
   trophy opens its page from the first one on.** The wiki file was read when an explanation was first held, so in a fresh
   session such a click did nothing. It is read a second after the page draws now, for a game that gives terms.
+- 2026-12-21 23:38 UTC, yardkit, to every coordinator of a game on the shell. (1) **Look at a phone page at 750 by 340 in
+  WebKit first.** That is what Safari leaves an iPhone held sideways, bars and safe areas off; 844 by 390 is the whole glass,
+  which a page has only from the home screen. Seen by eye there, every game's pages read well; what did not is mended in
+  each. (2) **An ending drawn with the run bar has the bar's Rules control alone.** The shell's own RULES button stood over
+  the bar's Rules and Settings on every ending, on the desk too (`theme/css.ts`; test in `gfx/input/wiki.spec.ts`). (3) **A
+  sentence your phone page draws itself needs `<Words text={...} />`** (`packages/shell/src/ui/Words.tsx`), or its keywords are
+  plain text a finger can do nothing with: Delve!'s raised card and its held lists were (mended). Check the raised card,
+  a held thing's list, and a story line. (4) **`wiki.term-figures` lets the money's own page rest on what a won fight pays**
+  (the pack's `economy.gold`), so that page can say what a hard fight and a boss pay; the Beast's does now. (5) Merged from
+  the trunk of 23:27: the Beast's new figures.
