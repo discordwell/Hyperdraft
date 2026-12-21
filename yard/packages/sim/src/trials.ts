@@ -62,7 +62,8 @@ export function trialSet(game: Game, state: GameState): TrialSet {
   const map = rules === undefined || run.map?.act !== run.act ? undefined : run.map;
   const met = rules === undefined ? boardMet(game, run) : map === undefined ? poolsMet(game, run.act, rules) : mapMet(game, run, rules);
   const key = mix(0x7e1a15, run.act, mixString(map === undefined ? run.coldOpen : map.stops.map((s) => `${s.id}>${s.to.join(",")}`).join(";")));
-  const closed = new Set(run.closed);
+  // A lead to a case already closed is never dealt; a map's stops are bound as the act starts, a case met before among them.
+  const closed = new Set(rules === undefined ? run.closed : []);
   const drawn = (pool: readonly CaseId[], n: number, taken: ReadonlySet<CaseId>): CaseId[] =>
     pool
       .filter((c) => !closed.has(c) && !taken.has(c))
