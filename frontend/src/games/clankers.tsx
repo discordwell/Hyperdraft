@@ -3,8 +3,9 @@
  *
  * Two exports live in this file (mirroring cats.tsx):
  *   1. `ClankersGame` (default) — the in-game board ClankersGameView renders.
- *      Reads the match from useClankersGame; with no match it shows an empty
- *      state with a way back to the Draft page.
+ *      Reads the match from useClankersGame and stands in GameViewLayout,
+ *      whose header leaves the match; with no match it shows an empty state
+ *      with a way back to the Draft page.
  *   2. `clankers` (named) — the deckbuilder GameModule registered in
  *      registry.ts so the Clankers card pool plays nicely with the existing
  *      filter / stats panel.
@@ -25,6 +26,8 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { GameModule } from './types';
 import { DRAFT } from '../routes';
+import { GameViewLayout } from '../components/brand';
+import { useGameStore } from '../stores/gameStore';
 import type { DeckStats } from '../types/deckbuilder';
 import { StackedBar } from './StackedBar';
 import {
@@ -148,6 +151,7 @@ const CLANKERS_KEYFRAMES = `
 
 export default function ClankersGame() {
   const { screen, dispatch, refusal, dismissRefusal } = useClankersGame();
+  const matchId = useGameStore((s) => s.matchId);
 
   switch (screen.kind) {
     case 'no-match':
@@ -156,15 +160,26 @@ export default function ClankersGame() {
       return <ClankersEmptyState message="Connecting to the match…" />;
     case 'failed':
       return <ClankersEmptyState message={screen.message} />;
-    case 'board':
+    case 'board': {
+      const { state } = screen;
       return (
-        <ClankersBoardInner
-          state={screen.state}
-          onAction={dispatch}
-          refusal={refusal}
-          onDismissRefusal={dismissRefusal}
-        />
+        <GameViewLayout
+          mode="clankers"
+          matchId={matchId ?? undefined}
+          turn={state.turn_number}
+          opponentName={state.opponent.core.name}
+          playerName={state.player.core.name}
+          live={!state.game_over}
+        >
+          <ClankersBoardInner
+            state={state}
+            onAction={dispatch}
+            refusal={refusal}
+            onDismissRefusal={dismissRefusal}
+          />
+        </GameViewLayout>
       );
+    }
   }
 }
 

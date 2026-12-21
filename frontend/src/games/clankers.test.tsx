@@ -5,7 +5,7 @@
  */
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ClankersGame from './clankers';
@@ -120,6 +120,22 @@ describe('Clankers page', () => {
     expect(screen.getByRole('link', { name: 'Back to Draft' })).toHaveAttribute('href', '/draft');
     expect(screen.queryByLabelText('Your area')).not.toBeInTheDocument();
     expect(screen.queryByText('Iron Frame')).not.toBeInTheDocument();
+  });
+
+  // The board had no way off a live match but the browser's Back button.
+  it('leaves a live match for Draft through the header, after the one question', () => {
+    openMatch(serverState());
+    render(
+      <MemoryRouter initialEntries={['/game/m1/clankers']}>
+        <Routes>
+          <Route path="/game/:matchId/clankers" element={<ClankersGame />} />
+          <Route path="/draft" element={<div>the rack</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /← Lab/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(screen.getByText('the rack')).toBeInTheDocument();
   });
 
   it('shows the end overlay when the top-level state says the game is over', () => {
