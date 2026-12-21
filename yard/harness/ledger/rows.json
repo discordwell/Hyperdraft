@@ -9001,5 +9001,21 @@
       "told": "The SCP-3125 story fight closes as he wrote it: no spider entity arrives and no new portal shows at the start of T7; surviving the end of T7 plays the closing cutscene with his quoted line kept exactly and Jean's finger on enter; T8 is a free turn in which every spider still out shows the action \"Derealizing\" with an icon, does not attack, and vanishes at the end of the turn unless the player has locked it up first."
     },
     "proposed": []
+  },
+  {
+    "id": "LN717",
+    "date": "2026-12-21",
+    "quote": "also if an enemy breaks out then they only destroy at most the # of bars that their attack would do. / I want to make the partial contain be *occasionally* strategic.",
+    "rule": "A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the Beast's own mechanic, the cage and its bars",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A4's fixer, A6's mid-check and W1's lookers read their stage's result against it, row by row",
+      "told": "A thing that breaks out of the cage destroys at most as many bars as its attack, and bars beyond that stay up, so that a partial contain (some bars up, the lock not finished) is occasionally the right play: neither never chosen nor always better than finishing the lock or blocking."
+    },
+    "proposed": []
   }
 ]
