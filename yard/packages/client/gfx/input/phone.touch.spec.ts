@@ -18,7 +18,7 @@ import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
-import { frame, loadFrame } from "./frames.ts";
+import { frame, frameObs, loadFrame } from "./frames.ts";
 
 type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; hp: number }[] } } };
 
@@ -324,6 +324,40 @@ test.describe("the fight on a phone", () => {
       const a = await audit(page);
       expect(a.small, `presses under 44 at ${size.width}x${size.height}`).toEqual([]);
       expect(a.tiny, `text under 11 at ${size.width}x${size.height}`).toEqual([]);
+      expect(real(errors)).toEqual([]);
+    }
+  });
+
+  // Regression (the hosted phone build, 2026-12-20): a tap on END TURN focused it, and its focus opened the turn's
+  // forecast over the start of the question; under that lay the row that holds the foes' marks.
+  test("the question before an empty end of turn, in a first run's first fight, is read whole", async ({ page }) => {
+    for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }]) {
+      await page.setViewportSize(size);
+      const errors = await open(page, null);
+      // As a run the player continues, with a new profile; the first fight's showing comes first (encounter/Demo.tsx).
+      await loadFrame(page, [frameObs(["turn-start", "case:fulton_street_at_dawn"], (o) => o.run.day === 1).id], { save: true });
+      await settle(page);
+      await hooks(page, (y) => y.clock.freeze());
+      await hooks(page, (y) => y.clock.advance(6400));
+      const end = (await page.locator("[data-control=end-turn-arm][data-arms=ask]").boundingBox())!;
+      // The browser's own tap, which focuses what it presses: finger.ts sends WebKit pointer events alone.
+      await page.touchscreen.tap(end.x + end.width / 2, end.y + end.height / 2);
+      const ask = page.locator("[data-end-turn-ask]");
+      await expect(ask).toBeVisible();
+      await page.waitForTimeout(100);
+      const hidden = await ask.evaluate((el) => {
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        return [...words.getClientRects()].flatMap((r) =>
+          [0.01, 0.25, 0.5, 0.75, 0.99].flatMap((k) => {
+            const x = r.left + r.width * k;
+            // A tap's pad is not drawn: what is drawn over the words hides them.
+            const over = document.elementsFromPoint(x, r.top + r.height / 2).find((e) => !e.matches("[data-tap-pad]")) ?? null;
+            return over === el ? [] : [`${Math.round(k * 100)}% along, under ${over?.closest("[data-region]")?.getAttribute("data-region") ?? "nothing"}`];
+          }),
+        );
+      });
+      expect(hidden, `the question's words out of sight at ${size.width}x${size.height}`).toEqual([]);
       expect(real(errors)).toEqual([]);
     }
   });
