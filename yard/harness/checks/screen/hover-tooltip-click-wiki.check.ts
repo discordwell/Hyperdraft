@@ -18,8 +18,8 @@
 //   explanation); the page opens over the game (`screen.wiki-not-over`), is its own (`screen.wiki-other`), closes
 //   (`screen.wiki-no-close`), and closing returns to the same moment, the same view and revision, page and layer
 //   (`screen.wiki-moment-lost`); none reached is `screen.wiki-unreached`;
-// - the census, every frame: what looks like it means something and carries neither mark, a card face, a glyph,
-//   anything with a title or an aria-label, with no explanation either, in the game's regions
+// - the census, every frame: what looks like it means something and carries neither mark, a card face, a glyph (not one
+//   beside words in its own row: their icon), anything with a title or an aria-label, with no explanation either, in the game's regions
 //   (packages/shell/gfx/marks.ts), is `screen.thing-unmarked`, once a thing; so is a named picture, or an anchor of words that is no control
 //   and carries no mark where its words name a page the build's wiki file holds (a foe's plate named as its page is, with
 //   no `PlateModel.page`); one whose words name no page explains itself on a hover and has no page to open: those are

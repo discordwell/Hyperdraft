@@ -224,6 +224,15 @@ describe("the parts", () => {
     expect(symbolClashes([{ frame: "fight", symbols: skills }], () => null).meanings).toEqual([]);
   });
 
+  // Regression (harness-words, 2026-12-21, the census on beast's marks): its junk card wears the empty ring of a move lost
+  // (client table.tsx `cardNumbers`), as its foe's "Skips its move" does, and the ring was called one drawing of two meanings.
+  it("reads an intent by the act its words say, so a move lost and a foe skipping its move are one meaning", () => {
+    const lost = { drawing: "svg:lost", how: "svg" as const, name: "lost" };
+    expect(symbolClashes([{ frame: "fight-hard", symbols: [{ ...lost, anchor: { by: "card", kind: "junk" } }] }, { frame: "marks", symbols: [{ ...lost, anchor: { by: "intent", title: "Skips its move" } }] }], () => null).drawings).toEqual([]);
+    const hit = { drawing: "svg:hit", how: "svg" as const, name: "hit" };
+    expect(symbolClashes([{ frame: "fight", symbols: [{ ...hit, anchor: { by: "card", kind: "attack" } }, { ...hit, anchor: { by: "intent", title: "Skips its move" } }] }], () => null).drawings.map((d) => d.name)).toEqual(["hit"]);
+  });
+
   it("reads one of several symbols in one anchor of words as a part of what it says, no meaning of its own", () => {
     expect(symbolMeaning({ by: "part", title: "Remove a card: 75 gold" }, () => null)).toBeNull();
     const c = symbolClashes([{ frame: "fence", symbols: [{ drawing: "svg:junk", how: "svg", name: "junk", anchor: { by: "part", title: "Remove a card: 75 gold" } }, { drawing: "svg:coin", how: "svg", name: "gold", anchor: { by: "part", title: "Remove a card: 75 gold" } }] }], () => null);

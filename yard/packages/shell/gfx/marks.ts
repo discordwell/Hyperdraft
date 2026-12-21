@@ -29,7 +29,7 @@ export type Sentence = { readonly text: string; readonly marks: readonly MarkedR
  * words (`[data-tip]`) that is no control. A control (a button, a link, a `data-control`) is the control's own: its icon
  * and its label are not counted. A card offered (`[data-pick]`) is its offer's; a glyph, a picture or a label in a card
  * face or an anchor of words is theirs (the anchor is counted once, as `explained`); a label of a set of controls (a
- * radio group) is theirs.
+ * radio group) is theirs; a glyph beside words in its own row is their icon.
  */
 export type Unmarked = { readonly what: "card" | "glyph" | "image" | "titled" | "explained"; readonly name: string; readonly region: string | null };
 
@@ -165,6 +165,16 @@ export function collectMarks(): MarksRead {
     unmarked.push({ what, name: name.slice(0, 60), region: regionOf(el) });
   };
   const free = (el: Element): boolean => el.closest(OFF) === null && el.closest(MARK) === null && shown(el);
+  // A glyph beside words in its own row (a key's "Fight", a day's "Day 5: The Boss") is the icon of those words, which say
+  // what it means; one beside a number alone (a chip's "3") or nothing says nothing. Regression (harness-words,
+  // 2026-12-21): only-skating's and beast's map keys, each kind's glyph beside its word, were counted glyph by glyph.
+  const labelled = (el: Element): boolean => {
+    const row = el.parentElement;
+    if (row === null || row.getBoundingClientRect().height > 3 * el.getBoundingClientRect().height) return false;
+    const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n !== null; n = w.nextNode()) if (n.parentElement?.closest("svg") == null && /\p{L}/u.test(n.nodeValue ?? "")) return true;
+    return false;
+  };
   // A card offered is marked by its offer (`data-pick`): its held explanation is the way to its page (GRAMMAR rules 6, 7).
   for (const el of app.querySelectorAll("[data-card]")) if (free(el) && el.closest("[data-pick]") === null) count("card", el.getAttribute("data-card") ?? "", el);
   // A glyph or a picture in an anchor of words is the anchor's part: the anchor is counted, once. So is one in a named
@@ -178,6 +188,7 @@ export function collectMarks(): MarksRead {
     const named = el.getAttribute("aria-label") || el.getAttribute("alt") || el.getAttribute("title") || "";
     const glyph = el.getAttribute("data-glyph");
     if (glyph === null && named === "") continue;
+    if (glyph !== null && labelled(el)) continue;
     count(glyph === null ? "image" : "glyph", glyph ?? named, el);
   }
   // An anchor or a label round a mark is the mark's: what it holds says what it means. A label round a control, or of a
@@ -354,9 +365,15 @@ export type ExplainIndex = {
 
 /**
  * The words a card or a foe's intent says one act by, folded to one: a card that attacks and a foe about to hit are
- * drawn alike on purpose (the scaffold's Attack cards draw the hit glyph, its foes' Hit too).
+ * drawn alike on purpose (the scaffold's Attack cards draw the hit glyph, its foes' Hit too), and so are a card that
+ * does nothing and a foe that skips its move (beast's junk wears the ring of a move lost, client table.tsx `cardNumbers`,
+ * as its foe's "Skips its move" does).
  */
-const ACTS: Readonly<Record<string, string>> = { attack: "attack", attacks: "attack", hit: "attack", hits: "attack", strike: "attack", damage: "attack", block: "block", guard: "block", defend: "block", defence: "block", defense: "block" };
+const ACTS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(["attack", "attacks", "hit", "hits", "strike", "strikes", "damage"].map((w) => [w, "attack"])),
+  ...Object.fromEntries(["block", "blocks", "guard", "guards", "defend", "defends", "defence", "defense"].map((w) => [w, "block"])),
+  ...Object.fromEntries(["lost", "skip", "skips", "skipped", "nothing", "idle"].map((w) => [w, "nothing"])),
+};
 
 /**
  * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
@@ -372,9 +389,12 @@ const ACTS: Readonly<Record<string, string>> = { attack: "attack", attacks: "att
  */
 export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null, name = ""): string | null {
   const word = (s: string) => s.replace(/\d+/g, " ").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  // The act its words say: the first of them that names one ("Skips its move", "Hits twice"), else the words.
   const said = (s: string) => {
     const t = termNamed(s);
-    return t !== null ? `t:${t}` : word(s) === "" ? null : `word:${ACTS[word(s)] ?? word(s)}`;
+    if (t !== null) return `t:${t}`;
+    const w = word(s);
+    return w === "" ? null : `word:${w.split(" ").map((x) => ACTS[x]).find((a) => a !== undefined) ?? w}`;
   };
   switch (a.by) {
     case "term":
