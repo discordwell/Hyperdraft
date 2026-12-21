@@ -676,3 +676,7 @@
 {"at":"2026-12-21T15:40:15.064Z","key":"ready|A1|r3|p0","event":"ready","stage":"A1","round":3,"part":0,"work":"build","role":"fix"}
 {"at":"2026-12-21T15:40:15.064Z","key":"trunk|A1|r3|p0|launch","event":"trunk","stage":"A1","round":3,"part":0,"when":"launch","from":"fb426ef18553aa5966d948a82a1e77c7caa3259e","to":"24bb0f1d6bee0f1cf9963eabb8a8c92c928626b8"}
 {"at":"2026-12-21T15:44:30.867Z","key":"started|A1|r3|p0|wf_43667ff1-55c","event":"started","stage":"A1","round":3,"part":0,"work":"build","run":"wf_43667ff1-55c"}
+{"at":"2026-12-21T16:27:55.443Z","key":"result|A1|r3|p0","event":"result","stage":"A1","round":3,"part":0,"work":"build","result":"results/A1/r3/p0.json"}
+{"at":"2026-12-21T16:27:55.443Z","key":"hours|A1|r3|p0","event":"agent-hours","stage":"A1","round":3,"hours":0.7224630555555556,"from":"the workflow's wall time"}
+{"at":"2026-12-21T16:27:55.443Z","key":"trunk|A1|r3|gate","event":"trunk","stage":"A1","round":3,"when":"gate","from":"3f1ef7e2b07bdcc48cd6b8fc2d66ffc85b907ce4","to":"91177f93318f5dc0795583131cc320f3f72163ce"}
+{"at":"2026-12-21T16:27:55.443Z","key":"measures|A1|r3|cf3578afa4c7|1","event":"gate","stage":"A1","round":3,"pid":83003,"measures":["fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
