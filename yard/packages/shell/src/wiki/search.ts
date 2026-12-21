@@ -103,8 +103,8 @@ const NOUN_AFTER = /(?<![\p{L}\p{N}])(an?|the|my|your|his|her|its|their|this|tha
 /**
  * The question with that verb blanked, every other letter in its place, so it names no term; `named` are the names in it,
  * whose own words make no noun ("how does Dig In work?").
- * Regression (Delve!, 2026-12-21): "how does Shatter work?" was answered with the page of the term Work, as were 189 of
- * the game's 190 cards, trophies and foes: the question's own verb read as the term.
+ * Regression (2026-12-21): in a game with a term "Work", "how does Shatter work?" was answered with that term's page, as
+ * were 189 of its 190 cards, trophies and foes: the question's own verb read as the term.
  */
 function withoutWorks(q: string, named: readonly Span[]): string {
   const m = WORKS_ASKED.exec(q);
