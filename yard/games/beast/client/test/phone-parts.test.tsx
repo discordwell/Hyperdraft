@@ -78,13 +78,29 @@ describe("a thing's chips on a phone", () => {
   // Faults 2 and 3 (the beast-phone verifier, r1): a thing's column listed neither its marks and statuses nor, on a
   // line under 96 px wide, its push.
   it("gives each mark, status and the push of a thing, its Block first, in the desk's words, and its column lists them", () => {
-    const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, false);
+    const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, null);
     const rows = chipRows(chips);
     expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Spooked", statusWords(STARSTRUCK, 1).title]);
     expect(rows[2]!.line).toBe(MARKS.hiding.tip);
     expect(chips.find((c) => c.key === "push")?.field).toBe("push:e1");
     expect(chips.find((c) => c.key === `status-${STARSTRUCK}`)?.attrs).toEqual({ "data-status-of": "e1", "data-status": "starstruck" });
-    expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, false).map((c) => c.key)).toEqual(["push"]);
+    expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);
+  });
+
+  // ADDENDUM-38 on a phone (2026-12-21): the desk's marks of an exact break and of the panic a card adds, in the desk's words.
+  it("ends with what the card held makes of it: an exact break, the panic past it, or the panic a calm leaves", () => {
+    const after = (x: CageThing, p: Parameters<typeof lineChips>[4], calming = false) => lineChips({ ...x, marks: [] }, null, client.words.block, null, p, calming).find((c) => c.key === "forecast");
+    const exact = after(chair, { fright: 8, panic: 0, push: 3, inCage: true });
+    expect(exact).toMatchObject({ glyph: "exact", n: null, tone: "exact", attrs: { "data-runs-in": "e1" }, tip: { title: "Exact break" } });
+    const over = after(chair, { fright: 10, panic: 2, push: 5, inCage: true });
+    expect(over).toMatchObject({ glyph: "panic", n: "+2", tone: "warn", attrs: { "data-runs-in": "e1" }, field: "panic-added:e1" });
+    const caged = { ...chair, fright: 11, panic: 3, inCage: true };
+    const calmed = after(caged, { fright: 9, panic: 1, push: 4, inCage: true }, true);
+    expect(calmed).toMatchObject({ glyph: "calm", n: 1, field: "panic-after:e1" });
+    expect(calmed?.attrs).not.toHaveProperty("data-runs-in");
+    // Short of its nerve the line's own dashed number says it all; with no card held nothing is said.
+    expect(after(chair, { fright: 6, panic: 0, push: 3, inCage: false })).toBeUndefined();
+    expect(after(chair, null)).toBeUndefined();
   });
 
   it("lists in a column what is drawn in it, then each chip drawn elsewhere, once each and never its own words", () => {

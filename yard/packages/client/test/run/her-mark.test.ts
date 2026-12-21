@@ -97,6 +97,21 @@ describe("Her Mark on the client", () => {
     expect(store.getSnapshot().caseName).toBeNull();
   });
 
+  // Regression (2026-12-21, looked at at 750 by 340): on a phone the card picked up in that moment was raised under the
+  // name, which covered its rules.
+  it("goes when the first card is picked up", () => {
+    const { store } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 4, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    expect(store.getSnapshot().caseName).not.toBeNull();
+    const screen = store.getSnapshot().obs!.screen;
+    if (screen.view !== "encounter") throw new Error("not in the fight");
+    store.select(screen.hand[0]!.uid);
+    expect(store.getSnapshot().caseName).toBeNull();
+  });
+
   // Regression (pnpm gfx:input's resize sweep, 2026-12-09): the name the graphics loop places went after its moment
   // while the sweep stepped the clock through seven seconds of resizing, so the walked page lacked what a fresh one drew.
   // A placed name holds still, as a placed act card does.

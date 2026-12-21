@@ -100,7 +100,8 @@ export function RulesControl(props: { readonly stop?: boolean }) {
 /**
  * The Rules control of a page with no run bar (the new-run page, the ending: the game's own page or the shell's; the
  * introduction with no pictures): the shell stands one at its top right, labelled as the title page's. `stop` keeps
- * its press from the page under it (the introduction goes on at a press anywhere).
+ * its press from the page under it (the introduction goes on at a press anywhere). It stands down on an ending the game
+ * draws with the run bar (theme/css.ts).
  */
 export function PageRules(props: { readonly stop?: boolean }) {
   const store = useStore();

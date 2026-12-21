@@ -9,7 +9,7 @@
 // - A status's page says how a player comes by it in the lines `makerLines` writes from the reading.
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
-import { topTier } from "../../../packages/core/src/index.ts";
+import { goldText, topTier } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
@@ -796,7 +796,13 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["prize money"],
       short: "The run's money. Cells and won dares pay it, and the shop takes it.",
-      page: ["As a fight closes, each cell pays prize money by the square of its head count.", "A won dare pays it too."],
+      // The run bar's own words for the two (client/fight.tsx `PRIZE_LINE`). Regression (2026-12-21): the page left them
+      // out, so the ask said the wiki does not cover what a Hard fight pays.
+      page: [
+        "As a fight closes, each cell pays prize money by the square of its head count.",
+        `A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more.`,
+        "A won dare pays it too.",
+      ],
       rules: ["cage.win", "dare.won"],
     }),
     row({

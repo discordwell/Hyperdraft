@@ -1049,7 +1049,7 @@
       ]
     },
     "A4": {
-      "status": "running",
+      "status": "gating",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -1057,15 +1057,15 @@
       "work": [
         "author"
       ],
-      "run": "wf_b8f4296e-67a",
+      "run": "wf_618171f9-773",
       "started": "2026-12-21T04:23:23.547Z",
-      "progress": "2026-12-21T04:23:23.547Z",
+      "progress": "2026-12-21T23:35:16.004Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1077,7 +1077,7 @@
         "flat": 0,
         "gap": null,
         "since": null,
-        "cost": null,
+        "cost": "due",
         "read": null
       },
       "listed": {
