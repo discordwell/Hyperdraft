@@ -1,4 +1,4 @@
-# last-train: waiting
+# last-train: launches printed
 
 Play now: `pnpm yard play --game last-train` serves the copy G1's end built at bb1f09596973, of 2026-12-20, 11 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
